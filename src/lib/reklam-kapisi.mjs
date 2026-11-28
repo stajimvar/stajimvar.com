@@ -31,6 +31,8 @@ export const REKLAM_ACIK_AILELER = ['/rehber/'];
  * başkasının içeriğinden gelir üretmeye en yakın duran şey.
  */
 export const REKLAM_KAPALI_AILELER = [
+  /* Gömülü araç başka sitenin sayfasında görünüyor; reklam yok (28 Kasım 2026). */
+  '/gomulu/',
   '/ilan/',
   '/sirket/',
   '/firsatlar/',

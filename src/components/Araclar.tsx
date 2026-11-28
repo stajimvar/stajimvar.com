@@ -979,7 +979,14 @@ export const StajUcretiHesaplama: React.FC<AracProps> = ({ onBack, onNavigate })
  */
 /* Sabit tatiller ve hesap src/lib/staj-gunu.mjs içinde: orada test edilebiliyor. */
 
+/** Başka sitelerin yapıştıracağı ekleme kodu (/gomulu/staj-gunu-hesaplama). */
+const GOMME_KODU =
+  '<iframe src="https://stajimvar.com/gomulu/staj-gunu-hesaplama" width="100%" height="560" ' +
+  'style="border:0;max-width:480px" title="Staj günü hesaplama" loading="lazy"></iframe>\n' +
+  '<p><a href="https://stajimvar.com/araclar/staj-gunu-hesaplama">Staj günü hesaplama</a> — StajımVar</p>';
+
 export const StajGunuHesaplama: React.FC<AracProps> = ({ onBack, onNavigate }) => {
+  const [kodKopyalandi, setKodKopyalandi] = useState(false);
   /*
     Başlangıç tarihi BUGÜNLE doluyor.
 
@@ -1234,6 +1241,39 @@ export const StajGunuHesaplama: React.FC<AracProps> = ({ onBack, onNavigate }) =
             </a>
             {' · '}Bu araçtaki liste {MEVZUAT_TARIHI} tarihinde gözden geçirildi.
           </p>
+        </details>
+
+        {/*
+          BU ARACI SİTENE EKLE (28 Kasım 2026)
+
+          Kariyer merkezleri, bölüm sayfaları ve bloglar aracı kendi
+          sayfalarına <iframe> ile ekleyebiliyor (/gomulu/staj-gunu-hesaplama).
+          Kodun altındaki bağlantı gömen sitenin KENDİ sayfasında duruyor;
+          çerçevenin içindeki bağlantı arama motoru için sayılmıyor.
+        */}
+        <details className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
+          <summary className="cursor-pointer font-bold text-gray-900">Bu aracı sitene ekle</summary>
+          <p className="mt-2 text-sm leading-relaxed text-gray-600">
+            Kariyer merkezi, bölüm ya da kulüp sayfana ekleyebilirsin; ücretsiz, kayıt gerekmiyor. Aşağıdaki kodu
+            sayfanın HTML'ine yapıştır.
+          </p>
+          <textarea
+            readOnly
+            rows={4}
+            value={GOMME_KODU}
+            onFocus={(e) => e.currentTarget.select()}
+            aria-label="Ekleme kodu"
+            className="mt-3 w-full rounded-xl border border-gray-300 bg-gray-50 p-3 font-mono text-xs text-gray-800"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(GOMME_KODU).then(() => setKodKopyalandi(true));
+            }}
+            className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700"
+          >
+            {kodKopyalandi ? 'Kopyalandı' : 'Kodu kopyala'}
+          </button>
         </details>
 
         <Uyari>

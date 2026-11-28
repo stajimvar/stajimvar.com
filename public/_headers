@@ -100,3 +100,16 @@
   # beacon cloudflareinsights.com) rapor kipinde ihlal veriyordu (canlıda
   # ölçüldü); listeye eklendi.
   Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://gdumgdgwlfnohkaucfow.supabase.co wss://gdumgdgwlfnohkaucfow.supabase.co https://pagead2.googlesyndication.com https://cloudflareinsights.com; frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.youtube-nocookie.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# GÖMÜLEBİLİR ARAÇLAR (28 Kasım 2026)
+#
+# /gomulu/staj-gunu-hesaplama başka sitelerin <iframe>'ine girmek için var: tıklama tuzağı
+# koruması (X-Frame-Options, zorlanan CSP'deki frame-ancestors) yalnız
+# bu TEK adreste kaldırılıyor (joker değil; yeni araç eklenince adı ayrıca yazılır). Sayfa form göndermiyor, oturum açmıyor; çerçeve
+# içinde tıklatılabilecek hassas bir işlem yok. Ana aracın kopyası olduğu
+# için dizine girmiyor.
+/gomulu/staj-gunu-hesaplama
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  Content-Security-Policy: object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors *; upgrade-insecure-requests
+  X-Robots-Tag: noindex

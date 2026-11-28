@@ -102,6 +102,8 @@ const UYGULAMA_ADRESLERI = new Set([
     yazdırılabilir CV bir tık uzakta, kartın kendi düğmesinde.
   */
   '/cv',
+  /* Gömülebilir araç (28 Kasım 2026): ön render yok, kabuk 200 ile gelmeli. */
+  '/gomulu/staj-gunu-hesaplama',
   /* Yazdırılabilir CV kendi adresine taşındı; kabuk 200 ile gelmeli. */
   '/cv/yazdir',
   /*

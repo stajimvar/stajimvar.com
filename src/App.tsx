@@ -275,6 +275,14 @@ const DunyaGecisi = React.lazy(() =>
 const KariyerMerkezleriSayfasi = React.lazy(() =>
   import('./components/KariyerMerkezleri').then((m) => ({ default: m.KariyerMerkezleriSayfasi }))
 );
+/* Gömülebilir staj günü hesaplayıcı (28 Kasım 2026) — üst çubuksuz, başka sitelerin <iframe>'i için. */
+const GomuluStajGunu = React.lazy(() =>
+  import('./components/GomuluStajGunu').then((m) => ({ default: m.GomuluStajGunu }))
+);
+/* Staj ilanları raporu (28 Kasım 2026) — canlı istatistik, lib/staj-raporu. */
+const StajRaporuSayfasi = React.lazy(() =>
+  import('./components/StajRaporu').then((m) => ({ default: m.StajRaporuSayfasi }))
+);
 const OpportunitiesPage = React.lazy(() =>
   import('./components/OpportunitiesPage').then((m) => ({ default: m.OpportunitiesPage }))
 );
@@ -4076,6 +4084,20 @@ export default function App() {
   /* Universite kariyer merkezleri — dogrulanmis dis baglanti dizini. */
   if (temizYol === '/universite-kariyer-merkezleri') {
     return icerikSayfasi(<KariyerMerkezleriSayfasi onBack={goHome} ogrenci={isLoggedIn ? activeStudent : null} />);
+  }
+  /*
+    GÖMÜLÜ ARAÇ: kabuk (üst çubuk, alt bilgi, giriş penceresi) YOK — başka
+    sitenin çerçevesinde yalnız araç görünsün.
+  */
+  if (temizYol === '/gomulu/staj-gunu-hesaplama') {
+    return (
+      <React.Suspense fallback={null}>
+        <GomuluStajGunu />
+      </React.Suspense>
+    );
+  }
+  if (temizYol === '/staj-raporu') {
+    return icerikSayfasi(<StajRaporuSayfasi onBack={goHome} />);
   }
   if (temizYol === '/staj-programlari') {
     return icerikSayfasi(

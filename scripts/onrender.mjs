@@ -33,6 +33,7 @@
  * kabı temizleyip kendi ağacını kuruyor. Yani bu metin kullanıcı için
  * geçici bir ilk kare, tarayıcı için kalıcı içerik.
  */
+import { stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1650,6 +1651,53 @@ async function main() {
     konmuyor.
   */
   const sektorler = await sektorleriGetir();
+
+  /*
+    STAJ İLANLARI RAPORU (28 Kasım 2026) — /staj-raporu
+
+    Yayındaki ilanlardan hesaplanan istatistikler; tarayıcıdaki sayfa
+    (StajRaporu.tsx) aynı işlevi çağırıyor (lib/staj-raporu). Her
+    derlemede yeniden hesaplanıyor; tarih sayfada yazıyor.
+  */
+  {
+    const r = stajRaporu(ilanlar, sektorler);
+    const tarih = istanbulBugun();
+    const liste = (x) => x.map((k) => `${k.ad}: ${k.sayi} ilan`);
+    sayfaYaz('/staj-raporu', {
+      baslik: 'Staj ilanları raporu: şehir, ülke, ücret ve uzaktan | StajımVar',
+      aciklama: ozetle(raporOzeti(r)),
+      lastmod: tarih,
+      govde: govde(
+        'Staj ilanları raporu',
+        `${raporOzeti(r)} Veriler ${tarih} itibarıyla StajımVar'da yayındaki ilanlardan hesaplandı.`,
+        [
+          `Yayındaki staj ilanı: ${r.toplam}`,
+          `İlan veren şirket: ${r.sirketSayisi}`,
+          `Son 30 günde eklenen ilan: ${r.son30Gun}`,
+          `Türkiye: ${r.turkiye} ilan (${yuzde(r.turkiyeOrani)}) · yurt dışı: ${r.yurtdisi} ilan (${yuzde(r.yurtdisiOrani)})` +
+            (r.ulkesiz ? ` · ülkesi belirtilmemiş: ${r.ulkesiz}` : ''),
+          `Uzaktan: ${r.uzaktan} ilan (${yuzde(r.uzaktanOrani)}) · hibrit: ${r.hibrit} ilan (${yuzde(r.hibritOrani)})`,
+          `Ücretli olduğunu belirten ilan: ${r.ucretliBelirten} (${yuzde(r.ucretliBelirtenOrani)})`,
+        ],
+        [
+          { baslik: "Türkiye'de en çok staj ilanı olan iller", maddeler: liste(r.enCokIl) },
+          { baslik: 'Yurt dışında en çok staj ilanı olan ülkeler', maddeler: liste(r.enCokUlke) },
+          { baslik: 'En çok staj ilanı olan alanlar', maddeler: liste(r.enCokAlan) },
+          { baslik: 'En çok staj ilanı veren şirketler', maddeler: liste(r.enCokSirket) },
+          {
+            baslik: 'Yöntem',
+            maddeler: [
+              'Sayım, raporun tarihinde StajımVar’da yayında olan staj ilanlarını kapsar; kapanan ilanlar sayılmaz.',
+              'Uzaktan ve hibrit yalnız ilanında açıkça belirtilenlerdir; yerinde sayısı bilinmeyenle karıştığı için ayrıca verilmez.',
+              'Ücret oranı, ilanında ücretli olduğu belirtilenlerdir; ücret bilgisi olmayan ilan ücretsiz sayılmaz.',
+              'Bu sayfadaki sayıları kaynak göstererek kullanabilirsiniz: “Kaynak: StajımVar staj ilanları raporu (stajimvar.com/staj-raporu)”.',
+            ],
+          },
+        ]
+      ),
+    });
+    console.log(`  Staj raporu: ${r.toplam} ilan, ${r.sirketSayisi} şirket`);
+  }
   const bolumIlanBlogu = (b) => {
     const sonuc = bolumIlanlari({ bolumSlug: b.slug, ilanlar, sektorler });
     if (!sonuc.uygun) return { html: '', adet: 0 };
