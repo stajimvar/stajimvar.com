@@ -103,12 +103,12 @@
 
 # GÖMÜLEBİLİR ARAÇLAR (28 Kasım 2026)
 #
-# /gomulu/* başka sitelerin <iframe>'ine girmek için var: tıklama tuzağı
+# /gomulu/staj-gunu-hesaplama başka sitelerin <iframe>'ine girmek için var: tıklama tuzağı
 # koruması (X-Frame-Options, zorlanan CSP'deki frame-ancestors) yalnız
-# bu yolda kaldırılıyor. Sayfa form göndermiyor, oturum açmıyor; çerçeve
+# bu TEK adreste kaldırılıyor (joker değil; yeni araç eklenince adı ayrıca yazılır). Sayfa form göndermiyor, oturum açmıyor; çerçeve
 # içinde tıklatılabilecek hassas bir işlem yok. Ana aracın kopyası olduğu
 # için dizine girmiyor.
-/gomulu/*
+/gomulu/staj-gunu-hesaplama
   ! X-Frame-Options
   ! Content-Security-Policy
   Content-Security-Policy: object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors *; upgrade-insecure-requests

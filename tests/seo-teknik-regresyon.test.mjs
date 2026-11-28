@@ -111,8 +111,8 @@ test('_headers: X-Robots-Tag yalnız ön render yardımcı dosyalarında ve göm
       continue;
     }
     /* Gömülebilir araçlar ana aracın çerçeve kopyası; dizine girmemeli (28 Kasım 2026). */
-    if (b.desen === '/gomulu/*') {
-      assert.deepEqual(robot, ['X-Robots-Tag: noindex'], '/gomulu/* noindex taşımalı');
+    if (b.desen === '/gomulu/staj-gunu-hesaplama') {
+      assert.deepEqual(robot, ['X-Robots-Tag: noindex'], '/gomulu/staj-gunu-hesaplama noindex taşımalı');
       continue;
     }
     assert.equal(robot.length, 0, `_headers "${b.desen}" kuralı X-Robots-Tag yazıyor: ${robot.join(', ')}`);

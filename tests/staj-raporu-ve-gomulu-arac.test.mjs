@@ -48,7 +48,7 @@ test('ön render ve tarayıcı aynı işlevi kullanıyor; sayfa haritaya giriyor
   assert.match(oku('src/components/Footer.tsx'), /\{ label: "Staj ilanları raporu", href: "\/staj-raporu" \}/);
 });
 
-test('gömülü araç: yalnız /gomulu/* çerçeveye açık, dizine kapalı, reklamsız, kabuksuz', () => {
+test('gömülü araç: yalnız gömülü araç adresi çerçeveye açık, dizine kapalı, reklamsız, kabuksuz', () => {
   const h = oku('public/_headers');
   const blok = h.slice(h.indexOf('\n/gomulu/*\n'));
   assert.match(blok, /\n  ! X-Frame-Options\n/);
