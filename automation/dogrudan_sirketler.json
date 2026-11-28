@@ -460,8 +460,11 @@
       "sector": "Otomasyon / Enerji / Robotik",
       "url": "https://www.abb.com/global/en/company/stories/interns-young-professionals",
       "website": "https://www.abb.com",
-      "durum": "erisim_yok",
-      "neden": "Kariyer sayfası 25 sn'de yanıt vermedi (ölçüldü)"
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "phenom": "https://careers.abb/global/en"
+      }
     },
     {
       "grup": "Avrupa",

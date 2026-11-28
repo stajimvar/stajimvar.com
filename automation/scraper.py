@@ -803,6 +803,38 @@ def workday_ilan_adresi(host: str, site: str, path: str) -> str:
 
 WORKDAY_DETAY_UST_SINIRI = 25
 
+# WORKDAY HIZ SINIRI (29 Kasım 2026)
+#
+# 18 Kasım'dan beri otomasyonda BÜTÜN Workday kaynakları 429 (Too Many
+# Requests) ile düşüyordu: AstraZeneca, PUMA, PwC, Diageo... Workday CXS
+# Cloudflare arkasında. Temiz bir GitHub koşucusundan aynı istekler 200
+# döndü (tanı iş akışı, ölçüldü) — sorun istek biçimi değil, koşu içinde
+# art arda gelen istek sıklığı. Çözüm: Workday istekleri arasında en az
+# WORKDAY_ARALIK saniye; 429'da Retry-After'a (yoksa artan bekleme) uyup
+# birkaç kez yeniden deneme. Yanıt yine 429 ise kaynak eskisi gibi düşer.
+WORKDAY_ARALIK = 1.5
+WORKDAY_YENIDEN_DENEME = (10, 30, 60)
+_workday_son_istek = 0.0
+
+
+def workday_istegi(yontem: str, adres: str, **kw: Any) -> Any:
+    global _workday_son_istek
+    for bekleme in (*WORKDAY_YENIDEN_DENEME, None):
+        fark = time.monotonic() - _workday_son_istek
+        if fark < WORKDAY_ARALIK:
+            time.sleep(WORKDAY_ARALIK - fark)
+        yanit = getattr(requests, yontem)(adres, timeout=25, headers={"User-Agent": "StajimVarJobs/1.0"}, **kw)
+        _workday_son_istek = time.monotonic()
+        if yanit.status_code != 429 or bekleme is None:
+            return yanit
+        try:
+            sure = min(float(yanit.headers.get("Retry-After") or bekleme), 120)
+        except (TypeError, ValueError):
+            sure = bekleme
+        time.sleep(sure)
+    return yanit
+
+
 def workday(config: dict[str, Any]) -> Iterable[Job]:
     """Public Workday CXS search; bounded pagination and no company-specific DOM parsing.
 
@@ -825,8 +857,14 @@ def workday(config: dict[str, Any]) -> Iterable[Job]:
     for offset in range(0, 200, 20):
         # `arama` (25 Kasım 2026): bazı şirketler stajı "trainee" diye yazıyor
         # (PwC); varsayılan "intern" değişmedi.
-        response = requests.post(endpoint, json={"limit":20,"offset":offset,**istek}, timeout=25, headers={"User-Agent":"StajimVarJobs/1.0"}); response.raise_for_status()
-        postings = response.json().get("jobPostings", [])
+        response = workday_istegi("post", endpoint, json={"limit":20,"offset":offset,**istek}); response.raise_for_status()
+        veri = response.json()
+        postings = veri.get("jobPostings", [])
+        # Toplam yalnız ilk sayfada güvenilir. Workday ofseti aşınca aynı
+        # sayfayı yeniden veriyor (ölçüldü, 29 Kasım 2026: Unilever 20 ilan,
+        # 10 istek, 200 kopya); toplam dolunca durulur.
+        if offset == 0:
+            toplam = int(veri.get("total") or 0)
         if not postings: break
         for item in postings:
             title=clean(item.get("title", "")); location=item.get("locationsText") or ""; path=item.get("externalPath")
@@ -846,11 +884,11 @@ def workday(config: dict[str, Any]) -> Iterable[Job]:
             # "4 Locations" bir şehir değil; şehir alanına yazılmıyor.
             sehir = None if re.fullmatch(r"\d+ Locations?", location.strip()) else location
             yield Job(config["name"], workday_ilan_adresi(host, site, path), title, config.get("company_name"), sehir, mode(item.get("timeType", "")), "", country_code=ulke_etiketi(config))
-        if len(postings) < 20: break
+        if len(postings) < 20 or (toplam and offset + 20 >= toplam): break
 
 def _workday_detay_ulkesi(host: str, tenant: str, site: str, path: str) -> str | None:
     try:
-        yanit = requests.get(f"https://{host}/wday/cxs/{tenant}/{site}{path}", timeout=25, headers={"User-Agent":"StajimVarJobs/1.0"})
+        yanit = workday_istegi("get", f"https://{host}/wday/cxs/{tenant}/{site}{path}")
         if yanit.status_code != 200:
             return None
         return ((yanit.json().get("jobPostingInfo") or {}).get("country") or {}).get("descriptor")
