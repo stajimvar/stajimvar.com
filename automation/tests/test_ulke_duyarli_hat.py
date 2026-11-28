@@ -53,7 +53,7 @@ class ProfilSecimi(unittest.TestCase):
         """Bilinmeyen ülke sessizce TR'ye düşseydi Almanya ilanı Türkiye
         süzgecinden geçer ya da yanlış etiketlenirdi."""
         with self.assertRaises(ValueError):
-            scraper.kaynak_ulkesi({"country": "IT"})
+            scraper.kaynak_ulkesi({"country": "BR"})  # 29 Kasım 2026: IT artık doğrudan şirket ülkesi
 
 
 # ------------------------------------------------------------ konum süzgeci
@@ -276,7 +276,7 @@ class KaynakKaydi(unittest.TestCase):
         veren uyarlayıcılarda ve yalnız doğrulanmış ilanlarla (aşağıdaki test)."""
         for k in self.kaynaklar:
             with self.subTest(kaynak=k["id"]):
-                self.assertIn(k.get("country", "TR"), {"TR", "DE", "FR", "GLOBAL"})
+                self.assertIn(k.get("country", "TR"), scraper.DESTEKLENEN_ULKELER | {"GLOBAL"})
                 if k.get("country") == "GLOBAL":
                     self.assertIn(k["type"], scraper.KURESEL_UYARLAYICILAR)
                     self.assertEqual(scraper.kaynak_ulkesi(k), "GLOBAL")
@@ -294,7 +294,8 @@ class KaynakKaydi(unittest.TestCase):
         """Doğrulanmış hat. Açıklığı belirsiz ilanlar ayrı hatta ve bu
         sayıya GİRMİYOR (bkz. test_aciklik_belirsiz.py)."""
         de = [k for k in self.kaynaklar
-              if k.get("country") == "DE" and not k.get("aciklik_dogrulanmadi")]
+              if k.get("country") == "DE" and not k.get("aciklik_dogrulanmadi")
+              and not k["id"].startswith("dogrudan-")]  # 29 Kasım 2026: kendi testinde (test_dogrudan_sirketler)
         adet = sum(len(k.get("dogrulanmis_ilanlar") or k.get("urls") or []) for k in de)
         # 14 Kasım 2026: +8 (Databricks, PUMA x2, HUGO BOSS x3, Mercedes-Benz x2).
         # 24 Kasım 2026: kapanan Mercedes-Benz 243767 çıktı, 21 Almanya teslimi +13.

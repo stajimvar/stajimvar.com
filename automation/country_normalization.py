@@ -44,6 +44,54 @@ FRANCE_CITIES = (
     'bordeaux', 'lille', 'rennes', 'cannes',
 )
 
+# DOĞRUDAN ŞİRKET KAYNAKLARININ ÜLKELERİ (29 Kasım 2026)
+#
+# Kullanıcının verdiği 92 şirketlik liste (55 Avrupa, 37 Doğu) 25 ülkeye
+# yayılıyor. Serbest konum metninde ülke ancak aşağıdaki ADLARDAN ve
+# ŞEHİRLERDEN çıkıyor. Başka bir şeyle karışabilen adlar BİLEREK yok:
+# "Georgia" (ABD eyaleti — Gürcistan yalnız Tiflis'ten), "Bergen" (Hollanda
+# ve Almanya'da da kasaba), "Valencia" (Venezuela), "Rome"/"Baden", "Best"
+# (Philips'in Hollanda kasabası; İngilizce sıfat), "Cambridge"/"Bristol" (ABD).
+# Yanlış ülke, bir ilanı kaçırmaktan kötü.
+DOGRUDAN_ULKE_ADLARI = {
+    'ireland': 'IE', 'poland': 'PL', 'polska': 'PL', 'spain': 'ES', 'espana': 'ES',
+    'belgium': 'BE', 'belgique': 'BE', 'belgie': 'BE', 'switzerland': 'CH', 'schweiz': 'CH',
+    'suisse': 'CH', 'sweden': 'SE', 'sverige': 'SE', 'denmark': 'DK', 'danmark': 'DK',
+    'finland': 'FI', 'suomi': 'FI', 'austria': 'AT', 'osterreich': 'AT', 'italy': 'IT',
+    'italia': 'IT', 'norway': 'NO', 'norge': 'NO', 'estonia': 'EE', 'eesti': 'EE',
+    'czech republic': 'CZ', 'czechia': 'CZ', 'united arab emirates': 'AE', 'uae': 'AE',
+    'singapore': 'SG', 'japan': 'JP', 'south korea': 'KR', 'republic of korea': 'KR',
+    'qatar': 'QA', 'saudi arabia': 'SA', 'kingdom of saudi arabia': 'SA', 'china': 'CN',
+    'azerbaijan': 'AZ', 'kazakhstan': 'KZ', 'nederland': 'NL', 'the netherlands': 'NL',
+    'uk': 'GB', 'england': 'GB', 'scotland': 'GB',
+}
+DOGRUDAN_SEHIRLER = {
+    'GB': ('manchester', 'edinburgh', 'glasgow'),
+    'NL': ('eindhoven', 'veldhoven', 'rotterdam', 'utrecht', 'den haag', 'the hague', 'delft'),
+    'IE': ('dublin', 'cork', 'galway'),
+    'PL': ('warsaw', 'warszawa', 'krakow', 'wroclaw', 'gdansk', 'poznan', 'lodz', 'katowice'),
+    'ES': ('madrid', 'barcelona', 'malaga'),
+    'BE': ('brussels', 'bruxelles', 'brussel', 'leuven', 'antwerp', 'antwerpen', 'ghent', 'gent'),
+    'CH': ('zurich', 'basel', 'geneva', 'geneve', 'lausanne', 'bern', 'zug', 'kaiseraugst', 'rotkreuz'),
+    'SE': ('stockholm', 'gothenburg', 'goteborg', 'sodertalje', 'malmo', 'lund', 'kista', 'linkoping'),
+    'DK': ('copenhagen', 'kobenhavn', 'aarhus', 'bagsvaerd', 'kalundborg', 'malov', 'soborg'),
+    'FI': ('helsinki', 'espoo', 'tampere', 'oulu'),
+    'AT': ('vienna', 'wien', 'salzburg', 'graz', 'linz', 'innsbruck', 'schwechat', 'fuschl am see'),
+    'IT': ('milan', 'milano', 'turin', 'torino'),
+    'NO': ('oslo', 'stavanger', 'trondheim'),
+    'EE': ('tallinn', 'tartu'),
+    'CZ': ('prague', 'praha', 'brno'),
+    'AE': ('dubai', 'abu dhabi'),
+    'JP': ('tokyo', 'osaka', 'kyoto', 'yokohama'),
+    'KR': ('seoul', 'pangyo', 'seongnam', 'suwon'),
+    'QA': ('doha',),
+    'SA': ('riyadh', 'dhahran', 'jeddah', 'jubail'),
+    'CN': ('shenzhen', 'hangzhou', 'shanghai', 'beijing'),
+    'AZ': ('baku',),
+    'KZ': ('almaty', 'astana'),
+    'GE': ('tbilisi',),
+}
+
 LOCATION_COUNTRIES = {
     **COUNTRY_NAMES,
     **{city: 'DE' for city in GERMANY_CITIES},
@@ -51,6 +99,8 @@ LOCATION_COUNTRIES = {
     'london': 'GB',
     'amsterdam': 'NL',
     'new york': 'US',
+    **DOGRUDAN_ULKE_ADLARI,
+    **{sehir: kod for kod, sehirler in DOGRUDAN_SEHIRLER.items() for sehir in sehirler},
 }
 
 REMOTE_ONLY = {'remote', 'global', 'worldwide', 'anywhere'}
@@ -87,7 +137,7 @@ DUNYA_ULKE_ADLARI = {
     'israel': 'IL', 'israil': 'IL',
     'italy': 'IT', 'italya': 'IT', 'italia': 'IT',
     'japan': 'JP', 'japonya': 'JP',
-    'south korea': 'KR', 'korea': 'KR', 'guney kore': 'KR',
+    'south korea': 'KR', 'korea': 'KR', 'guney kore': 'KR', 'korea, republic of': 'KR', 'republic of korea': 'KR',
     'kazakhstan': 'KZ', 'kazakistan': 'KZ',
     'lithuania': 'LT', 'litvanya': 'LT',
     'luxembourg': 'LU', 'luksemburg': 'LU',
