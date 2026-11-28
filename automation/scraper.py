@@ -150,6 +150,17 @@ def is_early_career(title: str, description: str) -> bool:
 # Türkiye'ye düşmüyor: kaynak koşusu hata veriyor.
 DESTEKLENEN_ULKELER = frozenset({"TR", "DE", "FR"})
 
+# DOĞRUDAN ŞİRKET ÜLKELERİ (29 Kasım 2026): kullanıcının verdiği 92 şirketlik
+# resmî kariyer sayfası listesinin ülkeleri. Profil Almanya/Fransa ile aynı
+# kural: konum ancak TEK ülke sinyali verirse eşleşiyor, yapısal ülke metinle
+# çelişirse ilan alınmıyor. Kapsam kuralı da aynı — Türkiye dışı kaynak
+# yalnız tek tek doğrulanmış ilanları alır (bkz. automation/dogrudan_sirketler.py).
+DOGRUDAN_ULKELER = frozenset({
+    "GB", "NL", "IE", "PL", "ES", "BE", "CH", "SE", "DK", "FI", "AT", "IT", "NO", "EE", "CZ",
+    "AE", "SG", "JP", "KR", "QA", "SA", "CN", "AZ", "KZ", "GE",
+})
+DESTEKLENEN_ULKELER = DESTEKLENEN_ULKELER | DOGRUDAN_ULKELER
+
 # KÜRESEL PROFİL (25 Ekim 2026, "global bir site bizimkisi")
 #
 # `country: "GLOBAL"` kaynağın ülkesini sabitlemiyor: her ilanın ülkesi
@@ -169,9 +180,32 @@ KURESEL_UYARLAYICILAR = frozenset({"official_jsonld", "workable"})
 # Almanca açıklamada "intern" ("dahilî") sıradan bir kelime, Fransızca
 # metinde "stage" başka anlamlarda da geçiyor; açıklama her ilanı staj
 # sayardı.
+_ALMANCA = r"\b(?:pflicht)?praktik(?:um|ant\w*)"
+_FRANSIZCA = r"\b(?:stagiaire|stage)s?\b"
 YEREL_STAJ_TERIMLERI = {
-    "DE": re.compile(r"\b(?:pflicht)?praktik(?:um|ant\w*)", re.I),
-    "FR": re.compile(r"\b(?:stagiaire|stage)s?\b", re.I),
+    "DE": re.compile(_ALMANCA, re.I),
+    "FR": re.compile(_FRANSIZCA, re.I),
+    # 29 Kasım 2026, doğrudan şirket ülkeleri; yine YALNIZ BAŞLIKTA.
+    # "Werkstudent" yalnız yeni Almanca konuşulan ülkelerde (AT, CH): DE
+    # profilinin davranışı değişmesin.
+    "AT": re.compile(rf"{_ALMANCA}|\bwerkstudent\w*", re.I),
+    "CH": re.compile(rf"{_ALMANCA}|{_FRANSIZCA}|\bwerkstudent\w*|\bstagiair\w*", re.I),
+    "BE": re.compile(rf"{_FRANSIZCA}|\bstagiair\w*", re.I),
+    "NL": re.compile(r"\bstagiair\w*|\bstage\b|\bafstudeer\w*", re.I),
+    "PL": re.compile(r"\bsta[zż]\w*|\bpraktyk\w*", re.I),
+    "ES": re.compile(r"\bpr[aá]ctic(?:a|as|o|os)\b|\bbecari[oa]s?\b", re.I),
+    "IT": re.compile(r"\btirocin\w*|\bstagist\w*|\bstage\b", re.I),
+    "SE": re.compile(r"\bpraktikant\w*|\bsommarjobb\w*", re.I),
+    "DK": re.compile(r"\bpraktikant\w*|\bstudentermedhj[æa]lp\w*", re.I),
+    "NO": re.compile(r"\bpraktikant\w*|\bsommerjobb\w*|\bsommerstudent\w*", re.I),
+    "FI": re.compile(r"\bharjoittelij\w*|\bkes[äa]ty[öo]\w*", re.I),
+    "EE": re.compile(r"\bpraktikant\w*", re.I),
+    "CZ": re.compile(r"\bst[áa][žz]\w*", re.I),
+    "JP": re.compile(r"インターン"),
+    "KR": re.compile(r"인턴"),
+    "CN": re.compile(r"实习"),
+    "AZ": re.compile(r"t[əe]cr[üu]b[əe][çc]i|\bstaj", re.I),
+    "KZ": re.compile(r"\bстаж[её]р\w*|\bпрактикант\w*", re.I),
 }
 
 def kaynak_ulkesi(config: dict[str, Any]) -> str:
@@ -781,10 +815,17 @@ def workday(config: dict[str, Any]) -> Iterable[Job]:
     host, tenant, site = config["host"], config["tenant"], config["site"]
     endpoint = f"https://{host}/wday/cxs/{tenant}/{site}/jobs"
     detay_hakki = WORKDAY_DETAY_UST_SINIRI
+    istek: dict[str, Any] = {"searchText": config.get("arama") or "intern"}
+    # `ulke_facet` (29 Kasım 2026): Workday'in ülke süzgeci. Büyük panolarda
+    # "intern" araması binlerce sonuç veriyor (Airbus 2000); ilk 200'e hedef
+    # ülkenin ilanı girmeyebiliyor. Kimlik panonun kendi `locationCountry`
+    # değerinden (bkz. dogrudan_sirketler.py). Alan yoksa istek eskisi gibi.
+    if config.get("ulke_facet"):
+        istek["appliedFacets"] = {"locationCountry": [config["ulke_facet"]]}
     for offset in range(0, 200, 20):
         # `arama` (25 Kasım 2026): bazı şirketler stajı "trainee" diye yazıyor
         # (PwC); varsayılan "intern" değişmedi.
-        response = requests.post(endpoint, json={"limit":20,"offset":offset,"searchText":config.get("arama") or "intern"}, timeout=25, headers={"User-Agent":"StajimVarJobs/1.0"}); response.raise_for_status()
+        response = requests.post(endpoint, json={"limit":20,"offset":offset,**istek}, timeout=25, headers={"User-Agent":"StajimVarJobs/1.0"}); response.raise_for_status()
         postings = response.json().get("jobPostings", [])
         if not postings: break
         for item in postings:

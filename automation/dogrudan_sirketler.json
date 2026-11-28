@@ -1,0 +1,1248 @@
+{
+  "surum": 1,
+  "aciklama": "Kullanıcının 29 Kasım 2026'da verdiği 92 şirketlik doğrudan resmî kariyer sayfası listesi (55 Avrupa, 37 Doğu). Her şirketin resmî ilan sistemi yoklandı. durum: bagli (keşif betiği çalışıyor), mevcut_kaynak, ayni_kaynak, uyarlayici_yok, erisim_yok, kapsam_disi. Bkz. automation/dogrudan_sirketler.py.",
+  "sirketler": [
+    {
+      "grup": "Avrupa",
+      "rank": 1,
+      "company": "BMW Group",
+      "country": "Almanya",
+      "country_code": "DE",
+      "sector": "Otomotiv / Mühendislik",
+      "url": "https://www.bmwgroup.jobs/de/en/students/internship.html",
+      "website": "https://www.bmwgroup.com",
+      "durum": "mevcut_kaynak",
+      "mevcut_kaynak": "bmwgroup-ilan-sayfasi-de"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 2,
+      "company": "SAP",
+      "country": "Almanya",
+      "country_code": "DE",
+      "sector": "Yazılım / Kurumsal Teknoloji",
+      "url": "https://careers.sap.com/go/Intern-Jobs-in-Germany/902401/",
+      "website": "https://www.sap.com",
+      "durum": "uyarlayici_yok",
+      "neden": "SAP SuccessFactors (jobs.sap.com): RSS akışı 404, staj listesi yalnız tarayıcıda"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 3,
+      "company": "Mercedes-Benz Group",
+      "country": "Almanya",
+      "country_code": "DE",
+      "sector": "Otomotiv / Mühendislik",
+      "url": "https://group.mercedes-benz.com/careers/students/internship/",
+      "website": "https://www.mercedes-benz.com",
+      "durum": "mevcut_kaynak",
+      "mevcut_kaynak": "mercedesbenz-jsonld-de"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 4,
+      "company": "Bosch",
+      "country": "Almanya",
+      "country_code": "DE",
+      "sector": "Mühendislik / IoT / Otomotiv",
+      "url": "https://www.bosch.com/careers/",
+      "website": "https://www.bosch.com",
+      "durum": "mevcut_kaynak",
+      "mevcut_kaynak": "bosch-smartrecruiters-de"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 5,
+      "company": "Allianz",
+      "country": "Almanya",
+      "country_code": "DE",
+      "sector": "Sigorta / Finans / Teknoloji",
+      "url": "https://careers.allianz.com/global/en/students",
+      "website": "https://www.allianz.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Phenom kariyer sitesi: ilanlar tarayıcıda yükleniyor, makine-okunur ilan akışı yok; uyarlayıcı yok"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 6,
+      "company": "Zalando",
+      "country": "Almanya",
+      "country_code": "DE",
+      "sector": "E-Ticaret / Moda Teknolojisi",
+      "url": "https://jobs.zalando.com/en/what-we-do/early-careers",
+      "website": "https://www.zalando.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 7,
+      "company": "Delivery Hero",
+      "country": "Almanya",
+      "country_code": "DE",
+      "sector": "Teknoloji / Hızlı Teslimat",
+      "url": "https://careers.deliveryhero.com/deliveryhero-jobs",
+      "website": "https://www.deliveryhero.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "smartrecruiters",
+        "company_identifier": "deliveryhero"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 8,
+      "company": "N26",
+      "country": "Almanya",
+      "country_code": "DE",
+      "sector": "Fintech / Dijital Bankacılık",
+      "url": "https://n26.com/en-eu/careers",
+      "website": "https://www.n26.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "greenhouse",
+        "board_token": "n26"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 9,
+      "company": "GIZ",
+      "country": "Almanya",
+      "country_code": "DE",
+      "sector": "Uluslararası Kalkınma / Danışmanlık",
+      "url": "https://www.giz.de/en/career/jobs/internships",
+      "website": "https://www.giz.de",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 10,
+      "company": "Rolls-Royce",
+      "country": "Birleşik Krallık",
+      "country_code": "GB",
+      "sector": "Havacılık / Mühendislik",
+      "url": "https://careers.rolls-royce.com/en/students-and-graduates/united-kingdom/internships-and-graduates",
+      "website": "https://www.rolls-royce.com",
+      "durum": "erisim_yok",
+      "neden": "Kariyer sitesi bota 403 veriyor (ölçüldü); engel aşılmaz"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 11,
+      "company": "Wise",
+      "country": "Birleşik Krallık",
+      "country_code": "GB",
+      "sector": "Fintech / Yazılım",
+      "url": "https://wise.jobs/internship-programs-at-wise",
+      "website": "https://www.wise.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "smartrecruiters",
+        "company_identifier": "wise"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 12,
+      "company": "Revolut",
+      "country": "Birleşik Krallık",
+      "country_code": "GB",
+      "sector": "Fintech / Yazılım",
+      "url": "https://www.revolut.com/careers/",
+      "website": "https://www.revolut.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 13,
+      "company": "Unilever UK & Ireland",
+      "country": "Birleşik Krallık",
+      "country_code": "GB",
+      "sector": "FMCG / Pazarlama / Tedarik Zinciri",
+      "url": "https://careers.unilever.com/en/uk-and-ireland-early-careers",
+      "website": "https://www.unilever.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "unilever.wd3.myworkdayjobs.com",
+        "tenant": "unilever",
+        "site": "Unilever_Experienced_Professionals"
+      },
+      "ek_ulkeler": [
+        {
+          "country_code": "NL",
+          "country": "Hollanda"
+        }
+      ]
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 14,
+      "company": "ASML",
+      "country": "Hollanda",
+      "country_code": "NL",
+      "sector": "Yarı İletken / Mühendislik",
+      "url": "https://www.asml.com/en/careers/students-new-graduates/netherlands/internships",
+      "website": "https://www.asml.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 15,
+      "company": "Philips",
+      "country": "Hollanda",
+      "country_code": "NL",
+      "sector": "Sağlık Teknolojisi / Mühendislik",
+      "url": "https://www.careers.philips.com/nl/en/c/internship-apprenticeship-jobs",
+      "website": "https://www.philips.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "philips.wd3.myworkdayjobs.com",
+        "tenant": "philips",
+        "site": "jobs-and-careers"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 16,
+      "company": "Booking.com",
+      "country": "Hollanda",
+      "country_code": "NL",
+      "sector": "Teknoloji / Seyahat",
+      "url": "https://careers.booking.com/early-careers/",
+      "website": "https://www.booking.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Kendi portalı (iCIMS altyapısı); herkese açık ilan API'si yok"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 17,
+      "company": "Adyen",
+      "country": "Hollanda",
+      "country_code": "NL",
+      "sector": "Fintech / Ödeme Sistemleri",
+      "url": "https://careers.adyen.com/",
+      "website": "https://www.adyen.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "greenhouse",
+        "board_token": "adyen"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 18,
+      "company": "Shell",
+      "country": "Hollanda",
+      "country_code": "NL",
+      "sector": "Enerji / Mühendislik / Ticaret",
+      "url": "https://www.shell.com/careers/about-careers-at-shell/assessed-internships.html",
+      "website": "https://www.shell.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "shell.wd3.myworkdayjobs.com",
+        "tenant": "shell",
+        "site": "ShellCareers"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 19,
+      "company": "Revolut Netherlands",
+      "country": "Hollanda",
+      "country_code": "NL",
+      "sector": "Fintech / Ürün & Operasyon",
+      "url": "https://www.revolut.com/en-NL/internship-programme/",
+      "website": "https://www.revolut.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 20,
+      "company": "Stripe",
+      "country": "İrlanda",
+      "country_code": "IE",
+      "sector": "Fintech / Yazılım",
+      "url": "https://stripe.com/careers/emerging-talent",
+      "website": "https://www.stripe.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "greenhouse",
+        "board_token": "stripe"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 21,
+      "company": "Stripe Ireland",
+      "country": "İrlanda",
+      "country_code": "IE",
+      "sector": "Fintech / Operasyon",
+      "url": "https://stripe.com/ie/careers",
+      "website": "https://www.stripe.com",
+      "durum": "ayni_kaynak",
+      "neden": "Stripe ile aynı Greenhouse panosu ve aynı ülke (IE); tek kaynak"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 22,
+      "company": "HubSpot",
+      "country": "İrlanda",
+      "country_code": "IE",
+      "sector": "SaaS / Yazılım / Pazarlama",
+      "url": "https://www.hubspot.com/careers/emerging-talent",
+      "website": "https://www.hubspot.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "greenhouse",
+        "board_token": "hubspotjobs"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 23,
+      "company": "Allegro",
+      "country": "Polonya",
+      "country_code": "PL",
+      "sector": "E-Ticaret / Yazılım",
+      "url": "https://jobs.allegro.eu/e-xperience/",
+      "website": "https://www.allegro.eu",
+      "durum": "uyarlayici_yok",
+      "neden": "SmartRecruiters panosu kapatılıyor (ilanında yazıyor), yeni sistem SAP SuccessFactors; RSS akışı 404"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 24,
+      "company": "CD PROJEKT RED",
+      "country": "Polonya",
+      "country_code": "PL",
+      "sector": "Oyun Geliştirme / Yazılım",
+      "url": "https://www.cdprojektred.com/en/jobs",
+      "website": "https://www.cdprojektred.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "smartrecruiters",
+        "company_identifier": "CDPROJEKTRED"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 25,
+      "company": "Amadeus Warsaw",
+      "country": "Polonya",
+      "country_code": "PL",
+      "sector": "Seyahat Teknolojisi / Yazılım",
+      "url": "https://amadeus.com/en/careers/locations/warsaw",
+      "website": "https://www.amadeus.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 26,
+      "company": "Amadeus Madrid",
+      "country": "İspanya",
+      "country_code": "ES",
+      "sector": "Seyahat Teknolojisi / Mühendislik",
+      "url": "https://amadeus.com/en/careers/locations/madrid",
+      "website": "https://www.amadeus.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 27,
+      "company": "Amadeus Barcelona",
+      "country": "İspanya",
+      "country_code": "ES",
+      "sector": "Seyahat Teknolojisi / Pazarlama",
+      "url": "https://amadeus.com/en/careers/locations/barcelona",
+      "website": "https://www.amadeus.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 28,
+      "company": "AB InBev Europe",
+      "country": "Belçika",
+      "country_code": "BE",
+      "sector": "FMCG / Tedarik Zinciri / BT",
+      "url": "https://europecareers.ab-inbev.com/programmes/internships",
+      "website": "https://www.ab-inbev.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 29,
+      "company": "imec",
+      "country": "Belçika",
+      "country_code": "BE",
+      "sector": "Yarı İletken / Nanoelektronik Ar-Ge",
+      "url": "https://www.imec-int.com/en/work-at-imec/master-thesis-internship",
+      "website": "https://www.imec-int.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 30,
+      "company": "UCB",
+      "country": "Belçika",
+      "country_code": "BE",
+      "sector": "Biyofarmasötik / Yaşam Bilimleri",
+      "url": "https://careers.ucb.com/global/en/belgium-internships-jtc",
+      "website": "https://www.ucb.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Phenom kariyer sitesi: ilanlar tarayıcıda yükleniyor, makine-okunur ilan akışı yok; uyarlayıcı yok"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 31,
+      "company": "Roche",
+      "country": "İsviçre",
+      "country_code": "CH",
+      "sector": "İlaç / Biyoteknoloji",
+      "url": "https://careers.roche.com/global/en/internship-positions",
+      "website": "https://www.roche.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "roche.wd3.myworkdayjobs.com",
+        "tenant": "roche",
+        "site": "roche-ext"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 32,
+      "company": "Novartis",
+      "country": "İsviçre",
+      "country_code": "CH",
+      "sector": "İlaç / Yaşam Bilimleri",
+      "url": "https://www.novartis.com/careers/career-search",
+      "website": "https://www.novartis.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 33,
+      "company": "UBS",
+      "country": "İsviçre",
+      "country_code": "CH",
+      "sector": "Bankacılık / Finans / Teknoloji",
+      "url": "https://www.ubs.com/global/en/careers/early-careers/internship-program-switzerland.html",
+      "website": "https://www.ubs.com",
+      "durum": "kapsam_disi",
+      "neden": "jobs.ubs.com daha önce kapandığını söyleyen sayfa nedeniyle hattan çıkarıldı (test_ulke_duyarli_hat)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 34,
+      "company": "ABB",
+      "country": "İsviçre",
+      "country_code": "CH",
+      "sector": "Otomasyon / Enerji / Robotik",
+      "url": "https://www.abb.com/global/en/company/stories/interns-young-professionals",
+      "website": "https://www.abb.com",
+      "durum": "erisim_yok",
+      "neden": "Kariyer sayfası 25 sn'de yanıt vermedi (ölçüldü)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 35,
+      "company": "Siemens Switzerland",
+      "country": "İsviçre",
+      "country_code": "CH",
+      "sector": "Mühendislik / Yazılım",
+      "url": "https://www.siemens.com/en-us/company/jobs/growth-careers/students-switzerland/",
+      "website": "https://www.siemens.com",
+      "durum": "uyarlayici_yok",
+      "neden": "jobs.siemens.com (Avature): herkese açık ilan API'si yok; Siemens'in mevcut Almanya kaynağı ayrı"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 36,
+      "company": "Thales Switzerland",
+      "country": "İsviçre",
+      "country_code": "CH",
+      "sector": "Savunma / Havacılık / Siber Güvenlik",
+      "url": "https://careers.thalesgroup.com/global/en/switzerland_jobs",
+      "website": "https://www.thalesgroup.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "thales.wd3.myworkdayjobs.com",
+        "tenant": "thales",
+        "site": "Careers"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 37,
+      "company": "Airbus",
+      "country": "Fransa",
+      "country_code": "FR",
+      "sector": "Havacılık / Uzay / Mühendislik",
+      "url": "https://www.airbus.com/en/careers/students-and-graduates/interns/internships-in-france",
+      "website": "https://www.airbus.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "ag.wd3.myworkdayjobs.com",
+        "tenant": "ag",
+        "site": "Airbus",
+        "arama": "stage"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 38,
+      "company": "L'Oréal",
+      "country": "Fransa",
+      "country_code": "FR",
+      "sector": "Kozmetik / Pazarlama / Ar-Ge",
+      "url": "https://careers.loreal.com/en/internship-apprenticeship",
+      "website": "https://www.loreal.com",
+      "durum": "kapsam_disi",
+      "neden": "İlanlarında ülke kanıtlanamadığı için daha önce hattan çıkarıldı (test_ulke_duyarli_hat)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 39,
+      "company": "Thales France",
+      "country": "Fransa",
+      "country_code": "FR",
+      "sector": "Havacılık / Savunma / Uzay",
+      "url": "https://careers.thalesgroup.com/global/en/france-early-careers",
+      "website": "https://www.thalesgroup.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "thales.wd3.myworkdayjobs.com",
+        "tenant": "thales",
+        "site": "Careers",
+        "arama": "stage"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 40,
+      "company": "JetBrains",
+      "country": "Çekya",
+      "country_code": "CZ",
+      "sector": "Yazılım Geliştirme Araçları",
+      "url": "https://internship.jetbrains.com/",
+      "website": "https://www.jetbrains.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "greenhouse",
+        "board_token": "jetbrains"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 41,
+      "company": "Spotify",
+      "country": "İsveç",
+      "country_code": "SE",
+      "sector": "Teknoloji / Medya / Veri",
+      "url": "https://www.lifeatspotify.com/start-your-journey/students",
+      "website": "https://www.spotify.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "lever",
+        "site": "spotify"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 42,
+      "company": "Ericsson",
+      "country": "İsveç",
+      "country_code": "SE",
+      "sector": "Telekomünikasyon / 5G / Yazılım",
+      "url": "https://www.ericsson.com/en/careers/global-locations/sweden/summer-internship",
+      "website": "https://www.ericsson.com",
+      "durum": "uyarlayici_yok",
+      "neden": "SAP SuccessFactors (jobs.ericsson.com): RSS akışı 404"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 43,
+      "company": "Volvo Group",
+      "country": "İsveç",
+      "country_code": "SE",
+      "sector": "Otomotiv / Ulaşım / Mühendislik",
+      "url": "https://www.volvogroup.com/en/careers/students-and-graduates.html",
+      "website": "https://www.volvogroup.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "csb": "https://jobs.volvogroup.com"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 44,
+      "company": "Volvo Cars",
+      "country": "İsveç",
+      "country_code": "SE",
+      "sector": "Otomotiv / Elektrikli Araçlar / Yazılım",
+      "url": "https://www.volvocars.com/intl/careers/students/",
+      "website": "https://www.volvocars.com",
+      "durum": "erisim_yok",
+      "neden": "Kariyer sitesi bota 403 veriyor (ölçüldü)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 45,
+      "company": "Scania",
+      "country": "İsveç",
+      "country_code": "SE",
+      "sector": "Ağır Ticari Araç / Mühendislik",
+      "url": "https://www.scania.com/group/en/home/career/students-and-graduates/internships-in-sweden.html",
+      "website": "https://www.scania.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "csb": "https://jobs.scania.com"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 46,
+      "company": "Novo Nordisk",
+      "country": "Danimarka",
+      "country_code": "DK",
+      "sector": "İlaç / Biyoteknoloji",
+      "url": "https://www.novonordisk.com/careers/find-a-job.html",
+      "website": "https://www.novonordisk.com",
+      "durum": "uyarlayici_yok",
+      "neden": "successfactors.eu alan adı hattan çıkarıldı (test_ulke_duyarli_hat); kendi RSS akışı 404"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 47,
+      "company": "Maersk",
+      "country": "Danimarka",
+      "country_code": "DK",
+      "sector": "Lojistik / Denizcilik / Tedarik Zinciri",
+      "url": "https://www.maersk.com/careers/our-teams/students-graduates",
+      "website": "https://www.maersk.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 48,
+      "company": "Nokia",
+      "country": "Finlandiya",
+      "country_code": "FI",
+      "sector": "Telekom / Ağ Teknolojileri / Yapay Zeka",
+      "url": "https://www.nokia.com/careers/our-locations/finland/students-and-graduates/",
+      "website": "https://www.nokia.com",
+      "durum": "erisim_yok",
+      "neden": "Kariyer sitesi bota 403 veriyor (ölçüldü)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 49,
+      "company": "Red Bull",
+      "country": "Avusturya",
+      "country_code": "AT",
+      "sector": "FMCG / Pazarlama / Medya / BT",
+      "url": "https://jobs.redbull.com/en/microsites/internships-austria",
+      "website": "https://www.redbull.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "smartrecruiters",
+        "company_identifier": "redbull"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 50,
+      "company": "OMV",
+      "country": "Avusturya",
+      "country_code": "AT",
+      "sector": "Enerji / Kimya / Mühendislik",
+      "url": "https://www.omv.com/en/career/grow-with-us/internship",
+      "website": "https://www.omv.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "csb": "https://careers.omv.com"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 51,
+      "company": "Erste Group",
+      "country": "Avusturya",
+      "country_code": "AT",
+      "sector": "Bankacılık / Finans / BT",
+      "url": "https://www.erstegroup.com/en/career/studierende-absolventinnen",
+      "website": "https://www.erstegroup.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Phenom kariyer sitesi: ilanlar tarayıcıda yükleniyor, makine-okunur ilan akışı yok; uyarlayıcı yok"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 52,
+      "company": "UniCredit",
+      "country": "İtalya",
+      "country_code": "IT",
+      "sector": "Bankacılık / Finans / Teknoloji",
+      "url": "https://www.unicreditgroup.eu/en/careers/join-unicredit/internship.html",
+      "website": "https://www.unicreditgroup.eu",
+      "durum": "erisim_yok",
+      "neden": "Kariyer sitesi bota 403 veriyor (ölçüldü)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 53,
+      "company": "Equinor",
+      "country": "Norveç",
+      "country_code": "NO",
+      "sector": "Enerji / Mühendislik",
+      "url": "https://www.equinor.com/careers/technology-and-engineering",
+      "website": "https://www.equinor.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "equinor.wd3.myworkdayjobs.com",
+        "tenant": "equinor",
+        "site": "EQNR"
+      }
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 54,
+      "company": "DNB",
+      "country": "Norveç",
+      "country_code": "NO",
+      "sector": "Bankacılık / Finans / Fintech",
+      "url": "https://www.dnb.no/en/about-us/careers/students-and-graduates",
+      "website": "https://www.dnb.no",
+      "durum": "uyarlayici_yok",
+      "neden": "Kendi portalı; jobs.lever.co/dnb Dun & Bradstreet'in panosu (aynı ad, başka şirket; elendi)"
+    },
+    {
+      "grup": "Avrupa",
+      "rank": 55,
+      "company": "Bolt",
+      "country": "Estonya",
+      "country_code": "EE",
+      "sector": "Mobilite / Yazılım / Veri",
+      "url": "https://bolt.eu/en/careers/positions/",
+      "website": "https://www.bolt.eu",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 1,
+      "company": "The Emirates Group",
+      "country": "Birleşik Arap Emirlikleri (BAE)",
+      "country_code": "AE",
+      "sector": "Havacılık / Operasyon / BT",
+      "url": "https://www.emiratesgroupcareers.com/search-and-apply/",
+      "website": "https://www.emiratesgroupcareers.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Avature portalı; herkese açık ilan API'si yok"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 2,
+      "company": "ADNOC Group",
+      "country": "Birleşik Arap Emirlikleri (BAE)",
+      "country_code": "AE",
+      "sector": "Enerji / Mühendislik",
+      "url": "https://jobs.adnoc.ae/us/en/Internship-program",
+      "website": "https://www.adnoc.ae",
+      "durum": "uyarlayici_yok",
+      "neden": "Phenom kariyer sitesi: ilanlar tarayıcıda yükleniyor, makine-okunur ilan akışı yok; uyarlayıcı yok"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 3,
+      "company": "Etihad Airways",
+      "country": "Birleşik Arap Emirlikleri (BAE)",
+      "country_code": "AE",
+      "sector": "Havacılık / Kurumsal / BT",
+      "url": "https://careers.smartrecruiters.com/EtihadAirways5",
+      "website": "https://www.etihad.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "smartrecruiters",
+        "company_identifier": "EtihadAirways5"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 4,
+      "company": "Majid Al Futtaim",
+      "country": "Birleşik Arap Emirlikleri (BAE)",
+      "country_code": "AE",
+      "sector": "Perakende / Gayrimenkul / Teknoloji",
+      "url": "https://careers.majidalfuttaim.com/global/en/early-talent",
+      "website": "https://www.majidalfuttaim.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Phenom kariyer sitesi: ilanlar tarayıcıda yükleniyor, makine-okunur ilan akışı yok; uyarlayıcı yok"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 5,
+      "company": "Shopee",
+      "country": "Singapur",
+      "country_code": "SG",
+      "sector": "E-Ticaret / Yazılım / Ürün",
+      "url": "https://careers.shopee.sg/early-careers",
+      "website": "https://www.shopee.sg",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 6,
+      "company": "Sea Group",
+      "country": "Singapur",
+      "country_code": "SG",
+      "sector": "Teknoloji / Oyun / Fintech",
+      "url": "https://career.sea.com/early-careers-internships",
+      "website": "https://www.sea.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 7,
+      "company": "Grab",
+      "country": "Singapur",
+      "country_code": "SG",
+      "sector": "Süper Uygulama / Yazılım / Veri",
+      "url": "https://www.grab.careers/en/jobs/",
+      "website": "https://www.grab.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "smartrecruiters",
+        "company_identifier": "grab"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 8,
+      "company": "DBS Bank",
+      "country": "Singapur",
+      "country_code": "SG",
+      "sector": "Bankacılık / Fintech / Veri",
+      "url": "https://www.dbs.com/careers/internships/default.page",
+      "website": "https://www.dbs.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "dbs.wd3.myworkdayjobs.com",
+        "tenant": "dbs",
+        "site": "DBS_Careers"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 9,
+      "company": "OCBC Bank",
+      "country": "Singapur",
+      "country_code": "SG",
+      "sector": "Bankacılık / Finans / Teknoloji",
+      "url": "https://www.ocbc.com/group/careers/students/internships/tertiary-internships.page",
+      "website": "https://www.ocbc.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "ocbc.wd102.myworkdayjobs.com",
+        "tenant": "ocbc",
+        "site": "External"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 10,
+      "company": "ByteDance (APAC)",
+      "country": "Singapur / Çin",
+      "country_code": "SG",
+      "sector": "Sosyal Medya / Yapay Zeka / BT",
+      "url": "https://joinbytedance.com/earlycareers/apac",
+      "website": "https://www.bytedance.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Kendi portalı (jobs.bytedance.com); SmartRecruiters'taki 'bytedance' panosunun resmî olduğu doğrulanamadı (2 ilan), alınmadı"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 11,
+      "company": "Rakuten Group",
+      "country": "Japonya",
+      "country_code": "JP",
+      "sector": "E-Ticaret / Fintech / Telekom",
+      "url": "https://japan-job-en.rakuten.careers/search-jobs",
+      "website": "https://www.rakuten.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workday",
+        "host": "rakuten.wd1.myworkdayjobs.com",
+        "tenant": "rakuten",
+        "site": "RakutenInc"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 12,
+      "company": "Mercari",
+      "country": "Japonya",
+      "country_code": "JP",
+      "sector": "Teknoloji / E-Ticaret",
+      "url": "https://careers.mercari.com/en/new-graduates/",
+      "website": "https://www.mercari.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "workable",
+        "account": "mercari"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 13,
+      "company": "HENNGE",
+      "country": "Japonya",
+      "country_code": "JP",
+      "sector": "Bulut Güvenliği / Yazılım",
+      "url": "https://recruit.hennge.com/en/",
+      "website": "https://www.hennge.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 14,
+      "company": "Sony Group",
+      "country": "Japonya",
+      "country_code": "JP",
+      "sector": "Elektronik / Oyun / Ar-Ge",
+      "url": "https://www.sony.com/en/SonyInfo/Careers/japan/",
+      "website": "https://www.sony.com",
+      "durum": "erisim_yok",
+      "neden": "Kariyer sitesi bota 403 veriyor (ölçüldü)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 15,
+      "company": "Woven by Toyota",
+      "country": "Japonya",
+      "country_code": "JP",
+      "sector": "Otonom Sürüş / Robotik / Yazılım",
+      "url": "https://woven.toyota/en/careers/internship/",
+      "website": "https://woven.toyota",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "lever",
+        "site": "woven-by-toyota"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 16,
+      "company": "Nintendo",
+      "country": "Japonya",
+      "country_code": "JP",
+      "sector": "Oyun / Yazılım / Tasarım",
+      "url": "https://careers.nintendo.com/",
+      "website": "https://www.nintendo.com",
+      "durum": "uyarlayici_yok",
+      "neden": "careers.nintendo.com Nintendo of America'nın Greenhouse panosu (ABD/Kanada); Japonya ilanı yok"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 17,
+      "company": "Samsung Research",
+      "country": "Güney Kore",
+      "country_code": "KR",
+      "sector": "Teknoloji / Yapay Zeka / Ar-Ge",
+      "url": "https://research.samsung.com/careers",
+      "website": "https://www.samsung.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Sayfadaki Workday panosu (sec/Samsung_Careers) Samsung'un ABD ilanları; Kore ilanı yok. research.samsung.com/careers kendi portalı"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 18,
+      "company": "Coupang",
+      "country": "Güney Kore",
+      "country_code": "KR",
+      "sector": "E-Ticaret / Lojistik / Yazılım",
+      "url": "https://www.coupang.jobs/en/jobs/",
+      "website": "https://www.coupang.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "greenhouse",
+        "board_token": "coupang"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 19,
+      "company": "NAVER Corp.",
+      "country": "Güney Kore",
+      "country_code": "KR",
+      "sector": "İnternet / Yapay Zeka / Bulut",
+      "url": "https://recruit.navercorp.com/rcrt/list.do?lang=en",
+      "website": "https://www.navercorp.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 20,
+      "company": "Kakao Corp.",
+      "country": "Güney Kore",
+      "country_code": "KR",
+      "sector": "Teknoloji / Mobil Platform / Yapay Zeka",
+      "url": "https://careers.kakao.com/",
+      "website": "https://www.kakaocorp.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 21,
+      "company": "Qatar Airways Group",
+      "country": "Katar",
+      "country_code": "QA",
+      "sector": "Havacılık / Mühendislik / İşletme",
+      "url": "https://careers.qatarairways.com/global/SearchJobs",
+      "website": "https://www.qatarairways.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Avature/Taleo portalı; herkese açık ilan API'si yok"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 22,
+      "company": "QatarEnergy",
+      "country": "Katar",
+      "country_code": "QA",
+      "sector": "Enerji / Petrokimya / Mühendislik",
+      "url": "https://careerportal.qatarenergy.qa/jobs",
+      "website": "https://www.qatarenergy.qa",
+      "durum": "uyarlayici_yok",
+      "neden": "iCIMS portalı; herkese açık ilan API'si yok"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 23,
+      "company": "Ooredoo Qatar",
+      "country": "Katar",
+      "country_code": "QA",
+      "sector": "Telekomünikasyon / Dijital",
+      "url": "https://ooredoo.sniperhire.net/qatar",
+      "website": "https://www.ooredoo.qa",
+      "durum": "uyarlayici_yok",
+      "neden": "Sniperhire portalı; uyarlayıcı yok"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 24,
+      "company": "Saudi Aramco",
+      "country": "Suudi Arabistan",
+      "country_code": "SA",
+      "sector": "Enerji / Mühendislik",
+      "url": "https://careers.aramco.com/",
+      "website": "https://www.aramco.com",
+      "durum": "erisim_yok",
+      "neden": "Kariyer sayfası 25 sn'de yanıt vermedi (ölçüldü)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 25,
+      "company": "NEOM",
+      "country": "Suudi Arabistan",
+      "country_code": "SA",
+      "sector": "Mega Proje / Teknoloji / Mimari",
+      "url": "https://www.neom.com/en-us/be-part-of-neom/work-at-neom",
+      "website": "https://www.neom.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 26,
+      "company": "SABIC",
+      "country": "Suudi Arabistan",
+      "country_code": "SA",
+      "sector": "Kimya / Petrokimya / Mühendislik",
+      "url": "https://jobs.sabic.com/",
+      "website": "https://www.sabic.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "csb": "https://jobs.sabic.com"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 27,
+      "company": "stc Group",
+      "country": "Suudi Arabistan",
+      "country_code": "SA",
+      "sector": "Telekom / Teknoloji / Fintech",
+      "url": "https://careers.stc.com.sa/",
+      "website": "https://www.stc.com.sa",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "csb": "https://careers.stc.com.sa"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 28,
+      "company": "Saudi Awwal Bank (SAB)",
+      "country": "Suudi Arabistan",
+      "country_code": "SA",
+      "sector": "Bankacılık / Finans",
+      "url": "https://www.sab.com/en/about-us/careers/",
+      "website": "https://www.sab.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "csb": "https://careers.sab.com"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 29,
+      "company": "Tencent",
+      "country": "Çin",
+      "country_code": "CN",
+      "sector": "Teknoloji / Oyun / Yapay Zeka",
+      "url": "https://careers.tencent.com/",
+      "website": "https://www.tencent.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 30,
+      "company": "Alibaba Group",
+      "country": "Çin",
+      "country_code": "CN",
+      "sector": "E-Ticaret / Bulut Bilişim / Yapay Zeka",
+      "url": "https://careers.alibaba.com/",
+      "website": "https://www.alibabagroup.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 31,
+      "company": "Huawei Campus",
+      "country": "Çin",
+      "country_code": "CN",
+      "sector": "Telekom / Donanım / Yapay Zeka",
+      "url": "https://career.huawei.com/reccampportal/euportal/portal/recruitment-campus.html",
+      "website": "https://www.huawei.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 32,
+      "company": "SOCAR",
+      "country": "Azerbaycan",
+      "country_code": "AZ",
+      "sector": "Enerji / Petrokimya / Mühendislik",
+      "url": "https://socar.jobs/en/page/careers",
+      "website": "https://www.socar.az",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "csb": "https://jobs.socar.az"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 33,
+      "company": "Azercell",
+      "country": "Azerbaycan",
+      "country_code": "AZ",
+      "sector": "Telekomünikasyon / BT",
+      "url": "https://www.azercell.com/en/about-us/career.html",
+      "website": "https://www.azercell.com",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "csb": "https://careers.digitalecosystem.az"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 34,
+      "company": "Air Astana Group",
+      "country": "Kazakistan",
+      "country_code": "KZ",
+      "sector": "Havacılık / Finans / Mühendislik",
+      "url": "https://job.airastana.com/home",
+      "website": "https://www.airastana.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 35,
+      "company": "Crowe Kazakhstan",
+      "country": "Kazakistan",
+      "country_code": "KZ",
+      "sector": "Denetim / Danışmanlık / Finans",
+      "url": "https://www.crowe.com/kz/careers/student-opportunities",
+      "website": "https://www.crowe.com",
+      "durum": "uyarlayici_yok",
+      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+    },
+    {
+      "grup": "Doğu",
+      "rank": 36,
+      "company": "TBC Bank",
+      "country": "Gürcistan",
+      "country_code": "GE",
+      "sector": "Bankacılık / Fintech / Teknoloji",
+      "url": "https://tbcbank.ge/en/tbc/career",
+      "website": "https://www.tbcbank.ge",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "smartrecruiters",
+        "company_identifier": "tbcbank"
+      }
+    },
+    {
+      "grup": "Doğu",
+      "rank": 37,
+      "company": "Bank of Georgia",
+      "country": "Gürcistan",
+      "country_code": "GE",
+      "sector": "Bankacılık / Finans / BT",
+      "url": "https://bankofgeorgia.ge/en/about/career",
+      "website": "https://www.bankofgeorgia.ge",
+      "durum": "bagli",
+      "kaynak": {
+        "type": "smartrecruiters",
+        "company_identifier": "bankofgeorgia"
+      }
+    }
+  ]
+}

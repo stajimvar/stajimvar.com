@@ -169,7 +169,8 @@ class KaynakKaydi(unittest.TestCase):
 
     def test_dogrulanmis_34_ilan_karismiyor(self):
         dogrulanmis = [k for k in self.kaynaklar
-                       if k.get("country") == "DE" and not k.get("aciklik_dogrulanmadi")]
+                       if k.get("country") == "DE" and not k.get("aciklik_dogrulanmadi")
+              and not k["id"].startswith("dogrudan-")]  # 29 Kasım 2026: kendi testinde (test_dogrudan_sirketler)
         # 24 Kasım 2026: kapanan Mercedes-Benz 243767 çıktı, 21 Almanya teslimi +13.
         self.assertEqual(sum(len(k.get("dogrulanmis_ilanlar") or k.get("urls") or []) for k in dogrulanmis), 71)  # 25 Kasım 2026: ikinci parti +17
 
