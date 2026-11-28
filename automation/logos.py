@@ -375,7 +375,12 @@ def main() -> None:
             continue
 
         try:
-            page = requests.get(f"https://{website}", headers=HEADERS, timeout=20, allow_redirects=True)
+            # `website` yalın alan adı ("roche.com") ya da tam adres
+            # ("https://www.roche.com") olabiliyor; ikincisi eskiden
+            # "https://https://..." oluyordu (29 Kasım 2026, ölçüldü:
+            # doğrudan şirket kaynaklarının 16 logosu ConnectionError).
+            adres = website if re.match(r"https?://", website) else f"https://{website}"
+            page = requests.get(adres, headers=HEADERS, timeout=20, allow_redirects=True)
             page.raise_for_status()
             html = page.text
         except Exception as error:
