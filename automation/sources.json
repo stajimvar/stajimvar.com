@@ -2596,6 +2596,19 @@
       "dogrulanmis_ilanlar": [
         "8195077"
       ]
+    },
+    {
+      "id": "dogrudan-allianz-de",
+      "name": "Allianz (Almanya)",
+      "type": "official_jsonld",
+      "enabled": true,
+      "country": "DE",
+      "company_name": "Allianz",
+      "careers_url": "https://careers.allianz.com/global/en/students",
+      "website": "https://www.allianz.com",
+      "urls": [
+        "https://careers.allianz.com/global/en/job/AISAIPGB75621EXTERNALENGLOBAL/Praktikant-f-r-das-Pricing-Aktuariat-m-w-d"
+      ]
     }
   ],
   "notes": "Only add verified public ATS/API endpoints. Keep credentials in environment variables, never here."
