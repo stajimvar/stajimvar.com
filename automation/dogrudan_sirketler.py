@@ -61,6 +61,7 @@ def kaynak_yapilandirmasi(sirket: dict[str, Any]) -> dict[str, Any]:
     """Kayıt defterindeki şirketten sources.json kaynağı (ilan listesi hariç)."""
     baglanti = dict(sirket["kaynak"])
     baglanti.pop("csb", None)
+    baglanti.pop("phenom", None)
     baglanti.pop("sorgular", None)
     return {
         "id": kaynak_kimligi(sirket),
@@ -129,6 +130,46 @@ def csb_adaylari(config: dict[str, Any], kok: str, sorgular: list[str] | None = 
     return adaylar
 
 
+# ------------------------------------------------- Phenom kariyer sitesi
+
+# Phenom sitelerinin arama sonucu sayfası (`/search-results?keywords=`)
+# ilanları sunucuda `phApp.ddo` nesnesine gömüyor: başlık, ülke, şehir,
+# `jobSeqNo` (ölçüldü, 29 Kasım 2026: Allianz, UCB, Majid Al Futtaim). İlan
+# sayfası `/job/<jobSeqNo>/<başlık>` JobPosting JSON-LD taşıyor; mevcut DHL
+# kaynağı aynı yapıda. Arama yalnız ADAY; ilan sayfası doğrularsa alınıyor.
+_PHENOM_DDO = re.compile(r"phApp\.ddo\s*=\s*(\{.*?\});\s*phApp\.", re.S)
+PHENOM_SAYFA = 10
+PHENOM_UST_SINIR = 200
+PHENOM_SORGULARI = ("intern", "internship", "trainee")
+
+
+def phenom_adaylari(config: dict[str, Any], kok: str, sorgular: list[str] | None = None) -> list[str]:
+    adaylar: list[str] = []
+    for sorgu in sorgular or PHENOM_SORGULARI:
+        for bas in range(0, PHENOM_UST_SINIR, PHENOM_SAYFA):
+            yanit = requests.get(
+                f"{kok}/search-results", params={"keywords": sorgu, "from": bas, "s": 1}, timeout=30, headers=UA
+            )
+            yanit.raise_for_status()
+            eslesme = _PHENOM_DDO.search(yanit.text)
+            arama = (json.loads(eslesme.group(1)).get("eagerLoadRefineSearch") or {}) if eslesme else {}
+            ilanlar = (arama.get("data") or {}).get("jobs") or []
+            for ilan in ilanlar:
+                baslik = str(ilan.get("title") or "").strip()
+                if (
+                    ilan.get("jobSeqNo")
+                    and scraper.structured_country_code(ilan.get("country")) == config["country"]
+                    and scraper.erken_kariyer_mi(config, baslik, "")
+                ):
+                    adres = f"{kok}/job/{ilan['jobSeqNo']}/{re.sub(r'[^A-Za-z0-9]+', '-', baslik).strip('-')}"
+                    if adres not in adaylar:
+                        adaylar.append(adres)
+            if len(ilanlar) < PHENOM_SAYFA or bas + PHENOM_SAYFA >= int(arama.get("totalHits") or 0):
+                break
+            time.sleep(1)
+    return adaylar
+
+
 # ------------------------------------------------- Workday ülke süzgeci
 
 def workday_ulke_facet(config: dict[str, Any]) -> str | None:
@@ -155,8 +196,10 @@ def workday_ulke_facet(config: dict[str, Any]) -> str | None:
 # ------------------------------------------------------------- keşif
 
 # Yalnız o ülkenin vatandaşına açık ilan (Etihad "Bedayati Trainee - UAE
-# Nationals Only", ölçüldü 29 Kasım 2026) sitenin öğrencisine açık değil.
-YALNIZ_VATANDAS = re.compile(r"\bnationals?\s+only\b|\bcitizens?\s+only\b|\bonly\s+for\s+\w+\s+(?:nationals|citizens)\b", re.I)
+# Nationals Only"; ADNOC "Graduate Trainee (UAE Nationals)", ölçüldü 29 Kasım
+# 2026) sitenin öğrencisine açık değil. Tekil "National" ("National Sales
+# Intern") eşleşmiyor.
+YALNIZ_VATANDAS = re.compile(r"\bnationals\b|\bnational\s+only\b|\bcitizens?\s+only\b", re.I)
 
 def ulke_kayitlari(sirket: dict[str, Any]) -> list[dict[str, Any]]:
     """Şirketin hedef ülkeleri: listedeki ülke + `ek_ulkeler` (ölçülen ilanlar
@@ -175,7 +218,11 @@ def acik_ilanlar(sirket: dict[str, Any]) -> tuple[str, list[str]]:
             config["ulke_facet"] = facet
             sirket["kaynak"]["ulke_facet"] = facet
     if config["type"] == "official_jsonld":
-        adaylar = csb_adaylari(config, sirket["kaynak"]["csb"], sirket["kaynak"].get("sorgular"))
+        kaynak = sirket["kaynak"]
+        if "phenom" in kaynak:
+            adaylar = phenom_adaylari(config, kaynak["phenom"], kaynak.get("sorgular"))
+        else:
+            adaylar = csb_adaylari(config, kaynak["csb"], kaynak.get("sorgular"))
         dogrulanan = []
         for adres in adaylar:
             try:

@@ -59,8 +59,11 @@
       "sector": "Sigorta / Finans / Teknoloji",
       "url": "https://careers.allianz.com/global/en/students",
       "website": "https://www.allianz.com",
-      "durum": "uyarlayici_yok",
-      "neden": "Phenom kariyer sitesi: ilanlar tarayıcıda yükleniyor, makine-okunur ilan akışı yok; uyarlayıcı yok"
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "phenom": "https://careers.allianz.com/global/en"
+      }
     },
     {
       "grup": "Avrupa",
@@ -401,8 +404,11 @@
       "sector": "Biyofarmasötik / Yaşam Bilimleri",
       "url": "https://careers.ucb.com/global/en/belgium-internships-jtc",
       "website": "https://www.ucb.com",
-      "durum": "uyarlayici_yok",
-      "neden": "Phenom kariyer sitesi: ilanlar tarayıcıda yükleniyor, makine-okunur ilan akışı yok; uyarlayıcı yok"
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "phenom": "https://careers.ucb.com/global/en"
+      }
     },
     {
       "grup": "Avrupa",
@@ -770,8 +776,11 @@
       "sector": "Enerji / Mühendislik",
       "url": "https://jobs.adnoc.ae/us/en/Internship-program",
       "website": "https://www.adnoc.ae",
-      "durum": "uyarlayici_yok",
-      "neden": "Phenom kariyer sitesi: ilanlar tarayıcıda yükleniyor, makine-okunur ilan akışı yok; uyarlayıcı yok"
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "phenom": "https://jobs.adnoc.ae/us/en"
+      }
     },
     {
       "grup": "Doğu",
@@ -797,8 +806,11 @@
       "sector": "Perakende / Gayrimenkul / Teknoloji",
       "url": "https://careers.majidalfuttaim.com/global/en/early-talent",
       "website": "https://www.majidalfuttaim.com",
-      "durum": "uyarlayici_yok",
-      "neden": "Phenom kariyer sitesi: ilanlar tarayıcıda yükleniyor, makine-okunur ilan akışı yok; uyarlayıcı yok"
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "phenom": "https://careers.majidalfuttaim.com/global/en"
+      }
     },
     {
       "grup": "Doğu",

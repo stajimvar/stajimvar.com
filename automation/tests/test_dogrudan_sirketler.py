@@ -87,7 +87,9 @@ class Kimlikler(unittest.TestCase):
 
     def test_yalniz_vatandas_ilani_alinmaz(self):
         self.assertTrue(ds.YALNIZ_VATANDAS.search("Bedayati Trainee - UAE Nationals Only"))
+        self.assertTrue(ds.YALNIZ_VATANDAS.search("Graduate Trainee - Technology (UAE Nationals)"))
         self.assertFalse(ds.YALNIZ_VATANDAS.search("International Relations Intern"))
+        self.assertFalse(ds.YALNIZ_VATANDAS.search("National Sales Intern"))
 
 
 class SuccessFactorsArama(unittest.TestCase):
@@ -108,6 +110,32 @@ class SuccessFactorsArama(unittest.TestCase):
         ])
         # Sayfa dolmadı (25'ten az ilan): ikinci sayfa istenmiyor.
         self.assertEqual(cagri.call_count, 1)
+
+
+class PhenomArama(unittest.TestCase):
+    @staticmethod
+    def _sayfa(ilanlar, toplam):
+        ddo = {"eagerLoadRefineSearch": {"totalHits": toplam, "data": {"jobs": ilanlar}}}
+        return Mock(text=f"<script>phApp.ddo = {json.dumps(ddo)}; phApp.sessionParams = {{}};</script>", raise_for_status=Mock())
+
+    def test_ulke_ve_staj_basligi_suzuluyor(self):
+        ilanlar = [
+            {"title": "Praktikant Pricing (m/w/d)", "country": "Germany", "jobSeqNo": "AZ1"},
+            {"title": "Auditor Intern", "country": "Romania", "jobSeqNo": "AZ2"},
+            {"title": "Solution Architect", "country": "Germany", "jobSeqNo": "AZ3"},
+            {"title": "Intern: Data & AI", "country": "Deutschland", "jobSeqNo": "AZ4"},
+        ]
+        with patch.object(ds.requests, "get", return_value=self._sayfa(ilanlar, 4)) as cagri:
+            adaylar = ds.phenom_adaylari({"country": "DE"}, "https://careers.allianz.com/global/en", ["intern"])
+        self.assertEqual(adaylar, [
+            "https://careers.allianz.com/global/en/job/AZ1/Praktikant-Pricing-m-w-d",
+            "https://careers.allianz.com/global/en/job/AZ4/Intern-Data-AI",
+        ])
+        self.assertEqual(cagri.call_count, 1)
+
+    def test_ddo_yoksa_aday_yok(self):
+        with patch.object(ds.requests, "get", return_value=Mock(text="<html></html>", raise_for_status=Mock())):
+            self.assertEqual(ds.phenom_adaylari({"country": "DE"}, "https://x", ["intern"]), [])
 
 
 class WorkdayUlkeSuzgeci(unittest.TestCase):
