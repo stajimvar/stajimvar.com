@@ -520,7 +520,55 @@ async function kenardanSun(
   return yeni;
 }
 
-export const onRequest: PagesFunction<Ortam> = async (baglam) => {
+/*
+  GÜVENLİK BAŞLIKLARI ARA KATMAN YANITLARINDA DA (28 Kasım 2026)
+
+  public/_headers Cloudflare Pages'te yalnız statik dosya yanıtlarına
+  uygulanıyor; bu dosyanın KENDİ ürettiği yanıtlara (uygulama kabuğu:
+  /yonetim, /cv, şirket paneli, profiller; kenarda çizilen ilan ve şehir
+  sayfaları; 404) hiçbiri gelmiyordu. Canlıda ölçüldü: /yonetim yanıtında
+  X-Frame-Options, zorlanan CSP ve HSTS yoktu — yönetim paneli başka bir
+  sitenin çerçevesine gömülebiliyordu.
+
+  Değerler _headers'taki `/*` bloğunun AYNISI (test ikisini karşılaştırıyor).
+  Yanıtta zaten olan başlığa dokunulmuyor: statik dosyalara _headers'tan
+  gelen değer olduğu gibi kalıyor.
+*/
+const GUVENLIK_BASLIKLARI: Record<string, string> = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=()',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Content-Security-Policy':
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests",
+};
+
+/* Başka sitelerin <iframe>'ine girebilen TEK adres (bkz. _headers GÖMÜLEBİLİR ARAÇLAR). */
+const GOMULU_ADRESLER = new Set(['/gomulu/staj-gunu-hesaplama']);
+const GOMULU_CSP =
+  "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors *; upgrade-insecure-requests";
+
+function guvenlikBasliklariniTamamla(cevap: Response, yol: string): Response {
+  /* 101 (websocket) ve gövdesiz özel yanıtlar olduğu gibi geçiyor. */
+  if (cevap.status === 101) return cevap;
+  const yeni = new Response(cevap.body, cevap);
+  for (const [ad, deger] of Object.entries(GUVENLIK_BASLIKLARI)) {
+    if (!yeni.headers.has(ad)) yeni.headers.set(ad, deger);
+  }
+  const temiz = yol.length > 1 ? yol.replace(/\/+$/, '') : yol;
+  if (GOMULU_ADRESLER.has(temiz)) {
+    yeni.headers.delete('X-Frame-Options');
+    yeni.headers.set('Content-Security-Policy', GOMULU_CSP);
+    yeni.headers.set('X-Robots-Tag', 'noindex');
+  }
+  return yeni;
+}
+
+export const onRequest: PagesFunction<Ortam> = async (baglam) =>
+  guvenlikBasliklariniTamamla(await istegiIsle(baglam), new URL(baglam.request.url).pathname);
+
+const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
   const { request, next, env } = baglam;
   const istekAdresi = new URL(request.url);
   const istekYolu = istekAdresi.pathname;
