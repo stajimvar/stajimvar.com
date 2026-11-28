@@ -101,13 +101,18 @@ function baslikBloklari() {
   return bloklar;
 }
 
-test('_headers: X-Robots-Tag yalnız ön render yardımcı dosyalarında; HTML ve genel kural noindex taşımıyor', () => {
+test('_headers: X-Robots-Tag yalnız ön render yardımcı dosyalarında ve gömülü araçlarda; HTML ve genel kural noindex taşımıyor', () => {
   const bloklar = baslikBloklari();
   assert.ok(bloklar.length > 0, '_headers okunamadı');
   for (const b of bloklar) {
     const robot = b.basliklar.filter((h) => /^x-robots-tag\s*:/i.test(h));
     if (b.desen === '/_onrender/*') {
       assert.deepEqual(robot, ['X-Robots-Tag: noindex'], '/_onrender/* noindex taşımalı');
+      continue;
+    }
+    /* Gömülebilir araçlar ana aracın çerçeve kopyası; dizine girmemeli (28 Kasım 2026). */
+    if (b.desen === '/gomulu/*') {
+      assert.deepEqual(robot, ['X-Robots-Tag: noindex'], '/gomulu/* noindex taşımalı');
       continue;
     }
     assert.equal(robot.length, 0, `_headers "${b.desen}" kuralı X-Robots-Tag yazıyor: ${robot.join(', ')}`);

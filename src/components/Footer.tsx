@@ -79,6 +79,7 @@ const COLUMNS: FooterColumn[] = [
       { label: "TEKNOFEST Yarışmaları", href: "/firsatlar/teknofest-yarismalari" },
       { label: "Büyük işverenlerde staj", href: "/staj-programlari" },
       { label: "Kariyer merkezleri", href: "/universite-kariyer-merkezleri" },
+      { label: "Staj ilanları raporu", href: "/staj-raporu" },
       { label: "Staj ücreti hesaplama", href: "/araclar/staj-ucreti-hesaplama" },
       { label: "Tüm hesaplama araçları", href: "/araclar" },
       { label: "Tüm fırsatlar", href: "/firsatlar", highlight: true },
