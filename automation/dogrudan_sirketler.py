@@ -35,7 +35,7 @@ import unicodedata
 from html import unescape
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 
 import requests
 
@@ -62,6 +62,9 @@ def kaynak_yapilandirmasi(sirket: dict[str, Any]) -> dict[str, Any]:
     baglanti = dict(sirket["kaynak"])
     baglanti.pop("csb", None)
     baglanti.pop("phenom", None)
+    baglanti.pop("liste", None)
+    baglanti.pop("desen", None)
+    baglanti.pop("konum", None)
     baglanti.pop("sorgular", None)
     return {
         "id": kaynak_kimligi(sirket),
@@ -111,12 +114,14 @@ CSB_UST_SINIR = 200
 CSB_SORGULARI = ("intern", "internship", "trainee")
 
 
-def csb_adaylari(config: dict[str, Any], kok: str, sorgular: list[str] | None = None) -> list[str]:
+def csb_adaylari(config: dict[str, Any], kok: str, sorgular: list[str] | None = None, konum: str | None = None) -> list[str]:
+    """`konum` (ör. "Germany") sitenin `locationsearch` süzgeci; SAP'nin araması
+    süzgeçsiz bütün dünyayı döndürüyor (ölçüldü, 29 Kasım 2026)."""
     adaylar: list[str] = []
     for sorgu in sorgular or CSB_SORGULARI:
         for bas in range(0, CSB_UST_SINIR, CSB_SAYFA):
             yanit = requests.get(
-                f"{kok}/search/", params={"q": sorgu, "locale": "en_US", "startrow": bas}, timeout=30, headers=UA
+                f"{kok}/search/", params={"q": sorgu, "locale": "en_US", "startrow": bas, **({"locationsearch": konum} if konum else {})}, timeout=30, headers=UA
             )
             yanit.raise_for_status()
             satirlar = _CSB_ILAN.findall(yanit.text)
@@ -170,6 +175,34 @@ def phenom_adaylari(config: dict[str, Any], kok: str, sorgular: list[str] | None
     return adaylar
 
 
+# ------------------------------------------- sunucuda çizilen liste sayfası
+
+# Kendi portalında arama sonucunu sunucuda çizen şirketler (Novartis:
+# `/careers/career-search?search_api_fulltext=…&country[]=LOC_CH&page=N`,
+# ölçüldü 29 Kasım 2026). Şablon `{sorgu}` ve `{sayfa}` alıyor; `desen`
+# ilan bağlantısını tanıyor. Bağlantının adres parçası (başlıktan türemiş)
+# staj terimi taşımıyorsa sayfası hiç istenmiyor; ilan yine ilan sayfasındaki
+# JobPosting doğrularsa alınıyor.
+LISTE_UST_SAYFA = 5
+
+
+def liste_adaylari(config: dict[str, Any], sablon: str, desen: str, sorgular: list[str] | None = None) -> list[str]:
+    adaylar: list[str] = []
+    for sorgu in sorgular or ("intern",):
+        for sayfa in range(LISTE_UST_SAYFA):
+            yanit = requests.get(sablon.format(sorgu=quote(sorgu), sayfa=sayfa), timeout=30, headers=UA)
+            yanit.raise_for_status()
+            for yol in re.findall(desen, yanit.text):
+                adres = urljoin(yanit.url, unescape(yol))
+                parca = urlsplit(adres).path.rstrip("/").rsplit("/", 1)[-1].replace("-", " ")
+                if adres not in adaylar and scraper.erken_kariyer_mi(config, parca, ""):
+                    adaylar.append(adres)
+            if not re.search(desen, yanit.text) or "{sayfa}" not in sablon:
+                break
+            time.sleep(1)
+    return adaylar
+
+
 # ------------------------------------------------- Workday ülke süzgeci
 
 def workday_ulke_facet(config: dict[str, Any]) -> str | None:
@@ -200,6 +233,13 @@ def workday_ulke_facet(config: dict[str, Any]) -> str | None:
 # 2026) sitenin öğrencisine açık değil. Tekil "National" ("National Sales
 # Intern") eşleşmiyor.
 YALNIZ_VATANDAS = re.compile(r"\bnationals\b|\bnational\s+only\b|\bcitizens?\s+only\b", re.I)
+# Lise öğrencisine yönelik "Schülerpraktikum" / "Betriebspraktikum für
+# Schüler:innen" (SAP, ölçüldü) sitenin kitlesi değil.
+LISE_OGRENCISI = re.compile(r"schüler|schueler|high\s+school", re.I)
+
+
+def kitle_disi(baslik: str) -> bool:
+    return bool(YALNIZ_VATANDAS.search(baslik) or LISE_OGRENCISI.search(baslik))
 
 def ulke_kayitlari(sirket: dict[str, Any]) -> list[dict[str, Any]]:
     """Şirketin hedef ülkeleri: listedeki ülke + `ek_ulkeler` (ölçülen ilanlar
@@ -221,20 +261,22 @@ def acik_ilanlar(sirket: dict[str, Any]) -> tuple[str, list[str]]:
         kaynak = sirket["kaynak"]
         if "phenom" in kaynak:
             adaylar = phenom_adaylari(config, kaynak["phenom"], kaynak.get("sorgular"))
+        elif "liste" in kaynak:
+            adaylar = liste_adaylari(config, kaynak["liste"], kaynak["desen"], kaynak.get("sorgular"))
         else:
-            adaylar = csb_adaylari(config, kaynak["csb"], kaynak.get("sorgular"))
+            adaylar = csb_adaylari(config, kaynak["csb"], kaynak.get("sorgular"), kaynak.get("konum"))
         dogrulanan = []
         for adres in adaylar:
             try:
                 ilanlar = list(scraper.official_jsonld({**config, "urls": [adres]}))
-                if ilanlar and not YALNIZ_VATANDAS.search(ilanlar[0].title):
+                if ilanlar and not kitle_disi(ilanlar[0].title):
                     dogrulanan.append(adres)
             except requests.RequestException:
                 continue
         return "urls", dogrulanan
     kimlikler: list[str] = []
     for ilan in scraper.ADAPTERS[config["type"]](config):
-        if YALNIZ_VATANDAS.search(ilan.title):
+        if kitle_disi(ilan.title):
             continue
         kimlik = ilan_kimligi(config["type"], ilan.source_url)
         if kimlik and kimlik not in kimlikler:

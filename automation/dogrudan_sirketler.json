@@ -23,8 +23,17 @@
       "sector": "Yazılım / Kurumsal Teknoloji",
       "url": "https://careers.sap.com/go/Intern-Jobs-in-Germany/902401/",
       "website": "https://www.sap.com",
-      "durum": "uyarlayici_yok",
-      "neden": "SAP SuccessFactors (jobs.sap.com): RSS akışı 404, staj listesi yalnız tarayıcıda"
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "csb": "https://careers.sap.com",
+        "konum": "Germany",
+        "sorgular": [
+          "intern",
+          "working student",
+          "praktikum"
+        ]
+      }
     },
     {
       "grup": "Avrupa",
@@ -436,8 +445,17 @@
       "sector": "İlaç / Yaşam Bilimleri",
       "url": "https://www.novartis.com/careers/career-search",
       "website": "https://www.novartis.com",
-      "durum": "uyarlayici_yok",
-      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+      "durum": "bagli",
+      "kaynak": {
+        "type": "official_jsonld",
+        "liste": "https://www.novartis.com/careers/career-search?search_api_fulltext={sorgu}&country%5B%5D=LOC_CH&page={sayfa}",
+        "desen": "href=\"(/careers/career-search/job/details/[^\"?#]+)\"",
+        "sorgular": [
+          "intern",
+          "internship",
+          "praktikum"
+        ]
+      }
     },
     {
       "grup": "Avrupa",

@@ -138,6 +138,28 @@ class PhenomArama(unittest.TestCase):
             self.assertEqual(ds.phenom_adaylari({"country": "DE"}, "https://x", ["intern"]), [])
 
 
+class ListeSayfasi(unittest.TestCase):
+    def test_adres_parcasinda_staj_terimi_olan_baglantilar(self):
+        html = ('<a href="/careers/job/details/req-1-mr-intern-zh-cn">a</a>'
+                '<a href="/careers/job/details/req-2-senior-manager-audit">b</a>'
+                '<a href="/careers/job/details/req-3-praktikum-basel">c</a>')
+        yanit = Mock(text=html, url="https://www.novartis.com/careers/career-search", raise_for_status=Mock())
+        with patch.object(ds.requests, "get", return_value=yanit) as cagri:
+            adaylar = ds.liste_adaylari(
+                {"country": "CH"}, "https://www.novartis.com/careers/career-search?q={sorgu}", r'href="(/careers/job/details/[^"]+)"'
+            )
+        self.assertEqual(adaylar, ["https://www.novartis.com/careers/job/details/req-1-mr-intern-zh-cn",
+                                   "https://www.novartis.com/careers/job/details/req-3-praktikum-basel"])
+        self.assertEqual(cagri.call_count, 1, "şablonda {sayfa} yoksa tek sayfa")
+
+
+class KitleDisi(unittest.TestCase):
+    def test_lise_ogrencisi_ilani_alinmaz(self):
+        self.assertTrue(ds.kitle_disi("Winterferienpraktikum für Schüler:innen (m/w/d)"))
+        self.assertTrue(ds.kitle_disi("High School Summer Intern"))
+        self.assertFalse(ds.kitle_disi("SAP iXp Intern (f/m/d)"))
+
+
 class WorkdayUlkeSuzgeci(unittest.TestCase):
     def _gonderilen(self, config):
         yanit = Mock(raise_for_status=Mock(), json=Mock(return_value={"jobPostings": []}))
@@ -189,3 +211,26 @@ class UlkeProfilleri(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SuccessFactorsAdresi(unittest.TestCase):
+    def _ilan(self, html):
+        m = scraper._MikroVeriIlani()
+        m.feed(html)
+        return m.ilan()["jobLocation"]["address"]
+
+    def test_street_address_kalibi(self):
+        html = ('<div itemscope itemtype="http://schema.org/JobPosting"><meta itemprop="streetAddress" '
+                'content="Walldorf, DE, 69190"><span itemprop="title">Intern</span></div>')
+        self.assertEqual(self._ilan(html), {"addressLocality": "Walldorf", "addressCountry": "DE"})
+
+    def test_yapisal_alan_varsa_dokunulmuyor(self):
+        html = ('<div itemscope itemtype="http://schema.org/JobPosting"><meta itemprop="streetAddress" '
+                'content="Walldorf, DE, 69190"><meta itemprop="addressCountry" content="AT">'
+                '<span itemprop="title">Intern</span></div>')
+        self.assertEqual(self._ilan(html)["addressCountry"], "AT")
+
+    def test_serbest_adres_ulke_vermiyor(self):
+        html = ('<div itemscope itemtype="http://schema.org/JobPosting"><meta itemprop="streetAddress" '
+                'content="Hauptstrasse 5"><span itemprop="title">Intern</span></div>')
+        self.assertEqual(self._ilan(html), {"addressLocality": None, "addressCountry": None})

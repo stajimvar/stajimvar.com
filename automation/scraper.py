@@ -326,8 +326,14 @@ class _JsonLdScripts(HTMLParser):
 _BOS_ETIKETLER = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 _MIKRO_ALANLAR = {
     "title", "description", "responsibilities", "qualifications", "datePosted", "validThrough",
-    "addressLocality", "addressCountry", "employmentType",
+    "addressLocality", "addressCountry", "employmentType", "streetAddress",
 }
+
+# SAP SuccessFactors kariyer sitelerinin bazıları (SAP, 29 Kasım 2026
+# ölçüldü) adresi yalnız `streetAddress` içinde veriyor: "Walldorf, DE,
+# 69190". Şehir ve ülke alanı BOŞSA ve metin tam bu kalıptaysa (şehir, iki
+# harfli ülke kodu, isteğe bağlı posta kodu) oradan alınıyor.
+_SF_ADRES = re.compile(r"^\s*([^,]+?),\s*([A-Z]{2})(?:,\s*[\w -]+)?\s*$")
 
 
 class _MikroVeriIlani(HTMLParser):
@@ -425,6 +431,11 @@ class _MikroVeriIlani(HTMLParser):
             parca = self.alanlar.get(ek, "")
             if parca and parca not in aciklama:
                 aciklama = f"{aciklama}\n{parca}".strip()
+        sehir, ulke = self.alanlar.get("addressLocality"), self.alanlar.get("addressCountry")
+        if not sehir and not ulke:
+            eslesme = _SF_ADRES.match(self.alanlar.get("streetAddress", ""))
+            if eslesme:
+                sehir, ulke = eslesme.group(1), eslesme.group(2)
         return {
             "@type": "JobPosting",
             "title": self.alanlar["title"],
@@ -432,10 +443,7 @@ class _MikroVeriIlani(HTMLParser):
             "datePosted": self.alanlar.get("datePosted"),
             "validThrough": self.alanlar.get("validThrough"),
             "hiringOrganization": {"name": self.organizasyon} if self.organizasyon else {},
-            "jobLocation": {"address": {
-                "addressLocality": self.alanlar.get("addressLocality"),
-                "addressCountry": self.alanlar.get("addressCountry"),
-            }},
+            "jobLocation": {"address": {"addressLocality": sehir, "addressCountry": ulke}},
         }
 
 
