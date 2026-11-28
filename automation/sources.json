@@ -2609,6 +2609,29 @@
       "urls": [
         "https://careers.allianz.com/global/en/job/AISAIPGB75621EXTERNALENGLOBAL/Praktikant-f-r-das-Pricing-Aktuariat-m-w-d"
       ]
+    },
+    {
+      "id": "dogrudan-sap-de",
+      "name": "SAP (Almanya)",
+      "type": "official_jsonld",
+      "enabled": true,
+      "country": "DE",
+      "company_name": "SAP",
+      "careers_url": "https://careers.sap.com/go/Intern-Jobs-in-Germany/902401/",
+      "website": "https://www.sap.com",
+      "urls": [
+        "https://careers.sap.com/job/Walldorf-SAP-Industries-&-Experience-iXp-Intern-%28fmd%29-Event-Showcase-Operations-Support-69190/1416897233/",
+        "https://careers.sap.com/job/St_-Leon-Rot-SAP-Private-Cloud-ERP-iXp-Intern-%28fmd%29-Intern-in-Customer-Support-Sports-&-Entertainment-68789/1452423033/",
+        "https://careers.sap.com/job/St_-Leon-Rot-SAP-iXp-Intern-%28fmd%29-Communication-for-Customer-Engagement-Tools-68789/1382711533/",
+        "https://careers.sap.com/job/Walldorf-Working-Student-%28fmd%29-Policy-as-Code-Consultant-in-Hyperspace-69190/1437280833/",
+        "https://careers.sap.com/job/Walldorf-SAP-MEE-Strategy-&-Operations-iXp-Intern-%28fmd%29-Strategic-Project-Management-Officer-69190/1411000733/",
+        "https://careers.sap.com/job/Berlin-PhD-Internship-%28fmd%29-AI-Research-Foundation-Models-on-Structured-Data-10557/1270207301/",
+        "https://careers.sap.com/job/Walldorf-Working-Student-%28fmd%29-People-&-Culture-Transformation-69190/1424262133/",
+        "https://careers.sap.com/job/Walldorf-Working-Student-%28fmd%29-Quality-Assurance%2C-AI-&-Automation-in-Client-Technology-Workplace-%28CTW%29-69190/1400825833/",
+        "https://careers.sap.com/job/Walldorf-Working-Student-%28fmd%29-Quality-Assurance%2C-AI-&-Automation-in-Client-Technology-Workplace-%28CTW%29-69190/1400831133/",
+        "https://careers.sap.com/job/Walldorf-Working-Student-%28fmd%29-Customer-Success-Management-SAP-Finance-&-Spend-Management-MEE-69190/1434787733/",
+        "https://careers.sap.com/job/Walldorf-Working-Student-%28fmd%29-Customer-Success-Management-SAP-Finance-&-Spend-Management-MEE-69190/1434787933/"
+      ]
     }
   ],
   "notes": "Only add verified public ATS/API endpoints. Keep credentials in environment variables, never here."
