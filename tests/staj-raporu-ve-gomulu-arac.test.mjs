@@ -50,10 +50,12 @@ test('ön render ve tarayıcı aynı işlevi kullanıyor; sayfa haritaya giriyor
 
 test('gömülü araç: yalnız gömülü araç adresi çerçeveye açık, dizine kapalı, reklamsız, kabuksuz', () => {
   const h = oku('public/_headers');
-  const blok = h.slice(h.indexOf('\n/gomulu/*\n'));
+  const blok = h.slice(h.indexOf('\n/gomulu/staj-gunu-hesaplama\n'));
   assert.match(blok, /\n  ! X-Frame-Options\n/);
   assert.match(blok, /frame-ancestors \*/);
   assert.match(blok, /\n  X-Robots-Tag: noindex/);
+  /* Joker yok: çerçeve izni yalnız bilinen adreste. */
+  assert.doesNotMatch(h, /\n\/gomulu\/\*\n/);
   /* Genel kural değişmedi. */
   assert.match(h, /\n  X-Frame-Options: SAMEORIGIN\n/);
   assert.match(oku('src/lib/reklam-kapisi.mjs'), /'\/gomulu\/',/);
