@@ -1,0 +1,36 @@
+name: workday-tani
+on:
+  pull_request:
+    paths: [".github/workflows/workday-tani.yml"]
+permissions:
+  contents: read
+jobs:
+  tani:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install requests
+      - shell: python
+        run: |
+          import requests, time
+          H = "astrazeneca.wd3.myworkdayjobs.com"; T = "astrazeneca"; S = "Careers"
+          URL = f"https://{H}/wday/cxs/{T}/{S}/jobs"
+          GOVDE = {"limit": 20, "offset": 0, "searchText": "intern"}
+          TARAYICI = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+                      "Accept": "application/json", "Accept-Language": "en-US", "Content-Type": "application/json",
+                      "Origin": f"https://{H}", "Referer": f"https://{H}/en-US/{S}"}
+          def dene(ad, fn):
+              try:
+                  r = fn(); print(ad, r.status_code, r.headers.get("server"), r.headers.get("retry-after"), r.text[:120].replace("\n"," "))
+              except Exception as e: print(ad, "HATA", e)
+              time.sleep(3)
+          dene("1 mevcut", lambda: requests.post(URL, json=GOVDE, headers={"User-Agent": "StajimVarJobs/1.0"}, timeout=25))
+          dene("2 tarayici-basliklari", lambda: requests.post(URL, json=GOVDE, headers=TARAYICI, timeout=25))
+          def oturumlu():
+              s = requests.Session(); s.headers.update(TARAYICI)
+              g = s.get(f"https://{H}/en-US/{S}", timeout=25); print("   GET sayfa", g.status_code, list(s.cookies.keys()))
+              return s.post(URL, json=GOVDE, timeout=25)
+          dene("3 oturum+cerez", oturumlu)
+          dene("4 GET sayfa", lambda: requests.get(f"https://{H}/en-US/{S}", headers=TARAYICI, timeout=25))
+          dene("5 ag/Airbus mevcut", lambda: requests.post("https://ag.wd3.myworkdayjobs.com/wday/cxs/ag/Airbus/jobs", json=GOVDE, headers={"User-Agent": "StajimVarJobs/1.0"}, timeout=25))
+          dene("6 ocbc wd102 mevcut", lambda: requests.post("https://ocbc.wd102.myworkdayjobs.com/wday/cxs/ocbc/External/jobs", json=GOVDE, headers={"User-Agent": "StajimVarJobs/1.0"}, timeout=25))
+          print("IP:", requests.get("https://api.ipify.org", timeout=10).text[:3] + "…")
