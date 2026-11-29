@@ -28,7 +28,13 @@ jobs:
     # tarama 20 dakikayı aştı ve iş "maximum execution time" ile kesildi
     # (koşu 40233643492); kesilen turda hiçbir ilan yayına geçmedi. Önceki
     # turlar ~15 dk sürüyordu, yani sınır zaten kıyıdaydı.
-    timeout-minutes: 40
+    #
+    # 55 DK (29 Kasım 2026): doğrudan şirket kaynakları (+21) taramayı ~30
+    # dk'dan ~42 dk'ya çıkardı (SAP 191 sn, OCBC 135, Mercari 108, Red Bull
+    # 92 — yabancı dilli açıklamaların çevirisi); 46210927919 kesildi, yayın
+    # adımı çalışmadı. Saatlik zamanlama ve `cancel-in-progress: false`
+    # grubu koşuların üst üste binmesini zaten engelliyor.
+    timeout-minutes: 55
     env:
       # Çıktı tamponlanınca kayıt kesilme anında boş kalıyordu (bütün tablo
       # tek seferde basıldı); hangi kaynağın uzun sürdüğü görünmüyordu.
