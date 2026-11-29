@@ -50,6 +50,7 @@ export const REKLAM_KAPALI_AILELER = [
   '/iletisim',
   '/ilan-kurallari',
   '/ilan-bildir',
+  '/kariyer-merkezleri-icin',
   '/sirket/ilanlar',
   '/sirket/basvuranlar',
   '/sirket/profil',

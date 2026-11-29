@@ -50,6 +50,11 @@ const GRUPLAR: { baslik: string; sayfalar: { slug: LegalSlug; ad: string; yol: s
       { slug: 'kullanim-kosullari', ad: CORPORATE_TITLES['kullanim-kosullari'], yol: '/kullanim-kosullari' },
       { slug: 'ilan-kurallari', ad: CORPORATE_TITLES['ilan-kurallari'], yol: '/ilan-kurallari' },
       { slug: 'ilan-bildir', ad: 'İlan bildir', yol: '/ilan-bildir' },
+      {
+        slug: 'kariyer-merkezleri-icin',
+        ad: CORPORATE_TITLES['kariyer-merkezleri-icin'],
+        yol: '/kariyer-merkezleri-icin',
+      },
     ],
   },
   {

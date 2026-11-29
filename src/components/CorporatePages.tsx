@@ -556,6 +556,164 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
     );
   }
 
+  /*
+    KARİYER MERKEZLERİ İÇİN (29 Kasım 2026)
+
+    Kariyer merkezleriyle yapılan çevrim içi görüşmelerde aynı sorular
+    geliyor: "Öğrenci verisini nerede saklıyorsunuz?", "Bizimle ilgili ne
+    gösteriyorsunuz?", "Kaldırabilir miyiz?". Bu sayfa o soruların yazılı
+    cevabı; görüşmede bağlantısı paylaşılıyor.
+
+    YALNIZ BUGÜNKÜ GERÇEK: her cümlenin karşılığı Güven Merkezi'nde ve
+    KVKK metninde var (LegalPage.tsx 'guvenlik'). İş birliği, onay ya da
+    ortaklık iddiası YOK — Üsküdar Üniversitesi kampüs verisinin
+    kaldırılmasını istedi ve kaldırıldı (20270127010000); kaldırma yolu
+    burada açıkça yazıyor.
+  */
+  if (slug === 'kariyer-merkezleri-icin') {
+    const konu = encodeURIComponent('Kariyer merkezi talebi');
+    return (
+      <>
+        <S baslik="Kısaca biz">
+          <p>
+            StajımVar, öğrencilerin açık staj ilanlarını tek yerde bulduğu ücretsiz bir
+            platform. Öğrenciler siteye kendileri kaydoluyor; okullardan{' '}
+            <strong>öğrenci listesi ya da öğrenci verisi istemiyoruz ve almıyoruz</strong>.
+          </p>
+          <p>
+            Bağımsız bir platformuz. Sitede adı geçen hiçbir üniversiteyle — biz
+            açıkça yazmadıkça — <strong>iş birliğimiz ya da ortaklığımız yok</strong>; böyle
+            bir izlenim de vermiyoruz. Okulunuzla ilgili gösterdiğimiz her bilgi
+            okulunuzun herkese açık resmî sayfalarından alınıyor ve kaynağına bağlantı
+            veriyor.
+          </p>
+        </S>
+
+        <S baslik="Okulunuzla ilgili sitede ne var">
+          <p>
+            <strong>Kariyer merkezi rehberi:</strong>{' '}
+            <a className="font-semibold text-blue-700 hover:underline" href="/universite-kariyer-merkezleri">
+              Üniversite kariyer merkezleri
+            </a>{' '}
+            sayfasında kariyer merkezinizin resmî adresi ve staj yönergenize giden
+            bağlantı. Amacı öğrenciyi sizin sayfanıza yönlendirmek; formlarınızın ya da
+            belgelerinizin kopyasını barındırmıyoruz.
+          </p>
+          <p>
+            <strong>Kampüsüm:</strong> okulunu profiline yazan öğrencinin kendi panelinde,
+            okulunuzun web sitesinde herkese açık yayımlanan duyuru başlıkları ve yemek
+            menüsü gösterilebiliyor. Her satır okulunuzun kendi sayfasına bağlantı veriyor.
+          </p>
+          <p>
+            <strong>İlanlar:</strong> kariyer merkezinizin duyurduğu stajları yalnız siz
+            isterseniz, sizin belirttiğiniz bağlantıyla ücretsiz yayımlarız.
+          </p>
+        </S>
+
+        <S baslik="Güncelleme ve kaldırma sizin elinizde">
+          <p>
+            Bilgilerin düzeltilmesini, güncellenmesini ya da okulunuzla ilgili içeriğin
+            (kariyer merkezi kaydı, kampüs duyuruları, yemek menüsü) tamamen
+            kaldırılmasını isteyebilirsiniz. Kurumsal e-posta adresinizden{' '}
+            <a
+              className="font-semibold text-blue-700 hover:underline"
+              href={`mailto:${ILETISIM}?subject=${konu}`}
+            >
+              {ILETISIM}
+            </a>{' '}
+            adresine yazmanız yeterli. Talebi uyguluyor, yaptığımızı yazılı olarak
+            bildiriyoruz. Kaldırılan içerik, siz yeniden istemedikçe geri eklenmiyor.
+          </p>
+        </S>
+
+        <S baslik="Öğrenci verisi: sık sorulanlar">
+          <p>
+            <strong>Veriler nerede saklanıyor?</strong> Hesap, profil, başvuru ve özgeçmiş
+            dosyaları Supabase altyapısında, Almanya&apos;daki (Frankfurt, Avrupa Birliği)
+            sunucularda tutuluyor. Site Cloudflare üzerinden yayınlanıyor; bildirim
+            e-postalarını Resend (ABD) gönderiyor. Veriler hem taşınırken hem saklanırken
+            şifreleniyor.
+          </p>
+          <p>
+            <strong>Kim görebiliyor?</strong> Her öğrenci yalnız kendi verisini görüyor;
+            bu kural ekranda değil, doğrudan veritabanında uygulanıyor. Bir şirket yalnız
+            kendi ilanına yapılan başvuruyu görüyor; öğrencinin telefonu, e-postası ve
+            özgeçmişi ancak öğrenci o başvuru için ayrıca onay verirse açılıyor.
+          </p>
+          <p>
+            <strong>Satıyor ya da paylaşıyor musunuz?</strong> Hayır. Öğrenci verisi
+            satılmıyor ve pazarlama amacıyla kimseyle paylaşılmıyor.
+          </p>
+          <p>
+            <strong>Öğrenci verisini nasıl silebilir?</strong> Profil ayarlarındaki
+            &quot;Hesabını sil&quot; adımıyla hesabı ve ona bağlı verileri kendisi kalıcı
+            olarak siliyor; bize yazması gerekmiyor.
+          </p>
+          <p>
+            <strong>Nasıl denetleniyor?</strong> Sitedeki her değişiklik yayına çıkmadan
+            önce erişim kurallarını sınayan otomatik testlerden geçiyor; biri geçmezse
+            değişiklik yayına alınamıyor. Altyapı sağlayıcılarının bağımsız denetim
+            raporları var (Supabase SOC 2 Type II, Cloudflare ISO 27001). StajımVar&apos;ın
+            kendi adına aldığı bir sertifika henüz yok.
+          </p>
+          <p>
+            Ayrıntılar{' '}
+            <a className="font-semibold text-blue-700 hover:underline" href="/guvenlik">
+              Güven Merkezi
+            </a>
+            ,{' '}
+            <a className="font-semibold text-blue-700 hover:underline" href="/kvkk-aydinlatma-metni">
+              KVKK Aydınlatma Metni
+            </a>{' '}
+            ve{' '}
+            <a className="font-semibold text-blue-700 hover:underline" href="/gizlilik">
+              Gizlilik Politikası
+            </a>
+            &apos;nda.
+          </p>
+        </S>
+
+        <S baslik="Öğrencilerinize ücretsiz olarak sunabileceklerimiz">
+          <p>
+            <strong>Staj ilanları:</strong> Türkiye&apos;den ve yurt dışından açık staj
+            ilanları; her ilan şirketin kendi resmî başvuru sayfasına gidiyor ve başvuru
+            adresleri her gün yeniden kontrol ediliyor.
+          </p>
+          <p>
+            <strong>Sitenize eklenebilen araç:</strong>{' '}
+            <a className="font-semibold text-blue-700 hover:underline" href="/araclar/staj-gunu-hesaplama">
+              Staj günü hesaplama
+            </a>{' '}
+            aracını kariyer merkezi sayfanıza tek satırlık kodla ekleyebilirsiniz; reklam
+            içermiyor.
+          </p>
+          <p>
+            <strong>Rehberler ve veriler:</strong> zorunlu staj, staj defteri ve sigorta
+            gibi konularda {REHBERLER.length} rehber ve yayındaki ilanlardan hesaplanan{' '}
+            <a className="font-semibold text-blue-700 hover:underline" href="/staj-raporu">
+              staj ilanları raporu
+            </a>
+            .
+          </p>
+        </S>
+
+        <S baslik="Görüşme ve iletişim">
+          <p>
+            Sorularınız ya da görüşme talebiniz için{' '}
+            <a
+              className="font-semibold text-blue-700 hover:underline"
+              href={`mailto:${ILETISIM}?subject=${konu}`}
+            >
+              {ILETISIM}
+            </a>{' '}
+            adresine yazın. Veri güvenliğiyle ilgili sorularınızı yazılı olarak
+            yanıtlıyoruz.
+          </p>
+        </S>
+      </>
+    );
+  }
+
   if (slug === 'iletisim') {
     return (
       <>
