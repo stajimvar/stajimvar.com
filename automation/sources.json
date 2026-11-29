@@ -2632,6 +2632,19 @@
         "https://careers.sap.com/job/Walldorf-Working-Student-%28fmd%29-Customer-Success-Management-SAP-Finance-&-Spend-Management-MEE-69190/1434787733/",
         "https://careers.sap.com/job/Walldorf-Working-Student-%28fmd%29-Customer-Success-Management-SAP-Finance-&-Spend-Management-MEE-69190/1434787933/"
       ]
+    },
+    {
+      "id": "dogrudan-azercell-az",
+      "name": "Azercell (Azerbaycan)",
+      "type": "official_jsonld",
+      "enabled": true,
+      "country": "AZ",
+      "company_name": "Azercell",
+      "careers_url": "https://www.azercell.com/en/about-us/career.html",
+      "website": "https://www.azercell.com",
+      "urls": [
+        "https://careers.digitalecosystem.az/Azercell/job/Baku-H%C3%BCquq-t%C9%99cr%C3%BCb%C9%99si-%C3%BCzr%C9%99-istedad-bazas%C4%B1-Legal-Internship-Talent-Pool/1376537257/"
+      ]
     }
   ],
   "notes": "Only add verified public ATS/API endpoints. Keep credentials in environment variables, never here."
