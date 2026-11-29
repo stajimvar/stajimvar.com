@@ -3,6 +3,11 @@ import { ChevronDown, MapPin } from 'lucide-react';
 
 const names=new Intl.DisplayNames(['tr'],{type:'region'});
 
+/* Ülke bayrağı (29 Kasım 2026): <option> içine görsel girmiyor; bayrak emojisi
+   iki "bölgesel gösterge" harfinden oluşuyor ("DE" → 🇩🇪). Telefonlarda ve
+   macOS'ta bayrak, Windows'ta iki harf olarak görünüyor. */
+export const bayrak=(kod:string)=>/^[A-Z]{2}$/.test(kod)?String.fromCodePoint(...[...kod].map(h=>0x1f1e6+h.charCodeAt(0)-65)):'';
+
 export const ListingCountrySelector:React.FC<{
   value:string;
   countries:Array<{code:string;count:number}>;
@@ -19,7 +24,7 @@ export const ListingCountrySelector:React.FC<{
       {yurtdisi?<option value="yurtdisi">Tüm yurtdışı</option>:<option value="all">Tüm ülkeler</option>}
       {/* "Remote" bir ülke değil: çalışma biçimi süzgecinde. Eski adresten gelen değer seçili kalabilsin diye yalnız o durumda. */}
       {value==='remote'&&<option value="remote">Uzaktan (eski seçim)</option>}
-      {options.map(({code,count})=><option key={code} value={code}>{names.of(code)??code}{count>0?` (${count})`:''}</option>)}
+      {options.map(({code,count})=><option key={code} value={code}>{bayrak(code)} {names.of(code)??code}{count>0?` (${count})`:''}</option>)}
     </select>
     <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-gray-500"/>
   </label>;

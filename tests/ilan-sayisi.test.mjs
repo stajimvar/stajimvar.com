@@ -184,3 +184,9 @@ test('"Toplam N açık ilan" satırı tekrar çizilmiyor', () => {
   // gereksiz.
   assert.equal(/Toplam \{catalogTotal\}/.test(gorunum), false);
 });
+
+test('ülke seçicide her ülkenin bayrağı var (29 Kasım 2026)', () => {
+  const kod = readFileSync('src/components/ListingCountrySelector.tsx', 'utf8');
+  assert.match(kod, /<option key=\{code\} value=\{code\}>\{bayrak\(code\)\} /);
+  assert.match(kod, /0x1f1e6\+h\.charCodeAt\(0\)-65/);
+});
