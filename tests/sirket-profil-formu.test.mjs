@@ -52,8 +52,8 @@ test('logo yükleme görünür; adres alanı katlı ve kayıtlı değeri koruyor
 });
 
 test('isteğe bağlı alanlar açık, hakkında kısa başlıyor ve uzuyor, kayıtlı çalışan sayısı kaybolmuyor', () => {
-  assert.match(FORM, /Tüm alanlar isteğe bağlı ·/);
-  assert.match(FORM, /isteğe bağlı\n\s*<\/span>/);
+  assert.match(FORM, /Logo, sektör, konum ve şirket hakkında ilan için gerekli ·/);
+  assert.match(FORM, /\{zorunlu \? 'ilan için gerekli' : 'isteğe bağlı'\}/);
   assert.match(FORM, /import \{ FORM_ALAN, UzayanMetin \} from '\.\/form-parcalari';/);
   /* Profilde "hakkında" satır sayısı verilmeden çiziliyor: varsayılan 3. */
   assert.match(PARCA, /satir = 3/);
