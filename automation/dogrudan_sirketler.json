@@ -84,7 +84,7 @@
       "url": "https://jobs.zalando.com/en/what-we-do/early-careers",
       "website": "https://www.zalando.com",
       "durum": "uyarlayici_yok",
-      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+      "neden": "Site haritasında ilan adresleri var (jobs.zalando.com/sitemap.xml) ama ilan sayfasında JobPosting verisi yok; açıklık doğrulanamıyor (ölçüldü, 29 Kasım 2026)"
     },
     {
       "grup": "Avrupa",
@@ -165,7 +165,7 @@
       "url": "https://www.revolut.com/careers/",
       "website": "https://www.revolut.com",
       "durum": "uyarlayici_yok",
-      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+      "neden": "İlan bağlantıları sayfada var (revolut.com/careers/position/...) ama ilan sayfasında JobPosting verisi yok; açıklık doğrulanamıyor (ölçüldü, 29 Kasım 2026)"
     },
     {
       "grup": "Avrupa",
@@ -200,7 +200,7 @@
       "url": "https://www.asml.com/en/careers/students-new-graduates/netherlands/internships",
       "website": "https://www.asml.com",
       "durum": "uyarlayici_yok",
-      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+      "neden": "Resmî ilan site haritası var (asml.com/en/job_posting-sitemap.xml, 147 staj adresi) ama ilan sayfalarında JobPosting verisi yok; açıklık doğrulanamıyor (ölçüldü, 29 Kasım 2026)"
     },
     {
       "grup": "Avrupa",
@@ -273,7 +273,7 @@
       "url": "https://www.revolut.com/en-NL/internship-programme/",
       "website": "https://www.revolut.com",
       "durum": "uyarlayici_yok",
-      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+      "neden": "Revolut ile aynı portal: ilan sayfasında JobPosting verisi yok (ölçüldü, 29 Kasım 2026)"
     },
     {
       "grup": "Avrupa",
@@ -774,7 +774,7 @@
       "url": "https://bolt.eu/en/careers/positions/",
       "website": "https://www.bolt.eu",
       "durum": "uyarlayici_yok",
-      "neden": "Şirketin kendi kariyer portalı; herkese açık ilan API'si ya da JobPosting verisi bulunamadı (yoklandı)"
+      "neden": "Kariyer site haritası ve ilan bağlantıları var (bolt.eu/en/careers/positions) ama ilan sayfasında JobPosting verisi yok; açıklık doğrulanamıyor (ölçüldü, 29 Kasım 2026)"
     },
     {
       "grup": "Doğu",
