@@ -16,4 +16,4 @@ import scraper  # noqa: E402
 def workday_beklemesiz(monkeypatch):
     monkeypatch.setattr(scraper, "WORKDAY_ARALIK", 0)
     monkeypatch.setattr(scraper, "WORKDAY_429_BEKLEME", 0)
-    monkeypatch.setattr(scraper, "_workday_kesici_acik", False)
+    monkeypatch.setattr(scraper, "_workday_kesici", set())

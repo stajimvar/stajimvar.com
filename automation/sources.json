@@ -2113,6 +2113,7 @@
       "company_name": "Delivery Hero",
       "careers_url": "https://careers.deliveryhero.com/deliveryhero-jobs",
       "website": "https://www.deliveryhero.com",
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Delivery_Hero_logo.svg",
       "company_identifier": "deliveryhero",
       "dogrulanmis_ilanlar": [
         "744000161454849",
@@ -2129,6 +2130,7 @@
       "company_name": "Unilever UK & Ireland",
       "careers_url": "https://careers.unilever.com/en/uk-and-ireland-early-careers",
       "website": "https://www.unilever.com",
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/8/87/Unilever_text_logo.svg",
       "host": "unilever.wd3.myworkdayjobs.com",
       "tenant": "unilever",
       "site": "Unilever_Experienced_Professionals",
@@ -2194,6 +2196,7 @@
       "company_name": "Stripe",
       "careers_url": "https://stripe.com/careers/emerging-talent",
       "website": "https://www.stripe.com",
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg",
       "board_token": "stripe",
       "dogrulanmis_ilanlar": [
         "8097801"
@@ -2397,6 +2400,7 @@
       "company_name": "Thales France",
       "careers_url": "https://careers.thalesgroup.com/global/en/france-early-careers",
       "website": "https://www.thalesgroup.com",
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Thales_Logo.svg",
       "host": "thales.wd3.myworkdayjobs.com",
       "tenant": "thales",
       "site": "Careers",
@@ -2592,6 +2596,7 @@
       "company_name": "Coupang",
       "careers_url": "https://www.coupang.jobs/en/jobs/",
       "website": "https://www.coupang.com",
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Coupang_logo.svg",
       "board_token": "coupang",
       "dogrulanmis_ilanlar": [
         "8195077"
@@ -2606,6 +2611,7 @@
       "company_name": "Allianz",
       "careers_url": "https://careers.allianz.com/global/en/students",
       "website": "https://www.allianz.com",
+      "logo_url": "https://stajimvar.com/isveren-logolari/allianz.png",
       "urls": [
         "https://careers.allianz.com/global/en/job/AISAIPGB75621EXTERNALENGLOBAL/Praktikant-f-r-das-Pricing-Aktuariat-m-w-d"
       ]
@@ -2642,6 +2648,7 @@
       "company_name": "Azercell",
       "careers_url": "https://www.azercell.com/en/about-us/career.html",
       "website": "https://www.azercell.com",
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/5/58/Azercell_logo.svg",
       "urls": [
         "https://careers.digitalecosystem.az/Azercell/job/Baku-H%C3%BCquq-t%C9%99cr%C3%BCb%C9%99si-%C3%BCzr%C9%99-istedad-bazas%C4%B1-Legal-Internship-Talent-Pool/1376537257/"
       ]

@@ -23,10 +23,10 @@ def _yanit(durum, retry_after=None):
 
 class Kesici(unittest.TestCase):
     def setUp(self):
-        scraper._workday_kesici_acik = False
+        scraper._workday_kesici.clear()
 
     def tearDown(self):
-        scraper._workday_kesici_acik = False
+        scraper._workday_kesici.clear()
 
     def test_429_sonra_200_kesici_kapali(self):
         with patch.object(scraper.requests, "post", side_effect=[_yanit(429, "7"), _yanit(200)]) as post, \
@@ -36,7 +36,7 @@ class Kesici(unittest.TestCase):
         self.assertEqual(yanit.status_code, 200)
         self.assertEqual(post.call_count, 2)
         self.assertIn(7.0, [c.args[0] for c in uyku.call_args_list])
-        self.assertFalse(scraper._workday_kesici_acik)
+        self.assertEqual(scraper._workday_kesici, set())
 
     def test_retry_after_ust_sinirla_kirpiliyor(self):
         with patch.object(scraper.requests, "post", side_effect=[_yanit(429, "600"), _yanit(200)]), \
@@ -48,15 +48,23 @@ class Kesici(unittest.TestCase):
     def test_iki_kez_429_kesiciyi_aciyor_sonraki_istek_gitmiyor(self):
         with patch.object(scraper.requests, "get", return_value=_yanit(429)) as get, \
              patch.object(scraper.time, "sleep"):
-            self.assertEqual(scraper.workday_istegi("get", "https://x/job/1").status_code, 429)
+            self.assertEqual(scraper.workday_istegi("get", "https://ag.wd3.myworkdayjobs.com/j/1").status_code, 429)
             self.assertEqual(get.call_count, 2)
             with self.assertRaises(scraper.WorkdayKesici):
-                scraper.workday_istegi("get", "https://x/job/2")
-            self.assertEqual(get.call_count, 2, "kesici açıkken istek gönderilmemeli")
+                scraper.workday_istegi("get", "https://shell.wd3.myworkdayjobs.com/j/2")
+            self.assertEqual(get.call_count, 2, "aynı kümede kesici açıkken istek gönderilmemeli")
+
+    def test_kesici_kume_basina(self):
+        """wd3 Cloudflare doğrulamasına takılınca wd102 (OCBC) etkilenmez."""
+        scraper._workday_kesici.add("wd3")
+        with patch.object(scraper.requests, "post", return_value=_yanit(200)) as post:
+            self.assertEqual(scraper.workday_istegi("post", "https://ocbc.wd102.myworkdayjobs.com/x").status_code, 200)
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(scraper.workday_kumesi("https://ag.wd3.myworkdayjobs.com/wday/cxs"), "wd3")
 
     def test_kesici_acikken_detay_sessizce_bos(self):
-        scraper._workday_kesici_acik = True
-        self.assertIsNone(scraper._workday_detay_ulkesi("h", "t", "s", "/job/1"))
+        scraper._workday_kesici.add("wd3")
+        self.assertIsNone(scraper._workday_detay_ulkesi("x.wd3.myworkdayjobs.com", "t", "s", "/job/1"))
 
     def test_istekler_arasinda_aralik(self):
         with patch.object(scraper.requests, "post", return_value=_yanit(200)), \
