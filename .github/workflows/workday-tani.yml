@@ -1,0 +1,34 @@
+name: workday-tani
+on:
+  pull_request:
+    paths: [".github/workflows/workday-tani.yml"]
+permissions:
+  contents: read
+jobs:
+  tani:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r automation/requirements-dev.txt
+      - working-directory: automation
+        shell: python
+        run: |
+          import json, time, requests, scraper
+          print("IP:", requests.get("https://api.ipify.org", timeout=10).text.split(".")[0] + ".x")
+          kaynaklar = [k for k in json.load(open("sources.json", encoding="utf-8"))["sources"] if k["type"] == "workday"]
+          for k in kaynaklar:
+              bas = time.time()
+              try:
+                  isler = scraper.dogrulanmis_ilanlarla_sinirla(k, scraper.workday(k))
+                  durum = f"OK {len(isler)}"
+              except Exception as e:
+                  durum = f"HATA {type(e).__name__}: {str(e)[:90]}"
+              print(f"{k['id']:36} {time.time()-bas:6.1f}s kesici={scraper._workday_kesici_acik} {durum}")
+              if scraper._workday_kesici_acik:
+                  r = requests.post(f"https://{k['host']}/wday/cxs/{k['tenant']}/{k['site']}/jobs", json={"limit": 1, "offset": 0, "searchText": "intern"},
+                                    headers={"User-Agent": "Mozilla/5.0 Chrome/131", "Accept": "application/json"}, timeout=25)
+                  print("   tarayici basligiyla:", r.status_code, r.headers.get("cf-mitigated"), r.headers.get("retry-after"), r.text[:80].replace("\n", " "))
+                  scraper._workday_kesici_acik = False
