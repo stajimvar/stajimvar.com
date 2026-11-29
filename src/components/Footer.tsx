@@ -120,6 +120,7 @@ const BOTTOM_LINKS: FooterLink[] = [
   { label: "KVKK Aydınlatma Metni", href: "/kvkk-aydinlatma-metni" },
   { label: "Çerez Politikası", href: "/cerez-politikasi" },
   { label: "Güven Merkezi", href: "/guvenlik" },
+  { label: "Kariyer merkezleri için", href: "/kariyer-merkezleri-icin" },
   { label: "Kullanım Koşulları", href: "/kullanim-kosullari" },
 ];
 

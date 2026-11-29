@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, CalendarDays, Cookie, FileText, Flag, Info, Lock, Mail, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, Cookie, FileText, Flag, GraduationCap, Info, Lock, Mail, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
 import { ODAK_HALKASI } from '../lib/renk-token';
 import { BuSayfada, MetinBolumu, SayfaGezintisi } from './kurumsal/KurumsalKabuk';
 import { Logo } from './Logo';
@@ -65,6 +65,8 @@ const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   'kvkk-aydinlatma-metni': '24 Kasım 2026',
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
   guvenlik: '26 Kasım 2026',
+  // 29 Kasım 2026: kariyer merkezleri sayfası ilk kez yayımlandı.
+  'kariyer-merkezleri-icin': '29 Kasım 2026',
 };
 
 const guncellemeTarihi = (slug: LegalSlug) => GUNCELLEME[slug] || TEMEL_GUNCELLEME;
@@ -96,6 +98,7 @@ const SAYFA_OZETI: Record<LegalSlug, string> = {
   'cerez-politikasi': 'Sitede kullanılan çerezler ve ziyaret ölçümü.',
   'kvkk-aydinlatma-metni': '6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında aydınlatma metni.',
   guvenlik: 'Verileriniz nerede duruyor, kim görebiliyor ve nasıl korunuyor — tek sayfada.',
+  'kariyer-merkezleri-icin': 'Üniversite kariyer merkezlerinin en sık sorduğu sorular ve okulunuzla ilgili bilgilerin kontrolü.',
 };
 
 const IKON = 'h-7 w-7';
@@ -109,6 +112,7 @@ const SAYFA_IKONU: Record<LegalSlug, React.ReactNode> = {
   'cerez-politikasi': <Cookie className={IKON} />,
   'kvkk-aydinlatma-metni': <Scale className={IKON} />,
   guvenlik: <Lock className={IKON} />,
+  'kariyer-merkezleri-icin': <GraduationCap className={IKON} />,
 };
 
 export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {

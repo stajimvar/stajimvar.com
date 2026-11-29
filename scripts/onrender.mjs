@@ -510,6 +510,10 @@ const YASAL_BILGI = {
     'KVKK Aydınlatma Metni | StajımVar',
     '6698 sayılı kanun kapsamında veri sorumlusu, işleme amaçları, hukuki sebepler ve ilgili kişinin hakları.',
   ],
+  '/kariyer-merkezleri-icin': [
+    'Kariyer Merkezleri İçin | StajımVar',
+    'Üniversite kariyer merkezleri için: öğrenci verisi nerede ve nasıl korunuyor, okulunuzla ilgili hangi bilgileri gösteriyoruz, nasıl güncellenir ya da kaldırılır.',
+  ],
   '/guvenlik': [
     'Güven Merkezi | StajımVar',
     'Öğrenci verileri nerede saklanıyor, kim görebiliyor, nasıl korunuyor? Verileri satmıyoruz; önlemlerimiz ve haklarınız.',

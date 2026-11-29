@@ -20,7 +20,8 @@ export type CorporateSlug =
   | 'iletisim'
   | 'kullanim-kosullari'
   | 'ilan-kurallari'
-  | 'ilan-bildir';
+  | 'ilan-bildir'
+  | 'kariyer-merkezleri-icin';
 
 export type YasalSlug = 'gizlilik' | 'cerez-politikasi' | 'kvkk-aydinlatma-metni' | 'guvenlik';
 
@@ -33,6 +34,7 @@ export const CORPORATE_ROUTES: Record<string, CorporateSlug> = {
   '/kullanim-kosullari': 'kullanim-kosullari',
   '/ilan-kurallari': 'ilan-kurallari',
   '/ilan-bildir': 'ilan-bildir',
+  '/kariyer-merkezleri-icin': 'kariyer-merkezleri-icin',
 };
 
 export const CORPORATE_TITLES: Record<CorporateSlug, string> = {
@@ -41,6 +43,7 @@ export const CORPORATE_TITLES: Record<CorporateSlug, string> = {
   'kullanim-kosullari': 'Kullanım Koşulları',
   'ilan-kurallari': 'İlan Yayınlama Kuralları',
   'ilan-bildir': 'İçerik ve İlan Bildirimi',
+  'kariyer-merkezleri-icin': 'Kariyer Merkezleri İçin',
 };
 
 export const LEGAL_ROUTES: Record<string, LegalSlug> = {

@@ -213,7 +213,16 @@ export const KariyerMerkezleriIcerik: React.FC<{ ogrenci?: StudentProfile | null
       </p>
       <p className="text-xs text-gray-600 leading-relaxed">
         Bağlantılar üniversitelerin kendi sayfalarına gidiyor. İçerikleri onlara ait;
-        başvuru koşulları ve takvim için o sayfalara bakın.
+        başvuru koşulları ve takvim için o sayfalara bakın. Bu liste bağımsızdır;
+        listelenen üniversitelerle bir iş birliği anlamına gelmez.
+      </p>
+      <p className="text-xs text-gray-600 leading-relaxed">
+        Kariyer merkezi çalışanı mısınız? Bilgilerin güncellenmesi ya da kaldırılması ve
+        öğrenci verisiyle ilgili sorular için{' '}
+        <a href="/kariyer-merkezleri-icin" className="font-semibold text-blue-600 hover:underline">
+          kariyer merkezleri sayfamıza
+        </a>{' '}
+        bakın.
       </p>
     </section>
   </div>
