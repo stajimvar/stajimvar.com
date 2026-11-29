@@ -825,12 +825,25 @@ WORKDAY_DETAY_UST_SINIRI = 25
 # çalışmadı (ölçüldü, 29 Kasım 2026). Şimdiki kural:
 #   - istekler arasında en az WORKDAY_ARALIK sn;
 #   - 429'da tek kısa yeniden deneme (Retry-After, en çok WORKDAY_429_BEKLEME);
-#   - yine 429 ise KESİCİ açılır: bu koşudaki öteki Workday istekleri hiç
-#     gönderilmeden düşer. Koşu süresi eski hâlinden uzamaz.
+#   - yine 429 ise KESİCİ açılır: bu koşuda AYNI Workday kümesine (wd3,
+#     wd5, wd102...) giden öteki istekler hiç gönderilmeden düşer. Koşu
+#     süresi eski hâlinden uzamaz.
+#
+# Kök neden (ikinci tanı, 29 Kasım 2026): 429 yanıtı `cf-mitigated:
+# challenge` taşıyor — Cloudflare'in bot doğrulaması, koşucu IP'sine göre
+# değişiyor (51.x koşucusu 200, 52.x koşucusu ilk istekten 429). Bot
+# doğrulaması AŞILMAZ. Cloudflare arkasında olmayan küme (OCBC, wd102)
+# etkilenmiyor; kesici bu yüzden küme başına.
 WORKDAY_ARALIK = 1.5
 WORKDAY_429_BEKLEME = 15
 _workday_son_istek = 0.0
-_workday_kesici_acik = False
+_workday_kesici: set[str] = set()
+
+
+def workday_kumesi(adres: str) -> str:
+    """"https://ag.wd3.myworkdayjobs.com/..." -> "wd3"."""
+    parcalar = urlsplit(adres).netloc.split(".")
+    return parcalar[1] if len(parcalar) > 2 else urlsplit(adres).netloc
 
 
 class WorkdayKesici(requests.RequestException):
@@ -838,9 +851,10 @@ class WorkdayKesici(requests.RequestException):
 
 
 def workday_istegi(yontem: str, adres: str, **kw: Any) -> Any:
-    global _workday_son_istek, _workday_kesici_acik
-    if _workday_kesici_acik:
-        raise WorkdayKesici("Workday bu koşuda 429 veriyor; istek gönderilmedi")
+    global _workday_son_istek
+    kume = workday_kumesi(adres)
+    if kume in _workday_kesici:
+        raise WorkdayKesici(f"Workday ({kume}) bu koşuda 429 veriyor; istek gönderilmedi")
     for deneme in range(2):
         fark = time.monotonic() - _workday_son_istek
         if fark < WORKDAY_ARALIK:
@@ -855,7 +869,7 @@ def workday_istegi(yontem: str, adres: str, **kw: Any) -> Any:
             except (TypeError, ValueError):
                 sure = WORKDAY_429_BEKLEME
             time.sleep(sure)
-    _workday_kesici_acik = True
+    _workday_kesici.add(kume)
     return yanit
 
 

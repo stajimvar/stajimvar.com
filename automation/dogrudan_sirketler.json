@@ -72,7 +72,8 @@
       "kaynak": {
         "type": "official_jsonld",
         "phenom": "https://careers.allianz.com/global/en"
-      }
+      },
+      "logo_url": "https://stajimvar.com/isveren-logolari/allianz.png"
     },
     {
       "grup": "Avrupa",
@@ -99,7 +100,8 @@
       "kaynak": {
         "type": "smartrecruiters",
         "company_identifier": "deliveryhero"
-      }
+      },
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Delivery_Hero_logo.svg"
     },
     {
       "grup": "Avrupa",
@@ -188,7 +190,8 @@
           "country_code": "NL",
           "country": "Hollanda"
         }
-      ]
+      ],
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/8/87/Unilever_text_logo.svg"
     },
     {
       "grup": "Avrupa",
@@ -288,7 +291,8 @@
       "kaynak": {
         "type": "greenhouse",
         "board_token": "stripe"
-      }
+      },
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg"
     },
     {
       "grup": "Avrupa",
@@ -511,7 +515,8 @@
         "host": "thales.wd3.myworkdayjobs.com",
         "tenant": "thales",
         "site": "Careers"
-      }
+      },
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Thales_Logo.svg"
     },
     {
       "grup": "Avrupa",
@@ -559,7 +564,8 @@
         "tenant": "thales",
         "site": "Careers",
         "arama": "stage"
-      }
+      },
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Thales_Logo.svg"
     },
     {
       "grup": "Avrupa",
@@ -1026,7 +1032,8 @@
       "kaynak": {
         "type": "greenhouse",
         "board_token": "coupang"
-      }
+      },
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Coupang_logo.svg"
     },
     {
       "grup": "Doğu",
@@ -1221,7 +1228,8 @@
       "kaynak": {
         "type": "official_jsonld",
         "csb": "https://careers.digitalecosystem.az"
-      }
+      },
+      "logo_url": "https://upload.wikimedia.org/wikipedia/commons/5/58/Azercell_logo.svg"
     },
     {
       "grup": "Doğu",

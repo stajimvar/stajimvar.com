@@ -75,6 +75,9 @@ def kaynak_yapilandirmasi(sirket: dict[str, Any]) -> dict[str, Any]:
         "company_name": sirket.get("company_name") or sirket["company"],
         "careers_url": sirket["url"],
         "website": sirket["website"],
+        # Sitesi otomasyonun logo isteğini reddeden şirket (Delivery Hero,
+        # Unilever...): kamu malı Commons logosu ya da depodaki dosya.
+        **({"logo_url": sirket["logo_url"]} if sirket.get("logo_url") else {}),
         **baglanti,
     }
 
