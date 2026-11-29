@@ -1,8 +1,9 @@
-"""WORKDAY HIZ SINIRI (29 Kasım 2026)
+"""WORKDAY HIZ SINIRI VE KESİCİ (29 Kasım 2026)
 
-18 Kasım'dan beri otomasyonda bütün Workday kaynakları 429 ile düşüyordu;
-temiz bir koşucudan aynı istekler 200 döndü. scraper.workday_istegi istekler
-arasına aralık koyuyor ve 429'da Retry-After'a uyup yeniden deniyor.
+Otomasyonda Workday 429 veriyor. İlk düzeltmenin uzun yeniden denemeleri
+koşuyu 40 dk sınırına taşıdı ve yayın adımı çalışmadı (ölçüldü). Kural:
+tek kısa yeniden deneme, sonra kesici — aynı koşudaki öteki Workday
+istekleri hiç gönderilmeden düşer.
 """
 from __future__ import annotations
 
@@ -20,25 +21,42 @@ def _yanit(durum, retry_after=None):
     return Mock(status_code=durum, headers={"Retry-After": retry_after} if retry_after else {})
 
 
-class YenidenDeneme(unittest.TestCase):
-    def test_429_sonra_200(self):
-        yanitlar = [_yanit(429, "7"), _yanit(429), _yanit(200)]
-        with patch.object(scraper.requests, "post", side_effect=yanitlar) as post, \
+class Kesici(unittest.TestCase):
+    def setUp(self):
+        scraper._workday_kesici_acik = False
+
+    def tearDown(self):
+        scraper._workday_kesici_acik = False
+
+    def test_429_sonra_200_kesici_kapali(self):
+        with patch.object(scraper.requests, "post", side_effect=[_yanit(429, "7"), _yanit(200)]) as post, \
              patch.object(scraper.time, "sleep") as uyku, \
-             patch.object(scraper, "WORKDAY_YENIDEN_DENEME", (10, 30, 60)):
+             patch.object(scraper, "WORKDAY_429_BEKLEME", 15):
             yanit = scraper.workday_istegi("post", "https://x/jobs", json={})
         self.assertEqual(yanit.status_code, 200)
-        self.assertEqual(post.call_count, 3)
-        # Retry-After varsa ona, yoksa sıradaki beklemeye uyuluyor.
-        bekleyisler = [c.args[0] for c in uyku.call_args_list if c.args[0] >= 7]
-        self.assertEqual(bekleyisler, [7.0, 30])
+        self.assertEqual(post.call_count, 2)
+        self.assertIn(7.0, [c.args[0] for c in uyku.call_args_list])
+        self.assertFalse(scraper._workday_kesici_acik)
 
-    def test_hep_429_ise_dorduncu_denemede_429_donuyor(self):
+    def test_retry_after_ust_sinirla_kirpiliyor(self):
+        with patch.object(scraper.requests, "post", side_effect=[_yanit(429, "600"), _yanit(200)]), \
+             patch.object(scraper.time, "sleep") as uyku, \
+             patch.object(scraper, "WORKDAY_429_BEKLEME", 15):
+            scraper.workday_istegi("post", "https://x/jobs", json={})
+        self.assertLessEqual(max(c.args[0] for c in uyku.call_args_list), 15)
+
+    def test_iki_kez_429_kesiciyi_aciyor_sonraki_istek_gitmiyor(self):
         with patch.object(scraper.requests, "get", return_value=_yanit(429)) as get, \
              patch.object(scraper.time, "sleep"):
-            yanit = scraper.workday_istegi("get", "https://x/job/1")
-        self.assertEqual(yanit.status_code, 429)
-        self.assertEqual(get.call_count, 4)
+            self.assertEqual(scraper.workday_istegi("get", "https://x/job/1").status_code, 429)
+            self.assertEqual(get.call_count, 2)
+            with self.assertRaises(scraper.WorkdayKesici):
+                scraper.workday_istegi("get", "https://x/job/2")
+            self.assertEqual(get.call_count, 2, "kesici açıkken istek gönderilmemeli")
+
+    def test_kesici_acikken_detay_sessizce_bos(self):
+        scraper._workday_kesici_acik = True
+        self.assertIsNone(scraper._workday_detay_ulkesi("h", "t", "s", "/job/1"))
 
     def test_istekler_arasinda_aralik(self):
         with patch.object(scraper.requests, "post", return_value=_yanit(200)), \

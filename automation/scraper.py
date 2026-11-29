@@ -814,32 +814,48 @@ WORKDAY_DETAY_UST_SINIRI = 25
 # WORKDAY HIZ SINIRI (29 Kasım 2026)
 #
 # 18 Kasım'dan beri otomasyonda BÜTÜN Workday kaynakları 429 (Too Many
-# Requests) ile düşüyordu: AstraZeneca, PUMA, PwC, Diageo... Workday CXS
+# Requests) ile düşüyor: AstraZeneca, PUMA, PwC, Diageo... Workday CXS
 # Cloudflare arkasında. Temiz bir GitHub koşucusundan aynı istekler 200
-# döndü (tanı iş akışı, ölçüldü) — sorun istek biçimi değil, koşu içinde
-# art arda gelen istek sıklığı. Çözüm: Workday istekleri arasında en az
-# WORKDAY_ARALIK saniye; 429'da Retry-After'a (yoksa artan bekleme) uyup
-# birkaç kez yeniden deneme. Yanıt yine 429 ise kaynak eskisi gibi düşer.
+# döndü (tanı iş akışı); otomasyon koşusunda ise ilk Workday isteğinden
+# itibaren 429 sürüyor.
+#
+# İlk düzeltme (10/30/60 sn bekleyip yeniden deneme) İŞE YARAMADI ve
+# ZARARLIYDI: 429 geçmedi, her Workday kaynağı ~100 sn, PUMA (sayfa + detay
+# istekleri) 11 dk bekledi ve koşu 40 dk sınırına takılıp yayın adımı hiç
+# çalışmadı (ölçüldü, 29 Kasım 2026). Şimdiki kural:
+#   - istekler arasında en az WORKDAY_ARALIK sn;
+#   - 429'da tek kısa yeniden deneme (Retry-After, en çok WORKDAY_429_BEKLEME);
+#   - yine 429 ise KESİCİ açılır: bu koşudaki öteki Workday istekleri hiç
+#     gönderilmeden düşer. Koşu süresi eski hâlinden uzamaz.
 WORKDAY_ARALIK = 1.5
-WORKDAY_YENIDEN_DENEME = (10, 30, 60)
+WORKDAY_429_BEKLEME = 15
 _workday_son_istek = 0.0
+_workday_kesici_acik = False
+
+
+class WorkdayKesici(requests.RequestException):
+    """Bu koşuda Workday 429 veriyor; istek gönderilmedi."""
 
 
 def workday_istegi(yontem: str, adres: str, **kw: Any) -> Any:
-    global _workday_son_istek
-    for bekleme in (*WORKDAY_YENIDEN_DENEME, None):
+    global _workday_son_istek, _workday_kesici_acik
+    if _workday_kesici_acik:
+        raise WorkdayKesici("Workday bu koşuda 429 veriyor; istek gönderilmedi")
+    for deneme in range(2):
         fark = time.monotonic() - _workday_son_istek
         if fark < WORKDAY_ARALIK:
             time.sleep(WORKDAY_ARALIK - fark)
         yanit = getattr(requests, yontem)(adres, timeout=25, headers={"User-Agent": "StajimVarJobs/1.0"}, **kw)
         _workday_son_istek = time.monotonic()
-        if yanit.status_code != 429 or bekleme is None:
+        if yanit.status_code != 429:
             return yanit
-        try:
-            sure = min(float(yanit.headers.get("Retry-After") or bekleme), 120)
-        except (TypeError, ValueError):
-            sure = bekleme
-        time.sleep(sure)
+        if deneme == 0:
+            try:
+                sure = min(float(yanit.headers.get("Retry-After") or WORKDAY_429_BEKLEME), WORKDAY_429_BEKLEME)
+            except (TypeError, ValueError):
+                sure = WORKDAY_429_BEKLEME
+            time.sleep(sure)
+    _workday_kesici_acik = True
     return yanit
 
 

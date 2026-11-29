@@ -1,6 +1,7 @@
-"""Testlerde Workday istek aralığı ve 429 beklemeleri kapalı (bkz.
-scraper.workday_istegi). Gerçek bekleme testleri 3 sn'den 20 sn'ye
-çıkarıyordu; aralığın kendisi test_workday_hiz_siniri'nde sınanıyor."""
+"""Testlerde Workday istek aralığı ve 429 beklemesi kapalı, kesici her
+testte kapalı başlıyor (bkz. scraper.workday_istegi). Gerçek bekleme
+testleri 3 sn'den 20 sn'ye çıkarıyordu; davranışın kendisi
+test_workday_hiz_siniri'nde sınanıyor."""
 import sys
 from pathlib import Path
 
@@ -14,4 +15,5 @@ import scraper  # noqa: E402
 @pytest.fixture(autouse=True)
 def workday_beklemesiz(monkeypatch):
     monkeypatch.setattr(scraper, "WORKDAY_ARALIK", 0)
-    monkeypatch.setattr(scraper, "WORKDAY_YENIDEN_DENEME", (0, 0, 0))
+    monkeypatch.setattr(scraper, "WORKDAY_429_BEKLEME", 0)
+    monkeypatch.setattr(scraper, "_workday_kesici_acik", False)
