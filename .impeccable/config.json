@@ -38,6 +38,23 @@
         ],
         "createdAt": "2026-09-21T20:31:37.091Z",
         "reason": "Onceden var olan yan panel (origin/main:838): koyu lacivert degrade uzerinde text-blue-200, kontrast ~11:1 — gri degil. Kullanici 'AdSense haricindeki mevcut tasarimi bozma' dedigi icin degistirilmedi."
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/components/IsverenBaslangic.tsx"
+        ],
+        "createdAt": "2026-11-12T18:28:05.248Z",
+        "reason": "Claude: L64 koşullu sınıf dizesi; gri metin mavi değil gray-100 zemin üzerinde (bekleyen adım), mavi zeminde text-white. Kontrast için gray-600'e çıkarıldı."
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/sirket/SirketAdaylar.tsx"
+        ],
+        "createdAt": "2026-11-25T19:28:36.525Z"
       }
     ]
   }

@@ -16,6 +16,7 @@ jobs:
       - working-directory: automation
         shell: python
         run: |
+          import os, sys; sys.path.insert(0, os.getcwd())
           import json, time, requests, scraper
           print("IP:", requests.get("https://api.ipify.org", timeout=10).text.split(".")[0] + ".x")
           kaynaklar = [k for k in json.load(open("sources.json", encoding="utf-8"))["sources"] if k["type"] == "workday"]
