@@ -43,6 +43,8 @@ import { SonrakiAdim } from './SonrakiAdim';
 import { BasvuruSablonu } from './BasvuruSablonu';
 /* İlanın ili tek kuraldan (lib/ilan-ili): menü, "Diğer" ve kayıtlı arama aynı cevabı veriyor. */
 import { ilanIli } from '../lib/ilan-ili.mjs';
+import { kaynaktakiDonem } from '../lib/staj-turu.mjs';
+import { sirketBasinaSinirla } from '../lib/anasayfa-arama.mjs';
 import { COGRAFYA, ilanCografyasi } from '../lib/ilan-cografyasi.mjs';
 import { fetchBugunDogrulananIlanSayisi } from '../lib/queries';
 import { BolumCipleri } from './BolumCipleri';
@@ -292,6 +294,13 @@ interface MatchedInternshipsViewProps {
    * süzgeçler değişmiyor. Verilmezse hiçbir şey eklenmiyor (/staj-ilanlari).
    */
   ilkKartlarSonrasi?: React.ReactNode;
+  /** İlk kartlardan ÖNCE (ana sayfa: sayaç satırı + arama formu). */
+  ilkKartlarOncesi?: React.ReactNode;
+  /**
+   * Şirket başına en fazla kaç kart (ana sayfa: 2; lib/anasayfa-arama).
+   * Şirket süzgeci seçiliyken uygulanmıyor. Sıra değişmiyor.
+   */
+  sirketBasinaEnFazla?: number;
 }
 
 export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
@@ -326,6 +335,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   onLoadMoreCountriesPage,
   giris,
   ilkKartlarSonrasi,
+  ilkKartlarOncesi,
+  sirketBasinaEnFazla,
 }) => {
 
   /*
@@ -401,7 +412,24 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     yalnızca okuyor ve değişikliği yukarı bildiriyor.
   */
   const setSearchQuery = onSearchChange;
-  const [selectedCity, setSelectedCity] = useState<string>('all');
+  /*
+    ADRESTEN AÇILIŞ (30 Kasım 2026): ana sayfanın JavaScript'siz arama
+    formu /staj-ilanlari'ye `city`, `zorunlu`, `gonullu`, `bolum`, `donem`
+    ile geliyor. Ayrıştırma kayıtlı aramanın sözleşmesi (adresTenFiltreler);
+    burada yalnız açılış değeri olarak okunuyor.
+  */
+  const adrestekiFiltre = useMemo(
+    () => (typeof window === 'undefined' ? null : adresTenFiltreler(window.location.search)),
+    [],
+  );
+  const [selectedCity, setSelectedCity] = useState<string>(() =>
+    adrestekiFiltre && adrestekiFiltre.city && adrestekiFiltre.city !== 'all' ? adrestekiFiltre.city : 'all',
+  );
+  const [onlyVoluntary, setOnlyVoluntary] = useState<boolean>(() => adrestekiFiltre?.voluntary === true);
+  /* Dönem yalnız kaynakta açıkça yazıyorsa süzülebiliyor (lib/staj-turu kaynaktakiDonem). */
+  const [donem, setDonem] = useState<string>(() =>
+    typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('donem') ?? '').trim(),
+  );
   /*
     Calisma tercihi COKLU secim oldu.
 
@@ -500,7 +528,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
    * her zaman açık, sol sütunda zaten yeri var.
    */
   const [filtreAcik, setFiltreAcik] = useState(false);
-  const [onlyMandatory, setOnlyMandatory] = useState<boolean>(false);
+  const [onlyMandatory, setOnlyMandatory] = useState<boolean>(() => adrestekiFiltre?.mandatory === true);
   const [onlyPaid, setOnlyPaid] = useState<boolean>(false);
   /*
     İLAN TÜRÜ SÜZGECİ — VARSAYILAN SEÇİM YOK
@@ -687,6 +715,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     | 'ucretli'
     | 'uyum'
     | 'bolum'
+    | 'donem'
     /* Alan süzgeci: boş sonuç ekranı "alan kalksa kaç ilan açılır" diye soruyor. */
     | 'alan';
 
@@ -740,6 +769,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         postedWithinDays: dateRange === 'all' ? null : Number(dateRange),
         pay: onlyPaid ? 'paid' : 'all',
         mandatory: onlyMandatory,
+        voluntary: onlyVoluntary,
       }),
     [
       searchQuery,
@@ -752,6 +782,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       dateRange,
       onlyPaid,
       onlyMandatory,
+      onlyVoluntary,
     ]
   );
 
@@ -771,7 +802,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         ...(atla === 'sehir' ? { city: 'all' } : {}),
         ...(atla === 'bicim' ? { workTypes: [] } : {}),
         ...(atla === 'ucretli' ? { pay: 'all' } : {}),
-        ...(atla === 'zorunlu' ? { mandatory: false } : {}),
+        ...(atla === 'zorunlu' ? { mandatory: false, voluntary: false } : {}),
         ...(atla === 'sirket' ? { companies: [] } : {}),
         ...(atla === 'tarih' ? { postedWithinDays: null } : {}),
         ...(atla === 'bolum' ? { departments: [] } : {}),
@@ -788,6 +819,9 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       if (atla !== 'sehir' && selectedCity === 'diger' && ilanIli(listing) !== null) {
         return false;
       }
+
+      /* Dönem: yalnız kaynakta açıkça yazan dönemle eşleşir; dönemi olmayan ilan bu süzgeçte düşer. */
+      if (atla !== 'donem' && donem && kaynaktakiDonem(listing) !== donem) return false;
 
       /* Şirket ve tarih aralığı YUKARIDA kanonik modülde. */
 
@@ -834,6 +868,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       selectedCompanies,
       dateRange,
       onlyMandatory,
+      donem,
       onlyPaid,
       minMatchScore,
       kayitliIlanlar,
@@ -906,6 +941,19 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         )
       : sirali;
   }, [matchedData, gecer, sortBy, bolumAlani]);
+
+  /*
+    ANA SAYFADA ŞİRKET ÇEŞİTLİLİĞİ (30 Kasım 2026): aynı şirketin üçüncü
+    kartı gösterilmiyor; sayılar (`filteredListings`) değişmiyor, ilanlar
+    /staj-ilanlari'de ve şirket sayfasında. Ön render aynı işlevi çağırıyor.
+  */
+  const gosterilenIlanlar = useMemo(
+    () =>
+      sirketBasinaEnFazla && selectedCompanies.length === 0
+        ? sirketBasinaSinirla(filteredListings, sirketBasinaEnFazla, (x: { listing: InternshipListing }) => x.listing)
+        : filteredListings,
+    [filteredListings, sirketBasinaEnFazla, selectedCompanies.length],
+  );
 
   const topMatch = matchedData.sort((a, b) => b.match.overallScore - a.match.overallScore)[0];
 
@@ -1145,6 +1193,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     selectedCompanies.length +
     seciliAlanlar.length +
     (onlyMandatory ? 1 : 0) +
+    (onlyVoluntary ? 1 : 0) +
+    (donem ? 1 : 0) +
     (onlyPaid ? 1 : 0) +
     (minMatchScore > 0 ? 1 : 0);
 
@@ -1518,6 +1568,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     ekle(seciliAlanlar.length > 0, `Alan (${seciliAlanlar.length})`, 'alan', () => setSeciliAlanlar([]));
     ekle(ilanTipleri.length > 0, `Staj türü (${ilanTipleri.length})`, 'tip', () => setIlanTipleri([]));
     ekle(onlyMandatory, 'Zorunlu staj kabul', 'zorunlu', () => setOnlyMandatory(false));
+    ekle(onlyVoluntary, 'Gönüllü staj kabul', 'zorunlu', () => setOnlyVoluntary(false));
+    ekle(Boolean(donem), `Dönem: ${donem}`, 'donem', () => setDonem(''));
     ekle(onlyPaid, 'Ücretli', 'ucretli', () => setOnlyPaid(false));
     ekle(minMatchScore > 0, `En az %${minMatchScore} uyum`, 'uyum', () => setMinMatchScore(0));
 
@@ -1530,6 +1582,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     seciliAlanlar,
     ilanTipleri,
     onlyMandatory,
+    onlyVoluntary,
+    donem,
     onlyPaid,
     minMatchScore,
     suzgecKazanci,
@@ -1555,6 +1609,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     setSeciliAlanlar([]);
     setIlanTipleri([]);
     setOnlyMandatory(false);
+    setOnlyVoluntary(false);
+    setDonem('');
     setOnlyPaid(false);
     setMinMatchScore(0);
   };
@@ -2600,6 +2656,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             boşluğunu telefonda sıfır, geniş ekranda 16 piksel olarak
             veriyor (ui/tokens · LISTE_BLOGU).
           */}
+          {ilkKartlarOncesi}
           <div className={LISTE_BLOGU}>
           {filteredListings.length === 0 ? (
             /*
@@ -2662,7 +2719,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 küçük boşluk kaldı.
               */}
               <div className="flex flex-col gap-1.5 sm:gap-3">
-                {filteredListings.map(({ listing, match, hasApplied }, index) => (
+                {gosterilenIlanlar.map(({ listing, match, hasApplied }, index) => (
                 <React.Fragment key={listing.id}>
                   {/* Internship Card */}
                   <InternshipCard
@@ -2681,7 +2738,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     yuzey
                     cografyaEtiketi={seciliBolge === 'tumu'}
                   />
-                  {ilkKartlarSonrasi && index === Math.min(ANASAYFA_ILK_KART, filteredListings.length) - 1 && ilkKartlarSonrasi}
+                  {ilkKartlarSonrasi && index === Math.min(ANASAYFA_ILK_KART, gosterilenIlanlar.length) - 1 && ilkKartlarSonrasi}
 
                   {/*
                     AKIŞ İÇİ REKLAM KALDIRILDI

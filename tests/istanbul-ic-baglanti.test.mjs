@@ -116,7 +116,7 @@ test('ilan gövdesi: İstanbul ilanında "Tüm staj ilanları"nın yanında; ba�
 
 test('ön render: başlık, meta, canonical yolu, robots ve JSON-LD şehir bağlantısından bağımsız', () => {
   const ist = ilanSayfasi(TEMEL, etiket, SIMDI);
-  const ank = ilanSayfasi({ ...TEMEL, il: 'Ankara', city: 'İstanbul ' }, etiket, SIMDI);
+  const ank = ilanSayfasi({ ...TEMEL, il: 'Ankara', city: 'Ankara ' }, etiket, SIMDI);
   assert.equal(ist.yol, ilanYolu(TEMEL));
   assert.ok(!ist.s.dizinDisi);
   assert.deepEqual(ist.s.jsonLd['@graph'].map((d) => d['@type']), ['JobPosting', 'BreadcrumbList']);
@@ -184,7 +184,7 @@ test('ana sayfa konumu: React satırı ilk ANASAYFA_ILK_KART kartın ardına koy
   const mv = oku('src/components/MatchedInternshipsView.tsx');
   assert.match(mv, /import \{ ANASAYFA_ILK_KART \} from '\.\.\/lib\/anasayfa-baglantilari\.mjs';/);
   /* Kartın HEMEN ardında, aynı Fragment içinde; başka öğe araya girmiyor. */
-  assert.match(mv, /cografyaEtiketi=\{seciliBolge === 'tumu'\}\n\s*\/>\n\s*\{ilkKartlarSonrasi && index === Math\.min\(ANASAYFA_ILK_KART, filteredListings\.length\) - 1 && ilkKartlarSonrasi\}/);
+  assert.match(mv, /cografyaEtiketi=\{seciliBolge === 'tumu'\}\n\s*\/>\n\s*\{ilkKartlarSonrasi && index === Math\.min\(ANASAYFA_ILK_KART, gosterilenIlanlar\.length\) - 1 && ilkKartlarSonrasi\}/);
   /* Kural: hangi kartın ardında? (React'teki ifadenin aynısı) */
   const sira = (n) => Math.min(ANASAYFA_ILK_KART, n) - 1;
   assert.equal(sira(40), 5);

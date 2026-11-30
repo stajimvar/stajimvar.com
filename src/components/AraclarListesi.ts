@@ -53,7 +53,7 @@ export const ARACLAR = [
   {
     slug: 'siralama-tahmini',
     baslik: 'Sıralama tahmini',
-    ozet: 'Puanın 2025 verilerine göre kaçıncı sıraya denk geliyor.',
+    ozet: '2025 ÖSYM dağılımı: puanın kaçıncı sıraya denk geliyor.',
     ikon: TrendingUp,
     kapsam: 'sinav',
   },

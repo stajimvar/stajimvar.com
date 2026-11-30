@@ -1,4 +1,5 @@
 import { kacir, ilanYolu } from './metin.mjs';
+import { aciklanmisCalisma } from '../karar-seridi.mjs';
 import { guvenliLogoAdresi } from '../bildirim-basvurusu.mjs';
 import { basHarfler, paletSirasi } from '../logo-yedegi.mjs';
 
@@ -57,7 +58,9 @@ export function ilanKartlariHtml(liste, { konum, calisma }) {
       .map((i, sira) => {
         const sirket = (i.companies || {}).name || '';
         /* Konum önce normalize il/ilçeden; ülke adı şehir gibi basılmıyor (lib/sehir). */
-        const yer = [konum(i), i.work_type ? calisma(i.work_type) : ''].filter(Boolean).join(' · ');
+        /* Yalnız açık beyan (lib/karar-seridi): varsayılan 'On-site' "Ofisten" yazılmıyor. */
+        const bicim = aciklanmisCalisma(i);
+        const yer = [konum(i), bicim ? calisma(bicim) : ''].filter(Boolean).join(' · ');
         const yol = ilanYolu(i);
         return (
           '<li class="sv-kart">' +

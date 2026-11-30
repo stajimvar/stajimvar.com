@@ -133,3 +133,29 @@ export function donemEtiketi(term) {
   };
   return sozluk[ham] ?? ham;
 }
+
+/**
+ * KAYNAKTA YAZAN DÖNEM (30 Kasım 2026)
+ *
+ * `term` sütununun varsayılanı 'All Year' ve otomasyon onu hiç
+ * doldurmuyor: canlıda açık ilanların ~%95'inde 'All Year' yazıyor ama
+ * bunu kaynak söylemiyor. Ekranda "Yıl boyu" basmak uydurmaydı.
+ *
+ * Dönem yalnız AÇIKÇA bilindiğinde dönüyor:
+ *   - varsayılan dışı bir değer ('Summer 2026', 'Long-term 2026'...): biri
+ *     onu bilerek yazdı;
+ *   - 'All Year' yalnız şirketin kendi formunda seçtiği ilanda.
+ * Aksi hâlde null → ekranda "dönem kaynakta yok".
+ *
+ * @param {{ term?: string|null, origin?: string|null }} ilan
+ * @returns {string|null}
+ */
+export function kaynaktakiDonem(ilan) {
+  const term = String(ilan?.term ?? '').trim();
+  if (!term) return null;
+  if (term === 'All Year') return ilan?.origin === 'employer_posted' ? donemEtiketi(term) : null;
+  return donemEtiketi(term);
+}
+
+/** Dönem kaynakta yoksa yazılan cümle — tek yerde. */
+export const DONEM_YOK = 'Dönem kaynakta yok';

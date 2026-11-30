@@ -5,6 +5,7 @@
  * Amaç: arama motorundan ve başka sitelerden bağlantı alabilecek, her
  * sayısı sitede doğrulanabilen bir sayfa (/staj-raporu). Ön render ve
  * tarayıcı AYNI işlevi çağırıyor; iki yerde farklı sayı çıkmıyor.
+ * Sayıların kaynağı `ilan_sayaclari()` — /staj-ilanlari ile aynı yer.
  *
  * DÜRÜSTLÜK KURALLARI
  *   - Çalışma şekli: `work_type` alanının varsayılanı 'On-site'
@@ -19,19 +20,6 @@
  */
 
 const kucuk = (s) => String(s || '').trim();
-
-/** Sayıya göre azalan, eşitlikte ada göre sıralı ilk `adet` kayıt. */
-function enCok(sayac, adet) {
-  return [...sayac.entries()]
-    .map(([ad, sayi]) => ({ ad, sayi }))
-    .sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, 'tr'))
-    .slice(0, adet);
-}
-
-function say(sayac, anahtar) {
-  if (!anahtar) return;
-  sayac.set(anahtar, (sayac.get(anahtar) || 0) + 1);
-}
 
 /** Ülke kodu → Türkçe ad ("DE" → "Almanya"). Tanınmazsa kodun kendisi. */
 export function ulkeAdi(kod) {
@@ -50,51 +38,30 @@ export function oran(pay, payda) {
 }
 
 /**
- * @param {Array<object>} ilanlar  yayındaki ilanlar: country_code, il,
- *   work_type, is_paid, created_at, alan_idleri, companies{name}
- * @param {Array<{id:string, ad:string}>} alanlar  etkin alanlar (sectors)
- * @param {number} simdi
+ * RAPOR TEK SAYAÇTAN (30 Kasım 2026)
+ *
+ * Önce ilan satırlarını tarayıcıda kendisi sayıyordu: son başvurusu geçmiş
+ * ilanı da sayıyor (148, katalog 147) ve ili yarı boş `il` sütunundan
+ * alıyordu (İstanbul 51, liste 111). Artık bütün sayılar sunucudaki
+ * `ilan_sayaclari()`'ndan (lib/site-sayaclari.mjs); bu işlev yalnız oran
+ * hesaplıyor ve listeleri rapor biçimine çeviriyor.
+ *
+ * @param {ReturnType<import('./site-sayaclari.mjs').sayaclariDuzenle>} s
  */
-export function stajRaporu(ilanlar, alanlar = [], simdi = Date.now()) {
-  const liste = Array.isArray(ilanlar) ? ilanlar : [];
-  const alanAdi = new Map(alanlar.map((a) => [a.id, a.ad]));
-  const iller = new Map();
-  const ulkeler = new Map();
-  const sirketler = new Map();
-  const alanSayac = new Map();
-  let tr = 0;
-  let yurtdisi = 0;
-  let ulkesiz = 0;
-  let uzaktan = 0;
-  let hibrit = 0;
-  let ucretli = 0;
-  let son30 = 0;
-  const otuzGun = 30 * 24 * 60 * 60 * 1000;
-
-  for (const i of liste) {
-    const ulke = kucuk(i.country_code).toUpperCase();
-    if (!ulke) ulkesiz++;
-    else if (ulke === 'TR') {
-      tr++;
-      say(iller, kucuk(i.il));
-    } else {
-      yurtdisi++;
-      say(ulkeler, ulkeAdi(ulke));
-    }
-    if (i.work_type === 'Remote') uzaktan++;
-    else if (i.work_type === 'Hybrid') hibrit++;
-    if (i.is_paid === true) ucretli++;
-    const eklendi = Date.parse(i.created_at || '');
-    if (Number.isFinite(eklendi) && simdi - eklendi <= otuzGun) son30++;
-    say(sirketler, kucuk(i.companies?.name));
-    for (const id of Array.isArray(i.alan_idleri) ? i.alan_idleri : []) say(alanSayac, alanAdi.get(id));
-  }
-
-  const toplam = liste.length;
+export function stajRaporu(s) {
+  const toplam = s?.acik ?? 0;
+  const tr = s?.turkiye ?? 0;
+  const yurtdisi = s?.yurtdisi ?? 0;
+  const ulkesiz = s?.ulkesiz ?? 0;
+  const uzaktan = s?.uzaktan ?? 0;
+  const hibrit = s?.hibrit ?? 0;
+  const ucretli = s?.ucretliBelirten ?? 0;
+  const liste = (x, adet, ad) =>
+    (Array.isArray(x) ? x : []).slice(0, adet).map((k) => ({ ad: ad(k), sayi: k.adet }));
   return {
     toplam,
-    sirketSayisi: sirketler.size,
-    son30Gun: son30,
+    sirketSayisi: s?.sirket ?? 0,
+    son30Gun: s?.son30Gun ?? 0,
     turkiye: tr,
     yurtdisi,
     ulkesiz,
@@ -106,10 +73,11 @@ export function stajRaporu(ilanlar, alanlar = [], simdi = Date.now()) {
     hibritOrani: oran(hibrit, toplam),
     ucretliBelirten: ucretli,
     ucretliBelirtenOrani: oran(ucretli, toplam),
-    enCokIl: enCok(iller, 8),
-    enCokUlke: enCok(ulkeler, 8),
-    enCokSirket: enCok(sirketler, 10),
-    enCokAlan: enCok(alanSayac, 8),
+    konumOkunamayan: s?.konumOkunamayan ?? 0,
+    enCokIl: liste(s?.iller, 8, (k) => k.il),
+    enCokUlke: liste(s?.ulkeler, 8, (k) => ulkeAdi(k.kod)),
+    enCokSirket: liste(s?.sirketler, 10, (k) => k.ad),
+    enCokAlan: liste(s?.alanlar, 8, (k) => k.ad),
   };
 }
 

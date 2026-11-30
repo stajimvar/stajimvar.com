@@ -13,7 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { BOLUMLER } from '../data/bolumler';
-import { REHBERLER } from '../data/rehberler';
+import { REHBER_SAYILARI } from '../data/rehberler';
 import { KAYNAK_SISTEMLERI, KAYNAK_TOPLAM } from '../data/kaynak-sistemleri';
 import {
   METRIK_ADLARI,
@@ -197,7 +197,7 @@ const YAPTIKLARIMIZ = [
   {
     ikon: FileText,
     baslik: 'Süreci anlatan rehberler yazıyoruz',
-    govde: `${REHBERLER.length} rehber ve ${BOLUMLER.length} bölüm sayfası: belge, sigorta, defter, mülakat ve burs süreçleri.`,
+    govde: `${REHBER_SAYILARI.ogrenci} öğrenci rehberi ve ${BOLUMLER.length} bölüm sayfası: belge, sigorta, defter, mülakat ve burs süreçleri.`,
   },
   {
     ikon: BellRing,
@@ -374,7 +374,7 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
 
         <S baslik="Rehberleri nasıl yazıyoruz">
           <p>
-            İlan listesinin yanında bir de rehber tarafı var: {REHBERLER.length} rehber ve{' '}
+            İlan listesinin yanında bir de rehber tarafı var: {REHBER_SAYILARI.ogrenci} öğrenci rehberi ve{' '}
             {BOLUMLER.length} bölüm sayfası. Bunları yazarken üç kuralımız var.
           </p>
           <p>
@@ -689,7 +689,7 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
           </p>
           <p>
             <strong>Rehberler ve veriler:</strong> zorunlu staj, staj defteri ve sigorta
-            gibi konularda {REHBERLER.length} rehber ve yayındaki ilanlardan hesaplanan{' '}
+            gibi konularda {REHBER_SAYILARI.ogrenci} öğrenci rehberi ve yayındaki ilanlardan hesaplanan{' '}
             <a className="font-semibold text-blue-700 hover:underline" href="/staj-raporu">
               staj ilanları raporu
             </a>

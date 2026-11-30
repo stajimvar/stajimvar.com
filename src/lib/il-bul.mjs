@@ -96,6 +96,12 @@ export const ILCE_IL = {
   melikgazi: 'Kayseri', kocasinan: 'Kayseri', odunpazari: 'Eskişehir',
   tepebasi: 'Eskişehir', kepez: 'Antalya', muratpasa: 'Antalya',
   konyaalti: 'Antalya', 'serbest bolge': '',
+
+  // --- Canlı katalogda il yazmadan geçenler (30 Kasım 2026, ölçüldü) ---
+  ceyhan: 'Adana', yunusemre: 'Manisa', camlica: 'İstanbul',
+  ahlatlibel: 'Ankara',
+  /* Bir yerleşke adı, il değil; metinde il ayrıca yazıyorsa o sayılır. */
+  'bilisim vadisi': '',
 };
 
 

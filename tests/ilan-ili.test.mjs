@@ -18,8 +18,15 @@ import { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../src/lib/
 const KOK = path.resolve(import.meta.dirname, '..');
 const oku = (p) => fs.readFileSync(path.join(KOK, p), 'utf8').replace(/\r\n/g, '\n');
 
-test('önce doğrulanmış il alanı; geçersiz değer yok sayılıyor', () => {
-  assert.equal(ilanIli({ il: 'Kocaeli', city: 'Istanbul', country_code: 'TR' }), 'Kocaeli');
+/*
+  30 Kasım 2026: şehir METNİ kayıtlı `il` sütununa baskın (lib/konum-coz.mjs).
+  Sütun eski bir toplu işle yazılmıştı ve çok şehirli ilana tek il demişti.
+  Sütun yalnız metin boşsa okunuyor.
+*/
+test('şehir metni kayıtlı ile baskın; metin boşsa geçerli il okunuyor', () => {
+  assert.equal(ilanIli({ il: 'Kocaeli', city: 'Istanbul', country_code: 'TR' }), 'İstanbul');
+  assert.equal(ilanIli({ il: 'Kocaeli', city: '', country_code: 'TR' }), 'Kocaeli');
+  assert.equal(ilanIli({ il: 'İstanbul', city: 'İstanbul, İzmir, Ankara, Bursa', country_code: 'TR' }), null);
   assert.equal(ilanIli({ il: 'İstanbul', city: 'Turkey - Istanbul', countryCode: 'TR' }), 'İstanbul');
   /* Kısıtlı listede olmayan değer il sayılmıyor; metinden türetiliyor. */
   assert.equal(ilanIli({ il: 'Istanbull', city: 'Istanbul', country_code: 'TR' }), 'İstanbul');
@@ -112,8 +119,8 @@ test('kayıtlı arama: "Turkey - Istanbul" ilanı İstanbul aramasında; doğrul
   assert.equal(esles({ city: 'Istanbul', country_code: 'TR' }), true);
   assert.equal(esles({ city: 'Ankara', country_code: 'TR' }), false);
   assert.equal(esles({ city: 'Turkey', country_code: 'TR' }), false);
-  /* Doğrulanmış il ham metne baskın (snake_case ve camelCase). */
-  assert.equal(esles({ city: 'Gebze', il: 'İstanbul', country_code: 'TR' }), true);
+  /* Metin kayıtlı ile baskın: Gebze Kocaeli'dir (30 Kasım 2026). */
+  assert.equal(esles({ city: 'Gebze', il: 'İstanbul', country_code: 'TR' }), false);
   assert.equal(ilaniNormalize({ il: 'Ankara' }).il, 'Ankara');
   assert.equal(ilaniNormalize({ city: 'Istanbul' }).il, null);
   /* Şehir seçilmemiş arama etkilenmiyor. */

@@ -1,4 +1,5 @@
-import { calismaEtiketi, ilanKonumEtiketi, konumEtiketi } from '../lib/sehir';
+import { ilanKonumEtiketi, konumEtiketi } from '../lib/sehir';
+import { kararSeridi } from '../lib/karar-seridi.mjs';
 import { SAYFA_GENISLIGI } from '../lib/duzen';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -23,7 +24,7 @@ import { sonKontrolMetni } from '../lib/zaman';
   Ücret, staj türü ve sigorta kararları kartla AYNI dosyadan geliyor.
 */
 import {
-  donemEtiketi,
+  kaynaktakiDonem,
   sigortaMetni,
   stajTuruSatirlari,
   ucretMetniHesapla,
@@ -374,8 +375,16 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     `term` şemada zorunlu ama boş dize gelebiliyor; `workType`
     'On-site' | 'Hybrid' | 'Remote'.
   */
-  const donemMetni = donemEtiketi(listing?.term);
-  const bicimMetni = listing?.workType ? calismaEtiketi(listing.workType) : null;
+  /* Dönem yalnız kaynakta açıkça yazıyorsa (lib/staj-turu kaynaktakiDonem); varsayılan 'All Year' basılmıyor. */
+  const donemMetni = listing ? kaynaktakiDonem(listing) : null;
+  /*
+    KARAR ŞERİDİ (30 Kasım 2026, lib/karar-seridi.mjs): son tarih, şehir,
+    çalışma şekli, dil, ücret — yalnız ilanda açık yazan; olmayan "kaynakta
+    yok". Ön render aynı işlevi çağırıyor. Çalışma biçimi kutusu da aynı
+    kuraldan: varsayılan 'On-site' "İş yerinde" diye yazılmıyor.
+  */
+  const serit = listing ? kararSeridi(listing) : [];
+  const bicimMetni = serit.find((x) => x.etiket === 'Çalışma şekli' && !x.yok)?.deger ?? null;
 
   /*
     ÖDEME NOTU KALDIRILDI — null "İNCELENDİ VE YAZILMAMIŞ" DEMİYOR
@@ -649,7 +658,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                 <Bilgi
                   ikon={<MapPin className="w-5 h-5" />}
                   etiket="Konum"
-                  deger={`${ilanKonumEtiketi(listing)} (${calismaEtiketi(listing.workType)})`}
+                  deger={`${ilanKonumEtiketi(listing)}${bicimMetni ? ` (${bicimMetni})` : ''}`}
                   /*
                     Kartla aynı rozet, aynı kural: ülke yalnız yurt dışı
                     ilanlarda çiziliyor (lib/ulke-rozeti.mjs). Şehir adı tek
@@ -768,6 +777,22 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                   Beceriler ilan metninden otomatik çıkarıldı; eksik olabilir.
                 </p>
               </div>
+            )}
+
+            {serit.length > 0 && (
+              <dl
+                aria-label="İlanda yazanlar"
+                className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-5 sm:p-5"
+              >
+                {serit.map((x) => (
+                  <div key={x.etiket} className="min-w-0">
+                    <dt className="text-xs font-bold text-gray-500">{x.etiket}</dt>
+                    <dd className={`mt-0.5 break-words text-[15px] ${x.yok ? 'font-medium text-gray-500' : 'font-bold text-gray-900'}`}>
+                      {x.deger}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             )}
 
             <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7">

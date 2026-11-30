@@ -58,7 +58,7 @@ test('kart React kartının parçalarını taşıyor; çalışmayan kaydet düğ
   const blok = kart.slice(kart.indexOf('export function ilanKartlariHtml'));
   assert.match(blok, /`<a class="sv-kart-baslik" href="\$\{yol\}">\$\{kacir\(i\.title\)\}<\/a>`/);
   assert.match(blok, /<span class="sv-kart-sirket">/);
-  assert.match(blok, /i\.work_type \? calisma\(i\.work_type\) : ''/);
+  assert.match(blok, /const bicim = aciklanmisCalisma\(i\);/);
   /* Ön render kartı bu modülden alıyor; çalışma etiketi lib/sehir'den. */
   assert.match(r, /const gorunurIlanKartlari = \(liste\) => ilanKartlariHtml\(liste, kartEtiketleri\);/);
   assert.match(r, /calisma: calismaEtiketi,/);

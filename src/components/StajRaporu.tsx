@@ -4,6 +4,7 @@ import { SayfaKabugu } from './SayfaKabugu';
 import { supabase } from '../lib/supabase';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import { stajRaporu, raporOzeti, yuzde } from '../lib/staj-raporu.mjs';
+import { sayaclariGetir } from '../lib/site-sayaclari.mjs';
 
 /*
   STAJ İLANLARI RAPORU (28 Kasım 2026) — /staj-raporu
@@ -17,27 +18,13 @@ import { stajRaporu, raporOzeti, yuzde } from '../lib/staj-raporu.mjs';
 
 type Rapor = ReturnType<typeof stajRaporu>;
 
-const ILAN_ALANLARI = 'country_code,il,work_type,is_paid,created_at,alan_idleri,companies(name)';
-const SAYFA = 1000;
-
-/* `sectors` tipli istemcinin şemasında yok; tipsiz istemciyle okunuyor (queries/index ile aynı yol). */
-const tipsiz = supabase as unknown as import('@supabase/supabase-js').SupabaseClient;
-
+/*
+  SAYILAR TEK SAYAÇTAN (30 Kasım 2026): ilan satırlarını burada saymak
+  /staj-ilanlari ile çelişiyordu (Türkiye 148/147, İstanbul 51/111).
+  Artık sunucudaki `ilan_sayaclari()` — listeyle aynı tanım, aynı il sütunu.
+*/
 async function raporuGetir(): Promise<Rapor> {
-  const ilanlar: unknown[] = [];
-  for (let bas = 0; ; bas += SAYFA) {
-    const { data, error } = await supabase
-      .from('listings')
-      .select(ILAN_ALANLARI)
-      .eq('status', 'published')
-      .range(bas, bas + SAYFA - 1);
-    if (error) throw error;
-    ilanlar.push(...(data ?? []));
-    if (!data || data.length < SAYFA) break;
-  }
-  const { data: alanlar, error } = await tipsiz.from('sectors').select('id,ad').eq('aktif', true);
-  if (error) throw error;
-  return stajRaporu(ilanlar as never, (alanlar ?? []) as never);
+  return stajRaporu(await sayaclariGetir(supabase));
 }
 
 const Kart: React.FC<{ etiket: string; deger: string; alt?: string }> = ({ etiket, deger, alt }) => (
@@ -152,7 +139,15 @@ export const StajRaporuSayfasi: React.FC<{ onBack: () => void }> = ({ onBack }) 
         <section className="rounded-2xl border border-gray-200 bg-white p-5">
           <h2 className="text-lg font-extrabold text-gray-900">Yöntem</h2>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-gray-700">
-            <li>Sayım, StajımVar’da o anda yayında olan staj ilanlarını kapsar; kapanan ilanlar sayılmaz.</li>
+            <li>
+              Sayım, StajımVar’da o anda yayında olan staj ilanlarını kapsar; kapanan ilanlar ve son başvuru tarihi
+              geçmiş ilanlar sayılmaz. İlan listesindeki sayılarla aynı sorgudan gelir.
+            </li>
+            <li>
+              İl, ilanın konum metninden çıkarılır; ilçe bulunduğu ile sayılır. Birden fazla şehir yazan ya da
+              okunamayan konum il dağılımına girmez
+              {rapor && rapor.konumOkunamayan > 0 ? ` (şu an ${rapor.konumOkunamayan} ilan)` : ''}.
+            </li>
             <li>
               Uzaktan ve hibrit yalnız ilanında açıkça belirtilenlerdir. Yerinde çalışma sayısı, bilgisi olmayan ilanlarla
               karıştığı için ayrıca verilmez.

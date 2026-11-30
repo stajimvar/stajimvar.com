@@ -108,6 +108,8 @@ const FIRSAT_LISTE_YOLLARI = new Set([
 ]);
 import { OpportunitiesHomeSection } from './components/OpportunitiesHomeSection';
 import { AnaSayfaBolumleri, AnaSayfaIlanBaglantilari } from './components/AnaSayfaBolumleri';
+import { AnaSayfaAramaKutusu } from './components/AnaSayfaArama';
+import { ANASAYFA_SIRKET_BASINA_KART } from './lib/anasayfa-arama.mjs';
 import { basvuruSonucMesaji, basvuruYolu } from './lib/basvuru-yolu.mjs';
 import { basvuruKopyasi } from './lib/basvuru-kopyasi.mjs';
 import { ayrilmaOnayi } from './lib/kaydedilmemis-degisiklik.mjs';
@@ -4615,6 +4617,27 @@ export default function App() {
                 giris={stajIlanlariAdresi ? { baslik: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].h1, aciklama: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].aciklama } : undefined}
                 /* Ana sayfa: ön render'daki "Tüm staj ilanları → · İstanbul staj ilanları →" satırı, aynı yerde (ilk kartların ardında). */
                 ilkKartlarSonrasi={stajIlanlariAdresi ? undefined : <AnaSayfaIlanBaglantilari onNavigate={navigate} />}
+                /*
+                  ANA SAYFA İLK EKRANI (30 Kasım 2026): tek sayaçtan satır +
+                  JavaScript'siz arama formu (ön render'la aynı alanlar) ve
+                  şirket başına en fazla 2 kart (lib/anasayfa-arama).
+                */
+                ilkKartlarOncesi={
+                  stajIlanlariAdresi ? undefined : (
+                    <AnaSayfaAramaKutusu
+                      yedek={
+                        globalListings.country === 'TR'
+                          ? {
+                              turkiye: globalListings.page.total,
+                              kontrolEdilenTurkiye: globalListings.page.verifiedTotal,
+                              sonKontrolTurkiye: globalListings.page.lastVerifiedAt ?? null,
+                            }
+                          : null
+                      }
+                    />
+                  )
+                }
+                sirketBasinaEnFazla={stajIlanlariAdresi ? undefined : ANASAYFA_SIRKET_BASINA_KART}
               />
               {/*
                 /staj-ilanlari: fırsat şeridinin yerinde SEO bilgi bölümü

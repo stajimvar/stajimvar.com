@@ -146,6 +146,7 @@ test('UYDURMA REFERANS, YORUM VEYA METRİK YOK', () => {
   */
   assert.doesNotMatch(hakkimizda, /sponsorumuz|sponsorlarımız|desteğiyle sunulmaktadır/i);
   /* Rehber ve bölüm sayısı da veriden; sabit rakam yazılmıyor. */
-  assert.match(kurumsal, /\$\{REHBERLER\.length\}/);
+  /* Tek fonksiyon (lib/site-sayaclari rehberSayilari): /rehber ile aynı öğrenci rehberi sayısı. */
+  assert.match(kurumsal, /\$\{REHBER_SAYILARI\.ogrenci\}/);
   assert.match(kurumsal, /\$\{BOLUMLER\.length\}/);
 });

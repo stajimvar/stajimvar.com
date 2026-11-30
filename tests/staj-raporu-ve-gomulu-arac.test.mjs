@@ -3,20 +3,22 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { stajRaporu, raporOzeti, yuzde, oran } from '../src/lib/staj-raporu.mjs';
+import { sayaclariDuzenle } from '../src/lib/site-sayaclari.mjs';
 
 /* STAJ RAPORU VE GÖMÜLEBİLİR ARAÇ (28 Kasım 2026) */
 const KOK = path.resolve(import.meta.dirname, '..');
 const oku = (p) => readFileSync(path.join(KOK, p), 'utf8').replace(/\r\n/g, '\n');
 
-test('rapor: ülkesiz ilan oranlara karışmıyor; yerinde (varsayılan) sayılmıyor; ücretsiz iddiası yok', () => {
+test('rapor tek sayaçtan: ülkesiz ilan oranlara karışmıyor; yerinde sayılmıyor; ücretsiz iddiası yok', () => {
+  /* 30 Kasım 2026: girdi sunucudaki ilan_sayaclari() (lib/site-sayaclari). */
   const r = stajRaporu(
-    [
-      { country_code: 'TR', il: 'İstanbul', work_type: 'On-site', is_paid: null, companies: { name: 'A' } },
-      { country_code: 'TR', il: 'İstanbul', work_type: 'Remote', is_paid: true, companies: { name: 'A' } },
-      { country_code: 'DE', work_type: 'Hybrid', is_paid: false, companies: { name: 'B' } },
-      { country_code: null, work_type: 'On-site', companies: { name: 'C' } },
-    ],
-    [],
+    sayaclariDuzenle({
+      acik: 4, turkiye: 2, yurtdisi: 1, ulkesiz: 1, sirket: 3,
+      uzaktan: 1, hibrit: 1, ucretliBelirten: 1, son30Gun: 2, konumOkunamayan: 0,
+      iller: [{ il: 'İstanbul', adet: 2 }],
+      ulkeler: [{ kod: 'DE', adet: 1 }],
+      sirketler: [{ ad: 'A', adet: 2 }], alanlar: [],
+    }),
   );
   assert.equal(r.toplam, 4);
   assert.equal(r.turkiye, 2);
@@ -36,14 +38,15 @@ test('yüzde Türkçe yazımla; payda 0 iken oran yok', () => {
   assert.equal(yuzde(33), '%33');
   assert.equal(yuzde(null), '—');
   assert.equal(oran(1, 0), null);
-  assert.equal(raporOzeti(stajRaporu([])), 'Şu an yayında staj ilanı yok.');
+  assert.equal(raporOzeti(stajRaporu(sayaclariDuzenle(null))), 'Şu an yayında staj ilanı yok.');
 });
 
-test('ön render ve tarayıcı aynı işlevi kullanıyor; sayfa haritaya giriyor', () => {
+test('ön render ve tarayıcı aynı tek sayacı kullanıyor; sayfa haritaya giriyor', () => {
   const on = oku('scripts/onrender.mjs');
-  assert.match(on, /const r = stajRaporu\(ilanlar, sektorler\);/);
+  assert.match(on, /const r = stajRaporu\(ilanSayaclari\);/);
+  assert.match(on, /rpc\/ilan_sayaclari/);
   assert.match(on, /sayfaYaz\('\/staj-raporu', \{/);
-  assert.match(oku('src/components/StajRaporu.tsx'), /return stajRaporu\(ilanlar as never, \(alanlar \?\? \[\]\) as never\);/);
+  assert.match(oku('src/components/StajRaporu.tsx'), /return stajRaporu\(await sayaclariGetir\(supabase\)\);/);
   assert.match(oku('src/App.tsx'), /if \(temizYol === '\/staj-raporu'\) \{/);
   assert.match(oku('src/components/Footer.tsx'), /\{ label: "Staj ilanları raporu", href: "\/staj-raporu" \}/);
 });
