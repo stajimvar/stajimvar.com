@@ -5,6 +5,8 @@ import { SayfaAramaSaglayici } from '../lib/sayfa-aramasi';
 import { SirketIlanlarSekmesi, sirketEkrani } from '../sirket/SirketPaneli';
 import { SirketAgimBos, SirketProfilSekmesi } from '../sirket/SirketKimlikKarti';
 import { IlanFormu } from '../sirket/IlanFormu';
+import { IlanOncesiProfil } from '../sirket/IlanOncesiProfil';
+import { ilanIcinProfilEksikleri } from '../lib/ilan-icin-profil.mjs';
 import { SirketAdaylar } from '../sirket/SirketAdaylar';
 import { OnaySayfasi } from '../components/yonetim/OnaySayfasi';
 import type { ArayanListesi, ArayanOgrenci, OnayKuyrugu } from '../lib/queries';
@@ -1465,6 +1467,9 @@ export const SirketPanelDevFixture: React.FC = () => {
             work_type: (i.work_type as string | null) ?? null,
           }))}
       />
+    ) : ekran.tur === 'form' && !ekran.duzenlenenId && ilanIcinProfilEksikleri(profil).length > 0 ? (
+      /* SirketPaneli ile aynı kapı: eksik profilde yeni ilan formu açılmıyor. */
+      <IlanOncesiProfil eksikler={ilanIcinProfilEksikleri(profil)} onNavigate={git} />
     ) : ekran.tur === 'form' ? (
       <IlanFormu
         kademe={kademe}

@@ -20,6 +20,8 @@ import {
 import { SirketAdayProfili } from './SirketAdayProfili';
 import { SirketAdaylar } from './SirketAdaylar';
 import { IlanFormu } from './IlanFormu';
+import { IlanOncesiProfil } from './IlanOncesiProfil';
+import { ilanIcinProfilEksikleri } from '../lib/ilan-icin-profil.mjs';
 import { AdayIzgarasi, type AdayAramasi } from './AdayIzgarasi';
 import type { GuncelProfilYukleyici, Iletisim, PaylasimYukleyici } from './AdayCekmecesi';
 import { GenelBakis } from './GenelBakis';
@@ -467,6 +469,15 @@ export const SirketPaneli: React.FC<{
       başlangıç değerleriyle açılıyor; kaydetme yolu değişiyor.
     */
     const duzenlenenId = ekran.duzenlenenId;
+    /*
+      YENİ İLAN PROFİL TAMAM OLMADAN AÇILMIYOR (30 Kasım 2026). Yalnız
+      yeni ilanda: var olan ilanı düzenlemek kilitlenmiyor. Kural ve
+      sunucudaki karşılığı lib/ilan-icin-profil.mjs başında.
+    */
+    const profilEksikleri = duzenlenenId ? [] : ilanIcinProfilEksikleri(profil);
+    if (profilEksikleri.length > 0) {
+      return <IlanOncesiProfil eksikler={profilEksikleri} onNavigate={onNavigate} />;
+    }
     return (
       <IlanFormu
         kademe={baglam.kademe}

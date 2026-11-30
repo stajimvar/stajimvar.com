@@ -70,24 +70,30 @@ const BOYUTLAR = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
   yanında "isteğe bağlı" yazıyor; yalnız dolu alanlar profil tamamlama
   oranını artırıyor.
 
+  30 Kasım 2026: logo, sektör, konum ve şirket hakkında YENİ İLAN için
+  zorunlu (lib/ilan-icin-profil.mjs). Profil kaydı yine kısmi kabul
+  ediliyor; bu dört alanın yanında "ilan için gerekli" yazıyor.
+
   Alan boyu ve uzayan metin kutusu `form-parcalari.tsx`'te: ilan formu da
   aynılarını kullanıyor.
 */
 
-/** Etiket + "isteğe bağlı" + (varsa) tek satırlık kısa not. */
-const Alan: React.FC<{ etiket: string; htmlFor: string; not?: string; children: React.ReactNode }> = ({
-  etiket,
-  htmlFor,
-  not,
-  children,
-}) => (
+/** Etiket + "isteğe bağlı" / "ilan için gerekli" + (varsa) tek satırlık kısa not. */
+const Alan: React.FC<{
+  etiket: string;
+  htmlFor: string;
+  not?: string;
+  /** Yeni ilan için zorunlu alan (lib/ilan-icin-profil.mjs). */
+  zorunlu?: boolean;
+  children: React.ReactNode;
+}> = ({ etiket, htmlFor, not, zorunlu = false, children }) => (
   <div className="min-w-0">
     <label htmlFor={htmlFor} className="mb-1 flex items-baseline justify-between gap-2">
       <span className="text-sm font-bold" style={{ color: SIRKET_METIN }}>
         {etiket}
       </span>
-      <span className="text-xs" style={{ color: SIRKET_METIN_IKINCIL }}>
-        isteğe bağlı
+      <span className="text-xs" style={{ color: zorunlu ? SIRKET_VURGU : SIRKET_METIN_IKINCIL }}>
+        {zorunlu ? 'ilan için gerekli' : 'isteğe bağlı'}
       </span>
     </label>
     {children}
@@ -183,6 +189,14 @@ export const SirketProfilFormu: React.FC<{
       setIlkDeger(deger);
       setDurum('tamam');
       onKaydedildi();
+      /*
+        "Profili tamamla" yeni ilan ekranından geldiyse (IlanOncesiProfil,
+        ?sonra=ilan) kayıttan sonra oraya dönülüyor. Hâlâ eksik varsa o
+        ekran kalanları yeniden sayıyor.
+      */
+      if (new URLSearchParams(window.location.search).get('sonra') === 'ilan') {
+        onNavigate?.('/sirket/ilan/yeni');
+      }
     } catch (e) {
       setHata(e instanceof Error ? e.message : 'Kaydedilemedi.');
       setDurum('hata');
@@ -276,7 +290,7 @@ export const SirketProfilFormu: React.FC<{
               </h2>
               {/* Eksik alan sayacı: dolu alan / yedi (profilTamamlanmaOrani ile aynı liste). */}
               <p className="text-xs" style={{ color: SIRKET_METIN_IKINCIL }}>
-                Tüm alanlar isteğe bağlı ·{' '}
+                Logo, sektör, konum ve şirket hakkında ilan için gerekli ·{' '}
                 {eksikler.length === 0 ? 'hepsi dolu' : `${eksikler.length} alan boş`}
               </p>
             </div>
@@ -299,7 +313,7 @@ export const SirketProfilFormu: React.FC<{
               className="mt-4 grid gap-4 border-t pt-4 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-3 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:content-start xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0"
               style={{ borderColor: SIRKET_KENAR }}
             >
-              <Alan etiket="Sektör" htmlFor={`${kimlik}-sektor`}>
+              <Alan etiket="Sektör" zorunlu htmlFor={`${kimlik}-sektor`}>
                 <AutocompleteField
                   id={`${kimlik}-sektor`}
                   value={deger.industry}
@@ -310,7 +324,7 @@ export const SirketProfilFormu: React.FC<{
                   klavyeDuzeni
                 />
               </Alan>
-              <Alan etiket="Konum" htmlFor={`${kimlik}-konum`}>
+              <Alan etiket="Konum" zorunlu htmlFor={`${kimlik}-konum`}>
                 <AutocompleteField
                   id={`${kimlik}-konum`}
                   value={deger.location}
@@ -366,7 +380,7 @@ export const SirketProfilFormu: React.FC<{
 
             {/* ---------------------------------------- şirket hakkında */}
             <div className="mt-4 border-t pt-4 xl:col-start-1 xl:row-start-2" style={{ borderColor: SIRKET_KENAR }}>
-              <Alan etiket="Şirket hakkında" htmlFor={`${kimlik}-hakkinda`}>
+              <Alan etiket="Şirket hakkında" zorunlu htmlFor={`${kimlik}-hakkinda`}>
                 <UzayanMetin
                   id={`${kimlik}-hakkinda`}
                   value={deger.description}
@@ -690,8 +704,8 @@ const LogoAlani: React.FC<{
         <span className="text-sm font-bold" style={{ color: SIRKET_METIN }}>
           Logo
         </span>
-        <span className="text-xs" style={{ color: SIRKET_METIN_IKINCIL }}>
-          isteğe bağlı
+        <span className="text-xs" style={{ color: SIRKET_VURGU }}>
+          ilan için gerekli
         </span>
       </div>
 

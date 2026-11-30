@@ -143,9 +143,13 @@ select c, 'Test projesi', 'aciklama' from k;
 insert into public.student_skills (student_id, name)
 select c, 'React' from k;
 
-insert into public.companies (id, name, slug, verified, origin, website_url) values
- ('11111111-aaaa-4000-8000-000000000001'::uuid, 'Sirket A', 'test-sirket-a', true, 'manual', 'https://test-a.com'),
- ('11111111-bbbb-4000-8000-000000000002'::uuid, 'Sirket B', 'test-sirket-b', true, 'manual', 'https://test-b.com');
+-- Logo, sektör, konum ve açıklama: ilan yayına gönderilirken şart
+-- (20270129010000). Boş bırakılırsa ilan kontrolü haklı olarak düzeltme ister.
+insert into public.companies (id, name, slug, verified, origin, website_url, logo_url, industry, location, description) values
+ ('11111111-aaaa-4000-8000-000000000001'::uuid, 'Sirket A', 'test-sirket-a', true, 'manual', 'https://test-a.com',
+  'https://test-a.com/logo.png', 'Yazilim', 'Istanbul', 'Test sirketi A.'),
+ ('11111111-bbbb-4000-8000-000000000002'::uuid, 'Sirket B', 'test-sirket-b', true, 'manual', 'https://test-b.com',
+  'https://test-b.com/logo.png', 'Yazilim', 'Ankara', 'Test sirketi B.');
 
 insert into public.company_members (company_id, user_id, recruiter_role, is_owner)
 select '11111111-aaaa-4000-8000-000000000001'::uuid, a, 'Owner', true from k
@@ -188,8 +192,9 @@ values ('22222222-bbbb-4000-8000-000000000003'::uuid, '11111111-bbbb-4000-8000-0
 -- CV'sini okuyabilmeli, DOĞRULANMAMIŞ şirket okuyamamalı. Ürün kuralı
 -- da bu (lib/sirket-kademe.mjs · adayGorebilir): doğrulama gelene kadar
 -- şirket başvuru SAYISINI görüyor, adayın kim olduğunu görmüyor.
-insert into public.companies (id, name, slug, verified, origin, website_url) values
- ('11111111-dddd-4000-8000-000000000004'::uuid, 'Sirket D', 'test-sirket-d', false, 'manual', 'https://test-d.com');
+insert into public.companies (id, name, slug, verified, origin, website_url, logo_url, industry, location, description) values
+ ('11111111-dddd-4000-8000-000000000004'::uuid, 'Sirket D', 'test-sirket-d', false, 'manual', 'https://test-d.com',
+  'https://test-d.com/logo.png', 'Yazilim', 'Izmir', 'Test sirketi D.');
 
 insert into public.company_members (company_id, user_id, recruiter_role, is_owner)
 select '11111111-dddd-4000-8000-000000000004'::uuid, d, 'Owner', true from k;
