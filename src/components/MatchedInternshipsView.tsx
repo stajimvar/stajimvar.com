@@ -52,8 +52,7 @@ import { BOLUM_YOK, bolumEslesmesi, bolumeGoreAyir } from '../lib/ilan-bolumu.mj
 import { KARIYER_MERKEZLERI } from '../data/kariyerMerkezleri';
 import { COGRAFYA, ilanCografyasi } from '../lib/ilan-cografyasi.mjs';
 import { fetchBugunDogrulananIlanSayisi } from '../lib/queries';
-import { BolumCipleri } from './BolumCipleri';
-import { alanSayilari, bolumeGoreSirala } from '../lib/bolum-eslestirme.mjs';
+import { bolumeGoreSirala, bolumunAlani } from '../lib/bolum-eslestirme.mjs';
 import { sektorleriGetir, type SosyalSektor } from '../lib/queries/sosyal';
 import { alanaUyuyorMu, alanSecenekleri } from '../lib/ilan-alan-suzgeci.mjs';
 /*
@@ -907,11 +906,18 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     BÖLÜM TERCİHİ
 
     Süzgeç DEĞİL, sıralama girdisi: seçim hiçbir ilanı listeden çıkarmıyor
-    (bkz. BolumCipleri). Bu yüzden `gecer` içine değil, sıralamanın en
+    (bölüm seçiminin sıralama yanı). Bu yüzden `gecer` içine değil, sıralamanın en
     sonuna uygulanıyor — kullanıcının seçtiği sıralama korunuyor, alanına
     uyanlar o sıra içinde öne alınıyor.
   */
-  const [bolumAlani, setBolumAlani] = useState<string | null>(null);
+  /*
+    TEK BÖLÜM KONTROLÜ (30 Kasım 2026, kullanıcı kararı): "Bölümün ne?"
+    çipleri ile Bölüm seçimi panelde alt alta duruyordu; aynı soru iki
+    kez soruluyordu. Çipler kalktı. Seçilen bölüm hem ilan metninde başka
+    bölümü yazanları eliyor (acikBolumler) hem de kalanları bölümün
+    alanına göre sıralıyor (eski çip sinyali).
+  */
+  const bolumAlani = acikBolumler[0] ? (bolumunAlani(acikBolumler[0]) as string | null) : null;
 
   /*
     "BÖLÜM VEYA ALAN" — MASAÜSTÜ ARAMA VE "DAHA FAZLA GÖSTER" (10 Ekim 2026)
@@ -1100,14 +1106,6 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   const cvCagrisiGoster = Boolean(student && onCvOlustur && !cvVarMi(student) && !cvCagrisiKapali);
 
   /** İlan veren farklı şirket sayısı. Profil yokken uyum yerine bu gösteriliyor. */
-  /* Çip sayıları TÜM eşleşen ilanlardan; seçim listeyi daraltmadığı için
-     sayı da seçime göre değişmiyor. */
-  const bolumSayilari = useMemo(
-    () =>
-      alanSayilari(matchedData, (x: { listing: InternshipListing }) => [x.listing.title]),
-    [matchedData],
-  );
-
   const companyCount = new Set(filteredListings.map((item) => item.listing.companyName)).size;
 
   /**
@@ -2144,22 +2142,6 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         )}
 
         {/*
-          ---- bölüm ----
-
-          İlk ziyarette sorulan "Bölümün ne?" sorusu listenin üstündeydi.
-          Onaylanan düzende küre şeridinden sonra doğrudan ilanlar geliyor;
-          soru panelin başına taşındı ve burada her zaman erişilebilir.
-          Bileşen panel kapalıyken de bağlı (panel CSS ile gizleniyor), yani
-          kayıtlı bölüm tercihi açılışta yine uygulanıyor.
-        */}
-        <BolumCipleri
-          panelde
-          secili={bolumAlani}
-          onSec={setBolumAlani}
-          sayilar={bolumSayilari as Record<string, number>}
-        />
-
-        {/*
           ---- alan ----
 
           YERİ: bölüm sorusunun hemen altı, konumun üstü. Alan ilanın NE İŞ
@@ -2191,7 +2173,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-gray-500">
-            Bölümü yazan ilanlar önce gelir; bölüm yazmayan ilanlar "{BOLUM_YOK}" başlığıyla sonra.
+            Başka bölüm isteyen ilanlar çıkar. Bölümünü yazan ilanlar önce gelir; bölüm yazmayan ilanlar "{BOLUM_YOK}" başlığıyla sonra, bölümüne yakın olanlar üstte.
           </p>
         </FiltreBlogu>
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
 /*
@@ -69,10 +69,13 @@ test('filtre grupları: bölüm veya alan, şehir, staj türü, çalışma biçi
   assert.doesNotMatch(tur.slice(0, 900), /Uzaktan/);
 });
 
-test('saklanan tercih yalnız gerçekten saklanıyorsa söyleniyor', () => {
-  const bolum = oku('src/components/BolumCipleri.tsx');
-  assert.match(bolum, /const ANAHTAR = 'stajimvar:bolum-tercihi';/);
-  assert.match(bolum, /\{secili && \(\s*<p[^>]*>\s*Tercihlerin bu tarayıcıda hatırlanır\. İstediğin zaman temizleyebilirsin\./);
+test('bölüm tek kontrol: çipler yok, seçim hem eliyor hem sıralıyor', () => {
+  /* 30 Kasım 2026: "Bölümün ne?" çipleri ile Bölüm seçimi birleşti. */
+  assert.equal(existsSync('src/components/BolumCipleri.tsx'), false);
+  const kod = oku('src/components/MatchedInternshipsView.tsx');
+  assert.doesNotMatch(kod, /<BolumCipleri/);
+  assert.match(kod, /const bolumAlani = acikBolumler\[0\] \? \(bolumunAlani\(acikBolumler\[0\]\)/);
+  assert.equal((kod.match(/aria-label="Bölüm seç"/g) || []).length, 1);
 });
 
 test('istek hatası "0 ilan" değil: ayrı ekran ve "Yeniden dene"', () => {
