@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import { sayaclariDuzenle, sayacSatiri, rehberSayilari, ilSayisi } from '../src/lib/site-sayaclari.mjs';
 import { aramaFormuHtml, sirketBasinaSinirla, donemSecenekleri, donemSecenekleriSayactan } from '../src/lib/anasayfa-arama.mjs';
 import { kararSeridi, KAYNAKTA_YOK } from '../src/lib/karar-seridi.mjs';
-import { kaynaktakiDonem, DONEM_YOK } from '../src/lib/staj-turu.mjs';
+import { kaynaktakiDonem, acikDonem, donemBitisi, DONEM_YOK } from '../src/lib/staj-turu.mjs';
 import { resolveListingCountry } from '../src/lib/global-preferences.mjs';
 import { stajIlanlariBasligi } from '../src/lib/seo/staj-ilanlari-basligi.mjs';
+import { kesikBaslik } from '../src/lib/staj-raporu.mjs';
 
 /*
   YAYINDAKİ SAYILAR TEK KAYNAKTAN (30 Kasım 2026)
@@ -87,11 +88,26 @@ test('karar şeridi: yalnız ilanda açık yazan; boş alan "kaynakta yok", vars
   assert.match(oku('src/lib/seo/ilan-sayfasi.mjs'), /basvurmadanOnce\(ilan, simdi\)/);
 });
 
-test('dönem yalnız kaynakta açıkça yazıyorsa; varsayılan "All Year" dönem sayılmıyor', () => {
+test('dönem yalnız kaynakta açıkça yazıyorsa; "All Year" hiçbir zaman; geçmiş dönem açık sayılmıyor', () => {
   assert.equal(kaynaktakiDonem({ term: 'All Year', origin: 'scraped' }), null);
-  assert.equal(kaynaktakiDonem({ term: 'All Year', origin: 'employer_posted' }), 'Yıl boyu');
+  /* Şirket formu dönem sormuyor, 'All Year'ı kendiliğinden yazıyor (lib/ilan-formu). */
+  assert.equal(kaynaktakiDonem({ term: 'All Year', origin: 'employer_posted' }), null);
   assert.equal(kaynaktakiDonem({ term: 'Summer 2026', origin: 'scraped' }), 'Yaz 2026');
+  assert.equal(donemBitisi('Summer 2026'), '2026-09-30');
+  assert.equal(donemBitisi('Long-term 2026'), '2026-12-31');
+  const bugun = '2026-11-30';
+  assert.equal(acikDonem({ term: 'Summer 2026' }, bugun), null);
+  assert.equal(acikDonem({ term: 'Summer 2026', application_deadline: '2026-12-15' }, bugun), 'Yaz 2026');
+  assert.equal(acikDonem({ term: 'Summer 2026', application_deadline: '2026-11-01' }, bugun), null);
+  assert.equal(acikDonem({ term: 'Long-term 2026' }, bugun), 'Uzun dönem 2026');
+  assert.deepEqual(
+    donemSecenekleri([{ term: 'Summer 2026' }, { term: 'All Year', origin: 'employer_posted' }, { term: 'Summer 2027' }], bugun),
+    [{ deger: 'Summer 2027', adet: 1 }],
+  );
   assert.deepEqual(donemSecenekleri([{ term: 'All Year', origin: 'manual' }]), []);
+  /* Rapor kesik il listesini adıyla yazıyor. */
+  assert.equal(kesikBaslik('İller', 8, 10, 'il'), 'İller (ilk 8 il, toplam 10 il)');
+  assert.equal(kesikBaslik('İller', 8, 8, 'il'), 'İller');
   assert.deepEqual(donemSecenekleriSayactan([{ term: 'Long-term 2026', adet: 3 }]), [{ deger: 'Uzun dönem 2026', adet: 3 }]);
 });
 

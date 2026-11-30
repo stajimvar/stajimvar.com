@@ -3,7 +3,7 @@ import { Copy, Check } from 'lucide-react';
 import { SayfaKabugu } from './SayfaKabugu';
 import { supabase } from '../lib/supabase';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
-import { stajRaporu, raporOzeti, yuzde } from '../lib/staj-raporu.mjs';
+import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../lib/staj-raporu.mjs';
 import { sayaclariGetir } from '../lib/site-sayaclari.mjs';
 
 /*
@@ -128,8 +128,14 @@ export const StajRaporuSayfasi: React.FC<{ onBack: () => void }> = ({ onBack }) 
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <Cubuklar baslik="Türkiye’de en çok ilan olan iller" satirlar={rapor.enCokIl} />
-              <Cubuklar baslik="Yurt dışında en çok ilan olan ülkeler" satirlar={rapor.enCokUlke} />
+              <Cubuklar
+                baslik={kesikBaslik('Türkiye’de en çok ilan olan iller', rapor.enCokIl.length, rapor.ilToplami, 'il')}
+                satirlar={rapor.enCokIl}
+              />
+              <Cubuklar
+                baslik={kesikBaslik('Yurt dışında en çok ilan olan ülkeler', rapor.enCokUlke.length, rapor.ulkeToplami, 'ülke')}
+                satirlar={rapor.enCokUlke}
+              />
               <Cubuklar baslik="En çok ilan olan alanlar" satirlar={rapor.enCokAlan} />
               <Cubuklar baslik="En çok ilan veren şirketler" satirlar={rapor.enCokSirket} />
             </div>
@@ -144,8 +150,8 @@ export const StajRaporuSayfasi: React.FC<{ onBack: () => void }> = ({ onBack }) 
               geçmiş ilanlar sayılmaz. İlan listesindeki sayılarla aynı sorgudan gelir.
             </li>
             <li>
-              İl, ilanın konum metninden çıkarılır; ilçe bulunduğu ile sayılır. Birden fazla şehir yazan ya da
-              okunamayan konum il dağılımına girmez
+              İl, ilanın konum metninden çıkarılır; ilçe bulunduğu ile sayılır. Konumu boş olan, birden fazla şehir
+              yazan ya da okunamayan ilan il dağılımına girmez; bu yüzden illerin toplamı Türkiye sayısından az olabilir
               {rapor && rapor.konumOkunamayan > 0 ? ` (şu an ${rapor.konumOkunamayan} ilan)` : ''}.
             </li>
             <li>
