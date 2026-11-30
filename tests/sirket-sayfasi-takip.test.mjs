@@ -16,3 +16,11 @@ test('şirket sayfası topluluk profilinin takip düğmesini çiziyor; oturumsuz
   const app = oku('src/App.tsx');
   assert.match(app, /onOgrenciGirisi=\{\(\) => \{[\s\S]{0,120}setAuthBaglam\('ogrenci'\);\s*setAuthDonusYolu\(`\/sirket\/\$\{sirketSlug\}`\);/);
 });
+
+test('şirket sayfasında takipçi sayısı: topluluk profili bulunduysa, dokunuşla değişiyor', () => {
+  const s = oku('src/components/CompanyPage.tsx');
+  assert.match(s, /sosyalSayaclariGetir\(sosyal\.profilId\)/);
+  assert.match(s, /takipciGoster=\{takipciSayisi !== null\}/);
+  assert.match(s, /onTakipciFarki=\{\(fark\) => setTakipciFarki\(\(f\) => f \+ fark\)\}/);
+  assert.match(oku('src/sirket/SirketProfilGorunumu.tsx'), /\.\.\.\(takipciGoster \? \[\{ etiket: 'takipçi', deger: sayaclar\.takipci \}\] : \[\]\)/);
+});

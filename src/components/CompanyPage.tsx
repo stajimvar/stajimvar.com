@@ -21,7 +21,7 @@ import { AgimYanSutun } from './sosyal/AgimYanSutun';
 import { SirketProfilGorunumu } from '../sirket/SirketProfilGorunumu';
 import { TakipDugmesi } from './sosyal/TakipDugmesi';
 import { HAP_BIRINCIL } from './sosyal/ProfilKimlikKalibi';
-import { sirketSosyalProfili } from '../lib/queries/sosyal';
+import { sirketSosyalProfili, sosyalSayaclariGetir } from '../lib/queries/sosyal';
 import type { SirketAcikKimlik } from '../lib/sirket-veri';
 import { sirketSayfaBasligi, sirketYedekAciklamasi } from '../lib/seo/sirket-seo.mjs';
 
@@ -96,6 +96,19 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
     sirketSosyalProfili(sirketKimligi).then((s) => { if (!iptal) setSosyal(s); });
     return () => { iptal = true; };
   }, [sirketKimligi, userId]);
+  /* Takipçi sayısı topluluk profilinin sayaç sorgusundan; dokunuş farkı üstüne ekleniyor. */
+  const [takipciSayisi, setTakipciSayisi] = useState<number | null>(null);
+  const [takipciFarki, setTakipciFarki] = useState(0);
+  useEffect(() => {
+    setTakipciSayisi(null);
+    setTakipciFarki(0);
+    if (!sosyal) return;
+    let iptal = false;
+    sosyalSayaclariGetir(sosyal.profilId)
+      .then((s) => { if (!iptal) setTakipciSayisi(s ? s.takipci : null); })
+      .catch(() => undefined);
+    return () => { iptal = true; };
+  }, [sosyal]);
   const takipEylemi = !veri?.company.sahiplenilmis
     ? undefined
     : !userId
@@ -105,7 +118,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
           </button>
         )
       : sosyal && sosyal.profilId !== userId
-        ? <TakipDugmesi bakanId={userId} hedefId={sosyal.profilId} onTakipciFarki={() => undefined} />
+        ? <TakipDugmesi bakanId={userId} hedefId={sosyal.profilId} onTakipciFarki={(fark) => setTakipciFarki((f) => f + fark)} />
         : undefined;
 
   useEffect(() => {
@@ -374,7 +387,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
             sayaclar={{
               paylasim: { durum: 'hazir', deger: 0 },
               aktifIlan: { durum: 'hazir', deger: veri.listings.length },
-              takipci: { durum: 'hazir', deger: 0 },
+              takipci: { durum: 'hazir', deger: Math.max(0, (takipciSayisi ?? 0) + takipciFarki) },
             }}
             paylasimlar={[]}
             paylasimDurumu="hazir"
@@ -382,6 +395,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
             ilanlarIcerigi={ilanlarIcerigi}
             onNavigate={onNavigate}
             sosyalYok
+            takipciGoster={takipciSayisi !== null}
             hesapRozeti={veri.company.sahiplenilmis}
             bilgiNotu={derlemeNotu || undefined}
           />
