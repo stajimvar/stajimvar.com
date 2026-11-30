@@ -19,6 +19,7 @@ import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import { ilanSayfaBasligi, ilanMetaAciklamasi, basvurmadanOnce, sonBasvuruDurumu } from '../lib/seo/ilan-sayfasi.mjs';
 import { ilanYolu } from '../lib/seo/metin.mjs';
 import { ilanSehirBaglantisi } from '../lib/seo/sehir-sayfalari.mjs';
+import { ilanBolumBaglantilari } from '../lib/ilan-bolum-baglantisi.mjs';
 import { sonKontrolMetni } from '../lib/zaman';
 /*
   Ücret, staj türü ve sigorta kararları kartla AYNI dosyadan geliyor.
@@ -316,6 +317,10 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   const sehirBag = listing
     ? ilanSehirBaglantisi({ il: listing.il, city: listing.city, countryCode: listing.countryCode })
     : null;
+  /* Bölüm sayfası bağlantısı: ön render/kenarla aynı kural (lib/ilan-bolum-baglantisi). */
+  const bolumBaglari: Array<{ yol: string; ad: string }> = listing
+    ? ilanBolumBaglantilari({ title: listing.title, description: listing.description, department: listing.department })
+    : [];
   const uygulamadaAc = (adres: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -1024,6 +1029,21 @@ export const ListingPage: React.FC<ListingPageProps> = ({
           karşılık gelmeyen ilanda bu satır yok. Gerçek <a>: orta tuş ve yeni
           sekme çalışsın, düz tıklama uygulama içinde kalsın.
         */}
+        {durum === 'hazir' && listing && bolumBaglari.length > 0 && (
+          <section aria-labelledby="ilan-bolumleri" className="space-y-1.5">
+            <h2 id="ilan-bolumleri" className="text-sm font-bold text-gray-900">İlanda adı geçen bölümler</h2>
+            <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-gray-600">
+              {bolumBaglari.map((b, i) => (
+                <React.Fragment key={b.yol}>
+                  {i > 0 && <span aria-hidden="true">·</span>}
+                  <a href={b.yol} onClick={uygulamadaAc(b.yol)} className={`text-blue-700 hover:underline rounded ${ODAK_HALKASI}`}>
+                    {b.ad} staj rehberi
+                  </a>
+                </React.Fragment>
+              ))}
+            </p>
+          </section>
+        )}
         {durum === 'hazir' && listing && sehirBag && (
           <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-gray-600">
             <a href="/staj-ilanlari" onClick={uygulamadaAc('/staj-ilanlari')} className={`text-blue-700 hover:underline rounded ${ODAK_HALKASI}`}>
