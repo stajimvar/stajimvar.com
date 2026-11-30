@@ -45,6 +45,7 @@ import { BasvuruSablonu } from './BasvuruSablonu';
 import { ilanIli } from '../lib/ilan-ili.mjs';
 import { DONEM_YOK, acikDonem, bugunIstanbul } from '../lib/staj-turu.mjs';
 import { BOLUM_ADLARI } from '../data/bolum-adlari.mjs';
+import { SirketSonuclari } from './SirketSonuclari';
 /* Bölüm seçicisi (panel): hafif liste, alfabetik. */
 const BOLUM_SECENEKLERI = [...(BOLUM_ADLARI as Array<[string, string]>)].sort((a, b) => a[1].localeCompare(b[1], 'tr'));
 import { ilSecenekleri, sirketBasinaSinirla } from '../lib/anasayfa-arama.mjs';
@@ -2787,6 +2788,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           */}
           {ilkKartlarOncesi}
           <div className={LISTE_BLOGU}>
+          {/* Aranan metin bir şirketin adıysa profili de çıkıyor (ilanı olmasa bile). */}
+          <SirketSonuclari arama={searchQuery} onNavigate={onNavigate} />
           {filteredListings.length === 0 ? (
             /*
               Sıfır sonuç bir çıkmaz sokak değil: aynı kelimeyle eşleşen

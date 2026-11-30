@@ -2554,6 +2554,19 @@ export async function ilanIncele(
   }
 }
 
+/** Aramada şirket profilleri (lib/sirket-aramasi): ad, slug, logo, sektör. Hata olursa boş. */
+export async function fetchSirketAdlari(): Promise<
+  Array<{ name: string; slug: string; logo_url: string | null; industry: string | null }>
+> {
+  const { data, error } = await supabase
+    .from('companies')
+    .select('name,slug,logo_url,industry')
+    .not('slug', 'is', null)
+    .limit(3000);
+  if (error) return [];
+  return (data ?? []) as unknown as Array<{ name: string; slug: string; logo_url: string | null; industry: string | null }>;
+}
+
 /** Dizindeki şirketlerin logo kayıtları — yine tek okuma. */
 export async function fetchIsverenLogolari(
   sluglar: string[]
