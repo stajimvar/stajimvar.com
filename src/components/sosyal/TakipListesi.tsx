@@ -3,6 +3,7 @@ import { ChevronRight, MoreHorizontal } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { TAKIP_SAYFA_BOYU, takibiBirak, type TakipKisisi } from '../../lib/queries/sosyal';
 import { sohbetYolu } from '../mesaj/SohbetListesi';
+import { katla } from '../../lib/il-bul.mjs';
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import { ProfilFotografi } from './ProfilFotografi';
 
@@ -128,7 +129,9 @@ export const TakipListesi: React.FC<{
   bakanId?: string | null;
   /** Bu liste bakanın TAKİP ETTİKLERİ mi (⋯ → Takibi bırak). */
   takipBirakilabilir?: boolean;
-}> = ({ liste, bosMetin, hataMetni, onNavigate, okGoster = false, bakanId = null, takipBirakilabilir = false }) => {
+  /** Kullanıcı adı / görünen ad araması (Türkçe harf farkı yok). */
+  arama?: string;
+}> = ({ liste, bosMetin, hataMetni, onNavigate, okGoster = false, bakanId = null, takipBirakilabilir = false, arama = '' }) => {
   const [birakilan, setBirakilan] = React.useState<Set<string>>(() => new Set());
   const [acikMenu, setAcikMenu] = React.useState<string | null>(null);
   const [hata, setHata] = React.useState<string | null>(null);
@@ -170,7 +173,13 @@ export const TakipListesi: React.FC<{
     <div className="space-y-2">
       {hata && <p role="alert" className="px-2 text-sm text-red-700">{hata}</p>}
       <ul className="space-y-1">
-        {liste.satirlar.filter((k) => !birakilan.has(k.profilId)).map((kisi) => {
+        {liste.satirlar
+          .filter((k) => !birakilan.has(k.profilId))
+          .filter((k) => {
+            const a = katla(arama);
+            return !a || katla(`${k.kullaniciAdi} ${k.gorunenAd ?? ''}`).includes(a);
+          })
+          .map((kisi) => {
           const yol = profilYolu(kisi.kullaniciAdi);
           const ad = kisi.gorunenAd ?? `@${kisi.kullaniciAdi}`;
           const mesajYolu = bakanId && bakanId !== kisi.profilId ? sohbetYolu(kisi.kullaniciAdi) : null;

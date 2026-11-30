@@ -1,6 +1,8 @@
 import React from 'react';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { BIRINCIL_EYLEM } from '../../lib/renk-token';
+import { Search } from 'lucide-react';
+import { ProfilListeBasligi } from './ProfilListeBasligi';
 import { takipEttiklerimiGetir } from '../../lib/queries/sosyal';
 import { TakipListesi, useTakipListesi } from './TakipListesi';
 
@@ -52,7 +54,7 @@ const KART = 'rounded-2xl border border-gray-200 bg-white p-2.5 sm:p-3.5';
 export const TakipEttiklerimSayfasi: React.FC<{
   kullaniciId: string | null;
   oturumHazir: boolean;
-  onNavigate: (yol: string) => void;
+  onNavigate: (yol: string, secenek?: { degistir?: boolean }) => void;
   onGirisGerekli?: () => void;
 }> = ({ kullaniciId, oturumHazir, onNavigate, onGirisGerekli }) => {
   /*
@@ -61,6 +63,8 @@ export const TakipEttiklerimSayfasi: React.FC<{
     aynı kalıp).
   */
   const liste = useTakipListesi(takipEttiklerimiGetir, Boolean(oturumHazir && kullaniciId));
+
+  const [arama, setArama] = React.useState('');
 
   React.useEffect(() => {
     if (!oturumHazir || kullaniciId) return;
@@ -100,10 +104,21 @@ export const TakipEttiklerimSayfasi: React.FC<{
 
   return (
     <SayfaKabugu>
-      <div className="space-y-5">
-        <h1 className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
-          Takip ettiğin şirketler
-        </h1>
+      <div className="space-y-3">
+        <h1 className="sr-only">Takip ettiğin şirketler</h1>
+        {/* Geri oku + kullanıcı adı + bağlantı/takip sekmeleri (ProfilListeBasligi). */}
+        <ProfilListeBasligi kullaniciId={kullaniciId} aktif="takip" onNavigate={onNavigate} />
+        <label className="flex min-h-11 items-center gap-2 rounded-xl bg-gray-100 px-3">
+          <Search className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+          <input
+            type="search"
+            value={arama}
+            onChange={(e) => setArama(e.target.value)}
+            placeholder="Kullanıcı adı veya görünen ad ara"
+            aria-label="Takip ettiklerinde ara"
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-gray-900 placeholder:text-gray-500 focus:outline-none"
+          />
+        </label>
         <div className={KART}>
           <TakipListesi
             liste={liste}
@@ -112,6 +127,7 @@ export const TakipEttiklerimSayfasi: React.FC<{
             onNavigate={onNavigate}
             bakanId={kullaniciId}
             takipBirakilabilir
+            arama={arama}
           />
         </div>
       </div>

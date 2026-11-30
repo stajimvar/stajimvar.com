@@ -104,6 +104,8 @@ function solAksiyon(yol, { ilanlardaMi = false, suzgecVar = false, ogrenci = tru
     return m[1];
   };
   const govde = `
+    const agimAilesi = ${ifade('agimAilesi')};
+    const profilListesindeMi = ${ifade('profilListesindeMi')};
     const agimdaMi = ${ifade('agimdaMi')};
     const mesajKumesindeMi = ${ifade('mesajKumesindeMi')};
     const mesajDugmesiCizilsin = ${ifade('mesajDugmesiCizilsin')};

@@ -502,7 +502,14 @@ export const Header: React.FC<HeaderProps> = ({
     ezmiyordu), 1280'de de üst sekme "Staj İlanları" idi. Kullanıcı Ağım
     dünyasındayken İlanlar'ın yanması onu yanlış yere ait hissettirir.
   */
-  const agimdaMi = /^\/(agim|baglantilar|takip)(\/|$)/.test(bulunulanYol);
+  /*
+    /takip ve /baglantilar profilin listeleri (1 Aralık 2026): profilden
+    açılıyorlar, alt menüde Profil seçili kalıyor. Mesaj kapısı ve üst
+    çubuk kuralları için eski küme `agimAilesi` olarak duruyor.
+  */
+  const agimAilesi = /^\/(agim|baglantilar|takip)(\/|$)/.test(bulunulanYol);
+  const profilListesindeMi = /^\/(baglantilar|takip)(\/|$)/.test(bulunulanYol);
+  const agimdaMi = agimAilesi && !profilListesindeMi;
   /*
     AKIŞIN KENDİ BAŞLIĞI VAR.
 
@@ -685,7 +692,7 @@ export const Header: React.FC<HeaderProps> = ({
     activeTab değişmiyor; adres sekmeyi eziyor ki Profil ile Ağım aynı
     anda yanmasın. Alt çubukta her an tek sekme.
   */
-  const profildeMi = cvEkranindaMi || (!rehberdeMi && !kurumsalSayfada && !agimdaMi && !kampustaMi && activeTab === 'profile');
+  const profildeMi = cvEkranindaMi || profilListesindeMi || (!rehberdeMi && !kurumsalSayfada && !agimdaMi && !kampustaMi && activeTab === 'profile');
 
   /*
     MESAJ DÜĞMESİ TELEFONDA SOLDA (kullanıcı isteği, 25 Eylül 2026:
@@ -748,7 +755,7 @@ export const Header: React.FC<HeaderProps> = ({
   */
   const sirketPanelindeMi = /^\/sirket(\/|$)/.test(bulunulanYol);
   const mesajKumesindeMi =
-    agimdaMi || /^\/mesajlar(\/|$)/.test(bulunulanYol) || (userRole === 'company' && sirketPanelindeMi);
+    agimAilesi || /^\/mesajlar(\/|$)/.test(bulunulanYol) || (userRole === 'company' && sirketPanelindeMi);
   const solAksiyon: 'suzgec' | 'mesaj' | null =
     ilanlardaMi && sayfaAramasi?.onSuzgec
       ? 'suzgec'
