@@ -36,8 +36,7 @@
 import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
 import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
 import { konumCoz } from '../src/lib/konum-coz.mjs';
-import { aramaFormuHtml, donemSecenekleri, donemSecenekleriSayactan, sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
-import { BOLUM_ADLARI } from '../src/data/bolum-adlari.mjs';
+import { sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -2656,34 +2655,6 @@ async function main() {
     '<li><a href="/bolumler">Tüm bölümler →</a></li>' +
     '</ul></nav>';
 
-  /*
-    ANA SAYFA ARAMASI (30 Kasım 2026): form düz HTML, JavaScript inmeden
-    çalışıyor. Şehir seçenekleri tek sayacın il dağılımından; sayaç yoksa
-    aynı kuralla (lib/konum-coz) Türkiye ilanlarından. Dönem yalnız
-    kaynakta açıkça yazanlardan.
-  */
-  const turkiyeAcikIlanlari = ilanlar.filter(
-    (i) => String(i.country_code || '').toUpperCase() === 'TR' && !sonBasvuruDurumu(i).suresiGecti,
-  );
-  const aramaIlleri = ilanSayaclari
-    ? ilanSayaclari.iller
-    : (() => {
-        const say = new Map();
-        for (const i of turkiyeAcikIlanlari) {
-          const { il } = konumCoz({ city: i.city, country_code: i.country_code });
-          if (il) say.set(il, (say.get(il) || 0) + 1);
-        }
-        return [...say.entries()]
-          .map(([il, adet]) => ({ il, adet }))
-          .sort((a, b) => b.adet - a.adet || a.il.localeCompare(b.il, 'tr'));
-      })();
-  const anaSayfaAramasi = aramaFormuHtml({
-    sayacMetni: sayacSatiri(ilanSayaclari),
-    bolumler: [...BOLUM_ADLARI].sort((a, b) => a[1].localeCompare(b[1], 'tr')),
-    iller: aramaIlleri,
-    donemler: ilanSayaclari ? donemSecenekleriSayactan(ilanSayaclari.donemler) : donemSecenekleri(turkiyeAcikIlanlari),
-  });
-
   const anaSayfaNav =
     '<nav class="sv-nav"><ul>' +
     anaSayfaBaglantilari
@@ -2719,8 +2690,8 @@ async function main() {
       */
       '<h1>Staj aramaya buradan başla.</h1>' +
       '<p class="sv-giris">Şirketlerin kariyer sayfalarından derlenen ve StajımVar’da yayımlanan staj ilanlarını keşfet.</p>' +
-      /* Tek sayaçtan satır + JavaScript'siz arama formu; ilk kartlardan ÖNCE. */
-      anaSayfaAramasi +
+      /* Tek sayaçtan satır; ilk kartlardan ÖNCE. Süzgeçler panelde (30 Kasım 2026). */
+      (sayacSatiri(ilanSayaclari) ? `<p class="sv-sayac" data-sayac>${kacir(sayacSatiri(ilanSayaclari))}</p>` : '') +
       ilanKartlari +
       /* Şehir sayfası bağlantısı uygulamayla ortak (lib/anasayfa-baglantilari). */
       `<p class="sv-tum-ilanlar"><a href="/staj-ilanlari">Tüm staj ilanları →</a>${anaSayfaSehirBag}</p>` +

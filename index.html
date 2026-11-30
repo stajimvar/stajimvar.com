@@ -225,9 +225,8 @@
         color: #4b5563;
       }
       /*
-        ANA SAYFA ARAMASI (30 Kasım 2026): sayaç satırı ve JavaScript'siz
-        form, ilk kartlardan önce. 430px'te iki sütun; React bileşeni
-        (AnaSayfaArama) aynı düzeni Tailwind ile çiziyor.
+        ANA SAYFA SAYAÇ SATIRI (30 Kasım 2026): tek sayaçtan, ilk kartlardan
+        önce. Süzgeçler panelde; ayrı form kaldırıldı.
       */
       .sv-sayac {
         margin: 0 0 10px;
@@ -236,72 +235,7 @@
         font-weight: 600;
         color: #374151;
       }
-      .sv-arama {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        margin: 0 0 16px;
-        padding: 12px;
-        background: #ffffff;
-        border: 1px solid #e5e7eb;
-        border-radius: 16px;
-      }
-      .sv-alan {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-        font-size: 12px;
-        font-weight: 700;
-        color: #4b5563;
-      }
-      .sv-alan select {
-        min-height: 44px;
-        width: 100%;
-        padding: 0 8px;
-        border: 1px solid #d1d5db;
-        border-radius: 10px;
-        background: #ffffff;
-        font-size: 14px;
-        color: #111827;
-      }
-      .sv-staj {
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 4px 12px;
-      }
-      .sv-staj legend {
-        padding: 0;
-        margin-bottom: 4px;
-      }
-      .sv-staj label {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 44px;
-        font-size: 14px;
-        font-weight: 600;
-        color: #111827;
-      }
-      .sv-donem-yok {
-        font-size: 13px;
-        font-weight: 600;
-        color: #6b7280;
-      }
-      .sv-arama button {
-        grid-column: 1 / -1;
-        min-height: 44px;
-        border: 0;
-        border-radius: 12px;
-        background: #2563eb;
-        color: #ffffff;
-        font-size: 15px;
-        font-weight: 800;
-      }
+
       /*
         ÖN RENDER İLAN KARTI — REACT KARTININ ÖLÇÜLERİYLE (14 Ekim 2026)
 
