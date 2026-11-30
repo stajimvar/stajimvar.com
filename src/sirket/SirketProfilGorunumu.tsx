@@ -182,6 +182,12 @@ interface GorunumProps {
    */
   sosyalYok?: boolean;
   /**
+   * `sosyalYok` sayfada takipçi sayacı da gösterilsin mi (30 Kasım 2026):
+   * /sirket/<slug> sayfası şirketin topluluk profilini bulduysa sayı
+   * oradan geliyor. Bulamadıysa (oturumsuz ya da profil yok) sayı yok.
+   */
+  takipciGoster?: boolean;
+  /**
    * "Şirket hesabı" rozeti. Varsayılan açık (sosyal satırı olan şirket);
    * derlenmiş şirket sayfası yalnız sahiplenilmişse veriyor.
    */
@@ -368,6 +374,7 @@ export const SirketProfilGorunumu: React.FC<GorunumProps> = ({
   kapakYolu,
   adBasligi = 'h1',
   sosyalYok = false,
+  takipciGoster = false,
   hesapRozeti = true,
   bilgiNotu,
 }) => {
@@ -442,7 +449,10 @@ export const SirketProfilGorunumu: React.FC<GorunumProps> = ({
     "Takipçiler" sekmesi aynı gün kaldırıldı (bkz. Header).
   */
   const sayacSirasi: { etiket: string; deger: SayacDurumu; onAc?: () => void }[] = sosyalYok
-    ? [{ etiket: 'açık ilan', deger: sayaclar.aktifIlan, onAc: () => setSekme('ilanlar') }]
+    ? [
+        { etiket: 'açık ilan', deger: sayaclar.aktifIlan, onAc: () => setSekme('ilanlar') },
+        ...(takipciGoster ? [{ etiket: 'takipçi', deger: sayaclar.takipci }] : []),
+      ]
     : sahip
     ? [
         { etiket: 'aktif ilan', deger: sayaclar.aktifIlan, onAc: () => setSekme('ilanlar') },

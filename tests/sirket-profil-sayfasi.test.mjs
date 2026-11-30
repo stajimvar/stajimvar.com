@@ -96,9 +96,11 @@ test('üç sayaç üç ayrı durum; takipçi gerçek RPC; sıfır uydurulmuyor',
     26 Eylül 2026: sayaçlar dizi üzerinden; sahipte sıra aktif ilan ·
     takipçi · paylaşım, ziyaretçide eski sıra. Üç etiket ikisinde de var.
   */
-  for (const e of ["etiket: 'paylaşım'", "etiket: 'aktif ilan'", "etiket: 'takipçi'"]) {
+  for (const e of ["etiket: 'paylaşım'", "etiket: 'aktif ilan'"]) {
     assert.equal(GORUNUM.split(e).length - 1, 2, `${e} iki sırada da olmalı`);
   }
+  /* Takipçi: iki sıra + /sirket/<slug> sırasında topluluk profili bulunduysa (30 Kasım 2026). */
+  assert.equal(GORUNUM.split("etiket: 'takipçi'").length - 1, 3);
   assert.match(GORUNUM, /<Sayac key=\{s\.etiket\} etiket=\{s\.etiket\} deger=\{s\.deger\} onAc=\{s\.onAc\} \/>/);
   assert.match(GORUNUM, /alınamadı/);
   /*
