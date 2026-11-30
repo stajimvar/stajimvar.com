@@ -555,6 +555,8 @@ export const AgimSayfasi: React.FC<Props> = ({
       bosMetin="Henüz şirket takip etmiyorsun."
       hataMetni="Takip ettiğin şirketler alınamadı."
       onNavigate={onNavigate}
+      bakanId={kullaniciId}
+      takipBirakilabilir
     />
   );
   const takipBlogu = (

@@ -1,7 +1,8 @@
 import React from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, MoreHorizontal } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
-import { TAKIP_SAYFA_BOYU, type TakipKisisi } from '../../lib/queries/sosyal';
+import { TAKIP_SAYFA_BOYU, takibiBirak, type TakipKisisi } from '../../lib/queries/sosyal';
+import { sohbetYolu } from '../mesaj/SohbetListesi';
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import { ProfilFotografi } from './ProfilFotografi';
 
@@ -119,7 +120,30 @@ export const TakipListesi: React.FC<{
    * bağlı; satırın kendisi zaten bağlantı, ok yalnız bunu gösteriyor.
    */
   okGoster?: boolean;
-}> = ({ liste, bosMetin, hataMetni, onNavigate, okGoster = false }) => {
+  /**
+   * INSTAGRAM SATIRI (30 Kasım 2026, kullanıcı isteği): sağda "Mesaj gönder"
+   * ve — kendi takip listende — "⋯" menüsünde "Takibi bırak". Bakanın kimliği
+   * verilmezse eylemler çizilmiyor.
+   */
+  bakanId?: string | null;
+  /** Bu liste bakanın TAKİP ETTİKLERİ mi (⋯ → Takibi bırak). */
+  takipBirakilabilir?: boolean;
+}> = ({ liste, bosMetin, hataMetni, onNavigate, okGoster = false, bakanId = null, takipBirakilabilir = false }) => {
+  const [birakilan, setBirakilan] = React.useState<Set<string>>(() => new Set());
+  const [acikMenu, setAcikMenu] = React.useState<string | null>(null);
+  const [hata, setHata] = React.useState<string | null>(null);
+  const birak = async (hedefId: string) => {
+    if (!bakanId) return;
+    setAcikMenu(null);
+    setHata(null);
+    setBirakilan((b) => new Set(b).add(hedefId));
+    try {
+      await takibiBirak(bakanId, hedefId);
+    } catch {
+      setBirakilan((b) => { const y = new Set(b); y.delete(hedefId); return y; });
+      setHata('Takip bırakılamadı. Yeniden dene.');
+    }
+  };
   if (liste.durum === 'yukleniyor') {
     return (
       <ul aria-busy="true" className="space-y-0.5">
@@ -144,18 +168,14 @@ export const TakipListesi: React.FC<{
   }
   return (
     <div className="space-y-2">
-      <ul className="space-y-0.5">
-        {liste.satirlar.map((kisi) => {
+      {hata && <p role="alert" className="px-2 text-sm text-red-700">{hata}</p>}
+      <ul className="space-y-1">
+        {liste.satirlar.filter((k) => !birakilan.has(k.profilId)).map((kisi) => {
           const yol = profilYolu(kisi.kullaniciAdi);
-          /*
-            Görünen ad yoksa başlık zaten "@kullaniciadi"; altına aynı
-            satırı ikinci kez yazmak (390'da ölçüldü: "@ayseogrenci /
-            @ayseogrenci") tekrar oluyordu. Profil başlığıyla aynı kural.
-          */
           const ad = kisi.gorunenAd ?? `@${kisi.kullaniciAdi}`;
-          const adAyri = Boolean(kisi.gorunenAd);
+          const mesajYolu = bakanId && bakanId !== kisi.profilId ? sohbetYolu(kisi.kullaniciAdi) : null;
           return (
-            <li key={kisi.profilId}>
+            <li key={kisi.profilId} className="relative flex items-center gap-2">
               <a
                 href={yol}
                 onClick={(olay) => {
@@ -164,44 +184,62 @@ export const TakipListesi: React.FC<{
                   olay.preventDefault();
                   onNavigate(yol);
                 }}
-                className={SATIR}
+                className={`${SATIR} min-w-0 flex-1`}
               >
                 {/*
-                  ŞİRKET LOGOSU YEDEKTE (20 Eylül 2026)
-
-                  Şirket sayfalarında `avatar_path` boştu ve satır baş
-                  harflerle çiziliyordu (@ogulsize, @stajimvaryg: ikisinde
-                  de yol yok, `companies.logo_url` dolu). Logo artık
-                  `yedekAdres` ucundan geliyor; sırayı `profilFotografi`
-                  veriyor: sosyal profil fotoğrafı VARSA o kazanıyor,
-                  kurumsal logo yalnız o yokken çiziliyor — şirket bir gün
-                  kendi fotoğrafını yüklerse logo onu ezmemeli. Öğrenci
-                  satırında `logoAdresi` null olduğu için bu dal hiç
-                  çalışmıyor, baş harf davranışı aynı kalıyor.
-                */}
-                {/*
-                  ALT METNİ SATIRIN TÜRÜNÜ SÖYLÜYOR
-
-                  Aynı daire öğrencide fotoğraf, şirkette logo. `sirketId`
-                  dolu olan satır o şirketin sayfası (queries/sosyal ·
-                  TakipKisisi) — tek ayırt edici alan o, `logoAdresi`
-                  değil: logo boş olsa da satır yine bir şirket.
+                  Şirket logosu yedekte: sosyal profil fotoğrafı varsa o, yoksa
+                  `companies.logo_url` (20 Eylül 2026). Tür `sirketId`den.
                 */}
                 <ProfilFotografi
                   ad={ad}
                   yol={kisi.avatarYolu}
                   yedekAdres={kisi.logoAdresi}
                   tur={kisi.sirketId ? 'kurum' : 'kisi'}
-                  className="h-10 w-10 shrink-0 rounded-full text-sm"
+                  className="h-14 w-14 shrink-0 rounded-full text-base"
                 />
+                {/* Instagram sırası: üstte kalın kullanıcı adı, altında gri görünen ad. */}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-gray-900">{ad}</span>
-                  {adAyri && (
-                    <span className="block truncate text-xs text-gray-600">@{kisi.kullaniciAdi}</span>
+                  <span className="block truncate text-[15px] font-bold text-gray-900">{kisi.kullaniciAdi}</span>
+                  {kisi.gorunenAd && (
+                    <span className="block truncate text-sm text-gray-500">{kisi.gorunenAd}</span>
                   )}
                 </span>
-                {okGoster && <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-gray-400" />}
+                {okGoster && !mesajYolu && <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-gray-400" />}
               </a>
+              {mesajYolu && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate(mesajYolu)}
+                  className={`min-h-9 shrink-0 rounded-lg bg-gray-100 px-3.5 text-sm font-semibold text-gray-900 hover:bg-gray-200 ${RENK_GECISI} ${ODAK_HALKASI}`}
+                >
+                  Mesaj gönder
+                </button>
+              )}
+              {takipBirakilabilir && bakanId && (
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    aria-label={`${ad} için seçenekler`}
+                    aria-expanded={acikMenu === kisi.profilId}
+                    onClick={() => setAcikMenu((m) => (m === kisi.profilId ? null : kisi.profilId))}
+                    className={`inline-flex h-11 w-9 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 ${ODAK_HALKASI}`}
+                  >
+                    <MoreHorizontal className="h-5 w-5" />
+                  </button>
+                  {acikMenu === kisi.profilId && (
+                    <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-40 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void birak(kisi.profilId)}
+                        className="block min-h-11 w-full px-4 text-left text-sm font-semibold text-red-600 hover:bg-red-50"
+                      >
+                        Takibi bırak
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}

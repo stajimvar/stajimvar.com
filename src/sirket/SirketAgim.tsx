@@ -103,6 +103,7 @@ export const SirketAgim: React.FC<{
               hataMetni="Takipçi listesi alınamadı. Bağlantı ya da sunucu kaynaklı olabilir."
               onNavigate={onNavigate}
               okGoster
+              bakanId={userId}
             />
           </div>
         )}
@@ -125,6 +126,8 @@ export const SirketAgim: React.FC<{
               hataMetni="Liste alınamadı."
               onNavigate={onNavigate}
               okGoster
+              bakanId={userId}
+              takipBirakilabilir
             />
           </div>
         </section>
