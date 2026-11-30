@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { metindekiBolumler, bolumEslesmesi, bolumeGoreAyir, bolumSlugu, BOLUM_SLUGLARI, BOLUM_YOK } from '../src/lib/ilan-bolumu.mjs';
-import { ilSecenekleri, aramaFormuHtml, IL_YOK_CUMLESI } from '../src/lib/anasayfa-arama.mjs';
+import { ilSecenekleri, IL_YOK_CUMLESI } from '../src/lib/anasayfa-arama.mjs';
 import { aramaParametreleri, aramaSonucu, aramaSonucuHtml, kartListesiniDegistir } from '../src/lib/seo/kenar-arama.mjs';
 
 /*
@@ -62,10 +62,7 @@ test('81 il seçilebiliyor; ilanı olmayanlar ayrı grupta', () => {
   const { ilanli, ilansiz } = ilSecenekleri([{ il: 'İstanbul', adet: 117 }, { il: 'Ankara', adet: 6 }]);
   assert.equal(ilanli.length + ilansiz.length, 81);
   assert.ok(ilansiz.includes('Konya'));
-  const html = aramaFormuHtml({ sayacMetni: null, bolumler: [], iller: [{ il: 'Ankara', adet: 6 }], donemler: [] });
-  assert.match(html, /<optgroup label="İlanı olmayan iller">.*<option value="Konya">Konya<\/option>/);
   assert.match(oku('src/components/MatchedInternshipsView.tsx'), /<optgroup label="İlanı olmayan iller">/);
-  assert.match(oku('src/components/AnaSayfaArama.tsx'), /<optgroup label="İlanı olmayan iller">/);
 });
 
 test('ilanı olmayan il: "Bu ilde kariyer sayfasında açık ilan yok.", kariyer merkezi ve hazır mektup', () => {

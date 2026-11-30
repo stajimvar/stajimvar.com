@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { sayaclariDuzenle, sayacSatiri, rehberSayilari, ilSayisi } from '../src/lib/site-sayaclari.mjs';
-import { aramaFormuHtml, sirketBasinaSinirla, donemSecenekleri, donemSecenekleriSayactan } from '../src/lib/anasayfa-arama.mjs';
+import { sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
 import { kararSeridi, KAYNAKTA_YOK } from '../src/lib/karar-seridi.mjs';
 import { kaynaktakiDonem, acikDonem, donemBitisi, DONEM_YOK } from '../src/lib/staj-turu.mjs';
 import { resolveListingCountry } from '../src/lib/global-preferences.mjs';
@@ -35,21 +35,26 @@ test('İstanbul sayısı: rapor ve /staj-ilanlari şehir dökümü aynı sayaçt
   assert.equal(ilSayisi(s, 'İstanbul'), 111);
 });
 
-test('ana sayfa HTML: arama formu ve sayaç satırı JavaScript olmadan, ilk kartlardan önce', () => {
-  const html = aramaFormuHtml({
-    sayacMetni: sayacSatiri(sayaclariDuzenle({ turkiye: 147, kontrolEdilenTurkiye: 140, sonKontrolTurkiye: '2026-11-30T05:00:00Z' })),
-    bolumler: [['bilgisayar-muhendisligi', 'Bilgisayar Mühendisliği']],
-    iller: [{ il: 'İstanbul', adet: 111 }],
-    donemler: [],
-  });
-  assert.match(html, /<p class="sv-sayac" data-sayac>147 açık Türkiye ilanı · 140 bağlantı kontrol edildi · son kontrol 30 Kasım 2026<\/p>/);
-  assert.match(html, /<form class="sv-arama" method="get" action="\/staj-ilanlari"/);
-  for (const ad of ['name="bolum"', 'name="city"', 'name="zorunlu"', 'name="gonullu"']) assert.ok(html.includes(ad), ad);
-  assert.match(html, new RegExp(DONEM_YOK));
-  /* Ön render gövdesinde formun yeri: giriş cümlesinden sonra, kartlardan önce. */
-  assert.match(ON, /anaSayfaAramasi \+\n\s*ilanKartlari \+/);
-  /* Sayaç yoksa satır yazılmıyor (sayı uydurulmuyor). */
+test('ana sayfa: sayaç satırı ilk kartlardan önce; süzgeçler panelde, ayrı form yok', () => {
+  assert.equal(
+    sayacSatiri(sayaclariDuzenle({ turkiye: 147, kontrolEdilenTurkiye: 140, sonKontrolTurkiye: '2026-11-30T05:00:00Z' })),
+    '147 açık Türkiye ilanı · 140 bağlantı kontrol edildi · son kontrol 30 Kasım 2026',
+  );
   assert.equal(sayacSatiri(sayaclariDuzenle(null)), null);
+  /* Ön render: satır kartlardan önce; form yok (30 Kasım 2026, kullanıcı isteği). */
+  const sayacYeri = ON.indexOf('<p class="sv-sayac" data-sayac>');
+  assert.ok(sayacYeri > 0 && sayacYeri < ON.indexOf('ilanKartlari +', sayacYeri));
+  assert.doesNotMatch(ON, /<form class="sv-arama"/);
+  /* Panel: bölüm, gönüllü ve dönem (şehir ve zorunlu zaten vardı). */
+  const liste = oku('src/components/MatchedInternshipsView.tsx');
+  assert.match(liste, /<FiltreBlogu baslik="Bölüm" ikon=\{<BookOpen \/>\}/);
+  assert.match(liste, /etiket="Gönüllü staja uygun"/);
+  assert.match(liste, /<FiltreBlogu baslik="Dönem" ikon=\{<Calendar \/>\}/);
+  assert.doesNotMatch(oku('src/components/AnaSayfaArama.tsx'), /<form/);
+  /* Panel görünürken kalan sayfalar isteniyor: dönem ve staj türü yalnız ilk sayfadan sayılmasın. */
+  assert.match(liste, /const panelGorunur = filtreAcik \|\| genisEkran;/);
+  assert.match(liste, /!siralamaTumu && !panelGorunur &&/);
+  assert.match(liste, /hasMoreCountriesPage \? 'Dönemler yükleniyor…' : DONEM_YOK/);
 });
 
 test('varsayılan liste Türkiye; yurt dışı ayrı görünüm; başlık yılsız', () => {
@@ -100,15 +105,11 @@ test('dönem yalnız kaynakta açıkça yazıyorsa; "All Year" hiçbir zaman; ge
   assert.equal(acikDonem({ term: 'Summer 2026', application_deadline: '2026-12-15' }, bugun), 'Yaz 2026');
   assert.equal(acikDonem({ term: 'Summer 2026', application_deadline: '2026-11-01' }, bugun), null);
   assert.equal(acikDonem({ term: 'Long-term 2026' }, bugun), 'Uzun dönem 2026');
-  assert.deepEqual(
-    donemSecenekleri([{ term: 'Summer 2026' }, { term: 'All Year', origin: 'employer_posted' }, { term: 'Summer 2027' }], bugun),
-    [{ deger: 'Summer 2027', adet: 1 }],
-  );
-  assert.deepEqual(donemSecenekleri([{ term: 'All Year', origin: 'manual' }]), []);
+  assert.equal(acikDonem({ term: 'All Year', origin: 'employer_posted' }, bugun), null);
+  assert.equal(acikDonem({ term: 'Summer 2027' }, bugun), 'Summer 2027');
   /* Rapor kesik il listesini adıyla yazıyor. */
   assert.equal(kesikBaslik('İller', 8, 10, 'il'), 'İller (ilk 8 il, toplam 10 il)');
   assert.equal(kesikBaslik('İller', 8, 8, 'il'), 'İller');
-  assert.deepEqual(donemSecenekleriSayactan([{ term: 'Long-term 2026', adet: 3 }]), [{ deger: 'Uzun dönem 2026', adet: 3 }]);
 });
 
 test('sıralama aracı: başlıkta ve ilk cümlede 2025; "yakında" vaadi yok', () => {

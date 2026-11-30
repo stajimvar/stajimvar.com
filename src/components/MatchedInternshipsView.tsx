@@ -43,7 +43,10 @@ import { SonrakiAdim } from './SonrakiAdim';
 import { BasvuruSablonu } from './BasvuruSablonu';
 /* İlanın ili tek kuraldan (lib/ilan-ili): menü, "Diğer" ve kayıtlı arama aynı cevabı veriyor. */
 import { ilanIli } from '../lib/ilan-ili.mjs';
-import { acikDonem, bugunIstanbul } from '../lib/staj-turu.mjs';
+import { DONEM_YOK, acikDonem, bugunIstanbul } from '../lib/staj-turu.mjs';
+import { BOLUM_ADLARI } from '../data/bolum-adlari.mjs';
+/* Bölüm seçicisi (panel): hafif liste, alfabetik. */
+const BOLUM_SECENEKLERI = [...(BOLUM_ADLARI as Array<[string, string]>)].sort((a, b) => a[1].localeCompare(b[1], 'tr'));
 import { ilSecenekleri, sirketBasinaSinirla } from '../lib/anasayfa-arama.mjs';
 import { BOLUM_YOK, bolumEslesmesi, bolumeGoreAyir } from '../lib/ilan-bolumu.mjs';
 import { KARIYER_MERKEZLERI } from '../data/kariyerMerkezleri';
@@ -533,6 +536,24 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
    * her zaman açık, sol sütunda zaten yeri var.
    */
   const [filtreAcik, setFiltreAcik] = useState(false);
+  /*
+    SÜZGEÇ PANELİ GÖRÜNÜRKEN KATALOĞUN TAMAMI (30 Kasım 2026)
+    Ana sayfanın formu panele taşındı. Panelin Dönem ve "zorunlu/gönüllü
+    staja uygun" seçenekleri yüklenen ilanlardan sayılıyor; yalnız ilk
+    sayfa elde iken ikinci sayfadaki dönem "kaynakta yok" görünüyordu.
+    Panel açıkken (geniş ekranda her zaman açık) kalan sayfalar isteniyor.
+  */
+  const [genisEkran, setGenisEkran] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 1024px)').matches,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const m = window.matchMedia('(min-width: 1024px)');
+    const degisti = () => setGenisEkran(m.matches);
+    m.addEventListener('change', degisti);
+    return () => m.removeEventListener('change', degisti);
+  }, []);
+  const panelGorunur = filtreAcik || genisEkran;
   const [onlyMandatory, setOnlyMandatory] = useState<boolean>(() => adrestekiFiltre?.mandatory === true);
   const [onlyPaid, setOnlyPaid] = useState<boolean>(false);
   /*
@@ -1016,6 +1037,30 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     kapatamadan seçenek ekrandan kaybolurdu.
   */
   const mandatoryCount = matchedData.filter((item) => item.listing.mandatoryStajAccepted).length;
+  const voluntaryCount = matchedData.filter((item) => item.listing.voluntaryStajAccepted).length;
+  /* Dönem seçenekleri: yalnız kaynakta açıkça yazan ve hâlâ açık dönemler (lib/staj-turu acikDonem). */
+  const donemSecenekleriListe = useMemo(() => {
+    const bugun = bugunIstanbul();
+    const sayac = new Map<string, number>();
+    for (const { listing } of matchedData) {
+      const d = acikDonem(listing, bugun);
+      if (d) sayac.set(d, (sayac.get(d) ?? 0) + 1);
+    }
+    return [...sayac.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr'));
+  }, [matchedData]);
+  /*
+    BÖLÜM SEÇİMİ PANELDE (30 Kasım 2026): ana sayfadaki ayrı form kalktı;
+    bölüm, gönüllü staj ve dönem bu panelde. Bölüm adrese (`?bolum=`)
+    yazılıyor: paylaşılan bağlantı ve geri tuşu aynı listeyi açıyor.
+  */
+  const bolumSec = (slug: string) => {
+    const params = new URLSearchParams(window.location.search);
+    if (slug) params.set('bolum', slug);
+    else params.delete('bolum');
+    const sorgu = params.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${sorgu ? `?${sorgu}` : ''}`);
+    setAcikBolumler(slug ? [slug] : []);
+  };
   const paidCount = matchedData.filter((item) => item.listing.stipend.isPaid).length;
 
   /* Sıralama menüsü için aynı kural: verisi olmayan ölçüte göre sıralatma. */
@@ -1430,11 +1475,11 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       uygulanıyor. "En yeni"de istek yok: sunucunun sırası zaten o.
     */
     const siralamaTumu = tamKatalogGerekir(sortBy);
-    if (!sayiIcinYukle && !kayitlilarAcik && !alanAcik && !daraltmaVar && !siralamaTumu && (!yurtdisiSecili || countrySelection !== 'all')) return;
+    if (!sayiIcinYukle && !kayitlilarAcik && !alanAcik && !daraltmaVar && !siralamaTumu && !panelGorunur && (!yurtdisiSecili || countrySelection !== 'all')) return;
     if (yurtdisiIstenenUzunluk.current === allListings.length) return;
     yurtdisiIstenenUzunluk.current = allListings.length;
     onLoadMoreCountriesPage?.();
-  }, [yurtdisiSecili, sayiIcinYukle, subTab, seciliAlanlar.length, countrySelection, hasMoreCountriesPage, allListings.length, onLoadMoreCountriesPage, daraltmaVar, sortBy]);
+  }, [yurtdisiSecili, sayiIcinYukle, subTab, seciliAlanlar.length, countrySelection, hasMoreCountriesPage, allListings.length, onLoadMoreCountriesPage, daraltmaVar, sortBy, panelGorunur]);
 
   const gosterilecekToplam = gosterilecekIlanSayisi({
     catalogTotal,
@@ -2127,8 +2172,31 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           kayıyor: 24 seçenek 44 piksellik satırlarla 1056 piksel eder ve
           konum, tür, tarih blokları o kadar aşağı itilirdi.
         */}
+        {/* ---- bölüm: ilan metninde açıkça yazan bölüm (lib/ilan-bolumu) ---- */}
+        <FiltreBlogu baslik="Bölüm" ikon={<BookOpen />} varsayilanAcik={acikBolumler.length > 0}>
+          <div className="relative">
+            <select
+              value={acikBolumler[0] ?? ''}
+              onChange={(e) => bolumSec(e.target.value)}
+              aria-label="Bölüm seç"
+              className="w-full pl-3 pr-8 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-900 focus:outline-none focus:border-blue-600 appearance-none cursor-pointer"
+            >
+              <option value="">Tüm bölümler</option>
+              {BOLUM_SECENEKLERI.map(([slug, ad]) => (
+                <option key={slug} value={slug}>
+                  {ad}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-gray-500">
+            Bölümü yazan ilanlar önce gelir; bölüm yazmayan ilanlar "{BOLUM_YOK}" başlığıyla sonra.
+          </p>
+        </FiltreBlogu>
+
         {alanSecenekListesi.length > 0 && (
-          <FiltreBlogu baslik="Bölüm veya alan" ikon={<BookOpen />}>
+          <FiltreBlogu baslik="Alan" ikon={<BookOpen />}>
             <div className="relative mb-1 hidden lg:block">
               <Search
                 aria-hidden
@@ -2336,11 +2404,11 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         </FiltreBlogu>
 
         {/* ---- ilan özellikleri ---- */}
-        {(mandatoryCount > 0 || paidCount > 0 || onlyMandatory || onlyPaid) && (
+        {(mandatoryCount > 0 || voluntaryCount > 0 || paidCount > 0 || onlyMandatory || onlyVoluntary || onlyPaid) && (
           <FiltreBlogu
             baslik="İlan özellikleri"
             ikon={<ListChecks />}
-            varsayilanAcik={onlyMandatory || onlyPaid}
+            varsayilanAcik={onlyMandatory || onlyVoluntary || onlyPaid}
           >
             <div className="space-y-0.5">
               {(mandatoryCount > 0 || onlyMandatory) && (
@@ -2350,6 +2418,15 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   adet={mandatoryCount}
                   secili={onlyMandatory}
                   onChange={() => setOnlyMandatory(!onlyMandatory)}
+                />
+              )}
+              {(voluntaryCount > 0 || onlyVoluntary) && (
+                <SecenekSatiri
+                  tip="checkbox"
+                  etiket="Gönüllü staja uygun"
+                  adet={voluntaryCount}
+                  secili={onlyVoluntary}
+                  onChange={() => setOnlyVoluntary(!onlyVoluntary)}
                 />
               )}
               {(paidCount > 0 || onlyPaid) && (
@@ -2364,6 +2441,26 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             </div>
           </FiltreBlogu>
         )}
+
+        {/* ---- dönem: yalnız kaynakta açıkça yazan ve hâlâ açık ---- */}
+        <FiltreBlogu baslik="Dönem" ikon={<Calendar />} varsayilanAcik={Boolean(donem)}>
+          {donemSecenekleriListe.length > 0 || donem ? (
+            <div className="space-y-0.5">
+              {donemSecenekleriListe.map(([d, n]) => (
+                <SecenekSatiri
+                  key={d}
+                  tip="radio"
+                  etiket={d}
+                  adet={n}
+                  secili={donem === d}
+                  onChange={() => setDonem(donem === d ? '' : d)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500">{hasMoreCountriesPage ? 'Dönemler yükleniyor…' : DONEM_YOK}</p>
+          )}
+        </FiltreBlogu>
 
         {/* ---- şirket ---- */}
         {companyOptions.length > 1 && (

@@ -59,7 +59,7 @@ test('liste üstünde sayaç yok; etkin süzgeçler ve tek temizleme işlevi', (
 });
 
 test('filtre grupları: bölüm veya alan, şehir, staj türü, çalışma biçimi; Uzaktan çalışma biçiminde', () => {
-  for (const baslik of ['"Bölüm veya alan"', '"Staj türü"', '"Çalışma biçimi"']) {
+  for (const baslik of ['"Alan"', '"Staj türü"', '"Çalışma biçimi"']) {
     assert.ok(blokBasi(kod, baslik) !== -1, baslik);
   }
   assert.ok(blokBasi(kod, "{seciliBolge === 'turkiye' ? 'Şehir' : 'Ülke'}") !== -1);

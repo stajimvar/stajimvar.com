@@ -154,12 +154,12 @@ test('alan seçiliyken kalan sayfalar yükleniyor', () => {
 });
 
 test('alan bloğu yalnız seçenek varken çiziliyor ve Konum bloğunun üstünde', () => {
-  /* A paketi (26 Eylül 2026): başlıklar "Bölüm veya alan" ve Türkiye'de "Şehir" / dışında "Ülke". */
-  const alan = blokBasi(gorunum, '"Bölüm veya alan"');
+  /* A paketi (26 Eylül 2026): başlıklar "Alan" (Bölüm ayrı seçim kutusu, 30 Kasım) ve Türkiye'de "Şehir" / dışında "Ülke". */
+  const alan = blokBasi(gorunum, '"Alan"');
   const konum = blokBasi(gorunum, "{seciliBolge === 'turkiye' ? 'Şehir' : 'Ülke'}");
   assert.notEqual(alan, -1, 'Alan bloğu bulunamadı');
   assert.ok(alan < konum, 'Alan bloğu Konum bloğunun üstünde değil');
-  assert.match(gorunum, /\{alanSecenekListesi\.length > 0 && \(\s*<FiltreBlogu baslik="Bölüm veya alan"/);
+  assert.match(gorunum, /\{alanSecenekListesi\.length > 0 && \(\s*<FiltreBlogu baslik="Alan"/);
 });
 
 test('alan adları alınamazsa durum null kalıyor, sıfır yazılmıyor', () => {
