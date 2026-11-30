@@ -108,3 +108,19 @@ test('sunucunun bastığı liste süzülüyor: Ankara + makine, BCG ilk değil',
   const ara = oku('functions/_middleware.ts');
   assert.match(ara, /istekYolu === '\/staj-ilanlari' && aramaParametreleri\(istekAdresi\.search\)/);
 });
+
+test('bölüm sayfası: metninde bölümü açıkça yazan ilan listeye giriyor ve başa geliyor', async () => {
+  const m = await import('../src/lib/bolum-ilanlari.mjs');
+  const sektorler = [{ id: 's1', slug: m.bolumIlanAlani('makine-muhendisligi'), ad: 'Makine' }];
+  const uzun = ' ' + Array.from({ length: 30 }, () => 'Ekipte üretim planlama kalite kontrol süreç iyileştirme çalışmaları').join(' ') + '.';
+  const r = m.bolumIlanlari({
+    bolumSlug: 'makine-muhendisligi',
+    sektorler,
+    simdi: Date.parse('2026-11-30'),
+    ilanlar: [
+      { id: 'a', title: 'Satış Stajyeri', description: 'İşletme bölümü öğrencileri.' + uzun, country_code: 'TR', alan_idleri: [] },
+      { id: 'b', title: 'Stajyer', description: 'Makine Mühendisliği öğrencileri başvurabilir.' + uzun, country_code: 'DE', alan_idleri: [] },
+    ],
+  });
+  assert.deepEqual(r.ilanlar.map((x) => x.id), ['b']);
+});

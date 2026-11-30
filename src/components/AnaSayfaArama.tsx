@@ -1,5 +1,5 @@
 import React from 'react';
-import { BOLUMLER } from '../data/bolumler';
+import { BOLUM_ADLARI } from '../data/bolum-adlari.mjs';
 import { ARAMA_ALANLARI, donemSecenekleriSayactan, ilSecenekleri } from '../lib/anasayfa-arama.mjs';
 import { sayaclariDuzenle, sayaclariGetir, sayacSatiri } from '../lib/site-sayaclari.mjs';
 import { supabase } from '../lib/supabase';
@@ -18,9 +18,8 @@ import { DONEM_YOK } from '../lib/staj-turu.mjs';
   satır çizilmiyor.
 */
 
-const BOLUM_SECENEKLERI = [...BOLUMLER]
-  .map((b) => [b.slug, b.ad] as const)
-  .sort((a, b) => a[1].localeCompare(b[1], 'tr'));
+/* Hafif liste (data/bolum-adlari.mjs): bölüm metinleri ana pakete girmesin. */
+const BOLUM_SECENEKLERI = [...(BOLUM_ADLARI as Array<[string, string]>)].sort((a, b) => a[1].localeCompare(b[1], 'tr'));
 
 const ETIKET = 'flex min-w-0 flex-col gap-1 text-xs font-bold text-gray-600';
 const SECIM =

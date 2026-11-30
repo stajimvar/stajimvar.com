@@ -255,9 +255,16 @@ test('dist: ilk HTML\'de gerçek, açık ve tekrarsız ilan bağlantıları; uyg
 test('dist: yazılım bölümlerinde gelen ilanlar yazılım ilanı', { skip: !distVar }, () => {
   const h = fs.readFileSync(path.join(DIST, 'bolum', 'yazilim-muhendisligi.html'), 'utf8');
   const blok = h.match(/<section class="sv-bolum-ilanlari"[\s\S]*?<\/section>/)[0];
-  for (const [, baslik] of blok.matchAll(/class="sv-kart-baslik" href="[^"]+">([^<]+)<\/a>/g)) {
+  /*
+    30 Kasım 2026: metninde bölümü AÇIKÇA yazan ilan da geliyor (lib/ilan-bolumu);
+    örn. Eczacıbaşı "Kariyer Deneyim Sürüşü Stajyeri" — "Bilgisayar veya Yazılım
+    Mühendisliği 3. sınıfı". Başlık yazılım demiyorsa ilanın sayfası bölümü yazmalı.
+  */
+  for (const [, yol, baslik] of blok.matchAll(/class="sv-kart-baslik" href="([^"]+)">([^<]+)<\/a>/g)) {
     const metin = baslik.replace(/&amp;/g, '&');
-    assert.ok(baslikAlaniSoyluyor(metin, 'bilisim-yazilim'), `yazılım dışı ilan: ${metin}`);
+    if (baslikAlaniSoyluyor(metin, 'bilisim-yazilim')) continue;
+    const ilanHtml = fs.readFileSync(path.join(DIST, `${yol.replace(/^\//, '')}.html`), 'utf8');
+    assert.ok(/Yaz[ıi]l[ıi]m M[üu]hendisli[ğg]i|Software Engineering/i.test(ilanHtml), `yazılım dışı ilan: ${metin}`);
   }
   /* Kart bağlantısı istemcinin ilan adresi kuralıyla aynı biçimde. */
   assert.match(blok, /href="\/ilan\/[a-z0-9-]+-[0-9a-f]{8}"/);

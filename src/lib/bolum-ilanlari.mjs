@@ -1,3 +1,4 @@
+import { metindekiBolumler } from './ilan-bolumu.mjs';
 import { bolumunAlani } from './bolum-eslestirme.mjs';
 import { alanaUyuyorMu } from './ilan-alan-suzgeci.mjs';
 import { sonBasvuruDurumu, ilanInceMi } from './seo/ilan-sayfasi.mjs';
@@ -179,9 +180,18 @@ export function bolumIlanlari({ bolumSlug, ilanlar, sektorler, simdi = Date.now(
   for (const ilan of Array.isArray(ilanlar) ? ilanlar : []) {
     if (!ilan || !ilan.id || !String(ilan.title || '').trim()) continue;
     if (ilan.status && ilan.status !== 'published') continue;
-    const birincil = Array.isArray(ilan.alan_idleri) && ilan.alan_idleri.length > 0 ? [ilan.alan_idleri[0]] : [];
-    if (!alanaUyuyorMu(birincil, [alan.id])) continue;
-    if (!baslikAlaniSoyluyor(ilan.title, alan.slug)) continue;
+    /*
+      METİNDE BÖLÜM ADI (30 Kasım 2026, lib/ilan-bolumu): ilan bu bölümü
+      açıkça yazıyorsa ("Makine Mühendisliği öğrencileri") alan tahmini
+      gerekmeden listeye giriyor ve en başa geliyor. Yazmıyorsa eski kural:
+      birincil alan ve başlık aynı alanı söylemeli.
+    */
+    const acikca = metindekiBolumler(ilan).includes(bolumSlug);
+    if (!acikca) {
+      const birincil = Array.isArray(ilan.alan_idleri) && ilan.alan_idleri.length > 0 ? [ilan.alan_idleri[0]] : [];
+      if (!alanaUyuyorMu(birincil, [alan.id])) continue;
+      if (!baslikAlaniSoyluyor(ilan.title, alan.slug)) continue;
+    }
     if (sonBasvuruDurumu(ilan, simdi).suresiGecti) continue;
     /* İnce ilan noindex (24 Kasım 2026): dizine açık bölüm sayfası ona bağlanmıyor. */
     if (ilanInceMi(ilan)) continue;
@@ -189,8 +199,12 @@ export function bolumIlanlari({ bolumSlug, ilanlar, sektorler, simdi = Date.now(
     if (kimlikler.has(ilan.id) || imzalar.has(imza)) continue;
     kimlikler.add(ilan.id);
     imzalar.add(imza);
-    eslesen.push(ilan);
+    eslesen.push({ ilan, acikca });
   }
-  const sirali = [...eslesen.filter((i) => i.country_code === 'TR'), ...eslesen.filter((i) => i.country_code !== 'TR')];
+  const sira = (x) => (x.acikca ? 0 : 2) + (x.ilan.country_code === 'TR' ? 0 : 1);
+  const sirali = eslesen
+    .map((x, i) => ({ ...x, i }))
+    .sort((a, b) => sira(a) - sira(b) || a.i - b.i)
+    .map((x) => x.ilan);
   return { uygun: true, alan, ilanlar: sirali.slice(0, Math.max(0, adet)), toplam: eslesen.length };
 }
