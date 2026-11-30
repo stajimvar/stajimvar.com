@@ -1,6 +1,6 @@
 import React from 'react';
 import { BOLUMLER } from '../data/bolumler';
-import { ARAMA_ALANLARI, donemSecenekleriSayactan } from '../lib/anasayfa-arama.mjs';
+import { ARAMA_ALANLARI, donemSecenekleriSayactan, ilSecenekleri } from '../lib/anasayfa-arama.mjs';
 import { sayaclariDuzenle, sayaclariGetir, sayacSatiri } from '../lib/site-sayaclari.mjs';
 import { supabase } from '../lib/supabase';
 import { DONEM_YOK } from '../lib/staj-turu.mjs';
@@ -59,11 +59,21 @@ export const AnaSayfaArama: React.FC<{
         <span>Şehir</span>
         <select name={ARAMA_ALANLARI.sehir} className={SECIM} defaultValue="">
           <option value="">Tüm şehirler</option>
-          {iller.map((x) => (
+          {ilSecenekleri(iller).ilanli.map((x) => (
             <option key={x.il} value={x.il}>
               {`${x.il} (${x.adet})`}
             </option>
           ))}
+          {/* 81 il: ilanı olmayan il de seçilebiliyor; sonuç "açık ilan yok" diyor. */}
+          {ilSecenekleri(iller).ilansiz.length > 0 && (
+            <optgroup label="İlanı olmayan iller">
+              {ilSecenekleri(iller).ilansiz.map((il) => (
+                <option key={il} value={il}>
+                  {il}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>
       <fieldset className={`${ETIKET} m-0 border-0 p-0`}>

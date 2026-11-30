@@ -256,14 +256,19 @@ test('açık bölüm filtresi eleme yapıyor, çipler yalnız sıralıyor', () =
     `department_tags` üretimde boş. Bölüm sayfasından gelen bağlantı
     boş liste açıyordu.
   */
+  /*
+    30 KASIM 2026 (lib/ilan-bolumu.mjs): bölüm yalnız METİNDE yazıyorsa
+    bağlanıyor. Bölüm yazmayan ilan "bölüm kaynakta yok" — ELENMİYOR,
+    sonra geliyor; yalnız başka bir bölümü açıkça yazan ilan eleniyor.
+  */
   const f = { departments: ['bilgisayar-muhendisligi'] };
   assert.equal(
     aramaEslesiyorMu(ilaniNormalize({ id: 'a', title: 'Yazılım Stajyeri' }), f),
     true,
-    'slug ile başlık aynı ALANDA buluşmalı'
+    'bölüm yazmayan ilan elenmemeli'
   );
   assert.equal(
-    aramaEslesiyorMu(ilaniNormalize({ id: 'm', title: 'Makine Mühendisi Stajyeri' }), f),
+    aramaEslesiyorMu(ilaniNormalize({ id: 'm', title: 'Makine Mühendisliği Stajyeri' }), f),
     false
   );
   /* Tanınmayan bölüm: güvenli varsayılan — eleme yapmıyor. */
@@ -274,7 +279,7 @@ test('açık bölüm filtresi eleme yapıyor, çipler yalnız sıralıyor', () =
     true
   );
   /* Aynı sözlük liste, bölüm sayfası ve sıralama tarafından paylaşılıyor. */
-  assert.match(oku('src/lib/kayitli-arama.mjs'), /from '\.\/bolum-eslestirme\.mjs'/);
+  assert.match(oku('src/lib/kayitli-arama.mjs'), /from '\.\/ilan-bolumu\.mjs'/);
   /* Liste bunu ADRESTEN okuyor ve geri/ileri ile çalışıyor. */
   assert.match(LISTE, /adresTenFiltreler\(window\.location\.search\)\.departments/);
   assert.match(LISTE, /window\.addEventListener\('popstate', oku\)/);
@@ -421,7 +426,8 @@ test('açık bölüm filtresi açıklama sinyaliyle yanlış ilan sokmuyor', () 
     title: '2027 Bahar Dönemi Staj — İnsan Kaynakları',
     description: 'yazılım ekipleriyle çalışacak',
   });
-  assert.equal(aramaEslesiyorMu(ik, f), false, 'açıklama filtreye girmemeli');
+  /* Bölüm yazmıyor ("yazılım" bir bölüm adı değil): "bölüm kaynakta yok", elenmiyor (30 Kasım 2026). */
+  assert.equal(aramaEslesiyorMu(ik, f), true, 'bölüm yazmayan ilan elenmemeli');
   /* Ama sıralamada hâlâ sinyal — ilan gizlenmiyor, altta kalıyor. */
   assert.equal(
     bolumSkoru({ id: 'ik', title: 'İnsan Kaynakları Stajyeri', description: 'yazılım' }, 'yazilim'),

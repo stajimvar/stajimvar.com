@@ -44,7 +44,9 @@ import { BasvuruSablonu } from './BasvuruSablonu';
 /* İlanın ili tek kuraldan (lib/ilan-ili): menü, "Diğer" ve kayıtlı arama aynı cevabı veriyor. */
 import { ilanIli } from '../lib/ilan-ili.mjs';
 import { acikDonem, bugunIstanbul } from '../lib/staj-turu.mjs';
-import { sirketBasinaSinirla } from '../lib/anasayfa-arama.mjs';
+import { ilSecenekleri, sirketBasinaSinirla } from '../lib/anasayfa-arama.mjs';
+import { BOLUM_YOK, bolumEslesmesi, bolumeGoreAyir } from '../lib/ilan-bolumu.mjs';
+import { KARIYER_MERKEZLERI } from '../data/kariyerMerkezleri';
 import { COGRAFYA, ilanCografyasi } from '../lib/ilan-cografyasi.mjs';
 import { fetchBugunDogrulananIlanSayisi } from '../lib/queries';
 import { BolumCipleri } from './BolumCipleri';
@@ -272,6 +274,8 @@ interface MatchedInternshipsViewProps {
   catalogCityTotal?: number;
   catalogVerifiedTotal?: number;
   catalogLastVerifiedAt?: string | null;
+  /** Katalogun il dağılımı (tüm sayfalar, sunucuda). 81 ilin hangisinde ilan olmadığını bununla biliyoruz. */
+  ilFacets?: Array<{ il: string; count: number }>;
   hasMoreCountriesPage?: boolean;
   onLoadMoreCountriesPage?: ()=>void;
   /**
@@ -337,6 +341,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   ilkKartlarSonrasi,
   ilkKartlarOncesi,
   sirketBasinaEnFazla,
+  ilFacets,
 }) => {
 
   /*
@@ -933,14 +938,29 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       yüklemede kaydırılıyordu; en yeni sırası her gün gelen ilanlarla
       kendiliğinden değişiyor ve ön render ile aynı.
     */
-    return sortBy === VARSAYILAN_SIRALAMA
+    const siralanmis = sortBy === VARSAYILAN_SIRALAMA
       ? bolumeGoreSirala(
           sirali,
           bolumAlani,
           (x: { listing: InternshipListing }) => x.listing,
         )
       : sirali;
-  }, [matchedData, gecer, sortBy, bolumAlani]);
+    /*
+      AÇIK BÖLÜM SEÇİLİYSE: bölümü METİNDE yazan ilanlar önce, "bölüm
+      kaynakta yok" olanlar sonra (lib/ilan-bolumu, 30 Kasım 2026). Başka
+      bölümü yazanlar zaten süzgeçte elendi. Kendi içlerinde sıra aynı.
+    */
+    if (!acikBolumler.length) return siralanmis;
+    const { eslesen, bolumsuz } = bolumeGoreAyir(siralanmis, acikBolumler, (x: { listing: InternshipListing }) => x.listing);
+    return [...eslesen, ...bolumsuz];
+  }, [matchedData, gecer, sortBy, bolumAlani, acikBolumler]);
+
+  /* "Bölüm kaynakta yok" grubunun ilk sırası; bölüm seçili değilse ya da grup yoksa -1. */
+  const bolumsuzBaslangici = useMemo(() => {
+    if (!acikBolumler.length) return -1;
+    const ilk = filteredListings.findIndex((x) => bolumEslesmesi(x.listing, acikBolumler) === 'yok');
+    return ilk;
+  }, [filteredListings, acikBolumler]);
 
   /*
     ANA SAYFADA ŞİRKET ÇEŞİTLİLİĞİ (30 Kasım 2026): aynı şirketin üçüncü
@@ -1217,7 +1237,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     dışarıda: alanaGoreSirala listeyi sıralıyor, hiçbir ilanı elemiyor.
   */
   /* Yurtdışı da daraltma: sayı sunucu toplamından değil süzülmüş listeden gelir. */
-  const daraltmaVar = acikSuzgecSayisi > 0 || searchQuery.trim().length > 0 || subTab !== 'all' || yurtdisiSecili;
+  /* Adresten gelen bölüm de daraltma: bölümü yazan ilan ilk sayfada olmayabilir, kalan sayfalar isteniyor. */
+  const daraltmaVar = acikSuzgecSayisi > 0 || searchQuery.trim().length > 0 || subTab !== 'all' || yurtdisiSecili || acikBolumler.length > 0;
 
   /*
     KÜRE ŞERİDİNDE HANGİ BÖLGE SEÇİLİ
@@ -1646,6 +1667,26 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     }
     return liste;
   }, [matchedData, subTab, kayitliIlanlar]);
+
+  /*
+    81 İL (30 Kasım 2026): ilanı olmayan iller de seçilebiliyor. Hangi ilde
+    ilan olmadığı katalogun TÜM sayfalarından sayılan il dağılımından
+    (`ilFacets`); yalnız yüklenen sayfadan saysaydık ikinci sayfadaki il
+    "ilan yok" görünürdü. Dağılım gelmediyse liste kendi sayımını kullanıyor.
+  */
+  const ilansizIller = useMemo(
+    () =>
+      ilSecenekleri(
+        ilFacets
+          ? ilFacets.map((x) => ({ il: x.il, adet: x.count }))
+          : cityOptions.filter((c) => c.id !== 'diger').map((c) => ({ il: c.id, adet: c.adet })),
+      ).ilansiz,
+    [ilFacets, cityOptions],
+  );
+  const bosIl =
+    seciliBolge === 'turkiye' && selectedCity !== 'all' && ilansizIller.includes(selectedCity)
+      ? { il: selectedCity, merkezler: KARIYER_MERKEZLERI.filter((m) => m.sehir === selectedCity) }
+      : null;
 
   return (
     <div className="w-full pb-12">
@@ -2182,6 +2223,15 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   {sehir.etiket} ({sehir.adet})
                 </option>
               ))}
+              {ilansizIller.length > 0 && (
+                <optgroup label="İlanı olmayan iller">
+                  {ilansizIller.map((il) => (
+                    <option key={il} value={il}>
+                      {il}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
             <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
@@ -2665,6 +2715,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               şirkete yazma yolu burada gösteriliyor.
             */
             <SonucYok
+              bosIl={bosIl}
               aramaTerimi={searchQuery.trim()}
               suzgecler={aktifSuzgecler}
               /*
@@ -2721,6 +2772,15 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               <div className="flex flex-col gap-1.5 sm:gap-3">
                 {gosterilenIlanlar.map(({ listing, match, hasApplied }, index) => (
                 <React.Fragment key={listing.id}>
+                  {/*
+                    Bölüm seçiliyken bölümü yazmayan ilanların başladığı yer
+                    (lib/ilan-bolumu): ilanlar gizlenmiyor, ayrı başlık altında.
+                  */}
+                  {bolumsuzBaslangici >= 0 && filteredListings[bolumsuzBaslangici]?.listing.id === listing.id && (
+                    <p className="mt-3 px-1 text-sm font-bold text-gray-700" data-bolum-yok>
+                      {BOLUM_YOK}: bu ilanlar bölüm yazmıyor, başvuru koşullarını ilanın kendisinde kontrol et.
+                    </p>
+                  )}
                   {/* Internship Card */}
                   <InternshipCard
                     listing={listing}

@@ -1,4 +1,5 @@
 import { DONEM_YOK, acikDonem, bugunIstanbul, donemEtiketi } from './staj-turu.mjs';
+import { TR_ILLERI } from './il-bul.mjs';
 
 /**
  * ANA SAYFA İLK EKRANI — ARAMA FORMU, SAYAÇ SATIRI, ŞİRKET ÇEŞİTLİLİĞİ
@@ -95,6 +96,28 @@ export function donemSecenekleriSayactan(donemler) {
     .sort((x, y) => y.adet - x.adet || x.deger.localeCompare(y.deger, 'tr'));
 }
 
+/*
+  81 İL (30 Kasım 2026): şehir kutusu yalnız ilanı olan illeri gösteriyordu;
+  Konya seçilemiyordu. Artık hepsi duruyor: ilanı olanlar sayısıyla önce,
+  olmayanlar ayrı grupta alfabetik. İlanı olmayan il seçilince liste "Bu
+  ilde kariyer sayfasında açık ilan yok." diyor — ilan uydurulmuyor.
+*/
+export const IL_YOK_CUMLESI = 'Bu ilde kariyer sayfasında açık ilan yok.';
+
+/**
+ * @param {Array<{ il: string, adet: number }>} sayilar ilanı olan iller
+ * @returns {{ ilanli: Array<{ il: string, adet: number }>, ilansiz: string[] }}
+ */
+export function ilSecenekleri(sayilar) {
+  const adet = new Map((Array.isArray(sayilar) ? sayilar : []).filter((x) => x?.adet > 0).map((x) => [x.il, x.adet]));
+  const ilanli = [...adet.entries()]
+    .filter(([il]) => TR_ILLERI.includes(il))
+    .map(([il, n]) => ({ il, adet: n }))
+    .sort((a, b) => b.adet - a.adet || a.il.localeCompare(b.il, 'tr'));
+  const ilansiz = TR_ILLERI.filter((il) => !adet.has(il)).sort((a, b) => a.localeCompare(b, 'tr'));
+  return { ilanli, ilansiz };
+}
+
 const kacir = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -118,7 +141,13 @@ export function aramaFormuHtml({ sayacMetni, bolumler, iller, donemler }) {
     bolumler.map(([slug, ad]) => secenek(slug, ad)).join('') +
     '</select></label>' +
     `<label class="sv-alan"><span>Şehir</span><select name="${ARAMA_ALANLARI.sehir}">${secenek('', 'Tüm şehirler')}` +
-    iller.map((x) => secenek(x.il, `${x.il} (${x.adet})`)).join('') +
+    (() => {
+      const { ilanli, ilansiz } = ilSecenekleri(iller);
+      return (
+        ilanli.map((x) => secenek(x.il, `${x.il} (${x.adet})`)).join('') +
+        (ilansiz.length ? `<optgroup label="İlanı olmayan iller">${ilansiz.map((il) => secenek(il, il)).join('')}</optgroup>` : '')
+      );
+    })() +
     '</select></label>' +
     '<fieldset class="sv-alan sv-staj"><legend>Staj</legend>' +
     `<label><input type="checkbox" name="${ARAMA_ALANLARI.zorunlu}" value="1"> Zorunlu</label>` +

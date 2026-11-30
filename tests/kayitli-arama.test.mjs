@@ -107,16 +107,16 @@ test('bölüm filtresi eleme yapıyor, öne çıkarma değil', () => {
     tarafından paylaşılıyor.
   */
   const f = { departments: ['bilgisayar-muhendisligi'] };
-  /* Slug ile başlık aynı ALANDA buluşuyor. */
+  /* 30 Kasım 2026: bölüm yazmayan ilan "bölüm kaynakta yok" — elenmiyor (lib/ilan-bolumu). */
   assert.equal(aramaEslesiyorMu(ilan({ title: 'Yazılım Stajyeri' }), f), true);
-  /* Başka alandaki ilan ELENİYOR. */
+  /* Başka bölümü AÇIKÇA yazan ilan ELENİYOR. */
   assert.equal(
     aramaEslesiyorMu(
-      ilan({ department: null, title: 'Makine Mühendisi Stajyeri', description: 'CAD' }),
+      ilan({ department: null, title: 'Stajyer', description: 'Makine Mühendisliği bölümü öğrencileri başvurabilir.' }),
       f
     ),
     false,
-    'eşleşmeyen bölüm listeden ÇIKMALI'
+    'başka bölümü yazan ilan listeden ÇIKMALI'
   );
   /* Çoklu etiket de okunuyor (etiketler de alana çevriliyor). */
   assert.equal(

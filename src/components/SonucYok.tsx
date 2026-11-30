@@ -1,6 +1,7 @@
 import React from 'react';
 import { baglantiEtiketi, programDurumMetni } from '../lib/isveren-dizini.mjs';
-import { Building2, FileText, Mail, RotateCcw, Search, Sparkles, X } from 'lucide-react';
+import { Building2, ExternalLink, FileText, Mail, RotateCcw, Search, Sparkles, X } from 'lucide-react';
+import { IL_YOK_CUMLESI } from '../lib/anasayfa-arama.mjs';
 
 /**
  * Sıfır sonuç ekranı.
@@ -59,6 +60,12 @@ export type BosSonucIsveren = {
 };
 
 type SonucYokProps = {
+  /**
+   * Seçili il kataloğun HİÇBİR sayfasında ilan taşımıyorsa (30 Kasım 2026):
+   * cümle "Bu ilde kariyer sayfasında açık ilan yok.", altında o ilin
+   * kariyer merkezleri (yalnız doğrulanmış adresler) ve hazır mektup.
+   */
+  bosIl?: { il: string; merkezler: Array<{ universite: string; url: string }> } | null;
   aramaTerimi: string;
   suzgecler: AktifSuzgec[];
   /**
@@ -97,6 +104,7 @@ const Eylem: React.FC<{
 );
 
 export const SonucYok: React.FC<SonucYokProps> = ({
+  bosIl = null,
   aramaTerimi,
   suzgecler,
   isverenler = [],
@@ -118,6 +126,50 @@ export const SonucYok: React.FC<SonucYokProps> = ({
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6 space-y-5">
+      {/*
+        İLANI OLMAYAN İL: ilan uydurulmuyor. Sonraki adım o ilin kariyer
+        merkezi ve ilan açmayan şirkete gönderilecek hazır mektup.
+      */}
+      {bosIl && (
+        <div className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/60 p-4" data-il-bos>
+          <p className="text-base font-bold text-gray-900">{IL_YOK_CUMLESI}</p>
+          {bosIl.merkezler.length > 0 ? (
+            <div className="space-y-1.5">
+              <p className="text-sm font-semibold text-gray-700">Üniversitelerin kariyer merkezleri ({bosIl.il}):</p>
+              <ul className="space-y-1">
+                {bosIl.merkezler.map((m) => (
+                  <li key={m.universite}>
+                    <a
+                      href={m.url}
+                      target="_blank"
+                      rel="noopener"
+                      className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-blue-700 hover:underline"
+                    >
+                      {m.universite}
+                      <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="text-sm text-gray-700">
+              {bosIl.il} için doğrulanmış bir kariyer merkezi adresi listemizde yok.{' '}
+              <a href="/universite-kariyer-merkezleri" className="font-semibold text-blue-700 hover:underline">
+                Kariyer merkezleri listesi
+              </a>
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={onSablonAc}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700"
+          >
+            <Mail aria-hidden className="h-4 w-4" />
+            Hazır başvuru mektubunu aç
+          </button>
+        </div>
+      )}
       <div className="space-y-2">
         {/*
           1. ADIM — NE OLDUĞUNU SÖYLE
