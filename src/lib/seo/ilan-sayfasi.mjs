@@ -24,6 +24,7 @@ import { basvuruYolu } from '../basvuru-yolu.mjs';
 import { ulkeAdi, ulkeListesiTemizle } from '../ulkeler.mjs';
 import { gercekAciklama, yerTutucuAciklamaMi } from '../ilan-yer-tutucu.mjs';
 import { ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
+import { ilanBolumBaglantilari } from '../ilan-bolum-baglantisi.mjs';
 import { kararSeridi } from '../karar-seridi.mjs';
 
 export const SITE = 'https://stajimvar.com';
@@ -40,6 +41,8 @@ export const ILAN_SECIMI =
   'application_deadline,is_paid,stipend_text,basvuru_ulkeleri,origin,' +
   /* Karar şeridi (dil, dönem) ve ana sayfanın şirket sınırı (30 Kasım 2026). */
   'term,original_language,company_id,' +
+  /* Bölüm sayfası bağlantısı (lib/ilan-bolum-baglantisi). */
+  'department,' +
   'basvuru_ulkeleri_kanit,basvuru_ulkeleri_dogrulandi_at,' +
   'companies(name,slug,website_url,logo_url,industry,location,description)';
 
@@ -503,6 +506,12 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
         .join('') +
       '</ul>'
     : '';
+  const bolumler = ilanBolumBaglantilari(ilan);
+  const bolumBaglantisi = bolumler.length
+    ? '<h2>İlanda adı geçen bölümler</h2><p class="sv-bolumler">' +
+      bolumler.map((b) => `<a href="${kacir(b.yol)}">${kacir(b.ad)} staj rehberi</a>`).join(' · ') +
+      '</p>'
+    : '';
   const hedef = ilanHedefi({ applicationMethod: ilan.application_method, applyUrl: ilan.apply_url });
   const basvuru = durum.suresiGecti
     ? ''
@@ -526,6 +535,7 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
     (aciklama.length ? `<h2>İlan açıklaması</h2>${aciklama.map((p) => `<p>${kacir(p)}</p>`).join('')}` : '') +
     bolum('Sorumluluklar', dizi(ilan.responsibilities)) +
     bolum('Aranan nitelikler', dizi(ilan.required_skills)) +
+    bolumBaglantisi +
     basvuru +
     (durum.suresiGecti ? '' : basvurmadanOnce(ilan, simdi)) +
     benzerBolumu +
