@@ -218,7 +218,8 @@ test('/takip: yalnız kendi listesi, gerçek adres, dört durum; ara katman 404 
   assert.match(SAYFA, /hataMetni="Takip listesi alınamadı\. Bağlantı ya da sunucu kaynaklı olabilir\."/);
 
   /* Sahte satır ve uydurma sayı yok: başlıkta "N kişi" yazmıyor. */
-  assert.doesNotMatch(kod(SAYFA), /ornek|örnek|placeholder/i);
+  /* Arama kutusunun placeholder özniteliği veri değil; çıkarılıp bakılıyor. */
+  assert.doesNotMatch(kod(SAYFA).replace(/placeholder="[^"]*"|placeholder:[\w-]+/g, ''), /ornek|örnek|placeholder/i);
   assert.doesNotMatch(kod(SAYFA), /sayaclar|sosyalSayaclariGetir/);
 });
 

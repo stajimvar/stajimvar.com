@@ -1,4 +1,5 @@
 import React from 'react';
+import { ProfilListeBasligi } from './ProfilListeBasligi';
 import { Search } from 'lucide-react';
 import { YUZEY } from '../../ui/tokens';
 import { SayfaKabugu } from '../SayfaKabugu';
@@ -365,9 +366,9 @@ export const BaglantilarSayfasi: React.FC<BaglantilarProps> = ({
           bkz. BaglantiDugmesi). Bu sayfa artık tek bir şeyi gösteriyor:
           kurulmuş bağlantılar.
         */}
-        <h1 className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
-          Bağlantılar
-        </h1>
+        <h1 className="sr-only">Bağlantılar</h1>
+        {/* Geri oku + kullanıcı adı + bağlantı/takip sekmeleri (1 Aralık 2026). */}
+        <ProfilListeBasligi kullaniciId={kullaniciId} aktif="baglanti" onNavigate={onNavigate} />
 
         {/*
           KİŞİ ARAMASI SAYFANIN KENDİ İÇİNDE

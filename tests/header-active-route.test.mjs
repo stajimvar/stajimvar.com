@@ -61,9 +61,11 @@ test("Ağım /agim ve /baglantilar'ta yanıyor; /profil/* ve Profil ayrı, her a
     sayacının açtığı liste. Kümeye girmeden önce 390'da alt çubukta
     İLANLAR yanıyordu — üç adres, tek sekme.
   */
-  assert.match(source, /const agimdaMi = \/\^\\\/\(agim\|baglantilar\|takip\)\(\\\/\|\$\)\/\.test\(bulunulanYol\);/);
-  /* Ağım'da Profil sönük: sekme durumu 'profile' kalsa bile adres eziyor. */
-  assert.match(source, /const profildeMi = cvEkranindaMi \|\| \(!rehberdeMi && !kurumsalSayfada && !agimdaMi && !kampustaMi && activeTab === 'profile'\)/);
+  /* 1 Aralık 2026: /baglantilar ve /takip profilin listeleri; alt menüde Profil yanıyor, Topluluk yalnız /agim'de. */
+  assert.ok(source.includes(String.raw`const agimAilesi = /^\/(agim|baglantilar|takip)(\/|$)/.test(bulunulanYol);`));
+  assert.ok(source.includes(String.raw`const profilListesindeMi = /^\/(baglantilar|takip)(\/|$)/.test(bulunulanYol);`));
+  assert.ok(source.includes('const agimdaMi = agimAilesi && !profilListesindeMi;'));
+  assert.ok(source.includes("const profildeMi = cvEkranindaMi || profilListesindeMi || (!rehberdeMi && !kurumsalSayfada && !agimdaMi && !kampustaMi && activeTab === 'profile');"));
   assert.match(source, /aria-label="Topluluk"\s*aria-current=\{agimdaMi \? 'page' : undefined\}/);
   /* /baglantilar ve /takip sosyal küme içinde, yani İlanlar da sönük (ilanlardaMi !sosyaldeMi). */
   assert.match(source, /const sosyaldeMi = \/\^\\\/\(agim\|cv\|profil\|topluluklar\|baglantilar\|takip\)\(\\\/\|\$\)\/\.test\(bulunulanYol\);/);
