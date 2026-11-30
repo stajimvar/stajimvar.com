@@ -18,6 +18,7 @@ import { ListingLogo } from './ListingLogo';
 import { listingSlug } from '../lib/slug';
 import { SIRKET_KENAR_GUCLU, SIRKET_ROZET, SIRKET_VURGU_KOYU } from '../sirket/renk';
 import { calismaEtiketi, ilanKonumEtiketi } from '../lib/sehir';
+import { aciklanmisCalisma } from '../lib/karar-seridi.mjs';
 import { UlkeRozeti } from './UlkeRozeti';
 import { COGRAFYA, ilanCografyasi } from '../lib/ilan-cografyasi.mjs';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
@@ -233,7 +234,8 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
   };
   const tipEtiketi = listing.ilanTipi ? ILAN_TIPI_ETIKETI[listing.ilanTipi] : null;
   /* Konum önce normalize il/ilçeden; ülke adı şehir gibi basılmıyor (lib/sehir). */
-  const konum = [ilanKonumEtiketi(listing), calismaEtiketi(listing.workType)].filter(Boolean).join(' · ');
+  /* Çalışma biçimi yalnız açıkça beyan edildiyse (lib/karar-seridi, 30 Kasım 2026). */
+  const konum = [ilanKonumEtiketi(listing), calismaEtiketi(aciklanmisCalisma(listing))].filter(Boolean).join(' · ');
   const yurtdisi = ilanCografyasi(listing) === COGRAFYA.YURTDISI;
   const turkiyeEtiketi = cografyaEtiketi && ilanCografyasi(listing) === COGRAFYA.TURKIYE;
   const kayitMetni = girisGerekli

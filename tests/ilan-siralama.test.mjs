@@ -87,7 +87,7 @@ test('sıralama süzgeçle aynı bellekte, süzgeçten sonra ve sayfalamadan ön
 test('seçici şeritte, bölge haplarının sağında; liste üstü sayaç yok', () => {
   /* 2 Kasım 2026, kullanıcı çizimi: sayaç kalktı, seçici bölge satırına çıktı. */
   const serit = GORUNUM.indexOf('<SirketSeridi');
-  const ilkKart = GORUNUM.indexOf('{filteredListings.map(({ listing, match, hasApplied }, index) => (');
+  const ilkKart = GORUNUM.indexOf('{gosterilenIlanlar.map(({ listing, match, hasApplied }, index) => (');
   const secici = GORUNUM.indexOf('id="ilan-siralama"');
   assert.ok(serit > 0 && secici > serit && ilkKart > secici, 'seçici şeridin içinde, kartlardan önce');
   const parca = GORUNUM.slice(serit, GORUNUM.indexOf('sirketler={seritSirketleri}', serit));

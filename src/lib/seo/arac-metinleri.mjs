@@ -117,7 +117,8 @@ function netHesaplama() {
 function siralamaTahmini() {
   return (
     h2('Bu araç ne hesaplıyor?') +
-    p('YKS puanının, ÖSYM\'nin 2025 yılı için yayınladığı puan dağılımına göre yaklaşık hangi sıraya denk geldiğini.') +
+    /* İlk cümle yılı söylüyor (30 Kasım 2026): tablo 2025 ÖSYM dağılımı. */
+    p('Bu hesap 2025 dağılımıdır: YKS puanının, ÖSYM\'nin 2025 yılı için yayınladığı puan dağılımına göre yaklaşık hangi sıraya denk geldiğini gösterir.') +
     h2('Nasıl çalışıyor?') +
     liste([
       'Puan türünü (TYT, SAY, EA, SÖZ, DİL) ve puanını girersin.',

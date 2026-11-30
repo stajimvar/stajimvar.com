@@ -16,8 +16,14 @@ export function stajIlanlariYili(tarih = new Date()) {
   return tarih.getMonth() >= 8 ? tarih.getFullYear() + 1 : tarih.getFullYear();
 }
 
-export function stajIlanlariBasligi(tarih = new Date()) {
-  return `Staj İlanları ${stajIlanlariYili(tarih)} — Güncel Stajyer İş İlanları | StajımVar`;
+/*
+  YILSIZ BAŞLIK (30 Kasım 2026): "Staj İlanları 2027" başlığı listedeki
+  ilanların 2027 dönemine ait olduğunu ima ediyordu; ilanların çoğunda
+  dönem kaynakta yazmıyor. Başlık yalnız doğru olanı söylüyor: güncel
+  ilanlar. `stajIlanlariYili` başka yerde dönem süzgeci için kalıyor.
+*/
+export function stajIlanlariBasligi() {
+  return 'Güncel staj ilanları — Stajyer iş ilanları | StajımVar';
 }
 
 /** Ana sayfa: marka ve ürün; "staj ilanları" aramasını /staj-ilanlari'ye bırakır. */

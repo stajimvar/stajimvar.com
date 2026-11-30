@@ -34,6 +34,9 @@
  * geçici bir ilk kare, tarayıcı için kalıcı içerik.
  */
 import { stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
+import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
+import { konumCoz } from '../src/lib/konum-coz.mjs';
+import { aramaFormuHtml, donemSecenekleri, donemSecenekleriSayactan, sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,7 +53,7 @@ import { kacir, duzMetin, ozetle, ilanYolu as ortakIlanYolu } from '../src/lib/s
 import { STAJ_ILANLARI_METNI } from '../src/lib/staj-ilanlari-metni.mjs';
 import { aciklamaYapili, aciklamaHtml } from '../src/lib/firsat-aciklama.mjs';
 import { firsatInceMi, seritFirsatlari as seritFirsatlariSec, ANASAYFA_BOLUMLERI, ANASAYFA_ILK_KART, anaSayfaSehirBaglantisi } from '../src/lib/anasayfa-baglantilari.mjs';
-import { ilanSayfasi, ILAN_SECIMI, istanbulBugun, benzerIlanlariSec } from '../src/lib/seo/ilan-sayfasi.mjs';
+import { ilanSayfasi, ILAN_SECIMI, istanbulBugun, benzerIlanlariSec, sonBasvuruDurumu } from '../src/lib/seo/ilan-sayfasi.mjs';
 import { sayfaHtml } from '../src/lib/seo/sayfa-html.mjs';
 import { ARSIV_SAYFA_BOYU, acikIlanMi, arsivSirasi, arsivYolu, arsivSayfaBasligi, arsivSayfaNumaralari } from '../src/lib/seo/ilan-arsivi.mjs';
 import { zorunluVeriGetir, VeriKaynagiHatasi, azalmaKapisi } from '../src/lib/seo/veri-kaynagi.mjs';
@@ -670,6 +673,36 @@ async function sektorleriGetir() {
  * yüklüyor. Ön render durmuyor: tohum bir hızlandırma, bir gereklilik
  * değil.
  */
+/**
+ * TEK SAYAÇ — `ilan_sayaclari()` (20270130010000, 30 Kasım 2026).
+ *
+ * Rapor, /staj-ilanlari şehir dökümü ve ana sayfanın sayaç satırı bu
+ * yanıttan; tarayıcı aynı işlevi çağırıyor (lib/site-sayaclari.mjs).
+ * Anonim anahtar: gömülen sayı, herkesin göreceği sayı.
+ *
+ * ZORUNLU DEĞİL: üretim iş akışı ön render'ı göçten ÖNCE de bir kez
+ * derliyor (duman testi). İşlev henüz yoksa sayı uydurulmuyor ve başka
+ * bir yoldan sayılmıyor; sayaç gerektiren satırlar yazılmıyor, konsola
+ * uyarı düşüyor. Dağıtım derlemesi göçlerden sonra çalışıyor.
+ */
+async function ilanSayaclariGetir() {
+  const urlAdres = envOku('SUPABASE_URL') || envOku('VITE_SUPABASE_URL');
+  const anahtar = envOku('VITE_SUPABASE_ANON_KEY');
+  if (!urlAdres || !anahtar) return null;
+  try {
+    const yanit = await fetch(`${urlAdres}/rest/v1/rpc/ilan_sayaclari`, {
+      method: 'POST',
+      headers: { apikey: anahtar, Authorization: `Bearer ${anahtar}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (!yanit.ok) throw new Error(`HTTP ${yanit.status}`);
+    return sayaclariDuzenle(await yanit.json());
+  } catch (hata) {
+    console.log(`  UYARI: ilan sayaçları alınamadı (${hata.message}); sayaç satırları yazılmıyor`);
+    return null;
+  }
+}
+
 async function katalogTohumuGetir(ulke) {
   const urlAdres = envOku('SUPABASE_URL') || envOku('VITE_SUPABASE_URL');
   const anahtar = envOku('VITE_SUPABASE_ANON_KEY');
@@ -1498,7 +1531,8 @@ async function main() {
     */
     ['/araclar', 'Staj hesaplama araçları | StajımVar', 'Staj ücreti ve staj günü hesaplama; ayrıca net hesaplama ve YKS sıralama tahmini.', 'Staj hesaplama araçları'],
     ['/araclar/net-hesaplama', 'Net hesaplama (TYT, AYT, KPSS) | StajımVar', 'Doğru ve yanlış sayını gir, netini gör. TYT, AYT ve KPSS için.', 'Net hesaplama'],
-    ['/araclar/siralama-tahmini', 'YKS sıralama tahmini | StajımVar', 'Puanın 2025 ÖSYM verilerine göre kaçıncı sıraya denk geliyor?', 'Sıralama tahmini'],
+    /* Yıl başlıkta (30 Kasım 2026): tablo 2025 ÖSYM dağılımı (src/data/yks2025.ts). */
+    ['/araclar/siralama-tahmini', 'YKS sıralama tahmini (2025 dağılımı) | StajımVar', 'Bu hesap 2025 ÖSYM dağılımıdır: YKS puanın 2025 tablosunda kaçıncı sıraya denk geliyor?', 'Sıralama tahmini: 2025 ÖSYM dağılımı'],
     ['/araclar/staj-ucreti-hesaplama', 'Staj ücreti hesaplama | StajımVar', '3308 sayılı kanuna göre stajyere en az ne kadar ödenmesi gerektiğini hesapla.', 'Staj ücreti hesaplama'],
     ['/araclar/staj-gunu-hesaplama', 'Staj günü hesaplama | StajımVar', '20 veya 30 iş günü staj hangi tarihte biter? Resmî tatiller düşülerek.', 'Staj günü hesaplama'],
     ['/isveren', 'Stajyer İlanı Ver | Ücretsiz Şirket Hesabı | StajımVar', 'Staj ilanınızı ücretsiz yayınlayın. Başvurular şirket panelinize düşer; adayın özgeçmişini görür, görüşmeye davet eder ve teklif gönderirsiniz.', 'Doğru stajyeri daha kolay bulun.'],
@@ -1663,8 +1697,17 @@ async function main() {
     (StajRaporu.tsx) aynı işlevi çağırıyor (lib/staj-raporu). Her
     derlemede yeniden hesaplanıyor; tarih sayfada yazıyor.
   */
-  {
-    const r = stajRaporu(ilanlar, sektorler);
+  const ilanSayaclari = await ilanSayaclariGetir();
+  /* Yöntem cümleleri tek yerde: sayaçlı ve sayaçsız sayfa aynı yöntemi anlatıyor. */
+  const RAPOR_YONTEMI = [
+    'Sayım, raporun tarihinde StajımVar’da yayında olan staj ilanlarını kapsar; kapanan ilanlar ve son başvuru tarihi geçmiş ilanlar sayılmaz. İlan listesindeki sayılarla aynı sorgudan gelir.',
+    'İl, ilanın konum metninden çıkarılır; ilçe bulunduğu ile sayılır. Birden fazla şehir yazan ya da okunamayan konum il dağılımına girmez.',
+    'Uzaktan ve hibrit yalnız ilanında açıkça belirtilenlerdir; yerinde sayısı bilinmeyenle karıştığı için ayrıca verilmez.',
+    'Ücret oranı, ilanında ücretli olduğu belirtilenlerdir; ücret bilgisi olmayan ilan ücretsiz sayılmaz.',
+    'Bu sayfadaki sayıları kaynak göstererek kullanabilirsiniz: “Kaynak: StajımVar staj ilanları raporu (stajimvar.com/staj-raporu)”.',
+  ];
+  if (ilanSayaclari) {
+    const r = stajRaporu(ilanSayaclari);
     const tarih = istanbulBugun();
     const liste = (x) => x.map((k) => `${k.ad}: ${k.sayi} ilan`);
     sayfaYaz('/staj-raporu', {
@@ -1690,17 +1733,25 @@ async function main() {
           { baslik: 'En çok staj ilanı veren şirketler', maddeler: liste(r.enCokSirket) },
           {
             baslik: 'Yöntem',
-            maddeler: [
-              'Sayım, raporun tarihinde StajımVar’da yayında olan staj ilanlarını kapsar; kapanan ilanlar sayılmaz.',
-              'Uzaktan ve hibrit yalnız ilanında açıkça belirtilenlerdir; yerinde sayısı bilinmeyenle karıştığı için ayrıca verilmez.',
-              'Ücret oranı, ilanında ücretli olduğu belirtilenlerdir; ücret bilgisi olmayan ilan ücretsiz sayılmaz.',
-              'Bu sayfadaki sayıları kaynak göstererek kullanabilirsiniz: “Kaynak: StajımVar staj ilanları raporu (stajimvar.com/staj-raporu)”.',
-            ],
+            maddeler: RAPOR_YONTEMI,
           },
         ]
       ),
     });
     console.log(`  Staj raporu: ${r.toplam} ilan, ${r.sirketSayisi} şirket`);
+  } else {
+    /* Sayaç yoksa sayfa sayısız yazılıyor; sayılar tarayıcıda yükleniyor. */
+    sayfaYaz('/staj-raporu', {
+      baslik: 'Staj ilanları raporu: şehir, ülke, ücret ve uzaktan | StajımVar',
+      aciklama: 'StajımVar’da yayındaki staj ilanlarından hesaplanan güncel istatistikler.',
+      lastmod: istanbulBugun(),
+      govde: govde(
+        'Staj ilanları raporu',
+        'StajımVar’da yayındaki staj ilanlarından hesaplanan güncel istatistikler. Sayılar sayfa açıldığında yükleniyor.',
+        [],
+        [{ baslik: 'Yöntem', maddeler: RAPOR_YONTEMI }],
+      ),
+    });
   }
   const bolumIlanBlogu = (b) => {
     const sonuc = bolumIlanlari({ bolumSlug: b.slug, ilanlar, sektorler });
@@ -1782,10 +1833,14 @@ async function main() {
     for (const ilan of turkiyeIlanlari) {
       const sirket = ilan.companies?.name;
       if (sirket) sirketler.add(sirket);
-      const ham = (ilan.city || '').trim();
-      if (!ham) continue;
-      const ad = konumEtiketi(ham);
-      sehirSayaci.set(ad, (sehirSayaci.get(ad) || 0) + 1);
+      /*
+        ŞEHİR DÖKÜMÜ HAM METİNDEN DEĞİL (30 Kasım 2026): "Besiktas",
+        "FABRIKA, İstanbul", "İstanbul, İzmir, Bursa, Ankara" burada ayrı
+        şehir oluyordu. Yedek sayım da artık il kuralıyla (lib/konum-coz,
+        veritabanıyla aynı); asıl döküm aşağıda tek sayaçtan.
+      */
+      const { il } = konumCoz({ city: ilan.city, country_code: ilan.country_code });
+      if (il) sehirSayaci.set(il, (sehirSayaci.get(il) || 0) + 1);
     }
 
     /* En yeni ilanlar: `posted_at` yoksa `created_at`. İkisi de yoksa sona. */
@@ -1825,10 +1880,12 @@ async function main() {
       sehirToplam: katalogSayaclari?.cityTotal ?? sehirSayaci.size,
       dogrulananToplam: katalogSayaclari?.verifiedTotal,
       sonKontrol: katalogSayaclari?.lastVerifiedAt ?? null,
-      sehirler: [...sehirSayaci.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 12)
-        .map(([ad, adet]) => ({ ad, adet })),
+      sehirler: ilanSayaclari
+        ? ilanSayaclari.iller.slice(0, 12).map((x) => ({ ad: x.il, adet: x.adet }))
+        : [...sehirSayaci.entries()]
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr'))
+            .slice(0, 12)
+            .map(([ad, adet]) => ({ ad, adet })),
     };
   })();
 
@@ -2527,7 +2584,13 @@ async function main() {
     Tohum alınamadıysa kartlar yine de çiziliyor (boş ekrandan iyi),
     ama o durumda istemci zaten ağdan yükleyecek.
   */
-  const gorunurIlanlar = (tohumIlanlari.length ? tohumIlanlari : ilanlar).slice(0, GORUNUR_KART);
+  /*
+    ŞİRKET BAŞINA EN FAZLA 2 KART (30 Kasım 2026): sıra katalogun sırası,
+    yalnız aynı şirketin üçüncü kartı ana sayfadan çıkıyor (lib/anasayfa-
+    arama.mjs; React aynı işlevi çağırıyor). Çıkan ilan /staj-ilanlari'de
+    ve şirket sayfasında.
+  */
+  const gorunurIlanlar = sirketBasinaSinirla(tohumIlanlari.length ? tohumIlanlari : ilanlar).slice(0, GORUNUR_KART);
   const gorunurKimlikler = new Set(gorunurIlanlar.map((i) => String(i.id)));
   const gizliIlanlar = ilanlar.filter((i) => !gorunurKimlikler.has(String(i.id)));
 
@@ -2592,6 +2655,34 @@ async function main() {
     '<li><a href="/bolumler">Tüm bölümler →</a></li>' +
     '</ul></nav>';
 
+  /*
+    ANA SAYFA ARAMASI (30 Kasım 2026): form düz HTML, JavaScript inmeden
+    çalışıyor. Şehir seçenekleri tek sayacın il dağılımından; sayaç yoksa
+    aynı kuralla (lib/konum-coz) Türkiye ilanlarından. Dönem yalnız
+    kaynakta açıkça yazanlardan.
+  */
+  const turkiyeAcikIlanlari = ilanlar.filter(
+    (i) => String(i.country_code || '').toUpperCase() === 'TR' && !sonBasvuruDurumu(i).suresiGecti,
+  );
+  const aramaIlleri = ilanSayaclari
+    ? ilanSayaclari.iller
+    : (() => {
+        const say = new Map();
+        for (const i of turkiyeAcikIlanlari) {
+          const { il } = konumCoz({ city: i.city, country_code: i.country_code });
+          if (il) say.set(il, (say.get(il) || 0) + 1);
+        }
+        return [...say.entries()]
+          .map(([il, adet]) => ({ il, adet }))
+          .sort((a, b) => b.adet - a.adet || a.il.localeCompare(b.il, 'tr'));
+      })();
+  const anaSayfaAramasi = aramaFormuHtml({
+    sayacMetni: sayacSatiri(ilanSayaclari),
+    bolumler: BOLUM_LISTESI.map((b) => [b.slug, b.ad]).sort((a, b) => a[1].localeCompare(b[1], 'tr')),
+    iller: aramaIlleri,
+    donemler: ilanSayaclari ? donemSecenekleriSayactan(ilanSayaclari.donemler) : donemSecenekleri(turkiyeAcikIlanlari),
+  });
+
   const anaSayfaNav =
     '<nav class="sv-nav"><ul>' +
     anaSayfaBaglantilari
@@ -2627,6 +2718,8 @@ async function main() {
       */
       '<h1>Staj aramaya buradan başla.</h1>' +
       '<p class="sv-giris">Şirketlerin kariyer sayfalarından derlenen ve StajımVar’da yayımlanan staj ilanlarını keşfet.</p>' +
+      /* Tek sayaçtan satır + JavaScript'siz arama formu; ilk kartlardan ÖNCE. */
+      anaSayfaAramasi +
       ilanKartlari +
       /* Şehir sayfası bağlantısı uygulamayla ortak (lib/anasayfa-baglantilari). */
       `<p class="sv-tum-ilanlar"><a href="/staj-ilanlari">Tüm staj ilanları →</a>${anaSayfaSehirBag}</p>` +

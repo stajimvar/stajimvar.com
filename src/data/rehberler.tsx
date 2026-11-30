@@ -19,6 +19,7 @@ import {
 } from '../components/RehberGorseller';
 import { OgrenciBolumGorseli } from '../components/RehberBolum';
 import type { OgrenciFotografi } from './rehber-govde';
+import { rehberSayilari } from '../lib/site-sayaclari.mjs';
 
 /**
  * Rehber içerikleri.
@@ -2709,6 +2710,12 @@ function jsxFotograflari(dugum: unknown, kova: OgrenciFotografi[] = []): Ogrenci
   }
   return jsxFotograflari(props.children, kova);
 }
+
+/**
+ * Rehber sayıları — sayı yazan her sayfa buradan (lib/site-sayaclari.mjs
+ * `rehberSayilari`). Elle yazılmış rehber adedi yok.
+ */
+export const REHBER_SAYILARI = rehberSayilari(REHBERLER);
 
 /** Rehberin bölüm fotoğrafları, yazıdaki sırayla; yoksa boş dizi. */
 export function bolumFotograflari(rehber: Rehber): OgrenciFotografi[] {

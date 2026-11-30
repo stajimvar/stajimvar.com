@@ -21,7 +21,7 @@ import { IcindekilerMobil, IcindekilerYan, OkumaCubugu, REHBER_GOVDE_STILI, useR
 import { RehberdeIlanlar } from './RehberdeIlanlar';
 import { SayfaKabugu } from './SayfaKabugu';
 import { RenkliKart } from './RehberGorseller';
-import { REHBERLER, bolumFotograflari, konuEtiketi, rehberBul, rehberOkumaDakika, type Rehber } from '../data/rehberler';
+import { REHBERLER, REHBER_SAYILARI, bolumFotograflari, konuEtiketi, rehberBul, rehberOkumaDakika, type Rehber } from '../data/rehberler';
 import { OgrenciBolumGorseli, OgrenciGorseliGovdede } from './RehberBolum';
 import { MetinCizimi } from '../data/rehber-govde';
 import { BOLUMLER } from '../data/bolumler';
@@ -179,7 +179,7 @@ export const RehberListesi: React.FC<{ onNavigate?: (p: string) => void }> = ({
       <section className="space-y-4">
         <div className="flex items-baseline gap-3">
           <h2 className="text-xl font-bold text-gray-900">Tüm rehberler</h2>
-          <span className="text-sm text-gray-600">{ogrenci.length} yazı</span>
+          <span className="text-sm text-gray-600">{REHBER_SAYILARI.ogrenci} yazı</span>
         </div>
         {/*
           Mobilde tek, tablette iki, masaüstünde üç sütun.

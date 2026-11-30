@@ -514,7 +514,7 @@ export const SiralamaTahmini: React.FC<AracProps> = ({ onBack, onNavigate }) => 
   const [yerlestirme, setYerlestirme] = useState(true);
 
   useEffect(() => {
-    document.title = 'YKS sıralama tahmini | StajımVar';
+    document.title = `YKS sıralama tahmini (${YKS_KAYNAK.yil} dağılımı) | StajımVar`;
   }, []);
 
   const sayi = Number(puan.replace(',', '.'));
@@ -537,13 +537,18 @@ export const SiralamaTahmini: React.FC<AracProps> = ({ onBack, onNavigate }) => 
         </button>
 
         <div className="space-y-2">
+          {/*
+            YIL BAŞLIKTA VE İLK CÜMLEDE (30 Kasım 2026): tablo hâlâ 2025 ÖSYM
+            dağılımı; yeni yılın tablosu yayımlanmadan sonuç o yılınmış gibi
+            okunmasın. Dipnot yetmiyordu. Yeni yıl verisi uydurulmuyor.
+          */}
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900">
-            Sıralama tahmini
+            Sıralama tahmini: {YKS_KAYNAK.yil} ÖSYM dağılımı
           </h1>
           <p className="text-gray-600 leading-relaxed">
-            Puanını gir, <strong>{YKS_KAYNAK.yil}</strong> yılında bu puanın kaçıncı sıraya
-            denk geldiğini gör. Hesap, ÖSYM'nin yayınladığı resmî yığınsal dağılım
-            tablosundan yapılıyor.
+            Bu hesap {YKS_KAYNAK.yil} dağılımıdır: puanın, ÖSYM'nin {YKS_KAYNAK.yil} YKS için
+            yayınladığı resmî yığınsal dağılım tablosunda kaçıncı sıraya denk geldiğini
+            gösterir.
           </p>
         </div>
 

@@ -10,7 +10,9 @@ test('/staj-ilanlari yılı: Eylülden itibaren gelecek yıl', () => {
   assert.equal(stajIlanlariYili(new Date(2026, 7, 31)), 2026);
   assert.equal(stajIlanlariYili(new Date(2026, 8, 1)), 2027);
   assert.equal(stajIlanlariYili(new Date(2027, 0, 15)), 2027);
-  assert.equal(stajIlanlariBasligi(new Date(2026, 10, 23)), 'Staj İlanları 2027 — Güncel Stajyer İş İlanları | StajımVar');
+  /* Başlıkta yıl yok (30 Kasım 2026): dönem kaynakta yazmıyorsa yıl iddia edilmiyor. */
+  assert.equal(stajIlanlariBasligi(), 'Güncel staj ilanları — Stajyer iş ilanları | StajımVar');
+  assert.doesNotMatch(stajIlanlariBasligi(), /20\d\d/);
 });
 
 test('ana sayfa "staj ilanları" aramasını /staj-ilanlari ile bölmüyor', () => {

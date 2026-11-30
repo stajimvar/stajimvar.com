@@ -225,7 +225,8 @@ test('dönem etiketi enum değerini ekrana sızdırmıyor', () => {
   assert.equal(donemEtiketi('Spring 2027'), 'Spring 2027');
   assert.equal(donemEtiketi(''), null);
   assert.equal(donemEtiketi(null), null);
-  assert.match(oku('src/components/ListingPage.tsx'), /donemEtiketi\(listing\?\.term\)/);
+  /* 30 Kasım 2026: sayfa dönemi yalnız kaynakta açıkça yazıyorsa basıyor (varsayılan 'All Year' değil). */
+  assert.match(oku('src/components/ListingPage.tsx'), /kaynaktakiDonem\(listing\)/);
 });
 
 test('mobilde ikincil takip işlemi var ve iOS güvenli alanı korunuyor', () => {

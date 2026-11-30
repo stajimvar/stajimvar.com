@@ -95,7 +95,7 @@ test('adres: listedeki şehirler; /sayfa/1 ve sondaki eğik çizgi kanoniğe; bi
 /* --------------------------------------------------------- seçim kuralı */
 
 test('seçim: yalnız İstanbul; ilanIli kuralı; kapanmış, yayında olmayan ve tekrar yok', () => {
-  const dogrulanmis = ilan({ city: 'Gebze', il: 'İstanbul' });
+  const dogrulanmis = ilan({ city: 'Besiktas', il: 'İstanbul' });
   const turetilmis = ilan({ city: 'Maslak', il: null });
   const ulkesiz = ilan({ city: 'İstanbul', il: null, country_code: null });
   const onekli = ilan({ city: 'Turkey - Istanbul', il: null });

@@ -86,7 +86,8 @@ test('uzaktan ilan: başvuru coğrafyası kaynakta yoksa JobPosting YAZILMIYOR (
   }
   /* Sayfa yine görünür ve uzaktan olduğu yazıyor. */
   const govde = ilanGorunurGovde({ ...TEMEL, work_type: 'Remote' }, etiket, SIMDI);
-  assert.match(govde, /Çalışma şekli: Uzaktan/);
+  /* Karar şeridi (30 Kasım 2026): çalışma şekli şeritte. */
+  assert.match(govde, /<dt>Çalışma şekli<\/dt><dd>Uzaktan<\/dd>/);
   /* Hibrit: fiziksel seçenek var, kaynaktaki ülke ve şehirle jobLocation yazılıyor. */
   const hibrit = ilanJobPosting({ ...TEMEL, work_type: 'Hybrid' }, etiket, SIMDI).veri;
   assert.equal(hibrit.jobLocation.address.addressCountry, 'TR');

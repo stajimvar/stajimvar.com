@@ -1,5 +1,6 @@
 import { ILCE_IL, ONEK, TR_ILLERI, katla } from './il-bul.mjs';
 import { COGRAFYA, ilanCografyasi } from './ilan-cografyasi.mjs';
+import { metindenIl } from './konum-coz.mjs';
 
 /**
  * İLANIN İLİ — TEK KURAL (14 Ekim 2026)
@@ -28,11 +29,16 @@ import { COGRAFYA, ilanCografyasi } from './ilan-cografyasi.mjs';
  */
 export function ilanIli(ilan) {
   if (!ilan || typeof ilan !== 'object') return null;
-  const dogrulanmis = String(ilan.il ?? '').trim();
-  if (dogrulanmis && TR_ILLERI.includes(dogrulanmis)) return dogrulanmis;
+  /*
+    30 KASIM 2026: şehir METNİ önce (lib/konum-coz.mjs). Kayıtlı `il`
+    sütunu yalnız metin boşsa kullanılıyor: sütun eski bir toplu işle
+    yazılmıştı ve "İstanbul, İzmir, Ankara, Bursa" ilanına "İstanbul"
+    demişti. Veritabanı tetikleyicisi artık sütunu aynı kuralla yazıyor.
+  */
   if (ilanCografyasi(ilan) !== COGRAFYA.TURKIYE) return null;
-  const iller = metindekiIller(ilan.city);
-  return iller.length === 1 ? iller[0] : null;
+  if (String(ilan.city ?? '').trim()) return metindenIl(ilan.city).il;
+  const dogrulanmis = String(ilan.il ?? '').trim();
+  return dogrulanmis && TR_ILLERI.includes(dogrulanmis) ? dogrulanmis : null;
 }
 
 /**

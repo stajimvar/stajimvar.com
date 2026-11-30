@@ -24,6 +24,7 @@ import { basvuruYolu } from '../basvuru-yolu.mjs';
 import { ulkeAdi, ulkeListesiTemizle } from '../ulkeler.mjs';
 import { gercekAciklama, yerTutucuAciklamaMi } from '../ilan-yer-tutucu.mjs';
 import { ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
+import { kararSeridi } from '../karar-seridi.mjs';
 
 export const SITE = 'https://stajimvar.com';
 
@@ -37,6 +38,8 @@ export const ILAN_SECIMI =
   /* `il`: şehir sayfası bağlantısı ön render ve kenarda aynı ile baksın. */
   'city,il,country_code,work_type,apply_url,application_method,posted_at,created_at,updated_at,' +
   'application_deadline,is_paid,stipend_text,basvuru_ulkeleri,origin,' +
+  /* Karar şeridi (dil, dönem) ve ana sayfanın şirket sınırı (30 Kasım 2026). */
+  'term,original_language,company_id,' +
   'basvuru_ulkeleri_kanit,basvuru_ulkeleri_dogrulandi_at,' +
   'companies(name,slug,website_url,logo_url,industry,location,description)';
 
@@ -96,8 +99,6 @@ export function ilanKonumu(ilan, konumEtiketi) {
   const kod = String(ilan.country_code ?? '').trim().toUpperCase();
   return { yerellik, ulke: /^[A-Z]{2}$/.test(kod) ? kod : null, gorunen: ham ? konumEtiketi(ham) : null };
 }
-
-const CALISMA = { 'On-site': 'İş yerinde', Hybrid: 'Hibrit', Remote: 'Uzaktan' };
 
 /*
   UZAKTAN İLANDA BAŞVURULABİLEN ÜLKELER (13 Ekim 2026)
@@ -274,8 +275,9 @@ export function ilanJobPosting(ilan, konumEtiketi, simdi = Date.now()) {
     (nitelik.length ? `<p><strong>Aranan nitelikler</strong></p><ul>${nitelik.map((m) => `<li>${kacir(m)}</li>`).join('')}</ul>` : '') +
     (basvuruUlkeleri.length
       ? `<p>${kacir(uzaktanCumlesi(basvuruUlkeleri))}</p>`
-      : ilan.work_type && CALISMA[ilan.work_type]
-        ? `<p>Çalışma şekli: ${CALISMA[ilan.work_type]}</p>`
+      : /* Yalnız açık beyan (lib/karar-seridi): varsayılan 'On-site' yazılmıyor. */
+        kararSeridi(ilan).find((x) => x.etiket === 'Çalışma şekli' && !x.yok)
+        ? `<p>Çalışma şekli: ${kararSeridi(ilan).find((x) => x.etiket === 'Çalışma şekli').deger}</p>`
         : '') +
     (ilan.duration ? `<p>Süre: ${kacir(duzMetin(ilan.duration))}</p>` : '');
 
@@ -464,18 +466,27 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
   const sehirBag = ilanSehirBaglantisi(ilan);
   const { gorunen } = ilanKonumu(ilan, konumEtiketi);
   const durum = sonBasvuruDurumu(ilan, simdi);
-  const alt = [sirket.name, gorunen, CALISMA[ilan.work_type]].filter(Boolean).map(kacir).join(' · ');
+  /*
+    KARAR ŞERİDİ (30 Kasım 2026, lib/karar-seridi.mjs): son tarih, şehir,
+    çalışma şekli, dil, ücret — yalnız ilanda açık yazan; olmayan "kaynakta
+    yok". Şehir, çalışma şekli ve son tarih aşağıdaki bilgi listesinden
+    şeride taşındı: varsayılan 'On-site' artık "İş yerinde" diye yazılmıyor.
+  */
+  const serit = kararSeridi(ilan);
+  const seritDegeri = (etiket) => serit.find((x) => x.etiket === etiket && !x.yok)?.deger ?? null;
+  const alt = [sirket.name, gorunen, seritDegeri('Çalışma şekli')].filter(Boolean).map(kacir).join(' · ');
+  const seritHtml =
+    '<dl class="sv-karar" aria-label="İlanda yazanlar">' +
+    serit.map((x) => `<div${x.yok ? ' class="sv-yok"' : ''}><dt>${kacir(x.etiket)}</dt><dd>${kacir(x.deger)}</dd></div>`).join('') +
+    '</dl>';
   const bilgi = [
     sirket.name && (sirketBag
       ? `Şirket: <a href="/sirket/${kacir(sirket.slug)}">${kacir(sirket.name)}</a>`
       : `Şirket: ${kacir(sirket.name)}`),
-    gorunen && `Şehir: ${kacir(gorunen)}`,
-    CALISMA[ilan.work_type] && `Çalışma şekli: ${CALISMA[ilan.work_type]}`,
     basvurulabilenUlkeler(ilan, simdi).length &&
       `Başvurulabilen ülkeler: ${kacir(basvurulabilenUlkeler(ilan, simdi).map(ulkeAdi).join(', '))}`,
     ilan.duration && `Süre: ${kacir(duzMetin(ilan.duration))}`,
     ilan.min_grade_level && `En az sınıf: ${kacir(String(ilan.min_grade_level))}`,
-    durum.metin && `Son başvuru: ${durum.metin}`,
   ].filter(Boolean);
   const aciklama = paragraflar(ilan.description);
   const bolum = (baslik, maddeler) =>
@@ -511,6 +522,7 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
       ? `<p class="sv-uyari">Başvuru dönemi kapandı. Son başvuru: ${durum.metin}.</p>`
       : '') +
     (bilgi.length ? `<ul class="sv-bilgi">${bilgi.map((b) => `<li>${b}</li>`).join('')}</ul>` : '') +
+    seritHtml +
     (aciklama.length ? `<h2>İlan açıklaması</h2>${aciklama.map((p) => `<p>${kacir(p)}</p>`).join('')}` : '') +
     bolum('Sorumluluklar', dizi(ilan.responsibilities)) +
     bolum('Aranan nitelikler', dizi(ilan.required_skills)) +
