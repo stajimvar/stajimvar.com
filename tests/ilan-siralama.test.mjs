@@ -117,3 +117,13 @@ test('değişimde istek yok, adres yok; görünür değilse listenin başına', 
   const kod = GORUNUM.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
   assert.doesNotMatch(kod, /[?&]siralama=|searchParams\.set\(\s*['"]sira|sortBy[^;\n]*(?:history|location|navigate)/);
 });
+
+test('en yeni: eşit tarihte kimlik azalan — sunucu kataloğu ve ön render ile aynı', () => {
+  /* Sunucu: order by sort_value desc, id desc (30 Kasım 2026, canlıda iki çift yer değiştiriyordu). */
+  const ayni = [
+    { id: '06ebe469', postedAt: '2026-11-27' },
+    { id: '7d107ffb', postedAt: '2026-11-27' },
+    { id: '8467a085', postedAt: '2026-11-29' },
+  ];
+  assert.deepEqual(ayni.sort(ilanKarsilastirici('newest')).map((x) => x.id), ['8467a085', '7d107ffb', '06ebe469']);
+});

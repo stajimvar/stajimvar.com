@@ -48,7 +48,14 @@ export function tarihMs(deger) {
   return Number.isNaN(ms) ? null : ms;
 }
 
-/** "En yeni" sırası; tarihi olmayan sona, eşitlikte kimlik. */
+/**
+ * "En yeni" sırası; tarihi olmayan sona, eşitlikte kimlik AZALAN.
+ *
+ * Eşitlikte azalan, çünkü sunucunun katalog sırası
+ * (get_published_listings_catalog_v3: `sort_value desc, id desc`) ve ön
+ * render bu sırayla yazıyor. Artan iken aynı gün yayımlanan iki ilan
+ * JavaScript açılınca yer değiştiriyordu (30 Kasım 2026, canlıda ölçüldü).
+ */
 function enYeni(a, b) {
   const at = tarihMs(a.postedAt);
   const bt = tarihMs(b.postedAt);
@@ -57,7 +64,9 @@ function enYeni(a, b) {
     if (bt === null) return -1;
     return bt - at;
   }
-  return String(a.id ?? '').localeCompare(String(b.id ?? ''));
+  const ai = String(a.id ?? '');
+  const bi = String(b.id ?? '');
+  return ai === bi ? 0 : ai < bi ? 1 : -1;
 }
 
 /**
