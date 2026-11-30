@@ -75,10 +75,28 @@ export function stajRaporu(s) {
     ucretliBelirtenOrani: oran(ucretli, toplam),
     konumOkunamayan: s?.konumOkunamayan ?? 0,
     enCokIl: liste(s?.iller, 8, (k) => k.il),
+    /*
+      KESİK LİSTE ADIYLA (30 Kasım 2026): rapor ilk 8 ili, liste hepsini
+      sayıyordu (10); Karaman ve Tekirdağ raporda yoktu. Aynı sorgunun
+      kesik hâli: başlık "ilk 8 il" diyor (`kesikBaslik`).
+    */
+    ilToplami: Array.isArray(s?.iller) ? s.iller.length : 0,
+    ulkeToplami: Array.isArray(s?.ulkeler) ? s.ulkeler.length : 0,
     enCokUlke: liste(s?.ulkeler, 8, (k) => ulkeAdi(k.kod)),
     enCokSirket: liste(s?.sirketler, 10, (k) => k.ad),
     enCokAlan: liste(s?.alanlar, 8, (k) => k.ad),
   };
+}
+
+/**
+ * Kesik listenin başlığı: liste gösterilenden uzunsa "(ilk 8 il, toplam 10 il)".
+ * @param {string} baslik
+ * @param {number} gosterilen
+ * @param {number} toplam
+ * @param {string} birim "il", "ülke"
+ */
+export function kesikBaslik(baslik, gosterilen, toplam, birim) {
+  return toplam > gosterilen ? `${baslik} (ilk ${gosterilen} ${birim}, toplam ${toplam} ${birim})` : baslik;
 }
 
 /** Yüzde metni Türkçe yazımla: "%33"; oran yoksa "—". */

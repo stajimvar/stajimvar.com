@@ -43,7 +43,7 @@ import { SonrakiAdim } from './SonrakiAdim';
 import { BasvuruSablonu } from './BasvuruSablonu';
 /* İlanın ili tek kuraldan (lib/ilan-ili): menü, "Diğer" ve kayıtlı arama aynı cevabı veriyor. */
 import { ilanIli } from '../lib/ilan-ili.mjs';
-import { kaynaktakiDonem } from '../lib/staj-turu.mjs';
+import { acikDonem, bugunIstanbul } from '../lib/staj-turu.mjs';
 import { sirketBasinaSinirla } from '../lib/anasayfa-arama.mjs';
 import { COGRAFYA, ilanCografyasi } from '../lib/ilan-cografyasi.mjs';
 import { fetchBugunDogrulananIlanSayisi } from '../lib/queries';
@@ -426,7 +426,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     adrestekiFiltre && adrestekiFiltre.city && adrestekiFiltre.city !== 'all' ? adrestekiFiltre.city : 'all',
   );
   const [onlyVoluntary, setOnlyVoluntary] = useState<boolean>(() => adrestekiFiltre?.voluntary === true);
-  /* Dönem yalnız kaynakta açıkça yazıyorsa süzülebiliyor (lib/staj-turu kaynaktakiDonem). */
+  /* Dönem yalnız kaynakta açıkça yazıyor ve hâlâ açıksa süzülebiliyor (lib/staj-turu acikDonem). */
   const [donem, setDonem] = useState<string>(() =>
     typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('donem') ?? '').trim(),
   );
@@ -821,7 +821,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       }
 
       /* Dönem: yalnız kaynakta açıkça yazan dönemle eşleşir; dönemi olmayan ilan bu süzgeçte düşer. */
-      if (atla !== 'donem' && donem && kaynaktakiDonem(listing) !== donem) return false;
+      if (atla !== 'donem' && donem && acikDonem(listing, bugunIstanbul()) !== donem) return false;
 
       /* Şirket ve tarih aralığı YUKARIDA kanonik modülde. */
 

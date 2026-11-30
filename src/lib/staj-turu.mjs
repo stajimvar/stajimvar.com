@@ -138,23 +138,54 @@ export function donemEtiketi(term) {
  * KAYNAKTA YAZAN DÖNEM (30 Kasım 2026)
  *
  * `term` sütununun varsayılanı 'All Year' ve otomasyon onu hiç
- * doldurmuyor: canlıda açık ilanların ~%95'inde 'All Year' yazıyor ama
- * bunu kaynak söylemiyor. Ekranda "Yıl boyu" basmak uydurmaydı.
+ * doldurmuyor; şirket formu da dönem SORMUYOR — "zorunlu/gönüllü"
+ * seçilince 'All Year' kendiliğinden yazılıyor (lib/ilan-formu). Yani
+ * 'All Year' hiçbir ilanda kaynağın söylediği bir şey değil: dönem
+ * sayılmıyor. Varsayılan dışı bir değer ('Summer 2026', 'Long-term
+ * 2026'...) biri onu bilerek seçtiği için dönem.
  *
- * Dönem yalnız AÇIKÇA bilindiğinde dönüyor:
- *   - varsayılan dışı bir değer ('Summer 2026', 'Long-term 2026'...): biri
- *     onu bilerek yazdı;
- *   - 'All Year' yalnız şirketin kendi formunda seçtiği ilanda.
- * Aksi hâlde null → ekranda "dönem kaynakta yok".
- *
- * @param {{ term?: string|null, origin?: string|null }} ilan
+ * @param {{ term?: string|null }} ilan
  * @returns {string|null}
  */
 export function kaynaktakiDonem(ilan) {
   const term = String(ilan?.term ?? '').trim();
-  if (!term) return null;
-  if (term === 'All Year') return ilan?.origin === 'employer_posted' ? donemEtiketi(term) : null;
+  if (!term || term === 'All Year') return null;
   return donemEtiketi(term);
+}
+
+/**
+ * Dönemin bittiği gün (YYYY-AA-GG): "Summer 2026" → 2026-09-30,
+ * "Fall/Long-term 2026" → 2026-12-31. Tanınmazsa null (bitmiş sayılmaz).
+ * Veritabanındaki `ilan_sayaclari().donemler` aynı tarihleri kullanıyor.
+ */
+export function donemBitisi(term) {
+  const m = String(term ?? '').trim().match(/^(Summer|Fall|Long-term) (\d{4})$/);
+  if (!m) return null;
+  return m[1] === 'Summer' ? `${m[2]}-09-30` : `${m[2]}-12-31`;
+}
+
+/**
+ * AÇIK DÖNEM — süzgeç ve ana sayfa formu için (30 Kasım 2026).
+ *
+ * "Yaz 2026" Kasım 2026'da açık bir dönem değil. Dönemi geçmiş ilan, son
+ * başvurusu kaynakta GELECEKTE yazmıyorsa seçenek olarak çıkmıyor (ilan
+ * yine listede; ilan sayfası kaynaktaki dönemi yazıyor).
+ *
+ * @param {{ term?: string|null, application_deadline?: string|null, applicationDeadline?: string|null }} ilan
+ * @param {string} bugun YYYY-AA-GG (Europe/Istanbul)
+ */
+export function acikDonem(ilan, bugun) {
+  const d = kaynaktakiDonem(ilan);
+  if (!d) return null;
+  const bitis = donemBitisi(ilan?.term);
+  if (!bitis || bitis >= bugun) return d;
+  const son = String(ilan?.application_deadline ?? ilan?.applicationDeadline ?? '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(son) && son >= bugun ? d : null;
+}
+
+/** Türkiye takvim günü (YYYY-AA-GG); Türkiye 2016'dan beri sabit UTC+3. */
+export function bugunIstanbul(simdi = Date.now()) {
+  return new Date(simdi + 3 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
 /** Dönem kaynakta yoksa yazılan cümle — tek yerde. */

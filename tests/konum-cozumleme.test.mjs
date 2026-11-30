@@ -15,6 +15,7 @@ import { sozlukSql } from '../scripts/konum-sozlugu.mjs';
 */
 
 const GOC = fs.readFileSync('supabase/migrations/20270130010000_konum_cozumleme.sql', 'utf8').replace(/\r\n/g, '\n');
+const DONEM_GOCU = fs.readFileSync('supabase/migrations/20270131010000_acik_donem.sql', 'utf8');
 
 /* [ham metin, ülke, beklenen il, beklenen ilçe, beklenen durum] */
 const ORNEKLER = [
@@ -100,6 +101,7 @@ before(async () => {
       values ('${SIRKET_A}', 'Eski', 'İstanbul, İzmir, Ankara, Bursa', 'TR', 'İstanbul');
   `);
   await db.exec(GOC);
+  await db.exec(DONEM_GOCU);
 });
 
 const coz = async (city, ulke) =>
@@ -162,10 +164,14 @@ test('tek sayaç: açık ilan, Türkiye/yurt dışı/belirsiz, il dağılımı k
   assert.deepEqual(s.alanlar, [{ ad: 'Yazılım', adet: 8 }]);
   assert.equal(s.uzaktan, 8);
   assert.equal(s.ucretliBelirten, 8);
-  /* Varsayılan 'All Year' kaynakta yazmıyor: dönem sayılmıyor. */
+  /* 'All Year' kaynaktan gelmiyor (şirket formunda da kendiliğinden): dönem sayılmıyor (20270131010000). */
   assert.deepEqual(s.donemler, []);
-  await db.query(`update public.listings set term = 'Summer 2026' where city = 'Ankara'`);
   await db.query(`update public.listings set origin = 'employer_posted' where city = 'Umraniye'`);
+  /* Açık dönem sayılıyor; bitmiş dönem yalnız son başvurusu gelecekteyse. */
+  await db.query(`update public.listings set term = 'Summer 2099' where city = 'Ankara'`);
+  await db.query(`update public.listings set term = 'Summer 2020' where city = 'Besiktas'`);
+  await db.query(`update public.listings set term = 'Long-term 2020', application_deadline = '2099-01-01'
+                   where city = 'İstanbul' and country_code = 'TR' and status = 'published' and application_deadline is null`);
   const s2 = (await db.query('select public.ilan_sayaclari() as s')).rows[0].s;
-  assert.deepEqual(s2.donemler, [{ term: 'All Year', adet: 1 }, { term: 'Summer 2026', adet: 1 }]);
+  assert.deepEqual(s2.donemler, [{ term: 'Long-term 2020', adet: 1 }, { term: 'Summer 2099', adet: 1 }]);
 });

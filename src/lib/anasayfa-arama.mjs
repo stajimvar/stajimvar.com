@@ -1,4 +1,4 @@
-import { DONEM_YOK, donemEtiketi, kaynaktakiDonem } from './staj-turu.mjs';
+import { DONEM_YOK, acikDonem, bugunIstanbul, donemEtiketi } from './staj-turu.mjs';
 
 /**
  * ANA SAYFA İLK EKRANI — ARAMA FORMU, SAYAÇ SATIRI, ŞİRKET ÇEŞİTLİLİĞİ
@@ -62,14 +62,15 @@ export function sirketBasinaSinirla(kayitlar, enFazla = ANASAYFA_SIRKET_BASINA_K
 }
 
 /**
- * Dönem seçenekleri: yalnız kaynakta açıkça yazan dönemler, adediyle.
- * Boşsa form "Dönem kaynakta yok" yazıyor, seçenek uydurmuyor.
+ * Dönem seçenekleri: yalnız kaynakta açıkça yazan ve hâlâ AÇIK dönemler
+ * (lib/staj-turu `acikDonem`), adediyle. Boşsa form "Dönem kaynakta yok"
+ * yazıyor, seçenek uydurmuyor.
  * @returns {{ deger: string, adet: number }[]}
  */
-export function donemSecenekleri(ilanlar) {
+export function donemSecenekleri(ilanlar, bugun = bugunIstanbul()) {
   const sayac = new Map();
   for (const i of Array.isArray(ilanlar) ? ilanlar : []) {
-    const d = kaynaktakiDonem(i);
+    const d = acikDonem(i, bugun);
     if (d) sayac.set(d, (sayac.get(d) ?? 0) + 1);
   }
   return [...sayac.entries()]
@@ -84,6 +85,8 @@ export function donemSecenekleri(ilanlar) {
 export function donemSecenekleriSayactan(donemler) {
   const sayac = new Map();
   for (const d of Array.isArray(donemler) ? donemler : []) {
+    /* 'All Year' hiçbir ilanda kaynaktan gelmiyor (lib/staj-turu kaynaktakiDonem). */
+    if (String(d?.term ?? '').trim() === 'All Year') continue;
     const etiket = donemEtiketi(d?.term);
     if (etiket) sayac.set(etiket, (sayac.get(etiket) ?? 0) + (d.adet || 0));
   }

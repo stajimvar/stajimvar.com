@@ -33,7 +33,7 @@
  * kabı temizleyip kendi ağacını kuruyor. Yani bu metin kullanıcı için
  * geçici bir ilk kare, tarayıcı için kalıcı içerik.
  */
-import { stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
+import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
 import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
 import { konumCoz } from '../src/lib/konum-coz.mjs';
 import { aramaFormuHtml, donemSecenekleri, donemSecenekleriSayactan, sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
@@ -1701,7 +1701,7 @@ async function main() {
   /* Yöntem cümleleri tek yerde: sayaçlı ve sayaçsız sayfa aynı yöntemi anlatıyor. */
   const RAPOR_YONTEMI = [
     'Sayım, raporun tarihinde StajımVar’da yayında olan staj ilanlarını kapsar; kapanan ilanlar ve son başvuru tarihi geçmiş ilanlar sayılmaz. İlan listesindeki sayılarla aynı sorgudan gelir.',
-    'İl, ilanın konum metninden çıkarılır; ilçe bulunduğu ile sayılır. Birden fazla şehir yazan ya da okunamayan konum il dağılımına girmez.',
+    'İl, ilanın konum metninden çıkarılır; ilçe bulunduğu ile sayılır. Konumu boş olan, birden fazla şehir yazan ya da okunamayan ilan il dağılımına girmez; bu yüzden illerin toplamı Türkiye sayısından az olabilir.',
     'Uzaktan ve hibrit yalnız ilanında açıkça belirtilenlerdir; yerinde sayısı bilinmeyenle karıştığı için ayrıca verilmez.',
     'Ücret oranı, ilanında ücretli olduğu belirtilenlerdir; ücret bilgisi olmayan ilan ücretsiz sayılmaz.',
     'Bu sayfadaki sayıları kaynak göstererek kullanabilirsiniz: “Kaynak: StajımVar staj ilanları raporu (stajimvar.com/staj-raporu)”.',
@@ -1727,8 +1727,8 @@ async function main() {
           `Ücretli olduğunu belirten ilan: ${r.ucretliBelirten} (${yuzde(r.ucretliBelirtenOrani)})`,
         ],
         [
-          { baslik: "Türkiye'de en çok staj ilanı olan iller", maddeler: liste(r.enCokIl) },
-          { baslik: 'Yurt dışında en çok staj ilanı olan ülkeler', maddeler: liste(r.enCokUlke) },
+          { baslik: kesikBaslik("Türkiye'de en çok staj ilanı olan iller", r.enCokIl.length, r.ilToplami, 'il'), maddeler: liste(r.enCokIl) },
+          { baslik: kesikBaslik('Yurt dışında en çok staj ilanı olan ülkeler', r.enCokUlke.length, r.ulkeToplami, 'ülke'), maddeler: liste(r.enCokUlke) },
           { baslik: 'En çok staj ilanı olan alanlar', maddeler: liste(r.enCokAlan) },
           { baslik: 'En çok staj ilanı veren şirketler', maddeler: liste(r.enCokSirket) },
           {
