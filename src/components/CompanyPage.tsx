@@ -19,6 +19,9 @@ import { ProfilSayfaDuzeni } from './sosyal/ProfilSayfaDuzeni';
 import { useGenisEkran, XL_SORGUSU } from './sosyal/useGenisEkran';
 import { AgimYanSutun } from './sosyal/AgimYanSutun';
 import { SirketProfilGorunumu } from '../sirket/SirketProfilGorunumu';
+import { TakipDugmesi } from './sosyal/TakipDugmesi';
+import { HAP_BIRINCIL } from './sosyal/ProfilKimlikKalibi';
+import { sirketSosyalProfili } from '../lib/queries/sosyal';
 import type { SirketAcikKimlik } from '../lib/sirket-veri';
 import { sirketSayfaBasligi, sirketYedekAciklamasi } from '../lib/seo/sirket-seo.mjs';
 
@@ -53,6 +56,8 @@ interface CompanyPageProps {
   userId?: string | null;
   userEmail?: string;
   onRequireLogin?: () => void;
+  /** Öğrenci girişi (takip için); giriş bitince bu sayfaya dönülüyor. */
+  onOgrenciGirisi?: () => void;
 }
 
 type Durum = 'yukleniyor' | 'hazir' | 'yok' | 'hata';
@@ -66,6 +71,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
   userId = null,
   userEmail,
   onRequireLogin,
+  onOgrenciGirisi,
 }) => {
   const [veri, setVeri] = useState<Veri>(null);
   /* Slug tabloda yoksa büyük işverenler dizininde karşılığı olabilir. */
@@ -74,6 +80,33 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
     [slug]
   );
   const [durum, setDurum] = useState<Durum>('yukleniyor');
+
+  /*
+    TAKİP (30 Kasım 2026): aramadan bu sayfaya gelen öğrenci şirketi takip
+    edemiyordu; düğme yalnız topluluk sayfasındaydı (/profil/<ad>). Şirketin
+    yayındaki topluluk profili varsa aynı düğme burada da çiziliyor. Oturum
+    yoksa "Takip et" öğrenci girişini açıyor. Sahibin kendi sayfasında yok.
+  */
+  const [sosyal, setSosyal] = useState<{ profilId: string; kullaniciAdi: string } | null>(null);
+  const sirketKimligi = veri?.company.id ?? null;
+  useEffect(() => {
+    setSosyal(null);
+    if (!sirketKimligi || !userId) return;
+    let iptal = false;
+    sirketSosyalProfili(sirketKimligi).then((s) => { if (!iptal) setSosyal(s); });
+    return () => { iptal = true; };
+  }, [sirketKimligi, userId]);
+  const takipEylemi = !veri?.company.sahiplenilmis
+    ? undefined
+    : !userId
+      ? onOgrenciGirisi && (
+          <button type="button" onClick={onOgrenciGirisi} className={`${HAP_BIRINCIL} min-w-40`}>
+            Takip et
+          </button>
+        )
+      : sosyal && sosyal.profilId !== userId
+        ? <TakipDugmesi bakanId={userId} hedefId={sosyal.profilId} onTakipciFarki={() => undefined} />
+        : undefined;
 
   useEffect(() => {
     let iptal = false;
@@ -337,6 +370,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
           <SirketProfilGorunumu
             kimlik={kimlik}
             kullaniciAdi={null}
+            ziyaretciEylemi={takipEylemi}
             sayaclar={{
               paylasim: { durum: 'hazir', deger: 0 },
               aktifIlan: { durum: 'hazir', deger: veri.listings.length },

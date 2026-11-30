@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+/* /sirket/<slug> TAKİP (30 Kasım 2026): aramadan gelen öğrenci şirketi takip edebiliyor. */
+const oku = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+test('şirket sayfası topluluk profilinin takip düğmesini çiziyor; oturumsuzda giriş açıyor', () => {
+  const s = oku('src/components/CompanyPage.tsx');
+  assert.match(s, /sirketSosyalProfili\(sirketKimligi\)/);
+  assert.match(s, /<TakipDugmesi bakanId=\{userId\} hedefId=\{sosyal\.profilId\}/);
+  assert.match(s, /sosyal\.profilId !== userId/);
+  assert.match(s, /onClick=\{onOgrenciGirisi\}/);
+  assert.match(s, /ziyaretciEylemi=\{takipEylemi\}/);
+  assert.match(oku('src/lib/queries/sosyal.ts'), /\.eq\('sirket_id', sirketId\)\s*\.eq\('yayinda_mi', true\)/);
+  const app = oku('src/App.tsx');
+  assert.match(app, /onOgrenciGirisi=\{\(\) => \{[\s\S]{0,120}setAuthBaglam\('ogrenci'\);\s*setAuthDonusYolu\(`\/sirket\/\$\{sirketSlug\}`\);/);
+});
