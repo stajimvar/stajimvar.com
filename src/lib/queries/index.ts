@@ -1411,6 +1411,27 @@ export async function fetchAdminOzet(): Promise<AdminOzet> {
   return data as unknown as AdminOzet;
 }
 
+/** Haftalık ölçüm satırı (yonetim_haftalik_olcum, 20270202010000). Hafta Pazartesi başlıyor. */
+export interface HaftalikOlcumSatiri {
+  hafta: string;
+  yeniOgrenci: number;
+  /** Site içi başvuru, kurucu şirketleri dışındaki ilana. */
+  basvuruDis: number;
+  /** Site içi başvuru, kurucu şirketlerinin ilanına. */
+  basvuruKurucu: number;
+  /** Kariyer sayfasına yönlendirilen başvuru kaydı. */
+  yonlendirme: number;
+  /** O hafta site içinden ilan açan kurucu dışı şirket sayısı. */
+  disIsverenIlan: number;
+}
+
+/** Son 8 hafta, en yeni önce. Ekip hesaplarının başvuruları sayılmıyor. */
+export async function fetchHaftalikOlcum(): Promise<HaftalikOlcumSatiri[]> {
+  const { data, error } = await supabase.rpc('yonetim_haftalik_olcum' as never);
+  if (error) fail('Haftalık ölçüm alınamadı', error);
+  return Array.isArray(data) ? (data as unknown as HaftalikOlcumSatiri[]) : [];
+}
+
 /* ------------------------------------------------------------------ */
 /* ZİYARETÇİ TRAFİĞİ — YÖNETİCİ                                        */
 /* ------------------------------------------------------------------ */
