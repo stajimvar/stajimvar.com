@@ -37,6 +37,7 @@ import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-rapo
 import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
 import { konumCoz } from '../src/lib/konum-coz.mjs';
 import { aramaFormuHtml, donemSecenekleri, donemSecenekleriSayactan, sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
+import { BOLUM_ADLARI } from '../src/data/bolum-adlari.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -2678,7 +2679,7 @@ async function main() {
       })();
   const anaSayfaAramasi = aramaFormuHtml({
     sayacMetni: sayacSatiri(ilanSayaclari),
-    bolumler: BOLUM_LISTESI.map((b) => [b.slug, b.ad]).sort((a, b) => a[1].localeCompare(b[1], 'tr')),
+    bolumler: [...BOLUM_ADLARI].sort((a, b) => a[1].localeCompare(b[1], 'tr')),
     iller: aramaIlleri,
     donemler: ilanSayaclari ? donemSecenekleriSayactan(ilanSayaclari.donemler) : donemSecenekleri(turkiyeAcikIlanlari),
   });

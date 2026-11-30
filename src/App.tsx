@@ -74,7 +74,6 @@ import {
   type IstekDurumu,
 } from './components/BildirimMerkezi';
 import { useBildirimler } from './lib/useBildirimler';
-import { SirketAgim } from './sirket/SirketAgim';
 
 /*
   Panel yollari. Herkese acik sirket sayfasi (/sirket/<slug>) ile
@@ -151,6 +150,16 @@ import { SEHIR_SAYFALARI } from './lib/seo/sehir-sayfalari.mjs';
 */
 /* --- Belge sayfaları: ön render edilmiş, yedeği var, parçaları ayrı --- */
 
+/*
+  ŞİRKET AĞIM SAYFASI GECİKMELİ (30 Kasım 2026): statik içe aktarma
+  zinciri (SirketAgim → SirketKimlikKarti → SirketProfili →
+  SirketYanSutunlari → RehberKartlari → data/rehberler) 76 rehberin
+  metnini HER ziyaretçinin ana paketine sokuyordu. Sayfa yalnız şirket
+  hesabında açılıyor.
+*/
+const SirketAgim = React.lazy(() =>
+  import('./sirket/SirketAgim').then((m) => ({ default: m.SirketAgim }))
+);
 const GuideHub = React.lazy(() =>
   import('./components/GuidePages').then((m) => ({ default: m.GuideHub }))
 );
@@ -3830,7 +3839,9 @@ export default function App() {
   if (kabukRolu === 'company' && /^\/(agim|baglantilar)(\/|$)/.test(temizYol)) {
     return icerikSayfasi(
       <main className={anaAlanSinifi}>
-        <SirketAgim userId={session?.userId ?? null} onNavigate={navigate} />
+        <Suspense fallback={null}>
+          <SirketAgim userId={session?.userId ?? null} onNavigate={navigate} />
+        </Suspense>
       </main>,
     );
   }
