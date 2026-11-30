@@ -488,8 +488,7 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
           </p>
           <p>
             İlanların sıralaması yayın tarihine ve arama terimine göre belirleniyor; ticari
-            bir anlaşmaya göre değil. Bir gün sponsorlu içerik yayımlarsak bunu ilgili
-            sayfada açıkça etiketleyeceğiz.
+            bir anlaşmaya göre değil.
           </p>
         </S>
 

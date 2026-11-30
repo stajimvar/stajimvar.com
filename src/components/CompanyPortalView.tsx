@@ -655,9 +655,6 @@ export const CompanyPortalView: React.FC<CompanyPortalViewProps> = ({
             )}
           </div>
 
-          {/* Corporate B2B HR Tools Sponsored Ad */}
-          <div className="pt-2">
-          </div>
         </div>
 
         {/* Right Column (8 Cols): Applicants View / Matched Candidate Pool / Kanban Pipeline */}

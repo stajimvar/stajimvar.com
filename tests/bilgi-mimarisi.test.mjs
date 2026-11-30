@@ -139,12 +139,11 @@ test('UYDURMA REFERANS, YORUM VEYA METRİK YOK', () => {
     assert.doesNotMatch(hakkimizda, kalip, String(kalip));
   }
   /*
-    "sponsor" kelimesi sayfada geçiyor ama bir sponsoru DUYURMAK için
-    değil: "Bir gün sponsorlu içerik yayımlarsak bunu açıkça
-    etiketleyeceğiz" cümlesi bir taahhüt. Var olan bir sponsor iddiası
-    aranıyor, kelimenin kendisi değil.
+    Sponsorlu içerik gündemde yok (30 Kasım 2026); sayfa ileride
+    sponsorlu içerik yayımlanacağını da ima etmiyor. Var olan bir
+    sponsor iddiası da aranıyor.
   */
-  assert.doesNotMatch(hakkimizda, /sponsorumuz|sponsorlarımız|desteğiyle sunulmaktadır/i);
+  assert.doesNotMatch(hakkimizda, /sponsorumuz|sponsorlarımız|desteğiyle sunulmaktadır|sponsorlu içerik/i);
   /* Rehber ve bölüm sayısı da veriden; sabit rakam yazılmıyor. */
   /* Tek fonksiyon (lib/site-sayaclari rehberSayilari): /rehber ile aynı öğrenci rehberi sayısı. */
   assert.match(kurumsal, /\$\{REHBER_SAYILARI\.ogrenci\}/);
