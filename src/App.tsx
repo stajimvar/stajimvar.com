@@ -4422,6 +4422,14 @@ export default function App() {
               sahiplenme talebini bir daha bulamıyordu.
             */
             onRequireLogin={() => isverenGirisiAc('login', `/sirket/${sirketSlug}`)}
+            /* Takip için öğrenci girişi; giriş bitince bu şirket sayfasına dönülüyor. */
+            onOgrenciGirisi={() => {
+              setUyelikNotu(null);
+              setAuthBaglam('ogrenci');
+              setAuthDonusYolu(`/sirket/${sirketSlug}`);
+              setAuthModalMode('login');
+              setIsAuthModalOpen(true);
+            }}
           />
         </>,
       );

@@ -618,6 +618,22 @@ export async function sosyalSayaclariGetir(profilId: string): Promise<SosyalSaya
  */
 
 /** Bakan kişi bu sayfayı takip ediyor mu — `takip_ediyor_muyum` (security definer, yalnız kendi satırına bakıyor). */
+/**
+ * Şirketin topluluk profili (social_profiles.sirket_id). /sirket/<slug>
+ * sayfasındaki "Takip et" düğmesi buna bağlanıyor (30 Kasım 2026). Yoksa
+ * ya da okunamazsa null — düğme çizilmiyor.
+ */
+export async function sirketSosyalProfili(sirketId: string): Promise<{ profilId: string; kullaniciAdi: string } | null> {
+  const { data, error } = await db
+    .from('social_profiles')
+    .select('profile_id, username')
+    .eq('sirket_id', sirketId)
+    .eq('yayinda_mi', true)
+    .maybeSingle();
+  if (error || !data) return null;
+  return { profilId: (data as any).profile_id, kullaniciAdi: (data as any).username };
+}
+
 export async function takipEdiyorMuyum(hedefId: string): Promise<boolean> {
   const { data, error } = await db.rpc('takip_ediyor_muyum', { hedef: hedefId });
   if (error) hata('Takip durumu alınamadı', error);
