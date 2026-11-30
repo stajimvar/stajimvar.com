@@ -231,8 +231,12 @@ test('liste bileşeni: gerçek <a href>, 50\'lik sayfa, tekrar satır yok, dört
   assert.match(LISTE, /aria-busy="true"/);
   assert.match(LISTE, /role="alert"/);
   assert.match(LISTE, /if \(liste\.satirlar\.length === 0\) \{\s*return <p className="px-2 text-sm text-gray-600">\{bosMetin\}<\/p>;/);
-  assert.match(LISTE, /const adAyri = Boolean\(kisi\.gorunenAd\);/);
-  assert.match(LISTE, /\{adAyri && \(/);
+  /* Instagram satırı (30 Kasım 2026): üstte kullanıcı adı, görünen ad yalnız varsa altta — tekrar yok. */
+  assert.match(LISTE, /\{kisi\.kullaniciAdi\}<\/span>/);
+  assert.match(LISTE, /\{kisi\.gorunenAd && \(/);
+  assert.match(LISTE, /Mesaj gönder/);
+  assert.match(LISTE, /Takibi bırak/);
+  assert.match(LISTE, /takibiBirak\(bakanId, hedefId\)/);
   /* Sahte satır yok: liste yalnız RPC'den geliyor. */
   assert.doesNotMatch(kod(LISTE), /ornek|placeholder|örnek/i);
 });

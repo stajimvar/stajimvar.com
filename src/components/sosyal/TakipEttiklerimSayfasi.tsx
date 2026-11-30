@@ -110,6 +110,8 @@ export const TakipEttiklerimSayfasi: React.FC<{
             bosMetin="Henüz şirket takip etmiyorsun."
             hataMetni="Takip listesi alınamadı. Bağlantı ya da sunucu kaynaklı olabilir."
             onNavigate={onNavigate}
+            bakanId={kullaniciId}
+            takipBirakilabilir
           />
         </div>
       </div>
