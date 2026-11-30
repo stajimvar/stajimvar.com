@@ -2,8 +2,10 @@ import React from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import {
   fetchAdminOzet,
+  fetchHaftalikOlcum,
   fetchYonetimTrafik,
   type AdminOzet,
+  type HaftalikOlcumSatiri,
   type TrafikOzeti,
 } from '../../lib/queries';
 import { sayi, sure } from '../../lib/yonetim-bicim.mjs';
@@ -68,6 +70,16 @@ export const OzetSayfasi: React.FC<{
   const [durum, setDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const { oturumlar, olaylar, bugunGiren, bugunCikan, sayfaBakisi } = useCanliOturumlar();
   const [trafik, setTrafik] = React.useState<TrafikOzeti | null>(null);
+  const [haftalik, setHaftalik] = React.useState<HaftalikOlcumSatiri[] | null>(null);
+  const [haftalikHata, setHaftalikHata] = React.useState(false);
+
+  React.useEffect(() => {
+    let iptal = false;
+    fetchHaftalikOlcum()
+      .then((h) => { if (!iptal) setHaftalik(h); })
+      .catch(() => { if (!iptal) setHaftalikHata(true); });
+    return () => { iptal = true; };
+  }, []);
 
   React.useEffect(() => {
     let iptal = false;
@@ -257,6 +269,55 @@ export const OzetSayfasi: React.FC<{
               />
             </div>
           </Bolum>
+
+          {/*
+            HAFTALIK SEYİR (30 Kasım 2026): karar için izlenecek sayılar hafta
+            hafta. Telefonda okunuyor: tablo kartın içinde yatay kayıyor,
+            sütun anlamı altta düz metinle yazıyor (hover yok).
+          */}
+          <Kart baslik="Haftalık seyir (son 8 hafta)">
+            {haftalikHata ? (
+              <BosDurum mesaj="Haftalık ölçüm alınamadı" />
+            ) : !haftalik ? (
+              <Iskelet />
+            ) : (
+              <>
+                <div className="-mx-1 overflow-x-auto">
+                  <table className="w-full min-w-[360px] text-xs tabular-nums" data-haftalik-olcum>
+                    <thead>
+                      <tr className="text-left text-[11px] font-semibold text-gray-500">
+                        <th className="px-1 py-1.5">Hafta</th>
+                        <th className="px-1 py-1.5 text-right">Öğrenci</th>
+                        <th className="px-1 py-1.5 text-right">Dış başvuru</th>
+                        <th className="px-1 py-1.5 text-right">Kurucuya</th>
+                        <th className="px-1 py-1.5 text-right">Yönlendirme</th>
+                        <th className="px-1 py-1.5 text-right">Dış işveren</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {haftalik.map((h) => (
+                        <tr key={h.hafta} className="border-t border-gray-100">
+                          <td className="px-1 py-1.5 font-semibold text-gray-700">{h.hafta.slice(8, 10)}.{h.hafta.slice(5, 7)}</td>
+                          <td className="px-1 py-1.5 text-right">{sayi(h.yeniOgrenci)}</td>
+                          <td className={`px-1 py-1.5 text-right ${h.basvuruDis > 0 ? 'font-bold text-emerald-600' : ''}`}>{sayi(h.basvuruDis)}</td>
+                          <td className="px-1 py-1.5 text-right text-gray-500">{sayi(h.basvuruKurucu)}</td>
+                          <td className="px-1 py-1.5 text-right">{sayi(h.yonlendirme)}</td>
+                          <td className={`px-1 py-1.5 text-right ${h.disIsverenIlan > 0 ? 'font-bold text-emerald-600' : ''}`}>{sayi(h.disIsverenIlan)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
+                  Hafta Pazartesi başlar. Dış başvuru: site içinden, kurucu şirketleri (StajımVar, Modilce,
+                  Ogulsize, Modmere) dışındaki ilana. Kurucuya: bu dört şirketin ilanına. Yönlendirme:
+                  kariyer sayfasına gönderilen başvuru kaydı. Dış işveren: o hafta site içinden ilan açan
+                  kurucu dışı şirket. Ekip hesaplarının başvuruları sayılmıyor. Marka dışı Google
+                  tıklaması Search Console'da.
+                </p>
+              </>
+            )}
+          </Kart>
 
           <div className="grid gap-3 lg:grid-cols-2">
             <Kart baslik="Son 7 günün trafiği">
