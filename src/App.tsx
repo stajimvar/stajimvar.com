@@ -4612,6 +4612,7 @@ export default function App() {
                 catalogCityTotal={globalListings.page.cityTotal}
                 catalogVerifiedTotal={globalListings.page.verifiedTotal}
                 catalogLastVerifiedAt={globalListings.page.lastVerifiedAt}
+                ilFacets={globalListings.country === 'TR' ? globalListings.page.facets.iller : undefined}
                 hasMoreCountriesPage={globalListings.page.hasMore}
                 onLoadMoreCountriesPage={globalListings.loadMore}
                 giris={stajIlanlariAdresi ? { baslik: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].h1, aciklama: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].aciklama } : undefined}

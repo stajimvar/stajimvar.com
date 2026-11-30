@@ -194,6 +194,8 @@ export interface PublishedListingsCatalogPage {
       toplamı seçili türlerin toplamı. Eski açılış tohumunda yoksa undefined.
     */
     tipler?: Array<{ tip: string; count: number }>;
+    /* İl dağılımı (v3, normalize `il`); şehir kutusu ve "ilanı olmayan il" kararı. */
+    iller?: Array<{ il: string; count: number }>;
   };
   hasMore: boolean;
   nextCursor: PublishedListingsCursor | null;

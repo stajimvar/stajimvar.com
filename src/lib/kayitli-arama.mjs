@@ -50,7 +50,7 @@ import { ileUyuyorMu } from './ilan-ili.mjs';
   Stajyeri" aynı alanda buluşuyor ve bölüm sayfasından gelen bağlantı
   gerçek sonuç gösteriyor.
 */
-import { alanEslestir, bolumunAlani } from './bolum-eslestirme.mjs';
+import { bolumEslesmesi } from './ilan-bolumu.mjs';
 
 /** Şu anki filtre sözleşmesi. Alan eklenince artıyor. */
 export const FILTRE_SURUMU = 1;
@@ -351,45 +351,16 @@ export function aramaEslesiyorMu(ilan, filtreler) {
   */
   if (f.departments.length > 0) {
     /*
-      SÖZLÜK ÜZERİNDEN, ALT DİZE İLE DEĞİL
+      BÖLÜM YALNIZ METİNDE YAZIYORSA (30 Kasım 2026, lib/ilan-bolumu.mjs)
 
-      İstenen her bölüm bir ALANA çevriliyor (slug ise `bolumunAlani`,
-      serbest metinse `alanEslestir`). İlanın alanı da kendi
-      etiketinden, başlığından ya da açıklamasından çıkarılıyor. İkisi
-      aynı alansa eşleşme var.
-
-      Alt dize karşılaştırması kaldırıldı: `burs`/Bursa sınıfı hataya
-      açıktı ve canlıda ölçüldüğü gibi slug hiçbir başlıkla
-      eşleşmiyordu.
+      Önce başlıktan tahmin edilen ALAN eşleşmesiydi ve bölüm yazmayan her
+      ilan eleniyordu; açık Türkiye ilanlarının hiçbirinde bölüm alanı dolu
+      değil, yani öğrenci bölümünü seçince liste boşalıyordu. Artık:
+        - ilan seçili bölümü açıkça yazıyorsa geçer (önce gelir),
+        - hiçbir bölüm yazmıyorsa "bölüm kaynakta yok" — geçer (sonra gelir),
+        - yalnız başka bir bölümü yazıyorsa elenir.
     */
-    const istenenAlanlar = new Set(
-      f.departments.map((d) => bolumunAlani(d) ?? alanEslestir(d)).filter(Boolean)
-    );
-    if (istenenAlanlar.size === 0) {
-      /* Tanınmayan bölüm: güvenli varsayılan — eleme YAPMIYOR. */
-      return true;
-    }
-    /*
-      FİLTRE YALNIZ GÜÇLÜ SİNYALLER: ETİKET VE BAŞLIK
-
-      Açıklama BİLEREK dışarıda. Canlıda ölçtüm:
-      `?bolum=bilgisayar-muhendisligi` sonucunda "2027 Bahar Dönemi
-      Staj — İnsan Kaynakları" ilanı da geliyordu, çünkü açıklamasında
-      yazılımdan söz ediliyor. Açıklama bir ilanın NE OLDUĞUNU değil
-      neyden bahsettiğini söylüyor.
-
-      Açıklama SIRALAMA sinyali olarak duruyor (`bolumSkoru`, ağırlık
-      1): orada zarar yok, ilan gizlenmiyor yalnız altta kalıyor.
-      Filtrede ise eleme kararı veriyor ve yanlış ilanı listeye sokuyor.
-    */
-    const ilanAlanlari = new Set(
-      [
-        ...i.departments.map((e) => bolumunAlani(e) ?? alanEslestir(e)),
-        alanEslestir(i.title),
-      ].filter(Boolean)
-    );
-    const eslesti = [...istenenAlanlar].some((a) => ilanAlanlari.has(a));
-    if (!eslesti) return false;
+    if (bolumEslesmesi(i, f.departments) === 'baska') return false;
   }
 
   /*

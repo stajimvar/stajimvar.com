@@ -19,6 +19,8 @@ import { ilanIsteginiCoz, ilanHaritasiUret } from '../src/lib/seo/kenar-ilan.mjs
 import { calismaEtiketi, ilanKonumEtiketi, konumEtiketi } from '../src/lib/sehir';
 import { sehirIsteginiCoz, yedekTazeMi } from '../src/lib/seo/kenar-sehir.mjs';
 import { sehirAdresiniCoz, sehirOnekindeMi } from '../src/lib/seo/sehir-ilanlari.mjs';
+import { aramaIsteginiCoz, aramaParametreleri } from '../src/lib/seo/kenar-arama.mjs';
+import { KARIYER_MERKEZLERI } from '../src/data/kariyerMerkezleri';
 
 /**
  * Bilinmeyen adreslere gerçek 404, uygulama adreslerine kabuk döndürür.
@@ -788,6 +790,43 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
       return yeni;
     }
     return sehirCevabi;
+  }
+
+  /*
+    /staj-ilanlari ARAMASI — SUNUCUNUN BASTIĞI LİSTE SÜZÜLÜYOR (30 Kasım 2026)
+
+    Ana sayfa formu ?city=&bolum=&zorunlu=&gonullu=&donem= ile geliyor.
+    Statik sayfanın kart listesi canlı veriden aynı kurallarla süzülüp
+    değiştiriliyor (src/lib/seo/kenar-arama.mjs). Veri okunamazsa statik
+    sayfa olduğu gibi. Sorgulu adres paylaşılan önbelleğe girmiyor.
+  */
+  if (okuma && istekYolu === '/staj-ilanlari' && aramaParametreleri(istekAdresi.search)) {
+    const statik = await next();
+    if (statik.status === 200 && (statik.headers.get('content-type') || '').includes('text/html')) {
+      const sonuc = await aramaIsteginiCoz({
+        arama: istekAdresi.search,
+        ayar: await supabaseAyari(env, request.url),
+        getir: fetch,
+        statikHtml: await statik.clone().text(),
+        etiketler: {
+          konum: (i: { il?: string | null; ilce?: string | null; city?: string | null }) =>
+            i.il || i.city ? ilanKonumEtiketi(i) : '',
+          calisma: calismaEtiketi,
+        },
+        merkezler: (il: string) => KARIYER_MERKEZLERI.filter((m) => m.sehir === il),
+      });
+      if (sonuc.tur === 200) {
+        return new Response(sonuc.html, {
+          status: 200,
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'cache-control': 'no-store',
+            'x-arama-kaynagi': 'kenar',
+          },
+        });
+      }
+    }
+    return statik;
   }
 
   /*

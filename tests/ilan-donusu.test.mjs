@@ -71,5 +71,6 @@ test('gorunum dondurmuyor; varsayilan siralama en yeni', () => {
 
 test('bolum agirligi yalniz varsayilan siralamada', () => {
   /* Seçilmiş "A–Z" ya da son başvuru sırasını bölüm ağırlığı bozmamalı. */
-  assert.match(GORUNUM, /return sortBy === VARSAYILAN_SIRALAMA\s*\?\s*bolumeGoreSirala\(\s*sirali,\s*bolumAlani/);
+  /* 30 Kasım 2026: sonuç önce `siralanmis`e yazılıyor; açık bölüm seçiliyse ardından bölüme göre ayrılıyor. */
+  assert.match(GORUNUM, /const siralanmis = sortBy === VARSAYILAN_SIRALAMA\s*\?\s*bolumeGoreSirala\(\s*sirali,\s*bolumAlani/);
 });
