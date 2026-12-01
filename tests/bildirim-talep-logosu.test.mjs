@@ -33,6 +33,20 @@ test('logo: talebinki, yoksa şirketinki; hiçbiri yoksa ya da https değilse sa
 
 test('App: yalnız yöneticide ve panel açıkken soruluyor; logo şirket görseli olarak çiziliyor', () => {
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  assert.match(app, /bildirim\.acik && isAdmin\s+\? Array\.from/);
+  /* 1 Aralık 2026: ilan anahtarları herkeste, talep/sahiplenme yalnız yöneticide. */
+  assert.match(app, /Boolean\(k\) && \(isAdmin \|\| k!\.tur === 'ilan'\)/);
   assert.match(app, /tip: 'sirket' as const, sirketAdi: g\.sirketAdi, logo: g\.logo, ilanAdi: null/);
+});
+
+test('ilan bildirimi: takip-ilan / kayitli-ilan-kapandi anahtarı ilanın şirketine bağlanıyor', async () => {
+  const { talepAnahtari, talepGorselHaritasi } = await import('../src/lib/bildirim-talep-logosu.mjs');
+  const id = '456ca235-6395-4d9a-915c-d38459a90c42';
+  assert.deepEqual(talepAnahtari(`takip-ilan:${id}:f9de6f3d-521d-44a8-8a16-0c3ccb12d2ca`), { tur: 'ilan', id });
+  assert.deepEqual(talepAnahtari(`kayitli-ilan-kapandi:${id}:x`), { tur: 'ilan', id });
+  const h = talepGorselHaritasi([], [], [{ id, sirket: { name: 'STEMXR', logo_url: null } }]);
+  assert.deepEqual(h.get(`ilan:${id}`), { sirketAdi: 'STEMXR', logo: null });
+  const sistem = await import('../src/lib/sistem-bildirimi.mjs');
+  for (const t of ['takip', 'baglanti_istegi', 'paylasim_begeni']) assert.ok(sistem.KISI_BILDIRIM_TURLERI.has(t), t);
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /sistemBildirimiMi\(b\.tur\) \|\| !KISI_BILDIRIM_TURLERI\.has\(b\.tur\)/);
 });

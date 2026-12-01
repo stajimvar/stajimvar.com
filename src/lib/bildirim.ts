@@ -278,22 +278,27 @@ export { gecenSure } from './gecen-sure.mjs';
  * Yalnız yöneticide çağrılıyor; RLS zaten yalnız yöneticiye açık. Hata → boş.
  */
 export async function talepBildirimGorselleri(
-  anahtarlar: { tur: 'talep' | 'sahiplenme'; id: string }[],
-): Promise<Map<string, { sirketAdi: string | null; logo: string }>> {
+  anahtarlar: { tur: 'talep' | 'sahiplenme' | 'ilan'; id: string }[],
+): Promise<Map<string, { sirketAdi: string | null; logo: string | null }>> {
   const { talepGorselHaritasi } = await import('./bildirim-talep-logosu.mjs');
+  const { guvenliLogoAdresi } = await import('./bildirim-basvurusu.mjs');
   const talepIdleri = anahtarlar.filter((a) => a.tur === 'talep').map((a) => a.id);
   const sahiplenmeIdleri = anahtarlar.filter((a) => a.tur === 'sahiplenme').map((a) => a.id);
+  const ilanIdleri = anahtarlar.filter((a) => a.tur === 'ilan').map((a) => a.id);
   const db = supabase as unknown as { from: (t: string) => any };
   try {
-    const [t, c] = await Promise.all([
+    const [t, c, l] = await Promise.all([
       talepIdleri.length
         ? db.from('sirket_talepleri').select('id, sirket_adi, logo_url, sirket:companies(logo_url)').in('id', talepIdleri)
         : Promise.resolve({ data: [] }),
       sahiplenmeIdleri.length
         ? db.from('company_claims').select('id, sirket:companies(name, logo_url)').in('id', sahiplenmeIdleri)
         : Promise.resolve({ data: [] }),
+      ilanIdleri.length
+        ? db.from('listings').select('id, sirket:companies(name, logo_url)').in('id', ilanIdleri)
+        : Promise.resolve({ data: [] }),
     ]);
-    return talepGorselHaritasi(t.data ?? [], c.data ?? []);
+    return talepGorselHaritasi(t.data ?? [], c.data ?? [], l.data ?? [], guvenliLogoAdresi);
   } catch {
     return new Map();
   }

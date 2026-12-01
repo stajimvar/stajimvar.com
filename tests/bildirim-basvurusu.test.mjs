@@ -87,7 +87,7 @@ test('aday fotoğrafı yalnız kendi avatar kovamızdan', () => {
 });
 
 test('öteki bildirim türleri bu modülden görsel almıyor', () => {
-  for (const tur of ['teklif_kabul', 'teklif_ret', 'geri_cekildi', 'gorusme_kabul', 'gorusme_ret', 'baglanti_istegi', 'paylasim_begeni']) {
+  for (const tur of ['teklif_ret', 'geri_cekildi', 'gorusme_ret', 'baglanti_istegi', 'paylasim_begeni']) {
     assert.equal(basvuruGorseli(tur, satir(), DEPO), null, tur);
   }
 });
@@ -103,4 +103,9 @@ test('sorgu kopyanın tamamını değil yalnız ad ve fotoğrafı çekiyor', asy
   /* Asıl fotoğrafın yolu izin kapısından (paylaşım + doğrulanmış şirket + engel yok). */
   assert.match(blok, /supabase\.rpc\('sirket_aday_foto_yollari' as never, \{ p_basvurular: temiz \} as never\)/);
   assert.ok(!/student_profiles|social_profiles|profiles\b/.test(secim), 'profil tablosu sorgulanmamalı');
+});
+
+test('1 Aralık 2026: adayın kabul bildirimleri aday fotoğrafıyla, hatırlatma şirket logosuyla', () => {
+  for (const tur of ['gorusme_kabul', 'teklif_kabul']) assert.equal(basvuruGorseli(tur, satir(), DEPO)?.tip, 'aday', tur);
+  assert.equal(basvuruGorseli('basvuru_yanit_bekliyor', satir(), DEPO)?.tip, 'sirket');
 });

@@ -30,6 +30,13 @@ export const SISTEM_TURLERI = new Set([
 
 export const STAJIMVAR_LOGOSU = '/logo.png';
 
+/**
+ * Görseli olayı yapan KİŞİNİN fotoğrafı olan türler (bağlantı, takip,
+ * beğeni). Bunlar dışında kişiye ya da başvuruya bağlanamayan her bildirim
+ * StajımVar logosuyla çiziliyor (1 Aralık 2026).
+ */
+export const KISI_BILDIRIM_TURLERI = new Set(['baglanti_istegi', 'baglanti_kabul', 'takip', 'paylasim_begeni']);
+
 export function sistemBildirimiMi(tur) {
   return SISTEM_TURLERI.has(String(tur ?? ''));
 }
