@@ -35,7 +35,8 @@ test('kategori kapıları gerçek kayıtlara bağlanıyor', () => {
 
   for (const [ad, enAz] of [
     ['firsatlar', 40],
-    ['burslar', 20],
+    /* 1 Aralık 2026: biten burslar kapanınca 18'e düştü. Eşik boş/bozuk sayfayı yakalamak için; gerçek sayıyı izlemiyor. */
+    ['burslar', 5],
     ['yurtdisi-firsatlari', 20],
     ['kyk', 1],
     ['yarismalar', 1],
