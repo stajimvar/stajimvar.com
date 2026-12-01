@@ -10,6 +10,15 @@
  * hiçbiri yoksa satır simgeyle kalıyor — logo uydurulmuyor.
  */
 const ONEKLER = {
+  /*
+    İLAN BİLDİRİMİNDE İLANIN ŞİRKETİ (1 Aralık 2026, kullanıcı isteği):
+    "STEMXR yeni bir ilan yayımladı" ve "kaydettiğin ilan kapandı"
+    satırları çanta simgesiyle çiziliyordu. Anahtar `takip-ilan:<ilan>:…`,
+    `kayitli-ilan-kapandi:<ilan>:…`; görsel ilanın şirketinin logosu,
+    logo yoksa şirket adının baş harfleri. Bu tür herkese (yönetici değil).
+  */
+  'takip-ilan': 'ilan',
+  'kayitli-ilan-kapandi': 'ilan',
   'yonetici-sirket-talebi': 'talep',
   'yonetici-sirket-otomatik': 'talep',
   'yonetici-sahiplenme': 'sahiplenme',
@@ -17,7 +26,7 @@ const ONEKLER = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** { tur: 'talep'|'sahiplenme', id } ya da null. */
+/** { tur: 'talep'|'sahiplenme'|'ilan', id } ya da null. */
 export function talepAnahtari(anahtar) {
   const [onek, id] = String(anahtar ?? '').split(':');
   const tur = ONEKLER[onek];
@@ -30,8 +39,13 @@ const guvenliLogo = (adres) => {
 };
 
 /** Sorgu satırlarından talep kimliği → { sirketAdi, logo } haritası. */
-export function talepGorselHaritasi(talepler = [], sahiplenmeler = []) {
+export function talepGorselHaritasi(talepler = [], sahiplenmeler = [], ilanlar = [], ilanLogosu = guvenliLogo) {
   const harita = new Map();
+  for (const l of ilanlar) {
+    const ad = l?.sirket?.name ?? null;
+    const logo = ilanLogosu(l?.sirket?.logo_url);
+    if (ad || logo) harita.set(`ilan:${l.id}`, { sirketAdi: ad, logo: logo ?? null });
+  }
   for (const t of talepler) {
     const logo = guvenliLogo(t?.logo_url) ?? guvenliLogo(t?.sirket?.logo_url);
     if (logo) harita.set(`talep:${t.id}`, { sirketAdi: t?.sirket_adi ?? null, logo });

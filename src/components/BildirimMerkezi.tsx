@@ -186,6 +186,29 @@ function BildirimIkonu({
     );
   }
   /*
+    LOGOSU OLMAYAN ŞİRKET (1 Aralık 2026): ad biliniyorsa baş harfleri,
+    tür simgesine düşmüyor — satır yine bir şirkete ait (ör. STEMXR).
+  */
+  if (basvuru?.tip === 'sirket' && !gorsel && basvuru.sirketAdi) {
+    return (
+      <span data-bildirim-sirket-harf="" className="relative h-14 w-14 shrink-0 sm:h-11 sm:w-11">
+        <ProfilFotografi
+          ad={basvuru.sirketAdi}
+          yol={null}
+          tur="kurum"
+          className="h-14 w-14 rounded-xl border border-gray-200 text-lg sm:h-11 sm:w-11 sm:text-sm"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white sm:h-5 sm:w-5"
+          style={{ background: renk }}
+        >
+          <Simge className="h-3 w-3 text-white sm:h-2.5 sm:w-2.5" strokeWidth={2.5} />
+        </span>
+      </span>
+    );
+  }
+  /*
     KİŞİ VARSA FOTOĞRAFI (Instagram gibi): olayı yapan kişinin profil
     fotoğrafı, sağ altında küçük tür rozeti (beğenide kırmızı kalp). Kişi
     bilinmiyorsa ya da profili görünmüyorsa tür simgesi.

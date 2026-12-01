@@ -50,10 +50,13 @@ export const OGRENCI_BASVURU_TURLERI = new Set([
   'teklif',
   'olumsuz',
   'basvuru_goruntulendi',
+  /* "Başvurun hâlâ değerlendirmede" hatırlatması da başvuruya bağlı (1 Aralık 2026). */
+  'basvuru_yanit_bekliyor',
 ]);
 
 /** Adayın fotoğrafının gösterildiği işveren bildirimi. */
-export const ADAY_FOTOGRAFLI_TURLER = new Set(['yeni_basvuru']);
+/* Adayın kendi kararı da (görüşme/teklif kabulü) adayın fotoğrafıyla (1 Aralık 2026). */
+export const ADAY_FOTOGRAFLI_TURLER = new Set(['yeni_basvuru', 'gorusme_kabul', 'teklif_kabul']);
 
 const metin = (x) => {
   const t = typeof x === 'string' ? x.trim() : '';

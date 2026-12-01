@@ -2,7 +2,7 @@ import React, { useState, useRef, Suspense } from 'react';
 import { cvVarMi, karsilamaGosterilsinMi, karsilamaIsaretle } from './lib/cv-hazirlik.mjs';
 import { bildirimIcerigi } from './lib/bildirim-icerigi.mjs';
 import { talepAnahtari } from './lib/bildirim-talep-logosu.mjs';
-import { STAJIMVAR_LOGOSU, sistemBildirimiMi } from './lib/sistem-bildirimi.mjs';
+import { KISI_BILDIRIM_TURLERI, STAJIMVAR_LOGOSU, sistemBildirimiMi } from './lib/sistem-bildirimi.mjs';
 import { bildirimKisisi } from './lib/bildirim-kisisi.mjs';
 import {
   ADAY_FOTOGRAFLI_TURLER,
@@ -2494,28 +2494,28 @@ export default function App() {
     ve sahiplenme talebi satırları; olay kimliği dedupe_key'de. Yalnız
     yöneticide ve panel açıkken; logo yoksa satır simgeyle kalıyor.
   */
-  const [talepGorselleri, setTalepGorselleri] = useState<Map<string, { sirketAdi: string | null; logo: string }>>(
+  const [talepGorselleri, setTalepGorselleri] = useState<Map<string, { sirketAdi: string | null; logo: string | null }>>(
     () => new Map(),
   );
-  const talepGorselAnahtari =
-    bildirim.acik && isAdmin
-      ? Array.from(
-          new Set(
-            bildirim.bildirimler
-              .map((b) => talepAnahtari(b.anahtar))
-              .filter((k): k is { tur: 'talep' | 'sahiplenme'; id: string } => Boolean(k))
-              .map((k) => `${k.tur}:${k.id}`),
-          ),
-        )
-          .sort()
-          .join(',')
-      : '';
+  /* İlan anahtarları (takip edilen şirketin yeni ilanı, kapanan kayıtlı ilan) herkeste; talepler yalnız yöneticide. */
+  const talepGorselAnahtari = bildirim.acik
+    ? Array.from(
+        new Set(
+          bildirim.bildirimler
+            .map((b) => talepAnahtari(b.anahtar))
+            .filter((k): k is { tur: 'talep' | 'sahiplenme' | 'ilan'; id: string } => Boolean(k) && (isAdmin || k!.tur === 'ilan'))
+            .map((k) => `${k.tur}:${k.id}`),
+        ),
+      )
+        .sort()
+        .join(',')
+    : '';
   React.useEffect(() => {
     if (!talepGorselAnahtari) return;
     let iptal = false;
     const anahtarlar = talepGorselAnahtari.split(',').map((k) => {
       const [tur, id] = k.split(':');
-      return { tur: tur as 'talep' | 'sahiplenme', id };
+      return { tur: tur as 'talep' | 'sahiplenme' | 'ilan', id };
     });
     void talepBildirimGorselleri(anahtarlar).then((h) => {
       if (!iptal) setTalepGorselleri(h);
@@ -2528,13 +2528,19 @@ export default function App() {
   const bildirimBasvuruBilgisi = React.useCallback(
     (b: { tur: string; basvuruId: string | null; anahtar?: string | null }) => {
       if (b.basvuruId) {
-        return basvuruGorseli(b.tur, bildirimBasvurulari.get(b.basvuruId) ?? null, import.meta.env.VITE_SUPABASE_URL);
+        const g = basvuruGorseli(b.tur, bildirimBasvurulari.get(b.basvuruId) ?? null, import.meta.env.VITE_SUPABASE_URL);
+        if (g) return g;
       }
       const k = talepAnahtari(b.anahtar ?? null);
       const g = k ? talepGorselleri.get(`${k.tur}:${k.id}`) : undefined;
       if (g) return { tip: 'sirket' as const, sirketAdi: g.sirketAdi, logo: g.logo, ilanAdi: null };
-      /* StajımVar'ın kendisinden gelen bildirim: StajımVar logosu (lib/sistem-bildirimi). */
-      return sistemBildirimiMi(b.tur)
+      /*
+        Geri kalan her şey StajımVar'dan (1 Aralık 2026, kullanıcı isteği):
+        sistem türleri ve bir kişiye ya da başvuruya bağlanamayan bildirimler
+        (uygun yeni ilanlar özeti, profil tamamla…). Kişi türlerinde görsel
+        kişinin fotoğrafı (`kisi`), o yüzden onlar burada logo almıyor.
+      */
+      return sistemBildirimiMi(b.tur) || !KISI_BILDIRIM_TURLERI.has(b.tur)
         ? { tip: 'sirket' as const, sirketAdi: 'StajımVar', logo: STAJIMVAR_LOGOSU, ilanAdi: null }
         : null;
     },
