@@ -8,6 +8,8 @@
  *   baglanti_istegi:<isteyen>:<alıcı>   → bildirimi alan alıcı, kişi İSTEYEN
  *   baglanti_kabul:<isteyen>:<alıcı>    → bildirimi alan isteyen, kişi ALICI
  *   begeni:<paylaşım>:<beğenen>         → kişi BEĞENEN
+ *   takip:<takipçi>:<hedef>             → bildirimi alan hedef, kişi TAKİPÇİ
+ *                                         (20261017010000_takip_bildirimi.sql)
  *
  * Başka bir anahtar, bozuk kimlik ya da kişi oturumun kendisiyse `null`:
  * kişi uydurulmuyor, satır tür simgesiyle kalıyor.
@@ -23,6 +25,7 @@ export function bildirimKisisi(anahtar, benId = null) {
     tur === 'baglanti_istegi' ? a
     : tur === 'baglanti_kabul' ? b
     : tur === 'begeni' ? b
+    : tur === 'takip' ? a
     : null;
   if (!kisi || !UUID.test(kisi)) return null;
   if (benId && kisi.toLowerCase() === String(benId).toLowerCase()) return null;

@@ -11,6 +11,7 @@ test('olay anahtarından kişi: istekte isteyen, kabulde alıcı, beğenide beğ
   assert.equal(bildirimKisisi(`baglanti_istegi:${A}:${B}`, B), A);
   assert.equal(bildirimKisisi(`baglanti_kabul:${A}:${B}`, A), B);
   assert.equal(bildirimKisisi(`begeni:${P}:${A}`, B), A);
+  assert.equal(bildirimKisisi(`takip:${A}:${B}`, B), A);
 });
 
 test('kişi uydurulmuyor: bilinmeyen tür, bozuk kimlik, kendi kimliği, boş anahtar', () => {
