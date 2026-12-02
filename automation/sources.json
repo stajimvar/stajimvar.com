@@ -1137,7 +1137,58 @@
       "website": "https://www.pg.com",
       "urls": [
         "https://www.pgcareers.com/global/en/job/R000160927",
-        "https://www.pgcareers.com/global/en/job/R000160880"
+        "https://www.pgcareers.com/global/en/job/R000160880",
+        "https://www.pgcareers.com/global/en/job/R000160922",
+        "https://www.pgcareers.com/global/en/job/R000160911",
+        "https://www.pgcareers.com/global/en/job/R000160916",
+        "https://www.pgcareers.com/global/en/job/R000160920",
+        "https://www.pgcareers.com/global/en/job/R000160877",
+        "https://www.pgcareers.com/global/en/job/R000160888",
+        "https://www.pgcareers.com/global/en/job/R000160926"
+      ]
+    },
+    {
+      "id": "astrazeneca-tr-jsonld",
+      "name": "AstraZeneca Türkiye (ilan sayfası)",
+      "type": "official_jsonld",
+      "enabled": true,
+      "country": "TR",
+      "company_name": "AstraZeneca",
+      "careers_url": "https://astrazeneca.wd3.myworkdayjobs.com/en-US/Careers",
+      "website": "https://www.astrazeneca.com",
+      "logo_url": "https://stajimvar.com/isveren-logolari/astrazeneca.png",
+      "urls": [
+        "https://astrazeneca.wd3.myworkdayjobs.com/Careers/job/Turkey---Istanbul/AZ201-AstraZeneca-Internship-Program---Regulatory-Intern_R-264679",
+        "https://astrazeneca.wd3.myworkdayjobs.com/Careers/job/Turkey---Istanbul/AZ201-AstraZeneca-Internship-Program---Market-Access-Intern_R-264681",
+        "https://astrazeneca.wd3.myworkdayjobs.com/Careers/job/Turkey---Istanbul/AZ201---AstraZeneca-Internship-Program---Marketing-Intern--CVRM-_R-264690"
+      ]
+    },
+    {
+      "id": "bayer-tr-jsonld",
+      "name": "Bayer Türkiye (ilan sayfası)",
+      "type": "official_jsonld",
+      "enabled": true,
+      "country": "TR",
+      "company_name": "Bayer",
+      "careers_url": "https://bayer.wd103.myworkdayjobs.com/Bayer_External_Career_Site",
+      "website": "https://www.bayer.com",
+      "logo_url": "https://stajimvar.com/isveren-logolari/bayer.png",
+      "urls": [
+        "https://bayer.wd103.myworkdayjobs.com/Bayer_External_Career_Site/job/Istanbul/Marketing-Long-Term-Intern-Pharma_JR10002401"
+      ]
+    },
+    {
+      "id": "ge-aerospace-tr-jsonld",
+      "name": "GE Aerospace Türkiye (ilan sayfası)",
+      "type": "official_jsonld",
+      "enabled": true,
+      "country": "TR",
+      "company_name": "GE Aerospace",
+      "careers_url": "https://geaerospace.wd5.myworkdayjobs.com/ge_externalsite",
+      "website": "https://www.geaerospace.com",
+      "logo_url": "https://stajimvar.com/isveren-logolari/ge-aerospace.png",
+      "urls": [
+        "https://geaerospace.wd5.myworkdayjobs.com/ge_externalsite/job/Istanbul/Information-Technology-Intern--6-Months-_R5043866-1"
       ]
     },
     {
