@@ -346,6 +346,19 @@ class ScraperFixtureTests(unittest.TestCase):
         jobs = list(scraper.official_jsonld({"name": "Glocalzone Kariyer", "country": "TR", "urls": ["https://example.com/j"], "company_name": "Glocalzone"}))
         self.assertEqual([j.title for j in jobs], ["Frontend Developer Intern"])
 
+    @patch("scraper.requests.get")
+    def test_official_jsonld_tr_kaynaginda_yapisal_ulke_tutuluyor(self, get):
+        """P&G Gebze (3 Aralık 2026): konum "1 GEBZE" şehirden ülke vermiyor;
+        sayfanın yapısal "Türkiye" bilgisi atılınca ilan ülkesiz kalıp
+        Türkiye listesine girmiyordu."""
+        response = Mock()
+        response.text = '''<script type="application/ld+json">{"@type":"JobPosting","title":"Summer Internship 2027: Manufacturing | Gebze Plant",
+          "description":"Internship","jobLocation":{"address":{"addressLocality":"1 GEBZE","addressCountry":"Türkiye"}}}</script>'''
+        response.raise_for_status.return_value = None
+        get.return_value = response
+        jobs = list(scraper.official_jsonld({"name": "P&G", "country": "TR", "urls": ["https://example.com/j"], "company_name": "Procter & Gamble"}))
+        self.assertEqual([j.country_code for j in jobs], ["TR"])
+
     MIKRO_SAYFA = '''
       <header><nav>Skip to main content Search jobs</nav></header>
       <article itemscope itemtype="http://schema.org/JobPosting">

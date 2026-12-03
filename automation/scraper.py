@@ -553,6 +553,13 @@ def official_jsonld(config: dict[str, Any]) -> Iterable[Job]:
                     # Glocalzone); "tr" metin olarak şehir listesinde yok.
                     if not (is_turkey_location(location_label) or structured_country_code(country) == "TR"):
                         continue
+                    # Sayfa ülkeyi yapısal olarak "Türkiye" diyorsa o kanıt
+                    # tutuluyor. Atılınca ülke yalnız şehirden çıkarılıyordu:
+                    # P&G Gebze ilanının konumu "1 GEBZE", şehir tanınmadı,
+                    # ülke boş kaldı ve ilan Türkiye listesine hiç girmedi
+                    # (3 Aralık 2026).
+                    if structured_country_code(country) == "TR":
+                        ilan_ulkesi = "TR"
                 elif city or country:
                     if not konum_eslesiyor(config, city, country):
                         continue

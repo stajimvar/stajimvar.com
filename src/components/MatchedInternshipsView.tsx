@@ -1449,7 +1449,18 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     return kureSayisi({ daraltmaVar, catalogTotal, tumuYuklendi, suzulmusSirketler });
   })();
 
-  const yurtdisiIstenenUzunluk = useRef(-1);
+  /*
+    Son istek HANGİ LİSTE için yapıldı — uzunluk değil, dizinin kendisi.
+
+    Uzunlukla tutulunca arama yalnız ilk 24 ilanda kalıyordu (3 Aralık
+    2026, P&G ilanları aramada çıkmıyordu). Çocuğun efekti üst bileşenin
+    açılış yüklemesinden ÖNCE çalışıyor: ilk "devamı" isteği açılış
+    tohumunun imleciyle gidiyor, sürüm değiştiği için yanıtı atılıyor;
+    ardından taze ilk sayfa yine 24 ilanla geliyor ve "bu uzunluk için
+    zaten istedim" diye bir daha istenmiyordu. Dizi her yeni sayfada
+    değişiyor; atılan istek diziyi değiştirmediği için döngü de yok.
+  */
+  const yurtdisiIstenenListe = useRef<unknown>(null);
   /* Dönen kürenin sayısı bilinmiyorsa da kalan sayfalar yükleniyor. */
   const sayiIcinYukle = donukAnahtar !== null && donukSayi === null;
   useEffect(() => {
@@ -1475,10 +1486,10 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     */
     const siralamaTumu = tamKatalogGerekir(sortBy);
     if (!sayiIcinYukle && !kayitlilarAcik && !alanAcik && !daraltmaVar && !siralamaTumu && !panelGorunur && (!yurtdisiSecili || countrySelection !== 'all')) return;
-    if (yurtdisiIstenenUzunluk.current === allListings.length) return;
-    yurtdisiIstenenUzunluk.current = allListings.length;
+    if (yurtdisiIstenenListe.current === allListings) return;
+    yurtdisiIstenenListe.current = allListings;
     onLoadMoreCountriesPage?.();
-  }, [yurtdisiSecili, sayiIcinYukle, subTab, seciliAlanlar.length, countrySelection, hasMoreCountriesPage, allListings.length, onLoadMoreCountriesPage, daraltmaVar, sortBy, panelGorunur]);
+  }, [yurtdisiSecili, sayiIcinYukle, subTab, seciliAlanlar.length, countrySelection, hasMoreCountriesPage, allListings, onLoadMoreCountriesPage, daraltmaVar, sortBy, panelGorunur]);
 
   const gosterilecekToplam = gosterilecekIlanSayisi({
     catalogTotal,
