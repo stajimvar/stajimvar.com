@@ -11,6 +11,7 @@ import {
 } from './renk';
 import { GenelBakis } from './GenelBakis';
 import { SirketProfilFormu } from './SirketProfilFormu';
+import { SirketGaleriYonetimi } from './SirketGaleriYonetimi';
 import { SirketProfilGorunumu, type SayacDurumu } from './SirketProfilGorunumu';
 import { SirketSayfasi } from './SirketSayfasi';
 import { SirketEkibi } from './SirketEkibi';
@@ -253,6 +254,8 @@ export const SirketProfili: React.FC<{
           onNavigate={onNavigate}
           ozetsiz
         />
+        {/* Fotoğraf galerisi (20270208010000): şirket sayfasının Fotoğraflar sekmesi. */}
+        {baglam.companyId && <SirketGaleriYonetimi companyId={baglam.companyId} sirketAdi={baglam.ad} />}
       </div>
     );
   }
