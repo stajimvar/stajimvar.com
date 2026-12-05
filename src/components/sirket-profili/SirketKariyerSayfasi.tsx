@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import {
   BadgeCheck, BarChart3, Bookmark, Briefcase, Building2, CalendarDays, Calculator, Code2, Cog, ExternalLink,
   Handshake, Images, Info, Laptop, MapPin, Megaphone, MessageSquareQuote, RotateCcw, Scale, Share2,
-  SlidersHorizontal, Target, Truck, Users, Wallet, X,
+  SlidersHorizontal, Target, Truck, Users, Wallet, X, ChevronLeft, ChevronRight,
 } from 'lucide-react';
+import type { SirketFotografi } from '../../lib/sirket-galerisi';
 import type { InternshipListing } from '../../types';
 import { konumEtiketi } from '../../lib/sehir';
 import { listingSlug } from '../../lib/slug';
@@ -62,6 +63,8 @@ interface Props extends SirketKariyerVerisi {
   /** İlan yokken alternatif (benzer şirketler). */
   ilanYokEki?: React.ReactNode;
   bilgiNotu?: React.ReactNode;
+  /** Galeri (20270208010000); null = yükleniyor. */
+  fotograflar?: SirketFotografi[] | null;
 }
 
 const LACIVERT = 'text-[#0B1B3F]';
@@ -394,10 +397,57 @@ const BosDurum: React.FC<{ simge: React.ReactNode; baslik: string; metin?: strin
   </div>
 );
 
+/** Tam ekran görüntüleyici: ok tuşları ve Esc; arka sayfa kaymıyor. */
+const FotografGoruntuleyici: React.FC<{
+  fotolar: SirketFotografi[]; sira: number; sirketAdi: string; onSira: (i: number) => void; onKapat: () => void;
+}> = ({ fotolar, sira, sirketAdi, onSira, onKapat }) => {
+  const kapat = React.useRef<HTMLButtonElement>(null);
+  const n = fotolar.length;
+  React.useEffect(() => {
+    const onceki = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    kapat.current?.focus();
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onKapat();
+      else if (e.key === 'ArrowRight' && n > 1) onSira((sira + 1) % n);
+      else if (e.key === 'ArrowLeft' && n > 1) onSira((sira - 1 + n) % n);
+    };
+    window.addEventListener('keydown', tus);
+    return () => { document.body.style.overflow = onceki; window.removeEventListener('keydown', tus); };
+  }, [sira, n, onKapat, onSira]);
+  const f = fotolar[sira];
+  const ok = `absolute top-1/2 inline-flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow hover:bg-white ${ODAK}`;
+  return (
+    <div className="fixed inset-0 z-[70] flex flex-col bg-slate-950/90" role="dialog" aria-modal="true" aria-label={`${sirketAdi} fotoğrafları`}>
+      <div className="flex items-center justify-between px-4 py-3 text-sm text-white">
+        <span>{sira + 1} / {n}</span>
+        <button ref={kapat} type="button" onClick={onKapat} aria-label="Kapat" className={`inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10 ${ODAK}`}>
+          <X aria-hidden className="h-6 w-6" />
+        </button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4">
+        <img src={f.adres} alt={f.aciklama || `${sirketAdi} fotoğrafı ${sira + 1}`} className="max-h-full max-w-full rounded-lg object-contain" />
+        {n > 1 && (
+          <>
+            <button type="button" onClick={() => onSira((sira - 1 + n) % n)} aria-label="Önceki fotoğraf" className={`${ok} left-3`}>
+              <ChevronLeft aria-hidden className="h-6 w-6" />
+            </button>
+            <button type="button" onClick={() => onSira((sira + 1) % n)} aria-label="Sonraki fotoğraf" className={`${ok} right-3`}>
+              <ChevronRight aria-hidden className="h-6 w-6" />
+            </button>
+          </>
+        )}
+      </div>
+      {f.aciklama && <p className="px-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-center text-sm text-white/90">{f.aciklama}</p>}
+    </div>
+  );
+};
+
 export const SirketKariyerSayfasi: React.FC<Props> = ({
   kimlik, ilanlar, kapakYolu, takipEylemi, takipciSayisi, ogrenciId, oturumVar, kayitlilar, onKaydet,
-  onGirisGerekli, onNavigate, yanBloklar, ilanYokEki, bilgiNotu,
+  onGirisGerekli, onNavigate, yanBloklar, ilanYokEki, bilgiNotu, fotograflar = null,
 }) => {
+  const [buyuk, setBuyuk] = React.useState<number | null>(null);
   const [sekme, setSekme] = React.useState<Sekme>(ilkSekme);
   const [secim, setSecim] = React.useState<Secim>({ ...BOS_SECIM } as unknown as Secim);
   const [siralama, setSiralama] = React.useState('yeni');
@@ -464,7 +514,7 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
     ilanlar: { ad: `İlanlar (${ilanlar.length})`, simge: <Briefcase aria-hidden className="h-5 w-5" /> },
     hakkinda: { ad: 'Hakkında', simge: <Info aria-hidden className="h-5 w-5" /> },
     deneyimler: { ad: 'Çalışan Deneyimleri', simge: <MessageSquareQuote aria-hidden className="h-5 w-5" /> },
-    fotograflar: { ad: 'Fotoğraflar', simge: <Images aria-hidden className="h-5 w-5" /> },
+    fotograflar: { ad: fotograflar?.length ? `Fotoğraflar (${fotograflar.length})` : 'Fotoğraflar', simge: <Images aria-hidden className="h-5 w-5" /> },
   };
 
   const siralamaKutusu = (kimlikEki: string) => (
@@ -688,7 +738,39 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
 
       {/* ---------------------------------------------------- FOTOĞRAFLAR */}
       <section id="sirket-panel-fotograflar" role="tabpanel" aria-labelledby="sirket-sekme-fotograflar" hidden={sekme !== 'fotograflar'}>
-        <BosDurum simge={<Images className="h-7 w-7" />} baslik={`${kimlik.ad} henüz fotoğraf eklemedi`} />
+        {fotograflar === null ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {[0, 1, 2].map((i) => <div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-slate-100" />)}
+          </div>
+        ) : fotograflar.length === 0 ? (
+          <BosDurum simge={<Images className="h-7 w-7" />} baslik={`${kimlik.ad} henüz fotoğraf eklemedi`} />
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+            {fotograflar.map((f, i) => (
+              <li key={f.id}>
+                <button
+                  type="button"
+                  onClick={() => setBuyuk(i)}
+                  aria-label={`${f.aciklama || `Fotoğraf ${i + 1}`} — büyüt`}
+                  className={`group block w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 ${ODAK}`}
+                >
+                  <img src={f.adres} alt={f.aciklama || `${kimlik.ad} fotoğrafı ${i + 1}`} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]" />
+                </button>
+                {f.aciklama && <p className="mt-1.5 line-clamp-2 text-sm text-slate-700">{f.aciklama}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {buyuk !== null && fotograflar && fotograflar[buyuk] && typeof document !== 'undefined' && createPortal(
+          <FotografGoruntuleyici
+            fotolar={fotograflar}
+            sira={buyuk}
+            sirketAdi={kimlik.ad}
+            onSira={setBuyuk}
+            onKapat={() => setBuyuk(null)}
+          />,
+          document.body,
+        )}
       </section>
     </div>
   );

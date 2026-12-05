@@ -14,6 +14,7 @@ import { CompanyClaimForm } from './CompanyClaimForm';
 import { TakipDugmesi } from './sosyal/TakipDugmesi';
 import { SirketKariyerSayfasi } from './sirket-profili/SirketKariyerSayfasi';
 import { fetchSavedListingIds, toggleSavedListing } from '../lib/opportunities';
+import { sirketFotograflari, type SirketFotografi } from '../lib/sirket-galerisi';
 import { HAP_BIRINCIL } from './sosyal/ProfilKimlikKalibi';
 import { sirketSosyalProfili, sosyalSayaclariGetir } from '../lib/queries/sosyal';
 import type { SirketAcikKimlik } from '../lib/sirket-veri';
@@ -135,6 +136,18 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
       iptal = true;
     };
   }, [slug]);
+
+  /* Galeri (20270208010000): herkese açık; okunamazsa sekme boş durumda kalıyor. */
+  const [fotograflar, setFotograflar] = useState<SirketFotografi[] | null>(null);
+  useEffect(() => {
+    setFotograflar(null);
+    if (!sirketKimligi) return;
+    let iptal = false;
+    sirketFotograflari(sirketKimligi)
+      .then((f) => { if (!iptal) setFotograflar(f); })
+      .catch(() => { if (!iptal) setFotograflar([]); });
+    return () => { iptal = true; };
+  }, [sirketKimligi]);
 
   /* Kaydedilen ilanlar: ilan listesiyle aynı tablo ve aynı iyimser güncelleme. */
   const [kayitlilar, setKayitlilar] = useState<Set<string>>(new Set());
@@ -339,6 +352,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
           yanBloklar={yanBloklar}
           ilanYokEki={benzerBlok || undefined}
           bilgiNotu={derlemeNotu || undefined}
+          fotograflar={fotograflar}
         />
       </div>
     );
