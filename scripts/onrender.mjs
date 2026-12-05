@@ -2257,7 +2257,15 @@ async function main() {
     tamamına zarar veriyor.
   */
   const sirketler = new Map();
+  /*
+    AÇIK İLAN (5 Aralık 2026): son başvuru günü geçmiş ilan şirket
+    sayfasında sayılmıyor ve listelenmiyor — React sayfası
+    (fetchCompanyPage) ve katalogla aynı kural. Önce "Yayındaki staj
+    ilanı: 6" yazıp kapanmış ilanı da açık gibi gösteriyordu.
+  */
+  const bugunTr = istanbulBugun();
   for (const i of ilanlar) {
+    if (i.application_deadline && String(i.application_deadline).slice(0, 10) < bugunTr) continue;
     const s = i.companies || {};
     if (!s.slug) continue;
     if (!sirketler.has(s.slug)) sirketler.set(s.slug, { ...s, ilanlar: [] });

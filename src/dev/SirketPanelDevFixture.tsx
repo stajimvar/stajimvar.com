@@ -834,6 +834,9 @@ const PROFIL_TAM: SirketProfilDegeri = {
   linkedinUrl: 'https://www.linkedin.com/company/ornek',
   instagramUrl: '',
   videoUrl: '',
+  kurulusYili: '2019',
+  kultur: '',
+  faaliyetSehirleri: 'İstanbul, Ankara',
 };
 const PROFIL_EKSIK: SirketProfilDegeri = {
   ...PROFIL_TAM,

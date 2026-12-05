@@ -4428,6 +4428,9 @@ export default function App() {
               sahiplenme talebini bir daha bulamıyordu.
             */
             onRequireLogin={() => isverenGirisiAc('login', `/sirket/${sirketSlug}`)}
+            /* İlan kaydetme öğrenci kimliğiyle; dış başvuruda misafir kayda gidiyor (ilan sayfasıyla aynı kapı). */
+            ogrenciId={student?.id ?? null}
+            onGirisGerekli={AUTH_ENABLED ? handleOpenLogin : undefined}
             /* Takip için öğrenci girişi; giriş bitince bu şirket sayfasına dönülüyor. */
             onOgrenciGirisi={() => {
               setUyelikNotu(null);

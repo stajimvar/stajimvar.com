@@ -1,7 +1,7 @@
-import { calismaEtiketi, konumEtiketi } from '../lib/sehir';
+import { konumEtiketi } from '../lib/sehir';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Info, MapPin, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Info } from 'lucide-react';
 import type { InternshipListing } from '../types';
 import { fetchCompanyPage } from '../lib/queries';
 import { STAJ_PROGRAMLARI } from '../data/stajProgramlari';
@@ -9,17 +9,11 @@ import { IsverenKimlikSayfasi } from './IsverenKimlikSayfasi';
 import { ListingLogo } from './ListingLogo';
 import { SAYFA_GENISLIGI } from '../lib/duzen';
 import { BOLUMLER } from '../data/bolumler';
-import { eklenmeMetni, sonKontrolMetni } from '../lib/zaman';
-import { guvenliDisAdres } from '../lib/guvenli-url.mjs';
 import { Logo } from './Logo';
-import { listingSlug } from '../lib/slug';
 import { CompanyClaimForm } from './CompanyClaimForm';
-import { SayfaKabugu } from './SayfaKabugu';
-import { ProfilSayfaDuzeni } from './sosyal/ProfilSayfaDuzeni';
-import { useGenisEkran, XL_SORGUSU } from './sosyal/useGenisEkran';
-import { AgimYanSutun } from './sosyal/AgimYanSutun';
-import { SirketProfilGorunumu } from '../sirket/SirketProfilGorunumu';
 import { TakipDugmesi } from './sosyal/TakipDugmesi';
+import { SirketKariyerSayfasi } from './sirket-profili/SirketKariyerSayfasi';
+import { fetchSavedListingIds, toggleSavedListing } from '../lib/opportunities';
 import { HAP_BIRINCIL } from './sosyal/ProfilKimlikKalibi';
 import { sirketSosyalProfili, sosyalSayaclariGetir } from '../lib/queries/sosyal';
 import type { SirketAcikKimlik } from '../lib/sirket-veri';
@@ -35,15 +29,13 @@ import { sirketSayfaBasligi, sirketYedekAciklamasi } from '../lib/seo/sirket-seo
  * Şirket bilgileri şu an toplanan ilanlardan geliyor, yani eksik olabilir.
  * Eksik alanı uydurmuyoruz; sahiplenme akışıyla şirket kendisi dolduracak.
  *
- * PROFİL DİLİ (27 Eylül 2026, kullanıcı isteği): hesabı olan şirketin
- * sayfası (/profil/<ad>) ile aynı görünüm — `SirketProfilGorunumu`, aynı
- * kap (`SayfaKabugu` telefonda kenarsız + `ProfilSayfaDuzeni`): bulanık
- * logo bandı, yuvarlak logo, ad, rozetler, açıklama, meta satırı, sayaç,
- * İlanlar / Hakkımızda sekmeleri. Farkı dürüst: sosyal satırı olmayan
- * şirkette paylaşım ve takipçi YOK (`sosyalYok`), "Şirket hesabı" rozeti
- * yalnız sahiplenilmişse. Künye (kariyer sayfası), sahiplenme, benzer
- * şirketler ve ilgili bölümler geniş ekranda sağ sütunda, dar ekranda
- * profilin altında — hiçbiri kaybolmuyor.
+ * KARİYER SAYFASI (5 Aralık 2026, kullanıcının tasarım referansı): geniş
+ * üst alan (büyük logo, rozet, sayaçlar, takip/paylaş), dört sekme ve
+ * İlanlar'da solda süzgeç paneli — `SirketKariyerSayfasi`. Hesaplı
+ * şirketin topluluk sayfası (/profil/<ad>) eski profil görünümünde
+ * (`SirketProfilGorunumu`); bu sayfa öğrencinin şirketi tanıyıp başvurduğu
+ * kariyer sayfası. Künye, sahiplenme, benzer şirketler ve ilgili bölümler
+ * Hakkında sekmesinin yan sütununda.
  */
 
 interface CompanyPageProps {
@@ -58,6 +50,10 @@ interface CompanyPageProps {
   onRequireLogin?: () => void;
   /** Öğrenci girişi (takip için); giriş bitince bu sayfaya dönülüyor. */
   onOgrenciGirisi?: () => void;
+  /** Öğrenci profili kimliği (ilan kaydetme); işveren oturumunda null. */
+  ogrenciId?: string | null;
+  /** İlan sayfasıyla aynı giriş kapısı: misafirin dış başvurusu kayda gidiyor. */
+  onGirisGerekli?: (niyet?: { tur: 'dis' | 'ic'; ilanId: string; yol: string; disAdres?: string; baslik?: string }) => void;
 }
 
 type Durum = 'yukleniyor' | 'hazir' | 'yok' | 'hata';
@@ -72,6 +68,8 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
   userEmail,
   onRequireLogin,
   onOgrenciGirisi,
+  ogrenciId = null,
+  onGirisGerekli,
 }) => {
   const [veri, setVeri] = useState<Veri>(null);
   /* Slug tabloda yoksa büyük işverenler dizininde karşılığı olabilir. */
@@ -87,7 +85,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
     yayındaki topluluk profili varsa aynı düğme burada da çiziliyor. Oturum
     yoksa "Takip et" öğrenci girişini açıyor. Sahibin kendi sayfasında yok.
   */
-  const [sosyal, setSosyal] = useState<{ profilId: string; kullaniciAdi: string } | null>(null);
+  const [sosyal, setSosyal] = useState<{ profilId: string; kullaniciAdi: string; kapakYolu: string | null } | null>(null);
   const sirketKimligi = veri?.company.id ?? null;
   useEffect(() => {
     setSosyal(null);
@@ -113,8 +111,8 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
     ? undefined
     : !userId
       ? onOgrenciGirisi && (
-          <button type="button" onClick={onOgrenciGirisi} className={`${HAP_BIRINCIL} min-w-40`}>
-            Takip et
+          <button type="button" onClick={onOgrenciGirisi} className={`${HAP_BIRINCIL} min-w-36`}>
+            + Takip et
           </button>
         )
       : sosyal && sosyal.profilId !== userId
@@ -137,6 +135,22 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
       iptal = true;
     };
   }, [slug]);
+
+  /* Kaydedilen ilanlar: ilan listesiyle aynı tablo ve aynı iyimser güncelleme. */
+  const [kayitlilar, setKayitlilar] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!ogrenciId) { setKayitlilar(new Set()); return; }
+    let iptal = false;
+    fetchSavedListingIds(ogrenciId).then((idler) => { if (!iptal) setKayitlilar(new Set(idler)); }).catch(() => undefined);
+    return () => { iptal = true; };
+  }, [ogrenciId]);
+  const kaydiDegistir = (ilanId: string) => {
+    if (!ogrenciId) return;
+    const kayitliydi = kayitlilar.has(ilanId);
+    const cevir = (ekle: boolean) => setKayitlilar((o) => { const y = new Set(o); if (ekle) y.add(ilanId); else y.delete(ilanId); return y; });
+    cevir(!kayitliydi);
+    toggleSavedListing(ogrenciId, ilanId, kayitliydi).catch(() => cevir(kayitliydi));
+  };
 
   useEffect(() => {
     if (!veri) return;
@@ -183,8 +197,6 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
     }
   }, [veri]);
 
-  const genis = useGenisEkran(XL_SORGUSU);
-
   if (durum === 'hazir' && veri) {
     const kimlik: SirketAcikKimlik = {
       id: veri.company.id,
@@ -201,6 +213,9 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
       linkedinUrl: veri.company.linkedinUrl ?? null,
       instagramUrl: veri.company.instagramUrl ?? null,
       videoUrl: veri.company.videoUrl ?? null,
+      kurulusYili: veri.company.kurulusYili ?? null,
+      kultur: veri.company.kultur ?? null,
+      faaliyetSehirleri: veri.company.faaliyetSehirleri ?? [],
     };
     const git = (yol: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -226,128 +241,67 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
       </p>
     );
 
-    /* İlan kartları: öğrencinin gördüğü sade kart + yayın ve son kontrol tarihi. */
-    const ilanlarIcerigi =
-      veri.listings.length === 0 ? (
-        <p className="rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600">
-          Şu anda açık ilanı yok. Kaynağı saatlik kontrol ediyoruz; yeni ilan açıldığında burada görünür.
-        </p>
-      ) : (
-        <ul className="space-y-3">
-          {veri.listings.map((ilan: InternshipListing) => {
-            const yol = `/ilan/${listingSlug(ilan)}`;
-            const eklenme = eklenmeMetni(ilan.postedAt, ilan.postedAtDogrulandi);
-            const kontrol = sonKontrolMetni(ilan.lastSeenAt);
-            return (
-              <li key={ilan.id}>
-                <a
-                  href={yol}
-                  onClick={git(yol)}
-                  className="block space-y-2 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:border-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:p-5"
-                >
-                  <p className="break-words text-base font-bold text-gray-900 sm:text-lg">{ilan.title}</p>
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin aria-hidden className="h-4 w-4" />
-                      {konumEtiketi(ilan.city)} ({calismaEtiketi(ilan.workType)})
-                    </span>
-                    {ilan.stipend.isPaid && <span className="font-semibold text-amber-700">Ücretli</span>}
-                    {ilan.mandatoryStajAccepted && (
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                        <ShieldCheck aria-hidden className="h-4 w-4" />
-                        Zorunlu staj
-                      </span>
-                    )}
-                  </p>
-                  {(eklenme || kontrol) && (
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
-                      {eklenme && <span>{eklenme}</span>}
-                      {kontrol && <span className="font-semibold text-emerald-700">{kontrol}</span>}
-                    </p>
-                  )}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      );
+    const KUCUK_KART = 'rounded-2xl border border-slate-200 bg-white p-5';
 
-    const KUCUK_KART = 'rounded-2xl border border-gray-200 bg-white p-4';
-    /*
-      ŞİRKETE ÖZGÜ YAN BLOKLAR — hepsi var olan veriden; veri yoksa blok yok.
-      Künye yalnız bantta görünmeyen bilgiyi taşıyor (kariyer sayfası).
-    */
-    const sirketBloklari = (
+    /* BENZER ŞİRKETLER: aynı sektör/şehir, yayında ilanı olan; eşleşme yoksa blok yok. */
+    const benzerBlok = veri.benzerler.length > 0 && (
+      <section className={KUCUK_KART} aria-labelledby="sirket-benzerler">
+        <h2 id="sirket-benzerler" className="text-base font-extrabold text-[#0B1B3F]">
+          {veri.listings.length === 0 ? 'Bunun yerine bakabilirsin' : 'Benzer şirketler'}
+        </h2>
+        <ul className="mt-2 space-y-1">
+          {veri.benzerler.map((b) => (
+            <li key={b.slug}>
+              <a
+                href={`/sirket/${b.slug}`}
+                onClick={git(`/sirket/${b.slug}`)}
+                className="-mx-2 flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-gray-50"
+              >
+                <ListingLogo name={b.name} logoUrl={b.logoUrl} />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-gray-900">{b.name}</span>
+                  {b.industry && <span className="block truncate text-xs text-gray-500">{b.industry}</span>}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+
+    /* Hakkında sekmesinin yan blokları — hepsi var olan veriden; veri yoksa blok yok. */
+    const yanBloklar = (
       <>
         {kariyerAdresi && (
-          <section className={KUCUK_KART} aria-labelledby="sirket-kunye">
-            <h2 id="sirket-kunye" className="text-sm font-extrabold text-gray-900">
-              Künye
-            </h2>
-            <dl className="mt-2 text-sm">
-              <dt className="text-xs text-gray-500">Kariyer sayfası</dt>
-              <dd className="min-w-0 truncate font-semibold">
-                <a
-                  href={kariyerAdresi.adres}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="text-blue-700 hover:underline"
-                >
-                  {kariyerAdresi.konak}
-                </a>
-              </dd>
-            </dl>
+          <section className={KUCUK_KART} aria-labelledby="sirket-kariyer">
+            <h2 id="sirket-kariyer" className="text-base font-extrabold text-[#0B1B3F]">Kariyer sayfası</h2>
+            <a
+              href={kariyerAdresi.adres}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="mt-1 block truncate text-sm font-semibold text-blue-700 hover:underline"
+            >
+              {kariyerAdresi.konak}
+            </a>
           </section>
         )}
-
         {/*
           SAHİPLENİLMİŞ ŞİRKET TEKRAR SAHİPLENİLEMEZ: kendi şirketini açmış
           bir yetkili kendi sayfasında "Bu şirketin yetkilisi misiniz?"
           çağrısını görmesin.
         */}
         {!veri.company.sahiplenilmis && (
-          <div>
-            <CompanyClaimForm
-              companyId={veri.company.id}
-              companyName={veri.company.name}
-              userId={userId}
-              userEmail={userEmail}
-              onRequireLogin={onRequireLogin ?? (() => undefined)}
-            />
-          </div>
+          <CompanyClaimForm
+            companyId={veri.company.id}
+            companyName={veri.company.name}
+            userId={userId}
+            userEmail={userEmail}
+            onRequireLogin={onRequireLogin ?? (() => undefined)}
+          />
         )}
-
-        {/* BENZER ŞİRKETLER: aynı sektör/şehir, yayında ilanı olan; eşleşme yoksa blok yok. */}
-        {veri.benzerler.length > 0 && (
-          <section className={KUCUK_KART} aria-labelledby="sirket-benzerler">
-            <h2 id="sirket-benzerler" className="text-sm font-extrabold text-gray-900">
-              {veri.listings.length === 0 ? 'Bunun yerine bakabilirsin' : 'Benzer şirketler'}
-            </h2>
-            <ul className="mt-2 space-y-1">
-              {veri.benzerler.map((b) => (
-                <li key={b.slug}>
-                  <a
-                    href={`/sirket/${b.slug}`}
-                    onClick={git(`/sirket/${b.slug}`)}
-                    className="-mx-2 flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-gray-50"
-                  >
-                    <ListingLogo name={b.name} logoUrl={b.logoUrl} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold text-gray-900">{b.name}</span>
-                      {b.industry && <span className="block truncate text-xs text-gray-500">{b.industry}</span>}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
         {ilgiliBolumler.length > 0 && (
           <section className={KUCUK_KART} aria-labelledby="sirket-bolumler">
-            <h2 id="sirket-bolumler" className="text-sm font-extrabold text-gray-900">
-              İlgili bölümler
-            </h2>
+            <h2 id="sirket-bolumler" className="text-base font-extrabold text-[#0B1B3F]">İlgili bölümler</h2>
             <p className="mt-1 text-sm text-gray-600">Bu şirketin ilanları şu bölümlerle örtüşüyor.</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {ilgiliBolumler.map((b) => (
@@ -363,46 +317,30 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
             </div>
           </section>
         )}
+        {benzerBlok}
       </>
     );
 
     return (
-      /* /profil/<ad> ile aynı kap: telefonda kenarsız yüzey, sm üstünde kart. */
-      <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} mobilKenarsiz ustBosluk="pt-0 sm:pt-8">
-        <ProfilSayfaDuzeni
-          yanSutun={
-            genis ? (
-              <>
-                {sirketBloklari}
-                {/* Hesaplı şirket sayfasıyla aynı öneriler (oturum varsa). */}
-                {userId && <AgimYanSutun kullaniciId={userId} sektorId={null} onNavigate={onNavigate} />}
-              </>
-            ) : undefined
-          }
-        >
-          <SirketProfilGorunumu
-            kimlik={kimlik}
-            kullaniciAdi={null}
-            ziyaretciEylemi={takipEylemi}
-            sayaclar={{
-              paylasim: { durum: 'hazir', deger: 0 },
-              aktifIlan: { durum: 'hazir', deger: veri.listings.length },
-              takipci: { durum: 'hazir', deger: Math.max(0, (takipciSayisi ?? 0) + takipciFarki) },
-            }}
-            paylasimlar={[]}
-            paylasimDurumu="hazir"
-            onPaylasimlariYenile={() => undefined}
-            ilanlarIcerigi={ilanlarIcerigi}
-            onNavigate={onNavigate}
-            sosyalYok
-            takipciGoster={takipciSayisi !== null}
-            hesapRozeti={veri.company.sahiplenilmis}
-            bilgiNotu={derlemeNotu || undefined}
-          />
-          {/* Dar ekranda sağ sütun yok: aynı bloklar profilin altında. */}
-          {!genis && <div className="mt-4 space-y-4 px-4 sm:px-0">{sirketBloklari}</div>}
-        </ProfilSayfaDuzeni>
-      </SayfaKabugu>
+      <div className={`${SAYFA_GENISLIGI} mx-auto w-full px-4 pb-[calc(120px+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-12 xl:px-10`}>
+        <SirketKariyerSayfasi
+          kimlik={kimlik}
+          ilanlar={veri.listings}
+          sahiplenilmis={veri.company.sahiplenilmis}
+          kapakYolu={sosyal?.kapakYolu ?? null}
+          takipEylemi={takipEylemi}
+          takipciSayisi={takipciSayisi === null ? null : Math.max(0, takipciSayisi + takipciFarki)}
+          ogrenciId={ogrenciId}
+          oturumVar={Boolean(userId)}
+          kayitlilar={kayitlilar}
+          onKaydet={kaydiDegistir}
+          onGirisGerekli={onGirisGerekli ?? (onOgrenciGirisi ? () => onOgrenciGirisi() : undefined)}
+          onNavigate={onNavigate}
+          yanBloklar={yanBloklar}
+          ilanYokEki={benzerBlok || undefined}
+          bilgiNotu={derlemeNotu || undefined}
+        />
+      </div>
     );
   }
 

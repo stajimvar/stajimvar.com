@@ -40,9 +40,10 @@ test('herkese açık kimlik tipi İK e-postasını tanımıyor; öğrenci sorgus
     kapalı, yerelde 42501 ile doğrulandı).
   */
   /* 9 Kasım 2026: şirket sayfası ekleri (yan haklar, sosyal, video) açık sütunlar olarak eklendi. */
+  /* 5 Aralık 2026: kuruluş yılı, şirket kültürü, faaliyet şehirleri (20270207010000) — yine açık sütun. */
   assert.match(
     sorgu,
-    /\.select\(\s*'id, name, slug, logo_url, industry, size, location, website_url, description, verified, ' \+\s*'yan_haklar, linkedin_url, instagram_url, tanitim_video_url',?\s*\)/,
+    /\.select\(\s*'id, name, slug, logo_url, industry, size, location, website_url, description, verified, ' \+\s*'yan_haklar, linkedin_url, instagram_url, tanitim_video_url, kurulus_yili, sirket_kulturu, faaliyet_sehirleri',?\s*\)/,
   );
   assert.doesNotMatch(sorgu, /hr_email/);
   /* Görünüm bileşeni de bu alanları hiç anmıyor. */

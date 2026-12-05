@@ -11,7 +11,7 @@ test('şirket sayfası topluluk profilinin takip düğmesini çiziyor; oturumsuz
   assert.match(s, /<TakipDugmesi bakanId=\{userId\} hedefId=\{sosyal\.profilId\}/);
   assert.match(s, /sosyal\.profilId !== userId/);
   assert.match(s, /onClick=\{onOgrenciGirisi\}/);
-  assert.match(s, /ziyaretciEylemi=\{takipEylemi\}/);
+  assert.match(s, /takipEylemi=\{takipEylemi\}/);
   assert.match(oku('src/lib/queries/sosyal.ts'), /\.eq\('sirket_id', sirketId\)\s*\.eq\('yayinda_mi', true\)/);
   const app = oku('src/App.tsx');
   assert.match(app, /onOgrenciGirisi=\{\(\) => \{[\s\S]{0,120}setAuthBaglam\('ogrenci'\);\s*setAuthDonusYolu\(`\/sirket\/\$\{sirketSlug\}`\);/);
@@ -20,7 +20,9 @@ test('şirket sayfası topluluk profilinin takip düğmesini çiziyor; oturumsuz
 test('şirket sayfasında takipçi sayısı: topluluk profili bulunduysa, dokunuşla değişiyor', () => {
   const s = oku('src/components/CompanyPage.tsx');
   assert.match(s, /sosyalSayaclariGetir\(sosyal\.profilId\)/);
-  assert.match(s, /takipciGoster=\{takipciSayisi !== null\}/);
+  /* Sayı yalnız topluluk profili bulunduysa (null değilse) çiziliyor; 0 uydurulmuyor. */
+  assert.match(s, /takipciSayisi=\{takipciSayisi === null \? null : Math\.max\(0, takipciSayisi \+ takipciFarki\)\}/);
+  assert.match(oku('src/components/sirket-profili/SirketKariyerSayfasi.tsx'), /typeof takipciSayisi === 'number' && \(/);
   assert.match(s, /onTakipciFarki=\{\(fark\) => setTakipciFarki\(\(f\) => f \+ fark\)\}/);
   assert.match(oku('src/sirket/SirketProfilGorunumu.tsx'), /\.\.\.\(takipciGoster \? \[\{ etiket: 'takipçi', deger: sayaclar\.takipci \}\] : \[\]\)/);
 });

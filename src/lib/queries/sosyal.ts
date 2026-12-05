@@ -623,15 +623,17 @@ export async function sosyalSayaclariGetir(profilId: string): Promise<SosyalSaya
  * sayfasındaki "Takip et" düğmesi buna bağlanıyor (30 Kasım 2026). Yoksa
  * ya da okunamazsa null — düğme çizilmiyor.
  */
-export async function sirketSosyalProfili(sirketId: string): Promise<{ profilId: string; kullaniciAdi: string } | null> {
+export async function sirketSosyalProfili(
+  sirketId: string,
+): Promise<{ profilId: string; kullaniciAdi: string; kapakYolu: string | null } | null> {
   const { data, error } = await db
     .from('social_profiles')
-    .select('profile_id, username')
+    .select('profile_id, username, kapak_path')
     .eq('sirket_id', sirketId)
     .eq('yayinda_mi', true)
     .maybeSingle();
   if (error || !data) return null;
-  return { profilId: (data as any).profile_id, kullaniciAdi: (data as any).username };
+  return { profilId: (data as any).profile_id, kullaniciAdi: (data as any).username, kapakYolu: (data as any).kapak_path ?? null };
 }
 
 export async function takipEdiyorMuyum(hedefId: string): Promise<boolean> {
