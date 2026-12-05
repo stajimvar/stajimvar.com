@@ -70,7 +70,7 @@ function kimlikUret() {
 /**
  * Olayı gönderir.
  *
- * @param {'girdi'|'sayfa'|'basvuru'|'cikti'} tur
+ * @param {'girdi'|'sayfa'|'basvuru'|'cikti'|'dis_basvuru'|'basvuru_basladi'|'cv_indirildi'} tur
  * @param {{ yol?: string, baslik?: string, kullanici?: string|null }} [ek]
  */
 export function olayGonder(tur, ek = {}) {
@@ -140,9 +140,28 @@ export function sayfaBildir(yol, kullanici = null) {
   olayGonder('sayfa', { yol, kullanici });
 }
 
-/** Başvuru düğmesine basıldı — huninin son adımı. */
-export function basvuruBildir(yol, kullanici = null) {
-  olayGonder('basvuru', { yol, kullanici });
+/*
+  HUNİ OLAYLARI (6 Aralık 2026, 20270210010000)
+
+  Yalnız tarayıcıda olan üç an. Veritabanında kaydı olan adımlar (kayıt,
+  kaydetme, iç başvuru, şirket hesabı) olay olarak yazılmıyor; huni onları
+  tablolardan okuyor (yonetim_huni). `yol` ilanın kendi adresi: hangi
+  ilanın tıklandığı bilinsin, hangi sayfadan tıklandığı değil.
+*/
+
+/** Şirketin resmî başvuru sayfasına giden tıklama. */
+export function disBasvuruBildir(ilanYolu, baslik = null, kullanici = null) {
+  return olayGonder('dis_basvuru', { yol: ilanYolu, baslik, kullanici });
+}
+
+/** İç başvuru penceresi açıldı (gönderim `applications` tablosunda sayılıyor). */
+export function basvuruBasladiBildir(ilanYolu, baslik = null, kullanici = null) {
+  return olayGonder('basvuru_basladi', { yol: ilanYolu, baslik, kullanici });
+}
+
+/** CV yazdırma/PDF penceresi açıldı. Tarayıcı kaydedilip kaydedilmediğini söylemiyor. */
+export function cvIndirildiBildir(kullanici = null) {
+  return olayGonder('cv_indirildi', { yol: '/cv', kullanici });
 }
 
 /**

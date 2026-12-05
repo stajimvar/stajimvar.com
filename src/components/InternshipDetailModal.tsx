@@ -1,4 +1,6 @@
 import { calismaEtiketi, ilanKonumEtiketi } from '../lib/sehir';
+import { disBasvuruBildir } from '../lib/izleme.mjs';
+import { listingSlug } from '../lib/slug';
 import React from 'react';
 import {
   X,
@@ -346,6 +348,7 @@ export const InternshipDetailModal: React.FC<InternshipDetailModalProps> = ({
                 href={yol.resmiAdres}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
+                onClick={() => disBasvuruBildir(`/ilan/${listingSlug(listing)}`, listing.title)}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-xs transition-all"
               >
                 <span>{yol.anaEtiket}</span>

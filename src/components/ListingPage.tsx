@@ -32,6 +32,7 @@ import {
 } from '../lib/staj-turu.mjs';
 import { Logo } from './Logo';
 import { DisBaglanti } from '../ui/DisBaglanti';
+import { disBasvuruBildir } from '../lib/izleme.mjs';
 import { slugify } from '../lib/slug';
 import { UlkeRozeti } from './UlkeRozeti';
 
@@ -266,6 +267,10 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     dış başvuru bağlantısı kayıt penceresini nedenini anlatan notla açıyor;
     kayıt bitince başvuru sayfası kendiliğinden açılıyor (lib/basvuru-niyeti).
   */
+  /* Huni ölçümü (20270210010000): resmî başvuru sayfasına giden tıklama. */
+  const disaGitti = () => {
+    if (listing) disBasvuruBildir(window.location.pathname, listing.title);
+  };
   const disKapi = () => {
     if (!listing || !yol.resmiAdres || !onGirisGerekli) return;
     onGirisGerekli({
@@ -920,6 +925,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                   href={yol.resmiAdres}
                   girisGerekli={girisGerekli}
                   onGirisGerekli={onGirisGerekli ? disKapi : undefined}
+                  onDisaGit={disaGitti}
                   className={`inline-flex min-h-12 items-center justify-center gap-2 px-5 rounded-xl text-base font-bold shadow-xs ${RENK_GECISI} ${ODAK_HALKASI} ${
                     yol.anaEylem === 'resmi-site'
                       ? 'text-white bg-blue-600 hover:bg-blue-700'
@@ -1108,6 +1114,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                 href={yol.resmiAdres}
                 girisGerekli={girisGerekli}
                 onGirisGerekli={onGirisGerekli ? disKapi : undefined}
+                  onDisaGit={disaGitti}
                 title={yol.ozet}
                 className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-blue-600 px-4 text-sm font-bold text-white shadow-xs transition-colors hover:bg-blue-700"
               >

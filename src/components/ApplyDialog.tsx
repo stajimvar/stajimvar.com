@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { disBasvuruBildir } from '../lib/izleme.mjs';
+import { listingSlug } from '../lib/slug';
 import { X, ExternalLink, ShieldCheck, AlertTriangle, Loader2, Info, Building2, ArrowRight, Camera, Check } from 'lucide-react';
 import type { InternshipListing } from '../types';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
@@ -499,6 +501,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
               href={yol.resmiAdres}
               target="_blank"
               rel="noopener noreferrer nofollow"
+              onClick={() => disBasvuruBildir(`/ilan/${listingSlug(listing)}`, listing.title)}
               className={`inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-bold transition-colors ${
                 rizaGerekli
                   ? 'border border-gray-200 text-gray-700 hover:bg-gray-50'

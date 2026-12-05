@@ -1,4 +1,5 @@
 import React from 'react';
+import { disBasvuruBildir } from '../../lib/izleme.mjs';
 import { createPortal } from 'react-dom';
 import {
   BadgeCheck, BarChart3, Bookmark, Briefcase, Building2, CalendarDays, Calculator, Code2, Cog, ExternalLink,
@@ -507,6 +508,7 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
       onGirisGerekli({ tur: 'dis', ilanId: ilan.id, yol: window.location.pathname, disAdres: adres, baslik: ilan.title });
       return;
     }
+    disBasvuruBildir(ilanYolu, ilan.title);
     window.open(adres, '_blank', 'noopener,noreferrer');
   };
 

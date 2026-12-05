@@ -1,4 +1,5 @@
 import React from 'react';
+import { HuniKarti } from './HuniKarti';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import {
   fetchAdminOzet,
@@ -275,6 +276,9 @@ export const OzetSayfasi: React.FC<{
             hafta. Telefonda okunuyor: tablo kartın içinde yatay kayıyor,
             sütun anlamı altta düz metinle yazıyor (hover yok).
           */}
+          {/* Huni (20270210010000): öğrenci ve işveren adımları, dönem karşılaştırmalı. */}
+          <HuniKarti />
+
           <Kart baslik="Haftalık seyir (son 8 hafta)">
             {haftalikHata ? (
               <BosDurum mesaj="Haftalık ölçüm alınamadı" />
