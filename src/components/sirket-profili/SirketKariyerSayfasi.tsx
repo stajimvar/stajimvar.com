@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import {
   BadgeCheck, BarChart3, Bookmark, Briefcase, Building2, CalendarDays, Calculator, Code2, Cog, ExternalLink,
   Handshake, Images, Info, Laptop, MapPin, Megaphone, MessageSquareQuote, RotateCcw, Scale, Share2,
@@ -461,13 +462,13 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
   };
 
   const siralamaKutusu = (kimlikEki: string) => (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex w-full items-center gap-2 text-sm sm:w-auto">
       <span className="sr-only sm:not-sr-only sm:text-slate-600">Sıralama:</span>
       <select
         id={`sirket-siralama-${kimlikEki}`}
         value={siralama}
         onChange={(e) => setSiralama(e.target.value)}
-        className={`min-h-11 rounded-xl border border-slate-200 bg-white px-3 pr-8 text-sm font-semibold ${LACIVERT} ${ODAK}`}
+        className={`min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 pr-8 text-sm font-semibold sm:w-auto ${LACIVERT} ${ODAK}`}
       >
         {SIRALAMALAR.map((s) => <option key={s.deger} value={s.deger}>{s.etiket}</option>)}
       </select>
@@ -498,7 +499,7 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
 
       {bilgiNotu && <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">{bilgiNotu}</div>}
 
-      <nav aria-label="Şirket profili bölümleri" className="-mx-4 overflow-x-auto border-b border-slate-200 px-4 sm:mx-0 sm:px-2">
+      <nav aria-label="Şirket profili bölümleri" className="-mx-4 overflow-x-auto overflow-y-hidden border-b border-slate-200 px-4 [scrollbar-width:none] sm:mx-0 sm:px-2 [&::-webkit-scrollbar]:hidden">
         <div role="tablist" aria-label="Şirket profili" onKeyDown={sekmeKlavye} className="flex min-w-max gap-1 sm:gap-4">
           {SEKMELER.map((s) => {
             const secili = sekme === s;
@@ -569,7 +570,7 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
                     <SlidersHorizontal aria-hidden className="h-4 w-4" />
                     Filtrele{seciliSayi > 0 ? ` (${seciliSayi})` : ''}
                   </button>
-                  <div className="ml-auto">{siralamaKutusu('liste')}</div>
+                  <div className="ml-auto min-w-0 flex-1 sm:flex-none">{siralamaKutusu('liste')}</div>
                 </div>
               </div>
 
@@ -599,8 +600,13 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
           </div>
         )}
 
-        {panelAcik && (
-          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="sirket-suzgec-mobil">
+        {/*
+          Gövdeye portal: sayfa kabuğundaki dönüşümlü (transform) bir ata
+          `fixed` konumu kendine bağlıyordu; panel ekranın altından taşıyor
+          ve düğmeleri görünmüyordu (canlıda telefonla ölçüldü).
+        */}
+        {panelAcik && typeof document !== 'undefined' && createPortal(
+          <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-labelledby="sirket-suzgec-mobil">
             <button type="button" aria-label="Filtreleri kapat" className="absolute inset-0 bg-slate-900/40" onClick={() => setPanelAcik(false)} />
             <div className="absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl">
               <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
@@ -621,7 +627,8 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
       </section>
 
