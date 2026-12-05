@@ -33,6 +33,7 @@ import {
 import { basvuruYolu } from '../basvuru-yolu.mjs';
 import { requestPublishedListingsCatalog } from '../global-listings-api.mjs';
 import { istanbulGunBaslangici, nabizAdedi } from '../kontrol-nabzi.mjs';
+import { istanbulBugun } from '../istanbul-bugun.mjs';
 
 /** PostgREST hatalarını tek biçimde yükseltir. */
 function fail(context: string, error: { message: string } | null): never {
@@ -273,7 +274,9 @@ export async function fetchCompanyPage(slug: string): Promise<{
              industry?: string; location?: string; size?: string; description?: string;
              verified: boolean; sahiplenilmis: boolean;
              /* Şirket sayfası ekleri (20270108010000). */
-             yanHaklar?: string[]; linkedinUrl?: string; instagramUrl?: string; videoUrl?: string };
+             yanHaklar?: string[]; linkedinUrl?: string; instagramUrl?: string; videoUrl?: string;
+             /* Kuruluş yılı, kültür, faaliyet şehirleri (20270207010000). */
+             kurulusYili?: number; kultur?: string; faaliyetSehirleri?: string[] };
   listings: InternshipListing[];
   /** Aynı sektör ya da aynı şehirdeki, yayında ilanı olan şirketler. */
   benzerler: { slug: string; name: string; logoUrl?: string; industry?: string }[];
@@ -284,12 +287,13 @@ export async function fetchCompanyPage(slug: string): Promise<{
     industry: string | null; location: string | null; size: string | null; description: string | null;
     verified: boolean; claimed_at: string | null; yan_haklar: string[] | null;
     linkedin_url: string | null; instagram_url: string | null; tanitim_video_url: string | null;
+    kurulus_yili: number | null; sirket_kulturu: string | null; faaliyet_sehirleri: string[] | null;
   };
   const { data: company, error } = (await supabase
     .from('companies')
     .select(
       'id,name,slug,logo_url,website_url,industry,location,size,description,verified,claimed_at,' +
-        'yan_haklar,linkedin_url,instagram_url,tanitim_video_url',
+        'yan_haklar,linkedin_url,instagram_url,tanitim_video_url,kurulus_yili,sirket_kulturu,faaliyet_sehirleri',
     )
     .eq('slug', slug)
     .maybeSingle()) as unknown as { data: SirketSatiri | null; error: Parameters<typeof fail>[1] };
@@ -302,6 +306,13 @@ export async function fetchCompanyPage(slug: string): Promise<{
     .select(LISTING_SELECT)
     .eq('company_id', company.id)
     .eq('status', 'published')
+    /*
+      AÇIK İLAN = yayında VE son başvuru günü geçmemiş (katalogla aynı
+      kural, get_published_listings_catalog_v3 "SÖZLEŞME C"). Şirket
+      sayfası son günü geçmiş ilanı da sayıyor ve listeliyordu; sayaç ile
+      ilan listesi bu tek sorgudan geliyor (5 Aralık 2026).
+    */
+    .or(`application_deadline.is.null,application_deadline.gte.${istanbulBugun()}`)
     .order('posted_at', { ascending: false, nullsFirst: false });
 
   if (listErr) fail('Şirket ilanları yüklenemedi', listErr);
@@ -386,6 +397,9 @@ export async function fetchCompanyPage(slug: string): Promise<{
       linkedinUrl: company.linkedin_url ?? undefined,
       instagramUrl: company.instagram_url ?? undefined,
       videoUrl: company.tanitim_video_url ?? undefined,
+      kurulusYili: company.kurulus_yili ?? undefined,
+      kultur: company.sirket_kulturu?.trim() || undefined,
+      faaliyetSehirleri: Array.isArray(company.faaliyet_sehirleri) ? company.faaliyet_sehirleri : undefined,
     },
     listings: (rows as unknown as ListingRowWithCompany[]).map(toInternshipListing),
   };

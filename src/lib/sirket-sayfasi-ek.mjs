@@ -51,3 +51,45 @@ export function baglantiHatasi(alan, deger) {
   if (alan === 'video' && !youtubeKimligi(s)) return 'Şimdilik yalnız YouTube video adresi (https://www.youtube.com/watch?v=…).';
   return '';
 }
+
+/*
+  KURULUŞ YILI, ŞİRKET KÜLTÜRÜ, FAALİYET ŞEHİRLERİ (20270207010000)
+  Kurallar veritabanı kısıtlarıyla aynı.
+*/
+export const KULTUR_UZUNLUK = 1500;
+export const FAALIYET_SEHRI_EN_FAZLA = 20;
+
+/** Boş geçerli; değilse 1800 ile bu yıl arası tam sayı. */
+export function kurulusYiliHatasi(deger, bugun = new Date()) {
+  const s = String(deger ?? '').trim();
+  if (!s) return '';
+  if (!/^\d{4}$/.test(s)) return 'Kuruluş yılı dört haneli olmalı (ör. 2019).';
+  const yil = Number(s);
+  if (yil < 1800 || yil > bugun.getFullYear()) return `Kuruluş yılı 1800 ile ${bugun.getFullYear()} arasında olmalı.`;
+  return '';
+}
+
+/** Virgül ya da satır sonuyla ayrılmış şehirler; boşlar atılıyor, tekrar yok. */
+export function faaliyetSehirleriAyir(metin) {
+  const gorulen = new Set();
+  const sonuc = [];
+  for (const ham of String(metin ?? '').split(/[\n,]/)) {
+    const s = ham.trim().replace(/\s+/g, ' ');
+    const anahtar = s.toLocaleLowerCase('tr');
+    if (s.length < 2 || gorulen.has(anahtar)) continue;
+    gorulen.add(anahtar);
+    sonuc.push(s);
+  }
+  return sonuc;
+}
+
+export function faaliyetSehirleriHatasi(metin) {
+  const liste = faaliyetSehirleriAyir(metin);
+  if (liste.length > FAALIYET_SEHRI_EN_FAZLA) return `En fazla ${FAALIYET_SEHRI_EN_FAZLA} şehir yazılabilir.`;
+  if (liste.some((s) => s.length > 40)) return 'Her şehir adı en fazla 40 karakter olabilir.';
+  return '';
+}
+
+export function kulturHatasi(metin) {
+  return String(metin ?? '').trim().length > KULTUR_UZUNLUK ? `En fazla ${KULTUR_UZUNLUK} karakter.` : '';
+}

@@ -40,14 +40,22 @@ test('üç durum üç ayrı gösterge', () => {
     yalnız ikisi de değilse.
   */
   assert.match(sayfa, /dogrulandi: veri\.company\.verified === true,/);
-  assert.match(sayfa, /hesapRozeti=\{veri\.company\.sahiplenilmis\}/);
+  /*
+    5 Aralık 2026: /sirket/<slug> kariyer sayfası (SirketKariyerSayfasi).
+    Rozet yalnız `dogrulandi`dan; sahiplenme ayrı alan olarak geçiyor.
+  */
+  assert.match(sayfa, /sahiplenilmis=\{veri\.company\.sahiplenilmis\}/);
+  assert.match(
+    readFileSync('src/components/sirket-profili/SirketKariyerSayfasi.tsx', 'utf8'),
+    /\{kimlik\.dogrulandi && \(/,
+  );
   assert.match(sayfa, /const derlemeNotu = !veri\.company\.verified && !veri\.company\.sahiplenilmis && \(/);
 });
 
 test('SAHİPLENİLMİŞ ŞİRKET TEKRAR SAHİPLENİLEMİYOR', () => {
   assert.match(
     sayfa,
-    /\{!veri\.company\.sahiplenilmis && \(\s*\n\s*<div>\s*<CompanyClaimForm/,
+    /\{!veri\.company\.sahiplenilmis && \(\s*\n\s*<CompanyClaimForm/,
     'CompanyClaimForm sahiplenilmiş profilde çizilmemeli',
   );
 });

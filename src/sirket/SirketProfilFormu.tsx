@@ -20,7 +20,7 @@ import {
   kutuStil,
 } from './renk';
 import { vknGecerli } from '../lib/sirket-kademe.mjs';
-import { baglantiHatasi, yanHaklarHatasi } from '../lib/sirket-sayfasi-ek.mjs';
+import { baglantiHatasi, faaliyetSehirleriHatasi, kulturHatasi, kurulusYiliHatasi, yanHaklarHatasi } from '../lib/sirket-sayfasi-ek.mjs';
 import { AutocompleteField } from '../components/AutocompleteField';
 import { FORM_ALAN, UzayanMetin } from './form-parcalari';
 import { TR_CITIES } from '../data/turkeyData';
@@ -256,6 +256,9 @@ export const SirketProfilFormu: React.FC<{
     linkedinUrl: baglantiHatasi('linkedin', deger.linkedinUrl),
     instagramUrl: baglantiHatasi('instagram', deger.instagramUrl),
     videoUrl: baglantiHatasi('video', deger.videoUrl),
+    kurulusYili: kurulusYiliHatasi(deger.kurulusYili),
+    kultur: kulturHatasi(deger.kultur),
+    faaliyetSehirleri: faaliyetSehirleriHatasi(deger.faaliyetSehirleri),
   };
   const ekHataVar = Object.values(ekHatalar).some(Boolean);
   const kaydedilebilir = durum !== 'kaydediliyor' && degisti && !ekHataVar;
@@ -398,6 +401,49 @@ export const SirketProfilFormu: React.FC<{
               Şirket sayfasının Hakkımızda sekmesinde çiziliyor; boşsa bölüm yok.
             */}
             <div className="mt-4 grid gap-4 border-t pt-4 sm:grid-cols-2 xl:col-start-1" style={{ borderColor: SIRKET_KENAR }}>
+              {/* Kuruluş yılı, kültür, faaliyet şehirleri (20270207010000): Hakkında sekmesinde; boşsa satır yok. */}
+              <div>
+                <Alan etiket="Kuruluş yılı" htmlFor={`${kimlik}-kurulus`}>
+                  <input
+                    id={`${kimlik}-kurulus`}
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={deger.kurulusYili}
+                    onChange={(e) => yaz('kurulusYili')(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Ör. 2019"
+                    aria-invalid={!!ekHatalar.kurulusYili}
+                    className={FORM_ALAN}
+                  />
+                </Alan>
+                {ekHatalar.kurulusYili && <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">{ekHatalar.kurulusYili}</p>}
+              </div>
+              <div>
+                <Alan etiket="Faaliyet gösterilen şehirler" htmlFor={`${kimlik}-sehirler`} not="Virgülle ayırın.">
+                  <input
+                    id={`${kimlik}-sehirler`}
+                    value={deger.faaliyetSehirleri}
+                    onChange={(e) => yaz('faaliyetSehirleri')(e.target.value)}
+                    placeholder="Ör. İstanbul, Ankara"
+                    aria-invalid={!!ekHatalar.faaliyetSehirleri}
+                    className={FORM_ALAN}
+                  />
+                </Alan>
+                {ekHatalar.faaliyetSehirleri && <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">{ekHatalar.faaliyetSehirleri}</p>}
+              </div>
+              <div className="sm:col-span-2">
+                <Alan etiket="Şirket kültürü" htmlFor={`${kimlik}-kultur`} not="Ekip, çalışma biçimi, stajyere yaklaşım.">
+                  <textarea
+                    id={`${kimlik}-kultur`}
+                    rows={4}
+                    maxLength={1500}
+                    value={deger.kultur}
+                    onChange={(e) => yaz('kultur')(e.target.value)}
+                    aria-invalid={!!ekHatalar.kultur}
+                    className={FORM_ALAN}
+                  />
+                </Alan>
+                {ekHatalar.kultur && <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">{ekHatalar.kultur}</p>}
+              </div>
               <div className="sm:col-span-2">
                 <Alan etiket="Yan haklar" htmlFor={`${kimlik}-yanhak`} not="Her satıra bir tane, en fazla 12.">
                   <textarea
@@ -505,6 +551,9 @@ const ALAN_ADLARI: Record<keyof SirketProfilDegeri, string> = {
   linkedinUrl: 'LinkedIn',
   instagramUrl: 'Instagram',
   videoUrl: 'tanıtım videosu',
+  kurulusYili: 'kuruluş yılı',
+  kultur: 'şirket kültürü',
+  faaliyetSehirleri: 'faaliyet şehirleri',
 };
 
 /* --------------------------------------------------------- üst özet */

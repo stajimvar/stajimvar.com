@@ -14,7 +14,7 @@
  * ekranı göstermek için — arayüz kandırılabilir, RLS kandırılamaz.
  */
 
-import { yanHaklarAyir } from './sirket-sayfasi-ek.mjs';
+import { faaliyetSehirleriAyir, yanHaklarAyir } from './sirket-sayfasi-ek.mjs';
 import { kademeHesapla } from './sirket-kademe.mjs';
 
 /* --------------------------------------------------------- ekip rolü */
@@ -862,6 +862,11 @@ export interface SirketProfilDegeri {
   linkedinUrl: string;
   instagramUrl: string;
   videoUrl: string;
+  /** Kuruluş yılı, şirket kültürü, faaliyet şehirleri (20270207010000). */
+  kurulusYili: string;
+  kultur: string;
+  /** Virgül ya da satır sonuyla ayrılmış (kayıtta text[]). */
+  faaliyetSehirleri: string;
 }
 
 export const PROFIL_ALANLARI: (keyof SirketProfilDegeri)[] = [
@@ -886,7 +891,7 @@ export async function sirketProfiliOku(companyId: string): Promise<SirketProfilD
   const [{ data }, ozel] = await Promise.all([
     db
       .from('companies')
-      .select('logo_url, industry, size, location, website_url, description, yan_haklar, linkedin_url, instagram_url, tanitim_video_url' as never)
+      .select('logo_url, industry, size, location, website_url, description, yan_haklar, linkedin_url, instagram_url, tanitim_video_url, kurulus_yili, sirket_kulturu, faaliyet_sehirleri' as never)
       .eq('id', companyId)
       .maybeSingle() as unknown as Promise<{ data: Record<string, unknown> | null }>,
     sirketOzelBilgileri(companyId),
@@ -905,6 +910,9 @@ export async function sirketProfiliOku(companyId: string): Promise<SirketProfilD
     linkedinUrl: yazi(data?.linkedin_url),
     instagramUrl: yazi(data?.instagram_url),
     videoUrl: yazi(data?.tanitim_video_url),
+    kurulusYili: typeof data?.kurulus_yili === 'number' ? String(data.kurulus_yili) : '',
+    kultur: yazi(data?.sirket_kulturu),
+    faaliyetSehirleri: Array.isArray(data?.faaliyet_sehirleri) ? (data.faaliyet_sehirleri as string[]).join(', ') : '',
   };
 }
 
@@ -971,6 +979,9 @@ export async function sirketProfiliKaydet(companyId: string, deger: SirketProfil
       linkedin_url: temiz(deger.linkedinUrl),
       instagram_url: temiz(deger.instagramUrl),
       tanitim_video_url: temiz(deger.videoUrl),
+      kurulus_yili: deger.kurulusYili.trim() ? Number(deger.kurulusYili.trim()) : null,
+      sirket_kulturu: temiz(deger.kultur),
+      faaliyet_sehirleri: faaliyetSehirleriAyir(deger.faaliyetSehirleri).length ? faaliyetSehirleriAyir(deger.faaliyetSehirleri) : null,
     } as never)
     .eq('id', companyId);
   if (error) throw new Error('Şirket profili kaydedilemedi.');
@@ -1010,6 +1021,10 @@ export interface SirketAcikKimlik {
   linkedinUrl?: string | null;
   instagramUrl?: string | null;
   videoUrl?: string | null;
+  /** 20270207010000; yoksa satır çizilmiyor. */
+  kurulusYili?: number | null;
+  kultur?: string | null;
+  faaliyetSehirleri?: string[];
 }
 
 const bosNull = (x: string | null | undefined): string | null => {
@@ -1037,6 +1052,9 @@ export function sirketAcikKimligi(
     linkedinUrl: bosNull(profil?.linkedinUrl),
     instagramUrl: bosNull(profil?.instagramUrl),
     videoUrl: bosNull(profil?.videoUrl),
+    kurulusYili: profil?.kurulusYili?.trim() ? Number(profil.kurulusYili.trim()) : null,
+    kultur: bosNull(profil?.kultur),
+    faaliyetSehirleri: faaliyetSehirleriAyir(profil?.faaliyetSehirleri ?? ''),
   };
 }
 
@@ -1054,7 +1072,7 @@ export async function sirketAcikKimliginiOku(companyId: string): Promise<SirketA
     .from('companies')
     .select(
       'id, name, slug, logo_url, industry, size, location, website_url, description, verified, ' +
-        'yan_haklar, linkedin_url, instagram_url, tanitim_video_url',
+        'yan_haklar, linkedin_url, instagram_url, tanitim_video_url, kurulus_yili, sirket_kulturu, faaliyet_sehirleri',
     )
     .eq('id', companyId)
     .maybeSingle() as unknown as { data: Record<string, any> | null; error: unknown };
@@ -1075,6 +1093,9 @@ export async function sirketAcikKimliginiOku(companyId: string): Promise<SirketA
     linkedinUrl: bosNull(data.linkedin_url),
     instagramUrl: bosNull(data.instagram_url),
     videoUrl: bosNull(data.tanitim_video_url),
+    kurulusYili: typeof data.kurulus_yili === 'number' ? data.kurulus_yili : null,
+    kultur: bosNull(data.sirket_kulturu),
+    faaliyetSehirleri: Array.isArray(data.faaliyet_sehirleri) ? data.faaliyet_sehirleri : [],
   };
 }
 
