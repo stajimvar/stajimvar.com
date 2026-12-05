@@ -136,8 +136,13 @@ const UstAlan: React.FC<{
 
   return (
     <header className="relative overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+      {/*
+        KAPAK BANDI SABİT YÜKSEKLİKTE (5 Aralık 2026): 3:1 oran geniş ekranda
+        ~570 px oluyordu ve ad kapağın üstüne biniyordu (STEMXR, canlı).
+        Bant telefonda 128, masaüstünde 224 px; görsel ortadan kırpılıyor.
+      */}
       {kapakYolu ? (
-        <KapakFotografi ad={kimlik.ad} yol={kapakYolu} className="w-full" />
+        <KapakFotografi ad={kimlik.ad} yol={kapakYolu} className="h-32 w-full !aspect-auto sm:h-56" />
       ) : null}
       <div
         className={`relative px-4 pb-5 sm:px-8 sm:pb-7 ${kapakYolu ? 'pt-4' : 'pt-5 sm:pt-7'}`}
@@ -151,8 +156,9 @@ const UstAlan: React.FC<{
           </svg>
         )}
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8">
-          <div className={`flex min-w-0 flex-1 gap-4 sm:gap-6 ${kapakYolu ? '-mt-14 sm:-mt-20' : ''}`}>
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-sm sm:h-40 sm:w-40 sm:p-5">
+          <div className="flex min-w-0 flex-1 gap-4 sm:gap-6">
+            {/* Kapak varsa yalnız LOGO banda biniyor; ad ve rozet beyaz zeminde kalıyor. */}
+            <div className={`relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-sm sm:h-40 sm:w-40 sm:p-5 ${kapakYolu ? '-mt-12 sm:-mt-20' : ''}`}>
               {kimlik.logoUrl && !logoBozuk ? (
                 <img src={kimlik.logoUrl} alt={`${kimlik.ad} logosu`} className="h-full w-full object-contain" onError={() => setLogoBozuk(true)} />
               ) : (
