@@ -322,6 +322,10 @@ def main() -> None:
         if degerler:
             yeni = {**kaynak_yapilandirmasi(sirket), alan: degerler}
             if kimlik in sira:
+                # Yönetici kapattığı kaynak (enabled: false, ör. 6 Aralık 2026
+                # ölü kaynak temizliği) yeniden yazımda kendiliğinden açılmasın.
+                if kaynaklar[sira[kimlik]] and kaynaklar[sira[kimlik]].get("enabled") is False:
+                    yeni["enabled"] = False
                 kaynaklar[sira[kimlik]] = yeni
             else:
                 sira[kimlik] = len(kaynaklar)
