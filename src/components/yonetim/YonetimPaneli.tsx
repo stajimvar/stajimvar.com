@@ -24,11 +24,9 @@ import { YonetimKabuk, type YonetimSayfaKimlik } from './YonetimKabuk';
  * Panelin her sayfası gerçek veriyle çalışıyor. Yazılmamış sayfalar için
  * "bu ekranda olacaklar" diyen kartlar vardı; hepsi kaldırıldı.
  *
- * Keşfet arşivi, bölüm talepleri ve gönderi paylaşma ekranları bu panelden
- * ÖNCE yazılmıştı ve kendi adreslerinde çalışıyor; bu yüzden buraya
- * gelmiyorlar. Kenar çubuğundaki bağlantıları panel dışında açıldıklarını
- * söyleyen bir simge taşıyor — sol sütunun sebepsiz kaybolması, panelin
- * bozulduğunu düşündürürdü.
+ * Keşfet arşivi, bölüm talepleri, burs/fırsat ve gönderi paylaşma
+ * ekranları bu panelden ÖNCE yazılmıştı ve kendi adreslerinde çalışıyor.
+ * App.tsx onları `YonetimSarmal` ile aynı kabuğun içinde çiziyor.
  */
 
 const YOL_ONEKI = '/yonetim';
@@ -57,6 +55,29 @@ export function yoldanKimlik(yol: string): YonetimSayfaKimlik {
   return eslesen ? eslesen[0] : 'ozet';
 }
 
+
+/**
+ * Kabukta sarılı eski ekran: Keşfet, bölüm talepleri, burs/fırsat ve
+ * Instagram adresleri App.tsx'te bununla sarılıyor. Menü ve üst çubuk
+ * duruyor, içerik eski bileşen. Yetki kapısı (AdminRouteGate) dışarıda
+ * kalıyor: kabuk yöneticiye özgü bilgi (bildirimler) gösterdiği için
+ * yönetici olmayana hiç çizilmiyor.
+ */
+export const YonetimSarmal: React.FC<{
+  yol: string;
+  onNavigate: (yol: string) => void;
+  children: React.ReactNode;
+}> = ({ yol, onNavigate, children }) => (
+  <YonetimKabuk
+    etkin={yoldanKimlik(yol)}
+    sec={(k) => onNavigate(KIMLIK_YOL[k])}
+    onSiteyeDon={() => onNavigate('/')}
+    onNavigate={onNavigate}
+    eskiEkran
+  >
+    {children}
+  </YonetimKabuk>
+);
 
 export const YonetimPaneli: React.FC<{
   yol: string;

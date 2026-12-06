@@ -6,7 +6,6 @@ import {
   Building2,
   ClipboardCheck,
   Compass,
-  ExternalLink,
   FileText,
   GraduationCap,
   Award,
@@ -63,15 +62,16 @@ export const YONETIM_SAYFALARI: {
   ikon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
   grup: Grup;
   /*
-    KABUK DIŞINDA AÇILAN SAYFALAR
+    KABUKTA SARILI ESKİ EKRANLAR (6 Aralık 2026)
 
     Keşfet arşivi, bölüm talepleri, burs/fırsat ve gönderi paylaşma
     ekranları panelden ÖNCE yazılmıştı ve kendi adreslerinde çalışıyor.
-    Bu yüzden tıklanınca kenar çubuğu kayboluyor. Bunu gizlemek yerine
-    bağlantıda söylüyoruz: sütunun sebepsiz kaybolması, panelin
-    bozulduğunu düşündürürdü.
+    Eskiden tıklanınca kenar çubuğu kayboluyordu; artık App.tsx bu
+    adresleri `YonetimSarmal` ile bu kabuğun içinde çiziyor. Ekranların
+    içi (formlar, kuyruklar) değişmedi: çalışan bir akışı görünüm için
+    yeniden yazmak, onu bozma riski.
   */
-  disarida?: boolean;
+  sarili?: boolean;
 }[] = [
   { kimlik: 'ozet', etiket: 'Kontrol Merkezi', ikon: LayoutDashboard, grup: 'genel' },
   { kimlik: 'trafik', etiket: 'Analitik', ikon: BarChart3, grup: 'genel' },
@@ -82,10 +82,10 @@ export const YONETIM_SAYFALARI: {
   { kimlik: 'sirketler', etiket: 'Şirketler', ikon: Building2, grup: 'platform' },
   { kimlik: 'tarama', etiket: 'Kaynak Sağlığı', ikon: Activity, grup: 'operasyon' },
   { kimlik: 'onay', etiket: 'Onay Kuyrukları', ikon: ClipboardCheck, grup: 'operasyon' },
-  { kimlik: 'kesfet', etiket: 'İçerik (Keşfet)', ikon: Compass, grup: 'buyume', disarida: true },
-  { kimlik: 'bolum', etiket: 'Bölüm Yönetimi', ikon: Library, grup: 'buyume', disarida: true },
-  { kimlik: 'firsatlar', etiket: 'Burs ve Fırsatlar', ikon: Award, grup: 'buyume', disarida: true },
-  { kimlik: 'paylasim', etiket: 'Instagram paylaşımı', ikon: Share2, grup: 'buyume', disarida: true },
+  { kimlik: 'kesfet', etiket: 'İçerik (Keşfet)', ikon: Compass, grup: 'buyume', sarili: true },
+  { kimlik: 'bolum', etiket: 'Bölüm Yönetimi', ikon: Library, grup: 'buyume', sarili: true },
+  { kimlik: 'firsatlar', etiket: 'Burs ve Fırsatlar', ikon: Award, grup: 'buyume', sarili: true },
+  { kimlik: 'paylasim', etiket: 'Instagram paylaşımı', ikon: Share2, grup: 'buyume', sarili: true },
 ];
 
 const GRUP_ADI: Record<Grup, string> = {
@@ -171,10 +171,6 @@ const MenuIcerik: React.FC<{
                     )}
                     <Ikon aria-hidden className="h-4 w-4 shrink-0" />
                     <span className="min-w-0 truncate">{s.etiket}</span>
-                    {s.disarida && (
-                      <ExternalLink aria-hidden className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60" />
-                    )}
-                    {s.disarida && <span className="sr-only">(panel dışında açılır)</span>}
                   </button>
                 </li>
               );
@@ -259,7 +255,7 @@ const KomutPaleti: React.FC<{
                   <I aria-hidden className="h-4 w-4 shrink-0" />
                   <span className="min-w-0 flex-1 truncate font-medium">{s.etiket}</span>
                   <span className="text-[11px] text-[var(--km-soluk)]">
-                    {GRUP_ADI[s.grup]}{s.disarida ? ' · panel dışında' : ''}
+                    {GRUP_ADI[s.grup]}
                   </span>
                 </button>
               </li>
@@ -361,8 +357,10 @@ export const YonetimKabuk: React.FC<{
   sec: (k: YonetimSayfaKimlik) => void;
   onSiteyeDon: () => void;
   onNavigate?: (yol: string) => void;
+  /** Kabukta sarılı eski ekran: kendi `<main>`'i ve dolgusu var. */
+  eskiEkran?: boolean;
   children: React.ReactNode;
-}> = ({ etkin, sec, onSiteyeDon, onNavigate, children }) => {
+}> = ({ etkin, sec, onSiteyeDon, onNavigate, eskiEkran, children }) => {
   const [acik, setAcik] = React.useState(false);
   const [palet, setPalet] = React.useState(false);
   const [tema, setTema] = React.useState<Tema>(temaOku);
@@ -480,9 +478,14 @@ export const YonetimKabuk: React.FC<{
             </button>
           </header>
 
-          <main className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-3 py-4 sm:px-5 sm:py-6 lg:px-8">
-            {children}
-          </main>
+          {eskiEkran ? (
+            /* Eski ekran kendi <main>'ini getiriyor; iki ana bölge olmasın. */
+            <div className="w-full min-w-0 flex-1">{children}</div>
+          ) : (
+            <main className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-3 py-4 sm:px-5 sm:py-6 lg:px-8">
+              {children}
+            </main>
+          )}
         </div>
       </div>
     </div>
