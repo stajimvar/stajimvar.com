@@ -16,15 +16,15 @@ export interface KaynakSistemi {
 }
 
 /** Takip edilen toplam şirket kaynağı. */
-export const KAYNAK_TOPLAM = 177;
+export const KAYNAK_TOPLAM = 133;
 
 export const KAYNAK_SISTEMLERI: readonly KaynakSistemi[] = [
-  { ad: 'Şirketin kendi kariyer sayfası', adet: 83 },
-  { ad: 'Greenhouse', adet: 22 },
+  { ad: 'Şirketin kendi kariyer sayfası', adet: 54 },
+  { ad: 'Greenhouse', adet: 21 },
   { ad: 'Ashby', adet: 16 },
-  { ad: 'Workday', adet: 16 },
   { ad: 'Lever', adet: 13 },
-  { ad: 'Workable', adet: 13 },
+  { ad: 'Workable', adet: 12 },
   { ad: 'SmartRecruiters', adet: 9 },
   { ad: 'Personio', adet: 5 },
+  { ad: 'Workday', adet: 3 },
 ];
