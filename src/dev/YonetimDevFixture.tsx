@@ -1,6 +1,8 @@
 import React from 'react';
 import { supabase } from '../lib/supabase';
-import { YonetimPaneli } from '../components/yonetim/YonetimPaneli';
+import { YonetimPaneli, YonetimSarmal } from '../components/yonetim/YonetimPaneli';
+import { AdminOpportunitiesView } from '../components/AdminOpportunitiesView';
+import { AdminDiscoverView } from '../components/AdminDiscoverView';
 
 /**
  * Yalnızca Vite development girişinden (`yonetim-test.html`) ulaşılan
@@ -169,9 +171,16 @@ istemci.from = sorgu;
 
 export const YonetimDevFixture: React.FC = () => {
   const [yol, setYol] = React.useState(() => new URLSearchParams(window.location.search).get('yol') || '/yonetim');
+  const git = (y: string) => { setYol(y); window.scrollTo(0, 0); };
   return (
     <>
-      <YonetimPaneli yol={yol} onNavigate={(y) => { setYol(y); window.scrollTo(0, 0); }} />
+      {yol === '/yonetim/firsatlar' || yol === '/yonetim/kesfet' ? (
+        <YonetimSarmal yol={yol} onNavigate={git}>
+          {yol === '/yonetim/firsatlar' ? <AdminOpportunitiesView onNavigate={git} /> : <AdminDiscoverView onNavigate={git} />}
+        </YonetimSarmal>
+      ) : (
+        <YonetimPaneli yol={yol} onNavigate={git} />
+      )}
       <p className="pointer-events-none fixed bottom-2 right-2 z-[70] rounded bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900">
         örnek veri · geliştirme
       </p>

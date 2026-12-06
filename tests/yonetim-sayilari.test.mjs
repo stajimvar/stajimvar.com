@@ -528,9 +528,15 @@ test('panel disinda acilan baglantilar isaretli', () => {
     sebepsiz kaybolmasi, panelin bozuldugunu dusundururdu.
   */
   const kabuk = oku('src/components/yonetim/YonetimKabuk.tsx');
-  const sayac = kabuk.split('disarida: true').length - 1;
-  assert.equal(sayac, 4, 'dort baglanti disarida isaretlenmeli (kesfet, bolum, firsatlar, paylasim)');
-  assert.ok(kabuk.includes('panel dışında açılır'), 'ekran okuyucuya da soylenmeli');
+  /*
+    6 Aralik 2026: dort eski ekran artik kabugun icinde (YonetimSarmal);
+    menu kaybolmuyor, "panel disinda" isareti de gerekmiyor.
+  */
+  const sayac = kabuk.split('sarili: true').length - 1;
+  assert.equal(sayac, 4, 'dort eski ekran kabukta sarili (kesfet, bolum, firsatlar, paylasim)');
+  assert.ok(!kabuk.includes('disarida: true'), 'disarida acilan baglanti kalmamali');
+  const app = oku('src/App.tsx');
+  assert.equal(app.split('<YonetimSarmal yol={temizYol} onNavigate={navigate}>').length - 1, 5, 'bes eski rota sarili');
 });
 
 test('yeni panel yollari ile panel sayfalari ortusuyor', () => {
@@ -550,8 +556,8 @@ test('yeni panel yollari ile panel sayfalari ortusuyor', () => {
   assert.ok(kimlikler.length >= 12, 'kimlikler okunabilmeli');
 
   for (const k of kimlikler) {
-    const disarida = new RegExp("kimlik: '" + k + "'[^}]*disarida: true").test(kabuk);
-    if (disarida) continue;
+    const sarili = new RegExp("kimlik: '" + k + "'[^}]*sarili: true").test(kabuk);
+    if (sarili) continue;
     const cizilyor = panel.includes("etkin === '" + k + "'");
     assert.ok(cizilyor, k + ' icin panelde bir sayfa olmali');
     const yolVar = k === 'ozet' ? yollar.includes("'/yonetim'") : yollar.includes("/yonetim/" + k);

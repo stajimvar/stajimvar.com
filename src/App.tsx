@@ -393,6 +393,10 @@ const AdminIlanBildirimleri = React.lazy(() =>
 const YonetimPaneli = React.lazy(() =>
   import('./components/yonetim/YonetimPaneli').then((m) => ({ default: m.YonetimPaneli }))
 );
+/* Eski yönetim ekranlarını (Keşfet, bölüm, fırsat, Instagram) panel kabuğunda sarar. */
+const YonetimSarmal = React.lazy(() =>
+  import('./components/yonetim/YonetimPaneli').then((m) => ({ default: m.YonetimSarmal }))
+);
 
 const AdminDashboard = React.lazy(() =>
   import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
@@ -3457,7 +3461,11 @@ export default function App() {
   /* Yönetim → Instagram bağlantı durumu. Uç yönetici jetonu istiyor. */
   if (temizYol === '/yonetim/instagram') {
     return <AdminRouteGate authenticated={Boolean(session)} isAdmin={isAdmin} onLogin={handleOpenLogin}>
-      <AdminInstagramView onNavigate={navigate} />
+      <React.Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+        <YonetimSarmal yol={temizYol} onNavigate={navigate}>
+          <AdminInstagramView onNavigate={navigate} />
+        </YonetimSarmal>
+      </React.Suspense>
     </AdminRouteGate>;
   }
 
@@ -3469,9 +3477,11 @@ export default function App() {
   if (temizYol === '/yonetim/firsatlar/dogrulama') {
     return (
       <AdminRouteGate authenticated={isLoggedIn} isAdmin={isAdmin} onLogin={handleOpenLogin}>
-        <div className="min-h-screen bg-[#F9FAFB]">
-          <BursDogrulamaMasasi onNavigate={navigate} />
-        </div>
+        <React.Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+          <YonetimSarmal yol={temizYol} onNavigate={navigate}>
+            <BursDogrulamaMasasi onNavigate={navigate} />
+          </YonetimSarmal>
+        </React.Suspense>
       </AdminRouteGate>
     );
   }
@@ -3485,9 +3495,11 @@ export default function App() {
   if (temizYol === '/yonetim/bolum-talepleri') {
     return (
       <AdminRouteGate authenticated={isLoggedIn} isAdmin={isAdmin} onLogin={handleOpenLogin}>
-        <div className="min-h-screen bg-[#F9FAFB] p-4 sm:p-8">
-          <BolumTalepleri onToast={showToast} />
-        </div>
+        <React.Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+          <YonetimSarmal yol={temizYol} onNavigate={navigate}>
+            <main className="p-4 sm:p-8"><BolumTalepleri onToast={showToast} /></main>
+          </YonetimSarmal>
+        </React.Suspense>
       </AdminRouteGate>
     );
   }
@@ -3495,14 +3507,22 @@ export default function App() {
   if (temizYol === '/yonetim/firsatlar' || temizYol === '/yonetim/firsatlar/yeni' || /^\/yonetim\/firsatlar\/[^/]+\/duzenle$/.test(temizYol)) {
     const editId = /^\/yonetim\/firsatlar\/([^/]+)\/duzenle$/.exec(temizYol)?.[1];
     return <AdminRouteGate authenticated={Boolean(session)} isAdmin={isAdmin} onLogin={handleOpenLogin}>
-      {temizYol.endsWith('/yeni') || editId ? <AdminOpportunityCreate onDone={navigate} editId={editId} /> : <AdminOpportunitiesView onNavigate={navigate} />}
+      <React.Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+        <YonetimSarmal yol={temizYol} onNavigate={navigate}>
+          {temizYol.endsWith('/yeni') || editId ? <AdminOpportunityCreate onDone={navigate} editId={editId} /> : <AdminOpportunitiesView onNavigate={navigate} />}
+        </YonetimSarmal>
+      </React.Suspense>
     </AdminRouteGate>;
   }
 
   if (temizYol === '/yonetim/kesfet' || temizYol === '/yonetim/kesfet/yeni' || /^\/yonetim\/kesfet\/[^/]+\/duzenle$/.test(temizYol)) {
     const editId = /^\/yonetim\/kesfet\/([^/]+)\/duzenle$/.exec(temizYol)?.[1];
     return <AdminRouteGate authenticated={Boolean(session)} isAdmin={isAdmin} onLogin={handleOpenLogin}>
-      {temizYol.endsWith('/yeni') || editId ? <AdminDiscoverForm onDone={navigate} editId={editId} /> : <AdminDiscoverView onNavigate={navigate} />}
+      <React.Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+        <YonetimSarmal yol={temizYol} onNavigate={navigate}>
+          {temizYol.endsWith('/yeni') || editId ? <AdminDiscoverForm onDone={navigate} editId={editId} /> : <AdminDiscoverView onNavigate={navigate} />}
+        </YonetimSarmal>
+      </React.Suspense>
     </AdminRouteGate>;
   }
 
