@@ -4269,6 +4269,8 @@ export default function App() {
     '/yonetim', '/yonetim/trafik', '/yonetim/canli', '/yonetim/ogrenciler',
     '/yonetim/ilanlar', '/yonetim/basvurular', '/yonetim/sirketler',
     '/yonetim/onay', '/yonetim/tarama', '/yonetim/kalite',
+    '/yonetim/gunluk', '/yonetim/seo', '/yonetim/otomasyonlar', '/yonetim/bildirimler',
+    '/yonetim/guvenlik', '/yonetim/veritabani', '/yonetim/raporlar', '/yonetim/ayarlar',
   ]);
   /* Kaynak detayı (20270211010000): /yonetim/tarama/<kaynak kimliği>. */
   if (YENI_PANEL_YOLLARI.has(temizYol) || /^\/yonetim\/tarama\/[0-9a-f-]{36}$/i.test(temizYol)) {

@@ -3,6 +3,13 @@ import {
   Activity,
   BarChart3,
   Bell,
+  CalendarCheck,
+  Database,
+  FileDown,
+  Lock,
+  Settings,
+  TrendingUp,
+  Workflow,
   Building2,
   ClipboardCheck,
   Compass,
@@ -40,10 +47,9 @@ import { bildirimleriGetir, type Bildirim } from '../../lib/bildirim';
  * MENÜDE YALNIZ ÇALIŞAN EKRAN VAR
  * -------------------------------
  * Gruplar Control Center planındaki adlarla (Genel, Platform,
- * Operasyon, Büyüme). Henüz yazılmamış modüller (Günlük Operasyon,
- * SEO Merkezi, Güvenlik…) menüye "yakında" diye konmadı: tıklanınca
- * boş ekran açan bir öğe, panelin bozuk olduğunu düşündürür. Sistem
- * grubu bu yüzden şimdilik yok.
+ * Operasyon, Büyüme, Sistem). Menüye "yakında" diye öğe konmuyor:
+ * tıklanınca boş ekran açan bir öğe, panelin bozuk olduğunu düşündürür.
+ * Her öğenin arkasında gerçek veriyle çalışan bir ekran var.
  *
  * DOKUNMA HEDEFİ
  * --------------
@@ -53,9 +59,10 @@ import { bildirimleriGetir, type Bildirim } from '../../lib/bildirim';
 
 export type YonetimSayfaKimlik =
   | 'ozet' | 'trafik' | 'canli' | 'ogrenciler' | 'ilanlar' | 'basvurular'
-  | 'sirketler' | 'onay' | 'tarama' | 'kalite' | 'kesfet' | 'bolum' | 'firsatlar' | 'paylasim';
+  | 'sirketler' | 'onay' | 'tarama' | 'kalite' | 'kesfet' | 'bolum' | 'firsatlar' | 'paylasim'
+  | 'gunluk' | 'seo' | 'otomasyonlar' | 'bildirimler' | 'guvenlik' | 'veritabani' | 'raporlar' | 'ayarlar';
 
-type Grup = 'genel' | 'platform' | 'operasyon' | 'buyume';
+type Grup = 'genel' | 'platform' | 'operasyon' | 'buyume' | 'sistem';
 
 export const YONETIM_SAYFALARI: {
   kimlik: YonetimSayfaKimlik;
@@ -75,6 +82,7 @@ export const YONETIM_SAYFALARI: {
   sarili?: boolean;
 }[] = [
   { kimlik: 'ozet', etiket: 'Kontrol Merkezi', ikon: LayoutDashboard, grup: 'genel' },
+  { kimlik: 'gunluk', etiket: 'Günlük Operasyon', ikon: CalendarCheck, grup: 'genel' },
   { kimlik: 'trafik', etiket: 'Analitik', ikon: BarChart3, grup: 'genel' },
   { kimlik: 'canli', etiket: 'Canlı ziyaretçiler', ikon: Radio, grup: 'genel' },
   { kimlik: 'ogrenciler', etiket: 'Öğrenciler', ikon: GraduationCap, grup: 'platform' },
@@ -84,10 +92,17 @@ export const YONETIM_SAYFALARI: {
   { kimlik: 'tarama', etiket: 'Kaynak Sağlığı', ikon: Activity, grup: 'operasyon' },
   { kimlik: 'kalite', etiket: 'İlan Kalite Kontrolü', ikon: ShieldCheck, grup: 'operasyon' },
   { kimlik: 'onay', etiket: 'Onay Kuyrukları', ikon: ClipboardCheck, grup: 'operasyon' },
+  { kimlik: 'seo', etiket: 'SEO Merkezi', ikon: TrendingUp, grup: 'buyume' },
   { kimlik: 'kesfet', etiket: 'İçerik (Keşfet)', ikon: Compass, grup: 'buyume', sarili: true },
   { kimlik: 'bolum', etiket: 'Bölüm Yönetimi', ikon: Library, grup: 'buyume', sarili: true },
   { kimlik: 'firsatlar', etiket: 'Burs ve Fırsatlar', ikon: Award, grup: 'buyume', sarili: true },
   { kimlik: 'paylasim', etiket: 'Instagram paylaşımı', ikon: Share2, grup: 'buyume', sarili: true },
+  { kimlik: 'otomasyonlar', etiket: 'Otomasyonlar', ikon: Workflow, grup: 'sistem' },
+  { kimlik: 'bildirimler', etiket: 'Bildirimler', ikon: Bell, grup: 'sistem' },
+  { kimlik: 'guvenlik', etiket: 'Güvenlik', ikon: Lock, grup: 'sistem' },
+  { kimlik: 'veritabani', etiket: 'Veritabanı', ikon: Database, grup: 'sistem' },
+  { kimlik: 'raporlar', etiket: 'Raporlar', ikon: FileDown, grup: 'sistem' },
+  { kimlik: 'ayarlar', etiket: 'Ayarlar', ikon: Settings, grup: 'sistem' },
 ];
 
 const GRUP_ADI: Record<Grup, string> = {
@@ -95,14 +110,29 @@ const GRUP_ADI: Record<Grup, string> = {
   platform: 'Platform',
   operasyon: 'Operasyon',
   buyume: 'Büyüme',
+  sistem: 'Sistem',
 };
 
 /* ------------------------------------------------------------------ */
 /*  TEMA                                                               */
 /* ------------------------------------------------------------------ */
 
-type Tema = 'acik' | 'koyu';
+export type Tema = 'acik' | 'koyu' | 'sistem';
 const TEMA_ANAHTARI = 'stajimvar-km-tema';
+
+/* Ayarlar ekranı temayı buradan okuyup değiştiriyor; kabuk tek sahibi. */
+export const KmTemaBaglami = React.createContext<{ tema: Tema; setTema: (t: Tema) => void }>({
+  tema: 'acik',
+  setTema: () => undefined,
+});
+
+function sistemKoyuMu(): boolean {
+  try {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } catch {
+    return false;
+  }
+}
 
 /*
   Tercih yalnız bu tarayıcıda (kişisel kolaylık). Okunamazsa (gizli
@@ -110,7 +140,8 @@ const TEMA_ANAHTARI = 'stajimvar-km-tema';
 */
 function temaOku(): Tema {
   try {
-    return window.localStorage.getItem(TEMA_ANAHTARI) === 'koyu' ? 'koyu' : 'acik';
+    const t = window.localStorage.getItem(TEMA_ANAHTARI);
+    return t === 'koyu' || t === 'sistem' ? t : 'acik';
   } catch {
     return 'acik';
   }
@@ -344,6 +375,15 @@ const BildirimZili: React.FC<{ onNavigate?: (yol: string) => void }> = ({ onNavi
               </li>
             ))}
           </ul>
+          {onNavigate && (
+            <button
+              type="button"
+              onClick={() => { setAcik(false); onNavigate('/yonetim/bildirimler'); }}
+              className="block min-h-11 w-full cursor-pointer border-t border-[var(--km-kenar)] text-center text-[13px] font-semibold text-[var(--km-vurgu)] hover:bg-[var(--km-yuzey-2)]"
+            >
+              Tümünü gör
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -391,14 +431,27 @@ export const YonetimKabuk: React.FC<{
     return () => window.removeEventListener('keydown', tus);
   }, []);
 
-  const temaDegistir = () => {
-    const yeni: Tema = tema === 'koyu' ? 'acik' : 'koyu';
-    setTema(yeni);
-    temaYaz(yeni);
-  };
+  const [sistemKoyu, setSistemKoyu] = React.useState(sistemKoyuMu);
+  React.useEffect(() => {
+    if (tema !== 'sistem') return undefined;
+    let mq: MediaQueryList | null = null;
+    try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch { return undefined; }
+    const d = () => setSistemKoyu(mq!.matches);
+    d();
+    mq.addEventListener('change', d);
+    return () => mq!.removeEventListener('change', d);
+  }, [tema]);
+  const koyu = tema === 'koyu' || (tema === 'sistem' && sistemKoyu);
+
+  const temaSec = React.useCallback((t: Tema) => {
+    setTema(t);
+    temaYaz(t);
+  }, []);
+  const temaDegistir = () => temaSec(koyu ? 'acik' : 'koyu');
 
   return (
-    <div className="km min-h-screen font-sans" data-tema={tema === 'koyu' ? 'koyu' : undefined}>
+    <KmTemaBaglami.Provider value={{ tema, setTema: temaSec }}>
+    <div className="km min-h-screen font-sans" data-tema={koyu ? 'koyu' : undefined}>
       {/* ---- mobil çekmece ---- */}
       {acik && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -473,10 +526,10 @@ export const YonetimKabuk: React.FC<{
             <button
               type="button"
               onClick={temaDegistir}
-              aria-label={tema === 'koyu' ? 'Açık temaya geç' : 'Koyu temaya geç'}
+              aria-label={koyu ? 'Açık temaya geç' : 'Koyu temaya geç'}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-[var(--km-ikincil)] hover:bg-[var(--km-yuzey-2)] hover:text-[var(--km-metin)] lg:h-9 lg:w-9"
             >
-              {tema === 'koyu' ? <Sun aria-hidden className="h-[18px] w-[18px]" /> : <Moon aria-hidden className="h-[18px] w-[18px]" />}
+              {koyu ? <Sun aria-hidden className="h-[18px] w-[18px]" /> : <Moon aria-hidden className="h-[18px] w-[18px]" />}
             </button>
           </header>
 
@@ -491,5 +544,6 @@ export const YonetimKabuk: React.FC<{
         </div>
       </div>
     </div>
+    </KmTemaBaglami.Provider>
   );
 };

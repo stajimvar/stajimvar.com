@@ -141,6 +141,31 @@ const YANIT: Record<string, (a?: Record<string, unknown>) => unknown> = {
       { id: 'q1000000-0000-4000-8000-000000000004', baslik: 'Örnek Şirket İlanı', sirket: 'Örnek Şirket D', kaynak: 'employer_posted', basvuruYolu: 'internal', sonTarih: null, dogrulandi: null, kontrolEdildi: null, ardisik: 0, adres: null, sorunlar: ['kisa_aciklama'] },
     ],
   }),
+  yonetim_otomasyonlar: () => [
+    { kimlik: 'kaynak_taramasi', ad: 'Kaynak taraması', aciklama: 'Şirket kariyer kaynaklarından ilan çekme (saatlik)', aralikSaat: 1, son: new Date(bugun.getTime() - 25 * 60000).toISOString(), kosu24s: 617, basarisiz24s: 113, islenen24s: 4, durum: 'zamaninda' },
+    { kimlik: 'ilan_baglanti_kontrolu', ad: 'İlan bağlantı kontrolü', aciklama: 'Yayındaki ilanların başvuru bağlantısı (günlük)', aralikSaat: 24, son: gunOnce(2).toISOString(), kosu24s: null, basarisiz24s: null, islenen24s: 0, durum: 'gecikmis' },
+    { kimlik: 'kampus_verisi', ad: 'Kampüs verisi', aciklama: 'Üniversite menüleri ve duyuruları (günde iki kez)', aralikSaat: 12, son: null, kosu24s: null, basarisiz24s: null, islenen24s: 0, durum: 'iz_yok' },
+    { kimlik: 'ilan_kontrol_yeniden_dene', ad: 'İlan kontrolü yeniden deneme', aciklama: 'Kontrolü tamamlanamayan şirket ilanları (15 dakikada bir)', aralikSaat: 0.25, son: new Date(bugun.getTime() - 10 * 60000).toISOString(), kosu24s: 80, basarisiz24s: null, islenen24s: 0, durum: 'zamaninda' },
+  ],
+  yonetim_seo: (a) => {
+    const n = Number(a?.p_gun ?? 30);
+    const g = Array.from({ length: n }, (_, i) => ({ tarih: iso(gunOnce(n - 1 - i)), organik: 2 + ((i * 7) % 6), toplam: 30 + ((i * 11) % 20) }));
+    return {
+      gun: n, toplamOturum: g.reduce((x, y) => x + y.toplam, 0), organikOturum: g.reduce((x, y) => x + y.organik, 0), gunluk: g,
+      motorlar: [{ ad: 'google.com', adet: 107 }, { ad: 'com.google.android.googlequicksearchbox', adet: 4 }, { ad: 'bing.com', adet: 3 }],
+      girisSayfalari: [{ ad: '/rehber/staj-sigortasi', adet: 40 }, { ad: '/', adet: 30 }, { ad: '/ilanlar', adet: 18 }, { ad: '/burslar', adet: 9 }],
+      rehber: { bakis: 420, organikGiris: 61 }, bildirim: { acik: 175, kapali: 61, hatali: 0, son: bugun.toISOString() },
+    };
+  },
+  yonetim_guvenlik: () => ({
+    tabloSayisi: 93, rlsKapali: [], politikasizRls: ['import_events', 'import_runs', 'yonetim_islem_kayitlari'],
+    anonimYetkili: ['app_role()', 'is_admin()', 'sirket_deneyimleri_listele(p_sirket uuid)', 'takipci_sayisi(hedef uuid)'], yoneticiSayisi: 2,
+    sonIslemler: [{ tarih: bugun.toISOString(), islem: 'kaynak_duraklat', hedefTur: 'kaynak', not: 'örnek not', yonetici: 'Örnek Yönetici' }],
+  }),
+  yonetim_veritabani: () => ({
+    toplamBoyut: 98_000_000, sonGoc: '20270215010000',
+    tablolar: [{ ad: 'import_events', satir: 93115, boyut: 50_683_904, rls: true }, { ad: 'listings', satir: 486, boyut: 3_350_528, rls: true }, { ad: 'companies', satir: 257, boyut: 360_448, rls: true }],
+  }),
   yonetim_onay_kuyrugu: () => ({
     ilanlar: [], sahiplenmeler: [], bolumler: [], dogrulamalar: [], kontrolBekleyenler: [], sonKararlar: [], degisiklikler: [],
     yenidenDenemeIsi: { sonCalisma: new Date(bugun.getTime() - 20 * 60000).toISOString(), gecikmisKontroller: 0 },
