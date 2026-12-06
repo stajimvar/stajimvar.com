@@ -23,10 +23,13 @@ import {
 import { fetchKaynakSagligi, type KaynakSagligi } from '../../lib/queries/kaynak-sagligi';
 import { DURUM_ETIKETI, durumSayilari } from '../../lib/kaynak-sagligi.mjs';
 import { sayi, sure } from '../../lib/yonetim-bicim.mjs';
+/* Tek tanım (20270215010000): Gmail ve hesap sayfası arama sayılmıyor. */
+import { aramaMotoruMu } from '../../lib/arama-motoru.mjs';
 import { BosDurum, CizgiGrafik, CubukGrafik, DagilimListesi, Iskelet } from './Grafikler';
 import { TUR_RENGI, oturumAdi, useCanliOturumlar } from './useCanliOturumlar';
 import { KmDugme, KmKart, KmRozet, KmSecici, KmStat, type KmTon } from './km';
 import type { YonetimSayfaKimlik } from './YonetimKabuk';
+import { donemOku } from './panel-tercihleri';
 
 /**
  * KONTROL MERKEZİ (Control Center ana ekranı, 6 Aralık 2026)
@@ -52,8 +55,6 @@ import type { YonetimSayfaKimlik } from './YonetimKabuk';
 type Donem = 'bugun' | 'yedi' | 'otuz';
 const DONEM_ADI: Record<Donem, string> = { bugun: 'bugün', yedi: 'son 7 gün', otuz: 'son 30 gün' };
 
-/* Arama motoru alan adları: `olay.ts` kaynağı yönlendirenin alan adı olarak yazıyor. */
-const ARAMA_MOTORU = /(^|\.)(google|bing|yandex|duckduckgo|yahoo|ecosia|baidu|brave|startpage)\./i;
 
 const Kart: React.FC<{ baslik: string; aciklama?: React.ReactNode; sag?: React.ReactNode; children: React.ReactNode; className?: string }> = (p) => (
   <KmKart {...p} />
@@ -97,7 +98,8 @@ export const OzetSayfasi: React.FC<{
   const [ozet, setOzet] = React.useState<AdminOzet | null>(null);
   const [durum, setDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const { oturumlar, olaylar, bugunGiren, bugunCikan, sayfaBakisi } = useCanliOturumlar();
-  const [donem, setDonem] = React.useState<Donem>('yedi');
+  /* Açılış dönemi Ayarlar'dan (yalnız bu tarayıcıda). */
+  const [donem, setDonem] = React.useState<Donem>(donemOku);
   const [trafik, setTrafik] = React.useState<TrafikOzeti | null>(null);
   const [trafikDurum, setTrafikDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const [haftalik, setHaftalik] = React.useState<HaftalikOlcumSatiri[] | null>(null);
@@ -140,7 +142,7 @@ export const OzetSayfasi: React.FC<{
 
   /* ---- türetilmiş sayılar (hepsi yukarıdaki gerçek veriden) ---- */
   const aramaTrafigi = trafik
-    ? trafik.kaynaklar.filter((k) => ARAMA_MOTORU.test(k.ad)).reduce((a, k) => a + k.adet, 0)
+    ? trafik.kaynaklar.filter((k) => aramaMotoruMu(k.ad)).reduce((a, k) => a + k.adet, 0)
     : null;
   const sayac = kaynaklar ? durumSayilari(kaynaklar) : null;
   const sorunluKaynak = sayac ? sayac.hatali + sayac.erisilemiyor : 0;

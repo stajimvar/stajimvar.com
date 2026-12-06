@@ -7,6 +7,14 @@ import { OnaySayfasi } from './OnaySayfasi';
 import { SirketlerSayfasi } from './SirketlerSayfasi';
 import { TaramaSayfasi } from './TaramaSayfasi';
 import { IlanKalitesiSayfasi } from './IlanKalitesiSayfasi';
+import { GunlukOperasyonSayfasi } from './GunlukOperasyonSayfasi';
+import { SeoSayfasi } from './SeoSayfasi';
+import { OtomasyonlarSayfasi } from './OtomasyonlarSayfasi';
+import { BildirimlerSayfasi } from './BildirimlerSayfasi';
+import { GuvenlikSayfasi } from './GuvenlikSayfasi';
+import { VeritabaniSayfasi } from './VeritabaniSayfasi';
+import { RaporlarSayfasi } from './RaporlarSayfasi';
+import { AyarlarSayfasi } from './AyarlarSayfasi';
 import { OzetSayfasi } from './OzetSayfasi';
 import { TrafikSayfasi } from './TrafikSayfasi';
 import { YonetimKabuk, type YonetimSayfaKimlik } from './YonetimKabuk';
@@ -43,6 +51,14 @@ const KIMLIK_YOL: Record<YonetimSayfaKimlik, string> = {
   onay: `${YOL_ONEKI}/onay`,
   tarama: `${YOL_ONEKI}/tarama`,
   kalite: `${YOL_ONEKI}/kalite`,
+  gunluk: `${YOL_ONEKI}/gunluk`,
+  seo: `${YOL_ONEKI}/seo`,
+  otomasyonlar: `${YOL_ONEKI}/otomasyonlar`,
+  bildirimler: `${YOL_ONEKI}/bildirimler`,
+  guvenlik: `${YOL_ONEKI}/guvenlik`,
+  veritabani: `${YOL_ONEKI}/veritabani`,
+  raporlar: `${YOL_ONEKI}/raporlar`,
+  ayarlar: `${YOL_ONEKI}/ayarlar`,
   kesfet: `${YOL_ONEKI}/kesfet`,
   bolum: `${YOL_ONEKI}/bolum-talepleri`,
   firsatlar: `${YOL_ONEKI}/firsatlar`,
@@ -103,6 +119,14 @@ export const YonetimPaneli: React.FC<{
       {etkin === 'sirketler' && <SirketlerSayfasi />}
       {etkin === 'tarama' && <TaramaSayfasi yol={yol} onNavigate={onNavigate} />}
       {etkin === 'kalite' && <IlanKalitesiSayfasi onNavigate={onNavigate} />}
+      {etkin === 'gunluk' && <GunlukOperasyonSayfasi git={git} />}
+      {etkin === 'seo' && <SeoSayfasi />}
+      {etkin === 'otomasyonlar' && <OtomasyonlarSayfasi />}
+      {etkin === 'bildirimler' && <BildirimlerSayfasi onNavigate={onNavigate} />}
+      {etkin === 'guvenlik' && <GuvenlikSayfasi />}
+      {etkin === 'veritabani' && <VeritabaniSayfasi />}
+      {etkin === 'raporlar' && <RaporlarSayfasi />}
+      {etkin === 'ayarlar' && <AyarlarSayfasi onNavigate={onNavigate} />}
 
     </YonetimKabuk>
   );

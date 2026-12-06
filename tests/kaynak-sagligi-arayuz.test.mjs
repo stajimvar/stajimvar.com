@@ -50,3 +50,15 @@ test('detay rotası bağlı', () => {
   assert.ok(oku('src/App.tsx').includes(String.raw`yonetim\/tarama\/[0-9a-f-]{36}$/i.test(temizYol)`));
   assert.match(oku('src/components/yonetim/YonetimPaneli.tsx'), /<TaramaSayfasi yol=\{yol\} onNavigate=\{onNavigate\} \/>/);
 });
+
+test('CSV: formül gibi başlayan metin etkisizleşiyor, sayı olduğu gibi', () => {
+  const c = csv(
+    [{ a: '=HYPERLINK("http://x")', b: -3, c: '@SUM(1)', d: 'Normal ilan' }],
+    [{ baslik: 'A', deger: (r) => r.a }, { baslik: 'B', deger: (r) => r.b }, { baslik: 'C', deger: (r) => r.c }, { baslik: 'D', deger: (r) => r.d }],
+  );
+  const satir = c.split('\r\n')[1];
+  assert.ok(satir.startsWith(`"'=HYPERLINK(""http://x"")"`), satir);
+  assert.ok(satir.includes(',-3,'), 'eksi sayı bozulmamalı');
+  assert.ok(satir.includes(`"'@SUM(1)"`));
+  assert.ok(satir.endsWith(',Normal ilan'));
+});
