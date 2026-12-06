@@ -25,6 +25,7 @@ from datetime import UTC, datetime
 import requests
 from dotenv import load_dotenv
 
+import kaynak_plani
 import repository
 import scraper
 from stale_safety import (
@@ -354,6 +355,14 @@ def main() -> None:
     allow_deactivation = os.getenv("ALLOW_DEACTIVATION", "false").lower() == "true"
     totals = {"fetched": 0, "created": 0, "updated": 0, "deactivated": 0}
     failures: list[str] = []
+    # KAYNAK SAĞLIĞI (20270211010000): duraklatılmış kaynak atlanıyor,
+    # ardışık hatada bekleme süresi doluncaya kadar sonraki koşulara
+    # bırakılıyor, yönetici isteği beklemeyi atlıyor. Tek kaynak elle
+    # (--source) çalıştırılıyorsa plan uygulanmıyor. Plan okunamazsa eski
+    # davranış: her kaynak taranır.
+    plan = kaynak_plani.plan_oku(db) if write and not args.source else None
+    simdi = datetime.now(UTC)
+    atlanan = 0
 
     for config in selected:
         slug = str(config.get("id") or config["name"])
@@ -364,7 +373,15 @@ def main() -> None:
             )
             continue
 
+        taransin, plan_nedeni = kaynak_plani.tarama_karari(plan.get(slug) if plan else None, simdi)
+        if not taransin:
+            atlanan += 1
+            print(f"{slug:<38} {plan_nedeni}")
+            continue
+
         result = process_source(db, config, source_id, write=write, allow_deactivation=allow_deactivation)
+        if plan_nedeni == "MANUEL" and write:
+            kaynak_plani.manuel_istegi_temizle(db, source_id)
         for key in totals:
             totals[key] += result.get(key, 0)
         if result.get("error"):
@@ -374,12 +391,16 @@ def main() -> None:
             f"yeni={result['created']:<4} güncel={result['updated']:<4} bayat={result['deactivated']}"
         )
 
-    print("\nTOPLAM " + " ".join(f"{k}={v}" for k, v in totals.items()))
+    print("\nTOPLAM " + " ".join(f"{k}={v}" for k, v in totals.items()) + f" plana_gore_atlanan={atlanan}")
+    if write:
+        uyari = kaynak_plani.uyarilari_uret(db)
+        if uyari:
+            print(f"Kritik kaynak: {uyari} (yönetim paneline bildirim, seri başına bir kez)")
     if failures:
         print(f"\n{len(failures)} kaynak sorunlu:")
         for failure in failures:
             print(f"  {failure}")
-    if selected and totals["fetched"] == 0 and len(failures) == len(selected):
+    if selected and totals["fetched"] == 0 and failures and len(failures) == len(selected) - atlanan:
         raise SystemExit("Hiçbir kaynak işlenemedi")
 
 

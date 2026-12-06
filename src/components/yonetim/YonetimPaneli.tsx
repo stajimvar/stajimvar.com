@@ -77,7 +77,7 @@ export const YonetimPaneli: React.FC<{
       {etkin === 'ilanlar' && <IlanlarSayfasi />}
       {etkin === 'basvurular' && <BasvurularSayfasi />}
       {etkin === 'sirketler' && <SirketlerSayfasi />}
-      {etkin === 'tarama' && <TaramaSayfasi />}
+      {etkin === 'tarama' && <TaramaSayfasi yol={yol} onNavigate={onNavigate} />}
 
     </YonetimKabuk>
   );
