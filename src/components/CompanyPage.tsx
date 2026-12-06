@@ -353,6 +353,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
           ilanYokEki={benzerBlok || undefined}
           bilgiNotu={derlemeNotu || undefined}
           fotograflar={fotograflar}
+          kullaniciId={userId}
         />
       </div>
     );
