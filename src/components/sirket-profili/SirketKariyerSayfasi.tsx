@@ -20,6 +20,7 @@ import { INSTAGRAM_DESENI, LINKEDIN_DESENI } from '../../lib/sirket-sayfasi-ek.m
 import type { SirketAcikKimlik } from '../../lib/sirket-veri';
 import { SirketSayfasiEkleri } from '../../sirket/SirketSayfasiEkleri';
 import { KapakFotografi } from '../sosyal/KapakFotografi';
+import { DeneyimlerSekmesi } from './DeneyimlerSekmesi';
 
 /**
  * ŞİRKET KARİYER SAYFASI — /sirket/<slug> (5 Aralık 2026)
@@ -55,6 +56,8 @@ interface Props extends SirketKariyerVerisi {
   /** Kaydetme için öğrenci kimliği; işveren oturumunda null (düğme yok). */
   ogrenciId: string | null;
   oturumVar: boolean;
+  /** Oturumdaki kullanıcı (deneyim ve şikâyet); yoksa null. */
+  kullaniciId?: string | null;
   kayitlilar: Set<string>;
   onKaydet: (ilanId: string) => void;
   onGirisGerekli?: (niyet?: { tur: 'dis' | 'ic'; ilanId: string; yol: string; disAdres?: string; baslik?: string }) => void;
@@ -446,7 +449,7 @@ const FotografGoruntuleyici: React.FC<{
 
 export const SirketKariyerSayfasi: React.FC<Props> = ({
   kimlik, ilanlar, kapakYolu, takipEylemi, takipciSayisi, ogrenciId, oturumVar, kayitlilar, onKaydet,
-  onGirisGerekli, onNavigate, yanBloklar, ilanYokEki, bilgiNotu, fotograflar = null,
+  onGirisGerekli, onNavigate, yanBloklar, ilanYokEki, bilgiNotu, fotograflar = null, kullaniciId = null,
 }) => {
   const [buyuk, setBuyuk] = React.useState<number | null>(null);
   const [sekme, setSekme] = React.useState<Sekme>(ilkSekme);
@@ -735,7 +738,16 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
 
       {/* ---------------------------------------------- ÇALIŞAN DENEYİMLERİ */}
       <section id="sirket-panel-deneyimler" role="tabpanel" aria-labelledby="sirket-sekme-deneyimler" hidden={sekme !== 'deneyimler'}>
-        <BosDurum simge={<MessageSquareQuote className="h-7 w-7" />} baslik="Bu şirket için henüz paylaşılmış bir deneyim yok" />
+        {/* Sekme açılınca yükleniyor: her ziyaretçi için istek atılmasın. */}
+        {sekme === 'deneyimler' && (
+          <DeneyimlerSekmesi
+            companyId={kimlik.id}
+            sirketAdi={kimlik.ad}
+            kullaniciId={kullaniciId}
+            ogrenciMi={Boolean(ogrenciId)}
+            onGiris={() => onGirisGerekli?.()}
+          />
+        )}
       </section>
 
       {/* ---------------------------------------------------- FOTOĞRAFLAR */}

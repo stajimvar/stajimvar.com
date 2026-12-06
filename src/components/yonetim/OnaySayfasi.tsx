@@ -1,3 +1,5 @@
+import { DeneyimOnaylari } from './DeneyimOnaylari';
+import { yonetimDeneyimleri } from '../../lib/sirket-deneyimleri';
 import React from 'react';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
 import {
@@ -568,7 +570,14 @@ export const OnaySayfasi: React.FC<{
 }> = ({ kuyrukGetir = fetchOnayKuyrugu }) => {
   const [kuyruk, setKuyruk] = React.useState<OnayKuyrugu | null>(null);
   const [durum, setDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
-  const [sekme, setSekme] = React.useState<'ilan' | 'dogrulama' | 'sahiplenme' | 'yeni-sirket' | 'bolum'>('ilan');
+  const [sekme, setSekme] = React.useState<'ilan' | 'dogrulama' | 'sahiplenme' | 'yeni-sirket' | 'bolum' | 'deneyim'>('ilan');
+  /* Şirket deneyimleri (20270212010000): bekleyen + şikâyetli; sayı sekme açılmadan görünsün. */
+  const [deneyimSayisi, setDeneyimSayisi] = React.useState(0);
+  React.useEffect(() => {
+    yonetimDeneyimleri()
+      .then((l) => setDeneyimSayisi(l.length))
+      .catch(() => undefined);
+  }, []);
   /*
     YENİ ŞİRKET TALEPLERİ (7 Kasım 2026)
 
@@ -725,6 +734,7 @@ export const OnaySayfasi: React.FC<{
           tikla={() => setSekme('yeni-sirket')}
         />
         <Sekme etkin={sekme === 'bolum'} etiket="Bölüm" adet={bolumler.length} tikla={() => setSekme('bolum')} />
+        <Sekme etkin={sekme === 'deneyim'} etiket="Deneyim" adet={deneyimSayisi} tikla={() => setSekme('deneyim')} />
       </div>
 
       {durum === 'yukleniyor' && <Iskelet yukseklik="h-40" />}
@@ -935,6 +945,8 @@ export const OnaySayfasi: React.FC<{
           <BosDurum mesaj="Bekleyen sahiplenme talebi yok" />
         )
       )}
+
+      {sekme === 'deneyim' && <DeneyimOnaylari onSayi={setDeneyimSayisi} onToast={setBilgi} />}
 
       {sekme === 'yeni-sirket' && (
         <YeniSirketTalepleri onToast={setBilgi} onSayi={setYeniSirketSayisi} />
