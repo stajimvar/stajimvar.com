@@ -2,6 +2,7 @@ import React from 'react';
 import { fetchYonetimTrafik, type TrafikOzeti } from '../../lib/queries';
 import { sayi, sure, yuzde } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum, CubukGrafik, DagilimListesi, Huni, Iskelet } from './Grafikler';
+import { KmBant, KmKart, KmSayfaBasligi, KmSecici, KmStat } from './km';
 
 /**
  * TRAFİK — GERÇEK VERİ
@@ -31,18 +32,11 @@ const DONEMLER = [
 ];
 
 const Olcu: React.FC<{ deger: string; etiket: string; not?: string }> = ({ deger, etiket, not }) => (
-  <div className="rounded-2xl border border-gray-200 bg-white p-4">
-    <p className="text-2xl font-black tabular-nums text-gray-900">{deger}</p>
-    <p className="mt-0.5 text-[11px] font-semibold text-gray-500">{etiket}</p>
-    {not && <p className="mt-1 text-[11px] text-gray-400">{not}</p>}
-  </div>
+  <KmStat etiket={etiket} deger={deger} alt={not} />
 );
 
-const Kart: React.FC<{ baslik: string; children: React.ReactNode }> = ({ baslik, children }) => (
-  <section className="rounded-2xl border border-gray-200 bg-white p-4">
-    <h2 className="mb-3 text-sm font-bold text-gray-900">{baslik}</h2>
-    {children}
-  </section>
+const Kart: React.FC<{ baslik: string; aciklama?: string; children: React.ReactNode }> = ({ baslik, aciklama, children }) => (
+  <KmKart baslik={baslik} aciklama={aciklama}>{children}</KmKart>
 );
 
 export const TrafikSayfasi: React.FC = () => {
@@ -70,66 +64,70 @@ export const TrafikSayfasi: React.FC = () => {
   const bosVeri = durum === 'hazir' && ozet !== null && ozet.tekil === 0;
 
   return (
-    <div className="space-y-4">
-      {/* ---- dönem seçimi ---- */}
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dönem">
-        {DONEMLER.map((d) => (
-          <button
-            key={d.kimlik}
-            type="button"
-            onClick={() => setDonem(d.kimlik)}
-            aria-pressed={donem === d.kimlik}
-            className={`min-h-11 cursor-pointer rounded-lg px-4 text-sm font-semibold transition-colors ${
-              donem === d.kimlik
-                ? 'bg-blue-600 text-white'
-                : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            {d.etiket}
-          </button>
-        ))}
-      </div>
+    <div className="space-y-5">
+      <KmSayfaBasligi
+        baslik="Analitik"
+        aciklama="Ziyaretçi trafiği, kaynaklar ve ziyaretten başvuruya huni. Botlar ve yönetim paneli sayılmıyor."
+        sag={
+          <KmSecici<'bugun' | 'yedi' | 'otuz'>
+            etiket="Dönem"
+            deger={donem}
+            sec={setDonem}
+            secenekler={DONEMLER.map((d) => ({ deger: d.kimlik, etiket: d.etiket }))}
+          />
+        }
+      />
 
       {durum === 'yukleniyor' && <Iskelet yukseklik="h-40" />}
 
       {durum === 'hata' && (
-        <div className="rounded-2xl border border-rose-200 bg-white p-5 text-center">
-          <p className="font-bold text-rose-800">Trafik özeti yüklenemedi</p>
-          <p className="mt-1 text-sm text-gray-600">
+        <KmBant ton="kritik" rol="alert">
+          <p className="font-semibold">Trafik özeti yüklenemedi</p>
+          <p className="mt-0.5 font-normal">
             Sayılar okunamadı. Sıfır göstermek yerine bunu yazıyoruz: ölçememek ile
             ölçüp bir şey bulamamak aynı şey değil.
           </p>
-        </div>
+        </KmBant>
       )}
 
       {bosVeri && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 text-center">
-          <p className="font-bold text-gray-900">Bu dönemde henüz ziyaret kaydı yok</p>
-          <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-gray-600">
-            Ziyaretçi ölçümü yeni kuruldu; sayılar siteye giriş oldukça birikiyor.
-            Buraya uydurma bir sayı yazmıyoruz.
-          </p>
-        </div>
+        <KmKart>
+          <div className="py-4 text-center">
+            <p className="font-semibold text-[var(--km-metin)]">Bu dönemde henüz ziyaret kaydı yok</p>
+            <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-[var(--km-ikincil)]">
+              Ziyaretçi ölçümü yeni kuruldu; sayılar siteye giriş oldukça birikiyor.
+              Buraya uydurma bir sayı yazmıyoruz.
+            </p>
+          </div>
+        </KmKart>
       )}
 
       {durum === 'hazir' && ozet && !bosVeri && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Olcu deger={sayi(ozet.tekil)} etiket="tekil ziyaretçi" />
-            <Olcu deger={sayi(ozet.goruntuleme)} etiket="sayfa görüntüleme" />
+            <Olcu deger={sayi(ozet.tekil)} etiket="Tekil ziyaretçi" />
+            <Olcu deger={sayi(ozet.goruntuleme)} etiket="Sayfa görüntüleme" />
             <Olcu
               deger={yuzde(ozet.bounce)}
-              etiket="tek sayfada çıkan"
+              etiket="Tek sayfada çıkan"
               not="Girip hiçbir yere tıklamadan ayrılan"
             />
             <Olcu
               deger={sure(ozet.ortalamaOturum)}
-              etiket="ortalama oturum"
+              etiket="Ortalama oturum"
               not="Tek sayfalık ziyaretler ortalamaya girmiyor"
             />
           </div>
 
-          <Kart baslik="Günlük trafik">
+          <KmKart
+            baslik="Günlük trafik"
+            aciklama={
+              <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="inline-flex items-center gap-1"><span aria-hidden className="h-2 w-2 rounded-sm bg-[var(--km-grafik-1)]" />Tekil ziyaretçi</span>
+                <span className="inline-flex items-center gap-1"><span aria-hidden className="h-2 w-2 rounded-sm bg-blue-200" />Sayfa görüntüleme</span>
+              </span>
+            }
+          >
             <CubukGrafik
               veri={ozet.gunler.map((g) => ({
                 etiket: g.etiket,
@@ -140,20 +138,10 @@ export const TrafikSayfasi: React.FC = () => {
               birincilEtiket="Tekil"
               ikincilEtiket="Görüntüleme"
             />
-            <div className="mt-2 flex items-center gap-4 text-[11px] text-gray-600">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: '#2563EB' }} aria-hidden />
-                Tekil ziyaretçi
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-sm bg-blue-200" aria-hidden />
-                Sayfa görüntüleme
-              </span>
-            </div>
-          </Kart>
+          </KmKart>
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <Kart baslik="Nereden geldiler">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Kart baslik="Nereden geldiler" aciklama="Ziyaret başına ilk yönlendiren alan adı">
               <DagilimListesi veri={ozet.kaynaklar} toplam={ozet.tekil} />
             </Kart>
             <Kart baslik="Şehirler">
@@ -167,7 +155,7 @@ export const TrafikSayfasi: React.FC = () => {
               iki kez bakmışsa iki bakış. Yüzdeler bu yüzden görüntülemeye
               bölünüyor; tekile bölmek yanlış tabana oturturdu.
             */}
-            <Kart baslik="En çok bakılan sayfalar">
+            <Kart baslik="En çok bakılan sayfalar" aciklama="Bakış sayısı">
               <DagilimListesi veri={ozet.sayfalar} toplam={ozet.goruntuleme} />
             </Kart>
           </div>

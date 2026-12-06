@@ -1,7 +1,8 @@
 import React from 'react';
-import { fetchPanelBasvurulari, type PanelBasvuruListesi } from '../../lib/queries';
+import { fetchPanelBasvurulari, type PanelBasvurusu, type PanelBasvuruListesi } from '../../lib/queries';
 import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum, Iskelet } from './Grafikler';
+import { KM_GIRDI, KmAlan, KmBant, KmKart, KmRozet, KmSayfaBasligi, KmTablo, type KmSutun, type KmTon } from './km';
 
 /**
  * BAŞVURULAR
@@ -29,13 +30,14 @@ const DURUM_ADI: Record<string, string> = {
   withdrawn: 'geri çekildi',
 };
 
-const DURUM_RENGI: Record<string, string> = {
-  submitted: 'bg-blue-50 text-blue-700',
-  interview_scheduled: 'bg-amber-50 text-amber-800',
-  offer_accepted: 'bg-emerald-50 text-emerald-700',
-  offer_extended: 'bg-emerald-50 text-emerald-700',
-  rejected: 'bg-gray-100 text-gray-600',
-  withdrawn: 'bg-gray-100 text-gray-600',
+const DURUM_TONU: Record<string, KmTon> = {
+  submitted: 'vurgu',
+  under_review: 'vurgu',
+  interview_scheduled: 'uyari',
+  offer_accepted: 'iyi',
+  offer_extended: 'iyi',
+  rejected: 'notr',
+  withdrawn: 'notr',
 };
 
 function tarihYaz(deger: string | null): string {
@@ -72,81 +74,54 @@ export const BasvurularSayfasi: React.FC = () => {
   const satirlar = veri?.satirlar ?? [];
   const sayimlar = veri?.durumSayimlari ?? {};
   const durumlar = Object.keys(sayimlar).sort();
+  const toplam = durumlar.reduce((a, d) => a + Number(sayimlar[d] ?? 0), 0);
+
+  const sutunlar: KmSutun<PanelBasvurusu>[] = [
+    { baslik: 'Öğrenci', ana: true, hucre: (b) => <span className="font-semibold">{b.ogrenci ?? 'öğrenci bilinmiyor'}</span> },
+    { baslik: 'Durum', ust: true, hucre: (b) => <KmRozet ton={DURUM_TONU[b.durum] ?? 'notr'}>{DURUM_ADI[b.durum] ?? b.durum}</KmRozet> },
+    { baslik: 'İlan', genis: true, hucre: (b) => b.ilan ?? 'ilan silinmiş' },
+    { baslik: 'Şirket', hucre: (b) => b.sirket ?? '—' },
+    { baslik: 'Tarih', hucre: (b) => <span className="whitespace-nowrap tabular-nums">{tarihYaz(b.basvurdu)}</span> },
+  ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Durum">
-        <button
-          type="button"
-          onClick={() => setDurum(null)}
-          aria-pressed={durum === null}
-          className={`min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold ${
-            durum === null ? 'bg-blue-600 text-white' : 'border border-gray-300 bg-white text-gray-700'
-          }`}
-        >
-          Tümü
-        </button>
-        {durumlar.map((d) => (
-          <button
-            key={d}
-            type="button"
-            onClick={() => setDurum(d)}
-            aria-pressed={durum === d}
-            className={`min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold ${
-              durum === d ? 'bg-blue-600 text-white' : 'border border-gray-300 bg-white text-gray-700'
-            }`}
-          >
-            {DURUM_ADI[d] ?? d}
-            <span className={`ml-1.5 tabular-nums ${durum === d ? 'text-blue-100' : 'text-gray-500'}`}>
-              {sayi(sayimlar[d])}
-            </span>
-          </button>
-        ))}
-      </div>
+    <div className="space-y-5">
+      <KmSayfaBasligi
+        baslik="Başvurular"
+        aciklama={asama === 'hazir' ? `${sayi(toplam)} site içi başvuru` : 'Site içinde alınan başvurular'}
+      />
 
-      {asama === 'yukleniyor' && <Iskelet yukseklik="h-40" />}
-
-      {asama === 'hata' && (
-        <div className="rounded-2xl border border-rose-200 bg-white p-5 text-center">
-          <p className="font-bold text-rose-800">Başvuru listesi yüklenemedi</p>
+      <KmKart govdeSinifi="">
+        <div className="flex flex-wrap items-end gap-3 border-b border-[var(--km-kenar)] p-4 sm:px-5">
+          <KmAlan etiket="Durum" className="w-full sm:w-64">
+            <select value={durum ?? ''} onChange={(e) => setDurum(e.target.value || null)} className={KM_GIRDI}>
+              <option value="">Tümü ({sayi(toplam)})</option>
+              {durumlar.map((d) => (
+                <option key={d} value={d}>{DURUM_ADI[d] ?? d} ({sayi(sayimlar[d])})</option>
+              ))}
+            </select>
+          </KmAlan>
         </div>
-      )}
+
+        {asama === 'yukleniyor' && <div className="p-4"><Iskelet yukseklik="h-40" /></div>}
+
+        {asama === 'hata' && <div className="p-4"><KmBant ton="kritik" rol="alert">Başvuru listesi yüklenemedi</KmBant></div>}
+
+        {asama === 'hazir' &&
+          (satirlar.length ? (
+            <KmTablo satirlar={satirlar} sutunlar={sutunlar} anahtar={(b) => b.id} minGenislik={720} etiket="Başvurular" />
+          ) : (
+            <div className="p-4"><BosDurum mesaj={durum ? 'Bu durumda başvuru yok' : 'Henüz başvuru yok'} /></div>
+          ))}
+      </KmKart>
 
       {asama === 'hazir' && (
-        <>
-          {satirlar.length ? (
-            <ul className="space-y-3">
-              {satirlar.map((b) => (
-                <li key={b.id} className="rounded-2xl border border-gray-200 bg-white p-4">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        DURUM_RENGI[b.durum] ?? 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
-                      {DURUM_ADI[b.durum] ?? b.durum}
-                    </span>
-                    <span className="text-[11px] text-gray-500">{tarihYaz(b.basvurdu)}</span>
-                  </div>
-                  <p className="mt-1.5 text-sm font-bold text-gray-900">{b.ogrenci ?? 'öğrenci bilinmiyor'}</p>
-                  <p className="mt-0.5 text-sm text-gray-600">
-                    {b.ilan ?? 'ilan silinmiş'}
-                    {b.sirket ? ` · ${b.sirket}` : ''}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <BosDurum mesaj={durum ? 'Bu durumda başvuru yok' : 'Henüz başvuru yok'} />
-          )}
-
-          <p className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-[11px] leading-relaxed text-gray-500">
-            Başvuru kaydı yalnız site içinde alınan başvurularda oluşuyor. Yayındaki
-            189 ilanın hepsi şirketin kariyer sayfasına yönlendiriyor; öğrenci orada
-            şirketin kendi formunu dolduruyor ve bizde iz kalmıyor. Buradaki sayının
-            düşük olması bir arıza değil.
-          </p>
-        </>
+        <p className="text-xs leading-relaxed text-[var(--km-ikincil)]">
+          Başvuru kaydı yalnız site içinde alınan başvurularda oluşuyor. Elle eklenen ve
+          taramadan gelen ilan şirketin kariyer sayfasına yönlendiriyor; öğrenci orada
+          şirketin kendi formunu dolduruyor ve bizde iz kalmıyor. Buradaki sayının
+          düşük olması bir arıza değil.
+        </p>
       )}
     </div>
   );

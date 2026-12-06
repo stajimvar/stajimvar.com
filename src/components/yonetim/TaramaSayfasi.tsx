@@ -1,15 +1,19 @@
 import React from 'react';
-import { ArrowLeft, Download, Pause, Play, RotateCw, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Download, Pause, Play, RotateCw, X } from 'lucide-react';
 import {
   fetchKaynakDetayi, fetchKaynakHatalari, fetchKaynakSagligi, kaynakIslemi,
   type KaynakDetayi, type KaynakHatasi, type KaynakIslemi, type KaynakKosusu, type KaynakSagligi,
 } from '../../lib/queries/kaynak-sagligi';
 import {
-  DURUM_ETIKETI, DURUM_RENGI, DURUMLAR, KALICI_SINIFLAR, SINIF_ETIKETI, basariOrani, csv, durumSayilari,
+  DURUM_ETIKETI, DURUMLAR, KALICI_SINIFLAR, SINIF_ETIKETI, basariOrani, csv, durumSayilari,
   kaynaklariSirala, kaynaklariSuz,
 } from '../../lib/kaynak-sagligi.mjs';
 import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum, Iskelet } from './Grafikler';
+import {
+  KM_GIRDI, KmAlan, KmBaglanti, KmBant, KmDugme, KmKart, KmRozet, KmSayfaBasligi, KmSecici, KmTablo,
+  type KmSutun, type KmTon,
+} from './km';
 
 /**
  * KAYNAK SAĞLIĞI MERKEZİ — /yonetim/tarama (20270211010000)
@@ -25,7 +29,7 @@ import { BosDurum, Iskelet } from './Grafikler';
  * ilan kapatmıyor.
  *
  * Panel telefonda da okunuyor: hiçbir bilgi yalnız hover’da değil;
- * tablolar kartın içinde yatay kayıyor.
+ * telefonda tablolar kart listesine dönüyor (KmTablo).
  */
 
 const YOL = '/yonetim/tarama';
@@ -54,20 +58,22 @@ function indir(ad: string, icerik: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const DURUM_TONU: Record<string, KmTon> = {
+  saglikli: 'iyi', uyarili: 'uyari', hatali: 'kritik', erisilemiyor: 'kritik', duraklatildi: 'notr', yetersiz_veri: 'notr',
+};
+
 const DurumHapi: React.FC<{ durum: string }> = ({ durum }) => (
-  <span className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${DURUM_RENGI[durum as keyof typeof DURUM_RENGI] ?? ''}`}>
-    {DURUM_ETIKETI[durum as keyof typeof DURUM_ETIKETI] ?? durum}
-  </span>
+  <KmRozet ton={DURUM_TONU[durum] ?? 'notr'}>{DURUM_ETIKETI[durum as keyof typeof DURUM_ETIKETI] ?? durum}</KmRozet>
 );
 
 const SinifEtiketi: React.FC<{ sinif: string | null }> = ({ sinif }) =>
   sinif ? (
-    <span className={`whitespace-nowrap text-[11px] font-semibold ${KALICI_SINIFLAR.has(sinif) ? 'text-rose-700' : 'text-orange-800'}`}>
+    <span className={`whitespace-nowrap text-xs font-semibold ${KALICI_SINIFLAR.has(sinif) ? 'text-[var(--km-kritik)]' : 'text-[var(--km-uyari)]'}`}>
       {SINIF_ETIKETI[sinif as keyof typeof SINIF_ETIKETI] ?? sinif}
-      <span className="font-normal text-gray-500"> · {KALICI_SINIFLAR.has(sinif) ? 'kalıcı' : 'geçici'}</span>
+      <span className="font-normal text-[var(--km-soluk)]"> · {KALICI_SINIFLAR.has(sinif) ? 'kalıcı' : 'geçici'}</span>
     </span>
   ) : (
-    <span className="text-gray-400">—</span>
+    <span className="text-[var(--km-soluk)]">—</span>
   );
 
 const SAGLIK_SUTUNLARI = [
@@ -111,49 +117,53 @@ const IslemPaneli: React.FC<{ k: KaynakSagligi; onBitti: (m: string) => void }> 
     }
     setMesgul(false);
   };
-  const dugme = 'inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-bold disabled:opacity-50';
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="kaynak-islem">
-      <h2 id="kaynak-islem" className="text-sm font-bold text-gray-900">Yönetici işlemleri</h2>
-      <p className="mt-1 text-xs text-gray-600">
-        Her işlem kayda geçer. Tarama saatlik çalışıyor: “Tarama iste” anında başlatmaz, bir sonraki saatlik koşuda
-        beklemeyi atlayarak tarar. Duraklatma ilanları kapatmaz.
-      </p>
-      <label className="mt-3 block text-xs font-semibold text-gray-700">
-        Not {k.duraklatildi_at ? '' : '(duraklatmak için zorunlu)'}
+    <KmKart
+      baslik="Yönetici işlemleri"
+      aciklama="Her işlem kayda geçer. Tarama saatlik çalışıyor: “Tarama iste” anında başlatmaz, bir sonraki saatlik koşuda beklemeyi atlayarak tarar. Duraklatma ilanları kapatmaz."
+    >
+      <KmAlan etiket={`Not ${k.duraklatildi_at ? '' : '(duraklatmak için zorunlu)'}`}>
         <input
           value={not}
           onChange={(e) => setNot(e.target.value)}
           maxLength={500}
-          className="mt-1 min-h-11 w-full rounded-xl border border-gray-300 px-3 text-sm"
+          className={KM_GIRDI}
           placeholder="Ör. Ölü adres, sources.json’dan çıkarılacak"
         />
-      </label>
-      {hata && <p role="alert" className="mt-2 text-sm font-semibold text-rose-700">{hata}</p>}
+      </KmAlan>
+      {hata && <div className="mt-3"><KmBant ton="kritik" rol="alert">{hata}</KmBant></div>}
       <div className="mt-3 flex flex-wrap gap-2">
         {k.duraklatildi_at ? (
-          <button type="button" disabled={mesgul} onClick={() => yap('devam', 'Kaynak devam ettirildi.')} className={`${dugme} bg-emerald-600 text-white hover:bg-emerald-700`}>
-            <Play aria-hidden className="h-4 w-4" /> Devam ettir
-          </button>
+          <KmDugme varyant="birincil" ikon={Play} disabled={mesgul} onClick={() => yap('devam', 'Kaynak devam ettirildi.')}>Devam ettir</KmDugme>
         ) : (
-          <button type="button" disabled={mesgul} onClick={() => yap('duraklat', 'Kaynak duraklatıldı.')} className={`${dugme} border border-gray-300 text-gray-800 hover:bg-gray-50`}>
-            <Pause aria-hidden className="h-4 w-4" /> Duraklat
-          </button>
+          <KmDugme varyant="ikincil" ikon={Pause} disabled={mesgul} onClick={() => yap('duraklat', 'Kaynak duraklatıldı.')}>Duraklat</KmDugme>
         )}
         {!k.duraklatildi_at && !k.manuel_istendi_at && (
-          <button type="button" disabled={mesgul} onClick={() => yap('tarama_iste', 'Tarama istendi; bir sonraki saatlik koşuda taranacak.')} className={`${dugme} bg-blue-600 text-white hover:bg-blue-700`}>
-            <RotateCw aria-hidden className="h-4 w-4" /> Tarama iste
-          </button>
+          <KmDugme varyant="birincil" ikon={RotateCw} disabled={mesgul} onClick={() => yap('tarama_iste', 'Tarama istendi; bir sonraki saatlik koşuda taranacak.')}>Tarama iste</KmDugme>
         )}
         {k.manuel_istendi_at && (
-          <button type="button" disabled={mesgul} onClick={() => yap('istegi_iptal', 'Tarama isteği iptal edildi.')} className={`${dugme} border border-gray-300 text-gray-800 hover:bg-gray-50`}>
-            <X aria-hidden className="h-4 w-4" /> İsteği iptal et
-          </button>
+          <KmDugme varyant="ikincil" ikon={X} disabled={mesgul} onClick={() => yap('istegi_iptal', 'Tarama isteği iptal edildi.')}>İsteği iptal et</KmDugme>
         )}
       </div>
-    </section>
+    </KmKart>
   );
 };
+
+const KOSU_SUTUNLARI: KmSutun<KaynakKosusu>[] = [
+  { baslik: 'Zaman', ana: true, hucre: (r) => <span className="whitespace-nowrap tabular-nums">{tarih(r.baslangic)}</span> },
+  {
+    baslik: 'Sonuç', ust: true,
+    hucre: (r) => (
+      <KmRozet ton={r.durum === 'failed' ? 'kritik' : r.durum === 'partial' ? 'uyari' : 'iyi'}>
+        {r.durum === 'failed' ? 'başarısız' : r.durum === 'partial' ? 'kısmi' : 'başarılı'}
+      </KmRozet>
+    ),
+  },
+  { baslik: 'Süre', sag: true, hucre: (r) => (r.sure_sn != null ? `${r.sure_sn} sn` : '—') },
+  { baslik: 'Bulunan', sag: true, hucre: (r) => r.bulunan ?? '—' },
+  { baslik: 'Yeni', sag: true, hucre: (r) => r.yeni ?? '—' },
+  { baslik: 'Hata', hucre: (r) => <SinifEtiketi sinif={r.sinif} /> },
+];
 
 const KaynakDetay: React.FC<{ kaynakId: string; onNavigate: (y: string) => void }> = ({ kaynakId, onNavigate }) => {
   const [gun, setGun] = React.useState(7);
@@ -172,47 +182,44 @@ const KaynakDetay: React.FC<{ kaynakId: string; onNavigate: (y: string) => void 
 
   const k = veri?.kaynak ?? null;
   const geri = (
-    <a
-      href={YOL}
-      onClick={(e) => { if (e.metaKey || e.ctrlKey || e.button !== 0) return; e.preventDefault(); onNavigate(YOL); }}
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900"
+    <KmBaglanti
+      yol={YOL}
+      onNavigate={onNavigate}
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--km-ikincil)] hover:text-[var(--km-metin)]"
     >
       <ArrowLeft aria-hidden className="h-4 w-4" /> Kaynak sağlığına dön
-    </a>
+    </KmBaglanti>
   );
   if (hata) return <div className="space-y-3">{geri}<BosDurum mesaj="Kaynak ayrıntısı alınamadı" /></div>;
   if (!veri) return <div className="space-y-3">{geri}<Iskelet /></div>;
   if (!k) return <div className="space-y-3">{geri}<BosDurum mesaj="Böyle bir kaynak yok" /></div>;
 
   const olcu = (etiket: string, deger: React.ReactNode) => (
-    <div className="rounded-xl border border-gray-200 bg-white p-3">
-      <p className="text-[11px] font-semibold text-gray-500">{etiket}</p>
-      <p className="mt-0.5 text-base font-black tabular-nums text-gray-900">{deger}</p>
+    <div className="min-w-0 rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] p-3.5 shadow-[var(--km-golge)]">
+      <p className="text-xs text-[var(--km-ikincil)]">{etiket}</p>
+      <p className="mt-1 text-base font-semibold tabular-nums text-[var(--km-metin)]">{deger}</p>
     </div>
   );
 
   return (
-    <div className="space-y-4">
-      {geri}
-      <header className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-extrabold text-gray-900">{k.ad}</h1>
-        <DurumHapi durum={k.durum} />
-        <span className="text-xs text-gray-500">{k.slug} · {k.adapter}</span>
-      </header>
-      {k.durum_nedeni && <p className="text-sm text-gray-700">{k.durum_nedeni}</p>}
+    <div className="space-y-5">
+      <div>
+        {geri}
+        <KmSayfaBasligi
+          baslik={k.ad}
+          aciklama={<span className="inline-flex flex-wrap items-center gap-2"><DurumHapi durum={k.durum} /><span>{k.slug} · {k.adapter}</span></span>}
+        />
+      </div>
+      {k.durum_nedeni && <p className="text-sm text-[var(--km-ikincil)]">{k.durum_nedeni}</p>}
       {k.duraklatildi_at && (
-        <p className="rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-800">
-          {tarih(k.duraklatildi_at)} tarihinde duraklatıldı{k.duraklatma_notu ? `: ${k.duraklatma_notu}` : ''}
-        </p>
+        <KmBant>{tarih(k.duraklatildi_at)} tarihinde duraklatıldı{k.duraklatma_notu ? `: ${k.duraklatma_notu}` : ''}</KmBant>
       )}
       {k.manuel_istendi_at && (
-        <p className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900">
-          Tarama {tarih(k.manuel_istendi_at)} tarihinde istendi; bir sonraki saatlik koşuda taranacak.
-        </p>
+        <KmBant ton="vurgu">Tarama {tarih(k.manuel_istendi_at)} tarihinde istendi; bir sonraki saatlik koşuda taranacak.</KmBant>
       )}
-      {bilgi && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{bilgi}</p>}
+      {bilgi && <KmBant ton="iyi" rol="status">{bilgi}</KmBant>}
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {olcu('Toplam tarama', sayi(k.toplam))}
         {olcu('Başarılı / başarısız', `${sayi(k.basarili)} / ${sayi(k.basarisiz)}`)}
         {olcu('Son 24 saat başarı', `${yuzdeMetni(k.basarili_24s, k.kosu_24s)} (${k.kosu_24s} tarama)`)}
@@ -226,83 +233,66 @@ const KaynakDetay: React.FC<{ kaynakId: string; onNavigate: (y: string) => void 
         {olcu('Sonraki deneme', k.sonraki_deneme_at ? tarih(k.sonraki_deneme_at) : 'her saatlik koşu')}
         {olcu('Son hata sınıfı', <SinifEtiketi sinif={k.son_hata_sinifi} />)}
       </div>
-      {k.son_hata && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-4">
-          <h2 className="text-sm font-bold text-gray-900">Son hata</h2>
-          <p className="mt-1 break-words font-mono text-xs text-gray-700">{k.son_hata}</p>
-        </section>
-      )}
 
-      <IslemPaneli k={k} onBitti={(m) => { setBilgi(m); setSurum((s) => s + 1); }} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <IslemPaneli k={k} onBitti={(m) => { setBilgi(m); setSurum((s) => s + 1); }} />
+        <KmKart baslik="Son hata">
+          {k.son_hata ? (
+            <p className="break-words rounded-lg bg-[var(--km-yuzey-2)] p-3 font-mono text-xs text-[var(--km-ikincil)]">{k.son_hata}</p>
+          ) : (
+            <p className="text-sm text-[var(--km-ikincil)]">Kayıtlı hata yok.</p>
+          )}
+        </KmKart>
+      </div>
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="kosu-gecmisi">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="kosu-gecmisi" className="text-sm font-bold text-gray-900">Tarama geçmişi</h2>
-          <div className="flex flex-wrap items-center gap-1">
-            {[1, 7, 30, 90].map((g) => (
-              <button key={g} type="button" aria-pressed={gun === g} onClick={() => setGun(g)} className={`min-h-9 rounded-lg px-2.5 text-xs font-bold ${gun === g ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'}`}>
-                {g === 1 ? '24 saat' : `${g} gün`}
-              </button>
-            ))}
-            <button
-              type="button"
+      <KmKart
+        baslik="Tarama geçmişi"
+        govdeSinifi="py-1"
+        sag={
+          <>
+            <KmSecici
+              etiket="Tarama geçmişi aralığı"
+              deger={String(gun)}
+              sec={(g) => setGun(Number(g))}
+              secenekler={[1, 7, 30, 90].map((g) => ({ deger: String(g), etiket: g === 1 ? '24 saat' : `${g} gün` }))}
+            />
+            <KmDugme
+              varyant="ikincil"
+              kucuk
+              ikon={Download}
               onClick={() => indir(`${k.slug}-taramalar-${gun}g.csv`, csv(veri.kosular, [
                 { baslik: 'Başlangıç', deger: (r: KaynakKosusu) => r.baslangic }, { baslik: 'Durum', deger: (r: KaynakKosusu) => r.durum },
                 { baslik: 'Süre (sn)', deger: (r: KaynakKosusu) => r.sure_sn ?? '' }, { baslik: 'Bulunan', deger: (r: KaynakKosusu) => r.bulunan ?? '' },
                 { baslik: 'Yeni', deger: (r: KaynakKosusu) => r.yeni ?? '' }, { baslik: 'Sınıf', deger: (r: KaynakKosusu) => r.sinif ?? '' },
                 { baslik: 'Hata', deger: (r: KaynakKosusu) => r.hata ?? '' },
               ]))}
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-gray-300 px-2.5 text-xs font-bold text-gray-800"
             >
-              <Download aria-hidden className="h-3.5 w-3.5" /> CSV
-            </button>
-          </div>
-        </div>
+              CSV
+            </KmDugme>
+          </>
+        }
+      >
         {veri.kosular.length === 0 ? (
-          <BosDurum mesaj="Bu aralıkta tarama yok" />
+          <div className="p-4"><BosDurum mesaj="Bu aralıkta tarama yok" /></div>
         ) : (
-          <div className="-mx-1 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-xs tabular-nums">
-              <thead>
-                <tr className="text-left text-[11px] font-semibold text-gray-500">
-                  <th className="px-1 py-1.5">Zaman</th><th className="px-1 py-1.5">Sonuç</th><th className="px-1 py-1.5 text-right">Süre</th>
-                  <th className="px-1 py-1.5 text-right">Bulunan</th><th className="px-1 py-1.5 text-right">Yeni</th><th className="px-1 py-1.5">Hata</th>
-                </tr>
-              </thead>
-              <tbody>
-                {veri.kosular.map((r) => (
-                  <tr key={r.id} className="border-t border-gray-100 align-top">
-                    <td className="whitespace-nowrap px-1 py-1.5">{tarih(r.baslangic)}</td>
-                    <td className={`px-1 py-1.5 font-bold ${r.durum === 'failed' ? 'text-rose-700' : r.durum === 'partial' ? 'text-amber-800' : 'text-emerald-700'}`}>
-                      {r.durum === 'failed' ? 'başarısız' : r.durum === 'partial' ? 'kısmi' : 'başarılı'}
-                    </td>
-                    <td className="px-1 py-1.5 text-right">{r.sure_sn != null ? `${r.sure_sn} sn` : '—'}</td>
-                    <td className="px-1 py-1.5 text-right">{r.bulunan ?? '—'}</td>
-                    <td className="px-1 py-1.5 text-right">{r.yeni ?? '—'}</td>
-                    <td className="px-1 py-1.5"><SinifEtiketi sinif={r.sinif} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <KmTablo satirlar={veri.kosular} sutunlar={KOSU_SUTUNLARI} anahtar={(r) => r.id} minGenislik={560} etiket="Tarama geçmişi" />
         )}
-      </section>
+      </KmKart>
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="islem-kaydi">
-        <h2 id="islem-kaydi" className="text-sm font-bold text-gray-900">İşlem kaydı</h2>
+      <KmKart baslik="İşlem kaydı">
         {veri.islemler.length === 0 ? (
-          <p className="mt-1 text-sm text-gray-600">Bu kaynak için yönetici işlemi yok.</p>
+          <p className="text-sm text-[var(--km-ikincil)]">Bu kaynak için yönetici işlemi yok.</p>
         ) : (
-          <ul className="mt-2 space-y-1 text-sm">
+          <ul className="-my-2 divide-y divide-[var(--km-kenar)] text-sm">
             {veri.islemler.map((i, n) => (
-              <li key={n} className="text-gray-800">
-                <span className="tabular-nums text-gray-500">{tarih(i.tarih)}</span> · {i.islem.replace('kaynak_', '').replace('_', ' ')}
+              <li key={n} className="py-2 text-[var(--km-metin)]">
+                <span className="tabular-nums text-[var(--km-soluk)]">{tarih(i.tarih)}</span> · {i.islem.replace('kaynak_', '').replace('_', ' ')}
                 {i.not ? ` — ${i.not}` : ''}
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </KmKart>
     </div>
   );
 };
@@ -311,48 +301,45 @@ const KaynakDetay: React.FC<{ kaynakId: string; onNavigate: (y: string) => void 
 
 type Sekme = 'saglik' | 'hatalar' | 'duraklatilmis' | 'kuyruk';
 
-const SaglikTablosu: React.FC<{ kaynaklar: KaynakSagligi[]; onNavigate: (y: string) => void; bos: string }> = ({ kaynaklar, onNavigate, bos }) =>
-  kaynaklar.length === 0 ? (
-    <BosDurum mesaj={bos} />
+const SaglikTablosu: React.FC<{ kaynaklar: KaynakSagligi[]; onNavigate: (y: string) => void; bos: string }> = ({ kaynaklar, onNavigate, bos }) => {
+  const sutunlar: KmSutun<KaynakSagligi>[] = [
+    {
+      baslik: 'Kaynak', ana: true,
+      hucre: (k) => (
+        <>
+          <KmBaglanti yol={`${YOL}/${k.kaynak_id}`} onNavigate={onNavigate}>{k.ad}</KmBaglanti>
+          <span className="block text-[11px] font-normal text-[var(--km-soluk)]">{k.adapter}</span>
+        </>
+      ),
+    },
+    {
+      baslik: 'Durum', ust: true,
+      hucre: (k) => (
+        <span className="inline-flex flex-col items-start gap-0.5 max-md:items-end">
+          <DurumHapi durum={k.durum} />
+          {k.manuel_istendi_at && <span className="text-[11px] text-[var(--km-vurgu)]">tarama istendi</span>}
+        </span>
+      ),
+    },
+    {
+      baslik: 'Ardışık', sag: true,
+      hucre: (k) => (
+        <span className={`font-semibold ${k.ardisik >= 6 ? 'text-[var(--km-kritik)]' : k.ardisik > 0 ? 'text-[var(--km-uyari)]' : 'text-[var(--km-ikincil)]'}`}>{k.ardisik}</span>
+      ),
+    },
+    { baslik: '24 sa', sag: true, hucre: (k) => yuzdeMetni(k.basarili_24s, k.kosu_24s) },
+    { baslik: '7 gün', sag: true, hucre: (k) => yuzdeMetni(k.basarili_7g, k.kosu_7g) },
+    { baslik: 'Son başarılı', hucre: (k) => <span className="whitespace-nowrap">{once(k.son_basari_at)}</span> },
+    { baslik: 'Son hata', hucre: (k) => <SinifEtiketi sinif={k.ardisik > 0 ? k.son_hata_sinifi : null} /> },
+    { baslik: 'Yayında', sag: true, hucre: (k) => sayi(Number(k.yayinda_ilan)) },
+    { baslik: 'Sonraki deneme', hucre: (k) => <span className="whitespace-nowrap">{k.sonraki_deneme_at ? tarih(k.sonraki_deneme_at) : '—'}</span> },
+  ];
+  return kaynaklar.length === 0 ? (
+    <div className="p-4"><BosDurum mesaj={bos} /></div>
   ) : (
-    <div className="-mx-1 overflow-x-auto">
-      <table className="w-full min-w-[760px] text-xs tabular-nums">
-        <thead>
-          <tr className="text-left text-[11px] font-semibold text-gray-500">
-            <th className="px-1 py-1.5">Kaynak</th><th className="px-1 py-1.5">Durum</th>
-            <th className="px-1 py-1.5 text-right">Ardışık</th><th className="px-1 py-1.5 text-right">24 sa</th>
-            <th className="px-1 py-1.5 text-right">7 gün</th><th className="px-1 py-1.5">Son başarılı</th>
-            <th className="px-1 py-1.5">Son hata</th><th className="px-1 py-1.5 text-right">Yayında</th>
-            <th className="px-1 py-1.5">Sonraki deneme</th>
-          </tr>
-        </thead>
-        <tbody>
-          {kaynaklar.map((k) => (
-            <tr key={k.kaynak_id} className="border-t border-gray-100 align-top">
-              <td className="px-1 py-1.5">
-                <a
-                  href={`${YOL}/${k.kaynak_id}`}
-                  onClick={(e) => { if (e.metaKey || e.ctrlKey || e.button !== 0) return; e.preventDefault(); onNavigate(`${YOL}/${k.kaynak_id}`); }}
-                  className="font-bold text-blue-700 hover:underline"
-                >
-                  {k.ad}
-                </a>
-                <span className="block text-[11px] text-gray-500">{k.adapter}</span>
-              </td>
-              <td className="px-1 py-1.5"><DurumHapi durum={k.durum} />{k.manuel_istendi_at && <span className="mt-0.5 block text-[11px] text-blue-700">tarama istendi</span>}</td>
-              <td className={`px-1 py-1.5 text-right font-bold ${k.ardisik >= 6 ? 'text-rose-700' : k.ardisik > 0 ? 'text-amber-800' : 'text-gray-700'}`}>{k.ardisik}</td>
-              <td className="px-1 py-1.5 text-right">{yuzdeMetni(k.basarili_24s, k.kosu_24s)}</td>
-              <td className="px-1 py-1.5 text-right">{yuzdeMetni(k.basarili_7g, k.kosu_7g)}</td>
-              <td className="whitespace-nowrap px-1 py-1.5">{once(k.son_basari_at)}</td>
-              <td className="px-1 py-1.5"><SinifEtiketi sinif={k.ardisik > 0 ? k.son_hata_sinifi : null} /></td>
-              <td className="px-1 py-1.5 text-right">{sayi(Number(k.yayinda_ilan))}</td>
-              <td className="whitespace-nowrap px-1 py-1.5">{k.sonraki_deneme_at ? tarih(k.sonraki_deneme_at) : '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <KmTablo satirlar={kaynaklar} sutunlar={sutunlar} anahtar={(k) => k.kaynak_id} minGenislik={820} etiket="Kaynaklar" />
   );
+};
 
 const HataKayitlari: React.FC = () => {
   const [gun, setGun] = React.useState(7);
@@ -366,53 +353,46 @@ const HataKayitlari: React.FC = () => {
     fetchKaynakHatalari(gun, sinif || null).then((d) => { if (!iptal) setVeri(d); }).catch(() => { if (!iptal) setHata(true); });
     return () => { iptal = true; };
   }, [gun, sinif]);
+  const sutunlar: KmSutun<KaynakHatasi>[] = [
+    { baslik: 'Kaynak', ana: true, hucre: (r) => r.kaynak },
+    { baslik: 'Zaman', ust: true, hucre: (r) => <span className="whitespace-nowrap text-xs tabular-nums text-[var(--km-ikincil)]">{tarih(r.tarih)}</span> },
+    { baslik: 'Sınıf', hucre: (r) => <SinifEtiketi sinif={r.sinif} /> },
+    { baslik: 'Hata', genis: true, sinif: 'max-w-[420px]', hucre: (r) => <span className="break-words font-mono text-[11px] text-[var(--km-ikincil)]">{r.hata}</span> },
+  ];
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs font-semibold text-gray-700">
-          Dönem{' '}
-          <select value={gun} onChange={(e) => setGun(Number(e.target.value))} className="min-h-9 rounded-lg border border-gray-300 px-2 text-xs">
+    <div>
+      <div className="flex flex-wrap items-end gap-3 border-b border-[var(--km-kenar)] p-4 sm:px-5">
+        <KmAlan etiket="Dönem" className="w-32">
+          <select value={gun} onChange={(e) => setGun(Number(e.target.value))} className={KM_GIRDI}>
             <option value={1}>24 saat</option><option value={7}>7 gün</option><option value={30}>30 gün</option><option value={90}>90 gün</option>
           </select>
-        </label>
-        <label className="text-xs font-semibold text-gray-700">
-          Sınıf{' '}
-          <select value={sinif} onChange={(e) => setSinif(e.target.value)} className="min-h-9 rounded-lg border border-gray-300 px-2 text-xs">
+        </KmAlan>
+        <KmAlan etiket="Sınıf" className="w-48">
+          <select value={sinif} onChange={(e) => setSinif(e.target.value)} className={KM_GIRDI}>
             <option value="">Hepsi</option>
             {Object.entries(SINIF_ETIKETI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-        </label>
+        </KmAlan>
         {veri && veri.length > 0 && (
-          <button
-            type="button"
+          <KmDugme
+            varyant="ikincil"
+            kucuk
+            ikon={Download}
             onClick={() => indir(`kaynak-hatalari-${gun}g.csv`, csv(veri, [
               { baslik: 'Zaman', deger: (r: KaynakHatasi) => r.tarih }, { baslik: 'Kaynak', deger: (r: KaynakHatasi) => r.kaynak },
               { baslik: 'Sınıf', deger: (r: KaynakHatasi) => r.sinif ?? '' }, { baslik: 'Hata', deger: (r: KaynakHatasi) => r.hata ?? '' },
             ]))}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-gray-300 px-2.5 text-xs font-bold text-gray-800"
           >
-            <Download aria-hidden className="h-3.5 w-3.5" /> CSV
-          </button>
+            CSV
+          </KmDugme>
         )}
-        {veri && <span className="text-xs text-gray-500">{sayi(veri.length)} kayıt{veri.length === 1000 ? ' (ilk 1.000)' : ''}</span>}
+        {veri && <span className="pb-2.5 text-xs text-[var(--km-soluk)]">{sayi(veri.length)} kayıt{veri.length === 1000 ? ' (ilk 1.000)' : ''}</span>}
       </div>
-      {hata ? <BosDurum mesaj="Hata kayıtları alınamadı" /> : !veri ? <Iskelet /> : veri.length === 0 ? <BosDurum mesaj="Bu dönemde hata yok" /> : (
-        <div className="-mx-1 overflow-x-auto">
-          <table className="w-full min-w-[560px] text-xs">
-            <thead><tr className="text-left text-[11px] font-semibold text-gray-500"><th className="px-1 py-1.5">Zaman</th><th className="px-1 py-1.5">Kaynak</th><th className="px-1 py-1.5">Sınıf</th><th className="px-1 py-1.5">Hata</th></tr></thead>
-            <tbody>
-              {veri.slice(0, 300).map((r, i) => (
-                <tr key={i} className="border-t border-gray-100 align-top">
-                  <td className="whitespace-nowrap px-1 py-1.5 tabular-nums">{tarih(r.tarih)}</td>
-                  <td className="px-1 py-1.5 font-semibold text-gray-800">{r.kaynak}</td>
-                  <td className="px-1 py-1.5"><SinifEtiketi sinif={r.sinif} /></td>
-                  <td className="max-w-[360px] break-words px-1 py-1.5 font-mono text-[11px] text-gray-600">{r.hata}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {veri.length > 300 && <p className="mt-1 text-[11px] text-gray-500">Ekranda ilk 300; tamamı CSV’de.</p>}
-        </div>
+      {hata ? <div className="p-4"><BosDurum mesaj="Hata kayıtları alınamadı" /></div> : !veri ? <div className="p-4"><Iskelet /></div> : veri.length === 0 ? <div className="p-4"><BosDurum mesaj="Bu dönemde hata yok" /></div> : (
+        <>
+          <KmTablo satirlar={veri.slice(0, 300)} sutunlar={sutunlar} anahtar={(_, i) => String(i)} minGenislik={600} etiket="Hata kayıtları" />
+          {veri.length > 300 && <p className="px-4 pb-3 text-xs text-[var(--km-soluk)] sm:px-5">Ekranda ilk 300; tamamı CSV’de.</p>}
+        </>
       )}
     </div>
   );
@@ -450,112 +430,103 @@ export const TaramaSayfasi: React.FC<{ yol?: string; onNavigate?: (y: string) =>
     ['saglik', 'Sağlık tablosu', veri ? veri.length : null],
     ['hatalar', 'Hata kayıtları', null],
     ['duraklatilmis', 'Duraklatılmış', duraklatilmis.length],
-    ['kuyruk', 'Yeniden deneme kuyruğu', kuyruk.length],
+    ['kuyruk', 'Yeniden deneme', kuyruk.length],
   ];
 
   return (
-    <div className="space-y-4">
-      <header>
-        <h1 className="text-xl font-extrabold text-gray-900">Kaynak sağlığı</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Tarama saatlik çalışıyor. Ardışık hatada kaynak otomatik olarak daha seyrek denenir (geçici hata 3/12 saat, kalıcı
-          6/24 saat); hiçbir kaynak kendiliğinden duraklatılmaz ve kaynak hatası ilan kapatmaz. Panelden anında tetikleme henüz yok: “Tarama iste” bir sonraki saatlik koşuda işlenir.
-        </p>
-      </header>
+    <div className="space-y-5">
+      <KmSayfaBasligi
+        baslik="Kaynak sağlığı"
+        aciklama={
+          <>
+            Tarama saatlik çalışıyor. Ardışık hatada kaynak otomatik olarak daha seyrek denenir (geçici hata 3/12 saat, kalıcı
+            6/24 saat); hiçbir kaynak kendiliğinden duraklatılmaz ve kaynak hatası ilan kapatmaz. Panelden anında tetikleme henüz yok: “Tarama iste” bir sonraki saatlik koşuda işlenir.
+          </>
+        }
+      />
 
       {hata ? <BosDurum mesaj="Kaynak sağlığı alınamadı" /> : !veri || !sayilar ? <Iskelet /> : (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {DURUMLAR.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={durum === d}
-                onClick={() => { setSekme('saglik'); setDurum(durum === d ? '' : d); }}
-                className={`rounded-2xl border bg-white p-3 text-left ${durum === d ? 'border-blue-500 ring-2 ring-blue-100' : 'border-gray-200'}`}
-              >
-                <p className="text-2xl font-black tabular-nums text-gray-900">{sayilar[d as keyof typeof sayilar]}</p>
-                <p className="mt-0.5"><DurumHapi durum={d} /></p>
-              </button>
-            ))}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            {DURUMLAR.map((d) => {
+              const secili = durum === d;
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={secili}
+                  onClick={() => { setSekme('saglik'); setDurum(secili ? '' : d); }}
+                  className={`min-w-0 cursor-pointer rounded-xl border bg-[var(--km-yuzey)] p-4 text-left shadow-[var(--km-golge)] transition-colors ${
+                    secili ? 'border-[var(--km-vurgu)] ring-2 ring-[var(--km-vurgu-zemin)]' : 'border-[var(--km-kenar)] hover:border-[var(--km-kenar-guclu)]'
+                  }`}
+                >
+                  <DurumHapi durum={d} />
+                  <p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--km-metin)]">{sayilar[d as keyof typeof sayilar]}</p>
+                  <p className="mt-0.5 text-xs text-[var(--km-soluk)]">{secili ? 'süzülüyor · kaldırmak için dokun' : 'kaynak'}</p>
+                </button>
+              );
+            })}
           </div>
           {kritikYayinda > 0 && (
-            <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">
+            <KmBant ton="kritik" ikon={AlertTriangle}>
               {kritikYayinda} kritik kaynağın yayında ilanı var. İlanlar otomatik kapatılmıyor; kaynak detayından inceleyin.
-            </p>
+            </KmBant>
           )}
 
-          <nav aria-label="Kaynak sağlığı bölümleri" className="-mx-1 overflow-x-auto">
-            <div className="flex min-w-max gap-1 border-b border-gray-200 px-1">
-              {SEKMELER.map(([s, ad, adet]) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={sekme === s}
-                  onClick={() => setSekme(s)}
-                  className={`-mb-px min-h-11 border-b-2 px-3 text-sm font-semibold ${sekme === s ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600'}`}
-                >
-                  {ad}{adet !== null ? ` (${adet})` : ''}
-                </button>
-              ))}
-            </div>
-          </nav>
+          <KmSecici<Sekme>
+            etiket="Kaynak sağlığı bölümleri"
+            deger={sekme}
+            sec={setSekme}
+            secenekler={SEKMELER.map(([s, ad, adet]) => ({ deger: s, etiket: `${ad}${adet !== null ? ` (${adet})` : ''}` }))}
+          />
 
-          <section className="rounded-2xl border border-gray-200 bg-white p-4">
+          <KmKart govdeSinifi="">
             {sekme === 'saglik' && (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-end gap-2">
-                  <label className="text-xs font-semibold text-gray-700">
-                    Ara
-                    <input value={arama} onChange={(e) => setArama(e.target.value)} placeholder="Kaynak adı" className="mt-1 block min-h-9 rounded-lg border border-gray-300 px-2 text-xs" />
-                  </label>
-                  <label className="text-xs font-semibold text-gray-700">
-                    Durum
-                    <select value={durum} onChange={(e) => setDurum(e.target.value)} className="mt-1 block min-h-9 rounded-lg border border-gray-300 px-2 text-xs">
+              <div>
+                <div className="grid grid-cols-2 items-end gap-3 border-b border-[var(--km-kenar)] p-4 sm:px-5 md:flex md:flex-wrap">
+                  <KmAlan etiket="Ara" className="col-span-2 md:w-56">
+                    <input value={arama} onChange={(e) => setArama(e.target.value)} placeholder="Kaynak adı" className={KM_GIRDI} />
+                  </KmAlan>
+                  <KmAlan etiket="Durum" className="md:w-40">
+                    <select value={durum} onChange={(e) => setDurum(e.target.value)} className={KM_GIRDI}>
                       <option value="">Hepsi</option>
                       {DURUMLAR.map((d) => <option key={d} value={d}>{DURUM_ETIKETI[d as keyof typeof DURUM_ETIKETI]}</option>)}
                     </select>
-                  </label>
-                  <label className="text-xs font-semibold text-gray-700">
-                    Tür
-                    <select value={tur} onChange={(e) => setTur(e.target.value)} className="mt-1 block min-h-9 rounded-lg border border-gray-300 px-2 text-xs">
+                  </KmAlan>
+                  <KmAlan etiket="Tür" className="md:w-40">
+                    <select value={tur} onChange={(e) => setTur(e.target.value)} className={KM_GIRDI}>
                       <option value="">Hepsi</option>
                       {turler.map((t) => <option key={t} value={t}>{t}</option>)}
                     </select>
-                  </label>
-                  <label className="text-xs font-semibold text-gray-700">
-                    Sırala
-                    <select value={sira} onChange={(e) => setSira(e.target.value)} className="mt-1 block min-h-9 rounded-lg border border-gray-300 px-2 text-xs">
+                  </KmAlan>
+                  <KmAlan etiket="Sırala" className="md:w-56">
+                    <select value={sira} onChange={(e) => setSira(e.target.value)} className={KM_GIRDI}>
                       <option value="oncelik">Önce sorunlu</option><option value="ardisik">Ardışık hata</option>
                       <option value="basari7g">7 gün başarı (düşük önce)</option><option value="son_basari">Son başarı (eski önce)</option>
                       <option value="yayinda">Yayında ilan</option><option value="ad">Ad</option>
                     </select>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => indir('kaynak-sagligi.csv', csv(gorunen, SAGLIK_SUTUNLARI))}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-gray-300 px-2.5 text-xs font-bold text-gray-800"
-                  >
-                    <Download aria-hidden className="h-3.5 w-3.5" /> CSV ({gorunen.length})
-                  </button>
+                  </KmAlan>
+                  <KmDugme varyant="ikincil" kucuk ikon={Download} className="md:ml-auto" onClick={() => indir('kaynak-sagligi.csv', csv(gorunen, SAGLIK_SUTUNLARI))}>
+                    CSV ({gorunen.length})
+                  </KmDugme>
                 </div>
                 <SaglikTablosu kaynaklar={gorunen} onNavigate={onNavigate} bos="Bu süzgece uyan kaynak yok" />
               </div>
             )}
             {sekme === 'hatalar' && <HataKayitlari />}
             {sekme === 'duraklatilmis' && (
-              <div className="space-y-2">
-                <p className="text-xs text-gray-600">Yönetici duraklattığı ya da yapılandırmada (sources.json) kapalı kaynaklar. Duraklatılmış kaynak taranmaz, ilanları kapanmaz.</p>
+              <div>
+                <p className="border-b border-[var(--km-kenar)] p-4 text-xs text-[var(--km-ikincil)] sm:px-5">Yönetici duraklattığı ya da yapılandırmada (sources.json) kapalı kaynaklar. Duraklatılmış kaynak taranmaz, ilanları kapanmaz.</p>
                 <SaglikTablosu kaynaklar={kaynaklariSirala(duraklatilmis, 'ad')} onNavigate={onNavigate} bos="Duraklatılmış kaynak yok" />
               </div>
             )}
             {sekme === 'kuyruk' && (
-              <div className="space-y-2">
-                <p className="text-xs text-gray-600">Ardışık hatası olan ve bekleme süresinde olan kaynaklar ile yöneticinin tarama istediği kaynaklar, sıradaki deneme zamanına göre.</p>
+              <div>
+                <p className="border-b border-[var(--km-kenar)] p-4 text-xs text-[var(--km-ikincil)] sm:px-5">Ardışık hatası olan ve bekleme süresinde olan kaynaklar ile yöneticinin tarama istediği kaynaklar, sıradaki deneme zamanına göre.</p>
                 <SaglikTablosu kaynaklar={kuyruk} onNavigate={onNavigate} bos="Bekleyen yeniden deneme yok" />
               </div>
             )}
-          </section>
+          </KmKart>
         </>
       )}
     </div>

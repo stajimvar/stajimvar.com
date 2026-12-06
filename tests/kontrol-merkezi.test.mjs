@@ -31,3 +31,19 @@ test('örnek veri yalnız geliştirme girişinde', () => {
   assert.doesNotMatch(vite, /yonetim-test\.html/);
   assert.match(oku('src/dev/YonetimDevFixture.tsx'), /örnek veri · geliştirme/);
 });
+
+test('modül ekranları ortak Control Center parçalarını kullanıyor', () => {
+  for (const s of ['Tarama', 'Ogrenciler', 'Basvurular', 'Sirketler', 'Ilanlar', 'Trafik', 'Canli', 'Onay']) {
+    const k = oku(`src/components/yonetim/${s}Sayfasi.tsx`);
+    assert.match(k, /from '\.\/km'/, s);
+    assert.match(k, /<KmSayfaBasligi/, s);
+  }
+});
+
+test('süzgeçler yatay çip satırı değil, açılır liste', () => {
+  for (const s of ['Basvurular', 'Sirketler', 'Ilanlar']) {
+    const k = oku(`src/components/yonetim/${s}Sayfasi.tsx`);
+    assert.match(k, /<select/, s);
+    assert.doesNotMatch(k, /role="group" aria-label="(Durum|Kaynak|Sahiplenme)"/, s);
+  }
+});

@@ -29,6 +29,7 @@ import { YeniSirketTalepleri } from '../AdminClaimsView';
 import { bekleyenSirketTalepleri } from '../../lib/isveren-baslangic';
 import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum, Iskelet } from './Grafikler';
+import { KmBant, KmSayfaBasligi } from './km';
 
 /**
  * ONAY KUYRUKLARI
@@ -78,12 +79,18 @@ const Sekme: React.FC<{
     type="button"
     onClick={tikla}
     aria-pressed={etkin}
-    className={`min-h-11 cursor-pointer rounded-lg px-3.5 text-sm font-semibold transition-colors ${
-      etkin ? 'bg-blue-600 text-white' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+    className={`min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 text-[13px] font-semibold transition-colors ${
+      etkin
+        ? 'bg-[var(--km-yuzey)] text-[var(--km-metin)] shadow-[var(--km-golge)]'
+        : 'text-[var(--km-ikincil)] hover:text-[var(--km-metin)]'
     }`}
   >
     {etiket}
-    <span className={`ml-1.5 tabular-nums ${etkin ? 'text-blue-100' : 'text-gray-500'}`}>
+    <span
+      className={`ml-1.5 rounded-full px-1.5 py-px text-[11px] tabular-nums ${
+        adet > 0 ? 'bg-[var(--km-vurgu-zemin)] text-[var(--km-vurgu)]' : 'text-[var(--km-soluk)]'
+      }`}
+    >
       {sayi(adet)}
     </span>
   </button>
@@ -95,7 +102,9 @@ const Etiket: React.FC<{ children: React.ReactNode; renk?: 'gri' | 'uyari' }> = 
 }) => (
   <span
     className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-      renk === 'uyari' ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-600'
+      renk === 'uyari'
+        ? 'bg-[var(--km-uyari-zemin)] text-[var(--km-uyari)]'
+        : 'bg-[var(--km-yuzey-2)] text-[var(--km-ikincil)] ring-1 ring-inset ring-[var(--km-kenar)]'
     }`}
   >
     {children}
@@ -134,15 +143,15 @@ const GerekceListesi: React.FC<{ ham: unknown }> = ({ ham }) => {
 
 /** Karar etiketinin rengi: yayın yeşil, şüphe amber, hata/ret gül, düzeltme gri. */
 const KARAR_RENGI: Record<string, string> = {
-  yayinla: 'bg-emerald-50 text-emerald-800',
-  yonetici_onay: 'bg-emerald-50 text-emerald-800',
-  inceleme: 'bg-amber-50 text-amber-800',
-  duzeltme: 'bg-gray-100 text-gray-700',
-  hata: 'bg-rose-50 text-rose-800',
-  yonetici_ret: 'bg-rose-50 text-rose-800',
-  yonetici_kaldirdi: 'bg-rose-50 text-rose-800',
-  degisiklik_onay: 'bg-emerald-50 text-emerald-800',
-  degisiklik_ret: 'bg-rose-50 text-rose-800',
+  yayinla: 'bg-[var(--km-iyi-zemin)] text-[var(--km-iyi)]',
+  yonetici_onay: 'bg-[var(--km-iyi-zemin)] text-[var(--km-iyi)]',
+  inceleme: 'bg-[var(--km-uyari-zemin)] text-[var(--km-uyari)]',
+  duzeltme: 'bg-[var(--km-yuzey-2)] text-[var(--km-ikincil)]',
+  hata: 'bg-[var(--km-kritik-zemin)] text-[var(--km-kritik)]',
+  yonetici_ret: 'bg-[var(--km-kritik-zemin)] text-[var(--km-kritik)]',
+  yonetici_kaldirdi: 'bg-[var(--km-kritik-zemin)] text-[var(--km-kritik)]',
+  degisiklik_onay: 'bg-[var(--km-iyi-zemin)] text-[var(--km-iyi)]',
+  degisiklik_ret: 'bg-[var(--km-kritik-zemin)] text-[var(--km-kritik)]',
 };
 
 /* Şirkete giden gerekçenin nerede görüneceği — üç kararda aynı söz. */
@@ -178,7 +187,7 @@ const IlanSatiri: React.FC<{
   const kontrolVar = Boolean(ilan.kontrolDurumu) || gerekceleriOku(ilan.kontrolGerekceleri).length > 0;
 
   return (
-    <li className="rounded-2xl border border-gray-200 bg-white p-4">
+    <li className="rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] p-4 shadow-[var(--km-golge)] sm:p-5">
       <p className="text-sm font-bold leading-snug text-gray-900">{ilan.baslik}</p>
       <p className="mt-0.5 text-sm text-gray-600">
         {ilan.sirket ?? 'şirket bilinmiyor'}
@@ -328,7 +337,7 @@ const DegisiklikSatiri: React.FC<{
   const [retAcik, setRetAcik] = React.useState(false);
   const fark = icerikFarki(d.canli, d.bekleyen);
   return (
-    <li className="rounded-2xl border border-gray-200 bg-white p-4">
+    <li className="rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] p-4 shadow-[var(--km-golge)] sm:p-5">
       <p className="break-words text-sm font-bold leading-snug text-gray-900">{d.baslik}</p>
       <p className="mt-0.5 text-sm text-gray-600">{d.sirket ?? 'şirket bilinmiyor'} · ilan yayında, değişiklik incelemede</p>
 
@@ -412,14 +421,14 @@ const DegisiklikSatiri: React.FC<{
  */
 const KontrolBekleyenBolumu: React.FC<{ bekleyenler: OnayKontrolBekleyen[] }> = ({ bekleyenler }) => (
   <section aria-labelledby="kontrol-bekleyenler" className="space-y-2">
-    <h2 id="kontrol-bekleyenler" className="text-sm font-bold text-gray-900">
+    <h2 id="kontrol-bekleyenler" className="text-sm font-semibold text-[var(--km-metin)]">
       Kontrolü tamamlanamayanlar
       <span className="ml-1.5 font-semibold tabular-nums text-gray-600">{sayi(bekleyenler.length)}</span>
     </h2>
     {bekleyenler.length ? (
       <ul className="space-y-2">
         {bekleyenler.map((b) => (
-          <li key={b.id} className="rounded-2xl border border-gray-200 bg-white p-4">
+          <li key={b.id} className="rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] p-4 shadow-[var(--km-golge)] sm:p-5">
             <div className="flex flex-wrap items-center gap-1.5">
               <Etiket>{b.kapsam === 'degisiklik' ? 'yayındaki ilanın değişikliği' : 'ilan'}</Etiket>
             </div>
@@ -468,13 +477,13 @@ const SonKararlarBolumu: React.FC<{
   }
   return (
   <section aria-labelledby="son-kararlar" className="space-y-2">
-    <h2 id="son-kararlar" className="text-sm font-bold text-gray-900">
+    <h2 id="son-kararlar" className="text-sm font-semibold text-[var(--km-metin)]">
       Son kararlar
     </h2>
     {kararlar.length ? (
       <ul className="space-y-2">
         {kararlar.map((k) => (
-          <li key={k.id} className="rounded-2xl border border-gray-200 bg-white p-4">
+          <li key={k.id} className="rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] p-4 shadow-[var(--km-golge)] sm:p-5">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -686,8 +695,16 @@ export const OnaySayfasi: React.FC<{
   const sonKararlar = kuyruk?.sonKararlar ?? [];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kuyruk">
+    <div className="space-y-5">
+      <KmSayfaBasligi
+        baslik="Onay kuyrukları"
+        aciklama="İlan, şirket doğrulama, sahiplenme, yeni şirket ve bölüm talepleri. Her karar kayda geçer; ret ve kaldırma gerekçesi şirkete aynen gösterilir."
+      />
+      <div
+        className="flex max-w-full gap-0.5 overflow-x-auto rounded-lg border border-[var(--km-kenar)] bg-[var(--km-yuzey-2)] p-0.5 sm:inline-flex"
+        role="group"
+        aria-label="Kuyruk"
+      >
         <Sekme etkin={sekme === 'ilan'} etiket="İlan" adet={ilanlar.length} tikla={() => setSekme('ilan')} />
         <Sekme
           etkin={sekme === 'dogrulama'}
@@ -713,8 +730,8 @@ export const OnaySayfasi: React.FC<{
       {durum === 'yukleniyor' && <Iskelet yukseklik="h-40" />}
 
       {durum === 'hata' && (
-        <div className="rounded-2xl border border-rose-200 bg-white p-5 text-center">
-          <p className="font-bold text-rose-800">Onay kuyruğu yüklenemedi</p>
+        <div className="rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] p-5 text-center shadow-[var(--km-golge)]">
+          <p className="font-semibold text-[var(--km-kritik)]">Onay kuyruğu yüklenemedi</p>
           <button
             type="button"
             onClick={yukle}
@@ -726,15 +743,11 @@ export const OnaySayfasi: React.FC<{
       )}
 
       {uyari && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          {uyari}
-        </p>
+        <KmBant ton="uyari" rol="alert">{uyari}</KmBant>
       )}
 
       {bilgi && (
-        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-          {bilgi}
-        </p>
+        <KmBant ton="iyi" rol="status">{bilgi}</KmBant>
       )}
 
       {durum === 'hazir' && sekme === 'ilan' && kuyruk && (
@@ -765,7 +778,7 @@ export const OnaySayfasi: React.FC<{
 
       {durum === 'hazir' && sekme === 'ilan' && (
         <section aria-labelledby="incelemedeki-degisiklikler" className="space-y-2">
-          <h2 id="incelemedeki-degisiklikler" className="text-sm font-bold text-gray-900">
+          <h2 id="incelemedeki-degisiklikler" className="text-sm font-semibold text-[var(--km-metin)]">
             İncelemedeki değişiklikler
             <span className="ml-1.5 font-semibold tabular-nums text-gray-600">{sayi(degisiklikler.length)}</span>
           </h2>
@@ -813,10 +826,10 @@ export const OnaySayfasi: React.FC<{
         dogrulamalar.length ? (
           <ul className="space-y-3">
             {dogrulamalar.map((d) => (
-              <li key={d.id} className="rounded-2xl border border-gray-200 bg-white p-4">
+              <li key={d.id} className="rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] p-4 shadow-[var(--km-golge)] sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-gray-900">{d.sirket ?? 'şirket bilinmiyor'}</p>
+                    <p className="text-sm font-semibold text-[var(--km-metin)]">{d.sirket ?? 'şirket bilinmiyor'}</p>
                     <p className="mt-0.5 font-mono text-sm text-gray-700">VKN {d.vkn}</p>
                     {d.mersis && <p className="font-mono text-xs text-gray-500">MERSİS {d.mersis}</p>}
                     {/*
@@ -908,8 +921,8 @@ export const OnaySayfasi: React.FC<{
         sahiplenmeler.length ? (
           <ul className="space-y-3">
             {sahiplenmeler.map((s) => (
-              <li key={s.id} className="rounded-2xl border border-gray-200 bg-white p-4">
-                <p className="text-sm font-bold text-gray-900">{s.sirket ?? 'şirket bilinmiyor'}</p>
+              <li key={s.id} className="rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] p-4 shadow-[var(--km-golge)] sm:p-5">
+                <p className="text-sm font-semibold text-[var(--km-metin)]">{s.sirket ?? 'şirket bilinmiyor'}</p>
                 <p className="mt-0.5 text-sm text-gray-600">
                   {[s.kisi, s.unvan].filter(Boolean).join(' · ') || 'kişi bilgisi yok'}
                 </p>
@@ -931,8 +944,8 @@ export const OnaySayfasi: React.FC<{
         bolumler.length ? (
           <ul className="space-y-3">
             {bolumler.map((b) => (
-              <li key={b.id} className="rounded-2xl border border-gray-200 bg-white p-4">
-                <p className="text-sm font-bold text-gray-900">{b.istenen ?? 'bölüm adı yok'}</p>
+              <li key={b.id} className="rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] p-4 shadow-[var(--km-golge)] sm:p-5">
+                <p className="text-sm font-semibold text-[var(--km-metin)]">{b.istenen ?? 'bölüm adı yok'}</p>
                 {b.universite && <p className="mt-0.5 text-sm text-gray-600">{b.universite}</p>}
                 {b.aciklama && <p className="mt-1.5 text-sm text-gray-700">{b.aciklama}</p>}
               </li>

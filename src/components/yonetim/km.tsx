@@ -110,7 +110,7 @@ export const KmStat: React.FC<{
 type DugmeVaryant = 'birincil' | 'ikincil' | 'hayalet' | 'tehlike';
 
 const DUGME: Record<DugmeVaryant, string> = {
-  birincil: 'bg-[var(--km-vurgu)] text-white hover:bg-[var(--km-vurgu-koyu)] border border-transparent',
+  birincil: 'bg-[var(--km-vurgu)] text-[var(--km-vurgu-metin)] hover:bg-[var(--km-vurgu-koyu)] border border-transparent',
   ikincil:
     'bg-[var(--km-yuzey)] text-[var(--km-metin)] border border-[var(--km-kenar-guclu)] hover:bg-[var(--km-yuzey-2)]',
   hayalet: 'bg-transparent text-[var(--km-ikincil)] border border-transparent hover:bg-[var(--km-yuzey-2)] hover:text-[var(--km-metin)]',
@@ -197,3 +197,133 @@ export const KmBos: React.FC<{ mesaj: string; ikon?: Ikon }> = ({ mesaj, ikon: I
 export const KmIskelet: React.FC<{ yukseklik?: string }> = ({ yukseklik = 'h-32' }) => (
   <div className={`${yukseklik} animate-pulse rounded-lg bg-[var(--km-yuzey-2)]`} role="status" aria-label="Yükleniyor" />
 );
+
+/* ------------------------------------------------------------------ */
+/*  MODÜL PARÇALARI — tablo, süzgeç alanı, uyarı bandı, geri bağlantısı */
+/* ------------------------------------------------------------------ */
+
+/** Girdi ve açılır liste için ortak sınıf: aynı yükseklik, aynı kenar. */
+export const KM_GIRDI =
+  'block min-h-11 w-full rounded-lg border border-[var(--km-kenar-guclu)] bg-[var(--km-yuzey)] px-3 text-sm text-[var(--km-metin)] placeholder:text-[var(--km-soluk)] focus:border-[var(--km-vurgu)] focus:outline-none focus:ring-2 focus:ring-[var(--km-vurgu-zemin)] lg:min-h-9 lg:text-[13px]';
+
+export const KmAlan: React.FC<{ etiket: string; children: React.ReactNode; className?: string }> = ({ etiket, children, className = '' }) => (
+  <label className={`block min-w-0 ${className}`}>
+    <span className="mb-1 block text-xs font-medium text-[var(--km-ikincil)]">{etiket}</span>
+    {children}
+  </label>
+);
+
+const BANT: Record<KmTon, string> = {
+  notr: 'bg-[var(--km-yuzey-2)] text-[var(--km-ikincil)] border-[var(--km-kenar)]',
+  vurgu: 'bg-[var(--km-vurgu-zemin)] text-[var(--km-vurgu)] border-transparent',
+  iyi: 'bg-[var(--km-iyi-zemin)] text-[var(--km-iyi)] border-transparent',
+  uyari: 'bg-[var(--km-uyari-zemin)] text-[var(--km-uyari)] border-transparent',
+  kritik: 'bg-[var(--km-kritik-zemin)] text-[var(--km-kritik)] border-transparent',
+};
+
+export const KmBant: React.FC<{ ton?: KmTon; children: React.ReactNode; rol?: 'status' | 'alert'; ikon?: Ikon }> = ({
+  ton = 'notr', children, rol, ikon: I,
+}) => (
+  <div role={rol} className={`flex items-start gap-2 rounded-lg border px-3.5 py-2.5 text-[13px] font-medium ${BANT[ton]}`}>
+    {I && <I aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
+    <div className="min-w-0">{children}</div>
+  </div>
+);
+
+/** Panel içi bağlantı: yeni sekmede açılabilsin diye gerçek `<a>`. */
+export const KmBaglanti: React.FC<{
+  yol: string;
+  onNavigate: (y: string) => void;
+  children: React.ReactNode;
+  className?: string;
+}> = ({ yol, onNavigate, children, className = 'font-semibold text-[var(--km-vurgu)] hover:underline' }) => (
+  <a
+    href={yol}
+    onClick={(e) => { if (e.metaKey || e.ctrlKey || e.button !== 0) return; e.preventDefault(); onNavigate(yol); }}
+    className={className}
+  >
+    {children}
+  </a>
+);
+
+export interface KmSutun<T> {
+  baslik: string;
+  hucre: (r: T) => React.ReactNode;
+  /** Sayı sütunu: sağa yaslı. */
+  sag?: boolean;
+  /** Telefonda kartın başlığı olan sütun (bir tane). */
+  ana?: boolean;
+  /** Telefonda başlığın yanında duran sütun (ör. durum rozeti). */
+  ust?: boolean;
+  /** Telefonda tam genişlikte yazılan sütun (uzun metin). */
+  genis?: boolean;
+  sinif?: string;
+}
+
+/**
+ * Ortak tablo. Masaüstünde (md ve üstü) sabit başlıklı tablo; telefonda
+ * her satır bir KART: başlık sütunu üstte, diğer sütunlar "etiket: değer"
+ * olarak altında. Yatay kaydırılan dar tablo telefonda okunmuyordu ve
+ * panel çoğunlukla telefonda açılıyor; kartta hiçbir bilgi gizlenmiyor.
+ */
+export function KmTablo<T>({
+  satirlar,
+  sutunlar,
+  anahtar,
+  minGenislik = 640,
+  etiket,
+}: {
+  satirlar: T[];
+  sutunlar: KmSutun<T>[];
+  anahtar: (r: T, i: number) => string;
+  minGenislik?: number;
+  etiket?: string;
+}) {
+  const ana = sutunlar.find((s) => s.ana) ?? sutunlar[0];
+  const ust = sutunlar.filter((s) => s.ust);
+  const diger = sutunlar.filter((s) => s !== ana && !s.ust);
+  return (
+    <>
+      <div className="hidden overflow-x-auto md:block">
+        <table className="km-tablo" style={{ minWidth: minGenislik }} aria-label={etiket}>
+          <thead>
+            <tr>
+              {sutunlar.map((s) => (
+                <th key={s.baslik} className={`${s.sag ? 'text-right' : ''} first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5`}>{s.baslik}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {satirlar.map((r, i) => (
+              <tr key={anahtar(r, i)}>
+                {sutunlar.map((s) => (
+                  <td key={s.baslik} className={`${s.sag ? 'text-right' : ''} ${s.sinif ?? ''} first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5`}>{s.hucre(r)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="divide-y divide-[var(--km-kenar)] md:hidden" aria-label={etiket}>
+        {satirlar.map((r, i) => (
+          <li key={anahtar(r, i)} className="px-4 py-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 text-sm font-semibold text-[var(--km-metin)]">{ana.hucre(r)}</div>
+              {ust.length > 0 && <div className="flex shrink-0 flex-col items-end gap-1">{ust.map((s) => <React.Fragment key={s.baslik}>{s.hucre(r)}</React.Fragment>)}</div>}
+            </div>
+            {diger.length > 0 && (
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
+                {diger.map((s) => (
+                  <div key={s.baslik} className={`min-w-0 ${s.genis ? 'col-span-2' : ''}`}>
+                    <dt className="text-[11px] text-[var(--km-soluk)]">{s.baslik}</dt>
+                    <dd className="min-w-0 break-words tabular-nums text-[var(--km-metin)]">{s.hucre(r)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
