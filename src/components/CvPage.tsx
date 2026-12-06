@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { cvIndirildiBildir } from '../lib/izleme.mjs';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -699,6 +700,8 @@ export const CvYazdirmaAlani: React.FC<{
     const oncekiBaslik = document.title;
     kok.setAttribute('data-cv-yazdir', '');
     document.title = belgeAdi;
+    /* Huni (20270210010000): yazdırma/PDF penceresi açılıyor. Kaydedilip kaydedilmediği bilinmiyor. */
+    cvIndirildiBildir();
     let bitti = false;
     const bitir = () => {
       if (bitti) return;
@@ -809,7 +812,10 @@ export const CvPage: React.FC<CvPageProps> = ({ student, onBack, fotografYolu = 
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => {
+              cvIndirildiBildir();
+              window.print();
+            }}
             className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700"
           >
             <Printer className="h-4 w-4" />

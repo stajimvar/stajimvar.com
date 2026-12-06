@@ -1446,6 +1446,31 @@ export async function fetchHaftalikOlcum(): Promise<HaftalikOlcumSatiri[]> {
   return Array.isArray(data) ? (data as unknown as HaftalikOlcumSatiri[]) : [];
 }
 
+/**
+ * Yönetim hunisi (yonetim_huni, 20270210010000). `kaynak`: 'olay' =
+ * site_olaylari (90 gün saklanıyor, üç yeni tür göçün yayın gününden
+ * itibaren), 'tablo' = kaydın kendisi.
+ */
+export interface HuniAdimi {
+  anahtar: string;
+  kaynak: 'olay' | 'tablo';
+  deger: number;
+  onceki: number;
+}
+export interface YonetimHunisi {
+  gun: number;
+  olcumBaslangici: Partial<Record<'dis_basvuru' | 'basvuru_basladi' | 'cv_indirildi', string>>;
+  ogrenci: HuniAdimi[];
+  isveren: HuniAdimi[];
+  toplam: { ogrenci: number; cvHazir: number; sahiplenilmisSirket: number; yayindakiIsverenIlani: number };
+}
+
+export async function fetchYonetimHuni(gun: number): Promise<YonetimHunisi> {
+  const { data, error } = await supabase.rpc('yonetim_huni' as never, { p_gun: gun } as never);
+  if (error) fail('Huni alınamadı', error);
+  return data as unknown as YonetimHunisi;
+}
+
 /* ------------------------------------------------------------------ */
 /* ZİYARETÇİ TRAFİĞİ — YÖNETİCİ                                        */
 /* ------------------------------------------------------------------ */

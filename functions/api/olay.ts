@@ -33,7 +33,8 @@ interface Ortam {
 
 const BOS = new Response(null, { status: 204 });
 
-const TURLER = new Set(['girdi', 'sayfa', 'basvuru', 'cikti']);
+/* Huni olayları (20270210010000): dış başvuru, iç başvuru başladı, CV indirildi. */
+const TURLER = new Set(['girdi', 'sayfa', 'basvuru', 'cikti', 'dis_basvuru', 'basvuru_basladi', 'cv_indirildi']);
 
 const kis = (deger: unknown, uzunluk: number): string | null => {
   if (typeof deger !== 'string') return null;

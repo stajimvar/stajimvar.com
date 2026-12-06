@@ -129,7 +129,7 @@ import { listingSlug, idPrefixFromSlug } from './lib/slug';
 import { konfetiAt } from './lib/konfeti';
 import { CheckCircle2 } from 'lucide-react';
 import { SAYFA_GENISLIGI } from './lib/duzen';
-import { cikisiDinle, sayfaBildir } from './lib/izleme.mjs';
+import { basvuruBasladiBildir, cikisiDinle, sayfaBildir } from './lib/izleme.mjs';
 import { PAYLASIM_SURUMU } from './lib/basvuru-durumu.mjs';
 import { SEHIR_SAYFALARI } from './lib/seo/sehir-sayfalari.mjs';
 
@@ -1789,6 +1789,10 @@ export default function App() {
       case 'ac':
         if (!b.ilan) return;
         setApplyTarget({ listing: b.ilan, matchScore: b.matchScore });
+        /* Huni (20270210010000): iç başvuru penceresi açıldı; gönderim applications'ta. */
+        if (b.ilan.applicationMethod === 'internal') {
+          basvuruBasladiBildir(`/ilan/${listingSlug(b.ilan)}`, b.ilan.title, session?.userId ?? null);
+        }
         if (b.kaynak === 'niyet') showToast('Giriş tamam. Başvurunu tamamlayabilirsin.');
         return;
       case 'profil-yok':

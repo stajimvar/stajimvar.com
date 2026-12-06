@@ -39,6 +39,8 @@ export const DisBaglanti: React.FC<{
   className?: string;
   title?: string;
   id?: string;
+  /** Bağlantı gerçekten dışarı açıldığında (giriş kapısında değil); ölçüm için. */
+  onDisaGit?: () => void;
   children: React.ReactNode;
 }> = ({
   href,
@@ -48,6 +50,7 @@ export const DisBaglanti: React.FC<{
   className,
   title,
   id,
+  onDisaGit,
   children,
 }) => {
   if (girisGerekli && onGirisGerekli) {
@@ -86,6 +89,7 @@ export const DisBaglanti: React.FC<{
       rel="noopener noreferrer nofollow"
       title={title}
       className={className}
+      onClick={onDisaGit}
     >
       {children}
     </a>
