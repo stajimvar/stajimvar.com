@@ -1446,6 +1446,23 @@ export async function fetchHaftalikOlcum(): Promise<HaftalikOlcumSatiri[]> {
   return Array.isArray(data) ? (data as unknown as HaftalikOlcumSatiri[]) : [];
 }
 
+/** Günlük ölçüm satırı (yonetim_gunluk_olcum, 20270216010000); tanımlar haftalıkla aynı. */
+export interface GunlukOlcumSatiri {
+  tarih: string;
+  yeniOgrenci: number;
+  basvuruDis: number;
+  basvuruKurucu: number;
+  yonlendirme: number;
+  disIsverenIlan: number;
+}
+
+/** Son `gun` gün (7–60), en yeni önce. Ekip hesaplarının başvuruları sayılmıyor. */
+export async function fetchGunlukOlcum(gun = 14): Promise<GunlukOlcumSatiri[]> {
+  const { data, error } = await supabase.rpc('yonetim_gunluk_olcum' as never, { p_gun: gun } as never);
+  if (error) fail('Günlük ölçüm alınamadı', error);
+  return Array.isArray(data) ? (data as unknown as GunlukOlcumSatiri[]) : [];
+}
+
 /**
  * Yönetim hunisi (yonetim_huni, 20270210010000). `kaynak`: 'olay' =
  * site_olaylari (90 gün saklanıyor, üç yeni tür göçün yayın gününden

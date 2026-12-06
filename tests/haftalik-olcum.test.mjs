@@ -18,11 +18,14 @@ test('göç: yalnız yönetici, anonim çağıramaz, ekip başvurusu sayılmıyo
     assert.ok(g.includes(`'${alan}'`), alan);
 });
 
-test('panel: tablo telefonda kayıyor, anlamı düz metinle yazıyor, hata sıfır göstermiyor', () => {
+test('panel: seyir tablosu artık GÜNLÜK (6 Aralık 2026); telefonda kayıyor, hata sıfır göstermiyor', () => {
   const s = oku('src/components/yonetim/OzetSayfasi.tsx');
-  assert.match(s, /<Kart baslik="Haftalık seyir \(son 8 hafta\)">/);
+  assert.match(s, /baslik=\{`Günlük seyir \(son \$\{gunlukDonem\} gün\)`\}/);
+  assert.doesNotMatch(s, /Haftalık seyir/);
   assert.match(s, /overflow-x-auto/);
   assert.match(s, /Marka dışı Google\s+tıklaması Search Console'da\./);
-  assert.match(s, /haftalikHata \? \(\s*<BosDurum mesaj="Haftalık ölçüm alınamadı" \/>/);
+  assert.match(s, /gunlukHata \? \(\s*<BosDurum mesaj="Günlük ölçüm alınamadı" \/>/);
+  assert.match(oku('src/lib/queries/index.ts'), /rpc\('yonetim_gunluk_olcum' as never/);
+  /* Haftalık uç duruyor: Raporlar ve başvuru grafiği onu kullanıyor. */
   assert.match(oku('src/lib/queries/index.ts'), /rpc\('yonetim_haftalik_olcum' as never\)/);
 });

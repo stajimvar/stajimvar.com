@@ -14,9 +14,11 @@ import {
 } from 'lucide-react';
 import {
   fetchAdminOzet,
+  fetchGunlukOlcum,
   fetchHaftalikOlcum,
   fetchYonetimTrafik,
   type AdminOzet,
+  type GunlukOlcumSatiri,
   type HaftalikOlcumSatiri,
   type TrafikOzeti,
 } from '../../lib/queries';
@@ -59,6 +61,12 @@ const DONEM_ADI: Record<Donem, string> = { bugun: 'bugün', yedi: 'son 7 gün', 
 const Kart: React.FC<{ baslik: string; aciklama?: React.ReactNode; sag?: React.ReactNode; children: React.ReactNode; className?: string }> = (p) => (
   <KmKart {...p} />
 );
+
+const GUN_ADI = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', timeZone: 'UTC' });
+/** '2026-12-06' → 'Cmt 06.12' (tarih zaten İstanbul günü; UTC ile biçimleniyor ki kaymasın). */
+function gunEtiketi(t: string): string {
+  return `${GUN_ADI.format(new Date(`${t}T00:00:00Z`))} ${t.slice(8, 10)}.${t.slice(5, 7)}`;
+}
 
 function selamla(): string {
   const saat = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/Istanbul' }).format(new Date()));
@@ -104,6 +112,30 @@ export const OzetSayfasi: React.FC<{
   const [trafikDurum, setTrafikDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const [haftalik, setHaftalik] = React.useState<HaftalikOlcumSatiri[] | null>(null);
   const [haftalikHata, setHaftalikHata] = React.useState(false);
+  const [gunlukDonem, setGunlukDonem] = React.useState<'14' | '30'>('14');
+  const [gunluk, setGunluk] = React.useState<GunlukOlcumSatiri[] | null>(null);
+  const [gunlukHata, setGunlukHata] = React.useState(false);
+
+  React.useEffect(() => {
+    let iptal = false;
+    setGunluk(null);
+    setGunlukHata(false);
+    fetchGunlukOlcum(Number(gunlukDonem))
+      .then((g) => { if (!iptal) setGunluk(g); })
+      .catch(() => { if (!iptal) setGunlukHata(true); });
+    return () => { iptal = true; };
+  }, [gunlukDonem]);
+
+  const gunlukToplam = (gunluk ?? []).reduce(
+    (a, g) => ({
+      yeniOgrenci: a.yeniOgrenci + g.yeniOgrenci,
+      basvuruDis: a.basvuruDis + g.basvuruDis,
+      basvuruKurucu: a.basvuruKurucu + g.basvuruKurucu,
+      yonlendirme: a.yonlendirme + g.yonlendirme,
+      disIsverenIlan: a.disIsverenIlan + g.disIsverenIlan,
+    }),
+    { yeniOgrenci: 0, basvuruDis: 0, basvuruKurucu: 0, yonlendirme: 0, disIsverenIlan: 0 },
+  );
   const [kaynaklar, setKaynaklar] = React.useState<KaynakSagligi[] | null>(null);
   const [kaynakHata, setKaynakHata] = React.useState(false);
 
@@ -510,22 +542,33 @@ export const OzetSayfasi: React.FC<{
       </div>
 
       {/*
-        HAFTALIK SEYİR (30 Kasım 2026): karar için izlenecek sayılar hafta
-        hafta. Telefonda okunuyor: tablo kartın içinde yatay kayıyor,
-        sütun anlamı altta düz metinle yazıyor (hover yok).
+        GÜNLÜK SEYİR (6 Aralık 2026, eskiden haftalık): karar için izlenecek
+        sayılar gün gün; tanımlar haftalık ölçümle aynı (20270216010000).
+        Telefonda okunuyor: tablo kartın içinde yatay kayıyor, sütun anlamı
+        altta düz metinle yazıyor (hover yok). En üstte dönem toplamı.
       */}
-      <Kart baslik="Haftalık seyir (son 8 hafta)">
-            {haftalikHata ? (
-              <BosDurum mesaj="Haftalık ölçüm alınamadı" />
-            ) : !haftalik ? (
+      <Kart
+        baslik={`Günlük seyir (son ${gunlukDonem} gün)`}
+        sag={
+          <KmSecici<'14' | '30'>
+            etiket="Günlük seyir dönemi"
+            deger={gunlukDonem}
+            sec={setGunlukDonem}
+            secenekler={[{ deger: '14', etiket: '14 gün' }, { deger: '30', etiket: '30 gün' }]}
+          />
+        }
+      >
+            {gunlukHata ? (
+              <BosDurum mesaj="Günlük ölçüm alınamadı" />
+            ) : !gunluk ? (
               <Iskelet />
             ) : (
               <>
                 <div className="-mx-4 overflow-x-auto sm:-mx-5">
-                  <table className="km-tablo min-w-[520px]" data-haftalik-olcum>
+                  <table className="km-tablo min-w-[520px]" data-gunluk-olcum>
                     <thead>
                       <tr>
-                        <th className="!pl-4 sm:!pl-5">Hafta</th>
+                        <th className="!pl-4 sm:!pl-5">Gün</th>
                         <th className="text-right">Öğrenci</th>
                         <th className="text-right">Dış başvuru</th>
                         <th className="text-right">Kurucuya</th>
@@ -534,9 +577,19 @@ export const OzetSayfasi: React.FC<{
                       </tr>
                     </thead>
                     <tbody>
-                      {haftalik.map((h) => (
-                        <tr key={h.hafta}>
-                          <td className="!pl-4 font-medium sm:!pl-5">{h.hafta.slice(8, 10)}.{h.hafta.slice(5, 7)}</td>
+                      <tr className="bg-[var(--km-yuzey-2)]">
+                        <td className="!pl-4 font-semibold sm:!pl-5">Toplam</td>
+                        <td className="text-right font-semibold">{sayi(gunlukToplam.yeniOgrenci)}</td>
+                        <td className={`text-right font-semibold ${gunlukToplam.basvuruDis > 0 ? 'text-[var(--km-iyi)]' : ''}`}>{sayi(gunlukToplam.basvuruDis)}</td>
+                        <td className="text-right font-semibold text-[var(--km-ikincil)]">{sayi(gunlukToplam.basvuruKurucu)}</td>
+                        <td className="text-right font-semibold">{sayi(gunlukToplam.yonlendirme)}</td>
+                        <td className="!pr-4 text-right font-semibold sm:!pr-5">{sayi(gunlukToplam.disIsverenIlan)}</td>
+                      </tr>
+                      {gunluk.map((h) => (
+                        <tr key={h.tarih}>
+                          <td className="!pl-4 font-medium whitespace-nowrap sm:!pl-5">
+                            {gunEtiketi(h.tarih)}
+                          </td>
                           <td className="text-right">{sayi(h.yeniOgrenci)}</td>
                           <td className={`text-right ${h.basvuruDis > 0 ? 'font-semibold text-[var(--km-iyi)]' : ''}`}>{sayi(h.basvuruDis)}</td>
                           <td className="text-right text-[var(--km-ikincil)]">{sayi(h.basvuruKurucu)}</td>
@@ -548,15 +601,16 @@ export const OzetSayfasi: React.FC<{
                   </table>
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-[var(--km-ikincil)]">
-                  Hafta Pazartesi başlar. Dış başvuru: site içinden, kurucu şirketleri (StajımVar, Modilce,
+                  Gün İstanbul saatiyle. Dış başvuru: site içinden, kurucu şirketleri (StajımVar, Modilce,
                   Ogulsize, Modmere) dışındaki ilana. Kurucuya: bu dört şirketin ilanına. Yönlendirme:
-                  kariyer sayfasına gönderilen başvuru kaydı. Dış işveren: o hafta site içinden ilan açan
+                  kariyer sayfasına gönderilen başvuru kaydı. Dış işveren: o gün site içinden ilan açan
                   kurucu dışı şirket. Ekip hesaplarının başvuruları sayılmıyor. Marka dışı Google
                   tıklaması Search Console'da.
                 </p>
               </>
             )}
       </Kart>
+
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/*
