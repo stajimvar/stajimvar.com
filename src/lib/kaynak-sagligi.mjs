@@ -90,11 +90,19 @@ export function kaynaklariSirala(kaynaklar, anahtar = 'oncelik') {
   }
 }
 
-/** RFC 4180 CSV; Excel Türkçe karakter için BOM ile. */
+/**
+ * RFC 4180 CSV; Excel Türkçe karakter için BOM ile.
+ *
+ * FORMÜL ENJEKSİYONU: ilan başlığı ve kaynak adı dışarıdan geliyor. "=",
+ * "+", "-", "@", sekme ya da satır başıyla başlayan METİN hücresi Excel'de
+ * formül olarak çalışabilir; başına ' ekleniyor. Sayılar (eksi değer
+ * dahil) olduğu gibi kalıyor.
+ */
 export function csv(satirlar, sutunlar) {
   const kacir = (v) => {
-    const s = v === null || v === undefined ? '' : String(v);
-    return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    let s = v === null || v === undefined ? '' : String(v);
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\n\r;']/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const bas = sutunlar.map((s) => kacir(s.baslik)).join(',');
   const govde = satirlar.map((r) => sutunlar.map((s) => kacir(s.deger(r))).join(',')).join('\r\n');
