@@ -29,3 +29,9 @@ test('tekrar eklemiyor, silmiyor, kurucu şirketlerine dokunmuyor', () => {
   assert.doesNotMatch(GOC, /32065e10|c45398eb|b06a206a|1db9b3ef/);
   for (const blok of GOC.match(/\/\*[\s\S]*?\*\//g) ?? []) assert.doesNotMatch(blok, /;/);
 });
+
+test('konum düzeltmesi yalnız bu ilanın şehir alanını boşaltıyor', () => {
+  const g = readFileSync(new URL('../supabase/migrations/20270218020000_ulusal_staj_konum.sql', import.meta.url), 'utf8');
+  assert.match(g, /set city = null\s*\n\s*where id = 'c2c002d0-a4da-4329-979c-177d605825d1'\s*\n\s*and city = 'Türkiye geneli';/);
+  for (const blok of g.match(/\/\*[\s\S]*?\*\//g) ?? []) assert.doesNotMatch(blok, /;/);
+});
