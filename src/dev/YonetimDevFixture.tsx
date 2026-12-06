@@ -73,6 +73,10 @@ const YANIT: Record<string, (a?: Record<string, unknown>) => unknown> = {
       hafta: iso(gunOnce(i * 7 + ((bugun.getDay() + 6) % 7))),
       yeniOgrenci: 20 + i * 2, basvuruDis: i % 3, basvuruKurucu: 3 + (i % 2), yonlendirme: 12 + ((i * 5) % 9), disIsverenIlan: i === 1 ? 1 : 0,
     })),
+  yonetim_gunluk_olcum: (a) =>
+    Array.from({ length: Number(a?.p_gun ?? 14) }, (_, i) => ({
+      tarih: iso(gunOnce(i)), yeniOgrenci: [0, 2, 6, 4, 5, 5, 2][i % 7], basvuruDis: i === 4 ? 2 : 0, basvuruKurucu: [0, 2, 4, 2, 1, 0, 2][i % 7], yonlendirme: i % 5 === 0 ? 1 : 0, disIsverenIlan: 0,
+    })),
   yonetim_huni: (a) => ({
     gun: Number(a?.p_gun ?? 7), olcumBaslangici: { dis_basvuru: iso(gunOnce(3)) },
     ogrenci: [
