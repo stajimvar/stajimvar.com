@@ -1,6 +1,17 @@
 import React from 'react';
 import { HuniKarti } from './HuniKarti';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  ClipboardCheck,
+  FileText,
+  GraduationCap,
+  RefreshCw,
+  Search,
+  Send,
+} from 'lucide-react';
 import {
   fetchAdminOzet,
   fetchHaftalikOlcum,
@@ -9,58 +20,74 @@ import {
   type HaftalikOlcumSatiri,
   type TrafikOzeti,
 } from '../../lib/queries';
+import { fetchKaynakSagligi, type KaynakSagligi } from '../../lib/queries/kaynak-sagligi';
+import { DURUM_ETIKETI, durumSayilari } from '../../lib/kaynak-sagligi.mjs';
 import { sayi, sure } from '../../lib/yonetim-bicim.mjs';
-import { BosDurum, CubukGrafik, DagilimListesi, Huni, Iskelet } from './Grafikler';
+import { BosDurum, CizgiGrafik, CubukGrafik, DagilimListesi, Iskelet } from './Grafikler';
 import { TUR_RENGI, oturumAdi, useCanliOturumlar } from './useCanliOturumlar';
+import { KmDugme, KmKart, KmRozet, KmSecici, KmStat, type KmTon } from './km';
 import type { YonetimSayfaKimlik } from './YonetimKabuk';
 
 /**
- * ÖZET
+ * KONTROL MERKEZİ (Control Center ana ekranı, 6 Aralık 2026)
  *
- * Üstte canlı şerit, altında mevcut ürün KPI'ları (öğrenciler, ilanlar,
- * şirket tarafı), 7 gün trafik, 7 gün kayıt, canlı hareket, dikkat
- * gerektirenler, top sayfalar, şehirler ve huni.
+ * Üstte karşılama + trafik dönemi, altı sayı kutusu, ortada büyüme ve
+ * başvuru grafikleri, trafik kaynakları ve huni; altta kritik uyarılar,
+ * son hareketler, kaynak sağlığı ve yönetici yapılacakları.
  *
  * BÜTÜN SAYILAR GERÇEK
  * --------------------
- * Ürün sayıları `fetchAdminOzet`, ziyaretçi trafiği `fetchYonetimTrafik`
- * ve canlı akış `yonetim_canli` ile veritabanından geliyor. Panelde bir
- * dönem trafik sayıları üretilmiş demo veriyle gösteriliyordu; telefonda
- * paneli açan kişi "23 kişi bakıyor" yazısını gerçek sandı ve demo
- * uyarısı kenar çubuğunun dibinde, hamburger menüsünün arkasında kaldığı
- * için hiç görünmedi. Artık gösterilecek gerçek sayı yoksa sayı da yok:
- * o kutunun yerinde "henüz veri yok" yazıyor.
+ * Ürün sayıları `fetchAdminOzet`, ziyaretçi trafiği `fetchYonetimTrafik`,
+ * kaynak sağlığı `yonetim_kaynak_sagligi`, canlı akış `yonetim_canli`
+ * ile veritabanından geliyor. Panelde bir dönem trafik sayıları üretilmiş
+ * demo veriyle gösteriliyordu ve telefonda paneli açan kişi onları
+ * gerçek sandı. Gösterilecek gerçek sayı yoksa sayı da yok: o kutunun
+ * yerinde `—` ya da "henüz veri yok" yazıyor.
+ *
+ * DÖNEM SEÇİCİ yalnız ziyaretçi trafiğini değiştiriyor (RPC'nin bildiği
+ * üç dönem). Öğrenci/ilan/başvuru kutuları TOPLAM sayı; seçici onları
+ * değiştiriyormuş gibi görünmesin diye seçicinin etiketi "Trafik".
  */
 
-const Kutu: React.FC<{
-  deger: React.ReactNode;
-  etiket: string;
-  vurgu?: 'normal' | 'uyari' | 'iyi';
-}> = ({ deger, etiket, vurgu = 'normal' }) => (
-  <div className="rounded-2xl border border-gray-200 bg-white p-4">
-    <p
-      className={`text-2xl font-black tabular-nums ${
-        vurgu === 'uyari' ? 'text-amber-600' : vurgu === 'iyi' ? 'text-emerald-600' : 'text-gray-900'
+type Donem = 'bugun' | 'yedi' | 'otuz';
+const DONEM_ADI: Record<Donem, string> = { bugun: 'bugün', yedi: 'son 7 gün', otuz: 'son 30 gün' };
+
+/* Arama motoru alan adları: `olay.ts` kaynağı yönlendirenin alan adı olarak yazıyor. */
+const ARAMA_MOTORU = /(^|\.)(google|bing|yandex|duckduckgo|yahoo|ecosia|baidu|brave|startpage)\./i;
+
+const Kart: React.FC<{ baslik: string; aciklama?: React.ReactNode; sag?: React.ReactNode; children: React.ReactNode; className?: string }> = (p) => (
+  <KmKart {...p} />
+);
+
+function selamla(): string {
+  const saat = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/Istanbul' }).format(new Date()));
+  if (saat < 6) return 'İyi geceler';
+  if (saat < 12) return 'Günaydın';
+  if (saat < 18) return 'İyi günler';
+  return 'İyi akşamlar';
+}
+
+const Satir: React.FC<{ ton: KmTon; metin: React.ReactNode; alt?: React.ReactNode; git?: () => void; eylem?: string }> = ({
+  ton, metin, alt, git, eylem = 'Aç',
+}) => (
+  <li className="flex items-start gap-3 py-2.5">
+    <span
+      aria-hidden
+      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+        ton === 'kritik' ? 'bg-[var(--km-kritik)]' : ton === 'uyari' ? 'bg-[var(--km-uyari)]' : ton === 'iyi' ? 'bg-[var(--km-iyi)]' : 'bg-[var(--km-vurgu)]'
       }`}
-    >
-      {deger}
-    </p>
-    <p className="mt-0.5 text-[11px] font-semibold text-gray-500">{etiket}</p>
-  </div>
-);
-
-const Bolum: React.FC<{ baslik: string; children: React.ReactNode }> = ({ baslik, children }) => (
-  <section className="space-y-2">
-    <p className="text-xs font-bold uppercase tracking-wider text-gray-600">{baslik}</p>
-    {children}
-  </section>
-);
-
-const Kart: React.FC<{ baslik: string; children: React.ReactNode }> = ({ baslik, children }) => (
-  <section className="rounded-2xl border border-gray-200 bg-white p-4">
-    <h2 className="mb-3 text-sm font-bold text-gray-900">{baslik}</h2>
-    {children}
-  </section>
+    />
+    <div className="min-w-0 flex-1">
+      <p className="text-[13px] font-medium text-[var(--km-metin)]">{metin}</p>
+      {alt && <p className="mt-0.5 text-xs text-[var(--km-ikincil)]">{alt}</p>}
+    </div>
+    {git && (
+      <KmDugme varyant="hayalet" kucuk onClick={git} className="-my-1.5 shrink-0 !px-2">
+        {eylem}
+        <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+      </KmDugme>
+    )}
+  </li>
 );
 
 export const OzetSayfasi: React.FC<{
@@ -70,25 +97,33 @@ export const OzetSayfasi: React.FC<{
   const [ozet, setOzet] = React.useState<AdminOzet | null>(null);
   const [durum, setDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const { oturumlar, olaylar, bugunGiren, bugunCikan, sayfaBakisi } = useCanliOturumlar();
+  const [donem, setDonem] = React.useState<Donem>('yedi');
   const [trafik, setTrafik] = React.useState<TrafikOzeti | null>(null);
+  const [trafikDurum, setTrafikDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const [haftalik, setHaftalik] = React.useState<HaftalikOlcumSatiri[] | null>(null);
   const [haftalikHata, setHaftalikHata] = React.useState(false);
+  const [kaynaklar, setKaynaklar] = React.useState<KaynakSagligi[] | null>(null);
+  const [kaynakHata, setKaynakHata] = React.useState(false);
 
   React.useEffect(() => {
     let iptal = false;
     fetchHaftalikOlcum()
       .then((h) => { if (!iptal) setHaftalik(h); })
       .catch(() => { if (!iptal) setHaftalikHata(true); });
+    fetchKaynakSagligi()
+      .then((k) => { if (!iptal) setKaynaklar(k); })
+      .catch(() => { if (!iptal) setKaynakHata(true); });
     return () => { iptal = true; };
   }, []);
 
   React.useEffect(() => {
     let iptal = false;
-    fetchYonetimTrafik('yedi')
-      .then((t) => { if (!iptal) setTrafik(t); })
-      .catch(() => { if (!iptal) setTrafik(null); });
+    setTrafikDurum('yukleniyor');
+    fetchYonetimTrafik(donem)
+      .then((t) => { if (!iptal) { setTrafik(t); setTrafikDurum('hazir'); } })
+      .catch(() => { if (!iptal) { setTrafik(null); setTrafikDurum('hata'); } });
     return () => { iptal = true; };
-  }, []);
+  }, [donem]);
 
   const yukle = React.useCallback(() => {
     setDurum('yukleniyor');
@@ -103,216 +138,414 @@ export const OzetSayfasi: React.FC<{
     ? Math.round((Date.now() - new Date(ozet.sonTarama.zaman).getTime()) / 60000)
     : null;
 
-  /*
-    DİKKAT LİSTESİ: yalnız GERÇEKTEN bekleyen iş.
+  /* ---- türetilmiş sayılar (hepsi yukarıdaki gerçek veriden) ---- */
+  const aramaTrafigi = trafik
+    ? trafik.kaynaklar.filter((k) => ARAMA_MOTORU.test(k.ad)).reduce((a, k) => a + k.adet, 0)
+    : null;
+  const sayac = kaynaklar ? durumSayilari(kaynaklar) : null;
+  const sorunluKaynak = sayac ? sayac.hatali + sayac.erisilemiyor : 0;
+  const kritikYayinda = (kaynaklar ?? []).filter(
+    (k) => (k.durum === 'hatali' || k.durum === 'erisilemiyor') && Number(k.yayinda_ilan) > 0,
+  );
+  const sonYediKayit = ozet ? ozet.sonKayitlar.reduce((a, g) => a + g.sayi, 0) : 0;
 
-    Sıfır olan satır hiç çizilmiyor. "0 onay bekliyor" yazan bir satır,
-    listeyi doldurup gerçekten bekleyeni gözden kaçırtır.
+  /*
+    KRİTİK UYARILAR: sistemin durumu. YAPILACAKLAR: yöneticinin karar
+    vereceği kuyruklar. Sıfır olan satır hiç çizilmiyor — "0 onay
+    bekliyor" yazan bir satır, gerçekten bekleyeni gözden kaçırtır.
   */
-  const dikkat = ozet
-    ? [
+  const uyarilar = [
+    ozet?.sonTarama && ozet.sonTarama.durum !== 'ok' && {
+      ton: 'kritik' as KmTon,
+      metin: `Son tarama "${ozet.sonTarama.durum}" döndü`,
+      git: () => git('tarama'),
+    },
+    taramaYasi !== null && taramaYasi > 180 && {
+      ton: 'uyari' as KmTon,
+      metin: `Son taramadan beri ${sure(taramaYasi * 60)} geçti`,
+      git: () => git('tarama'),
+    },
+    kritikYayinda.length > 0 && {
+      ton: 'kritik' as KmTon,
+      metin: `${sayi(kritikYayinda.length)} sorunlu kaynağın yayında ilanı var`,
+      alt: kritikYayinda.slice(0, 4).map((k) => `${k.ad} (${sayi(k.yayinda_ilan)})`).join(' · '),
+      git: () => git('tarama'),
+    },
+    sayac && sayac.hatali > 0 && {
+      ton: 'uyari' as KmTon,
+      metin: `${sayi(sayac.hatali)} kaynak kalıcı hata veriyor`,
+      alt: 'Art arda 6+ başarısız tarama; adres değişmiş ya da kaldırılmış olabilir.',
+      git: () => git('tarama'),
+    },
+  ].filter(Boolean) as { ton: KmTon; metin: string; alt?: string; git: () => void }[];
+
+  const yapilacaklar = ozet
+    ? ([
         ozet.taslakToplam > 0 && {
           metin: `${sayi(ozet.taslakToplam)} ilan onay bekliyor`,
+          alt: `${sayi(ozet.taslakNative)} şirketin açtığı · ${sayi(ozet.taslakTaranan)} taramadan`,
           git: () => git('onay'),
+          eylem: 'İncele',
         },
         ozet.bekleyenTalep > 0 && {
           metin: `${sayi(ozet.bekleyenTalep)} şirket sahiplenme talebi bekliyor`,
           git: () => git('sirketler'),
+          eylem: 'İncele',
         },
-        ozet.sonTarama && ozet.sonTarama.durum !== 'ok' && {
-          metin: `Son tarama "${ozet.sonTarama.durum}" döndü`,
+        (kaynaklar ?? []).some((k) => k.manuel_istendi_at) && {
+          metin: `${sayi((kaynaklar ?? []).filter((k) => k.manuel_istendi_at).length)} kaynak için elle tarama istendi`,
+          alt: 'Bir sonraki saatlik koşuda taranacak.',
           git: () => git('tarama'),
+          eylem: 'Gör',
         },
-        taramaYasi !== null && taramaYasi > 180 && {
-          metin: `Son taramadan beri ${sure(taramaYasi * 60)} geçti`,
-          git: () => git('tarama'),
-        },
-      ].filter(Boolean) as { metin: string; git: () => void }[]
+      ].filter(Boolean) as { metin: string; alt?: string; git: () => void; eylem: string }[])
     : [];
 
+  const bugun = new Intl.DateTimeFormat('tr-TR', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul',
+  }).format(new Date());
+
   return (
-    <div className="space-y-5">
-      {/* ---- canlı şerit ---- */}
-      <section
-        className="grid grid-cols-2 gap-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4 lg:grid-cols-4"
-        aria-label="Canlı"
-      >
-        <div>
-          <p className="flex items-center gap-1.5 text-2xl font-black tabular-nums text-blue-700">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" aria-hidden />
-            {sayi(oturumlar.length)}
-          </p>
-          <p className="mt-0.5 text-[11px] font-semibold text-blue-900/70">şu an bakıyor</p>
-        </div>
-        <div>
-          <p className="text-2xl font-black tabular-nums text-gray-900">{sayi(bugunGiren)}</p>
-          <p className="mt-0.5 text-[11px] font-semibold text-gray-500">bugün girdi</p>
-        </div>
-        <div>
-          <p className="text-2xl font-black tabular-nums text-gray-900">{sayi(bugunCikan)}</p>
-          <p className="mt-0.5 text-[11px] font-semibold text-gray-500">bugün çıktı</p>
-        </div>
-        <div>
-          <p className="text-2xl font-black tabular-nums text-gray-900">{sayi(sayfaBakisi)}</p>
-          <p className="mt-0.5 text-[11px] font-semibold text-gray-500">sayfa bakışı</p>
-        </div>
-      </section>
-
-      {durum === 'yukleniyor' && <Iskelet yukseklik="h-40" />}
-
-      {durum === 'hata' && (
-        <div className="space-y-2 rounded-2xl border border-rose-200 bg-white p-5 text-center">
-          <p className="font-bold text-rose-800">Ürün özeti yüklenemedi</p>
-          <p className="text-sm text-gray-600">Canlı trafik çalışmaya devam ediyor; bu bölüm veritabanından geliyor.</p>
+    <div className="space-y-5 sm:space-y-6">
+      {/* ---- karşılama ---- */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium capitalize text-[var(--km-soluk)]">{bugun}</p>
+          <h2 className="mt-0.5 text-xl font-semibold tracking-tight text-[var(--km-metin)] sm:text-2xl">{selamla()}</h2>
           <button
             type="button"
-            onClick={yukle}
-            className="min-h-11 cursor-pointer rounded-xl bg-blue-600 px-4 text-sm font-bold text-white"
+            onClick={() => git('canli')}
+            className="mt-1.5 inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-[var(--km-ikincil)] hover:text-[var(--km-metin)]"
           >
-            Tekrar dene
+            <span className="relative flex h-2 w-2" aria-hidden>
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--km-iyi)] opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--km-iyi)]" />
+            </span>
+            <span>
+              <b className="font-semibold tabular-nums text-[var(--km-metin)]">{sayi(oturumlar.length)}</b> kişi şu an sitede ·
+              bugün {sayi(bugunGiren)} giriş, {sayi(bugunCikan)} çıkış, {sayi(sayfaBakisi)} sayfa bakışı
+            </span>
           </button>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <KmSecici<Donem>
+            etiket="Trafik dönemi"
+            deger={donem}
+            sec={setDonem}
+            secenekler={[
+              { deger: 'bugun', etiket: 'Bugün' },
+              { deger: 'yedi', etiket: '7 gün' },
+              { deger: 'otuz', etiket: '30 gün' },
+            ]}
+          />
+          <KmDugme varyant="ikincil" kucuk ikon={RefreshCw} onClick={yukle} aria-label="Sayıları yenile">
+            <span className="hidden sm:inline">Yenile</span>
+          </KmDugme>
+        </div>
+      </div>
+
+      {durum === 'hata' && (
+        <KmKart>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-semibold text-[var(--km-kritik)]">Ürün özeti yüklenemedi</p>
+              <p className="text-sm text-[var(--km-ikincil)]">Canlı trafik çalışmaya devam ediyor; bu bölüm veritabanından geliyor.</p>
+            </div>
+            <KmDugme varyant="birincil" onClick={yukle}>Tekrar dene</KmDugme>
+          </div>
+        </KmKart>
       )}
 
-      {durum === 'hazir' && ozet && (
-        <>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-gray-500">Ürün sayıları veritabanından</p>
-            <button
-              type="button"
-              onClick={yukle}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-900"
-            >
-              <RefreshCw aria-hidden className="h-3.5 w-3.5" />
-              Yenile
-            </button>
-          </div>
+      {/* ---- sayı kutuları ---- */}
+      <section aria-label="Temel sayılar" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {durum === 'yukleniyor' && !ozet ? (
+          Array.from({ length: 6 }, (_, i) => <Iskelet key={i} yukseklik="h-[118px]" />)
+        ) : (
+          <>
+            <KmStat
+              etiket="Öğrenci"
+              ikon={GraduationCap}
+              deger={ozet ? sayi(ozet.ogrenci) : '—'}
+              alt={ozet ? `son 7 günde ${sayi(sonYediKayit)} yeni kayıt` : undefined}
+              onClick={() => git('ogrenciler')}
+            />
+            {/*
+              TEK BİR "YAYINDAKİ İLAN" SAYISI YANILTIYOR: elle eklenen ve
+              taranan ilan kariyer sayfasına yönlendiriyor, başvurusu site
+              içinde toplanmıyor. Toplam ile şirketin açtığı (native) ilan
+              bu yüzden ayrı yazıyor.
+            */}
+            <KmStat
+              etiket="Yayındaki ilan"
+              ikon={FileText}
+              deger={ozet ? sayi(ozet.ilanYayinToplam) : '—'}
+              alt={ozet ? `${sayi(ozet.ilanNative)} şirketin açtığı ilan` : undefined}
+              onClick={() => git('ilanlar')}
+            />
+            <KmStat
+              etiket="Başvuru"
+              ikon={Send}
+              deger={ozet ? sayi(ozet.basvuru) : '—'}
+              alt={ozet ? (ozet.basvuruEkip ? `site içi; ekip hesabının ${ozet.basvuruEkip} denemesi hariç` : 'site içinde alınan') : undefined}
+              onClick={() => git('basvurular')}
+            />
+            <KmStat
+              etiket="Şirket"
+              ikon={Building2}
+              deger={ozet ? sayi(ozet.sirket) : '—'}
+              alt={ozet ? `${sayi(ozet.sahiplenmis)} sahiplenilmiş` : undefined}
+              onClick={() => git('sirketler')}
+            />
+            <KmStat
+              etiket="Aramadan gelen"
+              ikon={Search}
+              deger={trafikDurum === 'hazir' ? sayi(aramaTrafigi) : '—'}
+              alt={
+                trafikDurum === 'hata'
+                  ? 'trafik alınamadı'
+                  : trafik && trafik.tekil > 0
+                    ? `${DONEM_ADI[donem]} · ziyaretin %${Math.round(((aramaTrafigi ?? 0) / trafik.tekil) * 100)}'i`
+                    : DONEM_ADI[donem]
+              }
+              onClick={() => git('trafik')}
+            />
+            <KmStat
+              etiket="Sistem sağlığı"
+              ikon={Activity}
+              ton={!sayac ? 'notr' : sorunluKaynak > 0 ? (kritikYayinda.length ? 'kritik' : 'uyari') : 'iyi'}
+              deger={sayac && kaynaklar ? `${sayi(sayac.saglikli)}/${sayi(kaynaklar.length)}` : '—'}
+              alt={kaynakHata ? 'kaynak sağlığı alınamadı' : sayac ? `sağlıklı kaynak · ${sayi(sorunluKaynak)} sorunlu` : undefined}
+              onClick={() => git('tarama')}
+            />
+          </>
+        )}
+      </section>
 
-          {dikkat.length > 0 && (
-            <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-              <h2 className="flex items-center gap-1.5 text-sm font-bold text-amber-900">
-                <AlertTriangle aria-hidden className="h-4 w-4" />
-                Dikkat
-              </h2>
-              <ul className="mt-2 space-y-1">
-                {dikkat.map((d) => (
-                  <li key={d.metin}>
-                    <button
-                      type="button"
-                      onClick={d.git}
-                      className="min-h-11 cursor-pointer text-left text-sm text-amber-900 underline-offset-2 hover:underline"
-                    >
-                      {d.metin}
-                    </button>
+      {/* ---- grafikler ---- */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Kart
+          baslik="Ziyaretçi"
+          aciklama={trafik ? `${DONEM_ADI[donem]} · ${sayi(trafik.tekil)} tekil ziyaret, ${sayi(trafik.goruntuleme)} sayfa bakışı` : DONEM_ADI[donem]}
+          className="lg:col-span-2"
+        >
+          {trafikDurum === 'yukleniyor' ? (
+            <Iskelet yukseklik="h-52" />
+          ) : trafik && trafik.tekil > 0 ? (
+            donem === 'bugun' ? (
+              <DagilimListesi veri={trafik.sayfalar} toplam={trafik.goruntuleme} sinir={6} />
+            ) : (
+              <CizgiGrafik
+                veri={trafik.gunler.map((g) => ({ etiket: g.etiket, deger: g.tekil }))}
+                baslik={`${DONEM_ADI[donem]} günlük tekil ziyaretçi`}
+              />
+            )
+          ) : (
+            <BosDurum mesaj={trafikDurum === 'hata' ? 'Trafik alınamadı' : 'Bu dönemde ziyaret kaydı yok'} />
+          )}
+          {donem === 'bugun' && trafik && trafik.tekil > 0 && (
+            <p className="mt-3 text-xs text-[var(--km-soluk)]">Tek günde eğilim çizilmiyor; bugün en çok bakılan sayfalar.</p>
+          )}
+        </Kart>
+
+        <Kart baslik="Trafik kaynakları" aciklama={`${DONEM_ADI[donem]} · ziyaret başına ilk yönlendiren`}>
+          {trafikDurum === 'yukleniyor' ? (
+            <Iskelet yukseklik="h-52" />
+          ) : trafik && trafik.kaynaklar.length ? (
+            <DagilimListesi veri={trafik.kaynaklar} toplam={trafik.tekil} sinir={7} />
+          ) : (
+            <BosDurum mesaj="Henüz ziyaret yok" />
+          )}
+        </Kart>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Kart baslik="Öğrenci kayıtları" aciklama="Son 7 gün, gün gün">
+          {!ozet ? (
+            <Iskelet />
+          ) : ozet.sonKayitlar.some((g) => g.sayi > 0) ? (
+            <CubukGrafik
+              veri={ozet.sonKayitlar.map((g) => ({ etiket: `${g.tarih.slice(8, 10)}.${g.tarih.slice(5, 7)}`, deger: g.sayi }))}
+              baslik="Son 7 günün öğrenci kaydı"
+              birincilEtiket="Kayıt"
+            />
+          ) : (
+            <BosDurum mesaj="Bu hafta kayıt yok" />
+          )}
+        </Kart>
+        <Kart
+          baslik="Başvuru ve yönlendirme"
+          aciklama={
+            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>Son 8 hafta</span>
+              <span className="inline-flex items-center gap-1"><span aria-hidden className="h-2 w-2 rounded-sm bg-[var(--km-grafik-1)]" />site içi başvuru</span>
+              <span className="inline-flex items-center gap-1"><span aria-hidden className="h-2 w-2 rounded-sm bg-blue-200" />kariyer sayfasına yönlendirme</span>
+            </span>
+          }
+        >
+          {haftalikHata ? (
+            <BosDurum mesaj="Haftalık ölçüm alınamadı" />
+          ) : !haftalik ? (
+            <Iskelet />
+          ) : (
+            <CubukGrafik
+              veri={[...haftalik].reverse().map((h) => ({
+                etiket: `${h.hafta.slice(8, 10)}.${h.hafta.slice(5, 7)}`,
+                deger: h.basvuruDis + h.basvuruKurucu,
+                ikincil: h.yonlendirme,
+              }))}
+              baslik="Son 8 haftanın site içi başvurusu ve yönlendirmesi"
+              birincilEtiket="Site içi başvuru"
+              ikincilEtiket="Yönlendirme"
+            />
+          )}
+        </Kart>
+      </div>
+
+      {/* Huni (20270210010000): öğrenci ve işveren adımları, dönem karşılaştırmalı. */}
+      <HuniKarti />
+
+      {/* ---- alt sıra: uyarılar, yapılacaklar, kaynak sağlığı, hareket ---- */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Kart
+          baslik="Kritik uyarılar"
+          sag={uyarilar.length > 0 ? <KmRozet ton="kritik">{uyarilar.length}</KmRozet> : undefined}
+        >
+          {!ozet && !kaynaklar ? (
+            <Iskelet yukseklik="h-24" />
+          ) : uyarilar.length ? (
+            <ul className="-my-2.5 divide-y divide-[var(--km-kenar)]">
+              {uyarilar.map((u) => <Satir key={u.metin} {...u} eylem="Gör" />)}
+            </ul>
+          ) : (
+            <p className="flex items-center gap-2 text-sm text-[var(--km-iyi)]">
+              <CheckCircle2 aria-hidden className="h-4 w-4" />
+              Şu an kritik uyarı yok.
+            </p>
+          )}
+        </Kart>
+
+        <Kart
+          baslik="Yönetici yapılacakları"
+          sag={yapilacaklar.length > 0 ? <KmRozet ton="uyari">{yapilacaklar.length}</KmRozet> : undefined}
+        >
+          {!ozet ? (
+            <Iskelet yukseklik="h-24" />
+          ) : yapilacaklar.length ? (
+            <ul className="-my-2.5 divide-y divide-[var(--km-kenar)]">
+              {yapilacaklar.map((y) => <Satir key={y.metin} ton="vurgu" {...y} />)}
+            </ul>
+          ) : (
+            <p className="flex items-center gap-2 text-sm text-[var(--km-iyi)]">
+              <ClipboardCheck aria-hidden className="h-4 w-4" />
+              Bekleyen onay ya da talep yok.
+            </p>
+          )}
+        </Kart>
+
+        <Kart
+          baslik="Kaynak sağlığı"
+          aciklama={
+            ozet?.sonTarama
+              ? `Son tarama ${taramaYasi !== null ? `${sure(taramaYasi * 60)} önce` : ''} · ${sayi(ozet.sonTarama.bulunan)} ilan bulundu`
+              : undefined
+          }
+          sag={<KmDugme varyant="hayalet" kucuk onClick={() => git('tarama')}>Tümü<ArrowRight aria-hidden className="h-3.5 w-3.5" /></KmDugme>}
+        >
+          {kaynakHata ? (
+            <BosDurum mesaj="Kaynak sağlığı alınamadı" />
+          ) : !kaynaklar || !sayac ? (
+            <Iskelet yukseklik="h-24" />
+          ) : (
+            <>
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--km-yuzey-2)]" aria-hidden>
+                {(['saglikli', 'uyarili', 'erisilemiyor', 'hatali', 'duraklatildi', 'yetersiz_veri'] as const).map((d) =>
+                  sayac[d] > 0 ? (
+                    <span
+                      key={d}
+                      style={{ width: `${(sayac[d] / kaynaklar.length) * 100}%` }}
+                      className={
+                        d === 'saglikli' ? 'bg-[var(--km-iyi)]' : d === 'uyarili' ? 'bg-[var(--km-uyari)]' : d === 'hatali' || d === 'erisilemiyor' ? 'bg-[var(--km-kritik)]' : 'bg-[var(--km-kenar-guclu)]'
+                      }
+                    />
+                  ) : null,
+                )}
+              </div>
+              <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
+                {(['saglikli', 'uyarili', 'hatali', 'erisilemiyor', 'duraklatildi', 'yetersiz_veri'] as const).map((d) => (
+                  <li key={d} className="flex items-baseline justify-between gap-2 text-[13px]">
+                    <span className="text-[var(--km-ikincil)]">{DURUM_ETIKETI[d]}</span>
+                    <span className="font-semibold tabular-nums text-[var(--km-metin)]">{sayi(sayac[d])}</span>
                   </li>
                 ))}
               </ul>
-            </section>
+            </>
           )}
+        </Kart>
 
-          <Bolum baslik="Öğrenciler">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-              <Kutu deger={sayi(ozet.ogrenci)} etiket="kayıtlı öğrenci" />
-              <Kutu deger={sayi(ozet.profilDolu)} etiket="okulunu girmiş" />
-              <Kutu deger={sayi(ozet.teklifeAcik)} etiket="teklife açık" />
-              <Kutu deger={sayi(ozet.rozet)} etiket="kazanılan rozet" />
-            </div>
-          </Bolum>
+        <Kart
+          baslik="Son hareketler"
+          aciklama="Sitede şu an olan; 15 saniyede bir yenilenir"
+          sag={<KmDugme varyant="hayalet" kucuk onClick={() => git('canli')}>Canlı<ArrowRight aria-hidden className="h-3.5 w-3.5" /></KmDugme>}
+        >
+          {olaylar.length ? (
+            <ul className="-my-1 divide-y divide-[var(--km-kenar)]">
+              {olaylar.slice(0, 7).map((o) => (
+                <li key={o.oturum.kimlik + o.an + o.tur} className="flex items-center gap-2.5 py-2">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${TUR_RENGI[o.oturum.tur].nokta}`} aria-hidden />
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--km-metin)]">
+                    {oturumAdi(o.oturum)} <span className="text-[var(--km-ikincil)]">— {o.oturum.sayfaAdi}</span>
+                  </span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-[var(--km-soluk)]">
+                    {new Date(o.an).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <BosDurum mesaj="Şu an sitede hareket yok" />
+          )}
+        </Kart>
+      </div>
 
-          <Bolum baslik="İlanlar ve başvurular">
-            {/*
-              TEK BİR "YAYINDAKİ İLAN" SAYISI YANILTIYOR
-              ------------------------------------------
-              Şirketin StajımVar'da kendi açtığı native ilana başvuru site
-              içinde toplanıyor. Elle eklenen ve taranan ilan ise kariyer
-              sayfasına yönlendiriyor ve orada başvuru kaydı OLUŞMUYOR. Üçünü
-              tek sayıda toplayıp "yayındaki ilan" demek, başvuru
-              alabildiğimiz ilan sayısını olduğundan büyük gösterirdi. O
-              yüzden sitedeki toplam ile native ilan AYRI kutularda.
-            */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 lg:gap-3">
-              <Kutu deger={sayi(ozet.ilanYayinToplam)} etiket="sitede yayında" />
-              <Kutu deger={sayi(ozet.ilanNative)} etiket="şirketin açtığı ilan" />
-              <Kutu
-                deger={sayi(ozet.taslakToplam)}
-                etiket="onay bekleyen ilan"
-                vurgu={ozet.taslakToplam > 0 ? 'uyari' : 'normal'}
-              />
-              <Kutu deger={sayi(ozet.basvuru)} etiket={ozet.basvuruEkip ? `toplam başvuru (ekip hesabının ${ozet.basvuruEkip} denemesi hariç)` : 'toplam başvuru'} />
-              <Kutu deger={sayi(ozet.sirket)} etiket="şirket kaydı" />
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
-              Yayındaki {sayi(ozet.ilanYayinToplam)} ilanın {sayi(ozet.ilanElle)} tanesi elle
-              eklendi, {sayi(ozet.ilanTaranan)} tanesi taramadan geldi,{' '}
-              {sayi(ozet.ilanNative)} tanesini şirket kendi açtı. İlk iki grup kariyer
-              sayfasına yönlendirdiği için başvuru sayısına katkı vermiyor; “toplam
-              başvuru” yalnız site içinde alınan başvuruyu sayıyor.
-            </p>
-          </Bolum>
-
-          <Bolum baslik="Şirket tarafı">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-              <Kutu deger={sayi(ozet.sahiplenmis)} etiket="sahiplenilmiş şirket" />
-              <Kutu
-                deger={sayi(ozet.bekleyenTalep)}
-                etiket="bekleyen talep"
-                vurgu={ozet.bekleyenTalep > 0 ? 'uyari' : 'normal'}
-              />
-              <Kutu
-                deger={taramaYasi === null ? '—' : sure(taramaYasi * 60)}
-                etiket="son taramadan beri"
-                vurgu={taramaYasi !== null && taramaYasi > 180 ? 'uyari' : 'iyi'}
-              />
-              <Kutu
-                deger={ozet.sonTarama?.durum === 'ok' ? 'sağlıklı' : (ozet.sonTarama?.durum ?? '—')}
-                etiket="son tarama durumu"
-                vurgu={ozet.sonTarama?.durum === 'ok' ? 'iyi' : 'uyari'}
-              />
-            </div>
-          </Bolum>
-
-          {/*
-            HAFTALIK SEYİR (30 Kasım 2026): karar için izlenecek sayılar hafta
-            hafta. Telefonda okunuyor: tablo kartın içinde yatay kayıyor,
-            sütun anlamı altta düz metinle yazıyor (hover yok).
-          */}
-          {/* Huni (20270210010000): öğrenci ve işveren adımları, dönem karşılaştırmalı. */}
-          <HuniKarti />
-
-          <Kart baslik="Haftalık seyir (son 8 hafta)">
+      {/*
+        HAFTALIK SEYİR (30 Kasım 2026): karar için izlenecek sayılar hafta
+        hafta. Telefonda okunuyor: tablo kartın içinde yatay kayıyor,
+        sütun anlamı altta düz metinle yazıyor (hover yok).
+      */}
+      <Kart baslik="Haftalık seyir (son 8 hafta)">
             {haftalikHata ? (
               <BosDurum mesaj="Haftalık ölçüm alınamadı" />
             ) : !haftalik ? (
               <Iskelet />
             ) : (
               <>
-                <div className="-mx-1 overflow-x-auto">
-                  <table className="w-full min-w-[360px] text-xs tabular-nums" data-haftalik-olcum>
+                <div className="-mx-4 overflow-x-auto sm:-mx-5">
+                  <table className="km-tablo min-w-[520px]" data-haftalik-olcum>
                     <thead>
-                      <tr className="text-left text-[11px] font-semibold text-gray-500">
-                        <th className="px-1 py-1.5">Hafta</th>
-                        <th className="px-1 py-1.5 text-right">Öğrenci</th>
-                        <th className="px-1 py-1.5 text-right">Dış başvuru</th>
-                        <th className="px-1 py-1.5 text-right">Kurucuya</th>
-                        <th className="px-1 py-1.5 text-right">Yönlendirme</th>
-                        <th className="px-1 py-1.5 text-right">Dış işveren</th>
+                      <tr>
+                        <th className="!pl-4 sm:!pl-5">Hafta</th>
+                        <th className="text-right">Öğrenci</th>
+                        <th className="text-right">Dış başvuru</th>
+                        <th className="text-right">Kurucuya</th>
+                        <th className="text-right">Yönlendirme</th>
+                        <th className="!pr-4 text-right sm:!pr-5">Dış işveren</th>
                       </tr>
                     </thead>
                     <tbody>
                       {haftalik.map((h) => (
-                        <tr key={h.hafta} className="border-t border-gray-100">
-                          <td className="px-1 py-1.5 font-semibold text-gray-700">{h.hafta.slice(8, 10)}.{h.hafta.slice(5, 7)}</td>
-                          <td className="px-1 py-1.5 text-right">{sayi(h.yeniOgrenci)}</td>
-                          <td className={`px-1 py-1.5 text-right ${h.basvuruDis > 0 ? 'font-bold text-emerald-600' : ''}`}>{sayi(h.basvuruDis)}</td>
-                          <td className="px-1 py-1.5 text-right text-gray-500">{sayi(h.basvuruKurucu)}</td>
-                          <td className="px-1 py-1.5 text-right">{sayi(h.yonlendirme)}</td>
-                          <td className={`px-1 py-1.5 text-right ${h.disIsverenIlan > 0 ? 'font-bold text-emerald-600' : ''}`}>{sayi(h.disIsverenIlan)}</td>
+                        <tr key={h.hafta}>
+                          <td className="!pl-4 font-medium sm:!pl-5">{h.hafta.slice(8, 10)}.{h.hafta.slice(5, 7)}</td>
+                          <td className="text-right">{sayi(h.yeniOgrenci)}</td>
+                          <td className={`text-right ${h.basvuruDis > 0 ? 'font-semibold text-[var(--km-iyi)]' : ''}`}>{sayi(h.basvuruDis)}</td>
+                          <td className="text-right text-[var(--km-ikincil)]">{sayi(h.basvuruKurucu)}</td>
+                          <td className="text-right">{sayi(h.yonlendirme)}</td>
+                          <td className={`!pr-4 text-right sm:!pr-5 ${h.disIsverenIlan > 0 ? 'font-semibold text-[var(--km-iyi)]' : ''}`}>{sayi(h.disIsverenIlan)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
+                <p className="mt-3 text-xs leading-relaxed text-[var(--km-ikincil)]">
                   Hafta Pazartesi başlar. Dış başvuru: site içinden, kurucu şirketleri (StajımVar, Modilce,
                   Ogulsize, Modmere) dışındaki ilana. Kurucuya: bu dört şirketin ilanına. Yönlendirme:
                   kariyer sayfasına gönderilen başvuru kaydı. Dış işveren: o hafta site içinden ilan açan
@@ -321,99 +554,39 @@ export const OzetSayfasi: React.FC<{
                 </p>
               </>
             )}
-          </Kart>
+      </Kart>
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <Kart baslik="Son 7 günün trafiği">
-              {trafik && trafik.tekil > 0 ? (
-                <CubukGrafik
-                  veri={trafik.gunler.map((g) => ({ etiket: g.etiket, deger: g.tekil }))}
-                  baslik="Son 7 günün tekil ziyaretçisi"
-                />
-              ) : (
-                <BosDurum mesaj="Bu hafta ziyaret kaydı yok" />
-              )}
-            </Kart>
-            <Kart baslik="Son 7 günün kayıtları">
-              {ozet.sonKayitlar.some((g) => g.sayi > 0) ? (
-                <CubukGrafik
-                  veri={ozet.sonKayitlar.map((g) => ({ etiket: g.tarih.slice(5), deger: g.sayi }))}
-                  baslik="Son 7 günün öğrenci kaydı"
-                  birincilEtiket="Kayıt"
-                />
-              ) : (
-                <BosDurum mesaj="Bu hafta kayıt yok" />
-              )}
-            </Kart>
-          </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/*
+          Sayfa listesi BAKIŞ sayıyor, şehir listesi KİŞİ: yüzdeler bu
+          yüzden farklı toplamlara bölünüyor.
+        */}
+        <Kart baslik="En çok bakılan sayfalar" aciklama={DONEM_ADI[donem]}>
+          {trafik && trafik.sayfalar.length ? (
+            <DagilimListesi veri={trafik.sayfalar} toplam={trafik.goruntuleme} sinir={6} />
+          ) : (
+            <BosDurum mesaj="Henüz sayfa bakışı yok" />
+          )}
+        </Kart>
+        <Kart baslik="Şehirler" aciklama={DONEM_ADI[donem]}>
+          {trafik && trafik.sehirler.length ? (
+            <DagilimListesi veri={trafik.sehirler} toplam={trafik.tekil} sinir={6} />
+          ) : (
+            <BosDurum mesaj="Henüz ziyaretçi yok" />
+          )}
+        </Kart>
+      </div>
 
-          <div className="grid gap-3 lg:grid-cols-3">
-            <Kart baslik="Canlı hareket">
-              {olaylar.length ? (
-                <ul className="space-y-1.5">
-                  {olaylar.slice(0, 8).map((o) => (
-                    <li key={o.oturum.kimlik + o.an + o.tur} className="flex items-center gap-2">
-                      <span className={`h-2 w-2 shrink-0 rounded-full ${TUR_RENGI[o.oturum.tur].nokta}`} aria-hidden />
-                      <span className="min-w-0 flex-1 truncate text-sm text-gray-700">
-                        {oturumAdi(o.oturum)} — {o.oturum.sayfaAdi}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <BosDurum mesaj="Şu an sitede hareket yok" />
-              )}
-            </Kart>
-            {/*
-              Sayfa listesi BAKIŞ sayıyor, şehir listesi KİŞİ: yüzdeler bu
-              yüzden farklı toplamlara bölünüyor.
-            */}
-            <Kart baslik="En çok bakılan sayfalar">
-              {trafik && trafik.sayfalar.length ? (
-                <DagilimListesi veri={trafik.sayfalar} toplam={trafik.goruntuleme} sinir={6} />
-              ) : (
-                <BosDurum mesaj="Henüz sayfa bakışı yok" />
-              )}
-            </Kart>
-            <Kart baslik="Şehirler">
-              {trafik && trafik.sehirler.length ? (
-                <DagilimListesi veri={trafik.sehirler} toplam={trafik.tekil} sinir={6} />
-              ) : (
-                <BosDurum mesaj="Henüz ziyaretçi yok" />
-              )}
-            </Kart>
-          </div>
-
-          <Kart baslik="Ziyaretten başvuruya">
-            {trafik && trafik.huni.some((a) => a.adet > 0) ? (
-              <Huni adimlar={trafik.huni} />
-            ) : (
-              <BosDurum mesaj="Huni adımlarında henüz hareket yok" />
-            )}
-          </Kart>
-
-          {/* ---- alt düğmeler ---- */}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => git('kesfet')} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
-              Keşfet arşivi
-            </button>
-            <button type="button" onClick={() => git('onay')} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">
-              Onay kuyrukları
-              {ozet.bekleyenTalep + ozet.taslakToplam > 0 && (
-                <span className="ml-1.5">({sayi(ozet.bekleyenTalep + ozet.taslakToplam)})</span>
-              )}
-            </button>
-            <button type="button" onClick={() => git('bolum')} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-gray-50">
-              Bölüm talepleri
-            </button>
-            <button type="button" onClick={() => git('paylasim')} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-gray-50">
-              Gönderi paylaş
-            </button>
-            <button type="button" onClick={() => onNavigate('/')} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-              Siteye dön
-            </button>
-          </div>
-        </>
+      {ozet && (
+        <p className="text-xs leading-relaxed text-[var(--km-soluk)]">
+          Yayındaki {sayi(ozet.ilanYayinToplam)} ilanın {sayi(ozet.ilanElle)} tanesi elle eklendi,{' '}
+          {sayi(ozet.ilanTaranan)} tanesi taramadan geldi, {sayi(ozet.ilanNative)} tanesini şirket kendi açtı.
+          İlk iki grup kariyer sayfasına yönlendirdiği için başvuru sayısına katkı vermiyor; “başvuru” yalnız
+          site içinde alınan başvuruyu sayıyor.{' '}
+          <button type="button" onClick={() => onNavigate('/')} className="cursor-pointer font-medium text-[var(--km-vurgu)] hover:underline">
+            Siteye dön
+          </button>
+        </p>
       )}
     </div>
   );

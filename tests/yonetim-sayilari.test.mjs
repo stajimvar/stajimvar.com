@@ -529,7 +529,7 @@ test('panel disinda acilan baglantilar isaretli', () => {
   */
   const kabuk = oku('src/components/yonetim/YonetimKabuk.tsx');
   const sayac = kabuk.split('disarida: true').length - 1;
-  assert.equal(sayac, 3, 'uc baglanti disarida isaretlenmeli');
+  assert.equal(sayac, 4, 'dort baglanti disarida isaretlenmeli (kesfet, bolum, firsatlar, paylasim)');
   assert.ok(kabuk.includes('panel dışında açılır'), 'ekran okuyucuya da soylenmeli');
 });
 
