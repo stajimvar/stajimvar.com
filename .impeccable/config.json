@@ -38,6 +38,24 @@
         ],
         "createdAt": "2026-09-21T20:31:37.091Z",
         "reason": "Onceden var olan yan panel (origin/main:838): koyu lacivert degrade uzerinde text-blue-200, kontrast ~11:1 — gri degil. Kullanici 'AdSense haricindeki mevcut tasarimi bozma' dedigi icin degistirilmedi."
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/components/yonetim/HuniKarti.tsx"
+        ],
+        "createdAt": "2026-12-06T00:08:45.535Z",
+        "reason": "Claude: false positive — unselected period button is text-gray-700 on bg-gray-100 (neutral, ~9:1 contrast); the blue background belongs to the other branch of the same ternary"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/components/yonetim/TaramaSayfasi.tsx"
+        ],
+        "createdAt": "2026-12-06T00:26:34.786Z",
+        "reason": "Claude: false positive — unselected period/tab buttons are text-gray-700 on bg-gray-100 (neutral); blue bg belongs to the selected branch of the same ternary"
       }
     ]
   }

@@ -4250,7 +4250,8 @@ export default function App() {
     '/yonetim/ilanlar', '/yonetim/basvurular', '/yonetim/sirketler',
     '/yonetim/onay', '/yonetim/tarama',
   ]);
-  if (YENI_PANEL_YOLLARI.has(temizYol)) {
+  /* Kaynak detayı (20270211010000): /yonetim/tarama/<kaynak kimliği>. */
+  if (YENI_PANEL_YOLLARI.has(temizYol) || /^\/yonetim\/tarama\/[0-9a-f-]{36}$/i.test(temizYol)) {
     if (!isAdmin) {
       return (
         <div className="min-h-screen bg-gray-50 p-6">
