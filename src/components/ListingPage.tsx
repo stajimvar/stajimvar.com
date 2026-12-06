@@ -14,6 +14,7 @@ import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
 import { basvuruKapanisNedeni, ETIKET_ILAN_KAPALI, ETIKET_SURE_DOLDU } from '../lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from '../lib/kontrol-nabzi.mjs';
 import { ilanHedefi } from '../lib/ilan-hedefi.mjs';
+import { OZET_NOTU, ilanOzeti } from '../lib/ilan-ozeti.mjs';
 import { tarihMetni } from '../lib/tarih.mjs';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import { ilanSayfaBasligi, ilanMetaAciklamasi, basvurmadanOnce, sonBasvuruDurumu } from '../lib/seo/ilan-sayfasi.mjs';
@@ -255,6 +256,13 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     doğrulanmadıkça "başvur" denmiyor (kural lib/ilan-hedefi.mjs).
   */
   const hedef = ilanHedefi(listing ?? {});
+  const ozet = listing
+    ? ilanOzeti(
+        listing,
+        { ad: listing.companyName, tanitim: listing.companyDescription, sektor: listing.companyIndustry },
+        { harici: hedef.harici },
+      )
+    : [];
   /*
     ÇEVİRİ ETİKETİ YALNIZ ÇEVRİLEN METİNDE (9 Kasım 2026): şirketin kendi
     girdiği ilan (StajımVar üzerinden başvuru) ve dili Türkçe işaretli ilan
@@ -877,6 +885,20 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                 >
                   {metinAcik ? 'Metni kısalt' : 'Kaynak metnin tamamını göster'}
                 </button>
+              )}
+              {/*
+                KISA AÇIKLAMA ÖZETİ (6 Aralık 2026, lib/ilan-ozeti): kaynakta
+                metni kısa ya da boş ilan için, yalnız elimizdeki bilgiden
+                kurulan özet. Ayrı bölüm, kimin hazırladığı altında yazıyor.
+              */}
+              {ozet.length > 0 && (
+                <section aria-labelledby="ilan-ozeti-baslik" className="mt-5 max-w-[75ch] rounded-xl bg-gray-50 p-4 sm:p-5">
+                  <h3 id="ilan-ozeti-baslik" className="text-sm font-bold text-gray-900">İlan özeti</h3>
+                  {ozet.map((paragraf) => (
+                    <p key={paragraf} className="mt-2 text-[15px] leading-7 text-gray-800">{paragraf}</p>
+                  ))}
+                  <p className="mt-3 text-xs leading-5 text-gray-600">{OZET_NOTU}</p>
+                </section>
               )}
               {listing.sourceUrl && (
                 <p className="mt-4 text-xs text-gray-600 pt-3 border-t border-gray-100 break-words">

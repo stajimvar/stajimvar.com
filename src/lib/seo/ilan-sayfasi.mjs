@@ -18,6 +18,7 @@
  * önce derliyor; bu yüzden fonksiyon çağırandan geliyor.
  */
 import { kacir, duzMetin, ozetle, paragraflar, ilanYolu } from './metin.mjs';
+import { OZET_NOTU, ilanOzeti } from '../ilan-ozeti.mjs';
 import { guvenliDisAdres } from '../guvenli-url.mjs';
 import { ilanHedefi } from '../ilan-hedefi.mjs';
 import { basvuruYolu } from '../basvuru-yolu.mjs';
@@ -513,6 +514,11 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
       '</p>'
     : '';
   const hedef = ilanHedefi({ applicationMethod: ilan.application_method, applyUrl: ilan.apply_url });
+  const ozet = ilanOzeti(
+    ilan,
+    { ad: sirket.name, tanitim: sirket.description, sektor: sirket.industry },
+    { harici: hedef.harici },
+  );
   const basvuru = durum.suresiGecti
     ? ''
     : hedef.harici && hedef.adres
@@ -533,6 +539,10 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
     (bilgi.length ? `<ul class="sv-bilgi">${bilgi.map((b) => `<li>${b}</li>`).join('')}</ul>` : '') +
     seritHtml +
     (aciklama.length ? `<h2>İlan açıklaması</h2>${aciklama.map((p) => `<p>${kacir(p)}</p>`).join('')}` : '') +
+    /* Kısa açıklama özeti (lib/ilan-ozeti): tarayıcıdaki sayfayla aynı metin. */
+    (ozet.length
+      ? `<section class="sv-ozet"><h2>İlan özeti</h2>${ozet.map((p) => `<p>${kacir(p)}</p>`).join('')}<p class="sv-not">${kacir(OZET_NOTU)}</p></section>`
+      : '') +
     bolum('Sorumluluklar', dizi(ilan.responsibilities)) +
     bolum('Aranan nitelikler', dizi(ilan.required_skills)) +
     bolumBaglantisi +
