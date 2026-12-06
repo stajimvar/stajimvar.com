@@ -1,4 +1,5 @@
 import { katla } from './il-bul.mjs';
+import { kisaltmaylaBasliyor, sirketAdiEslesiyor } from './sirket-takma-adlari.mjs';
 
 /**
  * ARAMADA ŞİRKET PROFİLLERİ (30 Kasım 2026)
@@ -25,6 +26,8 @@ export function sirketEslesmeleri(sirketler, sorgu, enFazla = SIRKET_ARAMA_EN_FA
     const ad = katla(x.name).replace(/\s+/g, ' ');
     const yer = ad.indexOf(s);
     if (yer >= 0) bulunan.push({ x, bas: yer === 0 || ad[yer - 1] === ' ' ? 0 : 1 });
+    /* Kısaltma ("P&G" → Procter & Gamble), lib/sirket-takma-adlari. */
+    else if (sirketAdiEslesiyor(ad, s)) bulunan.push({ x, bas: kisaltmaylaBasliyor(ad, s) ? 0 : 1 });
   }
   return bulunan
     .sort((a, b) => a.bas - b.bas || a.x.name.localeCompare(b.x.name, 'tr'))

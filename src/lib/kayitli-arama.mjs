@@ -36,6 +36,7 @@
 import { normalizeCountryCode } from './global-preferences.mjs';
 import { COGRAFYA, ilanCografyasi } from './ilan-cografyasi.mjs';
 import { ileUyuyorMu } from './ilan-ili.mjs';
+import { sirketAdiEslesiyor } from './sirket-takma-adlari.mjs';
 
 /*
   AYNI BÖLÜM SÖZLÜĞÜ — LİSTE, BÖLÜM SAYFASI VE SIRALAMA
@@ -274,7 +275,8 @@ export function aramaEslesiyorMu(ilan, filtreler) {
     const q = katla(f.q);
     const eslesti =
       katla(i.title).includes(q) ||
-      katla(i.companyName).includes(q) ||
+      /* Şirket kısaltması da sayılıyor: "P&G" → Procter & Gamble (lib/sirket-takma-adlari). */
+      sirketAdiEslesiyor(katla(i.companyName), q) ||
       katla(i.city).includes(q) ||
       i.requiredSkills.some((s) => katla(s).includes(q));
     if (!eslesti) return false;
