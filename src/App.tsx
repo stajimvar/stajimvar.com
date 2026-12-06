@@ -4268,7 +4268,7 @@ export default function App() {
   const YENI_PANEL_YOLLARI = new Set([
     '/yonetim', '/yonetim/trafik', '/yonetim/canli', '/yonetim/ogrenciler',
     '/yonetim/ilanlar', '/yonetim/basvurular', '/yonetim/sirketler',
-    '/yonetim/onay', '/yonetim/tarama',
+    '/yonetim/onay', '/yonetim/tarama', '/yonetim/kalite',
   ]);
   /* Kaynak detayı (20270211010000): /yonetim/tarama/<kaynak kimliği>. */
   if (YENI_PANEL_YOLLARI.has(temizYol) || /^\/yonetim\/tarama\/[0-9a-f-]{36}$/i.test(temizYol)) {

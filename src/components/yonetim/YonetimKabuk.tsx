@@ -17,6 +17,7 @@ import {
   Search,
   Send,
   Share2,
+  ShieldCheck,
   Sun,
   X,
 } from 'lucide-react';
@@ -52,7 +53,7 @@ import { bildirimleriGetir, type Bildirim } from '../../lib/bildirim';
 
 export type YonetimSayfaKimlik =
   | 'ozet' | 'trafik' | 'canli' | 'ogrenciler' | 'ilanlar' | 'basvurular'
-  | 'sirketler' | 'onay' | 'tarama' | 'kesfet' | 'bolum' | 'firsatlar' | 'paylasim';
+  | 'sirketler' | 'onay' | 'tarama' | 'kalite' | 'kesfet' | 'bolum' | 'firsatlar' | 'paylasim';
 
 type Grup = 'genel' | 'platform' | 'operasyon' | 'buyume';
 
@@ -81,6 +82,7 @@ export const YONETIM_SAYFALARI: {
   { kimlik: 'basvurular', etiket: 'Başvurular', ikon: Send, grup: 'platform' },
   { kimlik: 'sirketler', etiket: 'Şirketler', ikon: Building2, grup: 'platform' },
   { kimlik: 'tarama', etiket: 'Kaynak Sağlığı', ikon: Activity, grup: 'operasyon' },
+  { kimlik: 'kalite', etiket: 'İlan Kalite Kontrolü', ikon: ShieldCheck, grup: 'operasyon' },
   { kimlik: 'onay', etiket: 'Onay Kuyrukları', ikon: ClipboardCheck, grup: 'operasyon' },
   { kimlik: 'kesfet', etiket: 'İçerik (Keşfet)', ikon: Compass, grup: 'buyume', sarili: true },
   { kimlik: 'bolum', etiket: 'Bölüm Yönetimi', ikon: Library, grup: 'buyume', sarili: true },
