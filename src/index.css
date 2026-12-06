@@ -147,3 +147,111 @@
 html[data-profil-duzenleme] [data-alt-menu] {
   display: none;
 }
+
+/*
+  STAJIMVAR CONTROL CENTER — YÖNETİM PANELİ TASARIM BELİRTEÇLERİ (6 Aralık 2026)
+
+  Yalnız `.km` kabuğunun içinde geçerli: sitenin geri kalanı tek temalı
+  kalıyor (yukarıdaki karar). Panelde isteğe bağlı koyu tema var:
+  `.km[data-tema="koyu"]` — tercih tarayıcıda saklanıyor, varsayılan açık.
+
+  Renk dili: lacivert (#0B1B3F) metin ve kenar çubuğu, StajımVar mavisi
+  (#2563EB) vurgu, beyaz yüzey, soğuk açık gri zemin. Anlam renkleri
+  (iyi/uyarı/kritik) vurgu renginden ayrı.
+*/
+.km {
+  color-scheme: light;
+  --km-zemin: #F3F5F9;
+  --km-yuzey: #FFFFFF;
+  --km-yuzey-2: #F7F9FC;
+  --km-kenar: #E2E7EF;
+  --km-kenar-guclu: #CBD3E0;
+  --km-metin: #0B1B3F;
+  --km-ikincil: #52617C;
+  --km-soluk: #8592A8;
+  --km-vurgu: #2563EB;
+  --km-vurgu-koyu: #1D4ED8;
+  --km-vurgu-zemin: #EBF1FE;
+  --km-iyi: #0F7B54;
+  --km-iyi-zemin: #E6F5EE;
+  --km-uyari: #9A5B07;
+  --km-uyari-zemin: #FDF3E1;
+  --km-kritik: #B4232C;
+  --km-kritik-zemin: #FCEBEC;
+  --km-golge: 0 1px 2px rgba(11, 27, 63, 0.05), 0 1px 1px rgba(11, 27, 63, 0.03);
+  --km-golge-yuksek: 0 12px 32px rgba(11, 27, 63, 0.12);
+  --km-yan: #0B1B3F;
+  --km-yan-metin: #C3CDE2;
+  --km-yan-soluk: #7E8CA8;
+  --km-yan-secili: rgba(255, 255, 255, 0.08);
+  --km-grafik-1: #2563EB;
+  --km-grafik-2: #14B8A6;
+  --km-grafik-3: #F59E0B;
+  --km-grafik-4: #8B5CF6;
+  --km-grafik-izgara: #E8ECF3;
+  background: var(--km-zemin);
+  color: var(--km-metin);
+}
+
+.km[data-tema="koyu"] {
+  color-scheme: dark;
+  --km-zemin: #0A1020;
+  --km-yuzey: #111A2E;
+  --km-yuzey-2: #0E1628;
+  --km-kenar: #22304A;
+  --km-kenar-guclu: #33446A;
+  --km-metin: #E6ECF7;
+  --km-ikincil: #A3B0C8;
+  --km-soluk: #74829E;
+  --km-vurgu: #6B9BFF;
+  --km-vurgu-koyu: #8DB2FF;
+  --km-vurgu-zemin: #17264A;
+  --km-iyi: #4FD1A0;
+  --km-iyi-zemin: #0F2A22;
+  --km-uyari: #F3B455;
+  --km-uyari-zemin: #2E220C;
+  --km-kritik: #FF8A8F;
+  --km-kritik-zemin: #3A1418;
+  --km-golge: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --km-golge-yuksek: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --km-yan: #070D1A;
+  --km-yan-metin: #C3CDE2;
+  --km-yan-soluk: #6F7E9C;
+  --km-yan-secili: rgba(107, 155, 255, 0.12);
+  --km-grafik-izgara: #1C2740;
+}
+
+/*
+  Eski panel sayfalarındaki gri/beyaz sınıflar koyu temada da okunsun:
+  kabuğun içinde yalnız koyu temada, yalnız temel yüzey ve metin
+  sınıfları belirteçlere bağlanıyor. Açık temada hiçbir şey değişmiyor.
+*/
+.km[data-tema="koyu"] .bg-white { background-color: var(--km-yuzey); }
+.km[data-tema="koyu"] .bg-gray-50,
+.km[data-tema="koyu"] .bg-gray-100,
+.km[data-tema="koyu"] .bg-slate-50,
+.km[data-tema="koyu"] .bg-slate-100 { background-color: var(--km-yuzey-2); }
+.km[data-tema="koyu"] .border-gray-100,
+.km[data-tema="koyu"] .border-gray-200,
+.km[data-tema="koyu"] .border-gray-300,
+.km[data-tema="koyu"] .border-slate-200 { border-color: var(--km-kenar); }
+.km[data-tema="koyu"] .text-gray-900,
+.km[data-tema="koyu"] .text-gray-800,
+.km[data-tema="koyu"] .text-slate-900 { color: var(--km-metin); }
+.km[data-tema="koyu"] .text-gray-700,
+.km[data-tema="koyu"] .text-gray-600,
+.km[data-tema="koyu"] .text-slate-700,
+.km[data-tema="koyu"] .text-slate-600 { color: var(--km-ikincil); }
+.km[data-tema="koyu"] .text-gray-500,
+.km[data-tema="koyu"] .text-gray-400 { color: var(--km-soluk); }
+
+.km .km-tablo { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.km .km-tablo th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--km-yuzey-2); color: var(--km-ikincil);
+  font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--km-kenar); white-space: nowrap;
+}
+.km .km-tablo td { padding: 10px 12px; border-bottom: 1px solid var(--km-kenar); font-size: 13px; vertical-align: top; }
+.km .km-tablo tbody tr:hover td { background: var(--km-yuzey-2); }
+.km .km-tablo tbody tr:last-child td { border-bottom: 0; }

@@ -44,7 +44,7 @@ const Tablo: React.FC<{ baslik: string; adimlar: HuniAdimi[]; huni: YonetimHunis
   const sinir = Date.now() - huni.gun * 2 * 86400000;
   return (
     <div>
-      <h3 className="mb-1 text-xs font-bold text-gray-700">{baslik}</h3>
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{baslik}</h3>
       <div className="-mx-1 overflow-x-auto">
         <table className="w-full min-w-[360px] text-xs tabular-nums">
           <thead>
@@ -100,10 +100,13 @@ export const HuniKarti: React.FC = () => {
   const basladi = huni ? Object.values(huni.olcumBaslangici).filter(Boolean).sort()[0] : undefined;
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="huni-baslik">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="huni-baslik" className="text-sm font-bold text-gray-900">Huni</h2>
-        <div role="group" aria-label="Dönem" className="flex gap-1">
+    <section className="min-w-0 rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] shadow-[var(--km-golge)]" aria-labelledby="huni-baslik">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--km-kenar)] px-4 py-3 sm:px-5">
+        <div>
+          <h2 id="huni-baslik" className="text-sm font-semibold text-[var(--km-metin)]">Huni</h2>
+          <p className="mt-0.5 text-xs text-[var(--km-ikincil)]">Ziyaretten başvuruya; önceki dönemle karşılaştırmalı</p>
+        </div>
+        <div role="group" aria-label="Dönem" className="inline-flex rounded-lg border border-[var(--km-kenar)] bg-[var(--km-yuzey-2)] p-0.5">
           {/* 90 gün yok: olaylar 90 gün saklanıyor, önceki dönem silinmiş olurdu. */}
           {[7, 30].map((g) => (
             <button
@@ -111,22 +114,23 @@ export const HuniKarti: React.FC = () => {
               type="button"
               aria-pressed={gun === g}
               onClick={() => setGun(g)}
-              className={`min-h-9 rounded-lg px-3 text-xs font-bold ${gun === g ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+              className={`min-h-10 cursor-pointer rounded-md px-3 text-[13px] font-semibold ${gun === g ? 'bg-[var(--km-yuzey)] text-[var(--km-metin)] shadow-[var(--km-golge)]' : 'text-[var(--km-ikincil)] hover:text-[var(--km-metin)]'}`}
             >
               {g} gün
             </button>
           ))}
         </div>
       </div>
+      <div className="p-4 sm:p-5">
       {hata ? (
         <p className="text-sm text-gray-600">Huni alınamadı.</p>
       ) : !huni ? (
         <div className="h-40 animate-pulse rounded-xl bg-gray-100" />
       ) : (
-        <div className="space-y-4">
+        <div className="grid gap-5 xl:grid-cols-2">
           <Tablo baslik="Öğrenci" adimlar={huni.ogrenci} huni={huni} />
           <Tablo baslik="İşveren" adimlar={huni.isveren} huni={huni} />
-          <p className="text-[11px] leading-relaxed text-gray-500">
+          <p className="text-xs leading-relaxed text-gray-500 xl:col-span-2">
             Bugünkü toplam: {sayi(huni.toplam.ogrenci)} öğrenci, {sayi(huni.toplam.cvHazir)} öğrencinin CV’si hazır (okul ve bölüm ya da yüklenmiş PDF),
             {' '}{sayi(huni.toplam.sahiplenilmisSirket)} sahiplenilmiş şirket, {sayi(huni.toplam.yayindakiIsverenIlani)} yayında işveren ilanı.
             Kayıt: o kaydın kendisi. Site olayı: ziyaret kaydı (90 gün saklanır, botlar ve yönetim paneli sayılmaz).
@@ -137,6 +141,7 @@ export const HuniKarti: React.FC = () => {
           </p>
         </div>
       )}
+      </div>
     </section>
   );
 };

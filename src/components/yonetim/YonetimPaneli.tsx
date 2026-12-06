@@ -45,6 +45,7 @@ const KIMLIK_YOL: Record<YonetimSayfaKimlik, string> = {
   tarama: `${YOL_ONEKI}/tarama`,
   kesfet: `${YOL_ONEKI}/kesfet`,
   bolum: `${YOL_ONEKI}/bolum-talepleri`,
+  firsatlar: `${YOL_ONEKI}/firsatlar`,
   paylasim: `${YOL_ONEKI}/instagram`,
 };
 
@@ -68,7 +69,7 @@ export const YonetimPaneli: React.FC<{
   );
 
   return (
-    <YonetimKabuk etkin={etkin} sec={git} onSiteyeDon={() => onNavigate('/')}>
+    <YonetimKabuk etkin={etkin} sec={git} onSiteyeDon={() => onNavigate('/')} onNavigate={onNavigate}>
       {etkin === 'ozet' && <OzetSayfasi onNavigate={onNavigate} git={git} />}
       {etkin === 'trafik' && <TrafikSayfasi />}
       {etkin === 'canli' && <CanliSayfasi />}

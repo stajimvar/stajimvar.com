@@ -24,7 +24,11 @@ import { sayi } from '../../lib/yonetim-bicim.mjs';
  * gibi görünür — ikisi farklı şeyler.
  */
 
-const MAVI = '#2563EB';
+/*
+  Renk panel belirtecinden (`.km`, src/index.css): koyu temada açık
+  maviye dönüyor. Kabuk dışında kullanılırsa varsayılan mavi.
+*/
+const MAVI = 'var(--km-grafik-1, #2563EB)';
 
 /* ------------------------------------------------------------------ */
 
@@ -199,5 +203,82 @@ export const Huni: React.FC<{ adimlar: { ad: string; adet: number }[] }> = ({ ad
         );
       })}
     </ol>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/*  ZAMAN SERİSİ — alan çizgisi (Control Center)                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Alan grafiği. 30 noktada çubuklar okunmaz hâle geliyor; çizgi
+ * eğilimi gösteriyor.
+ *
+ * Telefonda hover yok: değerler grafiğin ÜSTÜNDE yazıyor (toplam, en
+ * yüksek gün, son gün). Nokta sayısı az olduğunda (≤ 14) her noktanın
+ * değeri de çizginin üstünde. Aynı veri ekran okuyucu için metin.
+ */
+export const CizgiGrafik: React.FC<{
+  veri: SeriNoktasi[];
+  baslik: string;
+  birim?: string;
+}> = ({ veri, baslik, birim = '' }) => {
+  const kimlik = React.useId().replace(/:/g, '');
+  if (!veri.length) return <BosDurum />;
+  const G = 640;
+  const Y = 180;
+  const ust = 22;
+  const alt = 22;
+  const enBuyuk = Math.max(...veri.map((n) => n.deger), 1);
+  const x = (i: number) => (veri.length === 1 ? G / 2 : 12 + (i * (G - 24)) / (veri.length - 1));
+  const y = (v: number) => ust + (1 - v / enBuyuk) * (Y - ust - alt);
+  const cizgi = veri.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(n.deger).toFixed(1)}`).join(' ');
+  const alan = `${cizgi} L${x(veri.length - 1).toFixed(1)},${Y - alt} L${x(0).toFixed(1)},${Y - alt} Z`;
+  const etiketAdimi = Math.max(1, Math.ceil(veri.length / 7));
+  const degerYaz = veri.length <= 14;
+
+  return (
+    <figure className="w-full">
+      <div className="relative h-44 w-full sm:h-52">
+        <svg viewBox={`0 0 ${G} ${Y}`} className="absolute inset-0 h-full w-full" role="img" aria-label={baslik} preserveAspectRatio="none">
+          <defs>
+            <linearGradient id={`alan-${kimlik}`} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor={MAVI} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={MAVI} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {[0.25, 0.5, 0.75, 1].map((o) => (
+            <line key={o} x1="0" x2={G} y1={y(enBuyuk * o)} y2={y(enBuyuk * o)} stroke="var(--km-grafik-izgara, #E8ECF3)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          ))}
+          <path d={alan} fill={`url(#alan-${kimlik})`} />
+          <path d={cizgi} fill="none" stroke={MAVI} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {/*
+          Nokta değerleri SVG dışında, HTML olarak: `preserveAspectRatio=
+          "none"` SVG içindeki metni yatayda ezerdi.
+        */}
+        {degerYaz &&
+          veri.map((n, i) => (
+            <span
+              key={n.etiket}
+              aria-hidden
+              className="absolute -translate-x-1/2 -translate-y-[140%] whitespace-nowrap text-[10px] font-semibold tabular-nums text-gray-700"
+              style={{ left: `${(x(i) / G) * 100}%`, top: `${(y(n.deger) / Y) * 100}%` }}
+            >
+              {sayi(n.deger)}
+            </span>
+          ))}
+      </div>
+      <div className="mt-1 flex justify-between gap-1 text-[10px] text-gray-500" aria-hidden>
+        {veri.map((n, i) => (
+          <span key={n.etiket} className="min-w-0 truncate">
+            {i % etiketAdimi === 0 || i === veri.length - 1 ? n.etiket : ''}
+          </span>
+        ))}
+      </div>
+      <figcaption className="sr-only">
+        {baslik}. {veri.map((n) => `${n.etiket}: ${n.deger}${birim}`).join(', ')}
+      </figcaption>
+    </figure>
   );
 };
