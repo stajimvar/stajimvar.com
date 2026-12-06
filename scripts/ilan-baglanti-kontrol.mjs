@@ -37,6 +37,10 @@ import { createClient } from '@supabase/supabase-js';
 import { acikKaniti, kapanmaSebebi, yenidenAcmaKaniti } from '../src/lib/ilan-kapanma.mjs';
 import { PLANLI_KAPANIS_SEBEBI, planliKapanisGeldiMi, planliKapandiMi } from '../src/lib/planli-kapanis.mjs';
 import { istanbulBugun } from '../src/lib/seo/ilan-sayfasi.mjs';
+import { undiciKorumasiKur } from './undici-koruma.mjs';
+
+/* undici iç hatası koşuyu öldürmesin (bkz. undici-koruma.mjs); o istek "erişilemedi" sayılır. */
+const undiciKorumasi = undiciKorumasiKur();
 
 const KOK = path.resolve(import.meta.dirname, '..');
 
@@ -483,7 +487,8 @@ console.log(
     `belirsiz=${sayac.belirsiz} ` +
     `ag_hatasi=${sayac.agHatasi} adres_yok=${sayac.adresYok} yazma_hatasi=${yazmaHatasiSayisi} ` +
     `yeni_kapanan=${gecisler.filter((g) => g.tur === 'KAPANDI').length} ` +
-    `yeniden_acilan=${gecisler.filter((g) => g.tur === 'YENİDEN AÇILDI').length}`
+    `yeniden_acilan=${gecisler.filter((g) => g.tur === 'YENİDEN AÇILDI').length} ` +
+    `undici_ic_hatasi=${undiciKorumasi.yakalanan}`
 );
 if (gecisler.length) {
   console.log('\ndurum geçişleri (bu koşuda değişen):');

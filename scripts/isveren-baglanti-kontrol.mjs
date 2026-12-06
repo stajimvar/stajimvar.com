@@ -24,6 +24,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BASLIK } from './logo-araclari.mjs';
+import { undiciKorumasiKur } from './undici-koruma.mjs';
+
+undiciKorumasiKur();
 
 const KOK = path.resolve(import.meta.dirname, '..');
 const VERI = path.join(KOK, 'src', 'data', 'stajProgramlari.ts');

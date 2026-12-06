@@ -35,6 +35,7 @@ import { pathToFileURL } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
 import { guvenliDisAdres } from '../src/lib/guvenli-url.mjs';
+import { undiciKorumasiKur } from './undici-koruma.mjs';
 import {
   kariyerSayfasiKarari,
   programSayfasiKarari,
@@ -347,6 +348,8 @@ const girisNoktasi =
   Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (girisNoktasi) {
+  /* Yalnız doğrudan çalıştırınca: test içe alınca süreç işleyicisi kurulmasın. */
+  undiciKorumasiKur();
   await main().catch((hata) => {
     console.error(`::error::İşveren kontrolü: ${hata.message}`);
     process.exitCode = 1;
