@@ -37,3 +37,10 @@ test('şirket sonuçları: P&G yazınca Procter & Gamble önde', () => {
   assert.ok(!s.some((x) => x.slug === 'is-bankasi'));
   assert.equal(sirketEslesmeleri([{ name: 'Türkiye İş Bankası', slug: 'is-bankasi' }], 'isbank')[0]?.slug, 'is-bankasi');
 });
+
+test('prototip adlı şirket aramayı çökertmiyor', () => {
+  for (const ad of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    assert.doesNotThrow(() => aranabilirAdlar(ad), ad);
+    assert.equal(aramaEslesiyorMu(ilan(ad, 'Stajyer'), { q: 'p&g' }), false, ad);
+  }
+});

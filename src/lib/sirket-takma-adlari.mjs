@@ -10,12 +10,16 @@
  * Harf katlama çağırandan geliyor (Türkçe harf farkı yok sayılıyor).
  */
 
-/* Anahtar: katlanmış şirket adı. Değer: ek aranabilir adlar (katlanmış). */
-const TAKMA_ADLAR = {
-  'procter & gamble': ['p&g', 'pg', 'procter and gamble'],
-  'turkiye is bankasi': ['isbank', 'is bankasi'],
-  'turkiye is kurumu (iskur)': ['iskur'],
-};
+/*
+  Anahtar: katlanmış şirket adı. Değer: ek aranabilir adlar (katlanmış).
+  Map, düz nesne değil: şirket adını işveren yazıyor ve "constructor" gibi
+  bir ad nesnenin prototipinden işlev döndürüp aramayı çökertirdi.
+*/
+const TAKMA_ADLAR = new Map([
+  ['procter & gamble', ['p&g', 'pg', 'procter and gamble']],
+  ['turkiye is bankasi', ['isbank', 'is bankasi']],
+  ['turkiye is kurumu (iskur)', ['iskur']],
+]);
 
 /** Sorguyu kısaltma karşılaştırmasına hazırlar: "&" çevresi boşluksuz. */
 export function sorguyuSadelestir(katlanmisSorgu) {
@@ -42,7 +46,7 @@ export function aranabilirAdlar(katlanmisAd) {
       }
     }
   }
-  for (const t of TAKMA_ADLAR[ad] ?? []) sonuc.add(t);
+  for (const t of TAKMA_ADLAR.get(ad) ?? []) sonuc.add(t);
   return [...sonuc];
 }
 
