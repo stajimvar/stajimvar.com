@@ -1,7 +1,8 @@
 import React from 'react';
-import { fetchPanelSirketleri, type PanelSirketListesi } from '../../lib/queries';
+import { fetchPanelSirketleri, type PanelSirketi, type PanelSirketListesi } from '../../lib/queries';
 import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum, Iskelet } from './Grafikler';
+import { KM_GIRDI, KmAlan, KmBant, KmDugme, KmKart, KmRozet, KmSayfaBasligi, KmTablo, type KmSutun } from './km';
 
 /**
  * ŞİRKETLER
@@ -62,119 +63,86 @@ export const SirketlerSayfasi: React.FC = () => {
 
   const satirlar = veri?.satirlar ?? [];
   const toplam = veri?.toplam ?? 0;
+  const hepsi = (veri?.sahiplenmisToplam ?? 0) + (veri?.sahipsizToplam ?? 0);
 
-  const secenekler = [
-    { deger: null, etiket: 'Tümü', adet: (veri?.sahiplenmisToplam ?? 0) + (veri?.sahipsizToplam ?? 0) },
-    { deger: 'sahiplenmis', etiket: 'Sahiplenilmiş', adet: veri?.sahiplenmisToplam },
-    { deger: 'sahipsiz', etiket: 'Sahipsiz', adet: veri?.sahipsizToplam },
+  const sutunlar: KmSutun<PanelSirketi>[] = [
+    { baslik: 'Şirket', ana: true, hucre: (s) => <span className="font-semibold">{s.ad}</span> },
+    {
+      baslik: 'Durum', ust: true,
+      hucre: (s) => (s.sahiplenildi ? <KmRozet ton="iyi">sahiplenildi</KmRozet> : <KmRozet>sahipsiz</KmRozet>),
+    },
+    { baslik: 'Sahiplenme tarihi', hucre: (s) => <span className="whitespace-nowrap tabular-nums">{tarihYaz(s.sahiplenildi)}</span> },
+    { baslik: 'Yayında ilan', sag: true, hucre: (s) => <span className="font-semibold">{sayi(s.yayinda)}</span> },
+    { baslik: 'Taslak', sag: true, hucre: (s) => sayi(s.taslak) },
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sahiplenme">
-        {secenekler.map((s) => (
-          <button
-            key={s.etiket}
-            type="button"
-            onClick={() => {
-              setSahiplenme(s.deger);
-              setOfset(0);
-            }}
-            aria-pressed={sahiplenme === s.deger}
-            className={`min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold ${
-              sahiplenme === s.deger
-                ? 'bg-blue-600 text-white'
-                : 'border border-gray-300 bg-white text-gray-700'
-            }`}
-          >
-            {s.etiket}
-            {s.adet !== undefined && (
-              <span
-                className={`ml-1.5 tabular-nums ${
-                  sahiplenme === s.deger ? 'text-blue-100' : 'text-gray-500'
-                }`}
-              >
-                {sayi(s.adet)}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+    <div className="space-y-5">
+      <KmSayfaBasligi
+        baslik="Şirketler"
+        aciklama={
+          veri
+            ? `${sayi(hepsi)} şirket · ${sayi(veri.sahiplenmisToplam)} sahiplenilmiş, ${sayi(veri.sahipsizToplam)} sahipsiz`
+            : 'Şirket kayıtları ve sahiplenme durumu'
+        }
+      />
 
-      <label className="block">
-        <span className="sr-only">Şirket ara</span>
-        <input
-          type="search"
-          value={arama}
-          onChange={(e) => setArama(e.target.value)}
-          placeholder="Şirket ara"
-          className="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-gray-900 placeholder:text-gray-400"
-        />
-      </label>
-
-      {asama === 'yukleniyor' && <Iskelet yukseklik="h-40" />}
-
-      {asama === 'hata' && (
-        <div className="rounded-2xl border border-rose-200 bg-white p-5 text-center">
-          <p className="font-bold text-rose-800">Şirket listesi yüklenemedi</p>
+      <KmKart govdeSinifi="">
+        <div className="grid grid-cols-1 items-end gap-3 border-b border-[var(--km-kenar)] p-4 sm:flex sm:flex-wrap sm:px-5">
+          <KmAlan etiket="Ara" className="sm:w-72">
+            <input
+              type="search"
+              value={arama}
+              onChange={(e) => setArama(e.target.value)}
+              placeholder="Şirket ara"
+              aria-label="Şirket ara"
+              className={KM_GIRDI}
+            />
+          </KmAlan>
+          <KmAlan etiket="Sahiplenme" className="sm:w-56">
+            <select
+              value={sahiplenme ?? ''}
+              onChange={(e) => { setSahiplenme(e.target.value || null); setOfset(0); }}
+              className={KM_GIRDI}
+            >
+              <option value="">Tümü{veri ? ` (${sayi(hepsi)})` : ''}</option>
+              <option value="sahiplenmis">Sahiplenilmiş{veri ? ` (${sayi(veri.sahiplenmisToplam)})` : ''}</option>
+              <option value="sahipsiz">Sahipsiz{veri ? ` (${sayi(veri.sahipsizToplam)})` : ''}</option>
+            </select>
+          </KmAlan>
+          {asama === 'hazir' && (
+            <span className="pb-2.5 text-xs text-[var(--km-soluk)] sm:ml-auto">
+              {sayi(toplam)} şirket
+              {toplam > SAYFA ? ` · ${sayi(ofset + 1)}–${sayi(Math.min(ofset + SAYFA, toplam))} arası` : ''}
+            </span>
+          )}
         </div>
-      )}
 
-      {asama === 'hazir' && (
-        <>
-          <p className="text-[11px] font-semibold text-gray-500">
-            {sayi(toplam)} şirket
-            {toplam > SAYFA ? ` · ${sayi(ofset + 1)}–${sayi(Math.min(ofset + SAYFA, toplam))} arası` : ''}
-          </p>
+        {asama === 'yukleniyor' && <div className="p-4"><Iskelet yukseklik="h-40" /></div>}
 
-          {satirlar.length ? (
-            <ul className="space-y-2">
-              {satirlar.map((s) => (
-                <li
-                  key={s.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-3.5"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-gray-900">{s.ad}</p>
-                    <p className="mt-0.5 text-[11px] text-gray-500">
-                      {s.sahiplenildi
-                        ? `sahiplenildi · ${tarihYaz(s.sahiplenildi)}`
-                        : 'sahipsiz'}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-sm font-bold tabular-nums text-gray-900">{sayi(s.yayinda)}</p>
-                    <p className="text-[10px] text-gray-500">yayında ilan</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+        {asama === 'hata' && <div className="p-4"><KmBant ton="kritik" rol="alert">Şirket listesi yüklenemedi</KmBant></div>}
+
+        {asama === 'hazir' &&
+          (satirlar.length ? (
+            <KmTablo satirlar={satirlar} sutunlar={sutunlar} anahtar={(s) => s.id} minGenislik={620} etiket="Şirketler" />
           ) : (
-            <BosDurum mesaj={sorgu ? 'Bu aramayla şirket yok' : 'Şirket yok'} />
-          )}
+            <div className="p-4"><BosDurum mesaj={sorgu ? 'Bu aramayla şirket yok' : 'Şirket yok'} /></div>
+          ))}
 
-          {toplam > SAYFA && (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={ofset === 0}
-                onClick={() => setOfset(Math.max(ofset - SAYFA, 0))}
-                className="min-h-11 flex-1 cursor-pointer rounded-xl border border-gray-300 bg-white px-4 text-sm font-bold text-gray-800 disabled:opacity-40"
-              >
-                Önceki
-              </button>
-              <button
-                type="button"
-                disabled={ofset + SAYFA >= toplam}
-                onClick={() => setOfset(ofset + SAYFA)}
-                className="min-h-11 flex-1 cursor-pointer rounded-xl border border-gray-300 bg-white px-4 text-sm font-bold text-gray-800 disabled:opacity-40"
-              >
-                Sonraki
-              </button>
-            </div>
-          )}
-        </>
-      )}
+        {asama === 'hazir' && toplam > SAYFA && (
+          <div className="flex items-center justify-between gap-2 border-t border-[var(--km-kenar)] p-3 sm:px-5">
+            <KmDugme varyant="ikincil" kucuk disabled={ofset === 0} onClick={() => setOfset(Math.max(ofset - SAYFA, 0))}>
+              Önceki
+            </KmDugme>
+            <span className="text-xs tabular-nums text-[var(--km-soluk)]">
+              {sayi(ofset + 1)}–{sayi(Math.min(ofset + SAYFA, toplam))} / {sayi(toplam)}
+            </span>
+            <KmDugme varyant="ikincil" kucuk disabled={ofset + SAYFA >= toplam} onClick={() => setOfset(ofset + SAYFA)}>
+              Sonraki
+            </KmDugme>
+          </div>
+        )}
+      </KmKart>
     </div>
   );
 };

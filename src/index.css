@@ -171,6 +171,7 @@ html[data-profil-duzenleme] [data-alt-menu] {
   --km-soluk: #8592A8;
   --km-vurgu: #2563EB;
   --km-vurgu-koyu: #1D4ED8;
+  --km-vurgu-metin: #FFFFFF;
   --km-vurgu-zemin: #EBF1FE;
   --km-iyi: #0F7B54;
   --km-iyi-zemin: #E6F5EE;
@@ -205,6 +206,7 @@ html[data-profil-duzenleme] [data-alt-menu] {
   --km-soluk: #74829E;
   --km-vurgu: #6B9BFF;
   --km-vurgu-koyu: #8DB2FF;
+  --km-vurgu-metin: #0A1020;
   --km-vurgu-zemin: #17264A;
   --km-iyi: #4FD1A0;
   --km-iyi-zemin: #0F2A22;
@@ -244,6 +246,30 @@ html[data-profil-duzenleme] [data-alt-menu] {
 .km[data-tema="koyu"] .text-slate-600 { color: var(--km-ikincil); }
 .km[data-tema="koyu"] .text-gray-500,
 .km[data-tema="koyu"] .text-gray-400 { color: var(--km-soluk); }
+
+/* Eski panel ekranlarındaki anlam renkleri (uyarı/kritik/iyi/bilgi kutuları) koyu temada. */
+.km[data-tema="koyu"] .bg-amber-50 { background-color: var(--km-uyari-zemin); }
+.km[data-tema="koyu"] .bg-rose-50,
+.km[data-tema="koyu"] .bg-red-50 { background-color: var(--km-kritik-zemin); }
+.km[data-tema="koyu"] .bg-emerald-50 { background-color: var(--km-iyi-zemin); }
+.km[data-tema="koyu"] .bg-blue-50 { background-color: var(--km-vurgu-zemin); }
+.km[data-tema="koyu"] .text-amber-900,
+.km[data-tema="koyu"] .text-amber-800,
+.km[data-tema="koyu"] .text-amber-700 { color: var(--km-uyari); }
+.km[data-tema="koyu"] .text-rose-800,
+.km[data-tema="koyu"] .text-rose-700,
+.km[data-tema="koyu"] .text-red-800,
+.km[data-tema="koyu"] .text-red-700 { color: var(--km-kritik); }
+.km[data-tema="koyu"] .text-emerald-900,
+.km[data-tema="koyu"] .text-emerald-800,
+.km[data-tema="koyu"] .text-emerald-700 { color: var(--km-iyi); }
+.km[data-tema="koyu"] .text-blue-700,
+.km[data-tema="koyu"] .text-blue-900 { color: var(--km-vurgu); }
+.km[data-tema="koyu"] .border-amber-200,
+.km[data-tema="koyu"] .border-amber-300,
+.km[data-tema="koyu"] .border-rose-200,
+.km[data-tema="koyu"] .border-red-300,
+.km[data-tema="koyu"] .border-emerald-200 { border-color: var(--km-kenar-guclu); }
 
 .km .km-tablo { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 .km .km-tablo th {

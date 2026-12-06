@@ -2,6 +2,7 @@ import React from 'react';
 import { fetchPanelOgrencileri, type PanelOgrencisi, type PanelOgrenciListesi } from '../../lib/queries';
 import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum, Iskelet } from './Grafikler';
+import { KM_GIRDI, KmBant, KmDugme, KmKart, KmRozet, KmSayfaBasligi, KmTablo, type KmSutun } from './km';
 
 /**
  * ÖĞRENCİLER
@@ -27,13 +28,6 @@ import { BosDurum, Iskelet } from './Grafikler';
 
 const SAYFA = 50;
 
-const Alan: React.FC<{ etiket: string; deger: React.ReactNode }> = ({ etiket, deger }) => (
-  <div className="min-w-0">
-    <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">{etiket}</p>
-    <p className="truncate text-sm text-gray-800">{deger}</p>
-  </div>
-);
-
 function tarihYaz(deger: string | null): string {
   if (!deger) return '—';
   return new Date(deger).toLocaleDateString('tr-TR', {
@@ -42,27 +36,6 @@ function tarihYaz(deger: string | null): string {
     year: 'numeric',
   });
 }
-
-const Satir: React.FC<{ ogrenci: PanelOgrencisi }> = ({ ogrenci }) => (
-  <li className="rounded-2xl border border-gray-200 bg-white p-4">
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <p className="text-sm font-bold text-gray-900">{ogrenci.ad ?? 'ad girilmemiş'}</p>
-      {ogrenci.basvuru > 0 && (
-        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-          {sayi(ogrenci.basvuru)} başvuru
-        </span>
-      )}
-    </div>
-    {ogrenci.eposta && <p className="mt-0.5 truncate text-sm text-gray-600">{ogrenci.eposta}</p>}
-
-    <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
-      <Alan etiket="Okul" deger={ogrenci.okul || '—'} />
-      <Alan etiket="Bölüm" deger={ogrenci.bolum || '—'} />
-      <Alan etiket="Şehir" deger={ogrenci.sehir || '—'} />
-      <Alan etiket="Son görülme" deger={tarihYaz(ogrenci.sonGorulme)} />
-    </div>
-  </li>
-);
 
 export const OgrencilerSayfasi: React.FC = () => {
   const [arama, setArama] = React.useState('');
@@ -101,87 +74,93 @@ export const OgrencilerSayfasi: React.FC = () => {
   const teklifeAcik = satirlar.filter((o) => o.teklifeAcik).length;
   const hepsiAcik = satirlar.length > 0 && teklifeAcik === satirlar.length;
 
+  const sutunlar: KmSutun<PanelOgrencisi>[] = [
+    {
+      baslik: 'Öğrenci', ana: true,
+      hucre: (o) => (
+        <span className="block min-w-0">
+          <span className="block font-semibold text-[var(--km-metin)]">{o.ad ?? 'ad girilmemiş'}</span>
+          {o.eposta && <span className="block truncate text-xs font-normal text-[var(--km-ikincil)]">{o.eposta}</span>}
+        </span>
+      ),
+    },
+    {
+      baslik: 'Başvuru', ust: true, sag: true,
+      hucre: (o) => (o.basvuru > 0 ? <KmRozet ton="vurgu">{sayi(o.basvuru)} başvuru</KmRozet> : <span className="text-[var(--km-soluk)]">—</span>),
+    },
+    { baslik: 'Okul', hucre: (o) => o.okul || '—' },
+    { baslik: 'Bölüm', hucre: (o) => o.bolum || '—' },
+    { baslik: 'Şehir', hucre: (o) => o.sehir || '—' },
+    { baslik: 'Son görülme', hucre: (o) => <span className="whitespace-nowrap tabular-nums">{tarihYaz(o.sonGorulme)}</span> },
+  ];
+
   return (
-    <div className="space-y-4">
-      <label className="block">
-        <span className="sr-only">Ad, e-posta, okul ya da bölüm ara</span>
-        <input
-          type="search"
-          value={arama}
-          onChange={(e) => setArama(e.target.value)}
-          placeholder="Ad, e-posta, okul ya da bölüm ara"
-          className="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-gray-900 placeholder:text-gray-400"
-        />
-      </label>
+    <div className="space-y-5">
+      <KmSayfaBasligi
+        baslik="Öğrenciler"
+        aciklama={asama === 'hazir' ? `${sayi(toplam)} öğrenci${toplam > SAYFA ? ` · ${sayi(ofset + 1)}–${sayi(Math.min(ofset + SAYFA, toplam))} arası` : ''}` : 'Kayıtlı öğrenciler'}
+      />
 
-      {asama === 'yukleniyor' && <Iskelet yukseklik="h-40" />}
-
-      {asama === 'hata' && (
-        <div className="rounded-2xl border border-rose-200 bg-white p-5 text-center">
-          <p className="font-bold text-rose-800">Öğrenci listesi yüklenemedi</p>
+      <KmKart govdeSinifi="">
+        <div className="border-b border-[var(--km-kenar)] p-4 sm:px-5">
+          <label className="block md:max-w-md">
+            <span className="sr-only">Ad, e-posta, okul ya da bölüm ara</span>
+            <input
+              type="search"
+              value={arama}
+              onChange={(e) => setArama(e.target.value)}
+              placeholder="Ad, e-posta, okul ya da bölüm ara"
+              className={KM_GIRDI}
+            />
+          </label>
         </div>
-      )}
 
-      {asama === 'hazir' && (
-        <>
-          <p className="text-[11px] font-semibold text-gray-500">
-            {sayi(toplam)} öğrenci
-            {toplam > SAYFA ? ` · ${sayi(ofset + 1)}–${sayi(Math.min(ofset + SAYFA, toplam))} arası` : ''}
-          </p>
+        {asama === 'yukleniyor' && <div className="p-4"><Iskelet yukseklik="h-40" /></div>}
 
-          {satirlar.length ? (
-            <>
-              <ul className="space-y-3">
-                {satirlar.map((o) => (
-                  <Satir key={o.id} ogrenci={o} />
-                ))}
-              </ul>
+        {asama === 'hata' && <div className="p-4"><KmBant ton="kritik" rol="alert">Öğrenci listesi yüklenemedi</KmBant></div>}
 
-              <div className="space-y-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5">
-                {hepsiAcik && (
-                  /*
-                    "Teklife açık" alanı varsayılan olarak açık geliyor.
-                    Sütunu göstermek yanlış değil ama "herkes teklife açık"
-                    diye okunması yanlış olur.
-                  */
-                  <p className="text-[11px] leading-relaxed text-gray-500">
-                    Listedeki öğrencilerin hepsi “teklife açık” görünüyor: bu alan
-                    kayıt sırasında varsayılan olarak açık geliyor, öğrencinin
-                    bilinçli bir seçimi değil.
-                  </p>
-                )}
-                <p className="text-[11px] leading-relaxed text-gray-500">
-                  “Son görülme” ziyaret ölçümünden geliyor ve ölçüm 22 Eylül 2026’da
-                  kuruldu. Boş olması öğrencinin siteye hiç girmediği anlamına
-                  gelmiyor; o tarihten önceki ziyaretler kayıtlı değil.
-                </p>
-              </div>
-            </>
+        {asama === 'hazir' &&
+          (satirlar.length ? (
+            <KmTablo satirlar={satirlar} sutunlar={sutunlar} anahtar={(o) => o.id} minGenislik={760} etiket="Öğrenciler" />
           ) : (
-            <BosDurum mesaj={sorgu ? 'Bu aramayla öğrenci yok' : 'Kayıtlı öğrenci yok'} />
-          )}
+            <div className="p-4"><BosDurum mesaj={sorgu ? 'Bu aramayla öğrenci yok' : 'Kayıtlı öğrenci yok'} /></div>
+          ))}
 
-          {toplam > SAYFA && (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={ofset === 0}
-                onClick={() => setOfset(Math.max(ofset - SAYFA, 0))}
-                className="min-h-11 flex-1 cursor-pointer rounded-xl border border-gray-300 bg-white px-4 text-sm font-bold text-gray-800 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Önceki
-              </button>
-              <button
-                type="button"
-                disabled={ofset + SAYFA >= toplam}
-                onClick={() => setOfset(ofset + SAYFA)}
-                className="min-h-11 flex-1 cursor-pointer rounded-xl border border-gray-300 bg-white px-4 text-sm font-bold text-gray-800 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Sonraki
-              </button>
-            </div>
+        {asama === 'hazir' && toplam > SAYFA && (
+          <div className="flex items-center justify-between gap-2 border-t border-[var(--km-kenar)] p-3 sm:px-5">
+            <KmDugme varyant="ikincil" kucuk disabled={ofset === 0} onClick={() => setOfset(Math.max(ofset - SAYFA, 0))}>
+              Önceki
+            </KmDugme>
+            <span className="text-xs tabular-nums text-[var(--km-soluk)]">
+              {sayi(ofset + 1)}–{sayi(Math.min(ofset + SAYFA, toplam))} / {sayi(toplam)}
+            </span>
+            <KmDugme varyant="ikincil" kucuk disabled={ofset + SAYFA >= toplam} onClick={() => setOfset(ofset + SAYFA)}>
+              Sonraki
+            </KmDugme>
+          </div>
+        )}
+      </KmKart>
+
+      {asama === 'hazir' && satirlar.length > 0 && (
+        <div className="space-y-1.5 text-xs leading-relaxed text-[var(--km-ikincil)]">
+          {hepsiAcik && (
+            /*
+              "Teklife açık" alanı varsayılan olarak açık geliyor.
+              Sütunu göstermek yanlış değil ama "herkes teklife açık"
+              diye okunması yanlış olur.
+            */
+            <p>
+              Listedeki öğrencilerin hepsi “teklife açık” görünüyor: bu alan
+              kayıt sırasında varsayılan olarak açık geliyor, öğrencinin
+              bilinçli bir seçimi değil.
+            </p>
           )}
-        </>
+          <p>
+            “Son görülme” ziyaret ölçümünden geliyor ve ölçüm 22 Eylül 2026’da
+            kuruldu. Boş olması öğrencinin siteye hiç girmediği anlamına
+            gelmiyor; o tarihten önceki ziyaretler kayıtlı değil.
+          </p>
+        </div>
       )}
     </div>
   );

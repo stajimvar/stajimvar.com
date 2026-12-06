@@ -90,6 +90,49 @@ const YANIT: Record<string, (a?: Record<string, unknown>) => unknown> = {
     bugunGiren: 64, bugunCikan: 59, sayfaBakisi: 211,
   }),
   yonetim_kaynak_sagligi: () => kaynaklar,
+  yonetim_kaynak_detayi: () => ({
+    kaynak: kaynaklar[12],
+    kosular: Array.from({ length: 6 }, (_, i) => ({
+      id: `k${i}`, baslangic: new Date(bugun.getTime() - i * 3600000).toISOString(), bitis: null, durum: i < 3 ? 'failed' : 'ok',
+      sure_sn: 3 + i, bulunan: i < 3 ? 0 : 12, yeni: i < 3 ? 0 : 1, guncel: 0, hata: i < 3 ? 'HTTP 404' : null, sinif: i < 3 ? 'bulunamadi' : null,
+    })),
+    islemler: [{ islem: 'kaynak_tarama_iste', not: 'örnek not', tarih: gunOnce(1).toISOString() }],
+  }),
+  yonetim_kaynak_hatalari: () =>
+    Array.from({ length: 5 }, (_, i) => ({ kaynakId: 'x', kaynak: `ornek-hatali-${i}`, tarih: gunOnce(i).toISOString(), sinif: 'bulunamadi', hata: 'HTTP 404 Not Found: https://ornek.invalid/kariyer' })),
+  yonetim_ilanlar: () => ({
+    toplam: 3, durumSayimlari: { published: 318, draft: 5, closed: 41 }, kaynakSayimlari: { manual: 120, scraped: 191, employer_posted: 7 },
+    satirlar: [
+      { id: 'i1', baslik: 'Örnek Yazılım Stajyeri', sirket: 'Örnek Şirket A', sehir: 'İstanbul', ulke: 'Türkiye', durum: 'published', kaynak: 'employer_posted', calisma: null, basvuruYolu: 'internal', adres: null, sonBasvuru: null, kaynakDurumu: null, olustu: bugun.toISOString() },
+      { id: 'i2', baslik: 'Örnek Pazarlama Stajı (Yaz 2027)', sirket: 'Örnek Şirket B', sehir: 'Ankara', ulke: 'Türkiye', durum: 'published', kaynak: 'scraped', calisma: null, basvuruYolu: 'external', adres: 'https://ornek.invalid/ilan', sonBasvuru: null, kaynakDurumu: 'erisilemedi', olustu: bugun.toISOString() },
+      { id: 'i3', baslik: 'Örnek Finans Stajyeri', sirket: 'Örnek Şirket C', sehir: null, ulke: 'Almanya', durum: 'draft', kaynak: 'manual', calisma: null, basvuruYolu: 'external', adres: 'https://ornek.invalid/2', sonBasvuru: null, kaynakDurumu: null, olustu: bugun.toISOString() },
+    ],
+  }),
+  yonetim_ogrenciler: () => ({
+    toplam: 2,
+    satirlar: [
+      { id: 'o1', ad: 'Örnek Öğrenci Bir', eposta: 'ornek1@example.invalid', okul: 'Örnek Üniversitesi', fakulte: null, bolum: 'Bilgisayar Mühendisliği', sinif: '3. Sınıf', sehir: 'İstanbul', teklifeAcik: true, basvuru: 2, sonGorulme: bugun.toISOString(), guncellendi: null },
+      { id: 'o2', ad: null, eposta: 'ornek2@example.invalid', okul: null, fakulte: null, bolum: null, sinif: null, sehir: null, teklifeAcik: true, basvuru: 0, sonGorulme: null, guncellendi: null },
+    ],
+  }),
+  yonetim_basvurular: () => ({
+    toplam: 2, durumSayimlari: { submitted: 30, rejected: 6, offer_accepted: 3 },
+    satirlar: [
+      { id: 'b1', durum: 'submitted', ogrenci: 'Örnek Öğrenci Bir', ilan: 'Örnek Yazılım Stajyeri', sirket: 'Örnek Şirket A', basvurdu: bugun.toISOString(), durumDegisti: null, gorusme: null },
+      { id: 'b2', durum: 'offer_accepted', ogrenci: 'Örnek Öğrenci İki', ilan: 'Örnek Tasarım Stajı', sirket: 'Örnek Şirket D', basvurdu: gunOnce(9).toISOString(), durumDegisti: null, gorusme: null },
+    ],
+  }),
+  yonetim_sirketler: () => ({
+    toplam: 2, sahiplenmisToplam: 3, sahipsizToplam: 269,
+    satirlar: [
+      { id: 's1', ad: 'Örnek Şirket A', sahiplenildi: gunOnce(20).toISOString(), yayinda: 4, taslak: 1 },
+      { id: 's2', ad: 'Örnek Şirket B', sahiplenildi: null, yayinda: 12, taslak: 0 },
+    ],
+  }),
+  yonetim_onay_kuyrugu: () => ({
+    ilanlar: [], sahiplenmeler: [], bolumler: [], dogrulamalar: [], kontrolBekleyenler: [], sonKararlar: [], degisiklikler: [],
+    yenidenDenemeIsi: { sonCalisma: new Date(bugun.getTime() - 20 * 60000).toISOString(), gecikmisKontroller: 0 },
+  }),
 };
 
 /* Zincirlenebilir sorgu taklidi: her yöntem kendini döndürüyor, beklenince boş liste. */

@@ -1,6 +1,7 @@
 import React from 'react';
 import { sure } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum } from './Grafikler';
+import { KmBant, KmSayfaBasligi } from './km';
 import { TUR_RENGI, oturumAdi, useCanliOturumlar, type CanliOlay, type CanliOturum } from './useCanliOturumlar';
 
 /**
@@ -24,21 +25,21 @@ const Rozet: React.FC<{ tur: CanliOturum['tur'] }> = ({ tur }) => (
 );
 
 const OturumSatiri: React.FC<{ o: CanliOturum; ayrinti?: boolean; an?: number }> = ({ o, ayrinti, an }) => (
-  <li className="flex min-h-11 items-start gap-2 border-b border-gray-100 py-2 last:border-b-0">
+  <li className="flex min-h-11 items-start gap-2.5 border-b border-[var(--km-kenar)] py-2.5 last:border-b-0">
     <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TUR_RENGI[o.tur].nokta}`} aria-hidden />
     <div className="min-w-0 flex-1">
       <div className="flex items-baseline gap-1.5">
-        <p className="min-w-0 truncate text-sm font-semibold text-gray-900">{oturumAdi(o)}</p>
+        <p className="min-w-0 truncate text-[13px] font-semibold text-[var(--km-metin)]">{oturumAdi(o)}</p>
         <Rozet tur={o.tur} />
       </div>
-      <p className="truncate text-xs text-gray-600">{o.sayfaAdi}</p>
+      <p className="truncate text-xs text-[var(--km-ikincil)]">{o.sayfaAdi}</p>
       {ayrinti && (
-        <p className="mt-0.5 truncate text-[11px] text-gray-500">
+        <p className="mt-0.5 truncate text-[11px] text-[var(--km-soluk)]">
           {o.sehir} · {o.cihaz} · {o.kaynak} · {sure((Date.now() - o.basladi) / 1000)}
         </p>
       )}
       {an !== undefined && (
-        <p className="mt-0.5 text-[11px] text-gray-500">{sure((Date.now() - an) / 1000)} önce</p>
+        <p className="mt-0.5 text-[11px] text-[var(--km-soluk)]">{sure((Date.now() - an) / 1000)} önce</p>
       )}
     </div>
   </li>
@@ -49,12 +50,12 @@ const Kolon: React.FC<{
   sayi: number;
   children: React.ReactNode;
 }> = ({ baslik, sayi, children }) => (
-  <section className="rounded-2xl border border-gray-200 bg-white">
-    <header className="flex items-baseline justify-between gap-2 border-b border-gray-200 px-3 py-2.5">
-      <h2 className="text-sm font-bold text-gray-900">{baslik}</h2>
-      <span className="tabular-nums text-sm font-black text-gray-900">{sayi}</span>
+  <section className="min-w-0 rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] shadow-[var(--km-golge)]">
+    <header className="flex items-center justify-between gap-2 border-b border-[var(--km-kenar)] px-4 py-3">
+      <h2 className="text-sm font-semibold text-[var(--km-metin)]">{baslik}</h2>
+      <span className="rounded-full bg-[var(--km-yuzey-2)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--km-metin)]">{sayi}</span>
     </header>
-    <div className="max-h-[420px] overflow-y-auto px-3">{children}</div>
+    <div className="max-h-[420px] overflow-y-auto px-4">{children}</div>
   </section>
 );
 
@@ -65,19 +66,23 @@ export const CanliSayfasi: React.FC = () => {
   const cikanlar = olaylar.filter((o) => o.tur === 'cikti').slice(0, 12);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <KmSayfaBasligi
+        baslik="Canlı ziyaretçiler"
+        aciklama={`Şu an ${oturumlar.length} kişi sitede. Akış 15 saniyede bir yenilenir; misafir ziyaretçi adıyla değil şehir ve sayfasıyla görünür.`}
+      />
       {duraklatildi && (
         /*
           Sekme arka plandayken akış duruyor. Bunu SÖYLEMEK gerekiyor:
           duran bir sayacı canlı sanmak, "şu an kimse yok" diye
           okunurdu.
         */
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <KmBant ton="uyari">
           Sekme arka planda olduğu için canlı akış duraklatıldı. Sekmeye dönünce sürüyor.
-        </p>
+        </KmBant>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Kolon baslik="Yeni girenler" sayi={girenler.length}>
           {girenler.length ? (
             <ul>{girenler.map((o) => <OturumSatiri key={o.oturum.kimlik + o.an} o={o.oturum} an={o.an} />)}</ul>
@@ -103,27 +108,27 @@ export const CanliSayfasi: React.FC = () => {
         </Kolon>
       </div>
 
-      <section className="rounded-2xl border border-gray-200 bg-white">
-        <header className="border-b border-gray-200 px-3 py-2.5">
-          <h2 className="text-sm font-bold text-gray-900">Olay akışı</h2>
+      <section className="min-w-0 rounded-xl border border-[var(--km-kenar)] bg-[var(--km-yuzey)] shadow-[var(--km-golge)]">
+        <header className="border-b border-[var(--km-kenar)] px-4 py-3">
+          <h2 className="text-sm font-semibold text-[var(--km-metin)]">Olay akışı</h2>
         </header>
-        <div className="max-h-80 overflow-y-auto px-3">
+        <div className="max-h-80 overflow-y-auto px-4">
           {olaylar.length ? (
             <ul>
               {olaylar.slice(0, 40).map((o: CanliOlay) => (
                 <li
                   key={o.oturum.kimlik + o.an + o.tur}
-                  className="flex min-h-11 items-center gap-2 border-b border-gray-100 py-2 last:border-b-0"
+                  className="flex min-h-11 items-center gap-2.5 border-b border-[var(--km-kenar)] py-2 last:border-b-0"
                 >
                   <span className={`h-2 w-2 shrink-0 rounded-full ${TUR_RENGI[o.oturum.tur].nokta}`} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate text-sm text-gray-700">
-                    <strong className="font-semibold text-gray-900">{oturumAdi(o.oturum)}</strong>
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--km-ikincil)]">
+                    <strong className="font-semibold text-[var(--km-metin)]">{oturumAdi(o.oturum)}</strong>
                     {o.tur === 'girdi' && ' siteye girdi — '}
                     {o.tur === 'cikti' && ' çıktı — '}
                     {o.tur === 'sayfa' && ' sayfa değiştirdi — '}
                     {o.oturum.sayfaAdi}
                   </span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-gray-500">
+                  <span className="shrink-0 text-[11px] tabular-nums text-[var(--km-soluk)]">
                     {sure((Date.now() - o.an) / 1000)} önce
                   </span>
                 </li>
