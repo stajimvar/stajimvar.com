@@ -6,6 +6,7 @@ import { OgrencilerSayfasi } from './OgrencilerSayfasi';
 import { OnaySayfasi } from './OnaySayfasi';
 import { SirketlerSayfasi } from './SirketlerSayfasi';
 import { TaramaSayfasi } from './TaramaSayfasi';
+import { IlanKalitesiSayfasi } from './IlanKalitesiSayfasi';
 import { OzetSayfasi } from './OzetSayfasi';
 import { TrafikSayfasi } from './TrafikSayfasi';
 import { YonetimKabuk, type YonetimSayfaKimlik } from './YonetimKabuk';
@@ -41,6 +42,7 @@ const KIMLIK_YOL: Record<YonetimSayfaKimlik, string> = {
   sirketler: `${YOL_ONEKI}/sirketler`,
   onay: `${YOL_ONEKI}/onay`,
   tarama: `${YOL_ONEKI}/tarama`,
+  kalite: `${YOL_ONEKI}/kalite`,
   kesfet: `${YOL_ONEKI}/kesfet`,
   bolum: `${YOL_ONEKI}/bolum-talepleri`,
   firsatlar: `${YOL_ONEKI}/firsatlar`,
@@ -100,6 +102,7 @@ export const YonetimPaneli: React.FC<{
       {etkin === 'basvurular' && <BasvurularSayfasi />}
       {etkin === 'sirketler' && <SirketlerSayfasi />}
       {etkin === 'tarama' && <TaramaSayfasi yol={yol} onNavigate={onNavigate} />}
+      {etkin === 'kalite' && <IlanKalitesiSayfasi onNavigate={onNavigate} />}
 
     </YonetimKabuk>
   );

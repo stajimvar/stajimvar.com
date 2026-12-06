@@ -131,6 +131,16 @@ const YANIT: Record<string, (a?: Record<string, unknown>) => unknown> = {
       { id: 's2', ad: 'Örnek Şirket B', sahiplenildi: null, yayinda: 12, taslak: 0 },
     ],
   }),
+  yonetim_ilan_kalitesi: () => ({
+    yayinda: 281, sorunlu: 4,
+    kurallar: { son_tarih_gecti: 1, erisilemiyor: 1, ardisik_hata: 1, dogrulama_eski: 1, kisa_aciklama: 2, konumsuz: 1 },
+    ilanlar: [
+      { id: 'q1000000-0000-4000-8000-000000000001', baslik: 'Örnek Satış Stajı', sirket: 'Örnek Şirket A', kaynak: 'scraped', basvuruYolu: 'external', sonTarih: iso(gunOnce(3)), dogrulandi: gunOnce(2).toISOString(), kontrolEdildi: bugun.toISOString(), ardisik: 0, adres: 'https://ornek.invalid/1', sorunlar: ['son_tarih_gecti'] },
+      { id: 'q1000000-0000-4000-8000-000000000002', baslik: 'Örnek Yazılım Stajyeri', sirket: 'Örnek Şirket B', kaynak: 'scraped', basvuruYolu: 'external', sonTarih: null, dogrulandi: gunOnce(20).toISOString(), kontrolEdildi: bugun.toISOString(), ardisik: 4, adres: 'https://ornek.invalid/2', sorunlar: ['erisilemiyor', 'ardisik_hata', 'dogrulama_eski'] },
+      { id: 'q1000000-0000-4000-8000-000000000003', baslik: 'Örnek Tasarım Stajı', sirket: 'Örnek Şirket C', kaynak: 'manual', basvuruYolu: 'external', sonTarih: null, dogrulandi: bugun.toISOString(), kontrolEdildi: bugun.toISOString(), ardisik: 0, adres: 'https://ornek.invalid/3', sorunlar: ['kisa_aciklama', 'konumsuz'] },
+      { id: 'q1000000-0000-4000-8000-000000000004', baslik: 'Örnek Şirket İlanı', sirket: 'Örnek Şirket D', kaynak: 'employer_posted', basvuruYolu: 'internal', sonTarih: null, dogrulandi: null, kontrolEdildi: null, ardisik: 0, adres: null, sorunlar: ['kisa_aciklama'] },
+    ],
+  }),
   yonetim_onay_kuyrugu: () => ({
     ilanlar: [], sahiplenmeler: [], bolumler: [], dogrulamalar: [], kontrolBekleyenler: [], sonKararlar: [], degisiklikler: [],
     yenidenDenemeIsi: { sonCalisma: new Date(bugun.getTime() - 20 * 60000).toISOString(), gecikmisKontroller: 0 },
