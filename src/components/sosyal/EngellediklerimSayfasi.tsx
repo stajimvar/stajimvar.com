@@ -139,5 +139,6 @@ export const EngellediklerimSayfasi: React.FC<{ benId: string }> = ({ benId }) =
 };
 
 function adi(k: EngelliKisi): string {
-  return k.gorunenAd ?? (k.kullaniciAdi ? `@${k.kullaniciAdi}` : 'Silinmiş profil');
+  /* Yayında olmayan ve hiç mesajlaşılmamış profilin adı sunucudan gelmiyor (gizli profil sızmasın). */
+  return k.gorunenAd ?? (k.kullaniciAdi ? `@${k.kullaniciAdi}` : 'Görünmeyen profil');
 }

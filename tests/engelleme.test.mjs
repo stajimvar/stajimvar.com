@@ -17,6 +17,8 @@ const AYSE = '11111111-1111-4111-8111-111111111111';
 const BURAK = '22222222-2222-4222-8222-222222222222';
 const CEM = '33333333-3333-4333-8333-333333333333';
 const SIRKET = '44444444-4444-4444-8444-444444444444';
+const GIZLI = '55555555-5555-4555-8555-555555555555';   // yayında değil
+const ESKI = '66666666-6666-4666-8666-666666666666';    // yayında değil ama Ayşe ile sohbeti var
 let db;
 
 async function olarak(kimlik, sql, params = []) {
@@ -39,7 +41,8 @@ before(async () => {
     grant usage on schema public to authenticated, anon;
     create table public.profiles (id uuid primary key);
     create table public.companies (id uuid primary key, logo_url text);
-    create table public.social_profiles (profile_id uuid primary key references public.profiles(id), username text, gorunen_ad text, avatar_path text, sirket_id uuid);
+    create table public.social_profiles (profile_id uuid primary key references public.profiles(id), username text, gorunen_ad text, avatar_path text, sirket_id uuid, yayinda_mi boolean not null default true);
+    create table public.sohbetler (id uuid primary key default gen_random_uuid(), kisi_a uuid, kisi_b uuid);
     create table public.connections (requester_id uuid, addressee_id uuid, durum text);
     create table public.blocks (
       blocker_id uuid not null references public.profiles(id) on delete cascade,
@@ -61,13 +64,16 @@ before(async () => {
     end $$;
     create trigger blocks_baglantiyi_kaldir after insert on public.blocks for each row execute function public.engel_baglantiyi_kaldir();
 
-    insert into public.profiles values ('${AYSE}'), ('${BURAK}'), ('${CEM}'), ('${SIRKET}');
+    insert into public.profiles values ('${AYSE}'), ('${BURAK}'), ('${CEM}'), ('${SIRKET}'), ('${GIZLI}'), ('${ESKI}');
     insert into public.companies values ('${SIRKET}', 'https://ornek/logo.png');
     insert into public.social_profiles values
-      ('${AYSE}', 'ayse', 'Ayşe', 'a.webp', null),
-      ('${BURAK}', 'burak', 'Burak', null, null),
-      ('${CEM}', 'cem', null, null, null),
-      ('${SIRKET}', 'ornek-sirket', 'Örnek Şirket', null, '${SIRKET}');
+      ('${AYSE}', 'ayse', 'Ayşe', 'a.webp', null, true),
+      ('${BURAK}', 'burak', 'Burak', null, null, true),
+      ('${CEM}', 'cem', null, null, null, true),
+      ('${SIRKET}', 'ornek-sirket', 'Örnek Şirket', null, '${SIRKET}', true),
+      ('${GIZLI}', 'gizli', 'Gizli Kişi', 'g.webp', null, false),
+      ('${ESKI}', 'eski', 'Eski Sohbet', null, null, false);
+    insert into public.sohbetler (kisi_a, kisi_b) values (least('${AYSE}'::uuid, '${ESKI}'::uuid), greatest('${AYSE}'::uuid, '${ESKI}'::uuid));
     insert into public.connections values ('${AYSE}', '${BURAK}', 'kabul'), ('${AYSE}', '${CEM}', 'kabul');
   `);
   await db.exec(await readFile(GOC, 'utf8'));
@@ -89,6 +95,20 @@ test('engellediklerim: yalnız kendi engellerini, adıyla döndürüyor; engelle
   assert.equal(sirket.logo_url, 'https://ornek/logo.png');
   /* Burak, Ayşe'nin onu engellediğini bu listeden öğrenemiyor. */
   assert.deepEqual(await olarak(BURAK, 'select * from public.engellediklerim()'), []);
+});
+
+test('gizli profil sızmıyor: yayında olmayanın adı ancak sohbet varsa dönüyor', async () => {
+  await olarak(CEM, `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`, [CEM, GIZLI]);
+  const [gizli] = await olarak(CEM, 'select * from public.engellediklerim()');
+  assert.equal(gizli.profil_id, GIZLI);
+  assert.equal(gizli.kullanici_adi, null);
+  assert.equal(gizli.gorunen_ad, null);
+  assert.equal(gizli.avatar_path, null);
+  await olarak(AYSE, `insert into public.blocks (blocker_id, blocked_id) values ($1, $2)`, [AYSE, ESKI]);
+  const eski = (await olarak(AYSE, 'select * from public.engellediklerim()')).find((r) => r.profil_id === ESKI);
+  assert.equal(eski.kullanici_adi, 'eski');
+  await olarak(AYSE, `delete from public.blocks where blocker_id = $1 and blocked_id = $2`, [AYSE, ESKI]);
+  await olarak(CEM, `delete from public.blocks where blocker_id = $1 and blocked_id = $2`, [CEM, GIZLI]);
 });
 
 test('engeli kaldırma yalnız kendi satırını siliyor; bağlantı geri gelmiyor', async () => {
