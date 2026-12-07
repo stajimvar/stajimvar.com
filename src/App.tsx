@@ -349,6 +349,9 @@ const EpostaTercihAnahtari = React.lazy(() =>
 const KayitliAramalar = React.lazy(() =>
   import('./components/KayitliAramalar').then((m) => ({ default: m.KayitliAramalar }))
 );
+const EngellediklerimSayfasi = React.lazy(() =>
+  import('./components/sosyal/EngellediklerimSayfasi').then((m) => ({ default: m.EngellediklerimSayfasi }))
+);
 const KisiselTakipListesi = React.lazy(() =>
   import('./components/KisiselTakipListesi').then((m) => ({ default: m.KisiselTakipListesi }))
 );
@@ -3544,6 +3547,25 @@ export default function App() {
     adres istemiyor). WhatsApp/SMS alanı YOK — olmayan bir kanalı
     "yakında" diye göstermek vaat olurdu.
   */
+  /*
+    ENGELLEDİKLERİM (20270225010000): profilde ya da sohbette "Engelle"
+    sonrası buraya geliniyor; engeli kaldırmanın tek yeri. Bildirim
+    ayarlarındaki gibi adres oturum istemiyor, içerik istiyor.
+  */
+  if (temizYol === '/ayarlar/engellenenler') {
+    return icerikSayfasi(
+      session?.userId ? (
+        <React.Suspense fallback={<div className="mx-auto h-24 max-w-3xl animate-pulse rounded-2xl bg-gray-100" />}>
+          <EngellediklerimSayfasi benId={session.userId} />
+        </React.Suspense>
+      ) : (
+        <p className="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600">
+          Engellediklerini görmek için giriş yapman gerekiyor.
+        </p>
+      )
+    );
+  }
+
   if (temizYol === '/ayarlar/bildirimler') {
     return icerikSayfasi(
       <div className="max-w-3xl mx-auto space-y-4">
@@ -3588,6 +3610,22 @@ export default function App() {
                 </div>
               </section>
             )}
+            {/* ENGELLEDİKLERİM (20270225010000): ayarlardan ulaşılabilen tek kapı. */}
+            <section className="space-y-2">
+              <h2 className="text-base font-bold text-gray-900">Engellediklerim</h2>
+              <a
+                href="/ayarlar/engellenenler"
+                onClick={(olay) => {
+                  if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+                  olay.preventDefault();
+                  navigate('/ayarlar/engellenenler');
+                }}
+                className="flex min-h-11 items-center justify-between rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-900 hover:bg-gray-50"
+              >
+                Engellediğin kişiler ve engeli kaldırma
+                <span aria-hidden>›</span>
+              </a>
+            </section>
             {/* HAFTALIK ÖZET E-POSTASI (20270115010000): pazartesi zil bildiriminin kopyası. */}
             {activeStudent && session.userId && (
               <section className="space-y-2">

@@ -22,6 +22,7 @@ import { HAP, HAP_BIRINCIL } from '../sosyal/ProfilKimlikKalibi';
 import { sohbeteAbone, yerelDegisiklikBildir } from './mesajDinleme';
 import { MesajYazmaKutusu } from './MesajYazmaKutusu';
 import { MesajEylemMenusu } from './MesajSikayet';
+import { EngelMenusu } from '../sosyal/EngelMenusu';
 
 /**
  * SOHBET EKRANI — /mesajlar/:kullaniciadi
@@ -428,6 +429,23 @@ export const SohbetEkrani: React.FC<{
             <span className="block truncate text-xs text-gray-500">@{karsi.kullaniciAdi}</span>
           </span>
         </a>
+        {/*
+          ENGELLE (20270225010000): başlığın sağında. Engelden sonra sohbet
+          iki taraf için de kapanıyor (`sohbet_uyesi_mi`) ve listeden
+          düşüyor (`sohbetlerim`); ekran mesaj kutusuna dönüyor.
+        */}
+        <div className="ml-auto">
+          <EngelMenusu
+            benId={benId}
+            hedefId={karsi.id}
+            ad={karsi.ad}
+            onEngellendi={() => {
+              yerelDegisiklikBildir();
+              onDegisti();
+              onNavigate(kutuYolu('gelen'));
+            }}
+          />
+        </div>
       </header>
 
       {/* ------------------------------------------ istek bantları */}
