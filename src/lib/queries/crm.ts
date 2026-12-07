@@ -27,6 +27,10 @@ const db = supabase as unknown as Istemci;
 /* Sunucu hatasını yöneticinin anlayacağı cümleye çevirir. */
 export function crmHatasi(e: { message?: string; code?: string } | null | undefined, varsayilan: string): Error {
   const m = e?.message ?? '';
+  /* Sunucu uçlarının kendi Türkçe hata metinleri (raise exception) olduğu gibi gösteriliyor. */
+  if (m && /^(Kişisel iş adresi|Çakışma|Doğrulandı|Yalnız "bulundu"|Adres http|Bu bir iş ilanı|E-posta adresi geçerli|Telefon|LinkedIn şirket|En az 2|Şirket bulunamadı|En fazla 2000)/.test(m)) {
+    return new Error(m);
+  }
   if (e?.code === '23505' || /duplicate key/.test(m)) {
     if (/alan_adi/.test(m)) return new Error('Bu web sitesinin alan adıyla kayıtlı bir şirket zaten var.');
     if (/eposta/.test(m)) return new Error('Bu e-posta adresi zaten kayıtlı.');
