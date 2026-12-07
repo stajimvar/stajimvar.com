@@ -213,6 +213,41 @@ const YANIT: Record<string, (a?: Record<string, unknown>) => unknown> = {
     return { uygulandi: Boolean(a?.p_uygula), eklenen: a?.p_uygula ? s.length : 0,
       satirlar: s.map((r, i) => ({ satir: i + 1, ad: r.company_name || null, alanAdi: r.website || null, durum: r.company_name ? (i === 1 ? 'mevcut' : 'yeni') : 'eksik', nedenler: r.company_name ? [] : ['Şirket adı yok'] })) };
   },
+  /* CRM veri zenginleştirme (20270222010000) — örnek kayıtlar yalnız geliştirme sayfasında. */
+  crm_veri_listesi: () => [
+    { id: 'c0000000-0000-4000-8000-000000000001', ad: 'Örnek Lojistik A.Ş.', arsiv: false, dolu: 4, doluluk: 44, eksik: ['ik_eposta', 'telefon', 'linkedin_url', 'kariyer_sayfasi', 'iletisim_sayfasi'],
+      durumlar: { web_sitesi: 'bulundu', genel_eposta: 'bulundu', sektor: 'dogrulandi', sehir: 'bulundu', telefon: 'arastiriliyor' }, dogrulanan: 1, sonKontrol: gunOnce(1).toISOString(),
+      aktifIlan: 3, uye: false, turkiye: true, web: true, oncelik: 11 },
+    { id: 'c0000000-0000-4000-8000-000000000002', ad: 'Örnek Yazılım Ltd.', arsiv: false, dolu: 3, doluluk: 33, eksik: ['genel_eposta', 'ik_eposta', 'telefon', 'linkedin_url', 'kariyer_sayfasi', 'iletisim_sayfasi'],
+      durumlar: { web_sitesi: 'bulundu', sektor: 'bulundu', sehir: 'bulundu' }, dogrulanan: 0, sonKontrol: null, aktifIlan: 2, uye: true, turkiye: true, web: true, oncelik: 12 },
+    { id: 'c0000000-0000-4000-8000-000000000003', ad: 'Örnek Tekstil', arsiv: false, dolu: 2, doluluk: 22, eksik: ['web_sitesi', 'ik_eposta', 'telefon', 'linkedin_url', 'sektor', 'kariyer_sayfasi', 'iletisim_sayfasi'],
+      durumlar: { genel_eposta: 'bulundu', sehir: 'bulundu' }, dogrulanan: 0, sonKontrol: null, aktifIlan: 0, uye: false, turkiye: true, web: false, oncelik: 4 },
+  ],
+  crm_veri_sirket: () => [
+    { alan: 'web_sitesi', mevcut: 'https://ornek-lojistik.invalid', kayit: { deger: 'https://ornek-lojistik.invalid', durum: 'bulundu', kaynakTuru: 'platform_aktarimi', kaynakUrl: null, kontrolAt: null, kontrolEden: null, notu: 'Zenginleştirme öncesi CRM kaydındaki değer', uygulandiAt: gunOnce(1).toISOString() }, oneriler: [] },
+    { alan: 'genel_eposta', mevcut: 'kariyer@ornek-lojistik.invalid', kayit: { deger: 'iletisim@ornek-lojistik.invalid', durum: 'dogrulandi', kaynakTuru: 'sirket_sitesi', kaynakUrl: 'https://ornek-lojistik.invalid/iletisim', kontrolAt: gunOnce(0).toISOString(), kontrolEden: 'Örnek Yönetici', notu: null, uygulandiAt: null }, oneriler: [] },
+    { alan: 'ik_eposta', mevcut: null, kayit: null, oneriler: [] },
+    { alan: 'telefon', mevcut: null, kayit: { deger: null, durum: 'arastiriliyor', kaynakTuru: 'sirket_sitesi', kaynakUrl: null, kontrolAt: gunOnce(2).toISOString(), kontrolEden: 'Örnek Yönetici', notu: 'İletişim sayfasında yok', uygulandiAt: null }, oneriler: [] },
+    { alan: 'linkedin_url', mevcut: null, kayit: null, oneriler: [] },
+    { alan: 'sektor', mevcut: 'Lojistik', kayit: { deger: 'Lojistik', durum: 'dogrulandi', kaynakTuru: 'sirket_sitesi', kaynakUrl: 'https://ornek-lojistik.invalid/hakkimizda', kontrolAt: gunOnce(1).toISOString(), kontrolEden: 'Örnek Yönetici', notu: null, uygulandiAt: gunOnce(1).toISOString() }, oneriler: [] },
+    { alan: 'sehir', mevcut: 'İzmir', kayit: { deger: 'İzmir', durum: 'bulundu', kaynakTuru: 'platform_aktarimi', kaynakUrl: null, kontrolAt: null, kontrolEden: null, notu: null, uygulandiAt: gunOnce(3).toISOString() }, oneriler: [{ deger: 'İzmir', kaynakUrl: null, adet: 2 }] },
+    { alan: 'kariyer_sayfasi', mevcut: null, kayit: null, oneriler: [{ deger: 'https://kariyer.ornek-lojistik.invalid', kaynakUrl: 'https://kariyer.ornek-lojistik.invalid/ilan/1' }] },
+    { alan: 'iletisim_sayfasi', mevcut: null, kayit: null, oneriler: [] },
+  ],
+  crm_veri_genel_bakis: () => ({
+    toplamSirket: 3, eksikHucre: 18, son7: 4, son30: 6, takili: 0,
+    alanlar: [['web_sitesi', 2, 0], ['genel_eposta', 2, 1], ['ik_eposta', 0, 0], ['telefon', 0, 0], ['linkedin_url', 0, 0], ['sektor', 2, 1], ['sehir', 3, 0], ['kariyer_sayfasi', 0, 0], ['iletisim_sayfasi', 0, 0]]
+      .map(([alan, dolu, dogrulandi]) => ({ alan, dolu, dogrulandi })),
+    durumlar: { bulundu: 7, dogrulandi: 2, arastiriliyor: 1 },
+    kuyruk: [],
+  }),
+  crm_veri_toplu: (a) => {
+    const s = (a?.p_satirlar as Record<string, string>[]) ?? [];
+    const hucreler = s.flatMap((r, i) => Object.keys(r).filter((k) => ['web_sitesi', 'genel_eposta', 'ik_eposta', 'telefon', 'sehir'].includes(k)).map((alan, j) => ({
+      satir: i + 1, alan, sirketId: 'x', eslesme: 'kimlik', sirket: 'Örnek Lojistik A.Ş.', mevcut: j === 0 ? 'eski@ornek.invalid' : null,
+      yeni: r[alan], durum: 'bulundu', kaynakUrl: null, sonuc: j === 0 ? 'cakisma' : 'doldur', hata: null, uyari: null })));
+    return { hucreler, onizleme: !a?.p_secim, uygulanan: 0, atlanan: 0 };
+  },
   yonetim_onay_kuyrugu: () => ({
     ilanlar: [], sahiplenmeler: [], bolumler: [], dogrulamalar: [], kontrolBekleyenler: [], sonKararlar: [], degisiklikler: [],
     yenidenDenemeIsi: { sonCalisma: new Date(bugun.getTime() - 20 * 60000).toISOString(), gecikmisKontroller: 0 },

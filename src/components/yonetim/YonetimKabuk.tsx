@@ -14,6 +14,7 @@ import {
   ClipboardCheck,
   Compass,
   Contact,
+  DatabaseZap,
   FileSpreadsheet,
   Handshake,
   ListTodo,
@@ -66,7 +67,7 @@ export type YonetimSayfaKimlik =
   | 'ozet' | 'trafik' | 'canli' | 'ogrenciler' | 'ilanlar' | 'basvurular'
   | 'sirketler' | 'onay' | 'tarama' | 'kalite' | 'kesfet' | 'bolum' | 'firsatlar' | 'paylasim'
   | 'gunluk' | 'seo' | 'otomasyonlar' | 'bildirimler' | 'guvenlik' | 'veritabani' | 'raporlar' | 'ayarlar'
-  | 'crm' | 'crmsirketler' | 'crmkisiler' | 'crmgorevler' | 'crmaktar' | 'crmuyum';
+  | 'crm' | 'crmsirketler' | 'crmkisiler' | 'crmgorevler' | 'crmaktar' | 'crmuyum' | 'crmveri';
 
 type Grup = 'genel' | 'platform' | 'crm' | 'operasyon' | 'buyume' | 'sistem';
 
@@ -99,6 +100,7 @@ export const YONETIM_SAYFALARI: {
   { kimlik: 'crmsirketler', etiket: 'CRM Şirketleri', ikon: Building2, grup: 'crm' },
   { kimlik: 'crmkisiler', etiket: 'İletişim Kişileri', ikon: Contact, grup: 'crm' },
   { kimlik: 'crmgorevler', etiket: 'Görevler', ikon: ListTodo, grup: 'crm' },
+  { kimlik: 'crmveri', etiket: 'Veri Zenginleştirme', ikon: DatabaseZap, grup: 'crm' },
   { kimlik: 'crmaktar', etiket: 'Şirket İçe Aktarma', ikon: FileSpreadsheet, grup: 'crm' },
   { kimlik: 'crmuyum', etiket: 'Hukuki Uyum', ikon: Scale, grup: 'crm' },
   { kimlik: 'tarama', etiket: 'Kaynak Sağlığı', ikon: Activity, grup: 'operasyon' },

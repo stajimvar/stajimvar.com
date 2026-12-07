@@ -4271,11 +4271,11 @@ export default function App() {
     '/yonetim/onay', '/yonetim/tarama', '/yonetim/kalite',
     '/yonetim/gunluk', '/yonetim/seo', '/yonetim/otomasyonlar', '/yonetim/bildirimler',
     '/yonetim/guvenlik', '/yonetim/veritabani', '/yonetim/raporlar', '/yonetim/ayarlar',
-    '/yonetim/crm', '/yonetim/crmsirketler', '/yonetim/crmkisiler', '/yonetim/crmgorevler', '/yonetim/crmaktar', '/yonetim/crmuyum',
+    '/yonetim/crm', '/yonetim/crmsirketler', '/yonetim/crmkisiler', '/yonetim/crmgorevler', '/yonetim/crmaktar', '/yonetim/crmuyum', '/yonetim/crmveri',
   ]);
   /* Kaynak detayı (20270211010000): /yonetim/tarama/<kaynak kimliği>; CRM şirketi: /yonetim/crmsirketler/<kimlik>. */
   if (YENI_PANEL_YOLLARI.has(temizYol) || /^\/yonetim\/tarama\/[0-9a-f-]{36}$/i.test(temizYol)
-    || /^\/yonetim\/crmsirketler\/[0-9a-f-]{36}$/i.test(temizYol)) {
+    || /^\/yonetim\/crmsirketler\/[0-9a-f-]{36}(\/veri)?$/i.test(temizYol)) {
     if (!isAdmin) {
       return (
         <div className="min-h-screen bg-gray-50 p-6">

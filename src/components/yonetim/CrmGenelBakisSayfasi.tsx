@@ -1,10 +1,12 @@
 import React from 'react';
-import { Building2, CalendarClock, Handshake, MailX, RefreshCw, Scale, ShieldCheck, UserCheck } from 'lucide-react';
+import { Building2, CalendarClock, DatabaseZap, Handshake, MailX, RefreshCw, Scale, ShieldCheck, UserCheck } from 'lucide-react';
 import { ASAMALAR, ASAMA_ADI } from '../../lib/crm.mjs';
 import { fetchCrmGenelBakis } from '../../lib/queries/crm';
+import { fetchVeriGenelBakis } from '../../lib/queries/crm-veri';
+import { VERI_ALAN_ADI, VERI_DURUMLARI } from '../../lib/crm-veri.mjs';
 import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { CubukGrafik, DagilimListesi } from './Grafikler';
-import { KmBos, KmDugme, KmIskelet, KmKart, KmSayfaBasligi, KmStat, KmBant } from './km';
+import { KmBaglanti, KmBos, KmDugme, KmIskelet, KmKart, KmSayfaBasligi, KmStat, KmBant } from './km';
 import { UyumNotu, useCrmYukle } from './CrmOrtak';
 import type { YonetimSayfaKimlik } from './YonetimKabuk';
 
@@ -20,8 +22,10 @@ import type { YonetimSayfaKimlik } from './YonetimKabuk';
 const AY = new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: 'UTC' });
 const HAFTA = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-export const CrmGenelBakisSayfasi: React.FC<{ git: (k: YonetimSayfaKimlik) => void }> = ({ git }) => {
-  const { veri: v, hata, yukle } = useCrmYukle(fetchCrmGenelBakis);
+export const CrmGenelBakisSayfasi: React.FC<{ git: (k: YonetimSayfaKimlik) => void; onNavigate: (y: string) => void }> = ({ git, onNavigate }) => {
+  const { veri: v, hata, yukle: genelYukle } = useCrmYukle(fetchCrmGenelBakis);
+  const { veri: z, hata: zHata, yukle: zYukle } = useCrmYukle(fetchVeriGenelBakis);
+  const yukle = () => { genelYukle(); zYukle(); };
 
   return (
     <div className="space-y-5">
@@ -83,6 +87,54 @@ export const CrmGenelBakisSayfasi: React.FC<{ git: (k: YonetimSayfaKimlik) => vo
                 tamamlanmadan ve yönetici onayı olmadan toplu gönderim yapılmayacak.
               </KmBant>
             </div>
+          </KmKart>
+
+          <KmKart
+            baslik="Veri zenginleştirme"
+            aciklama="Şirket kayıtlarındaki 9 alanın doluluğu ve zenginleştirme kayıtlarının durumu."
+            sag={<KmDugme kucuk ikon={DatabaseZap} onClick={() => git('crmveri')}>Araştırma kuyruğu</KmDugme>}
+          >
+            {zHata && <KmBant ton="kritik" rol="alert">{zHata}</KmBant>}
+            {!z && !zHata && <KmIskelet />}
+            {z && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <KmStat etiket="Eksik bilgi" deger={sayi(z.eksikHucre)} alt={`${sayi(z.toplamSirket)} şirket × 9 alan içinde bulunmamış ya da doğrulanmamış`} />
+                  <KmStat etiket="Doğrulanan bilgi" deger={sayi(z.durumlar.dogrulandi ?? 0)} alt="Kaynak URL’siyle doğrulandı" ton="iyi" />
+                  <KmStat etiket="Son 7 gün" deger={sayi(z.son7)} alt={`Kontrol edilen alan · son 30 gün ${sayi(z.son30)}`} />
+                  <KmStat etiket="Takılı araştırma" deger={sayi(z.takili)} alt="7 günden uzun “araştırılıyor”" ton={z.takili ? 'uyari' : 'notr'} />
+                </div>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-[var(--km-ikincil)]">Alanlara göre doluluk (şirket kaydında dolu)</p>
+                    <DagilimListesi veri={z.alanlar.map((a) => ({ ad: `${VERI_ALAN_ADI[a.alan]} · ${sayi(a.dogrulandi)} doğrulandı`, adet: a.dolu }))} toplam={z.toplamSirket} sinir={9} />
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <p className="mb-2 text-xs font-semibold text-[var(--km-ikincil)]">Zenginleştirme kayıtlarının durumu</p>
+                      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                        {VERI_DURUMLARI.filter(([k]: string[]) => k !== 'eksik').map(([k, ad]: string[]) => (
+                          <div key={k} className="flex justify-between gap-2"><dt className="text-[var(--km-ikincil)]">{ad}</dt><dd className="font-semibold tabular-nums">{sayi(z.durumlar[k] ?? 0)}</dd></div>
+                        ))}
+                      </dl>
+                    </div>
+                    <div>
+                      <p className="mb-2 text-xs font-semibold text-[var(--km-ikincil)]">Araştırma kuyruğunun başı</p>
+                      {z.kuyruk.length === 0 ? <KmBos mesaj="Eksik alanı olan şirket yok." /> : (
+                        <ol className="space-y-1 text-sm">
+                          {z.kuyruk.map((s) => (
+                            <li key={s.id} className="flex flex-wrap justify-between gap-2">
+                              <KmBaglanti yol={`/yonetim/crmsirketler/${s.id}/veri`} onNavigate={onNavigate}>{s.ad}</KmBaglanti>
+                              <span className="text-xs tabular-nums text-[var(--km-ikincil)]">%{s.doluluk} dolu · öncelik {s.oncelik}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </KmKart>
 
           <div className="grid gap-4 lg:grid-cols-2">

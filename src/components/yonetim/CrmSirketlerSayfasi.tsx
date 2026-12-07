@@ -12,6 +12,9 @@ import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { KM_GIRDI, KmAlan, KmBant, KmBaglanti, KmBos, KmDugme, KmIskelet, KmKart, KmRozet, KmSayfaBasligi, KmSecici, KmTablo, type KmSutun, type KmTon } from './km';
 import { CrmGirdi, CrmSecim, UygunlukRozeti, crmTarih, crmTarihSaat, useCrmYukle } from './CrmOrtak';
 import { CrmKisiFormu } from './CrmKisiFormu';
+import { CrmVeriSekmesi } from './CrmVeriSekmesi';
+import { DOLULUK_ARALIKLARI, VERI_ALANLARI, dolulukAraligindaMi } from '../../lib/crm-veri.mjs';
+import { fetchVeriListesi, type VeriSatiri } from '../../lib/queries/crm-veri';
 
 /**
  * CRM ŞİRKETLER — /yonetim/crmsirketler ve /yonetim/crmsirketler/<id>
@@ -31,8 +34,11 @@ import { CrmKisiFormu } from './CrmKisiFormu';
 const YOL = '/yonetim/crmsirketler';
 
 export const CrmSirketlerSayfasi: React.FC<{ yol: string; onNavigate: (y: string) => void }> = ({ yol, onNavigate }) => {
-  const id = yol.startsWith(`${YOL}/`) ? yol.slice(YOL.length + 1) : null;
-  return id ? <CrmSirketDetay id={id} onNavigate={onNavigate} /> : <CrmSirketListesi onNavigate={onNavigate} />;
+  /* /yonetim/crmsirketler/<id> ya da /yonetim/crmsirketler/<id>/veri (zenginleştirme sekmesiyle açılır). */
+  const parca = yol.startsWith(`${YOL}/`) ? yol.slice(YOL.length + 1).split('/') : [];
+  return parca[0]
+    ? <CrmSirketDetay key={parca[0]} id={parca[0]} ilkSekme={parca[1] === 'veri' ? 'veri' : 'genel'} onNavigate={onNavigate} />
+    : <CrmSirketListesi onNavigate={onNavigate} />;
 };
 
 /* ------------------------------------------------------------------ */
@@ -40,14 +46,27 @@ export const CrmSirketlerSayfasi: React.FC<{ yol: string; onNavigate: (y: string
 /* ------------------------------------------------------------------ */
 
 const CrmSirketListesi: React.FC<{ onNavigate: (y: string) => void }> = ({ onNavigate }) => {
-  const { veri, hata, yukle } = useCrmYukle(fetchCrmSirketleri);
-  const [s, setS] = React.useState({ arama: '', asama: '', sektor: '', sehir: '', uygunluk: '', platform: '', arsiv: false });
+  const { veri, hata, yukle: sirketleriYukle } = useCrmYukle(fetchCrmSirketleri);
+  const { veri: dolulukVerisi, yukle: dolulukYukle } = useCrmYukle(fetchVeriListesi);
+  const yukle = () => { sirketleriYukle(); dolulukYukle(); };
+  const [s, setS] = React.useState({ arama: '', asama: '', sektor: '', sehir: '', uygunluk: '', platform: '', arsiv: false, doluluk: '', eksik: '', sira: 'guncel' });
+  const dol = React.useMemo(() => new Map<string, VeriSatiri>((dolulukVerisi ?? []).map((x) => [x.id, x])), [dolulukVerisi]);
   const [ekle, setEkle] = React.useState(false);
   const [aktariliyor, setAktariliyor] = React.useState(false);
   const [mesaj, setMesaj] = React.useState<{ ton: KmTon; metin: string } | null>(null);
 
   const liste = veri ?? [];
-  const gorunen = sirketleriSuz(liste, s) as CrmSirket[];
+  /* Doluluk süzgeci ve sıralaması zenginleştirme ucundan (crm_veri_listesi). */
+  const gorunen = (sirketleriSuz(liste, s) as CrmSirket[])
+    .filter((x) => !s.doluluk || (dol.has(x.id) && dolulukAraligindaMi(dol.get(x.id)!.doluluk, s.doluluk)))
+    .filter((x) => !s.eksik || !!dol.get(x.id)?.eksik.includes(s.eksik))
+    .sort((a, b) => {
+      const da = dol.get(a.id); const db = dol.get(b.id);
+      if (s.sira === 'oncelik') return (db?.oncelik ?? 0) - (da?.oncelik ?? 0) || a.ad.localeCompare(b.ad, 'tr');
+      if (s.sira === 'doluluk') return (da?.doluluk ?? 0) - (db?.doluluk ?? 0) || a.ad.localeCompare(b.ad, 'tr');
+      if (s.sira === 'ad') return a.ad.localeCompare(b.ad, 'tr');
+      return 0;
+    });
   const d = (k: keyof typeof s) => (v: string) => setS((o) => ({ ...o, [k]: v }));
 
   const aktar = async () => {
@@ -88,6 +107,13 @@ const CrmSirketListesi: React.FC<{ onNavigate: (y: string) => void }> = ({ onNav
       ) : <span className="text-xs text-[var(--km-soluk)]">Kayıtlı değil</span>,
     },
     { baslik: 'Gönderim kontrolü', genis: true, hucre: (x) => <UygunlukRozeti u={x.uygunluk} /> },
+    {
+      baslik: 'Veri doluluğu',
+      hucre: (x) => {
+        const v = dol.get(x.id);
+        return v ? <span className="whitespace-nowrap text-xs tabular-nums">%{v.doluluk} ({v.dolu}/9) · öncelik {v.oncelik}</span> : <span className="text-xs text-[var(--km-soluk)]">—</span>;
+      },
+    },
     { baslik: 'Güncellendi', hucre: (x) => <span className="whitespace-nowrap tabular-nums text-xs">{crmTarih(x.guncellendi)}</span> },
   ];
 
@@ -128,6 +154,10 @@ const CrmSirketListesi: React.FC<{ onNavigate: (y: string) => void }> = ({ onNav
               <option value="1">Arşiv</option>
             </select>
           </KmAlan>
+          <CrmSecim etiket="Veri doluluğu" deger={s.doluluk} sec={d('doluluk')} secenekler={DOLULUK_ARALIKLARI} bos="Tümü" />
+          <CrmSecim etiket="Eksik alan" deger={s.eksik} sec={d('eksik')} secenekler={VERI_ALANLARI.map(([k, ad]: string[]) => [k, ad])} bos="Tümü" />
+          <CrmSecim etiket="Sıralama" deger={s.sira} sec={d('sira')}
+            secenekler={[['guncel', 'Son güncellenen'], ['oncelik', 'Araştırma önceliği'], ['doluluk', 'Doluluk (azdan çoğa)'], ['ad', 'Ada göre']]} />
           <div className="flex items-end">
             <KmDugme kucuk varyant="hayalet" ikon={RefreshCw} onClick={yukle}>Yenile</KmDugme>
           </div>
@@ -249,11 +279,11 @@ const CrmSirketFormu: React.FC<{ sirket?: CrmSirket | null; bitti: () => void; v
 /*  DETAY                                                               */
 /* ------------------------------------------------------------------ */
 
-type Sekme = 'genel' | 'kisiler' | 'gorevler' | 'notlar' | 'ilanlar' | 'gecmis';
+type Sekme = 'genel' | 'veri' | 'kisiler' | 'gorevler' | 'notlar' | 'ilanlar' | 'gecmis';
 
-const CrmSirketDetay: React.FC<{ id: string; onNavigate: (y: string) => void }> = ({ id, onNavigate }) => {
+const CrmSirketDetay: React.FC<{ id: string; ilkSekme: Sekme; onNavigate: (y: string) => void }> = ({ id, ilkSekme, onNavigate }) => {
   const { veri, hata, yukle } = useCrmYukle(fetchCrmSirketleri);
-  const [sekme, setSekme] = React.useState<Sekme>('genel');
+  const [sekme, setSekme] = React.useState<Sekme>(ilkSekme);
   const [islemHatasi, setIslemHatasi] = React.useState<string | null>(null);
   const sirket = veri?.find((x) => x.id === id) ?? null;
 
@@ -314,6 +344,7 @@ const CrmSirketDetay: React.FC<{ id: string; onNavigate: (y: string) => void }> 
             sec={setSekme}
             secenekler={[
               { deger: 'genel', etiket: 'Genel' },
+              { deger: 'veri', etiket: 'Veri zenginleştirme' },
               { deger: 'kisiler', etiket: `Kişiler (${sirket.kisiSayisi})` },
               { deger: 'gorevler', etiket: `Görevler (${sirket.acikGorev})` },
               { deger: 'notlar', etiket: 'Notlar' },
@@ -331,6 +362,7 @@ const CrmSirketDetay: React.FC<{ id: string; onNavigate: (y: string) => void }> 
           {sekme === 'notlar' && <NotlarSekmesi sirketId={sirket.id} />}
           {sekme === 'ilanlar' && <IlanlarSekmesi sirket={sirket} onNavigate={onNavigate} />}
           {sekme === 'gecmis' && <GecmisSekmesi sirketId={sirket.id} />}
+          {sekme === 'veri' && <CrmVeriSekmesi sirketId={sirket.id} degisti={yukle} kisilereGit={() => setSekme('kisiler')} />}
         </>
       )}
     </div>

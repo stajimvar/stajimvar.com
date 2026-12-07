@@ -95,7 +95,7 @@ test('CRM menüsü ve yolları bağlı; şirket detayı panelde açılıyor', ()
     assert.ok(app.includes(`'/yonetim/${k}'`));
   }
   assert.match(kabuk, /crm: 'Şirket Yönetimi \(CRM\)'/);
-  assert.ok(app.includes(String.raw`yonetim\/crmsirketler\/[0-9a-f-]{36}$/i.test(temizYol)`));
+  assert.ok(app.includes(String.raw`yonetim\/crmsirketler\/[0-9a-f-]{36}(\/veri)?$/i.test(temizYol)`));
 });
 
 test('yoldanKimlik: /yonetim/crm ile /yonetim/crmsirketler karışmıyor', async () => {
