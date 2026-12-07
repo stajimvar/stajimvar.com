@@ -5,6 +5,9 @@ import { X, ExternalLink, ShieldCheck, AlertTriangle, Loader2, Info, Building2, 
 import type { InternshipListing } from '../types';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
 import { useModalErisim } from '../lib/modal-erisim';
+import { AutocompleteField } from './AutocompleteField';
+import { TR_UNIVERSITIES } from '../data/turkeyData';
+import { useOkulBolumleri } from '../lib/useOkulBolumleri';
 
 /**
  * StajımVar üzerinden başvuru.
@@ -54,14 +57,20 @@ interface ApplyDialogProps {
   */
   onTelefonKaydet?: (telefon: string) => Promise<void>;
   /*
-    FOTOĞRAF ÖNERİSİ (15 Kasım 2026, kullanıcı kararı): şirket başvuranı
-    fotoğrafıyla görüyor; fotoğrafı olmayan öğrenciye burada önerilir.
-    ZORUNLU DEĞİL — başvuru onu beklemiyor. `fotografVar` bilinmiyorsa
-    (sosyal satır gelmedi) öneri çizilmiyor: olan fotoğrafı "yok" saymak
-    yanlış olurdu.
+    PROFİL FOTOĞRAFI ZORUNLU (8 Aralık 2026, kullanıcı kararı; 15 Kasım'daki
+    "isteğe bağlı" kararının yerine). Şirkete iletilen başvuruda fotoğraf
+    yoksa burada eklenir, eklenmeden gönderilmez. `fotografVar` bilinmiyorsa
+    (sosyal satır gelmedi) istemci engellemiyor: olan fotoğrafı "yok"
+    saymak yanlış olurdu. Son söz sunucuda (basvuru_profil_sarti).
   */
   fotografVar?: boolean;
   onFotografYukle?: (dosya: File) => Promise<void>;
+  /*
+    OKUL VE BÖLÜM ZORUNLU (8 Aralık 2026, kullanıcı kararı). Eksikse aynı
+    pencerede tamamlanıyor; profil sayfasına gitmeye gerek yok.
+  */
+  okulBolum?: { okul: string; bolum: string };
+  onOkulBolumKaydet?: (okul: string, bolum: string) => Promise<void>;
 }
 
 export const ApplyDialog: React.FC<ApplyDialogProps> = ({
@@ -74,7 +83,30 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
   onCvOlustur,
   fotografVar = true,
   onFotografYukle,
+  okulBolum,
+  onOkulBolumKaydet,
 }) => {
+  const [okul, setOkul] = useState(okulBolum?.okul ?? '');
+  const [bolum, setBolum] = useState(okulBolum?.bolum ?? '');
+  const [okulBolumKayitli, setOkulBolumKayitli] = useState(Boolean(okulBolum?.okul?.trim() && okulBolum?.bolum?.trim()));
+  const [okulBolumKaydediliyor, setOkulBolumKaydediliyor] = useState(false);
+  const [okulBolumHatasi, setOkulBolumHatasi] = useState<string | null>(null);
+  const bolumSecenekleri = useOkulBolumleri();
+  /* Sunucu fotoğraf eksik dediyse (istemci bilmiyordu) yükleme alanı açılıyor. */
+  const [fotografIstendi, setFotografIstendi] = useState(false);
+  const okulBolumKaydet = async () => {
+    if (!onOkulBolumKaydet || !okul.trim() || !bolum.trim()) return;
+    setOkulBolumHatasi(null);
+    setOkulBolumKaydediliyor(true);
+    try {
+      await onOkulBolumKaydet(okul.trim(), bolum.trim());
+      setOkulBolumKayitli(true);
+    } catch {
+      setOkulBolumHatasi('Kaydedilemedi. Yeniden dene.');
+    } finally {
+      setOkulBolumKaydediliyor(false);
+    }
+  };
   const [fotografEklendi, setFotografEklendi] = useState(false);
   const [fotografYukleniyor, setFotografYukleniyor] = useState(false);
   const [fotografHatasi, setFotografHatasi] = useState<string | null>(null);
@@ -127,6 +159,11 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
   const sorular = rizaGerekli ? (listing.onElemeSorulari ?? []).slice(0, 3) : [];
   const [cevaplar, setCevaplar] = useState<string[]>([]);
   const cevaplarTamam = sorular.every((_, i) => (cevaplar[i] ?? '').trim().length > 0);
+  /* Zorunlu profil bilgisi yalnız şirkete iletilen başvuruda. */
+  const fotografTamam = (fotografVar && !fotografIstendi) || fotografEklendi;
+  const profilEksikleri = rizaGerekli
+    ? ([!okulBolumKayitli && 'okul ve bölüm', !fotografTamam && 'profil fotoğrafı'].filter(Boolean) as string[])
+    : [];
 
   /* Odak yönetimi, ESC, focus trap ve arka plan kilidi. */
   const kutuRef = useModalErisim<HTMLDivElement>(true, onClose);
@@ -157,7 +194,10 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
         sorular.length ? sorular.map((soru, i) => ({ soru, cevap: (cevaplar[i] ?? '').trim() })) : undefined,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Başvuru gönderilemedi.');
+      const mesaj = err instanceof Error ? err.message : 'Başvuru gönderilemedi.';
+      if (/profil fotoğrafı/.test(mesaj)) setFotografIstendi(true);
+      if (/Başvuru için profilinde/.test(mesaj) && /okul|bölüm/.test(mesaj)) setOkulBolumKayitli(false);
+      setError(mesaj);
     } finally {
       gonderiliyorRef.current = false;
       setBusy(false);
@@ -277,6 +317,34 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
                 Öğrenci neyin gideceğini görmeden onay vermemeli. Burada
                 yazan değerler gerçek profil değerleri; uydurulmuyor.
               */}
+              {rizaGerekli && onOkulBolumKaydet && !okulBolumKayitli && (
+                <div className="space-y-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+                  <p className="text-sm font-bold text-gray-900">Başvuru için okulun ve bölümün gerekli</p>
+                  <p className="text-xs text-gray-700">Şirket adayın okulunu ve bölümünü görür. Bir kez yazman yeterli; profilinden değiştirebilirsin.</p>
+                  <div className="space-y-1">
+                    <label htmlFor="basvuru-okul" className="block text-xs font-bold text-gray-700">Okul</label>
+                    <AutocompleteField id="basvuru-okul" value={okul} onChange={setOkul} options={TR_UNIVERSITIES}
+                      placeholder="Yazmaya başla, listeden seç" required klavyeDuzeni
+                      className="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-blue-600" />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="basvuru-bolum" className="block text-xs font-bold text-gray-700">Bölüm</label>
+                    <AutocompleteField id="basvuru-bolum" value={bolum} onChange={setBolum} options={bolumSecenekleri(okul)}
+                      placeholder="Örn. Bilgisayar Mühendisliği" required klavyeDuzeni
+                      className="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-blue-600" />
+                  </div>
+                  {okulBolumHatasi && <p role="alert" className="text-[11px] font-semibold text-red-700">{okulBolumHatasi}</p>}
+                  <button
+                    type="button"
+                    disabled={!okul.trim() || !bolum.trim() || okulBolumKaydediliyor}
+                    onClick={() => void okulBolumKaydet()}
+                    className="min-h-11 w-full cursor-pointer rounded-xl bg-blue-600 px-3 text-sm font-bold text-white disabled:opacity-60"
+                  >
+                    {okulBolumKaydediliyor ? 'Kaydediliyor…' : 'Okulu ve bölümü kaydet'}
+                  </button>
+                </div>
+              )}
+
               {rizaGerekli && paylasilacak && (
                 <div className="flex gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
                   <span aria-hidden className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-xs sm:flex">
@@ -352,7 +420,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
                     </div>
                   )}
 
-                  {onFotografYukle && (!fotografVar || fotografEklendi) && (
+                  {onFotografYukle && (!fotografVar || fotografIstendi || fotografEklendi) && (
                     <div className="mt-3 flex items-center gap-3 rounded-xl border border-blue-100 bg-white p-3">
                       <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
                         {fotografEklendi ? <Check className="h-5 w-5" /> : <Camera className="h-5 w-5" />}
@@ -362,8 +430,8 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
                           <p className="text-sm font-semibold text-gray-900">Fotoğrafın eklendi.</p>
                         ) : (
                           <>
-                            <p className="text-sm font-semibold text-gray-900">Fotoğraf ekle, şirket seni tanısın</p>
-                            <p className="text-[11px] text-gray-600">İsteğe bağlı; eklemeden de başvurabilirsin.</p>
+                            <p className="text-sm font-semibold text-gray-900">Profil fotoğrafı ekle</p>
+                            <p className="text-[11px] text-gray-600">Başvuru için gerekli; şirket seni fotoğrafınla görür.</p>
                           </>
                         )}
                         {fotografHatasi && (
@@ -486,6 +554,11 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
           )}
         </div>
 
+        {!alreadyApplied && profilEksikleri.length > 0 && (
+          <p className="shrink-0 border-t border-amber-200 bg-amber-50 px-5 py-2 text-center text-xs font-semibold text-amber-900 sm:px-7">
+            Başvurmak için eksik: {profilEksikleri.join(' ve ')}
+          </p>
+        )}
         <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-gray-100 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-7">
           {rizaGerekli && !alreadyApplied && (
             <button
@@ -517,7 +590,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={(rizaGerekli && !consent) || !cevaplarTamam || busy}
+              disabled={(rizaGerekli && !consent) || !cevaplarTamam || profilEksikleri.length > 0 || busy}
               className={`inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full px-6 text-sm font-bold transition-colors disabled:bg-gray-300 disabled:text-white disabled:cursor-not-allowed ${
                 rizaGerekli
                   ? 'text-white bg-blue-600 hover:bg-blue-700 shadow-sm'

@@ -451,8 +451,8 @@ test('paylaşım izni ayrı, isteğe bağlı ve varsayılanı kapalı', () => {
   const kvkk = pencere.indexOf('checked={consent}');
   const izin = pencere.indexOf('checked={paylasimIzni}');
   assert.ok(kvkk > -1 && izin > kvkk, 'izin kutusu KVKK kutusunun altında değil');
-  /* Gönderim yalnız KVKK rızasını bekliyor. */
-  assert.match(pencere, /disabled=\{\(rizaGerekli && !consent\) \|\| !cevaplarTamam \|\| busy\}/);
+  /* Gönderim KVKK rızasını ve zorunlu profil bilgisini bekliyor; paylaşım iznini değil. */
+  assert.match(pencere, /disabled=\{\(rizaGerekli && !consent\) \|\| !cevaplarTamam \|\| profilEksikleri\.length > 0 \|\| busy\}/);
   assert.doesNotMatch(pencere, /disabled=\{[^}]*paylasimIzni/);
 });
 
