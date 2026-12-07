@@ -248,6 +248,42 @@ const YANIT: Record<string, (a?: Record<string, unknown>) => unknown> = {
       yeni: r[alan], durum: 'bulundu', kaynakUrl: null, sonuc: j === 0 ? 'cakisma' : 'doldur', hata: null, uyari: null })));
     return { hucreler, onizleme: !a?.p_secim, uygulanan: 0, atlanan: 0 };
   },
+  /* Gelişmiş analitik (20270223010000) — örnek yanıt yalnız geliştirme sayfasında. */
+  yonetim_analitik: (a) => {
+    const n = a?.p_donem === 'bugun' ? 12 : a?.p_donem === 'otuz' ? 30 : a?.p_donem === 'doksan' ? 90 : 7;
+    const pencere = (k: number) => ({
+      ziyaret: Math.round(40 * k), sayfaGoruntuleme: Math.round(110 * k), ilanGoruntuleme: Math.round(60 * k), ilanGorenZiyaret: Math.round(25 * k),
+      basvuruTiklamasi: Math.round(9 * k), tiklayanZiyaret: Math.round(7 * k), yonlendirme: Math.round(6 * k), yonlendirilenZiyaret: Math.round(5 * k),
+      siteIciBaslatan: Math.round(2 * k), siteIciBasvuru: Math.round(3 * k), ortalamaOturumSn: 240, hemenCikma: 0.58, sayfaBasina: 2.7,
+    });
+    return {
+      donem: a?.p_donem ?? 'yedi', baslangic: gunOnce(n - 1).toISOString(), bitis: bugun.toISOString(), oncekiBaslangic: gunOnce(2 * n).toISOString(),
+      olcumBaslangici: gunOnce(76).toISOString(), tiklamaOlcumBaslangici: gunOnce(1).toISOString(), botSuzgeciBaslangici: '2026-11-16',
+      karsilastirma: n <= 30, simdi: pencere(n / 7), onceki: n <= 30 ? pencere(n / 8) : null, oncekiTiklamaGecerli: false,
+      kaynaklar: [
+        { grup: 'dogrudan', ziyaret: 120, ilanGoren: 60, tiklayan: 14, yonlendirilen: 12, alanlar: [{ ad: 'doğrudan', ziyaret: 110 }, { ad: 'accounts.google.com', ziyaret: 10 }] },
+        { grup: 'google', ziyaret: 40, ilanGoren: 25, tiklayan: 6, yonlendirilen: 5, alanlar: [{ ad: 'google.com', ziyaret: 40 }] },
+        { grup: 'chatgpt', ziyaret: 12, ilanGoren: 8, tiklayan: 3, yonlendirilen: 2, alanlar: [{ ad: 'chatgpt.com', ziyaret: 12 }] },
+        { grup: 'instagram', ziyaret: 6, ilanGoren: 2, tiklayan: 0, yonlendirilen: 0, alanlar: [{ ad: 'l.instagram.com', ziyaret: 6 }] },
+        { grup: 'eposta', ziyaret: 4, ilanGoren: 3, tiklayan: 1, yonlendirilen: 1, alanlar: [{ ad: 'com.google.android.gm', ziyaret: 4 }] },
+      ],
+      sehirler: [
+        { ad: 'Istanbul', ziyaret: 110, ilanGoren: 60, tiklayan: 15, yonlendirilen: 12, birlesik: false },
+        { ad: 'Ankara', ziyaret: 22, ilanGoren: 10, tiklayan: 3, yonlendirilen: 2, birlesik: false },
+        { ad: 'İzmir', ziyaret: 12, ilanGoren: 6, tiklayan: 1, yonlendirilen: 1, birlesik: false },
+        { ad: 'Bursa', ziyaret: 8, ilanGoren: 4, tiklayan: 1, yonlendirilen: 1, birlesik: false },
+        { ad: 'Bilinmiyor', ziyaret: 6, ilanGoren: 1, tiklayan: 0, yonlendirilen: 0, birlesik: false },
+        { ad: 'Diğer şehirler', ziyaret: 14, ilanGoren: 5, tiklayan: 1, yonlendirilen: 1, birlesik: true },
+      ],
+      ulkeler: [{ ad: 'Türkiye', ziyaret: 170 }, { ad: 'Yurt dışı', ziyaret: 6 }],
+      ilanlar: Array.from({ length: 10 }, (_, i) => ({
+        yol: `/ilan/ornek-ilan-${i}`, baslik: `Örnek ilan ${i + 1}`, sirket: `Örnek şirket ${i + 1}`, goruntuleme: 40 - i * 3, goren: 30 - i * 2,
+        tiklama: Math.max(0, 8 - i), tiklayan: Math.max(0, 7 - i), yonlendirme: i % 2 ? Math.max(0, 6 - i) : 0, siteIciBasvuru: i % 2 ? 0 : 2,
+        disBasvuru: i % 2 === 1,
+      })),
+      egilim: Array.from({ length: n }, (_, i) => ({ etiket: a?.p_donem === 'bugun' ? `${String(i).padStart(2, '0')}:00` : `${String(1 + i).padStart(2, '0')}.12`, ziyaret: 10 + ((i * 7) % 13), ilanGoruntuleme: 18 + ((i * 11) % 20) })),
+    };
+  },
   yonetim_onay_kuyrugu: () => ({
     ilanlar: [], sahiplenmeler: [], bolumler: [], dogrulamalar: [], kontrolBekleyenler: [], sonKararlar: [], degisiklikler: [],
     yenidenDenemeIsi: { sonCalisma: new Date(bugun.getTime() - 20 * 60000).toISOString(), gecikmisKontroller: 0 },
