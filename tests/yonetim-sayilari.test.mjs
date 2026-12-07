@@ -144,9 +144,10 @@ test('canlı akış gerçek RPC ile besleniyor', () => {
   );
 });
 
-test('trafik sayfası gerçek RPC ile besleniyor', () => {
-  const kaynak = oku('src/components/yonetim/TrafikSayfasi.tsx');
-  assert.match(kaynak, /fetchYonetimTrafik/);
+test('analitik sayfası gerçek RPC ile besleniyor (20270223010000)', () => {
+  const kaynak = oku('src/components/yonetim/AnalitikSayfasi.tsx');
+  assert.match(kaynak, /fetchYonetimAnalitik/);
+  assert.match(oku('src/lib/queries/analitik.ts'), /rpc\('yonetim_analitik'/);
 });
 
 /* ------------------------------------------------------------------ */

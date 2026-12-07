@@ -34,7 +34,7 @@ test('örnek veri yalnız geliştirme girişinde', () => {
 });
 
 test('modül ekranları ortak Control Center parçalarını kullanıyor', () => {
-  for (const s of ['Tarama', 'Ogrenciler', 'Basvurular', 'Sirketler', 'Ilanlar', 'Trafik', 'Canli', 'Onay']) {
+  for (const s of ['Tarama', 'Ogrenciler', 'Basvurular', 'Sirketler', 'Ilanlar', 'Analitik', 'Canli', 'Onay']) {
     const k = oku(`src/components/yonetim/${s}Sayfasi.tsx`);
     assert.match(k, /from '\.\/km'/, s);
     assert.match(k, /<KmSayfaBasligi/, s);

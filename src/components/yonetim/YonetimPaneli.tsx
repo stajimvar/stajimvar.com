@@ -16,7 +16,7 @@ import { VeritabaniSayfasi } from './VeritabaniSayfasi';
 import { RaporlarSayfasi } from './RaporlarSayfasi';
 import { AyarlarSayfasi } from './AyarlarSayfasi';
 import { OzetSayfasi } from './OzetSayfasi';
-import { TrafikSayfasi } from './TrafikSayfasi';
+import { AnalitikSayfasi } from './AnalitikSayfasi';
 import { CrmGenelBakisSayfasi } from './CrmGenelBakisSayfasi';
 import { CrmSirketlerSayfasi } from './CrmSirketlerSayfasi';
 import { CrmGorevlerSayfasi, CrmKisilerSayfasi } from './CrmKisilerSayfasi';
@@ -124,7 +124,7 @@ export const YonetimPaneli: React.FC<{
   return (
     <YonetimKabuk etkin={etkin} sec={git} onSiteyeDon={() => onNavigate('/')} onNavigate={onNavigate}>
       {etkin === 'ozet' && <OzetSayfasi onNavigate={onNavigate} git={git} />}
-      {etkin === 'trafik' && <TrafikSayfasi />}
+      {etkin === 'trafik' && <AnalitikSayfasi onNavigate={onNavigate} />}
       {etkin === 'canli' && <CanliSayfasi />}
       {etkin === 'onay' && <OnaySayfasi />}
       {etkin === 'ogrenciler' && <OgrencilerSayfasi />}
