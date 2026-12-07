@@ -17,6 +17,11 @@ import { RaporlarSayfasi } from './RaporlarSayfasi';
 import { AyarlarSayfasi } from './AyarlarSayfasi';
 import { OzetSayfasi } from './OzetSayfasi';
 import { TrafikSayfasi } from './TrafikSayfasi';
+import { CrmGenelBakisSayfasi } from './CrmGenelBakisSayfasi';
+import { CrmSirketlerSayfasi } from './CrmSirketlerSayfasi';
+import { CrmGorevlerSayfasi, CrmKisilerSayfasi } from './CrmKisilerSayfasi';
+import { CrmAktarSayfasi } from './CrmAktarSayfasi';
+import { CrmUyumSayfasi } from './CrmUyumSayfasi';
 import { YonetimKabuk, type YonetimSayfaKimlik } from './YonetimKabuk';
 
 /**
@@ -63,6 +68,13 @@ const KIMLIK_YOL: Record<YonetimSayfaKimlik, string> = {
   bolum: `${YOL_ONEKI}/bolum-talepleri`,
   firsatlar: `${YOL_ONEKI}/firsatlar`,
   paylasim: `${YOL_ONEKI}/instagram`,
+  /* CRM (20270221010000). Şirket detayı: /yonetim/crmsirketler/<id>. */
+  crm: `${YOL_ONEKI}/crm`,
+  crmsirketler: `${YOL_ONEKI}/crmsirketler`,
+  crmkisiler: `${YOL_ONEKI}/crmkisiler`,
+  crmgorevler: `${YOL_ONEKI}/crmgorevler`,
+  crmaktar: `${YOL_ONEKI}/crmaktar`,
+  crmuyum: `${YOL_ONEKI}/crmuyum`,
 };
 
 export function yoldanKimlik(yol: string): YonetimSayfaKimlik {
@@ -127,6 +139,12 @@ export const YonetimPaneli: React.FC<{
       {etkin === 'veritabani' && <VeritabaniSayfasi />}
       {etkin === 'raporlar' && <RaporlarSayfasi />}
       {etkin === 'ayarlar' && <AyarlarSayfasi onNavigate={onNavigate} />}
+      {etkin === 'crm' && <CrmGenelBakisSayfasi git={git} />}
+      {etkin === 'crmsirketler' && <CrmSirketlerSayfasi yol={yol} onNavigate={onNavigate} />}
+      {etkin === 'crmkisiler' && <CrmKisilerSayfasi onNavigate={onNavigate} />}
+      {etkin === 'crmgorevler' && <CrmGorevlerSayfasi onNavigate={onNavigate} />}
+      {etkin === 'crmaktar' && <CrmAktarSayfasi />}
+      {etkin === 'crmuyum' && <CrmUyumSayfasi />}
 
     </YonetimKabuk>
   );

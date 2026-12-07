@@ -13,6 +13,11 @@ import {
   Building2,
   ClipboardCheck,
   Compass,
+  Contact,
+  FileSpreadsheet,
+  Handshake,
+  ListTodo,
+  Scale,
   FileText,
   GraduationCap,
   Award,
@@ -60,9 +65,10 @@ import { bildirimleriGetir, type Bildirim } from '../../lib/bildirim';
 export type YonetimSayfaKimlik =
   | 'ozet' | 'trafik' | 'canli' | 'ogrenciler' | 'ilanlar' | 'basvurular'
   | 'sirketler' | 'onay' | 'tarama' | 'kalite' | 'kesfet' | 'bolum' | 'firsatlar' | 'paylasim'
-  | 'gunluk' | 'seo' | 'otomasyonlar' | 'bildirimler' | 'guvenlik' | 'veritabani' | 'raporlar' | 'ayarlar';
+  | 'gunluk' | 'seo' | 'otomasyonlar' | 'bildirimler' | 'guvenlik' | 'veritabani' | 'raporlar' | 'ayarlar'
+  | 'crm' | 'crmsirketler' | 'crmkisiler' | 'crmgorevler' | 'crmaktar' | 'crmuyum';
 
-type Grup = 'genel' | 'platform' | 'operasyon' | 'buyume' | 'sistem';
+type Grup = 'genel' | 'platform' | 'crm' | 'operasyon' | 'buyume' | 'sistem';
 
 export const YONETIM_SAYFALARI: {
   kimlik: YonetimSayfaKimlik;
@@ -89,6 +95,12 @@ export const YONETIM_SAYFALARI: {
   { kimlik: 'ilanlar', etiket: 'İlanlar', ikon: FileText, grup: 'platform' },
   { kimlik: 'basvurular', etiket: 'Başvurular', ikon: Send, grup: 'platform' },
   { kimlik: 'sirketler', etiket: 'Şirketler', ikon: Building2, grup: 'platform' },
+  { kimlik: 'crm', etiket: 'CRM Genel Bakış', ikon: Handshake, grup: 'crm' },
+  { kimlik: 'crmsirketler', etiket: 'CRM Şirketleri', ikon: Building2, grup: 'crm' },
+  { kimlik: 'crmkisiler', etiket: 'İletişim Kişileri', ikon: Contact, grup: 'crm' },
+  { kimlik: 'crmgorevler', etiket: 'Görevler', ikon: ListTodo, grup: 'crm' },
+  { kimlik: 'crmaktar', etiket: 'Şirket İçe Aktarma', ikon: FileSpreadsheet, grup: 'crm' },
+  { kimlik: 'crmuyum', etiket: 'Hukuki Uyum', ikon: Scale, grup: 'crm' },
   { kimlik: 'tarama', etiket: 'Kaynak Sağlığı', ikon: Activity, grup: 'operasyon' },
   { kimlik: 'kalite', etiket: 'İlan Kalite Kontrolü', ikon: ShieldCheck, grup: 'operasyon' },
   { kimlik: 'onay', etiket: 'Onay Kuyrukları', ikon: ClipboardCheck, grup: 'operasyon' },
@@ -108,6 +120,7 @@ export const YONETIM_SAYFALARI: {
 const GRUP_ADI: Record<Grup, string> = {
   genel: 'Genel',
   platform: 'Platform',
+  crm: 'Şirket Yönetimi (CRM)',
   operasyon: 'Operasyon',
   buyume: 'Büyüme',
   sistem: 'Sistem',
