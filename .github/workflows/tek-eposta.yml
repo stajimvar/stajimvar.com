@@ -1,0 +1,58 @@
+name: Tek seferlik e-posta
+
+# Yöneticinin yazdığı TEK bir e-postayı basvuru@stajimvar.com'dan TEK bir
+# alıcıya gönderir (scripts/tek-eposta.mjs). Zamanlanmış değil, yalnız elle.
+# Girdiler betiğe ortam değişkeni olarak geçiyor; run satırına gömülmüyor.
+
+on:
+  workflow_dispatch:
+    inputs:
+      alici:
+        description: "Alıcı (tek e-posta adresi)"
+        required: true
+        type: string
+      konu:
+        description: "Konu (tek satır)"
+        required: true
+        type: string
+      metin:
+        description: "Metin (düz metin; satır sonu için \\n)"
+        required: true
+        type: string
+      kuru:
+        description: "Göndermeden yalnız denetle"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tek-eposta
+  cancel-in-progress: false
+
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    # Resend anahtarı yalnız production ortamında (yalnız main dalı).
+    environment: production
+    timeout-minutes: 5
+    env:
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      RESEND_FROM: ${{ secrets.RESEND_FROM }}
+      EPOSTA_ALICI: ${{ inputs.alici }}
+      EPOSTA_KONU: ${{ inputs.konu }}
+      EPOSTA_METIN: ${{ inputs.metin }}
+      KURU: ${{ inputs.kuru }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Gönder
+        run: |
+          if [ "$KURU" = "true" ]; then
+            node scripts/tek-eposta.mjs --kuru
+          else
+            node scripts/tek-eposta.mjs
+          fi
