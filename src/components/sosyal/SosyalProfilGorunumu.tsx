@@ -30,6 +30,7 @@ import {
 } from './ProfilKimlikKalibi';
 import { ResmiTik } from './ResmiTik';
 import { ProfilAyarMenusu } from './ProfilAyarMenusu';
+import { EngelMenusu } from './EngelMenusu';
 
 /**
  * PROFİL SUNUMU — TEK BİLEŞEN, İKİ YETKİ DURUMU
@@ -606,10 +607,26 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             göndermek şemada da yasak (`kendine_istek_yok`). Düğme kendi
             durumunu sunucudan okuyor.
           */}
+          {/*
+            ENGELLE (20270225010000): satırın sağında "⋯". Hücreler kendi
+            kutularında kalıyor; "⋯" onların genişliğinden pay almıyor.
+            Engel konunca bu profil artık okunamıyor: Engellediklerim'e
+            gidiliyor, kişi orada adıyla ve "Engeli kaldır"la duruyor.
+          */}
           {!sahibiMi && bakanId && (
-            <div className={ZIYARETCI_EYLEMLERI}>
-              {onMesaj && <MesajHapi onMesaj={onMesaj} />}
-              <BaglantiDugmesi bakanId={bakanId} hedefId={profil.profilId} />
+            <div className="flex items-start gap-2">
+              <div className={`${ZIYARETCI_EYLEMLERI} min-w-0 flex-1`}>
+                {onMesaj && <MesajHapi onMesaj={onMesaj} />}
+                <BaglantiDugmesi bakanId={bakanId} hedefId={profil.profilId} />
+              </div>
+              <div className="mt-3 shrink-0">
+                <EngelMenusu
+                  benId={bakanId}
+                  hedefId={profil.profilId}
+                  ad={baslik}
+                  onEngellendi={() => onNavigate?.('/ayarlar/engellenenler')}
+                />
+              </div>
             </div>
           )}
 

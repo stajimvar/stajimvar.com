@@ -175,6 +175,8 @@ const UYGULAMA_ADRESLERI = new Set([
     çünkü içerik boş bir kabuk).
   */
   '/ayarlar/bildirimler',
+  /* Engellediklerim (20270225010000): bildirim ayarlarıyla aynı gerekçe. */
+  '/ayarlar/engellenenler',
   '/sifre-yenile',
   '/stajyer-nasil-alinir',
   '/bana-uygun',

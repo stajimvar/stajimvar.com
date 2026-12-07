@@ -174,7 +174,7 @@ export const OnayliEylemMenusu: React.FC<OnayliEylemMenusuProps> = ({
   yüksekliğini 44 piksellik fotoğraf belirlediği için satır büyümüyor.
   Açılan menü ve onay kutusu bu yüzden `top-12`.
 */
-const NOKTALAR_TETIGI = {
+export const NOKTALAR_TETIGI = {
   icerik: <MoreHorizontal aria-hidden className="h-5 w-5" />,
   sinif: `flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 ${ODAK_HALKASI}`,
   ariaLabel: 'Diğer seçenekler',

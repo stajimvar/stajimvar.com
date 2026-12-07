@@ -518,14 +518,18 @@ test('beğeni, kaydetme ve arşiv satırları KOŞULLU; gizlilik hâlâ yok', ()
   assert.doesNotMatch(menu, /etiket: 'Gizlilik/);
 });
 
-test('mesaj, yorum, engelleme ve şikâyet hiçbir yerde yok', () => {
+test('yorum ve profil şikâyeti hiçbir yerde yok; engelleme yalnız onaylı menüde', () => {
   /*
     Bağlantı akışı C'de AÇILDI, o yüzden "Bağlantı kur" artık meşru bir
-    satır. Mesaj, engelleme ve şikâyet ekranları hâlâ yok: tabloları var
-    ama arayüzü yok, düğmesi de çizilmiyor.
+    satır. Profil şikâyeti hâlâ yok (mesaj şikâyeti `mesaj/` altında).
+
+    ENGELLEME AÇILDI (8 Aralık 2026, kullanıcı kararı, 20270225010000):
+    "Engelle" yalnız `EngelMenusu`nde ve onay adımıyla; başka bir sosyal
+    bileşen kendi engel düğmesini çizmiyor.
   */
   for (const kaynak of SOSYAL_BILESENLER_YORUMSUZ) {
-    assert.doesNotMatch(kaynak, /Mesaj gönder|"Mesaj"|Engelle|Şikâyet|Şikayet et/);
+    assert.doesNotMatch(kaynak, /Mesaj gönder|"Mesaj"|Şikâyet|Şikayet et/);
+    assert.doesNotMatch(kaynak, /etiket: 'Engelle'|>\s*Engelle\s*</);
   }
 });
 
@@ -739,8 +743,10 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
   const eylemSatiri = (kaynak) => kaynak.slice(kaynak.indexOf('className={SAYAC_SATIRI}'));
   assert.match(
     eylemSatiri(gorunum),
-    /\{!sahibiMi && bakanId && \(\s*<div className=\{ZIYARETCI_EYLEMLERI\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} \/>\}\s*<BaglantiDugmesi/,
+    /\{!sahibiMi && bakanId && \(\s*<div className="flex items-start gap-2">\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} \/>\}\s*<BaglantiDugmesi/,
   );
+  /* ENGELLE (20270225010000): öğrenci profilinde eylem satırının sağında "⋯". */
+  assert.match(eylemSatiri(gorunum), /<BaglantiDugmesi[^]*?<\/div>\s*<div className="mt-3 shrink-0">\s*<EngelMenusu/);
   assert.match(
     eylemSatiri(sirket),
     /\{!sahip && ziyaretciEylemi && \(\s*<div className=\{ZIYARETCI_EYLEMLERI\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} \/>\}\s*\{ziyaretciEylemi\}/,
