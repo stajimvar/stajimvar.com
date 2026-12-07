@@ -137,6 +137,9 @@ on conflict (id) do update
       department = excluded.department,
       is_open_to_offers = excluded.is_open_to_offers;
 
+/* Basvuruda profil fotografi zorunlu (20270224010000): C basvurabilsin diye fotograf. */
+update public.profiles set avatar_url = 'https://ornek.test/foto-c.jpg' where id = (select c from k);
+
 insert into public.student_projects (student_id, title, description)
 select c, 'Test projesi', 'aciklama' from k;
 

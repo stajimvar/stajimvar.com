@@ -865,6 +865,10 @@ export async function createApplication(params: {
     if ((error as { code?: string }).code === '23505') {
       throw new Error('Bu ilana zaten başvurdunuz.');
     }
+    /* Profil şartı (20270224010000): sunucunun Türkçe mesajı olduğu gibi. */
+    if (/^Başvuru için profilinde/.test(error.message ?? '')) {
+      throw new Error(`${error.message} Pencerede tamamlayıp yeniden dene.`);
+    }
     fail('Başvuru gönderilemedi', error);
   }
   return toApplicationRecord(data);

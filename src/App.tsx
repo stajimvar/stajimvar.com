@@ -2821,8 +2821,8 @@ export default function App() {
             : undefined
         }
         /*
-          Fotoğraf önerisi: sosyal satır henüz okunmadıysa (undefined)
-          "var" sayılıyor — olan fotoğrafı yok sanıp önermemek için.
+          Fotoğraf zorunlu (20270224010000): sosyal satır henüz okunmadıysa
+          (undefined) "var" sayılıyor — istemci engellemiyor, sunucu denetliyor.
         */
         fotografVar={sosyalAvatarYolu === undefined || Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}
         onFotografYukle={
@@ -2854,6 +2854,16 @@ export default function App() {
                       : 'Fotoğraf eklenemedi. Yeniden deneyebilirsin.',
                   );
                 }
+              }
+            : undefined
+        }
+        /* Okul ve bölüm zorunlu (20270224010000): eksikse pencerede tamamlanıyor. */
+        okulBolum={activeStudent ? { okul: activeStudent.university ?? '', bolum: activeStudent.department ?? '' } : undefined}
+        onOkulBolumKaydet={
+          activeStudent
+            ? async (okul, bolum) => {
+                await saveStudentProfile(activeStudent.id, { university: okul, department: bolum });
+                setStudent((ö) => (ö ? { ...ö, university: okul, department: bolum } : ö));
               }
             : undefined
         }

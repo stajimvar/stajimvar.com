@@ -37,13 +37,14 @@ test('panelde fotoğraf tek bileşenden çiziliyor; eski <img src={fotoUrl}> kal
   assert.match(oku('src/lib/aday-cv.mjs'), /\/\^blob:\/\.test\(metin\(k\.fotoUrl\)\)/);
 });
 
-test('başvuru penceresi fotoğrafı öneriyor ama şart koşmuyor', () => {
+test('başvuru penceresi fotoğrafı istiyor; şirkete iletilen başvuru fotoğrafsız gönderilmiyor (8 Aralık 2026)', () => {
   const p = oku('src/components/ApplyDialog.tsx');
-  assert.match(p, /Fotoğraf ekle, şirket seni tanısın/);
-  assert.match(p, /İsteğe bağlı; eklemeden de başvurabilirsin\./);
-  assert.match(p, /\{onFotografYukle && \(!fotografVar \|\| fotografEklendi\) && \(/);
-  /* Gönder düğmesi fotoğrafa bağlı değil. */
-  assert.doesNotMatch(p, /disabled=\{[^}]*fotograf(Var|Eklendi)/);
+  assert.match(p, /Profil fotoğrafı ekle/);
+  assert.match(p, /Başvuru için gerekli; şirket seni fotoğrafınla görür\./);
+  assert.match(p, /\{onFotografYukle && \(!fotografVar \|\| fotografIstendi \|\| fotografEklendi\) && \(/);
+  /* Gönder düğmesi eksik profil bilgisinde kapalı (fotoğraf dahil). */
+  assert.match(p, /!fotografTamam && 'profil fotoğrafı'/);
+  assert.match(p, /profilEksikleri\.length > 0/);
   const app = oku('src/App.tsx');
   assert.match(app, /fotografVar=\{sosyalAvatarYolu === undefined \|\| Boolean\(sosyalAvatarYolu \|\| activeStudent\?\.avatarUrl\)\}/);
 });

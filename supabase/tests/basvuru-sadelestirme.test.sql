@@ -83,6 +83,12 @@ insert into public.student_profiles (id) values
   ('77777777-dddd-0000-0000-000000000007')
 on conflict (id) do nothing;
 
+/* Basvuruda okul, bolum ve fotograf zorunlu (20270224010000): ogrenciler basvurabilsin. */
+update public.student_profiles set university = 'Test Universitesi', department = 'Test Bolumu'
+ where id in ('66666666-dddd-0000-0000-000000000006', '77777777-dddd-0000-0000-000000000007');
+update public.profiles set avatar_url = 'https://ornek.test/foto.jpg'
+ where id in ('66666666-dddd-0000-0000-000000000006', '77777777-dddd-0000-0000-000000000007');
+
 /*
   AD BENZERSİZ: `companies_name_normalized_key` adları benzersiz tutuyor
   ve CI bu dosyayı öteki test dosyalarıyla AYNI veritabanında, onlardan
