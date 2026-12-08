@@ -23,6 +23,7 @@ import { CrmGorevlerSayfasi, CrmKisilerSayfasi } from './CrmKisilerSayfasi';
 import { CrmAktarSayfasi } from './CrmAktarSayfasi';
 import { CrmUyumSayfasi } from './CrmUyumSayfasi';
 import { CrmVeriSayfasi } from './CrmVeriSayfasi';
+import { AlanDuzeltmeSayfasi } from './AlanDuzeltmeSayfasi';
 import { YonetimKabuk, type YonetimSayfaKimlik } from './YonetimKabuk';
 
 /**
@@ -77,6 +78,7 @@ const KIMLIK_YOL: Record<YonetimSayfaKimlik, string> = {
   crmaktar: `${YOL_ONEKI}/crmaktar`,
   crmuyum: `${YOL_ONEKI}/crmuyum`,
   crmveri: `${YOL_ONEKI}/crmveri`,
+  alanduzelt: `${YOL_ONEKI}/alanduzelt`,
 };
 
 export function yoldanKimlik(yol: string): YonetimSayfaKimlik {
@@ -148,6 +150,7 @@ export const YonetimPaneli: React.FC<{
       {etkin === 'crmaktar' && <CrmAktarSayfasi />}
       {etkin === 'crmuyum' && <CrmUyumSayfasi />}
       {etkin === 'crmveri' && <CrmVeriSayfasi onNavigate={onNavigate} />}
+      {etkin === 'alanduzelt' && <AlanDuzeltmeSayfasi />}
 
     </YonetimKabuk>
   );
