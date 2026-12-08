@@ -404,5 +404,5 @@ test('ALT MENÜ DÖRT SEKME; takipçi listesi kaybolmadı', () => {
     Liste yine erişilebilir: `/agim` adresi ve Şirketim'deki takipçi sayacı.
   */
   assert.doesNotMatch(header, /<span>Takipçiler<\/span>/);
-  assert.match(oku('src/App.tsx'), /if \(temizYol === '\/agim'\) \{/);
+  assert.match(oku('src/App.tsx'), /if \(temizYol === '\/agim' \|\| temizYol === '\/agim\/alanim' \|\| temizYol === '\/agim\/kesfet'\) \{/);
 });

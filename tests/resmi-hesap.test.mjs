@@ -256,7 +256,12 @@ test('keşif yalnız kullanıcı içeriği yokken, deneme kayıtları dışarıd
 
   /* Sayıya değil TÜRE bakılıyor: yirmi resmî paylaşım da "içerik yok" demek. */
   assert.match(agim, /const kullaniciIcerigiVar = akis\.some\(\(p\) => !p\.resmiMi\);/);
-  assert.match(agim, /if \(durum !== 'hazir' \|\| kullaniciIcerigiVar/);
+  /* Faz C: keşif listesi mesleki alandan (istek atılabilen, adı dolu kişiler). */
+  assert.match(agim, /const kesif = !kullaniciIcerigiVar \? alanVerisi\.oneriAyni : \[\];/);
+  const alanSorgu = oku('src/lib/queries/mesleki-alan.ts');
+  assert.match(alanSorgu, /if \(!k\.gorunenAd\) continue;/);
+  assert.match(alanSorgu, /\.eq\('yayinda_mi', true\)/);
+  assert.match(alanSorgu, /\.eq\('resmi_mi', false\)/);
 
   /*
     "Önerilen kişiler" bir kez kaldırılmıştı: hesapların bir kısmı

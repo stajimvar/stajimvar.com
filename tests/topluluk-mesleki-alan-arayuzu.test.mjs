@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+/*
+  TOPLULUK — MESLEKİ ALAN ARAYÜZÜ (Faz C, kullanıcı kararı 8 Aralık 2026)
+
+  Faz A'nın 45 alan / 84 ilişki / 656 bölüm tabloları arayüze bağlandı.
+  Yeni göç yok; 24 ilan alanına (sectors) arayüzün bu katmanı dokunmuyor.
+*/
+
+const oku = (y) => readFileSync(new URL(`../${y}`, import.meta.url), 'utf8');
+const yorumsuz = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+const agim = oku('src/components/sosyal/AgimSayfasi.tsx');
+const parca = oku('src/components/sosyal/MeslekiAlanParcalari.tsx');
+const sorgu = oku('src/lib/queries/mesleki-alan.ts');
+
+test('sol menü: Akış, Alanım, Keşfet, Bağlantılar, Profilim — hepsi gerçek adres', () => {
+  const sira = [...agim.matchAll(/\{ ad: '([^']+)', yol: '([^']+)'/g)].map((m) => `${m[1]}:${m[2]}`);
+  assert.deepEqual(sira, ['Akış:/agim', 'Alanım:/agim/alanim', 'Keşfet:/agim/kesfet', 'Bağlantılar:/agim/baglantilar', 'Profilim:/cv']);
+  const app = oku('src/App.tsx');
+  assert.match(app, /temizYol === '\/agim\/alanim' \? 'alanim' : temizYol === '\/agim\/kesfet' \? 'kesfet' : 'akis'/);
+  const ara = oku('functions/_middleware.ts');
+  assert.match(ara, /'\/agim\/alanim',\s*'\/agim\/kesfet',/);
+});
+
+test('ana akış yalnız aynı mesleki alan (+ kendin, takip edilen şirket, resmî duyuru)', () => {
+  assert.match(
+    agim,
+    /akis\.filter\(\s*\(p\) => p\.yazarId === kullaniciId \|\| p\.resmiMi \|\| Boolean\(p\.yazar\.sirketId\) \|\| alanUyeSeti\.has\(p\.yazarId\),\s*\)/,
+  );
+  /* Alanım: yalnız alan öğrencileri ve sen; şirket ve resmî yok. */
+  assert.match(agim, /!p\.resmiMi && !p\.yazar\.sirketId && \(p\.yazarId === kullaniciId \|\| alanUyeSeti\.has\(p\.yazarId\)\)/);
+  /* Alan gelmeden daraltma yok: yüklenirken akış boş görünmesin. */
+  assert.match(agim, /const akistakiler = alanHazir\s*\?/);
+});
+
+test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () => {
+  const kod = yorumsuz(sorgu);
+  for (const tablo of ['bolum_mesleki_alanlari', 'mesleki_alan_iliskileri', 'mesleki_alanlar']) {
+    assert.match(kod, new RegExp(`from\\('${tablo}'\\)`));
+  }
+  assert.doesNotMatch(kod, /from\('sectors'\)|department_sectors|sector_id/);
+  assert.doesNotMatch(kod, /\.(insert|update|upsert|delete)\(/);
+  /* Paylaşım sayısını sunucu sayıyor. */
+  assert.match(kod, /count: 'exact', head: true/);
+});
+
+test('öneriler yalnız istek atılabilen, adı dolu kişiler', () => {
+  assert.match(sorgu, /if \(\(await baglantiEngeli\(k\.profilId\)\) === 'yok'\) secilen\.push\(k\);/);
+  assert.match(sorgu, /if \(haric\.has\(k\.profilId\)\) continue;/);
+  assert.match(sorgu, /if \(!k\.gorunenAd\) continue;/);
+  assert.match(agim, /new Set\(\[kullaniciId, \.\.\.\[\.\.\.baglantilar\.kabul, \.\.\.baglantilar\.gelen, \.\.\.baglantilar\.giden\]/);
+});
+
+test('sahte sayı yok: sayılar veriden, alınamayınca açıkça yazıyor', () => {
+  const kod = yorumsuz(parca);
+  assert.match(kod, /veri\.uyeler\.get\(veri\.alan\.id\)\?\.length \?\? 0/);
+  assert.match(kod, /paylaşım sayısı alınamadı/);
+  assert.match(kod, /Mesleki alan bilgin şu anda alınamadı/);
+  assert.doesNotMatch(kod, /yakında|Yakında|örnek|Lorem|Math\.random/);
+});
+
+test('Keşfet 84 ilişkiden besleniyor; ilişkili alan akışa karışmıyor', () => {
+  assert.match(sorgu, /\.or\(`alan_a\.eq\.\$\{alanId\},alan_b\.eq\.\$\{alanId\}`\)/);
+  assert.match(parca, /paylaşımları akışına karışmaz/);
+  assert.match(agim, /<IliskiliAlanlarKesfi veri=\{alanVerisi\} onNavigate=\{onNavigate\} \/>/);
+});
+
+test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, paylaşım girişi', () => {
+  assert.match(agim, /<MesajKutusuDugmesi onNavigate=\{onNavigate\}/);
+  assert.match(agim, /useTakipListesi\(takipEttiklerimiGetir/);
+  assert.match(agim, /<BaglantiSeridi/);
+  assert.ok((agim.match(/<FotografPaylasGirisi/g) ?? []).length >= 3, 'sol, orta (geniş) ve telefon girişleri');
+});

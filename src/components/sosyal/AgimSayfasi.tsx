@@ -1,9 +1,8 @@
 import React from 'react';
-import { Bell, Search, Users, X } from 'lucide-react';
+import { Bell, Compass, Layers, Newspaper, Search, UserRound, Users, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   akisiGetir,
-  alanindakiKisiler,
   baglantilarimiGetir,
   begeniDurumuGetir,
   kaydetmeDurumuGetir,
@@ -14,7 +13,6 @@ import {
   type AkisPaylasimi,
   type BaglantiKisisi,
   type BegeniDurumu,
-  type SosyalAramaSonucu,
   type SosyalProfil,
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
@@ -26,6 +24,13 @@ import { FotografPaylasGirisi } from './FotografPaylasGirisi';
 import { ProfilFotografi } from './ProfilFotografi';
 import { KisiListesi, KullaniciAramaSonuclari } from './KullaniciArama';
 import { TakipListesi, useTakipListesi } from './TakipListesi';
+import {
+  AlanOnerileri,
+  AlanimUyeleri,
+  IliskiliAlanlarKesfi,
+  MeslekiAlanKarti,
+  useMeslekiAlan,
+} from './MeslekiAlanParcalari';
 
 /**
  * /agim — bağlantılarının ve alanının akışı.
@@ -80,6 +85,11 @@ interface Props {
    * olarak kullanılıyor; bkz. `AkisKarti.yedekAvatarAdresi`.
    */
   ogrenciAvatarAdresi?: string | null;
+  /**
+   * MESLEKİ ALAN GÖRÜNÜMLERİ (Faz C, 8 Aralık 2026): /agim (akış),
+   * /agim/alanim, /agim/kesfet. Üçü aynı kabukta; sol menü ve sağ sütun ortak.
+   */
+  bolum?: 'akis' | 'alanim' | 'kesfet';
 }
 
 type Durum = 'yukleniyor' | 'hazir' | 'hata';
@@ -102,6 +112,7 @@ export const AgimSayfasi: React.FC<Props> = ({
   onGirisGerekli,
   onPaylasimOlustur,
   ogrenciAvatarAdresi = null,
+  bolum = 'akis',
 }) => {
   const [durum, setDurum] = React.useState<Durum>('yukleniyor');
   const [akis, setAkis] = React.useState<AkisPaylasimi[]>([]);
@@ -114,6 +125,8 @@ export const AgimSayfasi: React.FC<Props> = ({
     (gerekçe BaglantiSeridi'nde). Akış her zaman bütün akış.
   */
   const [baglantilar, setBaglantilar] = React.useState<BaglantiKisisi[]>([]);
+  /* Öneriden çıkarılacaklar: kendin, bağlantıların, iki yöndeki bekleyen istekler. */
+  const [haric, setHaric] = React.useState<Set<string> | null>(null);
   const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(new Set());
   /*
@@ -156,15 +169,6 @@ export const AgimSayfasi: React.FC<Props> = ({
   */
   const [resmiSessiz, setResmiSessiz] = React.useState(false);
   /*
-    ALANINDAKİ KİŞİLER — YALNIZ KULLANICI İÇERİĞİ YOKKEN
-
-    Akışta yalnız resmî içerik varsa kullanıcı için yapacak bir şey
-    kalmıyor: resmî içerik okunur ama ağ kurulmaz. Keşif tam o boşluğa
-    giriyor. Kullanıcı içeriği geldiği anda blok kayboluyor — dolu bir
-    akışın ortasında öneri listesi, akışın kendisiyle yarışırdı.
-  */
-  const [kesif, setKesif] = React.useState<SosyalAramaSonucu[]>([]);
-  /*
     Takip ettiğin şirketler — oturum kapılarının ÜSTÜNDE (kancalar dallara
     giremez; bkz. aşağıdaki keşif etkisinin gerekçesi). Oturum yokken
     `etkin` false ve istek atılmıyor.
@@ -189,6 +193,9 @@ export const AgimSayfasi: React.FC<Props> = ({
         setBenim(profil);
         setBekleyenIstek(baglantilar.gelen.length);
         setBaglantilar(baglantilar.kabul);
+        setHaric(
+          new Set([kullaniciId, ...[...baglantilar.kabul, ...baglantilar.gelen, ...baglantilar.giden].map((b) => b.kisiId)]),
+        );
         setResmiSessiz(await resmiSessizMi(kullaniciId).catch(() => false));
 
         /*
@@ -233,27 +240,43 @@ export const AgimSayfasi: React.FC<Props> = ({
   */
   const kullaniciIcerigiVar = akis.some((p) => !p.resmiMi);
 
-  React.useEffect(() => {
-    const sektor = benim?.sektorId ?? null;
-    /* Akış hazır olmadan karar verilmiyor: yüklenirken blok yanıp sönerdi. */
-    if (durum !== 'hazir' || kullaniciIcerigiVar || !kullaniciId || !sektor) {
-      setKesif([]);
-      return;
-    }
-    let iptal = false;
-    void alanindakiKisiler(kullaniciId, sektor)
-      .then((liste) => {
-        if (!iptal) setKesif(liste);
-      })
-      .catch(() => {
-        /* Keşif bir yan bölüm; alınamazsa blok hiç çizilmiyor. */
-        if (!iptal) setKesif([]);
-      });
-    return () => {
-      iptal = true;
-    };
-  }, [durum, kullaniciIcerigiVar, kullaniciId, benim?.sektorId]);
+  /*
+    MESLEKİ ALAN (Faz A tabloları): alan, ilişkili alanlar, üyeler, sayılar
+    ve istek atılabilen öneriler. Profil okunana kadar (`benim` null)
+    istek atılmıyor; kanca kapıların üstünde (kanca sırası sabit).
+  */
+  const alanVerisi = useMeslekiAlan(
+    kullaniciId,
+    durum === 'hazir' ? (benim?.bolumId ?? null) : undefined,
+    haric,
+  );
+  const alanUyeSeti = React.useMemo(
+    () => new Set((alanVerisi.alan ? alanVerisi.uyeler.get(alanVerisi.alan.id) ?? [] : []).map((u) => u.profilId)),
+    [alanVerisi],
+  );
 
+
+  /*
+    ANA AKIŞ YALNIZ AYNI MESLEKİ ALAN (Faz C, kullanıcı kararı 8 Aralık 2026)
+
+    Sunucunun verdiği paylaşımlar (görünürlük hâlâ sunucuda) istemcide
+    DARALTILIYOR: kendi paylaşımın, aynı mesleki alandaki öğrencilerin
+    paylaşımları, takip ettiğin şirket sayfaları ve StajımVar duyuruları.
+    Başka alandaki bağlantılarının paylaşımları akışa girmiyor (profillerinde
+    duruyor). Alan bilgisi gelmeden süzgeç uygulanmıyor: yükleme sırasında
+    akış boş görünmesin. Daraltma bir GÖRÜNÜM kuralı; yetki kuralı değil.
+  */
+  const alanHazir = alanVerisi.durum === 'hazir';
+  const akistakiler = alanHazir
+    ? akis.filter(
+        (p) => p.yazarId === kullaniciId || p.resmiMi || Boolean(p.yazar.sirketId) || alanUyeSeti.has(p.yazarId),
+      )
+    : akis;
+  /* Alanım: yalnız alandaki öğrencilerin (ve senin) paylaşımları. */
+  const alanPaylasimlari = alanHazir
+    ? akis.filter((p) => !p.resmiMi && !p.yazar.sirketId && (p.yazarId === kullaniciId || alanUyeSeti.has(p.yazarId)))
+    : [];
+  const gosterilenAkis = bolum === 'alanim' ? alanPaylasimlari : akistakiler;
   /* --------------------------------------------------------- yetki kapısı */
 
   if (!oturumHazir) {
@@ -483,7 +506,9 @@ export const AgimSayfasi: React.FC<Props> = ({
       <div className="space-y-1.5 text-center">
         <h2 className="text-base font-extrabold text-gray-900">Akışın henüz boş</h2>
         <p className="text-sm leading-relaxed text-gray-600">
-          Paylaşımlar bağlantılarından ve alanındaki kişilerden geliyor.
+          {bolum === 'alanim'
+            ? 'Alanındaki öğrencilerin paylaşımları burada görünür.'
+            : 'Akışın, mesleki alanındaki öğrencilerin paylaşımlarından ve takip ettiğin şirketlerden oluşuyor.'}
         </p>
       </div>
 
@@ -536,6 +561,7 @@ export const AgimSayfasi: React.FC<Props> = ({
     adı doldurulmuş profiller — yarım bırakılmış deneme kayıtları
     dışarıda (bkz. `alanindakiKisiler`).
   */
+  const kesif = !kullaniciIcerigiVar ? alanVerisi.oneriAyni : [];
   const kesifBlogu = kesif.length > 0 ? (
     <section className="space-y-3 border-t border-gray-200 px-4 py-5">
       <div className="space-y-1">
@@ -588,7 +614,7 @@ export const AgimSayfasi: React.FC<Props> = ({
           Bağlantı ya da sunucu kaynaklı olabilir. İçeriğinde bir değişiklik olmadı.
         </p>
       </div>
-    ) : akis.length === 0 ? (
+    ) : gosterilenAkis.length === 0 ? (
       <>
         {/*
           Sessizlik satırı BOŞ AKIŞTA DA çiziliyor: sessize almış
@@ -611,7 +637,7 @@ export const AgimSayfasi: React.FC<Props> = ({
       <div className="sm:space-y-4">
         {/* Sessizlik satırı akışın en üstünde: kaybolan içeriğin yerinde. */}
         {sessizlikSatiri}
-        {akis.map((p) => (
+        {gosterilenAkis.map((p) => (
           <AkisKarti
             key={p.id}
             paylasim={p}
@@ -663,12 +689,20 @@ export const AgimSayfasi: React.FC<Props> = ({
         */}
         <nav aria-label="Topluluk" className="hidden w-[240px] shrink-0 lg:block xl:w-[260px]">
           <div className="sticky top-6 space-y-1">
+            {/*
+              BEŞ BAĞLANTI (Faz C, 8 Aralık 2026): Akış, Alanım, Keşfet,
+              Bağlantılar, Profilim. Hepsi gerçek adres; seçili olan bulunulan
+              görünüm.
+            */}
             {[
-              { ad: 'Akış', yol: '/agim' },
-              { ad: 'Bağlantılar', yol: '/agim/baglantilar' },
-              { ad: 'Profilim', yol: '/cv' },
+              { ad: 'Akış', yol: '/agim', ikon: Newspaper, gorunum: 'akis' },
+              { ad: 'Alanım', yol: '/agim/alanim', ikon: Layers, gorunum: 'alanim' },
+              { ad: 'Keşfet', yol: '/agim/kesfet', ikon: Compass, gorunum: 'kesfet' },
+              { ad: 'Bağlantılar', yol: '/agim/baglantilar', ikon: Users, gorunum: null },
+              { ad: 'Profilim', yol: '/cv', ikon: UserRound, gorunum: null },
             ].map((oge) => {
-              const secili = oge.yol === '/agim';
+              const secili = oge.gorunum === bolum;
+              const Ikon = oge.ikon;
               return (
                 <a
                   key={oge.yol}
@@ -679,11 +713,17 @@ export const AgimSayfasi: React.FC<Props> = ({
                     onNavigate(oge.yol);
                   }}
                   aria-current={secili ? 'page' : undefined}
-                  className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-bold transition-colors ${
+                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold transition-colors ${ODAK_HALKASI} ${
                     secili ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
                   }`}
                 >
+                  <Ikon aria-hidden className={`h-5 w-5 ${secili ? 'text-blue-600' : 'text-gray-500'}`} />
                   {oge.ad}
+                  {oge.ad === 'Bağlantılar' && bekleyenIstek > 0 && (
+                    <span className="ml-auto rounded-full bg-rose-600 px-1.5 text-[11px] font-bold leading-5 text-white">
+                      {bekleyenIstek}
+                    </span>
+                  )}
                 </a>
               );
             })}
@@ -704,24 +744,14 @@ export const AgimSayfasi: React.FC<Props> = ({
 
         <main className="min-w-0 flex-1">
           {/*
-            KARŞILAMA ŞERİDİ (13 Kasım 2026, kullanıcı isteği: İlanlar'daki
-            "Staj aramaya buradan başla." kartının Ağım karşılığı). Aynı
-            sınıflar: açık mavi tonlu kart, sağda simge (xl). Yalnız geniş
-            ekranda — telefonda Ağım'ın kendi üst çubuğu var ve akış ilk
-            ekranda kalmalı. Sayfanın h1'i telefon çubuğundaki marka; burada
-            h2. Metindeki her şey bugün çalışıyor: bağlantı, akış, şirket takibi.
+            MESLEKİ ALAN KARTI (Faz C, 8 Aralık 2026) — "Topluluğunu burada
+            büyüt" karşılama şeridinin yerini aldı. Kullanıcının alanı ve
+            alandaki gerçek sayılar (öğrenci, paylaşım, ilişkili alan); veri
+            Faz A tablolarından. Telefonda da görünüyor: Alanım ve Keşfet'e
+            giden tek yol orada (sol menü yalnız geniş ekranda).
           */}
-          <div className="mb-4 hidden lg:relative lg:block lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:px-6 lg:py-5 lg:shadow-xs xl:pr-44">
-            <h2 className="text-[28px] font-extrabold leading-9 tracking-tight text-slate-900">Topluluğunu burada büyüt.</h2>
-            <p className="mt-1.5 text-sm leading-5 text-gray-600">
-              Öğrencilerle bağlantı kur, paylaşımlarını gör, takip ettiğin şirketlerin yeni ilanlarından ilk sen haberdar ol.
-            </p>
-            <div aria-hidden className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 xl:block">
-              <span className="absolute -left-6 top-6 h-12 w-10 -rotate-12 rounded-lg border border-blue-100 bg-white shadow-sm" />
-              <span className="relative flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-600/30">
-                <Users className="h-10 w-10 text-white" strokeWidth={1.75} />
-              </span>
-            </div>
+          <div className="px-4 pt-3 sm:px-0 sm:pt-0 sm:mb-4">
+            <MeslekiAlanKarti veri={alanVerisi} bolumVar={Boolean(benim?.bolumId)} onNavigate={onNavigate} />
           </div>
           {baglantilar.length > 0 && (
             <div className="px-4 sm:mb-4 sm:px-0">
@@ -761,7 +791,54 @@ export const AgimSayfasi: React.FC<Props> = ({
               erisilebilirAd="Bir şey paylaş: fotoğraf seç"
             />
           </div>
-          {akisGovdesi}
+          {/*
+            PAYLAŞIM ALANI GENİŞ EKRANDA (Faz C): sol sütundaki düğmenin
+            akıştaki karşılığı. Aynı `FotografPaylasGirisi`; ikinci bir paylaşım
+            yolu değil. Kimin göreceği paylaşırken seçiliyor (kitle).
+          */}
+          {bolum === 'akis' && (
+            <div className="mb-4 hidden rounded-2xl border border-gray-200 bg-white p-4 lg:block">
+              <div className="flex items-center gap-3">
+                <ProfilFotografi
+                  ad={benimAd}
+                  yol={benim?.avatarYolu ?? null}
+                  yedekAdres={ogrenciAvatarAdresi}
+                  className="h-11 w-11 shrink-0 rounded-full text-sm"
+                />
+                <FotografPaylasGirisi
+                  hazirMi={durum !== 'yukleniyor'}
+                  paylasabilirMi={paylasabilirMi}
+                  onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
+                  onNavigate={onNavigate}
+                  onTamamlandi={() => setTazeleme((n) => n + 1)}
+                  dugmeSinifi={`flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-5 text-left text-sm text-gray-600 transition-colors hover:border-blue-200 hover:bg-blue-50/50 ${ODAK_HALKASI}`}
+                  ikonSinifi="h-5 w-5 shrink-0 text-blue-600"
+                  etiket={alanVerisi.alan ? `${alanVerisi.alan.ad} alanınla bir şey paylaş…` : 'Bir şey paylaş…'}
+                  erisilebilirAd="Bir şey paylaş: fotoğraf seç"
+                />
+              </div>
+              <p className="mt-2 pl-14 text-xs text-gray-500">
+                Fotoğrafını seç, açıklamanı yaz; kimin göreceğini paylaşırken seçersin.
+              </p>
+            </div>
+          )}
+          {bolum === 'kesfet' ? (
+            <div className="pb-6">
+              <IliskiliAlanlarKesfi veri={alanVerisi} onNavigate={onNavigate} />
+            </div>
+          ) : (
+            <>
+              {bolum === 'alanim' && kullaniciId && (
+                <div className="mb-4 px-4 sm:px-0">
+                  <AlanimUyeleri veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />
+                  {alanVerisi.alan && (
+                    <h2 className="mt-5 text-base font-extrabold text-slate-900">Alanının paylaşımları</h2>
+                  )}
+                </div>
+              )}
+              {akisGovdesi}
+            </>
+          )}
           {takipBlogu}
         </main>
 
@@ -777,8 +854,9 @@ export const AgimSayfasi: React.FC<Props> = ({
                 />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-gray-900">{benimAd}</p>
-                  {benim?.sektorAdi && (
-                    <p className="truncate text-xs text-gray-600">{benim.sektorAdi} alanı</p>
+                  {/* Mesleki alan (45 alan); eski 24 ilan alanı burada artık yazılmıyor. */}
+                  {alanVerisi.alan && (
+                    <p className="truncate text-xs text-gray-600">{alanVerisi.alan.ad}</p>
                   )}
                 </div>
               </div>
@@ -800,9 +878,14 @@ export const AgimSayfasi: React.FC<Props> = ({
               {takipListesi}
             </section>
 
-            {kullaniciId && (
-              <AgimYanSutun kullaniciId={kullaniciId} sektorId={benim?.sektorId ?? null} onNavigate={onNavigate} />
-            )}
+            {/*
+              ÖNERİLER MESLEKİ ALANDAN (Faz C): aynı alandan ve ilişkili
+              alanlardan, yalnız bağlantı isteği atılabilen kişiler. Eski
+              sütunun "aynı alandaki kişiler" kartı (24 ilan alanına bakıyordu)
+              kapalı: `sektorId={null}`; ilan ve rehber kartları aynen duruyor.
+            */}
+            <AlanOnerileri veri={alanVerisi} onNavigate={onNavigate} />
+            {kullaniciId && <AgimYanSutun kullaniciId={kullaniciId} sektorId={null} onNavigate={onNavigate} />}
           </div>
         </aside>
       </div>

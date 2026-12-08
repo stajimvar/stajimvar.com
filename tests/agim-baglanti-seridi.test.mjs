@@ -64,7 +64,8 @@ test('süzme, Tümü ve küre çevirme kalktı (kullanıcı kararı 24 Eylül 20
   /* Ağım: süzgeç, boş cümlesi ve dönüş durumu yok; akış olduğu gibi çiziliyor. */
   assert.doesNotMatch(AGIM, /seciliKisi|gorunenAkis|kureDurumu|kure-donusu|kureDokunusu|donukKure/);
   assert.doesNotMatch(AGIM, /Bu kişinin akışında paylaşımı yok/);
-  assert.match(AGIM, /\{akis\.map\(\(p\) => \(\s*<AkisKarti/);
+  /* Faz C (8 Aralık 2026): akış mesleki alana daraltılıyor (`gosterilenAkis`); kişi süzgeci yine yok. */
+  assert.match(AGIM, /\{gosterilenAkis\.map\(\(p\) => \(\s*<AkisKarti/);
   assert.match(
     AGIM,
     /<BaglantiSeridi\s+kisiler=\{baglantilar\}\s+bekleyenIstek=\{bekleyenIstek\}\s+onBaglantilar=\{\(\) => onNavigate\('\/agim\/baglantilar'\)\}\s+onNavigate=\{onNavigate\}\s*\/>/,
