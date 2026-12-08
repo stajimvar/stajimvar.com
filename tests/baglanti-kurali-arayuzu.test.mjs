@@ -102,7 +102,8 @@ test('yanıt ve kaldırma dallarına karışmıyor', () => {
 test('üç sebep cümlesi birebir', () => {
   assert.match(
     dugme,
-    /'Bağlantı yalnız aynı alandaki kişiler arasında kurulabilir. Bu kişi senin alanında değil.'/,
+    /* 8 Aralık 2026: eski "yalnız aynı alan" cümlesi kalktı; kural metni sunucunun kuralını iddia etmiyor. */
+    /'Bu kişiyle şu anda bağlantı kuramazsın: alanlarınız bağlantı kuralına uymuyor\. Keşfet’te bağlantı kurabileceğin kişileri görebilirsin\.'/,
   );
   assert.match(
     dugme,

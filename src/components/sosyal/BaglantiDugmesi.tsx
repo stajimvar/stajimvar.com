@@ -156,7 +156,13 @@ const CERCEVELI = `${HAP} w-full disabled:cursor-default disabled:opacity-40`;
  */
 function engelCumlesi(engel: BaglantiEngeli | null): string | null {
   if (engel === 'farkli-alan') {
-    return 'Bağlantı yalnız aynı alandaki kişiler arasında kurulabilir. Bu kişi senin alanında değil.';
+    /*
+      ESKİ CÜMLE KALKTI (8 Aralık 2026, kullanıcı kararı): "yalnız aynı
+      alandaki kişiler" 24 ilan alanına göre yazılmıştı. Mesleki alan
+      mimarisinde kural aynı ya da ilişkili alan olacak (Faz B-3); cümle
+      bugünkü sunucu kuralını da gelecektekini de yanlış anlatmıyor.
+    */
+    return 'Bu kişiyle şu anda bağlantı kuramazsın: alanlarınız bağlantı kuralına uymuyor. Keşfet’te bağlantı kurabileceğin kişileri görebilirsin.';
   }
   if (engel === 'alani-yok') {
     return 'Bu kişinin alanı henüz belli değil. Profilinde bölümünü girdiğinde bağlantı kurabilirsin.';

@@ -34,9 +34,7 @@ import { KapakFotografiYukleme } from './KapakFotografiYukleme';
 import { SahipListesi } from './SahipListesi';
 import { SosyalProfilDuzenleme } from './SosyalProfilDuzenleme';
 import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
-import { ProfilSayfaDuzeni, useKampusYerlesimi } from './ProfilSayfaDuzeni';
-import { KampusumPaneli } from '../kampus/KampusumPaneli';
-import type { StudentProfile } from '../../types';
+import { ProfilSayfaDuzeni } from './ProfilSayfaDuzeni';
 import { AgimYanSutun } from './AgimYanSutun';
 /*
   Şirket sayfası GECİKMELİ: ilan yardımcılarını ve şirket veri katmanını
@@ -244,11 +242,6 @@ interface SayfaProps {
    * ziyaretçi görünümünde hiç.
    */
   onPortfolyoSatiri?: (satir: PortfolyoSatiri | null | undefined) => void;
-  /**
-   * BAKAN öğrencinin kendi profili (App'teki `student`). Yalnız Kampüsüm
-   * panelinin burs uygunluğu için; bakılan profilin bilgisi DEĞİL.
-   */
-  bakanOgrenci?: StudentProfile | null;
 }
 
 /**
@@ -538,7 +531,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   ogrenciAvatarAdresi = null,
   onAvatarYolu,
   onPortfolyoSatiri,
-  bakanOgrenci = null,
 }) => {
   /*
     Kip yalnız gömülü halde anlamlı: ayrı adreste (`/profil`) düzenleme
@@ -548,11 +540,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     önlüyor — biri unutulsaydı portfolyo ile form aynı anda çizilirdi.
   */
   const duzenlemeKipi = gomulu && gomuluKip === 'duzenleme';
-  /*
-    Kampüsüm sol sütunda mı, ana sütunda mı, hiç mi (`lg` altında yok:
-    başlıktaki düğme açıyor) — kararı `ProfilSayfaDuzeni` veriyor.
-  */
-  const kampusYerlesimi = useKampusYerlesimi();
   const [profil, setProfil] = React.useState<SosyalProfil | null>(null);
   const [profilDurumu, setProfilDurumu] = React.useState<Durum>('yukleniyor');
   const [profilDeneme, setProfilDeneme] = React.useState(0);
@@ -1255,26 +1242,15 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     kendi satırından (`profil`, bu sayfada her oturumda okunuyor). Oturum
     yoksa sütun hiç çizilmiyor ve ana sütun tek başına ortada duruyor.
   */
+  /*
+    Eski "Seninle aynı alanda" önerisi kapalı (8 Aralık 2026): 24 ilan
+    alanına bakıyordu ve bakılan kişinin kendisini de öneriyordu. İlan ve
+    rehber kartları duruyor.
+  */
   const bakaninYanSutunu = kullaniciId ? (
-    <AgimYanSutun kullaniciId={kullaniciId} sektorId={profil?.sektorId ?? null} onNavigate={onNavigate} />
+    <AgimYanSutun kullaniciId={kullaniciId} sektorId={null} onNavigate={onNavigate} />
   ) : undefined;
 
-  /*
-    KAMPÜSÜM BAKAN İÇİN (kullanıcı tasarımı, 25 Eylül 2026)
-
-    Yalnız bakan oturumlu ÖĞRENCİYSE: kendi sosyal satırı var ve
-    `sirketId` boş (mesaj düğmesiyle aynı tanım). Şirket hesabında ve
-    oturumsuzken panel yok. Okul sunucuda oturumdan çözülüyor; bakılan
-    profilin okulu (`ziyaretciOkulu`) panele GİTMİYOR. Aynı öğe iki
-    yerden birine konuyor: 1440 ve üstünde sol sütun, 1024–1439'da ana
-    sütun. `lg` altında hiçbirine (kullanıcı isteği, 25 Eylül 2026:
-    telefonda Kampüsüm başlıktaki düğmeden açılıyor; başkasının
-    profilinde bakanın kendi kampüsünü tekrar göstermek gereksiz).
-  */
-  const bakanKampusu = (yerlesim: 'sutun' | 'akis') =>
-    kullaniciId && profil && !profil.sirketId ? (
-      <KampusumPaneli ogrenci={bakanOgrenci} onNavigate={onNavigate} yerlesim={yerlesim} />
-    ) : undefined;
 
   const iskeletKipi: 'sayfa' | 'panel' | 'form' = duzenlemeKipi
     ? 'form'
@@ -1537,11 +1513,17 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           boşluğu kaldırıp üst bloğu ekranın kenarına yaslıyor.
         */
         <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} {...PROFIL_KABUGU}>
-          <ProfilSayfaDuzeni yanSutun={bakaninYanSutunu} solSutun={bakanKampusu('sutun')}>
+          {/*
+            BAŞKASININ PROFİLİNDE BAKANIN KAMPÜSÜ YOK (8 Aralık 2026, kullanıcı
+            kararı): sol sütundaki "Üniversiten" paneli bakanın kendi okulunu
+            gösteriyordu; başlıkta bakılan kişinin okulu yazarken aynı sayfada
+            iki farklı üniversite okunuyordu. Kampüsüm kendi sayfasında duruyor.
+          */}
+          <ProfilSayfaDuzeni yanSutun={bakaninYanSutunu}>
           <SosyalProfilGorunumu
             profil={ziyaretciProfili}
             sahibiMi={false}
-            kampusPaneli={kampusYerlesimi === 'akis' ? bakanKampusu('akis') : undefined}
+            kampusPaneli={undefined}
             bakanId={kullaniciId}
             onNavigate={onNavigate}
             /*

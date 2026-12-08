@@ -72,25 +72,23 @@ test('/cv ana görünümü kapta; düzenleme kendi tek sütununda; yan sütun sa
 test('/profil/:ad ve şirket sayfası aynı kapta; yan sütun BAKAN için, oturum yoksa yok', () => {
   assert.match(
     sayfa,
-    /const bakaninYanSutunu = kullaniciId \? \(\s*<AgimYanSutun kullaniciId=\{kullaniciId\} sektorId=\{profil\?\.sektorId \?\? null\} onNavigate=\{onNavigate\} \/>\s*\) : undefined;/,
+    /const bakaninYanSutunu = kullaniciId \? \(\s*<AgimYanSutun kullaniciId=\{kullaniciId\} sektorId=\{null\} onNavigate=\{onNavigate\} \/>\s*\) : undefined;/,
   );
   /*
     25 Eylül 2026 (Kampüsüm, kullanıcı tasarımı): ziyaretçi dalı sol
     sütunu da alıyor; şirket dalı almıyor (şirket sayfası değişmedi).
     Önceki iddia iki dalda da yalın `yanSutun` sayıyordu.
   */
-  assert.equal((sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>/g) ?? []).length, 1);
-  assert.equal(
-    (sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\} solSutun=\{bakanKampusu\('sutun'\)\}>/g) ?? []).length,
-    1,
-  );
+  /* 8 Aralık 2026: ziyaretçi dalında bakanın kampüsü (sol sütun) yok; iki dal aynı kalıpta. */
+  assert.equal((sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>/g) ?? []).length, 2);
+  assert.doesNotMatch(sayfa, /solSutun=\{bakanKampusu/);
   /* Şirket dalı ve ziyaretçi dalı ayrı ayrı sarılı. */
   const sirketDali = sayfa.slice(sayfa.indexOf('<SirketSayfasi'), sayfa.indexOf('</React.Suspense>'));
   assert.ok(sirketDali.length > 0);
   assert.ok(sayfa.lastIndexOf('<ProfilSayfaDuzeni yanSutun={bakaninYanSutunu}>', sayfa.indexOf('<SirketSayfasi')) > 0);
   assert.ok(
     sayfa.lastIndexOf(
-      "<ProfilSayfaDuzeni yanSutun={bakaninYanSutunu} solSutun={bakanKampusu('sutun')}>",
+      '<ProfilSayfaDuzeni yanSutun={bakaninYanSutunu}>',
       sayfa.indexOf('profil={ziyaretciProfili}\n            sahibiMi={false}'),
     ) > 0,
   );
