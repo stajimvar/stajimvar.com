@@ -533,7 +533,8 @@ export const Header: React.FC<HeaderProps> = ({
     şirket o ekranda markasız ve zilsiz kalırdı (fikstürde ölçüldü:
     390 px'te "İşveren" rozeti ve zil yok).
   */
-  const akistaMi = bulunulanYol === '/agim' && userRole !== 'company';
+  /* Alanım ve Keşfet de akışın kabuğunda (Faz C): aynı kompakt başlık. */
+  const akistaMi = /^\/agim(\/(alanim|kesfet))?$/.test(bulunulanYol) && userRole !== 'company';
 
   /*
     SAYFA ARAMASI ÜST ÇUBUKTA — TELEFONDA.

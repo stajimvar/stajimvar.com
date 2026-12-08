@@ -157,5 +157,10 @@ test('Bağlantılar satırları telefonda yüzey', () => {
     görünmüyordu.
   */
   /* `userRole !== 'company'`: şirket hesabında /agim akış değil, tek kart; üst çubuk orada da duruyor. */
-  assert.match(oku('src/components/Header.tsx'), /const akistaMi = bulunulanYol === '\/agim' && userRole !== 'company';/);
+  /* Faz C: Alanım ve Keşfet akışın kabuğunda; /agim/baglantilar yine dışarıda (üst çubuk görünür). */
+  const kalip = oku('src/components/Header.tsx').match(/const akistaMi = \/(.+)\/\.test\(bulunulanYol\) && userRole !== 'company';/);
+  assert.ok(kalip, 'akistaMi kalıbı bulunamadı');
+  const akistaMi = new RegExp(kalip[1]);
+  for (const yol of ['/agim', '/agim/alanim', '/agim/kesfet']) assert.ok(akistaMi.test(yol), yol);
+  for (const yol of ['/agim/baglantilar', '/baglantilar', '/agimx']) assert.ok(!akistaMi.test(yol), yol);
 });

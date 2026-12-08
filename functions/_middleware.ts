@@ -153,6 +153,8 @@ const UYGULAMA_ADRESLERI = new Set([
     tanımasaydı adres 404 dönerdi.
   */
   '/agim',
+  '/agim/alanim',
+  '/agim/kesfet',
   '/agim/baglantilar',
   /*
     /topluluklar: alan toplulukları listesi ve tek topluluk sayfası.

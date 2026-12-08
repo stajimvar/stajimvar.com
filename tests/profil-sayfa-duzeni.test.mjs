@@ -100,5 +100,7 @@ test('/profil/:ad ve şirket sayfası aynı kapta; yan sütun BAKAN için, oturu
 
 test('Ağım değişmedi: kendi yan sütununu kendi iskeletinde çiziyor', () => {
   assert.doesNotMatch(agim, /ProfilSayfaDuzeni/);
-  assert.match(agim, /<AgimYanSutun kullaniciId=\{kullaniciId\} sektorId=\{benim\?\.sektorId \?\? null\} onNavigate=\{onNavigate\} \/>/);
+  /* Faz C: eski alan önerisi kapalı (sektorId null), öneriler mesleki alandan. */
+  assert.match(agim, /<AgimYanSutun kullaniciId=\{kullaniciId\} sektorId=\{null\} onNavigate=\{onNavigate\} \/>/);
+  assert.match(agim, /<AlanOnerileri veri=\{alanVerisi\} onNavigate=\{onNavigate\} \/>/);
 });

@@ -3924,9 +3924,11 @@ export default function App() {
     );
   }
 
-  if (temizYol === '/agim') {
+  /* /agim/alanim ve /agim/kesfet aynı kabuk (Faz C, mesleki alan görünümleri). */
+  if (temizYol === '/agim' || temizYol === '/agim/alanim' || temizYol === '/agim/kesfet') {
     return icerikSayfasi(
       <AgimSayfasi
+        bolum={temizYol === '/agim/alanim' ? 'alanim' : temizYol === '/agim/kesfet' ? 'kesfet' : 'akis'}
         kullaniciId={session?.userId ?? null}
         oturumHazir={sessionReady}
         onNavigate={navigate}
