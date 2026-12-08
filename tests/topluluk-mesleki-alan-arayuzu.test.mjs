@@ -64,7 +64,7 @@ test('sahte sayı yok: sayılar veriden, alınamayınca açıkça yazıyor', () 
 test('Keşfet 84 ilişkiden besleniyor; ilişkili alan akışa karışmıyor', () => {
   assert.match(sorgu, /\.or\(`alan_a\.eq\.\$\{alanId\},alan_b\.eq\.\$\{alanId\}`\)/);
   assert.match(parca, /paylaşımları akışına karışmaz/);
-  assert.match(agim, /<IliskiliAlanlarKesfi veri=\{alanVerisi\} onNavigate=\{onNavigate\} \/>/);
+  assert.match(agim, /<IliskiliAlanlarKesfi veri=\{alanVerisi\} benId=\{kullaniciId\} onNavigate=\{onNavigate\} \/>/);
 });
 
 test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, paylaşım girişi', () => {
@@ -72,4 +72,22 @@ test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, p
   assert.match(agim, /useTakipListesi\(takipEttiklerimiGetir/);
   assert.match(agim, /<BaglantiSeridi/);
   assert.ok((agim.match(/<FotografPaylasGirisi/g) ?? []).length >= 3, 'sol, orta (geniş) ve telefon girişleri');
+});
+
+test('Keşfet UX: öğrencili alanlar önce, iki sütun, bağlantı durumu sunucudan, boş alanlar sade', () => {
+  const kod = yorumsuz(parca);
+  /* Sıralama: öğrenci sayısı azalan, eşitlikte ad. */
+  assert.match(kod, /\.sort\(\(a, b\) => uyeleri\(b\.id\)\.length - uyeleri\(a\.id\)\.length \|\| a\.ad\.localeCompare\(b\.ad, 'tr'\)\)/);
+  assert.match(kod, /grid grid-cols-1 gap-3 px-4 sm:px-0 md:grid-cols-2/);
+  /* Durumlar: bağlı, gönderildi, sana gönderdi, red, kapalı, bağlan. */
+  for (const metin of ['Bağlantın', 'İstek gönderildi', 'Sana istek gönderdi', 'Şu an istek gönderilemiyor', 'Bağlantı isteği şu an kapalı', "'Bağlan'"]) {
+    assert.ok(kod.includes(metin), metin);
+  }
+  assert.match(kod, /Promise\.all\(\[baglantiDurumu\(hedefId\), baglantiEngeli\(hedefId\)\.catch\(\(\) => null\)\]\)/);
+  assert.match(kod, /await baglantiKur\(bakanId, hedefId\)/);
+  /* Gerekçe "Neden ilişkili" başlığıyla; boş alanlar ayrı ve düğmesiz listede. */
+  assert.match(kod, /Neden ilişkili/);
+  assert.match(kod, /Henüz yayında öğrencisi olmayan ilişkili alanlar/);
+  const bosBlok = kod.slice(kod.indexOf('Henüz yayında öğrencisi olmayan'));
+  assert.doesNotMatch(bosBlok.slice(0, 600), /<button|KesfetBaglantiDugmesi/);
 });

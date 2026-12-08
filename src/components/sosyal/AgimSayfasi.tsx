@@ -824,7 +824,7 @@ export const AgimSayfasi: React.FC<Props> = ({
           )}
           {bolum === 'kesfet' ? (
             <div className="pb-6">
-              <IliskiliAlanlarKesfi veri={alanVerisi} onNavigate={onNavigate} />
+              {kullaniciId && <IliskiliAlanlarKesfi veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
             </div>
           ) : (
             <>
