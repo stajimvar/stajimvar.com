@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 /*
-  MESLEKİ ALANLAR — FAZ A (20270226010000), ONAY BEKLİYOR
+  MESLEKİ ALANLAR — FAZ A (20270226010000), canlı onayı 8 Aralık 2026
 
   Kullanıcı kararları (8 Aralık 2026): 45 alan, 10 üst kategori, 84 iki
   yönlü ilişki, 656 bölüm (1 bölüm bekliyor). Göç yalnız YENİ tablolar
@@ -129,6 +129,25 @@ test('yetki: herkes okur, yalnız yönetici yazar', async () => {
   await assert.rejects(olarak(OGRENCI, `insert into public.mesleki_alanlar (slug, ad, ust_kategori) values ('deneme', 'Deneme', 'is')`));
   await olarak(YONETICI, `insert into public.mesleki_alanlar (slug, ad, ust_kategori) values ('deneme-alan', 'Deneme', 'is')`);
   await olarak(YONETICI, `delete from public.mesleki_alanlar where slug = 'deneme-alan'`);
+});
+
+test('geri alma: başlıktaki komutlar göçü tümüyle kaldırıyor, eski veri aynı kalıyor', async () => {
+  const s = readFileSync(GOC, 'utf8');
+  const blok = s.slice(s.indexOf('GERİ ALMA'), s.indexOf('*/', s.indexOf('GERİ ALMA')));
+  const komutlar = blok.split('\n').map((x) => x.trim()).filter((x) => x.startsWith('drop '));
+  assert.equal(komutlar.length, 5);
+  /* Aynı veritabanını bozmamak için geri almayı bir işlem içinde deneyip geri sarıyoruz. */
+  await db.exec('begin');
+  try {
+    for (const k of komutlar) await db.exec(k);
+    const kalan = (await db.query(`select count(*)::int n from pg_class where relname in ('mesleki_alanlar','mesleki_alan_iliskileri','bolum_mesleki_alanlari')`)).rows[0].n;
+    assert.equal(kalan, 0);
+    const fonk = (await db.query(`select count(*)::int n from pg_proc where proname in ('mesleki_alan','alanlar_iliskili')`)).rows[0].n;
+    assert.equal(fonk, 0);
+    assert.deepEqual(await ozet(), once);
+  } finally {
+    await db.exec('rollback');
+  }
 });
 
 test('göç: mevcut tabloya yazmıyor, silmiyor; yorumlarda ; yok', () => {

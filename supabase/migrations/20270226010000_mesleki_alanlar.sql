@@ -2,8 +2,8 @@
   MESLEKİ ALANLAR — FAZ A: KATALOG VE EŞLEŞTİRME KAYITLARI
   (kullanıcı kararları 8 Aralık 2026)
 
-  ONAY BEKLİYOR: bu göç kullanıcının ayrı canlı onayı olmadan main'e
-  birleştirilmez. Birleştirme canlıya uygular (supabase-production.yml).
+  CANLI ONAYI: kullanıcı 8 Aralık 2026'da Faz A'nın canlıya alınmasını
+  onayladı (iki katmanlı mimari korunarak). Faz B ayrı onay bekliyor.
 
   NE YAPIYOR
     45 mesleki alan (10 üst kategori), 84 iki yönlü ilişki ve 656
