@@ -257,21 +257,15 @@ export const AgimSayfasi: React.FC<Props> = ({
 
 
   /*
-    ANA AKIŞ YALNIZ AYNI MESLEKİ ALAN (Faz C, kullanıcı kararı 8 Aralık 2026)
+    ANA AKIŞ KURALI SUNUCUDA (Faz B-1, 20270227010000)
 
-    Sunucunun verdiği paylaşımlar (görünürlük hâlâ sunucuda) istemcide
-    DARALTILIYOR: kendi paylaşımın, aynı mesleki alandaki öğrencilerin
-    paylaşımları, takip ettiğin şirket sayfaları ve StajımVar duyuruları.
-    Başka alandaki bağlantılarının paylaşımları akışa girmiyor (profillerinde
-    duruyor). Alan bilgisi gelmeden süzgeç uygulanmıyor: yükleme sırasında
-    akış boş görünmesin. Daraltma bir GÖRÜNÜM kuralı; yetki kuralı değil.
+    Faz C'de akış burada, tarayıcıda daraltılıyordu. Kural artık
+    `akis_paylasimlari`nda: kendi paylaşımın, resmî duyurular, takip ettiğin
+    şirketler ve aynı mesleki alandaki öğrenciler. Gelen liste olduğu gibi
+    çiziliyor; istemcide ikinci bir kural yok.
   */
   const alanHazir = alanVerisi.durum === 'hazir';
-  const akistakiler = alanHazir
-    ? akis.filter(
-        (p) => p.yazarId === kullaniciId || p.resmiMi || Boolean(p.yazar.sirketId) || alanUyeSeti.has(p.yazarId),
-      )
-    : akis;
+  const akistakiler = akis;
   /* Alanım: yalnız alandaki öğrencilerin (ve senin) paylaşımları. */
   const alanPaylasimlari = alanHazir
     ? akis.filter((p) => !p.resmiMi && !p.yazar.sirketId && (p.yazarId === kullaniciId || alanUyeSeti.has(p.yazarId)))

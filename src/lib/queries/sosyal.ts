@@ -2744,18 +2744,27 @@ export async function akisiGetir(
   */
   const sessizSoz = resmiSessizMi(secenek.kullaniciId ?? null);
 
-  let sorgu = db
+  /*
+    ANA AKIŞ KURALI SUNUCUDA (Faz B-1, 20270227010000)
+
+    `akis_paylasimlari` hangi paylaşımların akışa gireceğini söylüyor:
+    kendi paylaşımın, resmî duyurular, takip ettiğin şirketler ve aynı
+    mesleki alandaki öğrenciler. Sayfalama (zaman imleci, sayfa boyu)
+    da orada; istemcide sonradan süzmek sayfayı eksik doldururdu.
+    Satırların kendisi yine `posts` okumasından, RLS'ten geçerek geliyor.
+  */
+  const kimlikSoz = db.rpc('akis_paylasimlari', { p_adet: limit, p_oncesi: secenek.oncesi ?? null });
+
+  const [{ data: kimlikler, error: kimlikHatasi }, sessiz] = await Promise.all([kimlikSoz, sessizSoz]);
+  if (kimlikHatasi) hata('Akış alınamadı', kimlikHatasi);
+  const idler = ((kimlikler ?? []) as { id: string }[]).map((k) => k.id);
+  if (!idler.length) return [];
+
+  const { data, error } = await db
     .from('posts')
     .select(`author_id, ${PAYLASIM_ALANLARI}`)
-    .eq('durum', 'hazir')
-    .is('archived_at', null)
-    .order('created_at', { ascending: false })
-    .limit(limit);
-
-  /* Sayfalama zaman imleciyle: offset, araya yeni paylaşım girince kayar. */
-  if (secenek.oncesi) sorgu = sorgu.lt('created_at', secenek.oncesi);
-
-  const [{ data, error }, sessiz] = await Promise.all([sorgu, sessizSoz]);
+    .in('id', idler)
+    .order('created_at', { ascending: false });
   if (error) hata('Akış alınamadı', error);
 
   const tumSatirlar = data ?? [];

@@ -24,15 +24,12 @@ test('sol menü: Akış, Alanım, Keşfet, Bağlantılar, Profilim — hepsi ger
   assert.match(ara, /'\/agim\/alanim',\s*'\/agim\/kesfet',/);
 });
 
-test('ana akış yalnız aynı mesleki alan (+ kendin, takip edilen şirket, resmî duyuru)', () => {
-  assert.match(
-    agim,
-    /akis\.filter\(\s*\(p\) => p\.yazarId === kullaniciId \|\| p\.resmiMi \|\| Boolean\(p\.yazar\.sirketId\) \|\| alanUyeSeti\.has\(p\.yazarId\),\s*\)/,
-  );
-  /* Alanım: yalnız alan öğrencileri ve sen; şirket ve resmî yok. */
+test('ana akış kuralı sunucuda (B-1): istemci ikinci kural yazmıyor', () => {
+  /* 20270227010000: akis_paylasimlari — kendin, resmî, takip edilen şirket, aynı mesleki alan. */
+  assert.match(oku('src/lib/queries/sosyal.ts'), /db\.rpc\('akis_paylasimlari', \{ p_adet: limit, p_oncesi: secenek\.oncesi \?\? null \}\)/);
+  assert.match(agim, /const akistakiler = akis;/);
+  /* Alanım: yalnız alan öğrencileri ve sen; şirket ve resmî yok (sunucu akışının daraltması). */
   assert.match(agim, /!p\.resmiMi && !p\.yazar\.sirketId && \(p\.yazarId === kullaniciId \|\| alanUyeSeti\.has\(p\.yazarId\)\)/);
-  /* Alan gelmeden daraltma yok: yüklenirken akış boş görünmesin. */
-  assert.match(agim, /const akistakiler = alanHazir\s*\?/);
 });
 
 test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () => {
