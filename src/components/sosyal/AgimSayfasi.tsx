@@ -249,6 +249,7 @@ export const AgimSayfasi: React.FC<Props> = ({
     kullaniciId,
     durum === 'hazir' ? (benim?.bolumId ?? null) : undefined,
     haric,
+    tazeleme,
   );
   const alanUyeSeti = React.useMemo(
     () => new Set((alanVerisi.alan ? alanVerisi.uyeler.get(alanVerisi.alan.id) ?? [] : []).map((u) => u.profilId)),
@@ -745,7 +746,15 @@ export const AgimSayfasi: React.FC<Props> = ({
             giden tek yol orada (sol menü yalnız geniş ekranda).
           */}
           <div className="px-4 pt-3 sm:px-0 sm:pt-0 sm:mb-4">
-            <MeslekiAlanKarti veri={alanVerisi} bolumVar={Boolean(benim?.bolumId)} onNavigate={onNavigate} />
+            <MeslekiAlanKarti
+              veri={alanVerisi}
+              bolumVar={Boolean(benim?.bolumId)}
+              onNavigate={onNavigate}
+              kullaniciId={kullaniciId}
+              bolumId={benim?.bolumId ?? null}
+              /* B-2: bölüm ya da alan kaydedilince profil ve alan yeniden okunuyor. */
+              onAlanDegisti={() => setTazeleme((n) => n + 1)}
+            />
           </div>
           {baglantilar.length > 0 && (
             <div className="px-4 sm:mb-4 sm:px-0">

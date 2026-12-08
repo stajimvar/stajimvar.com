@@ -184,3 +184,84 @@ export async function istekAtilabilenler(
   }
   return secilen;
 }
+
+/* ====================================================================== */
+/*  FAZ B-2 — ALAN SEÇİMİ (20270228010000)                                 */
+/* ====================================================================== */
+
+interface RpcIstemci {
+  rpc: (ad: string, argumanlar: Record<string, unknown>) => any;
+}
+const rpcDb = supabase as unknown as RpcIstemci;
+
+export type AlanKaynagi = 'bolum' | 'secim';
+
+/**
+ * Profilin mesleki alanı ve nereden geldiği. Bölüm eşleşmesi varsa alan
+ * bölümden; yoksa (ortak program) öğrencinin seçtiği alan. Hiçbiri yoksa null.
+ */
+export async function profilinMeslekiAlani(
+  profilId: string,
+  bolumId: string | null,
+): Promise<{ alan: MeslekiAlan; kaynak: AlanKaynagi } | null> {
+  const bolumden = await bolumunMeslekiAlani(bolumId);
+  if (bolumden) return { alan: bolumden, kaynak: 'bolum' };
+  if (!bolumId) return null;
+  const { data, error } = await db
+    .from('social_profiles')
+    .select('mesleki_alanlar!social_profiles_hedef_mesleki_alan_id_fkey(id, slug, ad, ust_kategori, kapsam)')
+    .eq('profile_id', profilId)
+    .maybeSingle();
+  if (error) throw new Error('Mesleki alan alınamadı');
+  const alan = data?.mesleki_alanlar;
+  return alan ? { alan: alanCevir(alan), kaynak: 'secim' } : null;
+}
+
+/** 45 alan, üst kategori ve ada göre sıralı (seçim listesi). */
+export async function tumMeslekiAlanlar(): Promise<MeslekiAlan[]> {
+  const { data, error } = await db
+    .from('mesleki_alanlar')
+    .select('id, slug, ad, ust_kategori, kapsam')
+    .eq('aktif', true)
+    .order('sira', { ascending: true });
+  if (error) throw new Error('Mesleki alanlar alınamadı');
+  return ((data ?? []) as any[]).map(alanCevir);
+}
+
+/** Bölüm seçilirken önizleme: bölümün mesleki alanı ya da null (ortak program). */
+export async function bolumAlanOnizlemesi(bolumId: string): Promise<MeslekiAlan | null> {
+  return bolumunMeslekiAlani(bolumId);
+}
+
+/** Sunucu kodu (detail) → kullanıcı cümlesi. Tanınmayan kod genel cümleye düşer. */
+function secimHatasi(error: { message?: string; details?: string; detail?: string }): Error {
+  const kod = String(error?.details ?? error?.detail ?? '');
+  if (kod.startsWith('bekleme:')) {
+    const [y, a, g] = kod.slice('bekleme:'.length).split('-');
+    return new Error(`Mesleki alanını 30 günde bir değiştirebilirsin. Bir sonraki değişiklik ${g}.${a}.${y} tarihinden sonra.`);
+  }
+  const cumle: Record<string, string> = {
+    'bolum-kilitli': 'Bölümün zaten seçili. Değişiklik için bize yaz; yönetici gerekçeyle düzeltir.',
+    'bolum-bulunamadi': 'Bu bölüm katalogda bulunamadı.',
+    'once-bolum': 'Önce bölümünü seç.',
+    'alan-bolumden': 'Mesleki alanın bölümünden belirleniyor.',
+    'alan-bulunamadi': 'Bu mesleki alan bulunamadı.',
+    'ogrenci-degil': 'Bu seçim yalnız öğrenci profilinde yapılabilir.',
+    'oturum-yok': 'Oturumun kapanmış görünüyor. Yeniden giriş yap.',
+  };
+  return new Error(cumle[kod] ?? 'Kaydedilemedi. Bağlantını kontrol edip yeniden dene.');
+}
+
+/** Bölümsüz öğrenci bölümünü seçer (bir kez). Dönen: bölümün alan kodu ya da null. */
+export async function sosyalBolumSec(bolumSlug: string): Promise<string | null> {
+  const { data, error } = await rpcDb.rpc('sosyal_bolum_sec', { p_bolum_slug: bolumSlug });
+  if (error) throw secimHatasi(error);
+  return (data as string | null) ?? null;
+}
+
+/** Ortak program öğrencisi alan seçer; ilk seçim beklemesiz, sonra 30 günde bir. */
+export async function meslekiAlanSec(alanSlug: string): Promise<string> {
+  const { data, error } = await rpcDb.rpc('mesleki_alan_sec', { p_alan_slug: alanSlug });
+  if (error) throw secimHatasi(error);
+  return String(data);
+}
