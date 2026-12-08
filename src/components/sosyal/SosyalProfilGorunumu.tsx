@@ -31,6 +31,8 @@ import {
 import { ResmiTik } from './ResmiTik';
 import { ProfilAyarMenusu } from './ProfilAyarMenusu';
 import { EngelMenusu } from './EngelMenusu';
+import { bolumunMeslekiAlani } from '../../lib/queries/mesleki-alan';
+import { baglantiDurumu } from '../../lib/queries/sosyal';
 
 /**
  * PROFİL SUNUMU — TEK BİLEŞEN, İKİ YETKİ DURUMU
@@ -294,6 +296,44 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
   const ogrenciKimligiGorunur = ogrenciKimligiGorunurMu(profil.resmiMi);
 
   /*
+    MESLEKİ ALAN (Faz A, 45 alan) — eski 24 ilan alanının adı (`sektorAdi`)
+    artık profilde yazılmıyor. Alan bölümden türüyor; resmî hesap ve şirket
+    sayfasında sorulmuyor. Alınamazsa öğe çizilmiyor, tahmin yok.
+  */
+  const [meslekiAlanAdi, setMeslekiAlanAdi] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!ogrenciKimligiGorunur || profil.sirketId || !profil.bolumId) {
+      setMeslekiAlanAdi(null);
+      return;
+    }
+    let iptal = false;
+    bolumunMeslekiAlani(profil.bolumId)
+      .then((a) => !iptal && setMeslekiAlanAdi(a?.ad ?? null))
+      .catch(() => !iptal && setMeslekiAlanAdi(null));
+    return () => {
+      iptal = true;
+    };
+  }, [ogrenciKimligiGorunur, profil.sirketId, profil.bolumId]);
+
+  /*
+    MESAJ DÜĞMESİNİN METNİ ERİŞİME GÖRE: bağlantılıysan sohbet doğrudan
+    açılıyor ("Mesaj gönder"); değilse ilk mesaj karşı tarafın mesaj
+    isteklerine düşüyor ("Mesaj isteği gönder"). Durum sunucudan; okunamazsa
+    nötr "Mesaj".
+  */
+  const [mesajEtiketi, setMesajEtiketi] = React.useState('Mesaj');
+  React.useEffect(() => {
+    if (sahibiMi || !bakanId || !onMesaj) return;
+    let iptal = false;
+    baglantiDurumu(profil.profilId)
+      .then((b) => !iptal && setMesajEtiketi(b?.durum === 'kabul' ? 'Mesaj gönder' : 'Mesaj isteği gönder'))
+      .catch(() => !iptal && setMesajEtiketi('Mesaj'));
+    return () => {
+      iptal = true;
+    };
+  }, [sahibiMi, bakanId, onMesaj, profil.profilId]);
+
+  /*
     Görünen ad yoksa başlık zaten "@kullaniciadi"; altında aynı satırı
     ikinci kez yazmak (@stajimvar / @stajimvar) tekrar oluyordu.
   */
@@ -481,7 +521,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             (`ogrenciKimligiGorunur`); şehir ve katılma kurum kimliğinin de
             parçası, onlar kalıyor.
           */}
-          {((ogrenciKimligiGorunur && (okul || profil.sektorAdi || profil.bolumAdi || profil.sinifEtiketi)) ||
+          {((ogrenciKimligiGorunur && (okul || meslekiAlanAdi || profil.bolumAdi || profil.sinifEtiketi)) ||
             profil.sehir ||
             katilma) && (
             <div className={META_SATIRI}>
@@ -524,9 +564,9 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
                 bölümle aynı satıra düşüyordu; iki ekranda aynı bilgiler
                 farklı sırada okunuyordu.
               */}
-              {ogrenciKimligiGorunur && profil.sektorAdi && (
-                <MetaOgesi ikon={Briefcase} etiket="Alan">
-                  {profil.sektorAdi} alanı
+              {ogrenciKimligiGorunur && meslekiAlanAdi && (
+                <MetaOgesi ikon={Briefcase} etiket="Mesleki alan">
+                  {meslekiAlanAdi}
                 </MetaOgesi>
               )}
               {profil.sehir && (
@@ -616,7 +656,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
           {!sahibiMi && bakanId && (
             <div className="flex items-start gap-2">
               <div className={`${ZIYARETCI_EYLEMLERI} min-w-0 flex-1`}>
-                {onMesaj && <MesajHapi onMesaj={onMesaj} />}
+                {onMesaj && <MesajHapi onMesaj={onMesaj} etiket={mesajEtiketi} />}
                 <BaglantiDugmesi bakanId={bakanId} hedefId={profil.profilId} />
               </div>
               <div className="mt-3 shrink-0">

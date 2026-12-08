@@ -182,9 +182,9 @@ export const PaylasIkonDugmesi: React.FC<{ onPaylas: () => void }> = ({ onPaylas
  * oturumsuz ziyaretçi) düğme çizilmiyor — basınca hiçbir şey yapmayan
  * ya da sunucunun reddedeceği bir düğme sahte bir özellik olurdu.
  */
-export const MesajHapi: React.FC<{ onMesaj: () => void }> = ({ onMesaj }) => (
+export const MesajHapi: React.FC<{ onMesaj: () => void; etiket?: string }> = ({ onMesaj, etiket = 'Mesaj' }) => (
   <button type="button" onClick={onMesaj} className={`${HAP} ${YARIM_HUCRE}`}>
     <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />
-    Mesaj
+    {etiket}
   </button>
 );

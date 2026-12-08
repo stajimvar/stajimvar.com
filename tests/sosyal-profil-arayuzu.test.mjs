@@ -528,7 +528,8 @@ test('yorum ve profil şikâyeti hiçbir yerde yok; engelleme yalnız onaylı me
     bileşen kendi engel düğmesini çizmiyor.
   */
   for (const kaynak of SOSYAL_BILESENLER_YORUMSUZ) {
-    assert.doesNotMatch(kaynak, /Mesaj gönder|"Mesaj"|Şikâyet|Şikayet et/);
+    /* Mesaj düğmesinin metni erişime göre (8 Aralık 2026): "Mesaj gönder" / "Mesaj isteği gönder" meşru. */
+    assert.doesNotMatch(kaynak, /Şikâyet|Şikayet et/);
     assert.doesNotMatch(kaynak, /etiket: 'Engelle'|>\s*Engelle\s*</);
   }
 });
@@ -743,7 +744,7 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
   const eylemSatiri = (kaynak) => kaynak.slice(kaynak.indexOf('className={SAYAC_SATIRI}'));
   assert.match(
     eylemSatiri(gorunum),
-    /\{!sahibiMi && bakanId && \(\s*<div className="flex items-start gap-2">\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} \/>\}\s*<BaglantiDugmesi/,
+    /\{!sahibiMi && bakanId && \(\s*<div className="flex items-start gap-2">\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} etiket=\{mesajEtiketi\} \/>\}\s*<BaglantiDugmesi/,
   );
   /* ENGELLE (20270225010000): öğrenci profilinde eylem satırının sağında "⋯". */
   assert.match(eylemSatiri(gorunum), /<BaglantiDugmesi[^]*?<\/div>\s*<div className="mt-3 shrink-0">\s*<EngelMenusu/);
@@ -1006,9 +1007,9 @@ test('kullanıcıya görünen metinde "Sektör" geçmiyor', () => {
   assert.match(sorgular, /Alan listesi alınamadı/);
   /* Düzenlemedeki kilitli kart da "alan" diyor, "sektör" değil. */
   assert.match(duzenleme, /Bölüm ve alan değiştirilemiyor/);
-  /* Rozet "Tekstil ve Moda alanı" diye okunuyor; boşsa hiç çizilmiyor. */
-  assert.match(gorunum, /profil\.sektorAdi && \(/);
-  assert.match(gorunum, /\{profil\.sektorAdi\} alanı/);
+  /* 8 Aralık 2026: öğe mesleki alanı (45 alan) gösteriyor; eski 24 ilan alanı adı yazılmıyor, boşsa çizilmiyor. */
+  assert.match(gorunum, /ogrenciKimligiGorunur && meslekiAlanAdi && \(/);
+  assert.doesNotMatch(gorunum, /\{profil\.sektorAdi\} alanı/);
 });
 
 test('sekme, bölüm başlığı ve öne çıkanlar şeridi yok', () => {
@@ -1108,7 +1109,7 @@ test('kısa ve tek satırlık alanlar hâlâ truncate ile kesiliyor', () => {
     X'te de öğeler kesilmiyor, alt satıra iniyor. Kullanıcı adı hâlâ tek
     satır ve truncate.
   */
-  assert.match(gorunum, /<MetaOgesi ikon=\{Briefcase\} etiket="Alan">\s*\{profil\.sektorAdi\} alanı/);
+  assert.match(gorunum, /<MetaOgesi ikon=\{Briefcase\} etiket="Mesleki alan">\s*\{meslekiAlanAdi\}/);
 });
 
 /* ------------------------------------------------------------------ */
@@ -2643,7 +2644,8 @@ test('meta satırı iki öğrenci ekranında aynı sırada: okul → bölüm →
       assert.ok(yer > 0, `${etiket} öğesi yok`);
       return yer;
     });
-  const ziyaretci = sira(gorunum, ['Okul', 'Bölüm', 'Sınıf', 'Alan', 'Şehir', 'Katılma']);
+  /* 8 Aralık 2026: "Alan" öğesi "Mesleki alan" (45 alan) oldu; sıra aynı. */
+  const ziyaretci = sira(gorunum, ['Okul', 'Bölüm', 'Sınıf', 'Mesleki alan', 'Şehir', 'Katılma']);
   assert.deepEqual([...ziyaretci].sort((a, b) => a - b), ziyaretci, 'ziyaretçi meta sırası');
   const cv = sira(profilBasligi, ['Okul', 'Bölüm', 'Konum', 'Katılma']);
   assert.deepEqual([...cv].sort((a, b) => a - b), cv, '/cv meta sırası');

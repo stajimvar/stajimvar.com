@@ -193,10 +193,13 @@ test('panel BAKAN öğrencinin verisiyle: okul prop olarak girmiyor, bakılan pr
   assert.match(PANEL, /\}> = \(\{ ogrenci, onNavigate, onUniversiteEkle, yerlesim, kullaniciAdi \}\) => \{/);
   assert.match(PANEL, /\(kullaniciAdi \? kampusProfiliGetir\(kullaniciAdi\) : kampusumuGetir\(\)\)/);
   /* Ziyaretçi sayfası: bakan öğrenci kapısı ve bakanın kendi profili. */
-  assert.match(SAYFA, /kullaniciId && profil && !profil\.sirketId \? \(\s*<KampusumPaneli ogrenci=\{bakanOgrenci\}/);
-  const kampusDali = SAYFA.slice(SAYFA.indexOf('const bakanKampusu'), SAYFA.indexOf(') : undefined;', SAYFA.indexOf('const bakanKampusu')));
-  assert.doesNotMatch(kampusDali, /ziyaretci/);
-  assert.match(APP, /bakanOgrenci=\{student\}/);
+  /*
+    8 Aralık 2026 (kullanıcı kararı): başkasının profilinde bakanın kendi
+    kampüsü (okulu, yemekhanesi) çizilmiyor — başlıktaki okulla aynı sayfada
+    iki farklı üniversite okunuyordu. Kampüsüm /cv'de ve kendi adresinde.
+  */
+  assert.doesNotMatch(SAYFA, /<KampusumPaneli|bakanKampusu|bakanOgrenci/);
+  assert.doesNotMatch(APP, /bakanOgrenci=\{student\}/);
   /* /cv: bakan sahibin kendisi. */
   assert.match(CV, /<KampusumPaneli\s+ogrenci=\{student\}/);
 });
@@ -206,7 +209,7 @@ test('görünmeyen yerleşimde DOM\'a girmiyor: sol sütun kancayla, ana sütund
   assert.match(DUZEN, /export function useSolSutunAcik\(\): boolean \{\s*return useGenisEkran\(SOL_SUTUN_SORGUSU\);/);
   assert.match(DUZEN, /const sol = solAcik && solSutun \? solSutun : null;/);
   assert.match(DUZEN, /\{sol && <SolSutun>\{sol\}<\/SolSutun>\}/);
-  assert.match(SAYFA, /kampusPaneli=\{kampusYerlesimi === 'akis' \? bakanKampusu\('akis'\) : undefined\}/);
+  assert.match(SAYFA, /kampusPaneli=\{undefined\}/);
   /* Düzenleme ayrı bir erken dönüş (ProfilDuzenleme); ana görünümde koşul yalnız yerleşim. */
   assert.match(CV, /\{kampusYerlesimi === 'akis' && kampusPaneli\('akis'\) && \(/);
   assert.match(CV, /if \(duzenleme\) \{\s*return \(/);
@@ -246,13 +249,15 @@ test('lg altında profilde panel yok: Kampüsüm düğmesinin olduğu genişlik,
   assert.match(GENIS, /React\.useState\(\(\) => simdiGenisMi\(medyaSorgusu\)\)/);
 
   /* İki profil sayfası da kararı bu kancadan okuyor; eski ikili koşul yok. */
-  for (const [ad, kaynak] of Object.entries({ CV, SAYFA })) {
+  /* 8 Aralık 2026: ziyaretçi profilinde panel yok; karar yalnız /cv'de. */
+  assert.doesNotMatch(SAYFA, /useKampusYerlesimi/);
+  for (const [ad, kaynak] of Object.entries({ CV })) {
     assert.match(kaynak, /const kampusYerlesimi = useKampusYerlesimi\(\);/, ad);
     assert.doesNotMatch(kod(kaynak), /solSutunAcik/, ad);
   }
   /* Ana sütundaki kopya yalnız 'akis' dalında; başka bir yerde çağrılmıyor. */
   assert.equal((kod(CV).match(/kampusPaneli\('akis'\)/g) ?? []).length, 2);
-  assert.equal((kod(SAYFA).match(/bakanKampusu\('akis'\)/g) ?? []).length, 1);
+  assert.equal((kod(SAYFA).match(/bakanKampusu/g) ?? []).length, 0);
   /* Telefon kalıbının sınıfları (`order-1 -mx-4`) bu kopyada yok: dal telefonda hiç çizilmiyor. */
   assert.match(CV, /kampusPaneli\('akis'\) && \(\s*<div className="min-w-0">\{kampusPaneli\('akis'\)\}<\/div>/);
 
@@ -261,7 +266,7 @@ test('lg altında profilde panel yok: Kampüsüm düğmesinin olduğu genişlik,
   assert.match(KAMPUS_SAYFASI, /<KampusumPaneli ogrenci=\{ogrenci\} onNavigate=\{onNavigate\} yerlesim="sayfa" kullaniciAdi=\{kullaniciAdi\} \/>/);
 
   /* Gerekçe iki sayfada ve kapta yazılı. */
-  for (const kaynak of [DUZEN, CV, SAYFA]) {
+  for (const kaynak of [DUZEN, CV]) {
     assert.match(kaynak, /kullanıcı isteği,\s*(\*\s*)?25 Eylül\s*(\*\s*)?2026/);
   }
 });
