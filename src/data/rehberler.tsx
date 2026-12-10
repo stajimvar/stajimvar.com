@@ -368,6 +368,8 @@ export const REHBERLER: Rehber[] = [
     kaynaklar: [
       { etiket: 'Sosyal Güvenlik Kurumu', adres: 'https://www.sgk.gov.tr', kurum: 'Sosyal Güvenlik Kurumu', tur: 'kurum' },
       { etiket: 'Yükseköğretim Kurulu (YÖK)', adres: 'https://www.yok.gov.tr', kurum: 'Yükseköğretim Kurulu', tur: 'kurum' },
+      { etiket: 'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği (RG 17.06.2021, 31514)', adres: 'https://www.resmigazete.gov.tr/eskiler/2021/06/20210617-2.htm', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: 'Stajın en az 20 iş günü olduğu (m.13/2), ücretin 3308 m.25\'e göre ödendiği ve sigorta priminin yükseköğretim kurumunca karşılandığı (m.13/7-8).' },
+      { etiket: 'Çerçeve Yönetmelikte Değişiklik (RG 06.02.2026, 33160)', adres: 'https://www.resmigazete.gov.tr/eskiler/2026/02/20260206-4.htm', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: 'İşletmede mesleki eğitimin YÖK\'ün belirlediği programlarda en az bir dönem sürmesi.' },
     ],
     sonrakiAdim: { etiket: 'Staj gününü hesapla', yol: '/araclar/staj-gunu-hesaplama', aciklama: 'Kaç iş günü kaldığını tarih vererek gör.' },
     baslik: 'Zorunlu staj rehberi',
@@ -551,12 +553,17 @@ export const REHBERLER: Rehber[] = [
         </Uyari>
       </>
     ),
-    guncelleme: '2026-09-01',
+    guncelleme: '2026-12-10',
     sss: [
       {
         soru: 'Zorunlu staj kaç iş günü?',
         cevap:
-          'Süreyi okul belirliyor ve bölüme göre değişiyor; yaygın olarak 20 veya 30 iş günü isteniyor. Kesin süre okulunun staj yönergesinde yazıyor. Takvim günü değil iş günü sayıldığı için hafta sonları ve resmî tatiller sayılmıyor.',
+          'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği stajın 20 iş gününden az olamayacağını söylüyor; kesin süreyi okul bölüme göre belirliyor, yaygın olarak 20 veya 30 iş günü isteniyor. Takvim günü değil iş günü sayıldığı için hafta sonları ve resmî tatiller sayılmıyor.',
+      },
+      {
+        soru: 'Staj süresi bir döneme mi çıktı?',
+        cevap:
+          'Her bölümde değil. 6 Şubat 2026\'daki yönetmelik değişikliği, YÖK\'ün belirlediği programlarda işletmede mesleki eğitimin en az bir dönem sürmesini öngörüyor. YÖK bunu 2026-2027\'de yedi ildeki ön lisans programlarında pilot olarak başlatacağını açıkladı. Kapsama alınmayan programlarda en az 20 iş günlük staj devam ediyor.',
       },
       {
         soru: 'Zorunlu stajda sigortayı kim yapar?',

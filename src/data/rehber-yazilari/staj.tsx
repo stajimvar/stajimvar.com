@@ -201,7 +201,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
     baslik: 'Staj ücreti nasıl hesaplanır?',
     ozet: 'Ücret zorunlu mu, neye göre belirleniyor, devlet desteği nasıl işliyor.',
     konu: 'staj',
-    etiketler: ['staj ücreti', 'maaş', 'asgari ücret', 'devlet desteği'],
+    etiketler: ['staj ücreti', 'maaş', 'asgari ücret', 'devlet desteği', 'staj ücreti 2027'],
     oneCikan: true,
     aciklama:
       'Staj ücreti nasıl hesaplanır? Zorunlu stajda ücret yükümlülüğü, işletme büyüklüğüne göre ' +
@@ -242,6 +242,10 @@ export const STAJ_REHBERLERI: Rehber[] = [
           'Kapsam dışı: staj yapacak işletme bulunamadığı için stajını kendi okulunda ya da üniversitesinde yapan öğrenciler bu alt sınıra dayanamıyor.',
           'Üst sınır yok: işveren daha fazlasını ödeyebilir.',
         ],
+        uyari:
+          '2027 asgari ücreti henüz belirlenmedi (10 Aralık 2026 itibarıyla). Asgari Ücret Tespit Komisyonu ' +
+          'ilk toplantısını yaptı, ikincisini 15 Aralık 2026\'da yapacak. Yeni tutar ocakta yürürlüğe girdiğinde ' +
+          'staj ücretinin alt sınırı da aynı oranla değişir; ocak ve sonrasındaki staj günleri için yeni tutarla hesapla.',
       },
       {
         bolumFotografi: {
@@ -319,7 +323,12 @@ export const STAJ_REHBERLERI: Rehber[] = [
       {
         soru: 'Zorunlu stajda ücret ödemek zorunlu mu?',
         cevap:
-          'Zorunlu staj yapan öğrenciye asgari ücretin belirli bir oranında ödeme yapılması esastır ve oran işletmedeki çalışan sayısına göre değişir. Güncel oran ve tutar için resmî kaynağa bakmak gerekiyor.',
+          'Evet. 3308 sayılı Kanun m.25\'e göre zorunlu staj yapan öğrenciye net asgari ücretin en az yüzde 15\'i (yirmiden az personel) ya da yüzde 30\'u (yirmi ve üzeri personel) ödeniyor. Tutar o ay yürürlükteki net asgari ücrete göre hesaplanıyor.',
+      },
+      {
+        soru: '2027 staj ücreti ne kadar olacak?',
+        cevap:
+          'Henüz belli değil. 2027 asgari ücreti 10 Aralık 2026 itibarıyla açıklanmadı; Asgari Ücret Tespit Komisyonu ikinci toplantısını 15 Aralık 2026\'da yapacak. Yeni net asgari ücret açıklanınca alt sınır onun yüzde 15\'i ya da yüzde 30\'u olacak.',
       },
       {
         soru: 'Gönüllü stajda ücret ödenir mi?',
@@ -340,9 +349,10 @@ export const STAJ_REHBERLERI: Rehber[] = [
     kaynaklar: [
       { etiket: '3308 sayılı Mesleki Eğitim Kanunu, madde 25', adres: 'https://www.mevzuat.gov.tr/mevzuatmetin/1.5.3308.pdf', kurum: 'Mevzuat Bilgi Sistemi', tur: 'belge', destekledigi: 'Ücretin asgari ücretin NET tutarı üzerinden hesaplandığı; yirmiden az personelde %15, yirmi ve üzerinde %30 alt sınırı; okulda yapılan stajların kapsam dışı olduğu.' },
       { etiket: 'Asgari Ücret Tespit Komisyonu Kararı (2025/1) — Resmî Gazete, 26/12/2025', adres: 'https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-6.pdf', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: '2026 yılı net asgari ücretin 28.075,50 TL olarak belirlendiği.' },
+      { etiket: 'Asgari Ücret Tespit Komisyonu ikinci toplantısını 15 Aralık\'ta yapacak (09.12.2026)', adres: 'https://www.aa.com.tr/tr/gundem/asgari-ucret-tespit-komisyonu-ikinci-toplantisini-15-aralikta-yapacak/4152874', kurum: 'Anadolu Ajansı', tur: 'belge', destekledigi: '2027 asgari ücretinin 10 Aralık 2026 itibarıyla henüz belirlenmediği ve komisyonun 15 Aralık\'ta ikinci kez toplanacağı.' },
       { etiket: 'Çalışma ve Sosyal Güvenlik Bakanlığı — 2026 asgari ücret duyurusu', adres: 'https://www.csgb.gov.tr/cgm/haberler/23122025/', kurum: 'Çalışma ve Sosyal Güvenlik Bakanlığı', tur: 'belge', destekledigi: '2026 net ve brüt asgari ücret tutarlarının resmî duyurusu.' },
     ],
-    guncelleme: '2026-09-03',
+    guncelleme: '2026-12-10',
     inceleyen: 'StajımVar içerik ekibi',
     sonrakiAdim: {
       etiket: 'Staj ücretini hesapla',
@@ -1180,6 +1190,172 @@ export const STAJ_REHBERLERI: Rehber[] = [
       etiket: 'Okulun staj birimiyle nasıl çalışılır',
       yol: '/rehber/universite-staj-birimi',
       aciklama: 'Kime, nasıl ve hangi sırayla başvuracağını oku.',
+    },
+  }),
+  /*
+    İŞLETMEDE MESLEKİ EĞİTİM (10 Aralık 2026)
+
+    6 Şubat 2026'daki yönetmelik değişikliği "en az bir dönem" kuralını
+    getirdi ve YÖK yedi ilde ön lisans pilotunu açıkladı. Yazıdaki her
+    hüküm Resmî Gazete metnine (madde numarasıyla) ya da YÖK'ün kendi
+    açıklamasına bağlı; YÖK'ün söylemediği (ücretin pilotta farklı olup
+    olmadığı, hangi üniversitelerin katıldığı) yazılmadı.
+  */
+  metinRehberi({
+    slug: 'isletmede-mesleki-egitim',
+    guncelleme: '2026-12-10',
+    baslik: 'İşletmede mesleki eğitim (İME) nedir?',
+    seoBaslik: 'İşletmede mesleki eğitim (İME) nedir? Bir dönemlik staj ve 2026 YÖK düzenlemesi',
+    ozet: 'Bir dönem işletmede geçen eğitim: stajdan farkı, kimleri kapsıyor, ücret ve sigorta.',
+    konu: 'staj',
+    etiketler: ['işletmede mesleki eğitim', 'İME', 'uzun dönem staj', 'bir dönem staj', 'YÖK', 'uygulamalı eğitim'],
+    aciklama:
+      'İşletmede mesleki eğitim (İME) nedir, 20 iş günlük stajdan farkı ne? 6 Şubat 2026 yönetmelik ' +
+      'değişikliği, yedi ildeki pilot, ücret, sigorta ve not.',
+    hizliCevap:
+      'İşletmede mesleki eğitim (İME), öğrencinin en az bir dönemini ders kredisi karşılığında bir işletmede ' +
+      'geçirdiği uygulamalı eğitim. 6 Şubat 2026\'daki yönetmelik değişikliğiyle süre "en az bir dönem" oldu; YÖK, ' +
+      '2026-2027 öğretim yılında Ankara, Bursa, Gaziantep, İstanbul, İzmir, Kocaeli ve Konya\'daki ön lisans ' +
+      'programlarında pilot uygulama başlatacağını açıkladı. İME\'de de 3308 sayılı Kanun m.25\'e göre ücret ödeniyor ' +
+      've sigorta primini üniversite yatırıyor. Programının kapsamda olup olmadığını bölümün söyler.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Üniversitede iki tür işyeri deneyimi var ve isimleri sık karışıyor. Staj, çoğunlukla yaz tatilinde ' +
+            'yapılan ve en az 20 iş günü süren çalışma. İşletmede mesleki eğitim ise bir dönemin tamamını ' +
+            'işletmede geçirdiğin, ders gibi kredi ve not aldığın eğitim. 2026\'dan itibaren YÖK bu ikinciyi ' +
+            'yaygınlaştırıyor.',
+        ],
+      },
+      {
+        baslik: 'Staj, İME ve uygulamalı ders arasındaki fark',
+        tablo: {
+          sutunlar: ['', 'Staj', 'İşletmede mesleki eğitim', 'Uygulamalı ders'],
+          satirlar: [
+            ['Süre', 'En az 20 iş günü (m.13/2)', 'En az bir dönem (m.12/1, 2026)', 'Dersin saatlerinde'],
+            ['Ne zaman', 'Esas olarak yarıyıl ve yaz tatili', 'Esas olarak dönem içinde', 'Ders programında'],
+            ['Kredi', 'Toplam 5-10 AKTS', 'Toplam 15-30 AKTS', 'Dersin kredisi içinde'],
+            ['Sonuç', 'Başarılı ya da başarısız', 'Ders notu, ortalamaya girer', 'Dersin notuna katılır'],
+            ['Ücret', '3308 m.25 (ders planındaysa)', '3308 m.25', 'Ödenmez'],
+            ['Sigorta', 'İş kazası ve meslek hastalığı; primi üniversite', 'Buna ek hastalık sigortası; primi üniversite', 'Sigortalı sayılmaz'],
+          ],
+        },
+      },
+      {
+        baslik: '2026\'da ne değişti',
+        paragraflar: [
+          '6 Şubat 2026 tarihli Resmî Gazete\'deki değişiklikle işletmede mesleki eğitim, YÖK\'ün belirlediği ' +
+            'yükseköğretim kurumları ve programlarda "en az bir dönem süreyle" işletmelerde yapılan uygulamalı ' +
+            'eğitim olarak tanımlandı. Hangi programların kapsama gireceğine ve sürelere YÖK karar veriyor.',
+        ],
+        liste: [
+          'Sözleşmede görev tanımın, işyerinde öğreneceklerin, nasıl değerlendirileceğin ve iş sağlığı ve güvenliği tedbirleri yazmak zorunda.',
+          'YÖK, işveren ile üniversite arasında protokolle yürütülecek uzun dönemli uygulamalı eğitimin usul ve esaslarını belirleyecek.',
+          'İşletmedeyken hem üniversitenin disiplin kurallarına hem işletmenin çalışma kurallarına tabisin.',
+        ],
+      },
+      {
+        baslik: 'Pilot uygulama kimleri kapsıyor',
+        paragraflar: [
+          'YÖK 12 Şubat 2026\'da, ön lisans ve lisans programlarında bir veya iki dönemlik uygulamalı eğitim ' +
+            'modellerini devreye aldığını ve ilk aşamanın yedi ilde yaklaşık 120 bin öğrenciyi ve 185 programı ' +
+            'kapsadığını açıkladı. 23 Temmuz 2026 tarihli ajans haberine göre YÖK, modelin 2026-2027 öğretim ' +
+            'yılında bu illerdeki ön lisans programlarında başlayacağını ve öğrencilerin en az bir yarıyıl ' +
+            '(14 hafta, 70 iş günü) işletmede olacağını bildirdi.',
+        ],
+        liste: [
+          'İller: Ankara, Bursa, Gaziantep, İstanbul, İzmir, Kocaeli ve Konya.',
+          'Düzey: ilk aşamada ön lisans programları.',
+          'Haberde sağlık, denizcilik ve havacılık programlarının kapsam dışı tutulduğu, bu alanların üniversitenin tercihine bırakıldığı yazıyor.',
+          'Programın listede mi değil mi, YÖK hangi üniversiteleri seçti: bunu yayımlanmış bir listeden değil bölümünden öğren.',
+        ],
+        uyari:
+          'Türkiye geneline yayılma için YÖK henüz bir takvim açıklamadı (10 Aralık 2026 itibarıyla). ' +
+          'Lisans programındaysan ve bölümün bir şey duyurmadıysa mevcut staj kuralların geçerli.',
+      },
+      {
+        baslik: '20 günlük staj kalktı mı',
+        paragraflar: [
+          'Hayır. Yönetmeliğin staj maddesi (m.13) değişmedi: staj süresi hâlâ en az 20 iş günü ve süreyi ' +
+            'okul bölüme göre belirliyor. Değişen, YÖK\'ün seçtiği programlarda bir dönemlik işletmede mesleki ' +
+            'eğitimin zorunlu hale gelmesi. Kendi programında hangisinin uygulandığı bölümün ders planında yazıyor: ' +
+            'planda "İşletmede Mesleki Eğitim" adlı, 15-30 AKTS\'lik bir ders varsa sen bu modeldesin.',
+        ],
+      },
+      {
+        baslik: 'Ücret ve sigorta',
+        paragraflar: [
+          'İşletmede mesleki eğitim gören öğrenciye 3308 sayılı Kanun m.25\'e göre ücret ödeniyor (yönetmelik m.12/7): ' +
+            'net asgari ücretin en az yüzde 15\'i (yirmiden az personel) ya da yüzde 30\'u (yirmi ve üzeri). ' +
+            'Hesap [staj ücreti rehberindekiyle](/rehber/staj-ucreti-nasil-hesaplanir) aynı; fark, sürenin bir dönem olması.',
+          'İş kazası, meslek hastalığı ve hastalık sigortası uygulanıyor; bakmakla yükümlü olunan kişi değilsen genel ' +
+            'sağlık sigortası da. Primleri üniversite ödüyor (m.12/9). Eğitimi yurt dışında yaparsan oradaki ' +
+            'sigortanın primini üniversite karşılamıyor (m.18/3).',
+        ],
+      },
+      {
+        baslik: 'Bu modeldeysen yapacakların',
+        sirali: [
+          'Ders planında İME dersinin hangi dönemde ve kaç AKTS olduğuna bak.',
+          'İşletmeyi okulun mu eşleştirdiğini yoksa senin mi bulacağını bölümüne sor; sen bulacaksan dönemden en az iki ay önce başla.',
+          'Sözleşmeyi imzalamadan oku: görev tanımı, öğrenme kazanımları, değerlendirme ve iş güvenliği maddeleri yazılı olmalı.',
+          'İşletmede seni gözetecek eğitici personelin kim olduğunu ilk gün öğren; değerlendirme formunu o dolduracak.',
+          'Uygulamalı eğitim dosyanı (defter, rapor) her hafta doldur; not bu dosya ve işletme formuyla veriliyor.',
+        ],
+        uyari:
+          'İşletme değiştirmek istersen komisyonun onayı gerekiyor (m.17). Başarısız olursan eğitimi aynı ya da ' +
+          'başka bir işletmede yeniden yapıyorsun (m.12/6).',
+      },
+    ],
+    sss: [
+      {
+        soru: 'İşletmede mesleki eğitim nedir?',
+        cevap:
+          'Öğrencinin en az bir dönemini kredi ve not karşılığında bir işletmede geçirdiği uygulamalı eğitimdir. Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği\'nde düzenleniyor; 6 Şubat 2026 değişikliğiyle YÖK\'ün belirlediği programlarda en az bir dönem sürmesi gerekiyor.',
+      },
+      {
+        soru: 'İME ile staj arasındaki fark ne?',
+        cevap:
+          'Staj en az 20 iş günü sürer, genellikle tatilde yapılır ve başarılı ya da başarısız diye değerlendirilir. İME en az bir dönem sürer, dönem içinde yapılır, 15-30 AKTS kredisi vardır ve notu ortalamaya girer.',
+      },
+      {
+        soru: '20 günlük staj kaldırıldı mı?',
+        cevap:
+          'Hayır. Yönetmeliğin staj maddesi değişmedi; staj en az 20 iş günü olarak devam ediyor. Yalnızca YÖK\'ün belirlediği programlarda bir dönemlik işletmede mesleki eğitim uygulanıyor.',
+      },
+      {
+        soru: 'Hangi iller ve programlar pilot kapsamında?',
+        cevap:
+          'YÖK\'ün açıklamasına göre Ankara, Bursa, Gaziantep, İstanbul, İzmir, Kocaeli ve Konya\'daki üniversitelerin ön lisans programları, 2026-2027 öğretim yılından başlayarak. Kendi programının listede olup olmadığını bölümüne sor.',
+      },
+      {
+        soru: 'İşletmede mesleki eğitimde maaş alır mıyım?',
+        cevap:
+          'Evet. Yönetmelik ücretin 3308 sayılı Kanun m.25\'e göre ödeneceğini söylüyor: net asgari ücretin en az yüzde 15\'i (yirmiden az personel) ya da yüzde 30\'u (yirmi ve üzeri personel).',
+      },
+      {
+        soru: 'İME\'de sigortamı kim yapar?',
+        cevap:
+          'Üniversite. İş kazası, meslek hastalığı ve hastalık sigortası primlerini yükseköğretim kurumu ödüyor. Yurt dışında yapılan eğitimde oradaki sigortanın primi üniversiteden karşılanmıyor.',
+      },
+      {
+        soru: 'Açık öğretimde işletmede mesleki eğitim var mı?',
+        cevap:
+          'Bu yönetmelik açık öğretim ve uzaktan eğitim programlarındaki uygulamalı eğitimleri kapsamıyor (m.20/2). Bu programların kuralları kendi mevzuatında.',
+      },
+    ],
+    kaynaklar: [
+      { etiket: 'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği (RG 17.06.2021, 31514)', adres: 'https://www.resmigazete.gov.tr/eskiler/2021/06/20210617-2.htm', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: 'Staj ve İME tanımları, AKTS sınırları, not, ücret (m.12/7, 13/7), sigorta (m.12/9, 13/8), işletme değişikliği (m.17), yurt dışı (m.18), kapsam dışı programlar (m.20/2).' },
+      { etiket: 'Çerçeve Yönetmelikte Değişiklik (RG 06.02.2026, 33160)', adres: 'https://www.resmigazete.gov.tr/eskiler/2026/02/20260206-4.htm', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: '"En az bir dönem" kuralı, YÖK\'ün programları ve süreleri belirlemesi, sözleşmenin zorunlu içeriği.' },
+      { etiket: 'A New Era Begins in Applied Education (12.02.2026)', adres: 'https://www.yok.gov.tr/en/news/a-new-era-begins-in-applied-education-7arov', kurum: 'Yükseköğretim Kurulu', tur: 'belge', destekledigi: 'Yedi pilot il, yaklaşık 120 bin öğrenci ve 185 program; bir veya iki dönemlik modeller.' },
+      { etiket: 'YÖK işletmede mesleki eğitim modelini hayata geçiriyor (23.07.2026)', adres: 'https://www.dha.com.tr/egitim/yok-isletmede-mesleki-egitim-modelini-hayata-geciriyor-2914590', kurum: 'Demirören Haber Ajansı', tur: 'belge', destekledigi: '2026-2027 başlangıcı, ön lisans kapsamı, en az bir yarıyıl (14 hafta/70 iş günü), kapsam dışı alanlar.' },
+      { etiket: '3308 sayılı Mesleki Eğitim Kanunu, madde 25', adres: 'https://www.mevzuat.gov.tr/mevzuatmetin/1.5.3308.pdf', kurum: 'Mevzuat Bilgi Sistemi', tur: 'belge', destekledigi: 'Ücretin net asgari ücretin yüzde 15\'i ya da 30\'undan az olamayacağı.' },
+    ],
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Staj ücretini hesapla',
+      yol: '/araclar/staj-ucreti-hesaplama',
+      aciklama: 'Bir dönemlik eğitimin alt sınırını işletme büyüklüğüyle gör.',
     },
   }),
 ];

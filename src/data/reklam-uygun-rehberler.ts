@@ -18,6 +18,7 @@ export const REKLAM_UYGUN_REHBERLER: readonly string[] = [
   'cift-anadal-ve-yan-dal',
   'depozito-ve-kira-sozlesmesi',
   'erasmus-staj-hareketliligi',
+  'isletmede-mesleki-egitim',
   'karsiliksiz-ve-geri-odemeli-burs-farki',
   'kotu-gecen-stajda-ne-yapilir',
   'kyk-burs-ve-kredi',

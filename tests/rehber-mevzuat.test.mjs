@@ -97,7 +97,7 @@ test('mevzuata değen rehberlerde tarih ve gözden geçiren var', () => {
     ['sigorta', rehberBlogu('staj-sigortasi-kim-yapar')],
     ['ücret', rehberBlogu('staj-ucreti-nasil-hesaplanir')],
   ]) {
-    assert.match(metin, /guncelleme: '2026-09-03'/, `${ad} rehberinde tarih olmalı`);
+    assert.match(metin, /guncelleme: '\d{4}-\d{2}-\d{2}'/, `${ad} rehberinde tarih olmalı`);
     assert.match(metin, /inceleyen:/, `${ad} rehberinde gözden geçiren olmalı`);
   }
 });
