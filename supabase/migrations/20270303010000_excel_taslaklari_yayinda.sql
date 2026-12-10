@@ -1,0 +1,187 @@
+/*
+  EXCEL TESLİMİ TASLAKLARI YAYINDA (10 Aralık 2026, yönetici isteği)
+
+  20270301 teslimiyle (PR 563) kaynaklara eklenen bağlantılar açıklığı
+  doğrulanmamış hatta olduğu için TASLAK düştü (promote.ilan_durumu). Yönetici
+  bu bağlantıları staj-ilanlari-sirket-sayfalari.xlsx ile kendisi verdi
+  (kontrol 9 Aralık) ve yayına alınmasını istedi. Bu göç onun onayını
+  uyguluyor, toplu ve kapsamı dar:
+
+    · YALNIZ aşağıdaki adreslerden biriyle eşleşen ilan,
+    · YALNIZ durumu 'draft' olan (yayındaki, kapalı, arşivdeki dokunulmuyor),
+    · şirketinde logo olan (logosuz ilan yayına çıkmaz kuralı).
+
+  Bağlantılar 10 Aralık'ta tek tek yoklandı (hepsi 200). Sonrasında günlük
+  bağlantı kontrolü sürüyor, kapanan ilan kapanıyor.
+
+  Siemens 529351 kaynakta 403 veren iki kapanmış bağlantı (527065, 524655)
+  yüzünden henüz taslak bile değil. Kaynak bu PR'da temizleniyor, ilan
+  sonraki koşuda gelirse ayrıca yayına alınır, burada adresi YOK sayılmaz,
+  listede durur ve eşleşecek taslak yoksa hiçbir şey yapmaz.
+
+  YAYIN KAPISI: kimlik set_config ile YALNIZ bu işlem için veriliyor.
+
+  GERİ ALMA
+    update public.listings set status = 'draft'
+     where raw->>'yayin_onayi' = 'yonetici 10 Aralık 2026 (Excel teslimi)'
+*/
+
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+update public.listings l
+   set status = 'published',
+       posted_at = coalesce(l.posted_at, now()),
+       raw = coalesce(l.raw, '{}'::jsonb) || '{"yayin_onayi": "yonetici 10 Aralık 2026 (Excel teslimi)"}'::jsonb
+  from public.companies c
+ where c.id = l.company_id
+   and l.status = 'draft'
+   and coalesce(c.logo_url, '') <> ''
+   and l.canonical_url = any (array[
+    'https://apply.turkishairlines.com/2L4BJ9KQCYBPYRZ6QKCL3S8NNZ.JOB',
+    'https://jobs.lever.co/peakgames/4bea91e3-3789-47c3-9af3-f978946064f0',
+    'https://jobs.siemens.com/en_US/externaljobs/JobDetail/529351',
+    'https://jobs.siemens.com/en_US/externaljobs/JobDetail/530560',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-ag-ve-haberlesme-sistemleri',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-android-gelistirici',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-aviyonik-sistemleri-gelistirm',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-aviyonik-test-teknisyeni-tekn',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-aviyonik-uretim-teknisyeni-te',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-aviyonik-uretim-ve-test-muhen',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-bilgi-guvenligi-denetimi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-bilgi-teknolojileri-proje-yon',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-bilisim-sistemleri-muhendisi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-devops',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-dijital-sistemler-proje-muhen',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-dikey-kalkis-ve-inisli-iha-si',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-dogal-dil-isleme',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektrik-motor-surucu-ve-guc-',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektriksel-guc-sistemleri-ge',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektro-optik-sistemler-bak-2',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektro-optik-sistemler-bakim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektro-optik-sistemler-donan',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektro-optik-sistemler-mekan',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektro-optik-sistemler-optik',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektro-optik-sistemler-yazil',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektro-optik-sistemler-yonet',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektronik-kart-smt-uretim-te',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektronik-sistem-gelistirme-',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-elektronik-sistemler-proje-yo',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-emniyet-ve-guvenilirlik-muhen',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-entegrasyon-gelistirme-muhend',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-entegrasyon-muhendis',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-entegrasyon-teknisyentekniker',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-entegrasyon-ve-uretim-planlam',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-entegre-lojistik-destek-muhen',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-entegre-lojistik-destek-tekni',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-erp-muhendisi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-gomulu-yazilim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-gomulu-yazilim-proje-muhendis',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-gomulu-yazilim-test-ve-otomas',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-gorsel-iletisim-ve-tasarim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-goruntuleme-sistemleri-yazili',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-aerodinamik',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-aviyonik-ya',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-dinamik-mod',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-elektronik-',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-gomulu-yazi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-kestirim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-kontrol-ve-',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-otopilot-ve',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-proje-yonet',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-prototip-en',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-tasarim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-yapay-zeka-',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-yapisal-ana',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-hafif-platformlar-yazilim-tes',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-haritalama',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-imalat-ve-entegrasyon-teknisy',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-insan-kaynaklari',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-is-gelistirme',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-is-sagligi-ve-guvenligi-takim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-itfaiye-takimi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-itki-ve-akiskan-sistemler',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-itki-ve-akiskan-sistemler-tek',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-k2-proje-ve-sistem-muhendisi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kablolama-ve-yer-sistemleri-2',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kablolama-ve-yer-sistemleri-k',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kalite-kontrol-teknikeri-tekn',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kalite-yonetim-sistem-muhendi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-konfigurasyon-yonetimi-muhend',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-konfigurasyon-yonetimi-teknis',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kontrol-gudum-ve-seyrusefer-t',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kullanici-teknik-destek',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kurumsal-idari-satin-alma',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kurumsal-iletisim-kurum-ici-i',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kurumsal-iletisim-organizasyo',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-kurumsal-yazilim-gelistirme',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-medya-iliskileri',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-mekanik-imalat-muhendis',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-mekanik-imalat-teknisyen-tekn',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-mekanik-teknolojiler',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-merkezi-kontrol-yazilimlari',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-mimari-sistemler-ve-platform-',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-analiz',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-kontrolka',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-malzeme-g',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-malzeme-v',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-motor-s-2',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-motor-sis',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-plm',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-proje',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-tasarim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-test-vali',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-motor-teknolojileri-yer-siste',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-muhendislik-degisiklik-yoneti',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-nesne-tabanli-yazilim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-nsosyal-android-gelistirici',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-nsosyal-arka-uc-yazilim-gelis',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-nsosyal-on-yuz-yazilim-gelist',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-nsosyal-proje-muhendisligi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-nsosyal-uiux-tasarim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-nsosyal-veri-ve-analiz',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-nsosyal-yazilim-test',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-okul-oncesi-ogretmeni',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-proje-muhendisligi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-proje-surec-yonetimi-ve-dokum',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-rf-mikrodalga-sistemleri-geli',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-saha-koordinasyon-egitim-ve-i',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-saha-koordinasyon-elektronik-',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-saha-koordinasyon-mekanik-mot',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-saha-koordinasyon-muhendis',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-saha-koordinasyon-yapisal-bak',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-satin-alma-yonetimi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-sayisal-tasarim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-servo-sistemleri-kontrol-ve-y',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-siber-guvenlik-bilgi-guvenlig',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-silah-sistemleri-analiz-ve-si',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-silah-sistemleri-tasarim-test',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-simulasyon-sistemleri-yazilim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-sistem-muhendisligi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-sozlesme-yonetimi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-spor-egitmeni',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-tasarim-gelistirme-ar-ge-muhe',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-tedarikci-gelistirme-yonetimi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-teknik-dokumantasyon',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-tesis-teknik-bakim-onarim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-test-uzmani',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-ucus-bilimleri',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-ucus-bilimleri-proje-muhendis',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-uiux-tasarim',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-uluslararasi-programproje-yon',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-uluslararasi-proje-kalite-yon',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-uretim-tasarimi-ve-baski-tekn',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-uretim-yonetimi',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-web-yazilim-gelistirme',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yapay-zeka-yazilim-gelistirme',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yapisal-imalat-ar-ge-yapisa-2',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yapisal-imalat-ar-ge-yapisal-',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yapisal-imalat-muhendis',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yapisal-imalat-tasarim-muhend',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yapisal-imalat-teknisyen-tekn',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yapisal-teknolojiler',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yapisal-teknolojiler-lisansiy',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yazilim-gelistirme-ar-ge-muhe',
+    'https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-yazilim-test-ve-otomasyon-muh',
+    'https://www.amazon.jobs/en/jobs/10579683/business-intelligence-engineer-internship-turkey',
+    'https://www.amazon.jobs/en/jobs/10622985/2027-financial-analyst-intern'
+   ]);

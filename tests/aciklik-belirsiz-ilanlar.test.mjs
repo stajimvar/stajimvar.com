@@ -103,7 +103,8 @@ test('TÜRKİYE KAYNAKLARI BU HATTA YALNIZ ADIYLA GİRİYOR', () => {
   }
   /* 25 Kasım 2026: Siemens'te 5 kapanan çıktı, 3 yeni girdi. */
   /* 10 Aralık 2026: Excel teslimi — Baykar 133, Siemens 1, Amazon 1, Peak 1, THY 1 (169). */
-  assert.equal(trIlan, 169);
+  /* 10 Aralık 2026: Siemens 527065 ve 524655 kapandı, çıktı (167). */
+  assert.equal(trIlan, 167);
 });
 
 test('başlık title önekinden: h1 site adıysa ilan adı <title>dan alınıyor (Baykar, 14 Kasım 2026)', () => {
