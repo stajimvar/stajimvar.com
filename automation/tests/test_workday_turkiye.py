@@ -39,7 +39,8 @@ def _calistir(config, detay_ulkesi):
     ilan = {"title": "Software Quality Analyst, Intern", "locationsText": "2 Locations",
             "externalPath": "/job/Ankara/Software-Quality-Analyst--Intern_R62"}
     with mock.patch.object(scraper.requests, "post", return_value=_Yanit({"jobPostings": [ilan]})) as post, \
-         mock.patch.object(scraper, "_workday_detay_ulkesi", return_value=detay_ulkesi):
+         mock.patch.object(scraper, "_workday_detay_ulkesi", return_value=detay_ulkesi), \
+         mock.patch.object(scraper, "_workday_detay_aciklamasi", return_value=""):
         sonuc = list(scraper.workday(config))
     return sonuc, post
 
