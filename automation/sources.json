@@ -1278,15 +1278,38 @@
       "company_name": "Bosch",
       "careers_url": "https://jobs.smartrecruiters.com/BoschGroup",
       "website": "https://www.bosch.com.tr",
+      "erken_kariyer_ifadeleri": [
+        "Smart Start"
+      ],
       "urls": [
         "https://jobs.smartrecruiters.com/BoschGroup/744000154606874-logistics-smart-start",
         "https://jobs.smartrecruiters.com/BoschGroup/744000147835359-controlling-smart-start",
         "https://jobs.smartrecruiters.com/BoschGroup/744000150015409-indirect-purchasing-smart-start-recruitment-days",
         "https://jobs.smartrecruiters.com/BoschGroup/743999977581543-operational-excellence-smart-start",
         "https://jobs.smartrecruiters.com/BoschGroup/744000120959282-logistics-smart-start",
-        "https://jobs.smartrecruiters.com/BoschGroup/744000124345989-r-d-smart-start"
+        "https://jobs.smartrecruiters.com/BoschGroup/744000124345989-r-d-smart-start",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000152593859-digitalization-smart-start",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000163386384-foreign-trade-smart-start-gebze",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000165059800-hr-global-business-services-smart-start",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000142559915-human-resources-smart-start",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000138606539-logistics-smart-start",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000150288679-project-purchasing-smart-start",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000159606940-purchasing-smart-start",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000163810946-quality-smart-start",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000152330664-smart-start-digital-image-processing-engineer",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000160816178-smart-start-assembly-technologies-for-special-machinery",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000157155355-smart-start-automation-engineer",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000149779358-smart-start-business-analyst",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000153755198-smart-start-controlling-process-improvement",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000159887118-smart-start-data-analytics-digitalization-engineer",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000156772318-smart-start-logistics-engineer",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000165695049-smart-start-maintenance-engineer",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000149781159-smart-start-marketing-and-communication",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000160249358-smart-start-mechanical-design-engineer",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000159802962-smart-start-surface-technology-engineer",
+        "https://jobs.smartrecruiters.com/BoschGroup/744000152395908-smart-start-work-planning-engineer"
       ],
-      "_not": "Tek ilan; bosch-smartrecruiters-de yalnız Almanya. Microdata okunuyor."
+      "_not": "Tek ilan; bosch-smartrecruiters-de yalnız Almanya. Microdata okunuyor. 10 Aralık 2026 kullanıcı teslimi (staj-ilanlari-ek-aralik-2026.xlsx): 20 \"Smart Start\" ilanı eklendi. Smart Start, Bosch Türkiye'nin üniversite öğrencilerine yönelik uzun dönem staj programı; ilan verisinde \"staj/intern\" geçmediği için program adı bu kaynakta erken kariyer sayılıyor (erken_kariyer_ifadeleri)."
     },
     {
       "id": "alpla-tr-microdata",
@@ -2874,6 +2897,36 @@
         "https://apply.turkishairlines.com/2L4BJ9KQCYBPYRZ6QKCL3S8NNZ.JOB"
       ],
       "_not": "10 Aralık 2026 kullanıcı teslimi (staj-ilanlari-sirket-sayfalari.xlsx, kontrol 9 Aralık): THY başvuru portalındaki staj programı ilanı (son başvuru 31 Aralık 2026). Logo Wikimedia Commons \"Turkish Airlines logo 2019 compact.svg\" (kamu malı), 128×128."
+    },
+    {
+      "id": "citi-tr-official-jsonld",
+      "name": "Citi Kariyer (Türkiye)",
+      "type": "official_jsonld",
+      "enabled": true,
+      "country": "TR",
+      "company_name": "Citi",
+      "careers_url": "https://jobs.citi.com",
+      "website": "https://www.citi.com",
+      "logo_url": "https://stajimvar.com/isveren-logolari/citi.png",
+      "urls": [
+        "https://jobs.citi.com/job/istanbul/long-term-internship-investment-banking-turkey-istanbul-2027/287/102165112096"
+      ],
+      "_not": "10 Aralık 2026 kullanıcı teslimi (staj-ilanlari-ek-aralik-2026.xlsx): İstanbul uzun dönem yatırım bankacılığı stajı (başlangıç Ocak 2027). Sayfa JobPosting veriyor. Logo Wikimedia Commons \"Citi.svg\" (kamu malı), 128×128."
+    },
+    {
+      "id": "novartis-tr-official-jsonld",
+      "name": "Novartis Kariyer (Türkiye)",
+      "type": "official_jsonld",
+      "enabled": true,
+      "country": "TR",
+      "company_name": "Novartis",
+      "careers_url": "https://www.novartis.com/careers/career-search",
+      "website": "https://www.novartis.com.tr",
+      "logo_url": "https://stajimvar.com/isveren-logolari/novartis.png",
+      "urls": [
+        "https://www.novartis.com/careers/career-search/job/details/req-10091870-long-term-it-intern-ai-power-platform"
+      ],
+      "_not": "10 Aralık 2026 kullanıcı teslimi (staj-ilanlari-ek-aralik-2026.xlsx): İstanbul (Kurtköy) uzun dönem IT stajı. Sayfa JobPosting veriyor. Şirket kaydı mevcut (novartis.com.tr, logolu)."
     }
   ],
   "notes": "Only add verified public ATS/API endpoints. Keep credentials in environment variables, never here."
