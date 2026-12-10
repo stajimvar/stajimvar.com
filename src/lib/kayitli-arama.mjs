@@ -36,7 +36,7 @@
 import { normalizeCountryCode } from './global-preferences.mjs';
 import { COGRAFYA, ilanCografyasi } from './ilan-cografyasi.mjs';
 import { ileUyuyorMu } from './ilan-ili.mjs';
-import { sirketAdiEslesiyor } from './sirket-takma-adlari.mjs';
+import { aranabilirAdlar, sirketAdiEslesiyor } from './sirket-takma-adlari.mjs';
 
 /*
   AYNI BÖLÜM SÖZLÜĞÜ — LİSTE, BÖLÜM SAYFASI VE SIRALAMA
@@ -79,6 +79,48 @@ function katla(deger) {
     s = s.split(a).join(b);
   }
   return s;
+}
+
+/*
+  KELİME KELİME ARAMA (10 Aralık 2026, canlı arama testi)
+
+  Arama metni tek parça aranıyordu. Canlıda 149 yeni ilanla ölçüldü:
+  "Baykar yapay zeka" (şirket + pozisyon) 149'unda da 0 sonuç veriyordu,
+  "UI UX tasarım" ("UI/UX") ya da "Motor Teknolojileri Proje"
+  ("… - Proje") gibi noktalama farkları 58'inde. Şimdi tam metin
+  bulunamazsa sorgu kelimelere bölünüyor ve HER kelime başlıkta, şirket
+  adında (takma adlar dahil), şehirde ya da becerilerde geçmeli.
+  Sıra ve noktalama önemsiz. Eski eşleşmelerin hepsi aynen duruyor (önce
+  tam metin deneniyor), yani hiçbir sonuç kaybolmuyor.
+
+  DOLGU KELİMELERİ: bir staj sitesinde "aselsan staj", "THY staj",
+  "amazon intern" yazan kişi şirketi arıyor. Bu kelimeler yanlarında
+  başka bir kelime varsa şart sayılmıyor. Sorgu yalnız onlardan
+  oluşuyorsa eski kural geçerli (tam metin).
+*/
+const DOLGU_KELIMELERI = new Set([
+  'staj', 'staji', 'stajlar', 'stajlari', 'stajyer', 'stajyeri', 'stajyerlik',
+  'intern', 'interns', 'internship', 'internships', 'ilan', 'ilani', 'ilanlari',
+]);
+
+function parcala(katlanmis) {
+  return katlanmis.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function kelimeKelimeEslesiyor(ilan, katlanmisSorgu) {
+  const kelimeler = parcala(katlanmisSorgu).split(' ').filter(Boolean);
+  /* Tek harfli parça sayılmıyor: "p&g" "p" ve "g"ye bölünüp her ilanı
+     getiriyordu (ölçüldü, 201 sonuç). Kısaltmalar şirket adı kuralında. */
+  const anlamli = kelimeler.filter((k) => k.length > 1 && !DOLGU_KELIMELERI.has(k));
+  if (anlamli.length === 0) return false;
+  const yigin = parcala([
+    katla(ilan.title),
+    ...aranabilirAdlar(katla(ilan.companyName)),
+    katla(ilan.city),
+    ...ilan.requiredSkills.map(katla),
+  ].join(' '));
+  const bitisik = yigin.replace(/ /g, '');
+  return anlamli.every((k) => yigin.includes(k) || bitisik.includes(k));
 }
 
 /**
@@ -278,7 +320,8 @@ export function aramaEslesiyorMu(ilan, filtreler) {
       /* Şirket kısaltması da sayılıyor: "P&G" → Procter & Gamble (lib/sirket-takma-adlari). */
       sirketAdiEslesiyor(katla(i.companyName), q) ||
       katla(i.city).includes(q) ||
-      i.requiredSkills.some((s) => katla(s).includes(q));
+      i.requiredSkills.some((s) => katla(s).includes(q)) ||
+      kelimeKelimeEslesiyor(i, q);
     if (!eslesti) return false;
   }
 
