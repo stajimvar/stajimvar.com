@@ -20,6 +20,8 @@
 const YER_TUTUCU_CUMLELER = [
   'bu ilanın ayrıntıları şirketin kendi kariyer sayfasında',
   'başvurmak için ilana git',
+  // SmartRecruiters adaptörünün 10 Aralık 2026 öncesinde yazdığı cümle.
+  'detay için kaynak ilana gidin',
 ];
 
 const sadelestir = (metin) =>

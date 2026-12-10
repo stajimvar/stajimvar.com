@@ -48,6 +48,9 @@ test('yer tutucu tanıma: eşdeğer yazımlar evet, gerçek metin ve boş metin 
     'BU İLANIN AYRINTILARI ŞİRKETİN KENDİ KARİYER SAYFASINDA. BAŞVURMAK İÇİN İLANA GİT!',
     '<p>Bu ilanın ayrıntıları şirketin kendi kariyer sayfasında.</p>\n\n<p>Başvurmak için ilana git.</p>',
     '  Bu  ilanın ayrıntıları   şirketin kendi kariyer sayfasında&nbsp;—  Başvurmak için ilana git… ',
+    // SmartRecruiters adaptörünün 10 Aralık 2026'ya kadar yazdığı cümle.
+    'Detay için kaynak ilana gidin.',
+    'DETAY İÇİN KAYNAK İLANA GİDİN',
   ]) {
     assert.equal(yerTutucuAciklamaMi(t), true, t);
     assert.equal(gercekAciklama(t), '');
@@ -136,7 +139,7 @@ test('otomasyon: yer tutucuyu yazmıyor; iki taraf aynı cümleleri tanıyor', (
   const js = oku('src/lib/ilan-yer-tutucu.mjs');
   const jsCumleler = [...js.match(/const YER_TUTUCU_CUMLELER = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(pyCumleler, jsCumleler);
-  assert.equal(jsCumleler.length, 2);
+  assert.equal(jsCumleler.length, 3);
   /* Yer tutucu metni üreten başka bir yer kalmadı (yalnız tanıma listeleri). */
   for (const dosya of ['automation/promote.py', 'src/lib/seo/ilan-sayfasi.mjs', 'scripts/onrender.mjs']) {
     assert.doesNotMatch(oku(dosya), /Bu ilanın ayrıntıları şirketin kendi kariyer sayfasında\. Başvurmak/, dosya);
