@@ -82,6 +82,8 @@ const TR_BELIRSIZ = new Set([
   'siemens-tr-ilan-sayfasi', 'amazon-tr-ilan-sayfasi', 'ey-tr-ilan-sayfasi', 'baykar-tr-ilan-sayfasi',
   'logo-yazilim-peoplise-ilan-sayfasi', 'opet-kockariyerim-ilan-sayfasi', 'anadolu-ajansi-ajans-staj-ilan-sayfasi',
   'anadolu-ajansi-yurt-staj-ilan-sayfasi', 'fergani-tr-ilan-sayfasi',
+  /* 10 Aralık 2026: Excel teslimi — Peak ve THY. */
+  'peak-tr-ilan-sayfasi', 'thy-tr-ilan-sayfasi',
 ]);
 
 test('TÜRKİYE KAYNAKLARI BU HATTA YALNIZ ADIYLA GİRİYOR', () => {
@@ -100,7 +102,8 @@ test('TÜRKİYE KAYNAKLARI BU HATTA YALNIZ ADIYLA GİRİYOR', () => {
     }
   }
   /* 25 Kasım 2026: Siemens'te 5 kapanan çıktı, 3 yeni girdi. */
-  assert.equal(trIlan, 32);
+  /* 10 Aralık 2026: Excel teslimi — Baykar 133, Siemens 1, Amazon 1, Peak 1, THY 1 (169). */
+  assert.equal(trIlan, 169);
 });
 
 test('başlık title önekinden: h1 site adıysa ilan adı <title>dan alınıyor (Baykar, 14 Kasım 2026)', () => {
@@ -110,5 +113,6 @@ test('başlık title önekinden: h1 site adıysa ilan adı <title>dan alınıyor
   const ham = JSON.parse(oku('automation/sources.json'));
   const baykar = Object.values(ham)[0].find((k) => k.id === 'baykar-tr-ilan-sayfasi');
   assert.equal(baykar.baslik_title_oneki, 'Baykar Kariyer |');
-  assert.equal(baykar.urls.length, 8);
+  /* 10 Aralık 2026: Excel teslimiyle 2027 yaz stajlarının tamamı (141). */
+  assert.equal(baykar.urls.length, 141);
 });
