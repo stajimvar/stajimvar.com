@@ -2,9 +2,9 @@ import React from 'react';
 import { disBasvuruBildir } from '../../lib/izleme.mjs';
 import { createPortal } from 'react-dom';
 import {
-  BadgeCheck, BarChart3, Bookmark, Briefcase, Building2, CalendarDays, Calculator, Code2, Cog, ExternalLink,
-  Handshake, Images, Info, Laptop, MapPin, Megaphone, MessageSquareQuote, RotateCcw, Scale, Share2,
-  SlidersHorizontal, Target, Truck, Users, Wallet, X, ChevronLeft, ChevronRight,
+  BadgeCheck, Bookmark, Briefcase, Building2, CalendarDays, ExternalLink,
+  Images, Info, MapPin, MessageSquareQuote, RotateCcw, Share2,
+  SlidersHorizontal, Users, Wallet, X, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import type { SirketFotografi } from '../../lib/sirket-galerisi';
 import type { InternshipListing } from '../../types';
@@ -13,7 +13,7 @@ import { listingSlug } from '../../lib/slug';
 import { basvuruYolu } from '../../lib/basvuru-yolu.mjs';
 import { guvenliDisAdres } from '../../lib/guvenli-url.mjs';
 import {
-  BOS_SECIM, CALISMA_ETIKETI, SIRALAMALAR, ilanSimgesi, ilanlariSirala, ilanlariSuz, secimSayisi, sureEtiketi,
+  BOS_SECIM, CALISMA_ETIKETI, SIRALAMALAR, ilanlariSirala, ilanlariSuz, secimSayisi, sureEtiketi,
   suzgecSecenekleri, ucretEtiketi,
 } from '../../lib/sirket-ilanlari.mjs';
 import { INSTAGRAM_DESENI, LINKEDIN_DESENI } from '../../lib/sirket-sayfasi-ek.mjs';
@@ -21,6 +21,7 @@ import type { SirketAcikKimlik } from '../../lib/sirket-veri';
 import { SirketSayfasiEkleri } from '../../sirket/SirketSayfasiEkleri';
 import { KapakFotografi } from '../sosyal/KapakFotografi';
 import { DeneyimlerSekmesi } from './DeneyimlerSekmesi';
+import { ListingLogo } from '../ListingLogo';
 
 /**
  * ŞİRKET KARİYER SAYFASI — /sirket/<slug> (5 Aralık 2026)
@@ -74,11 +75,6 @@ interface Props extends SirketKariyerVerisi {
 const LACIVERT = 'text-[#0B1B3F]';
 const KART = 'rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]';
 const ODAK = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
-
-const SIMGELER: Record<string, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
-  tasarim: Laptop, veri: BarChart3, sosyal: Megaphone, pazarlama: Target, yazilim: Code2, finans: Calculator,
-  ik: Users, satis: Handshake, tedarik: Truck, muhendislik: Cog, hukuk: Scale, genel: Briefcase,
-};
 
 const TARIH = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
 function tarihMetni(gun: string | undefined): string | null {
@@ -291,14 +287,16 @@ const SuzgecIcerigi: React.FC<{
 
 const IlanSatiri: React.FC<{
   ilan: InternshipListing;
+  /** Kartın logosu: şirketin kendisi (herkese açık ilan kartıyla aynı bileşen). */
+  sirketAdi: string;
+  logoUrl?: string | null;
   kaydetGorunur: boolean;
   kayitli: boolean;
   onKaydet: () => void;
   onBasvur: () => void;
   onNavigate: (yol: string) => void;
-}> = ({ ilan, kaydetGorunur, kayitli, onKaydet, onBasvur, onNavigate }) => {
+}> = ({ ilan, sirketAdi, logoUrl, kaydetGorunur, kayitli, onKaydet, onBasvur, onNavigate }) => {
   const yol = `/ilan/${listingSlug(ilan)}`;
-  const Simge = SIMGELER[String(ilanSimgesi(ilan.title))] ?? Briefcase;
   const basvuru = basvuruYolu(ilan);
   const disMi = basvuru.anaEylem !== 'platform-ici';
   const basvurulabilir = !disMi || Boolean(basvuru.resmiAdres);
@@ -315,9 +313,13 @@ const IlanSatiri: React.FC<{
   return (
     <li className={`${KART} flex flex-col gap-3 p-4 transition-colors hover:border-blue-300 sm:flex-row sm:items-center sm:gap-5 sm:p-5`}>
       <div className="flex min-w-0 flex-1 items-start gap-4">
-        <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 sm:h-16 sm:w-16">
-          <Simge aria-hidden className="h-7 w-7" />
-        </span>
+        {/*
+          ŞİRKET LOGOSU (11 Aralık 2026, kullanıcı isteği): kart her ilanda
+          ilanın konusuna göre bir simge (çanta, kod…) çiziyordu. Artık
+          herkese açık ilan kartıyla aynı `ListingLogo`: şirket logosu, yoksa
+          ya da yüklenemezse adın baş harfleri. Logo standardı tek yerde.
+        */}
+        <ListingLogo name={sirketAdi} logoUrl={logoUrl ?? undefined} />
         <div className="min-w-0 flex-1">
           <a href={yol} onClick={git} className={`break-words text-base font-extrabold hover:text-blue-700 sm:text-lg ${LACIVERT} ${ODAK}`}>
             {ilan.title}
@@ -648,6 +650,8 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
                     <IlanSatiri
                       key={ilan.id}
                       ilan={ilan}
+                      sirketAdi={kimlik.ad}
+                      logoUrl={kimlik.logoUrl}
                       kaydetGorunur={kaydetGorunur}
                       kayitli={kayitlilar.has(ilan.id)}
                       onKaydet={() => kaydet(ilan.id)}

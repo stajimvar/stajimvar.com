@@ -110,3 +110,17 @@ test('şehir boşsa konum satırı yok', () => {
   */
   assert.match(kartKodu, /\{sehir && \(\s*<p/);
 });
+
+test('şirket sayfasındaki ilan kartı da şirket logosunu taşıyor (11 Aralık 2026)', () => {
+  /*
+    /sirket/<slug> İlanlar sekmesi her ilanda konu simgesi (çanta, kod…)
+    çiziyordu. Kullanıcı isteği: şirketin logosu görünsün. Aynı ortak
+    bileşen: logo yoksa ya da yüklenemezse baş harfler.
+  */
+  const sayfa = oku('src/components/sirket-profili/SirketKariyerSayfasi.tsx');
+  const sayfaKodu = kodu(sayfa);
+  assert.match(sayfa, /import \{ ListingLogo \} from '\.\.\/ListingLogo';/);
+  assert.match(sayfaKodu, /<ListingLogo name=\{sirketAdi\} logoUrl=\{logoUrl \?\? undefined\} \/>/);
+  assert.match(sayfaKodu, /<IlanSatiri\s+key=\{ilan\.id\}\s+ilan=\{ilan\}\s+sirketAdi=\{kimlik\.ad\}\s+logoUrl=\{kimlik\.logoUrl\}/);
+  assert.doesNotMatch(sayfaKodu, /SIMGELER|ilanSimgesi/, 'konu simgesi kalktı');
+});
