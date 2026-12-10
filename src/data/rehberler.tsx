@@ -1593,28 +1593,33 @@ Uygun olursanız kısa bir görüşme yapabilir miyiz?
     slug: 'kyk-burs-ve-kredi',
     konu: 'burs',
     oneCikan: true,
-    etiketler: ['kyk', 'burs', 'kredi', 'gsb', 'başvuru'],
+    etiketler: ['kyk', 'burs', 'kredi', 'gsb', 'başvuru', 'kyk 2027', 'taahhütname', 'burs ödeme günü'],
     hizliCevap:
-      'KYK bursu geri ödenmiyor, KYK öğrenim kredisi mezuniyetten sonra geri ödeniyor; başvuru ikisi için de aynı formdan yapılıyor. Tutarlar ve başvuru takvimi her yıl değiştiği için güncel rakamı resmî kaynaktan kontrol et.',
+      'KYK bursu geri ödenmiyor. KYK öğrenim kredisi ise aldığın tutar kadar geri ödeniyor; ödeme, normal öğrenim süren bittikten iki yıl sonra başlıyor. İkisine e-Devlet\'teki aynı başvurudan, yılda bir kez başvuruluyor: 2026-2027 başvuruları 12-16 Ekim 2026\'da alındı, sonuçlar 6 Kasım 2026\'da açıklandı. 2027-2028 başvuru tarihleri henüz açıklanmadı.',
     kaynaklar: [
-      { etiket: 'Gençlik ve Spor Bakanlığı — KYGM', adres: 'https://kygm.gsb.gov.tr', kurum: 'Gençlik ve Spor Bakanlığı Kredi ve Yurtlar Genel Müdürlüğü', tur: 'kurum', destekledigi: 'Burs ve kredi tutarları, başvuru takvimi ve kesilme koşulları.' },
-      { etiket: 'e-Devlet', adres: 'https://www.turkiye.gov.tr', kurum: 'Cumhurbaşkanlığı Dijital Dönüşüm Ofisi', tur: 'kurum', destekledigi: 'Başvurunun yapıldığı yer ve borç sorgulama.' },
+      { etiket: 'Burs/Kredi Başvuruları Başladı (12.10.2026)', adres: 'https://kygm.gsb.gov.tr/HaberDetaylari/1/303638/burs-kredi-basvurulari-basladi.aspx', kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü', tur: 'belge', destekledigi: '2026-2027 başvurularının 12-16 Ekim 2026 tarihleri ve kimlerin başvurabildiği.' },
+      { etiket: 'Burs/Kredi Sonuçları Açıklandı (06.11.2026)', adres: 'https://kygm.gsb.gov.tr/HaberDetaylari/1/10008/305251/burs-kredi-sonuclari-aciklandi.aspx', kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü', tur: 'belge', destekledigi: 'Sonuç tarihi ve taahhütname onayı için son günler (yurt içi 11 Kasım, yurt dışı 5 Aralık 2026).' },
+      { etiket: 'Burs/Kredi Ödeme Takvimi (05.12.2026)', adres: 'https://kygm.gsb.gov.tr/HaberDetaylari/1/10008/305967/burs-kredi-odeme-takvimi.aspx', kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü', tur: 'belge', destekledigi: 'Ödemelerin T.C. kimlik numarasının son hanesine göre her ayın 6-10\'u arasında yapılması.' },
+      { etiket: 'Kredi/Burs Hizmetleri: Genel Bilgiler', adres: 'https://kygm.gsb.gov.tr/Sayfalar/2441/2390/GenelBilgiler', kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü', tur: 'belge', destekledigi: 'Borcun verilen miktar kadar olması, iki yıl sonra başlayan geri ödeme, kesilme sebepleri ve yaş sınırları.' },
+      { etiket: 'Sıkça Sorulan Sorular (Kredi&Burs)', adres: 'https://kygm.gsb.gov.tr/Sayfalar/2446/3200/sikca-sorulan-sorular-kredi-burs.aspx', kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü', tur: 'belge', destekledigi: 'Bursun devamı için not ortalaması şartı, burs ile kredinin aynı anda alınamaması ve öncelikli öğrenciler.' },
+      { etiket: 'e-Devlet', adres: 'https://www.turkiye.gov.tr', kurum: 'Cumhurbaşkanlığı Dijital Dönüşüm Ofisi', tur: 'kurum', destekledigi: 'Başvurunun, sonucun, taahhütname onayının ve borç sorgulamanın yapıldığı yer.' },
     ],
     sonrakiAdim: { etiket: 'Açık bursları gör', yol: '/firsatlar', aciklama: 'Resmî kaynağıyla doğrulanmış burs ve kredi ilanları.' },
     baslik: 'KYK burs ve öğrenim kredisi',
-    ozet: 'Burs ile kredi arasındaki fark, başvuru zamanı ve kesilme sebepleri.',
+    seoBaslik: 'KYK burs ve kredi 2026-2027: başvuru, sonuç ve ödeme tarihleri',
+    ozet: 'Burs ile kredi arasındaki fark, 2026-2027 takvimi, ödeme günleri ve geri ödeme.',
     kategori: 'ogrenci',
     aciklama:
-      'KYK bursu ile öğrenim kredisi arasındaki fark nedir, başvuru ne zaman ' +
-      'yapılır, hangi durumlarda kesilir ve geri ödeme nasıl işler.',
+      'KYK bursu ile öğrenim kredisi arasındaki fark, 2026-2027 başvuru ve sonuç tarihleri, ' +
+      'ödeme günleri, bursun kesilme sebepleri ve kredinin nasıl geri ödendiği.',
     icerik: (
       <>
         <Uyari>
-          Bu sayfada <strong>tutar yazmıyoruz.</strong> Burs ve kredi miktarları her yıl
-          yeniden belirleniyor; sabit bir rakam bir süre sonra yanlış bilgi olur. Güncel
-          tutar ve takvim için{' '}
-          <Kaynak href="https://kygm.gsb.gov.tr">Gençlik ve Spor Bakanlığı</Kaynak> ile{' '}
-          <Kaynak href="https://www.turkiye.gov.tr">e-Devlet</Kaynak> duyurularına bak.
+          Tarihler 10 Aralık 2026&apos;da{' '}
+          <Kaynak href="https://kygm.gsb.gov.tr">Kredi ve Yurtlar Genel Müdürlüğü</Kaynak> duyurularından
+          kontrol edildi. Bu sayfada <strong>aylık tutar yazmıyoruz:</strong> tutar her ocakta
+          yeniden belirleniyor ve 2027 tutarı henüz açıklanmadı. Güncel tutar için Bakanlık
+          duyurularına ve <Kaynak href="https://www.turkiye.gov.tr">e-Devlet</Kaynak>&apos;e bak.
         </Uyari>
 
         <RehberFigur
@@ -1634,41 +1639,65 @@ Uygun olursanız kısa bir görüşme yapabilir miyiz?
         />
         <L>
           <li>
-            <strong>Burs:</strong> geri ödemesi yok. Kontenjanı sınırlı ve belirli
-            önceliklere göre veriliyor.
+            <strong>Burs:</strong> geri ödemesi yok. Bütçeye göre belirlenen sayıda öğrenciye
+            veriliyor; şehit ve gazi çocukları, yüzde 40 ve üzeri engelliler gibi öncelikli
+            öğrenciler değerlendirmeye girmeden burs alabiliyor.
           </li>
           <li>
-            <strong>Öğrenim kredisi:</strong> geri ödemeli. Mezuniyetten sonra, kanunda
-            belirlenen bir sürenin ardından taksitle geri ödeniyor.
+            <strong>Öğrenim kredisi:</strong> geri ödemeli. Borç, sana ödenen tutar kadar; üzerine
+            artış eklenmiyor.
           </li>
           <li>
-            Başvuru genelde tek form üzerinden yapılıyor; bursa hak kazanamayan öğrenci
-            kredi için değerlendirilebiliyor.
+            Başvuru tek formdan yapılıyor. Değerlendirme sonunda bir kısım öğrenciye burs,
+            durumu uygun diğer öğrencilere kredi veriliyor. Aynı anda hem burs hem kredi
+            alınamıyor.
           </li>
         </L>
         <P>
           Bu ikisini karıştırmak yaygın. "KYK aldım" diyen çoğu öğrenci aslında kredi
-          alıyor ve mezun olunca geri ödeyeceğini geç fark ediyor.
+          alıyor ve mezun olunca geri ödeyeceğini geç fark ediyor. Hangisini aldığını
+          e-Devlet&apos;teki başvuru sonucunda görebilirsin.
         </P>
 
-        <B>Barınma kredisi ayrı</B>
-        <P>
-          Yurtta kalmayan öğrenciler için ayrı bir barınma desteği bulunuyor. Yurtta kalan
-          öğrenci bundan yararlanamıyor. <a href="/rehber/kyk-yurt-basvurusu" className="text-blue-600 hover:underline font-semibold">Yurt başvurusu</a> ile burs/kredi başvurusu ayrı
-          süreçler; ikisini de ayrı ayrı yapman gerekiyor.
-        </P>
+        <B>2026-2027 takvimi</B>
+        <L>
+          <li><strong>Başvuru:</strong> 12 Ekim 2026 Pazartesi - 16 Ekim 2026 Cuma 23.59, e-Devlet üzerinden.</li>
+          <li><strong>Sonuç:</strong> 6 Kasım 2026&apos;da e-Devlet&apos;te açıklandı.</li>
+          <li><strong>Taahhütname onayı:</strong> yurt içindeki öğrenciler için 11 Kasım 2026 23.59, yurt dışındakiler için 5 Aralık 2026. Onay vermeyen öğrenciye ödeme yapılmıyor.</li>
+          <li><strong>İlk ödeme:</strong> 18-22 Kasım 2026 arasında, ekim ve kasım aylarını kapsayan iki aylık tutar olarak yattı.</li>
+          <li><strong>Aylık ödeme:</strong> her ayın 6&apos;sı ile 10&apos;u arası, Ziraat Bankası hesabına.</li>
+        </L>
 
-        <B>Başvuru zamanı</B>
+        <B>2027&apos;de ne bekleniyor</B>
         <OgrenciBolumGorseli
           dosya="022-kyk-burs-ve-kredi-2"
           baslik="Güncel duyuruyu takip et"
-          ozet="Başvuru süresi kısa oluyor; yerleştirme sonuçlarının açıklandığı hafta duyuruları takip etmeye başla."
+          ozet="Başvuru penceresi beş gün sürdü; tarih açıklandığı hafta hazır ol."
           alt="Sırt çantalı öğrenci, üniversitenin öğrenci işleri bankosundaki görevliyle konuşuyor."
         />
         <P>
-          Başvurular genellikle üniversite yerleştirme sonuçları açıklandıktan sonra, güz
-          dönemi başlamadan alınıyor ve süre kısa oluyor. Takvimi kaçırmak en sık yaşanan
-          kayıp — sonuç açıklandığı hafta duyuruları takip etmeye başla.
+          2027-2028 burs/kredi başvuru tarihleri henüz açıklanmadı. Bakanlığa göre başvurular
+          her öğretim yılının başında, yılda bir kez alınıyor. 2026&apos;da pencere ekim ayının
+          ikinci haftasında beş gün açık kaldı; 2027&apos;de de benzer bir dönem beklemek
+          mantıklı, ama kesin tarih Bakanlığın duyurusuyla belli olacak.
+        </P>
+        <P>
+          Üniversiteye yeni başlayacaksan önce 2027 YKS var: ÖSYM&apos;nin takvimine göre sınav
+          19-20 Haziran 2027&apos;de, sonuçlar 21 Temmuz 2027&apos;de. Yerleştirme ve kayıttan sonra
+          önce yurt, ardından burs/kredi başvuruları geliyor. Yurt başvurusu bundan ayrı;
+          ayrıntısı <a href="/rehber/kyk-yurt-basvurusu" className="text-blue-600 hover:underline font-semibold">KYK yurt başvurusu</a> sayfasında.
+        </P>
+        <P>
+          Aylık tutar da her ocakta yeniden belirleniyor. Bakanlık 18 Kasım 2026 duyurusunda
+          burs/kredilerin ocak ayından itibaren zamlı ödeneceğini söyledi; yeni tutar
+          açıklanmadı.
+        </P>
+
+        <B>Ödeme hangi gün yatıyor</B>
+        <P>
+          Ödeme günü T.C. kimlik numarasının son hanesine göre değişiyor: son hanesi 0 olanlar
+          ayın 6&apos;sında, 2 olanlar 7&apos;sinde, 4 olanlar 8&apos;inde, 6 olanlar 9&apos;unda, 8 olanlar
+          10&apos;unda alıyor. Son sınıf öğrencilerinin ödemesi haziranda bitiyor.
         </P>
 
         <B>Kesilme sebepleri</B>
@@ -1679,24 +1708,30 @@ Uygun olursanız kısa bir görüşme yapabilir miyiz?
           alt="Öğrenci masada bir kâğıdı lacivert bir dosyaya koyuyor; kâğıtta okunabilir yazı ya da mühür yok."
         />
         <L>
-          <li>Kayıt dondurmak veya okuldan ilişik kesmek</li>
-          <li>Öğrenim süresini aşmak</li>
-          <li>Başka bir kamu kurumundan aynı nitelikte destek almak</li>
-          <li>Beyan edilen bilgilerin gerçeğe aykırı çıkması</li>
+          <li>Kayıt dondurmak, izin almak, ders kaydı yaptırmamak ya da okuldan ayrılmak</li>
+          <li>Normal öğrenim süresini aşmak: uzayan sürede ödeme yapılmıyor</li>
+          <li>Hesaba yatan parayı altı ay içinde çekmemek</li>
+          <li>Gerçeğe aykırı bilgi ya da belge vermek</li>
+          <li>Burs için ayrıca: başka bir kamu kurumundan burs ya da benzer nakdi destek almak</li>
         </L>
+        <P>
+          Bursun devamı için başarı şartı var: 4&apos;lük sistemde en az 2,00, 100&apos;lük sistemde
+          en az 53,33 ortalama ya da hazırlık sınıfını geçmek. Bunun altında kalan öğrencinin
+          bursu krediye dönüyor ve sonradan başarılı olsa da tekrar bursa dönmüyor.
+        </P>
 
         <B>Geri ödeme nasıl işliyor</B>
         <OgrenciBolumGorseli
           dosya="024-kyk-burs-ve-kredi-4"
           baslik="Koşulları not al"
-          ozet="Oran ve süre mevzuatla değişiyor; kendi durumunu güncel resmî duyurudan kontrol et."
+          ozet="Ödeme normal öğrenim süresinin bitiminden iki yıl sonra başlıyor; borcunu e-Devlet'ten görebilirsin."
           alt="Öğrenci kapalı dizüstü bilgisayarının yanında defterine bir liste yazıyor."
         />
         <P>
-          Öğrenim kredisinde geri ödeme mezuniyetin ardından belirli bir süre sonra
-          başlıyor ve taksitlendiriliyor. Ödenecek tutar, alınan tutara kanunda tanımlı bir
-          artış uygulanarak hesaplanıyor. Oran ve süre mevzuatla değiştiği için buraya
-          yazmıyoruz; kendi durumunu e-Devlet üzerinden görebilirsin.
+          Bakanlığa göre kredi borcu, sana kredi olarak ödenen miktar kadar. Geri ödeme normal
+          öğrenim süren bittikten iki yıl sonraki aydan başlıyor ve kredi aldığın süre kadar
+          aylık taksitle yapılıyor; taksit sayısı değiştirilemiyor. Ayrıntısı{' '}
+          <a href="/rehber/kyk-kredisi-geri-odeme" className="text-blue-600 hover:underline font-semibold">KYK kredisi geri ödemesi</a> sayfasında.
         </P>
 
         <B>Staj ücreti bursu etkiler mi</B>
@@ -1707,37 +1742,47 @@ Uygun olursanız kısa bir görüşme yapabilir miyiz?
         </P>
       </>
     ),
-    guncelleme: '2026-09-01',
+    guncelleme: '2026-12-10',
     sss: [
       {
         soru: 'KYK bursu ile öğrenim kredisi arasındaki fark nedir?',
         cevap:
-          'Bursun geri ödemesi yok, kontenjanı sınırlı ve belirli önceliklere göre veriliyor. Öğrenim kredisi ise geri ödemeli; mezuniyetten sonra kanunda belirlenen bir sürenin ardından taksitle ödeniyor. \'KYK aldım\' diyen çoğu öğrenci aslında kredi alıyor.',
+          'Bursun geri ödemesi yok. Öğrenim kredisi ise geri ödeniyor: borç, sana ödenen tutar kadar ve ödeme normal öğrenim süresinin bitiminden iki yıl sonra taksitle başlıyor. Aynı anda ikisi alınamıyor. \'KYK aldım\' diyen çoğu öğrenci aslında kredi alıyor.',
+      },
+      {
+        soru: '2026-2027 KYK burs ve kredi başvuruları ne zaman yapıldı?',
+        cevap:
+          'Başvurular 12-16 Ekim 2026 tarihlerinde e-Devlet üzerinden alındı. Sonuçlar 6 Kasım 2026\'da açıklandı. Taahhütname onayı için son gün yurt içindeki öğrenciler için 11 Kasım 2026, yurt dışındakiler için 5 Aralık 2026\'ydı.',
+      },
+      {
+        soru: '2027 KYK burs başvuruları ne zaman?',
+        cevap:
+          '2027-2028 öğretim yılının başvuru tarihleri henüz açıklanmadı (10 Aralık 2026 itibarıyla). Başvurular her öğretim yılının başında yılda bir kez alınıyor; 2026\'da ekim ayının ikinci haftasında beş gün açık kaldı. Kesin tarih Gençlik ve Spor Bakanlığı\'nın duyurusuyla belli olacak.',
+      },
+      {
+        soru: 'KYK bursu her ayın kaçında yatıyor?',
+        cevap:
+          'Her ayın 6\'sı ile 10\'u arasında, T.C. kimlik numarasının son hanesine göre: 0 olanlar 6\'sında, 2 olanlar 7\'sinde, 4 olanlar 8\'inde, 6 olanlar 9\'unda, 8 olanlar 10\'unda. İlk kez alanların ilk ödemesi 2026\'da 18-22 Kasım arasında, ekim ve kasım için iki aylık olarak yattı.',
       },
       {
         soru: 'Burs ve kredi için ayrı ayrı başvuru yapmam gerekir mi?',
         cevap:
-          'Başvuru genelde tek form üzerinden yapılıyor ve bursa hak kazanamayan öğrenci kredi için değerlendirilebiliyor. Ancak yurt başvurusu ayrı bir süreç; onu ayrıca yapman gerekiyor.',
+          'Hayır, ikisine e-Devlet\'teki aynı başvuru sayfasından başvuruluyor. Yurt başvurusu ise ayrı bir süreç; onu ayrıca yapman gerekiyor.',
       },
       {
-        soru: 'KYK başvurusu ne zaman yapılır?',
+        soru: 'Not ortalamam düşerse KYK bursu kesilir mi?',
         cevap:
-          'Başvurular genellikle üniversite yerleştirme sonuçları açıklandıktan sonra, güz dönemi başlamadan alınıyor ve süre kısa oluyor. Kesin takvim her yıl değiştiği için sonucun açıklandığı hafta resmî duyuruları takip etmeye başla.',
-      },
-      {
-        soru: 'Barınma kredisi nedir, yurtta kalan öğrenci alabilir mi?',
-        cevap:
-          'Barınma desteği yurtta kalmayan öğrenciler için. Yurtta kalan öğrenci bundan yararlanamıyor.',
+          'Bursun devamı için 4\'lük sistemde en az 2,00 (100\'lük sistemde 53,33) ortalama ya da hazırlık sınıfını geçmek gerekiyor. Bunun altında kalan öğrencinin bursu krediye dönüyor ve sonradan başarılı olsa da tekrar bursa dönmüyor.',
       },
       {
         soru: 'KYK bursu veya kredisi hangi durumlarda kesilir?',
         cevap:
-          'Kayıt dondurmak veya okuldan ilişik kesmek, öğrenim süresini aşmak, başka bir kamu kurumundan aynı nitelikte destek almak ve beyan edilen bilgilerin gerçeğe aykırı çıkması başlıca kesilme sebepleri.',
+          'Kayıt dondurmak, ders kaydı yaptırmamak ya da okuldan ayrılmak, normal öğrenim süresini aşmak, hesaba yatan parayı altı ay içinde çekmemek ve gerçeğe aykırı bilgi vermek başlıca sebepler. Burs için ayrıca başka bir kamu kurumundan burs ya da benzer nakdi destek almak ve başarısız olmak da kesilme sebebi.',
       },
       {
         soru: 'Öğrenim kredisinin geri ödemesi ne zaman başlar?',
         cevap:
-          'Mezuniyetin ardından belirli bir süre sonra başlıyor ve taksitlendiriliyor. Ödenecek tutar, alınan tutara kanunda tanımlı bir artış uygulanarak hesaplanıyor. Oran ve süre mevzuatla değiştiği için kendi durumunu e-Devlet üzerinden görmen gerekiyor.',
+          'Normal öğrenim süresinin bitiminden iki yıl sonraki aydan başlıyor ve kredi aldığın süre kadar aylık taksitle ödeniyor. Bakanlığa göre borç, kredi olarak ödenen miktar kadar. Güncel borcunu e-Devlet\'ten görebilirsin.',
       },
       {
         soru: 'Staj ücreti KYK bursunu etkiler mi?',
