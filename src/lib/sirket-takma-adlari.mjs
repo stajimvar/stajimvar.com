@@ -19,6 +19,10 @@ const TAKMA_ADLAR = new Map([
   ['procter & gamble', ['p&g', 'pg', 'procter and gamble']],
   ['turkiye is bankasi', ['isbank', 'is bankasi']],
   ['turkiye is kurumu (iskur)', ['iskur']],
+  /* 10 Aralık 2026 arama testi: "THY", "Turkish Airlines", "Peak Games", "AYM" bulunmuyordu. */
+  ['turk hava yollari', ['thy', 'turkish airlines']],
+  ['peak', ['peak games']],
+  ['anayasa mahkemesi', ['aym']],
 ]);
 
 /** Sorguyu kısaltma karşılaştırmasına hazırlar: "&" çevresi boşluksuz. */
