@@ -33,6 +33,7 @@ import {
   ShieldCheck,
   Sun,
   X,
+  UserCog,
 } from 'lucide-react';
 import { bildirimleriGetir, type Bildirim } from '../../lib/bildirim';
 
@@ -67,7 +68,8 @@ export type YonetimSayfaKimlik =
   | 'ozet' | 'trafik' | 'canli' | 'ogrenciler' | 'ilanlar' | 'basvurular'
   | 'sirketler' | 'onay' | 'tarama' | 'kalite' | 'kesfet' | 'bolum' | 'firsatlar' | 'paylasim'
   | 'gunluk' | 'seo' | 'otomasyonlar' | 'bildirimler' | 'guvenlik' | 'veritabani' | 'raporlar' | 'ayarlar'
-  | 'crm' | 'crmsirketler' | 'crmkisiler' | 'crmgorevler' | 'crmaktar' | 'crmuyum' | 'crmveri';
+  | 'crm' | 'crmsirketler' | 'crmkisiler' | 'crmgorevler' | 'crmaktar' | 'crmuyum' | 'crmveri'
+  | 'alanduzelt';
 
 type Grup = 'genel' | 'platform' | 'crm' | 'operasyon' | 'buyume' | 'sistem';
 
@@ -93,6 +95,8 @@ export const YONETIM_SAYFALARI: {
   { kimlik: 'trafik', etiket: 'Analitik', ikon: BarChart3, grup: 'genel' },
   { kimlik: 'canli', etiket: 'Canlı ziyaretçiler', ikon: Radio, grup: 'genel' },
   { kimlik: 'ogrenciler', etiket: 'Öğrenciler', ikon: GraduationCap, grup: 'platform' },
+  /* Faz B-2 (20270228010000): gerekçeli bölüm ve mesleki alan düzeltmesi, işlem kaydıyla. */
+  { kimlik: 'alanduzelt', etiket: 'Bölüm ve Alan Düzeltme', ikon: UserCog, grup: 'platform' },
   { kimlik: 'ilanlar', etiket: 'İlanlar', ikon: FileText, grup: 'platform' },
   { kimlik: 'basvurular', etiket: 'Başvurular', ikon: Send, grup: 'platform' },
   { kimlik: 'sirketler', etiket: 'Şirketler', ikon: Building2, grup: 'platform' },

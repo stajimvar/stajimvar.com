@@ -12,6 +12,7 @@ test('Ağım: karşılama şeridinin yerinde mesleki alan kartı (Faz C); ikinci
     gerçek sayılar duruyor (MeslekiAlanKarti).
   */
   assert.doesNotMatch(agim, /Topluluğunu burada büyüt/);
-  assert.match(agim, /<MeslekiAlanKarti veri=\{alanVerisi\} bolumVar=\{Boolean\(benim\?\.bolumId\)\} onNavigate=\{onNavigate\} \/>/);
+  /* B-2: kart alan tamamlama için kullanıcı ve bölümü de alıyor. */
+  assert.match(agim, /<MeslekiAlanKarti\s+veri=\{alanVerisi\}\s+bolumVar=\{Boolean\(benim\?\.bolumId\)\}\s+onNavigate=\{onNavigate\}/);
   assert.equal((agim.match(/<h1[\s>]/g) ?? []).length, 2, 'giriş gerekli ekranı + telefon çubuğu; yeni h1 eklenmedi');
 });

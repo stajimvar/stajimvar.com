@@ -4321,6 +4321,7 @@ export default function App() {
     '/yonetim/gunluk', '/yonetim/seo', '/yonetim/otomasyonlar', '/yonetim/bildirimler',
     '/yonetim/guvenlik', '/yonetim/veritabani', '/yonetim/raporlar', '/yonetim/ayarlar',
     '/yonetim/crm', '/yonetim/crmsirketler', '/yonetim/crmkisiler', '/yonetim/crmgorevler', '/yonetim/crmaktar', '/yonetim/crmuyum', '/yonetim/crmveri',
+    '/yonetim/alanduzelt',
   ]);
   /* Kaynak detayı (20270211010000): /yonetim/tarama/<kaynak kimliği>; CRM şirketi: /yonetim/crmsirketler/<kimlik>. */
   if (YENI_PANEL_YOLLARI.has(temizYol) || /^\/yonetim\/tarama\/[0-9a-f-]{36}$/i.test(temizYol)

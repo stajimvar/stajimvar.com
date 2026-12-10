@@ -4,14 +4,16 @@ import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   alanPaylasimSayilari,
   alanUyeleri,
-  bolumunMeslekiAlani,
   iliskiliAlanlar,
+  profilinMeslekiAlani,
+  type AlanKaynagi,
   istekAtilabilenler,
   type AlanUyesi,
   type IliskiliAlan,
   type MeslekiAlan,
 } from '../../lib/queries/mesleki-alan';
 import { KisiListesi } from './KullaniciArama';
+import { AlanTamamlamaKarti, MeslekiAlanSecici } from './AlanTamamlamaKarti';
 import { ProfilFotografi } from './ProfilFotografi';
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import {
@@ -37,6 +39,8 @@ export type AlanDurumu = 'yukleniyor' | 'hazir' | 'hata';
 export interface MeslekiAlanVerisi {
   durum: AlanDurumu;
   alan: MeslekiAlan | null;
+  /** 'bolum': bölümden; 'secim': ortak program öğrencisinin seçtiği alan (B-2). */
+  kaynak: AlanKaynagi | null;
   iliskiler: IliskiliAlan[];
   uyeler: Map<string, AlanUyesi[]>;
   paylasim: { toplam: number; son30: number } | null;
@@ -47,6 +51,7 @@ export interface MeslekiAlanVerisi {
 const BOS: MeslekiAlanVerisi = {
   durum: 'yukleniyor',
   alan: null,
+  kaynak: null,
   iliskiler: [],
   uyeler: new Map(),
   paylasim: null,
@@ -63,6 +68,8 @@ export function useMeslekiAlan(
   kullaniciId: string | null,
   bolumId: string | null | undefined,
   haric: Set<string> | null,
+  /** B-2: alan seçildiğinde bölüm değişmiyor; yeniden okumak için artan sayı. */
+  yenile = 0,
 ): MeslekiAlanVerisi {
   const [veri, setVeri] = React.useState<MeslekiAlanVerisi>(BOS);
   const haricAnahtari = haric ? [...haric].sort().join(',') : null;
@@ -73,7 +80,9 @@ export function useMeslekiAlan(
     setVeri(BOS);
     (async () => {
       try {
-        const alan = await bolumunMeslekiAlani(bolumId);
+        const bulunan = await profilinMeslekiAlani(kullaniciId, bolumId);
+        const alan = bulunan?.alan ?? null;
+        const kaynak = bulunan?.kaynak ?? null;
         if (!alan) {
           if (!iptal) setVeri({ ...BOS, durum: 'hazir' });
           return;
@@ -83,7 +92,7 @@ export function useMeslekiAlan(
         const benimkiler = uyeler.get(alan.id) ?? [];
         const paylasim = await alanPaylasimSayilari(benimkiler.map((u) => u.profilId)).catch(() => null);
         if (iptal) return;
-        setVeri({ durum: 'hazir', alan, iliskiler, uyeler, paylasim, oneriAyni: [], oneriIliskili: [] });
+        setVeri({ durum: 'hazir', alan, kaynak, iliskiler, uyeler, paylasim, oneriAyni: [], oneriIliskili: [] });
 
         /* Öneriler sonradan: her aday sunucu kuralına soruluyor. */
         const oneriAyni = await istekAtilabilenler(benimkiler, haric, 5);
@@ -104,7 +113,7 @@ export function useMeslekiAlan(
       iptal = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kullaniciId, bolumId, haricAnahtari]);
+  }, [kullaniciId, bolumId, haricAnahtari, yenile]);
 
   return veri;
 }
@@ -139,7 +148,12 @@ export const MeslekiAlanKarti: React.FC<{
   veri: MeslekiAlanVerisi;
   bolumVar: boolean;
   onNavigate: (yol: string) => void;
-}> = ({ veri, bolumVar, onNavigate }) => {
+  /** B-2: alan tamamlama kartı için. Verilmezse eski bilgilendirme kartı. */
+  kullaniciId?: string | null;
+  bolumId?: string | null;
+  onAlanDegisti?: () => void;
+}> = ({ veri, bolumVar, onNavigate, kullaniciId = null, bolumId = null, onAlanDegisti }) => {
+  const [degistiriliyor, setDegistiriliyor] = React.useState(false);
   if (veri.durum === 'yukleniyor') {
     return <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-blue-50/70" />;
   }
@@ -149,6 +163,10 @@ export const MeslekiAlanKarti: React.FC<{
         Mesleki alan bilgin şu anda alınamadı. Akış etkilenmedi.
       </div>
     );
+  }
+  if (!veri.alan && kullaniciId && onAlanDegisti) {
+    /* B-2: zorunlu değil, kapatılabilir; kapatılırsa hiçbir şey çizilmiyor. */
+    return <AlanTamamlamaKarti kullaniciId={kullaniciId} bolumId={bolumId} onTamamlandi={onAlanDegisti} />;
   }
   if (!veri.alan) {
     return (
@@ -187,6 +205,34 @@ export const MeslekiAlanKarti: React.FC<{
         </span>
       </div>
       {veri.alan.kapsam && <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{veri.alan.kapsam}</p>}
+      {veri.kaynak === 'secim' && (
+        <div className="mt-2 space-y-2">
+          <p className="text-xs text-slate-600">
+            Bölümün ortak bir program; bu alanı sen seçtin. Değişiklik 30 günde bir yapılabilir.
+            {!degistiriliyor && onAlanDegisti && (
+              <button
+                type="button"
+                onClick={() => setDegistiriliyor(true)}
+                className={`ml-2 cursor-pointer rounded font-bold text-blue-700 underline-offset-2 hover:underline ${ODAK_HALKASI}`}
+              >
+                Alanımı değiştir
+              </button>
+            )}
+          </p>
+          {degistiriliyor && onAlanDegisti && (
+            <div className="rounded-xl bg-white p-3 ring-1 ring-blue-100">
+              <MeslekiAlanSecici
+                mevcutSlug={veri.alan.slug}
+                onKaydedildi={() => {
+                  setDegistiriliyor(false);
+                  onAlanDegisti();
+                }}
+                onVazgec={() => setDegistiriliyor(false)}
+              />
+            </div>
+          )}
+        </div>
+      )}
       <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
         <Istatistik ikon={<Users className="h-4 w-4" />} deger={sayiBicimi.format(uyeSayisi)} etiket="öğrenci (yayında profil)" />
         <Istatistik

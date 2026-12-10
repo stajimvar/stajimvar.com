@@ -31,7 +31,7 @@ import {
 import { ResmiTik } from './ResmiTik';
 import { ProfilAyarMenusu } from './ProfilAyarMenusu';
 import { EngelMenusu } from './EngelMenusu';
-import { bolumunMeslekiAlani } from '../../lib/queries/mesleki-alan';
+import { profilinMeslekiAlani } from '../../lib/queries/mesleki-alan';
 import { baglantiDurumu } from '../../lib/queries/sosyal';
 
 /**
@@ -301,19 +301,25 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
     sayfasında sorulmuyor. Alınamazsa öğe çizilmiyor, tahmin yok.
   */
   const [meslekiAlanAdi, setMeslekiAlanAdi] = React.useState<string | null>(null);
+  /* B-2: ortak program öğrencisinin alanı bölümden değil, kendi seçimi. */
+  const [alanSecilmis, setAlanSecilmis] = React.useState(false);
   React.useEffect(() => {
     if (!ogrenciKimligiGorunur || profil.sirketId || !profil.bolumId) {
       setMeslekiAlanAdi(null);
       return;
     }
     let iptal = false;
-    bolumunMeslekiAlani(profil.bolumId)
-      .then((a) => !iptal && setMeslekiAlanAdi(a?.ad ?? null))
+    profilinMeslekiAlani(profil.profilId, profil.bolumId)
+      .then((s) => {
+        if (iptal) return;
+        setMeslekiAlanAdi(s?.alan.ad ?? null);
+        setAlanSecilmis(s?.kaynak === 'secim');
+      })
       .catch(() => !iptal && setMeslekiAlanAdi(null));
     return () => {
       iptal = true;
     };
-  }, [ogrenciKimligiGorunur, profil.sirketId, profil.bolumId]);
+  }, [ogrenciKimligiGorunur, profil.sirketId, profil.bolumId, profil.profilId]);
 
   /*
     MESAJ DÜĞMESİNİN METNİ ERİŞİME GÖRE: bağlantılıysan sohbet doğrudan
@@ -567,6 +573,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
               {ogrenciKimligiGorunur && meslekiAlanAdi && (
                 <MetaOgesi ikon={Briefcase} etiket="Mesleki alan">
                   {meslekiAlanAdi}
+                  {alanSecilmis && <span className="text-gray-500"> (seçilen alan)</span>}
                 </MetaOgesi>
               )}
               {profil.sehir && (
