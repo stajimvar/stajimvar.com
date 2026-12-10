@@ -11,6 +11,17 @@ class ScraperFixtureTests(unittest.TestCase):
     def test_internship_and_rejection(self):
         self.assertTrue(scraper.is_early_career("Software Intern", "Summer internship"))
         self.assertFalse(scraper.is_early_career("Senior Engineer", "Full-time role"))
+    def test_kaynaga_ozel_program_adi(self):
+        """Bosch "Smart Start" (10 Aralık 2026): program adı yalnız ayarı
+        taşıyan kaynakta, yalnız başlıkta ve tam kelime olarak sayılıyor."""
+        bosch = {"country": "TR", "erken_kariyer_ifadeleri": ["Smart Start"]}
+        self.assertTrue(scraper.erken_kariyer_mi(bosch, "Smart Start Automation Engineer", ""))
+        self.assertTrue(scraper.erken_kariyer_mi(bosch, "Logistics Smart Start", ""))
+        # Ayarı olmayan kaynakta kural aynı: ad tek başına yetmiyor.
+        self.assertFalse(scraper.erken_kariyer_mi({"country": "TR"}, "Smart Start Automation Engineer", ""))
+        # Açıklamada geçmesi, kelime içinde geçmesi sayılmıyor.
+        self.assertFalse(scraper.erken_kariyer_mi(bosch, "Automation Engineer", "Smart Start programı"))
+        self.assertFalse(scraper.erken_kariyer_mi(bosch, "Smart Starters Lead", ""))
     def test_turkey_and_url_safety(self):
         self.assertTrue(scraper.is_turkey_location("İstanbul, Türkiye"))
         self.assertFalse(scraper.is_turkey_location("Berlin, Germany"))

@@ -233,6 +233,15 @@ def konum_eslesiyor(config: dict[str, Any], konum: str | None, yapisal_ulke: Any
     return yapisal == ulke or sinyaller == {ulke}
 
 def erken_kariyer_mi(config: dict[str, Any], baslik: str, aciklama: str) -> bool:
+    # KAYNAĞA ÖZEL PROGRAM ADI (10 Aralık 2026): bazı şirketler öğrenci
+    # programına "staj" demeden kendi adını veriyor. Bosch Türkiye'nin uzun
+    # dönem staj programı "Smart Start"; ilanın yapılandırılmış verisinde ne
+    # "staj" ne "intern" geçiyor (sayfa "Intern" türü ve "3. ya da 4. sınıf
+    # lisans öğrencisi" şartı yazıyor). Ad YALNIZ o kaynakta ve YALNIZ
+    # başlıkta tam kelime olarak sayılıyor; öteki kaynakların kuralı aynı.
+    for ifade in config.get("erken_kariyer_ifadeleri") or []:
+        if re.search(rf"(?<!\w){re.escape(ifade)}(?!\w)", baslik, re.I):
+            return True
     ulke = kaynak_ulkesi(config)
     if ulke == "TR":
         return is_early_career(baslik, aciklama)
