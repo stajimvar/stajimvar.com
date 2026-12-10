@@ -1485,11 +1485,18 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       uygulanıyor. "En yeni"de istek yok: sunucunun sırası zaten o.
     */
     const siralamaTumu = tamKatalogGerekir(sortBy);
-    if (!sayiIcinYukle && !kayitlilarAcik && !alanAcik && !daraltmaVar && !siralamaTumu && !panelGorunur && (!yurtdisiSecili || countrySelection !== 'all')) return;
+    /*
+      Ana sayfada şirket sınırından sonra ilk kartlar dolmuyorsa (11 Aralık
+      2026: 133 Baykar ilanı aynı anda yayına alındı, 6 yerine 3 kart
+      kaldı) sonraki sayfa isteniyor. Ön render tohumu da aynı kuralla
+      birkaç sayfa taşıyor (scripts/onrender.mjs katalogTohumuGetir).
+    */
+    const kartlarEksik = Boolean(sirketBasinaEnFazla) && gosterilenIlanlar.length < ANASAYFA_ILK_KART;
+    if (!sayiIcinYukle && !kayitlilarAcik && !alanAcik && !daraltmaVar && !siralamaTumu && !panelGorunur && !kartlarEksik && (!yurtdisiSecili || countrySelection !== 'all')) return;
     if (yurtdisiIstenenListe.current === allListings) return;
     yurtdisiIstenenListe.current = allListings;
     onLoadMoreCountriesPage?.();
-  }, [yurtdisiSecili, sayiIcinYukle, subTab, seciliAlanlar.length, countrySelection, hasMoreCountriesPage, allListings, onLoadMoreCountriesPage, daraltmaVar, sortBy, panelGorunur]);
+  }, [yurtdisiSecili, sayiIcinYukle, subTab, seciliAlanlar.length, countrySelection, hasMoreCountriesPage, allListings, onLoadMoreCountriesPage, daraltmaVar, sortBy, panelGorunur, sirketBasinaEnFazla, gosterilenIlanlar.length]);
 
   const gosterilecekToplam = gosterilecekIlanSayisi({
     catalogTotal,
