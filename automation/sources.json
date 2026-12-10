@@ -1623,15 +1623,13 @@
       "logo_url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Siemens_AG_logo.svg",
       "fallback_logo_url": "https://logo.clearbit.com/siemens.com",
       "urls": [
-        "https://jobs.siemens.com/en_US/externaljobs/JobDetail/527065",
-        "https://jobs.siemens.com/en_US/externaljobs/JobDetail/524655",
         "https://jobs.siemens.com/en_US/externaljobs/JobDetail/522797",
         "https://jobs.siemens.com/en_US/externaljobs/JobDetail/530560",
         "https://jobs.siemens.com/en_US/externaljobs/JobDetail/530219",
         "https://jobs.siemens.com/en_US/externaljobs/JobDetail/528487",
         "https://jobs.siemens.com/en_US/externaljobs/JobDetail/529351"
       ],
-      "_not": "1 Kasım 2026 kullanıcı JSON teslimi. Avature sayfaları makine-okunur JobPosting vermiyor; sayfa ayakta, konum Türkiye (Gebze/Kocaeli/İstanbul/Kartal), başvuru düğmesi var. Açıklık doğrulanamadığı için TASLAK. Kapanan Siemens ilanı /externaljobs/Error'a 403 ile yönleniyor (513581, 511920, 517447 bu yüzden alınmadı). 25 Kasım 2026: 522625, 527260, 525914, 524645, 511354 kapandı (403 → Error) ve kaynağı tümden durduruyordu, çıkarıldı; 530560, 530219, 528487 eklendi. 10 Aralık 2026 kullanıcı teslimi (staj-ilanlari-sirket-sayfalari.xlsx, kontrol 9 Aralık): 16 ilandan 14ü 403 → Error (kapanmış) olduğu için alınmadı; açık olanlar eklendi."
+      "_not": "1 Kasım 2026 kullanıcı JSON teslimi. Avature sayfaları makine-okunur JobPosting vermiyor; sayfa ayakta, konum Türkiye (Gebze/Kocaeli/İstanbul/Kartal), başvuru düğmesi var. Açıklık doğrulanamadığı için TASLAK. Kapanan Siemens ilanı /externaljobs/Error'a 403 ile yönleniyor (513581, 511920, 517447 bu yüzden alınmadı). 25 Kasım 2026: 522625, 527260, 525914, 524645, 511354 kapandı (403 → Error) ve kaynağı tümden durduruyordu, çıkarıldı; 530560, 530219, 528487 eklendi. 10 Aralık 2026 kullanıcı teslimi (staj-ilanlari-sirket-sayfalari.xlsx, kontrol 9 Aralık): 16 ilandan 14ü 403 → Error (kapanmış) olduğu için alınmadı; açık olanlar eklendi. 10 Aralık 2026: 527065 ve 524655 kapandı (403 → Error), kaynağın tamamını durduruyordu (toplu pasifleştirme devre kesicisi 11/11), çıkarıldı."
     },
     {
       "id": "amazon-tr-ilan-sayfasi",
