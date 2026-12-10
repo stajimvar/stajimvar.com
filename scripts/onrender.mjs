@@ -742,6 +742,34 @@ async function katalogTohumuGetir(ulke) {
       console.log('  açılış tohumu boş geldi, yazılmadı');
       return null;
     }
+    /*
+      ŞİRKET SINIRI SONRASI 6 KART (11 Aralık 2026): ana sayfa aynı
+      şirketten en fazla 2 kart gösteriyor. 133 Baykar ilanı aynı anda
+      yayına alınınca ilk sayfanın (24) neredeyse tamamı Baykar oldu ve
+      ana sayfada 3 kart kaldı (ölçüldü, canlı). Sınırdan sonra 6 kart
+      çıkana kadar sonraki sayfalar aynı anlık görüntüyle (snapshot)
+      ekleniyor. Tohum sözleşmesi aynı: imleç ve "devamı var" son
+      sayfanınki, istemci kalan sayfaları oradan istiyor.
+    */
+    for (let sayfa = 1; sayfa < 10 && veri.hasMore && veri.nextCursor
+      && sirketBasinaSinirla(veri.listings).length < ANASAYFA_ILK_KART; sayfa++) {
+      const devam = await fetch(`${urlAdres}/rest/v1/rpc/get_published_listings_catalog_v3`, {
+        method: 'POST',
+        headers: { apikey: anahtar, Authorization: `Bearer ${anahtar}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          p_country: ulke,
+          p_cursor_posted_at: veri.nextCursor.value,
+          p_cursor_id: veri.nextCursor.id,
+          p_snapshot: veri.snapshot,
+        }),
+      });
+      if (!devam.ok) break;
+      const sonraki = await devam.json();
+      if (!sonraki || !Array.isArray(sonraki.listings)) break;
+      veri.listings = [...veri.listings, ...sonraki.listings];
+      veri.hasMore = sonraki.hasMore;
+      veri.nextCursor = sonraki.nextCursor ?? null;
+    }
     return veri;
   } catch (hata) {
     console.log(`  açılış tohumu alınamadı: ${hata?.message || hata}`);
