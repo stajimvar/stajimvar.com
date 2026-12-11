@@ -8,6 +8,10 @@ verify_jwt = true
 [functions.eposta-tetik]
 verify_jwt = false
 
+# Telefon bildirimi (20270306010000): tetikleyici ve pg_cron çağırıyor; yetki Vault anahtarıyla.
+[functions.push-tetik]
+verify_jwt = false
+
 # Kullanıcının kendi hesabını silmesi (20270114010000): yalnız oturumlu çağrı.
 [functions.hesap-sil]
 verify_jwt = true

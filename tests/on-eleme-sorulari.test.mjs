@@ -35,7 +35,8 @@ test('başvuru: sorular yalnız teslim edilen başvuruda; hepsi cevaplanmadan g�
   const d = oku('src/components/ApplyDialog.tsx');
   assert.match(d, /const sorular = rizaGerekli \? \(listing\.onElemeSorulari \?\? \[\]\)\.slice\(0, 3\) : \[\];/);
   assert.match(d, /const cevaplarTamam = sorular\.every/);
-  const q = oku('src/lib/queries/index.ts');
+  /* Başvuru kaydı mobil A2'den beri ortak işlevde (web ve mobil aynı). */
+  const q = oku('src/lib/basvuru-gonder.ts');
   assert.match(q, /on_eleme_cevaplari: \(yol\.teslimEdiliyor && params\.onElemeCevaplari\?\.length/);
   assert.match(oku('src/sirket/AdayCekmecesi.tsx'), /Ön eleme cevapları/);
 });

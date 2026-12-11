@@ -16,6 +16,10 @@ const MOBIL_MODULLER = [
   'kayitli-arama', 'sirket-takma-adlari', 'anasayfa-arama', 'basvuru-yolu',
   'ogrenci-temel-bilgileri', 'firsat-kategori', 'opportunity-domain', 'bildirim-turu',
   'bildirim-basvurusu', 'profil-taslagi', 'burs-uygunluk',
+  /* Başvuru gönderimi (mobil A2): istemci parametreyle geliyor. */
+  'basvuru-gonder.ts',
+  /* Rehber verisi (mobil A3). */
+  'rehber-mobil-verisi',
 ];
 const TARAYICI = /\b(window|document|localStorage|sessionStorage|navigator)\.|import\.meta/;
 
@@ -27,9 +31,11 @@ test('mobilin kullandığı ortak modüller ve bağımlılıkları tarayıcı AP
     gorulen.add(dosya);
     const kaynak = readFileSync(dosya, 'utf8');
     if (TARAYICI.test(kaynak)) sorunlu.push(relative(process.cwd(), dosya));
-    for (const m of kaynak.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) dolas(resolve(dirname(dosya), m[1]));
+    /* Yalnız tür içe aktarımı derlemede siliniyor; çalışma anı bağımlılığı değil. */
+    const calisan = kaynak.replace(/import\s+type\s[^;]*;/g, '');
+    for (const m of calisan.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) dolas(resolve(dirname(dosya), m[1]));
   };
-  for (const ad of MOBIL_MODULLER) dolas(resolve('src/lib', `${ad}.mjs`));
+  for (const ad of MOBIL_MODULLER) dolas(resolve('src/lib', /\.ts$/.test(ad) ? ad : `${ad}.mjs`));
   assert.ok(gorulen.size >= MOBIL_MODULLER.length);
   assert.deepEqual(sorunlu, []);
 });

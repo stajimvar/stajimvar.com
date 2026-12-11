@@ -1,0 +1,46 @@
+name: Mobil doğrulama
+
+# Mobil uygulama (mobil/, Expo) için tip denetimi, Jest ve Metro paketi.
+# Web işlerinden ayrı; kök package.json ve web testleri burada çalışmaz.
+# src/lib değişikliği de tetikler: mobil oradaki ortak kuralları kullanıyor.
+# Şimdilik zorunlu kontrol değil (kullanıcı kararı, 11 Aralık 2026).
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'mobil/**'
+      - 'src/lib/**'
+      - '.github/workflows/mobil-dogrulama.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobil-dogrulama-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobil
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobil/package-lock.json
+      - run: npm ci
+      - name: Tip denetimi
+        run: npm run typecheck
+      - name: Jest
+        run: npm test -- --ci
+      - name: Metro Android paketi (ortak kuralların paketlenmesi)
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/mobil-paket"

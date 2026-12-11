@@ -12,13 +12,14 @@ import {
   Heart,
   Inbox,
   Loader2,
+  MessageCircle,
   Trash2,
   UserPlus,
   X,
 } from 'lucide-react';
 import { gecenSure, type Bildirim } from '../lib/bildirim';
 import type { AdayGorseli, SirketGorseli } from '../lib/bildirim-basvurusu.mjs';
-import { basvuruBildirimiMi } from '../lib/bildirim-turu.mjs';
+import { basvuruBildirimiMi, mesajBildirimiMi } from '../lib/bildirim-turu.mjs';
 import { bildirimleriGrupla } from '../lib/bildirim-grubu.mjs';
 import { SOSYAL_PAYLASIM_KOVASI } from '../lib/queries/sosyal';
 import { ProfilFotografi } from './sosyal/ProfilFotografi';
@@ -60,6 +61,8 @@ function turSimgesi(tur: string) {
     /* Takip de kişiye dair bir olay: belge simgesine düşüyordu, oysa ortada belge yok. */
     : tur === 'baglanti_istegi' || tur === 'baglanti_kabul' || tur === 'takip' ? UserPlus
     : tur === 'paylasim_begeni' ? Heart
+    /* Mesaj ve mesaj isteği (20270307010000): metin yok, yalnız kim yazdı. */
+    : mesajBildirimiMi(tur) ? MessageCircle
     /* Şirket başvuruyu açtı: belge değil, bir bakış. Rozette logonun köşesinde. */
     : tur === 'basvuru_goruntulendi' ? Eye
     : FileText;

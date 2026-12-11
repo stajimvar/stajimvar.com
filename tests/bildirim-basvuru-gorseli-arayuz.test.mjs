@@ -126,7 +126,8 @@ test('uzun ilan adı kesilmiyor', () => {
   const satir = parca(merkez, 'const satirCiz = (b: Bildirim) => {', '<span className="sr-only">Yeni</span>');
   /* Başvuru bildiriminde, görselden bağımsız, üç satırlık kırpma kalkıyor. */
   assert.match(satir, /bekleyenIstek \|\| basvuruBildirimiMi\(b\) \? '' : 'line-clamp-3'/);
-  assert.match(merkez, /import \{ basvuruBildirimiMi \} from '\.\.\/lib\/bildirim-turu\.mjs';/);
+  /* mesajBildirimiMi (mobil A5) aynı modülden; tanım yine tek yerde. */
+  assert.match(merkez, /import \{ basvuruBildirimiMi(, mesajBildirimiMi)? \} from '\.\.\/lib\/bildirim-turu\.mjs';/);
   /* Tek tanım: bileşende ikinci bir tür listesi yok. */
   assert.ok(!/'teklif_ret'|'geri_cekildi'|'gorusme_ret'/.test(merkez), 'başvuru türleri bileşende yeniden sayılmış');
   /* İşveren satırında ilan kendi satırında ve tek satıra sıkıştırılmıyor. */

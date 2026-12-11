@@ -142,8 +142,11 @@ test('imza ömrü kısa', () => {
 /* ----------------------------------------- başvuru kopyası gerçek kopya */
 
 test('başvuru kopyası dosyayı indirip yeniden yüklüyor', () => {
-  const kaynak = oku('src/lib/cv.ts');
-  const govde = kaynak.slice(kaynak.indexOf('export async function cvBasvuruKopyasiCikar'));
+  /* Kopyalama mobil A2'den beri ortak işlevde; cv.ts web istemcisini veriyor. */
+  assert.match(oku('src/lib/cv.ts'), /return cvBasvuruKopyasiCikarIstemciyle\(supabase, userId, profilCvYolu\);/);
+  const kaynak = oku('src/lib/basvuru-gonder.ts');
+  const bas = kaynak.indexOf('export async function cvBasvuruKopyasiCikarIstemciyle');
+  const govde = kaynak.slice(bas, kaynak.indexOf('export async function basvuruPaylasimIzniIstemciyle'));
   assert.match(govde, /\.download\(/, 'dosya indirilmiyor — yalnızca yol kopyalanıyor olabilir');
   assert.match(govde, /\.upload\(/, 'kopya yazılmıyor');
   assert.match(govde, /cvBasvuruYolu\(/, 'kopya başvuru klasörüne yazılmıyor');
@@ -166,9 +169,11 @@ test('şirket kartı profil CV yoluna düşmüyor', () => {
 /* ---------------------------------------- başvuru kaydında alan seçimi */
 
 test('createApplication cv_snapshot_path yazıyor, cv_path yazmıyor', () => {
-  const q = oku('src/lib/queries/index.ts');
-  const bas = q.indexOf('export async function createApplication');
-  const govde = q.slice(bas, q.indexOf('export async function withdrawApplication'));
+  /* Kayıt mobil A2'den beri ortak işlevde; createApplication web istemcisini veriyor. */
+  assert.match(oku('src/lib/queries/index.ts'), /return basvuruKaydiOlustur\(supabase, params\);/);
+  const q = oku('src/lib/basvuru-gonder.ts');
+  const bas = q.indexOf('export async function basvuruKaydiOlustur');
+  const govde = q.slice(bas, q.indexOf('export async function cvBasvuruKopyasiCikarIstemciyle'));
   assert.match(govde, /cv_snapshot_path:/, 'kopya yolu yazılmıyor');
   assert.doesNotMatch(govde, /^\s*cv_path:/m, 'eski cv_path alanına yazılıyor');
 });

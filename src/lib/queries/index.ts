@@ -30,7 +30,14 @@ import {
   type QuizRowWithQuestions,
   type StudentRowBundle,
 } from './mappers';
-import { basvuruYolu } from '../basvuru-yolu.mjs';
+import {
+  basvuruGonder,
+  basvuruKaydiOlustur,
+  basvuruPaylasimIzniIstemciyle,
+  type BasvuruGirdisi,
+  type BasvuruKaydiGirdisi,
+  type BasvuruSonucu,
+} from '../basvuru-gonder';
 import { requestPublishedListingsCatalog } from '../global-listings-api.mjs';
 import { istanbulGunBaslangici, nabizAdedi } from '../kontrol-nabzi.mjs';
 import { istanbulBugun } from '../istanbul-bugun.mjs';
@@ -715,12 +722,7 @@ export async function iletisimPaylasimi(basvuruId: string, acik: boolean): Promi
  * yapılmış başvuru). Dönen değer iznin zamanı ya da null.
  */
 export async function basvuruPaylasimIzni(basvuruId: string, acik: boolean): Promise<string | null> {
-  const { data, error } = await supabase.rpc('basvuru_paylasim_izni' as never, {
-    p_basvuru: basvuruId,
-    p_acik: acik,
-  } as never);
-  if (error) fail('Paylaşım izni kaydedilemedi', error);
-  return (data as unknown as string | null) ?? null;
+  return basvuruPaylasimIzniIstemciyle(supabase, basvuruId, acik);
 }
 
 /** Şirketin ilanlarına gelen başvurular. RLS üyelik kontrolünü yapıyor. */
@@ -745,133 +747,17 @@ export async function fetchCompanyApplications(companyId: string): Promise<Appli
 }
 
 /**
- * Profil kopyası kaydedilecek mi?
- *
- * Üç şart da gerekiyor: veri gerçekten aktarılıyor, öğrenci rıza verdi
- * ve kopyanın içinde bir şey var. Boş nesne, verilmemiş bir paylaşımı
- * kaydetmek olur.
+ * Başvuru kaydı. Kurallar (rıza, profil ve CV kopyası, teslim durumu,
+ * hata metinleri) `../basvuru-gonder.ts` içinde: web ve mobil aynı işlevi
+ * kullanıyor (mobil A2, 11 Aralık 2026). Burası web istemcisini veriyor.
  */
-function kopyaYazilacakMi(
-  teslimEdiliyor: boolean,
-  params: { contactShareConsent: boolean; profileSnapshot?: Record<string, unknown> | null }
-): boolean {
-  if (!teslimEdiliyor || !params.contactShareConsent) return false;
-  const kopya = params.profileSnapshot;
-  return Boolean(kopya) && Object.keys(kopya as Record<string, unknown>).length > 0;
+export async function createApplication(params: BasvuruKaydiGirdisi): Promise<ApplicationRecord> {
+  return basvuruKaydiOlustur(supabase, params);
 }
 
-export async function createApplication(params: {
-  listingId: string;
-  studentId: string;
-  matchScore: number;
-  coverLetter?: string;
-  /** İlanın başvuru yöntemi; teslim davranışını bu belirliyor. */
-  applicationMethod: 'external' | 'internal' | 'email_application';
-  /** KVKK açık rızası. Veri aktarılan yöntemlerde zorunlu. */
-  contactShareConsent: boolean;
-  consentVersion: string;
-  /** Doğrulanmış başvuru kanalı varsa kimliği; teslim kararında kullanılıyor. */
-  applicationChannelId?: string;
-  /**
-   * Başvuru anındaki profil kopyası (`basvuruKopyasi`).
-   *
-   * Şirketin gördüğü ad/okul/bölüm YALNIZCA buradan geliyor: `profiles`
-   * tablosunu şirket okuyamıyor. Rıza verilmediyse yazılmıyor.
-   */
-  profileSnapshot?: Record<string, unknown> | null;
-  /**
-   * Başvuru anındaki CV KOPYASININ depolama yolu.
-   *
-   * Profildeki `cv_path` DEĞİL: burada duran şey, başvuru anında
-   * çıkarılmış ayrı bir dosya (lib/cv.ts · cvBasvuruKopyasiCikar).
-   * Profilin yolunu kopyalasaydık öğrenci CV'sini değiştirdiğinde şirket
-   * ekranındaki belge de sessizce değişirdi.
-   *
-   * Yol, veritabanındaki tetikleyiciyle öğrencinin kendi klasörüne
-   * sınırlı (applications_guard_cv_path): başkasının dosyasını kendi
-   * başvurusuna bağlayıp şirkete okutmak mümkün değil.
-   */
-  cvSnapshotPath?: string | null;
-  /** Ön eleme cevapları (20270105010000): soru ile birlikte donduruluyor. */
-  onElemeCevaplari?: { soru: string; cevap: string }[];
-}): Promise<ApplicationRecord> {
-  /*
-    Açık rıza yalnızca veri gerçekten aktarılıyorsa zorunlu. Dış ilanlarda
-    hiçbir şey aktarılmıyor — kayıt öğrencinin kendi takip listesi. Olmayan
-    bir aktarım için rıza toplamak hem gereksiz hem yanıltıcı.
-  */
-  const yol = basvuruYolu({
-    applicationMethod: params.applicationMethod,
-    applicationChannelId: params.applicationChannelId,
-  });
-  if (yol.teslimEdiliyor && !params.contactShareConsent) {
-    throw new Error('Bilgilerinin şirketle paylaşılmasına izin vermeden başvuru gönderilemez.');
-  }
-
-  /*
-    Teslim durumu bilinçli olarak burada belirleniyor:
-    - internal      → başvuru platformda kalıyor, e-posta yok
-    - external      → şirketin kendi sistemi asıl kanal; bizdeki kayıt talep
-                      sinyali. Doğrulanmış bir adres olmadığı için gönderilmedi
-                      olarak işaretleniyor, "bekliyor" demek yanıltıcı olurdu.
-    - email_application → doğrulanmış kanala gönderilmek üzere kuyruğa girer
-  */
-  const deliveryStatus = yol.teslimEdiliyor
-    ? (params.applicationMethod === 'email_application' ? 'pending' : 'not_required')
-    : 'skipped_unverified';
-
-  const { data, error } = await supabase
-    .from('applications')
-    .insert({
-      listing_id: params.listingId,
-      student_id: params.studentId,
-      match_score: Math.round(params.matchScore),
-      cover_letter: params.coverLetter ?? null,
-      application_method: params.applicationMethod,
-      // Rıza kaydı gerçeği yansıtsın: onay verilmediyse damga da atılmıyor.
-      contact_share_consent_at: params.contactShareConsent ? new Date().toISOString() : null,
-      contact_share_consent_version: params.contactShareConsent ? params.consentVersion : null,
-      /*
-        Kopya yalnızca veri gerçekten aktarılıyorsa VE rıza varsa
-        yazılıyor. Dış ilanlarda hiçbir şey aktarılmıyor; oraya kopya
-        koymak, verilmemiş bir paylaşımı kaydetmek olurdu.
-
-        Boş nesne de yazılmıyor: içi boş bir kopya, şirkete "paylaşıldı
-        ama hiçbir şey yok" diyen bir kart üretirdi.
-      */
-      profile_snapshot: (kopyaYazilacakMi(yol.teslimEdiliyor, params)
-        ? params.profileSnapshot
-        : null) as never,
-      /*
-        CV kopyası YALNIZCA teslim edilen başvuruda yazılıyor. Dış ilanda
-        şirkete hiçbir şey gitmiyor; oraya bir belge bağlamak, yapılmamış
-        bir paylaşımı kaydetmek olurdu.
-
-        `cv_path` (eski alan) yeni kod tarafından HİÇ yazılmıyor; okuma
-        tarafında yalnızca geriye uyumluluk için sonda duruyor.
-      */
-      cv_snapshot_path: yol.teslimEdiliyor ? (params.cvSnapshotPath ?? null) : null,
-      email_delivery_status: deliveryStatus,
-      created_via: 'web',
-      on_eleme_cevaplari: (yol.teslimEdiliyor && params.onElemeCevaplari?.length
-        ? params.onElemeCevaplari.slice(0, 3)
-        : null) as never,
-    })
-    .select('*')
-    .single();
-
-  // 23505 = unique_violation; şemada (listing_id, student_id) tekil.
-  if (error) {
-    if ((error as { code?: string }).code === '23505') {
-      throw new Error('Bu ilana zaten başvurdunuz.');
-    }
-    /* Profil şartı (20270224010000): sunucunun Türkçe mesajı olduğu gibi. */
-    if (/^Başvuru için profilinde/.test(error.message ?? '')) {
-      throw new Error(`${error.message} Pencerede tamamlayıp yeniden dene.`);
-    }
-    fail('Başvuru gönderilemedi', error);
-  }
-  return toApplicationRecord(data);
+/** Başvuruyu web istemcisiyle gönderir; sıra ve hata davranışı `basvuru-gonder.ts · basvuruGonder`. */
+export async function basvuruyuGonder(girdi: BasvuruGirdisi): Promise<BasvuruSonucu> {
+  return basvuruGonder(supabase, girdi);
 }
 
 /** Öğrencinin başvurusunu geri çekmesi. Şemada öğrenci yalnızca `withdrawn` yapabilir. */
