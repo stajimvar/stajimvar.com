@@ -194,12 +194,26 @@ export function parcaliDepoOlustur(depo: GuvenliDepo = SecureStore): OturumDepos
         if (eski && eski.nesil !== nesil) await nesliSil(anahtar, eski.nesil, eski.adet);
       }),
 
+    /*
+      ÇIKIŞ: künye silinmezse oturum diskte kalır ve sonraki açılışta geri
+      gelir. Bu yüzden künye silmesi bir kez yeniden deneniyor; yine
+      olmazsa hata fırlatılıyor (sessizce "çıkıldı" denmiyor). Parça
+      silmeleri en iyi çaba: künye yokken parçalar okunamaz.
+    */
     removeItem: (anahtar) =>
       sirayla(async () => {
         anahtarDenetle(anahtar);
         const { kunye } = await kunyeOku(anahtar);
         if (kunye) await nesliSil(anahtar, kunye.nesil, kunye.adet);
-        await sessizSil(anahtar);
+        try {
+          await depo.deleteItemAsync(anahtar);
+        } catch {
+          try {
+            await depo.deleteItemAsync(anahtar);
+          } catch {
+            throw new Error('oturum-deposu: silinemedi');
+          }
+        }
       }),
   };
 }

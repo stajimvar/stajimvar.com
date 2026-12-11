@@ -172,11 +172,48 @@ test('tam 16 parça kabul ediliyor, 17 reddediliyor', async () => {
   await expect(d.setItem(ANAHTAR, `${tam}x`)).rejects.toThrow('çok büyük');
 });
 
-test('silme hatası çıkışı düşürmüyor', async () => {
-  const { depo } = sahteDepo();
-  const d = parcaliDepoOlustur({ ...depo, deleteItemAsync: async () => { throw new Error('silme'); } });
+test('çıkış: künye silmesi bir kez yeniden deneniyor, oturum gerçekten kalkıyor', async () => {
+  const { depo, veri } = sahteDepo();
+  let kunyeHatasi = 1;
+  const d = parcaliDepoOlustur({
+    ...depo,
+    deleteItemAsync: async (k) => {
+      if (k === ANAHTAR && kunyeHatasi-- > 0) throw new Error('gecici');
+      return depo.deleteItemAsync(k);
+    },
+  });
   await d.setItem(ANAHTAR, oturum(2000));
   await expect(d.removeItem(ANAHTAR)).resolves.toBeUndefined();
+  expect(veri.size).toBe(0);
+  expect(await d.getItem(ANAHTAR)).toBeNull();
+});
+
+test('çıkış: künye hiç silinemezse hata veriyor (sessizce "çıkıldı" denmiyor)', async () => {
+  const { depo } = sahteDepo();
+  const d = parcaliDepoOlustur({
+    ...depo,
+    deleteItemAsync: async (k) => {
+      if (k === ANAHTAR) throw new Error('kalici');
+      return depo.deleteItemAsync(k);
+    },
+  });
+  await d.setItem(ANAHTAR, oturum(2000));
+  await expect(d.removeItem(ANAHTAR)).rejects.toThrow('silinemedi');
+});
+
+test('parça silme hatası çıkışı düşürmüyor; künye kalkınca oturum yok', async () => {
+  const { depo, veri } = sahteDepo();
+  const d = parcaliDepoOlustur({
+    ...depo,
+    deleteItemAsync: async (k) => {
+      if (k !== ANAHTAR) throw new Error('parca');
+      return depo.deleteItemAsync(k);
+    },
+  });
+  await d.setItem(ANAHTAR, oturum(4000));
+  await expect(d.removeItem(ANAHTAR)).resolves.toBeUndefined();
+  expect(veri.has(ANAHTAR)).toBe(false);
+  expect(await d.getItem(ANAHTAR)).toBeNull();
 });
 
 test('eşzamanlılık: yenileme yazmaları ve çıkış sırayla; son işlem kazanıyor, artık yok', async () => {
