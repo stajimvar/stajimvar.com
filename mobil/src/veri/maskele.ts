@@ -6,7 +6,7 @@
  * hiçbir koşulda düz yazılmaz.
  */
 const KURALLAR: [RegExp, string][] = [
-  [/eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/g, '[jwt]'],
+  [/ey[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/g, '[jwt]'],
   [/sb_(publishable|secret)_[A-Za-z0-9_-]+/g, '[anahtar]'],
   [/(bearer\s+)[^\s"',;]+/gi, '$1[gizli]'],
   [/((?:authorization|api[-_]?key|access[-_]token|refresh[-_]token|password|sifre)["']?\s*(?:[:=]|%3D)\s*["']?)[^\s"',;&}]+/gi, '$1[gizli]'],

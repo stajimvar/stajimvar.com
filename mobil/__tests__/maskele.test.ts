@@ -25,3 +25,10 @@ test('tireli ve URL kodlu yazımlar da gizleniyor', () => {
   const metin = maskele('access-token=abc123xyz refresh-token: def456uvw apikey%3Dghi789rst');
   for (const gizli of ['abc123xyz', 'def456uvw', 'ghi789rst']) expect(metin).not.toContain(gizli);
 });
+
+test('boşluklu başlıklı JWT (eyAi…) da gizleniyor', () => {
+  const b = (t: string) => btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const jwt = `${b('{ "alg": "HS256" }')}.${b('{ "sub": "x" }')}.${'w'.repeat(30)}`;
+  expect(jwt.startsWith('eyAi')).toBe(true);
+  expect(maskele(`hata ${jwt}`)).toBe('hata [jwt]');
+});
