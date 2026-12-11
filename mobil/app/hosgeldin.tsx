@@ -19,8 +19,15 @@ export default function Hosgeldin() {
   return (
     <SafeAreaView style={s.sayfa}>
       <View style={s.ust}>
-        <Image source={require('../assets/icon.png')} style={s.logo} accessibilityIgnoresInvertColors />
-        <Text style={s.baslik}>StajımVar</Text>
+        {/* Yazı logosu (uygulama simgesiyle aynı kaynak); adı ekran okuyucuya da söylüyor. */}
+        <Image
+          source={require('../assets/logo-yazi.png')}
+          style={s.logo}
+          resizeMode="contain"
+          accessibilityRole="image"
+          accessibilityLabel="StajımVar"
+          accessibilityIgnoresInvertColors
+        />
       </View>
 
       <View style={s.dugmeler}>
@@ -43,9 +50,8 @@ export default function Hosgeldin() {
 
 const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin, paddingHorizontal: 24, justifyContent: 'space-between' },
-  ust: { alignItems: 'center', marginTop: 72 },
-  logo: { width: 112, height: 112, borderRadius: 56 },
-  baslik: { marginTop: 20, fontSize: 30, fontWeight: '800', color: renk.metin },
+  ust: { alignItems: 'center', marginTop: 96 },
+  logo: { width: 280, height: 96 },
   dugmeler: { marginBottom: 32, gap: 12 },
   dugme: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   anaDugme: { backgroundColor: renk.vurgu },
