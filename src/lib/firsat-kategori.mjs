@@ -176,3 +176,45 @@ export function yurtDisiFirsatMi(item) {
     return ad !== '' && ad !== 'türkiye' && ad !== 'turkey' && ad !== 'tr';
   });
 }
+
+/**
+ * MOBİL FIRSAT KATEGORİLERİ (11 Aralık 2026, kullanıcı kararı)
+ *
+ * Mobil uygulama dört kategori gösteriyor. Yukarıdaki web sınıflandırması
+ * (FIRSAT_KATEGORILERI, TUR_KATEGORISI) DEĞİŞMİYOR:
+ *   · student_support web'de Burslar altında; mobilde de Burslar ve KYK'de.
+ *   · Yurt dışı yalnız `international`. Programlar kategorisindeki öteki
+ *     kayıtlar içerikleri incelenmeden yurt dışı sayılmıyor.
+ *   · Kariyer etkinlikleri (career_day, career_fair) Etkinlikler aşamasına
+ *     kaldı; mobilde kategorisi yok (null).
+ */
+export const MOBIL_FIRSAT_KATEGORILERI = Object.freeze(['burslar-kyk', 'yurt-disi', 'destek-genclik', 'yarismalar']);
+
+export const MOBIL_KATEGORI_ETIKETLERI = Object.freeze({
+  'burslar-kyk': 'Burslar ve KYK',
+  'yurt-disi': 'Yurt Dışı Programları',
+  'destek-genclik': 'Destekler ve Gençlik Programları',
+  yarismalar: 'Yarışmalar',
+});
+
+const MOBIL_TUR_KATEGORISI = Object.freeze({
+  scholarship: 'burslar-kyk',
+  kyk: 'burslar-kyk',
+  student_support: 'burslar-kyk',
+  international: 'yurt-disi',
+  youth_program: 'destek-genclik',
+  education: 'destek-genclik',
+  competition: 'yarismalar',
+  hackathon: 'yarismalar',
+  teknofest: 'yarismalar',
+});
+
+/** @param {string} tur @returns {string | null} */
+export function mobilFirsatKategorisi(tur) {
+  return MOBIL_TUR_KATEGORISI[tur] ?? null;
+}
+
+/** @param {string} kategori @returns {string[]} */
+export function mobilKategoriTurleri(kategori) {
+  return Object.keys(MOBIL_TUR_KATEGORISI).filter((t) => MOBIL_TUR_KATEGORISI[t] === kategori);
+}
