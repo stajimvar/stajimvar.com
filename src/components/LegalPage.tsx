@@ -322,11 +322,15 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 Hesap onayı, şifre yenileme ve giriş bağlantısı gibi kimlik e-postalarını
                 gönderiyoruz. Bunun dışında bazı bildirimleri e-postayla da iletiyoruz:
                 şirketlere yeni başvuru, öğrencilere takip ettikleri şirketin yeni ilanı ve
-                pazartesi günleri haftalık özet. Haftalık özet ve takip bildirimlerini{' '}
+                pazartesi günleri haftalık özet. Kayıtta ya da ayarlarda izin veren
+                öğrencilere ayrıca bölümüne uygun yeni ilanları ve yeni bursları günde en
+                çok bir e-postayla gönderiyoruz; izin vermeyene bu e-posta gitmez. Bu
+                e-postaları, haftalık özeti ve takip bildirimlerini{' '}
                 <a href="/ayarlar/bildirimler" className="text-blue-600 hover:underline">
                   Bildirim ayarları
                 </a>{' '}
-                sayfasından kapatabilirsiniz. SMS göndermiyoruz, sizi aramıyoruz ve
+                sayfasından kapatabilirsiniz; ilan ve burs e-postalarının altındaki
+                bağlantı da aynı işi görür. SMS göndermiyoruz, sizi aramıyoruz ve
                 e-posta adresinizi pazarlama amacıyla kimseyle paylaşmıyoruz.
               </p>
             </Section>
@@ -802,7 +806,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
               </p>
               <p>
                 SMS göndermiyoruz ve sizi telefonla aramıyoruz. E-postayı yalnızca hesap
-                işlemleri ve bildirimler için kullanıyoruz; haftalık özet ve takip
+                işlemleri ve bildirimler için kullanıyoruz; yeni ilan ve burs e-postalarını
+                yalnız izin verirseniz gönderiyoruz. Bunları, haftalık özeti ve takip
                 bildirimlerini Bildirim ayarlarından kapatabilirsiniz. Öğrenci verisi
                 satmıyoruz.
               </p>
