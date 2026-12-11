@@ -31,6 +31,19 @@ const SITE = 'https://stajimvar.com';
 
 /* HOŞ GELDİN E-POSTASI (20270110010000): şirket onaylanınca; metin iki göndericide aynı. */
 const HOSGELDIN_TURLERI = new Set(['sirket_onaylandi', 'sahiplenme_onaylandi']);
+
+/* BİR SAAT OKUNMAMIŞ MESAJ (20270308010000): metinsiz; scripts/bildirim-epostasi.mjs ile aynı. */
+const MESAJ_KONUSU = 'Okunmamış bir mesajın var';
+function mesajHtml(baslik: unknown) {
+  return [
+    '<div style="font:15px/1.5 system-ui;color:#111827;max-width:520px">',
+    `<p style="font-weight:700;margin:0 0 8px">${kacir(baslik)}</p>`,
+    '<p style="margin:0 0 16px">Mesajı okumak için StajımVar\'a giriş yap. Güvenliğin için mesajın içeriği e-postada yer almaz.</p>',
+    `<p style="margin:0 0 20px"><a href="${SITE}/mesajlar" style="display:inline-block;background:#2563EB;color:#fff;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:10px">Mesajı oku</a></p>`,
+    `<p style="font-size:12px;color:#6B7280;margin:0">Mesaj bir saat okunmadığı için gönderildi; <a href="${SITE}/ayarlar/bildirimler" style="color:#6B7280">Bildirim ayarları</a>ndan kapatabilirsin.</p>`,
+    '</div>',
+  ].join('\n');
+}
 const HOSGELDIN_ADIMLARI = [
   ['İlk staj ilanını oluştur', 'Pozisyonu, çalışma biçimini ve son başvuru tarihini gir; ilan kontrolden sonra yayınlanır.', '/sirket/ilan/yeni'],
   ['Şirket sayfanı tamamla', 'Logo, kısa tanıtım ve yan haklar öğrencinin seni tanımasını sağlar.', '/sirket/profil'],
@@ -169,7 +182,8 @@ Deno.serve(async (request) => {
     const hedef = typeof b.hedef === 'string' && /^\/(?!\/)/.test(b.hedef) ? `${SITE}${b.hedef}` : `${SITE}/`;
     const takipIlani = b.tur === 'takip_ilan';
     const haftalikOzet = b.tur === 'haftalik_ozet';
-    const html = HOSGELDIN_TURLERI.has(String(b.tur)) ? hosgeldinHtml(b.baslik, b.govde) : [
+    const mesaj = b.tur === 'yeni_mesaj';
+    const html = mesaj ? mesajHtml(b.baslik) : HOSGELDIN_TURLERI.has(String(b.tur)) ? hosgeldinHtml(b.baslik, b.govde) : [
       '<div style="font:15px/1.5 system-ui;color:#111827;max-width:520px">',
       `<p style="font-weight:700;margin:0 0 8px">${kacir(b.baslik)}</p>`,
       b.govde ? `<p style="margin:0 0 16px">${kacir(b.govde)}</p>` : '',
@@ -182,7 +196,7 @@ Deno.serve(async (request) => {
           : 'Aday bilgileri yalnız şirket panelinde görünür.</p>',
       '</div>',
     ].filter(Boolean).join('\n');
-    await gonder(resend, `bildirim-${b.id}`, String(b.alici), tekSatir(b.baslik ?? 'StajımVar bildirimi', 120), html);
+    await gonder(resend, `bildirim-${b.id}`, String(b.alici), mesaj ? MESAJ_KONUSU : tekSatir(b.baslik ?? 'StajımVar bildirimi', 120), html);
   });
 
   return Response.json(sonuc);
