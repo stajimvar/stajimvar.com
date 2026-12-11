@@ -1,5 +1,6 @@
 import { sendPasswordReset, sifreSorunu, signIn, signUpStudent, signUpCompany } from '../lib/auth';
 import { mevcutHesapMetni } from '../lib/kayit-mevcut-hesap.mjs';
+import { ESLESME_RIZA_METNI } from '../lib/eslesme-riza.mjs';
 import { OAuthDugmeleri } from './OAuthDugmeleri';
 import React, { useState } from 'react';
 import {
@@ -989,7 +990,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {/*
                 Bülten kutusu YALNIZCA öğrencide.
 
-                İşveren yetkilisine "yeni staj ilanı ve burs duyurularını
+                İşveren yetkilisine "bölümüme uygun ilanları ve bursları
                 almak istiyorum" diye sormak, onu aday sanmak demek. Kutu
                 işverende hiç çizilmiyor ve izin de sorulmuyor.
               */}
@@ -1002,8 +1003,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     className="mt-0.5 w-4 h-4 rounded accent-blue-600 shrink-0 cursor-pointer"
                   />
                   <span className="text-[11px] leading-relaxed text-gray-600">
-                    Yeni staj ilanı ve burs duyurularını e-posta ile almak
-                    istiyorum. <span className="text-gray-400">(isteğe bağlı)</span>
+                    {ESLESME_RIZA_METNI}.{' '}
+                    <span className="text-gray-400">(isteğe bağlı)</span>
                   </span>
                 </label>
               )}

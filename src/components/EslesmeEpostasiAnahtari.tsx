@@ -1,20 +1,18 @@
 import React from 'react';
 import { supabase } from '../lib/supabase';
+import { ESLESME_RIZA_METNI, ESLESME_RIZA_METNI_SURUMU } from '../lib/eslesme-riza.mjs';
 
 /**
  * BÖLÜME UYGUN İLAN VE YENİ BURS E-POSTASI (20270305010000).
  *
- * Kayıttaki "Yeni staj ilanı ve burs duyurularını e-posta ile almak
- * istiyorum" kutusu (profiles.marketing_consent) bu e-postanın iznidir.
+ * Kayıttaki isteğe bağlı kutu (profiles.marketing_consent) bu e-postanın
+ * iznidir; kutu ve bu anahtar aynı metni gösteriyor (lib/eslesme-riza.mjs).
  * Buradan açılıp kapanıyor; her değişiklik metnin sürümüyle birlikte
  * eposta_riza_kayitlari'na yazılıyor (KVKK: rızanın ispatı).
  *
  * Varsayılan KAPALI: izin vermeyen öğrenciye hiç gitmiyor.
  */
-export const ESLESME_RIZA_METNI_SURUMU = 1;
-
-export const ESLESME_RIZA_METNI =
-  'Bölümüme uygun yeni staj ve iş ilanlarını ve yeni burs duyurularını e-postayla almak istiyorum';
+export { ESLESME_RIZA_METNI, ESLESME_RIZA_METNI_SURUMU };
 
 export const EslesmeEpostasiAnahtari: React.FC = () => {
   const [acik, setAcik] = React.useState<boolean | null>(null);

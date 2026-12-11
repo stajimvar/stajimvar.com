@@ -114,7 +114,7 @@ export function govdeKur(k, token) {
       ? '<p style="margin:10px 0 0;font:12px system-ui;color:#6B7280">Şartlarını henüz doğrulamadığımız burslarda "Sana uygun" yazmıyor; başvurmadan önce burs sayfasındaki şartlara bak.</p>'
       : '',
     '<p style="margin:28px 0 0;font:12px system-ui;color:#6B7280">',
-    'Bu e-postayı, yeni staj ilanı ve burs duyurularını e-postayla almak istediğini belirttiğin için alıyorsun. Günde en çok bir e-posta gönderiyoruz.<br>',
+    'Bu e-postayı, StajımVar\'dan ilan ve burs e-postası almayı seçtiğin için alıyorsun. Günde en çok bir e-posta gönderiyoruz.<br>',
     `<a href="${SITE}/ayarlar/bildirimler" style="color:#6B7280">Bildirim ayarları</a> · `,
     `<a href="${kacir(cikisAdresi(token))}" style="color:#6B7280">Bu e-postaları kapat</a>`,
     '</p>',
