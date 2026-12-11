@@ -5,8 +5,8 @@
 const { readdirSync, readFileSync } = require('fs');
 const { join } = require('path');
 
-test('src/veri altında console kullanımı yok', () => {
-  const klasor = join(__dirname, '../src/veri');
+test.each(['../src/veri', '../app/gelistirme'])('%s altında console kullanımı yok', (yol) => {
+  const klasor = join(__dirname, yol);
   const dosyalar = readdirSync(klasor).filter((f) => /\.(ts|tsx|js)$/.test(f));
   expect(dosyalar.length).toBeGreaterThan(0);
   for (const f of dosyalar) {

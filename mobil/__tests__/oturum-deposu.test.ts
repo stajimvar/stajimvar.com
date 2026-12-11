@@ -127,10 +127,56 @@ test('bozuk kayıt: eksik parça ya da bozuk künye → null ve temizlik', async
   expect(await d.getItem(ANAHTAR)).toBeNull();
 });
 
-test('depo okunamıyorsa (anahtar deposu bozuk) oturum yok sayılıyor, çökmüyor', async () => {
-  const { depo } = sahteDepo({ hataAdimi: (tur) => tur === 'get' });
+test('geçici okuma hatası: null dönüyor ama HİÇBİR ŞEY silinmiyor, sonra oturum geri geliyor', async () => {
+  let arizali = false;
+  const { depo, veri } = sahteDepo({ hataAdimi: (tur) => arizali && tur === 'get' });
   const d = parcaliDepoOlustur(depo);
+  await d.setItem(ANAHTAR, oturum(4000, 'saglam'));
+  const onceki = new Map(veri);
+  arizali = true; /* künye okuması da parça okuması da hata veriyor */
   await expect(d.getItem(ANAHTAR)).resolves.toBeNull();
+  expect(veri).toEqual(onceki);
+  arizali = false;
+  expect(await d.getItem(ANAHTAR)).toBe(oturum(4000, 'saglam'));
+});
+
+test('yalnız parça okuması hata verirse de kayıt silinmiyor', async () => {
+  let arizali = false;
+  const { depo, veri } = sahteDepo({ hataAdimi: (tur, k) => arizali && tur === 'get' && k.endsWith('.1') });
+  const d = parcaliDepoOlustur(depo);
+  await d.setItem(ANAHTAR, oturum(4000));
+  const onceki = new Map(veri);
+  arizali = true;
+  await expect(d.getItem(ANAHTAR)).resolves.toBeNull();
+  expect(veri).toEqual(onceki);
+});
+
+test('künye okunamazken yeni giriş yazılabiliyor; ardından doğru oturum dönüyor', async () => {
+  let arizali = false;
+  const { depo } = sahteDepo({ hataAdimi: (tur, k) => arizali && tur === 'get' && k === ANAHTAR });
+  const d = parcaliDepoOlustur(depo);
+  await d.setItem(ANAHTAR, oturum(3000, 'eski'));
+  arizali = true;
+  await d.setItem(ANAHTAR, oturum(3000, 'yeni'));
+  arizali = false;
+  expect(await d.getItem(ANAHTAR)).toBe(oturum(3000, 'yeni'));
+});
+
+test('tam 16 parça kabul ediliyor, 17 reddediliyor', async () => {
+  const { depo } = sahteDepo();
+  const d = parcaliDepoOlustur(depo);
+  const tam = 'x'.repeat(PARCA_BAYT * EN_COK_PARCA);
+  expect(parcala(tam)).toHaveLength(EN_COK_PARCA);
+  await d.setItem(ANAHTAR, tam);
+  expect(await d.getItem(ANAHTAR)).toBe(tam);
+  await expect(d.setItem(ANAHTAR, `${tam}x`)).rejects.toThrow('çok büyük');
+});
+
+test('silme hatası çıkışı düşürmüyor', async () => {
+  const { depo } = sahteDepo();
+  const d = parcaliDepoOlustur({ ...depo, deleteItemAsync: async () => { throw new Error('silme'); } });
+  await d.setItem(ANAHTAR, oturum(2000));
+  await expect(d.removeItem(ANAHTAR)).resolves.toBeUndefined();
 });
 
 test('eşzamanlılık: yenileme yazmaları ve çıkış sırayla; son işlem kazanıyor, artık yok', async () => {

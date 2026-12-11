@@ -17,8 +17,13 @@
  * EŞZAMANLILIK: okuma, yazma ve silme TEK bir sıralı kuyruktan geçiyor;
  * oturum yenilemesi ile çıkış aynı anda gelse de işlemler üst üste binmez.
  *
- * BOZUK KAYIT: künye ya da parça okunamıyorsa oturum YOK sayılır (null),
- * artıklar temizlenir, uygulama çökmez; kullanıcı yeniden giriş yapar.
+ * BOZUK KAYIT: künye geçersizse ya da bir parça EKSİKSE oturum YOK sayılır
+ * (null) ve artıklar temizlenir; kullanıcı yeniden giriş yapar.
+ *
+ * OKUMA HATASI ≠ BOZUK KAYIT (güvenlik incelemesi, B2a): depo okurken
+ * istisna fırlatırsa (iOS'ta cihaz kilitliyken, Android anahtar deposunun
+ * geçici hatası) null dönülür ama HİÇBİR ŞEY SİLİNMEZ. Aksi hâlde geçici bir
+ * hata kullanıcının oturumunu kalıcı olarak kapatırdı.
  *
  * Bu dosya oturum içeriğini HİÇBİR yere yazdırmaz (console yasak, testli).
  */
@@ -126,12 +131,15 @@ export function parcaliDepoOlustur(depo: GuvenliDepo = SecureStore): OturumDepos
   const nesliSil = async (anahtar: string, nesil: string, adet: number) => {
     for (let i = 0; i < adet; i++) await sessizSil(parcaAnahtari(anahtar, nesil, i));
   };
-  const kunyeOku = async (anahtar: string): Promise<{ ham: string | null; kunye: Kunye | null }> => {
+  /* okunamadi: depo istisna fırlattı (geçici olabilir) → hiçbir şey silinmez. */
+  const kunyeOku = async (
+    anahtar: string,
+  ): Promise<{ ham: string | null; kunye: Kunye | null; okunamadi: boolean }> => {
     try {
       const ham = await depo.getItemAsync(anahtar);
-      return { ham, kunye: kunyeCoz(ham) };
+      return { ham, kunye: kunyeCoz(ham), okunamadi: false };
     } catch {
-      return { ham: '__okunamadi__', kunye: null };
+      return { ham: null, kunye: null, okunamadi: true };
     }
   };
 
@@ -139,8 +147,8 @@ export function parcaliDepoOlustur(depo: GuvenliDepo = SecureStore): OturumDepos
     getItem: (anahtar) =>
       sirayla(async () => {
         anahtarDenetle(anahtar);
-        const { ham, kunye } = await kunyeOku(anahtar);
-        if (ham == null) return null;
+        const { ham, kunye, okunamadi } = await kunyeOku(anahtar);
+        if (okunamadi || ham == null) return null;
         if (!kunye) {
           await sessizSil(anahtar);
           return null;
@@ -151,7 +159,8 @@ export function parcaliDepoOlustur(depo: GuvenliDepo = SecureStore): OturumDepos
           try {
             parca = await depo.getItemAsync(parcaAnahtari(anahtar, kunye.nesil, i));
           } catch {
-            parca = null;
+            /* Geçici okuma hatası: kayıt bozuk sayılmaz, silinmez. */
+            return null;
           }
           if (parca == null) {
             await nesliSil(anahtar, kunye.nesil, kunye.adet);
