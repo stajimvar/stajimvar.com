@@ -66,7 +66,10 @@ begin
             '/mesajlar?kutu=istekler', 'mesaj:' || new.sohbet_id::text || ':' || new.id::text)
     on conflict (dedupe_key) where dedupe_key is not null do nothing;
   else
-    select coalesce(nullif(btrim(sp.gorunen_ad), ''), nullif(btrim(p.full_name), ''), 'Bir kullanıcı')
+    /* Ad kilit ekranında görünüyor: kontrol karakteri yok, en çok 60 karakter. */
+    select left(btrim(regexp_replace(
+             coalesce(nullif(btrim(sp.gorunen_ad), ''), nullif(btrim(p.full_name), ''), 'Bir kullanıcı'),
+             '[[:cntrl:]]+', ' ', 'g')), 60)
       into ad
       from public.profiles p
       left join public.social_profiles sp on sp.profile_id = p.id

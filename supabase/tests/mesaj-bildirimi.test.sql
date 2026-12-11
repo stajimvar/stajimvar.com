@@ -96,6 +96,16 @@ alter table public.notifications drop constraint gecici_mesaj_red;
 select m.bekle((select bool_and(push_son_hata = 'cihaz-yok') from mb), 'cihazsız alıcıda push kuyruğa girmiyor (A4)');
 select m.bekle(not exists (select 1 from public.bildirim_eposta_kuyruktan_al(100, 1) where tur in ('yeni_mesaj', 'mesaj_istegi')), 'mesaj bildirimi bugün e-postaya girmiyor (A6 ayrı)');
 
+-- 7b) Ad kilit ekranına kırpılmış ve temiz gidiyor
+update public.social_profiles set gorunen_ad = repeat('Uzun', 30) || E'
+Satir' where profile_id = 'cc000001-0000-4000-8000-000000000001';
+update public.notifications set read_at = now() where recipient_id = 'cc000002-0000-4000-8000-000000000002';
+insert into public.mesajlar (sohbet_id, gonderen, metin)
+values ('cc0000a1-0000-4000-8000-0000000000a1', 'cc000001-0000-4000-8000-000000000001', 'uzun ad');
+select m.bekle((select char_length(title) <= 60 + char_length(' sana mesaj gönderdi.') and position(E'
+' in title) = 0
+                  from mb where recipient_id = 'cc000002-0000-4000-8000-000000000002' and read_at is null), 'ad 60 karakterle sınırlı, kontrol karakteri yok');
+
 -- 8) mesaj_gonder değişmedi, tetikleyici işlevleri kullanıcıya kapalı
 select m.bekle(md5(pg_get_functiondef('public.mesaj_gonder(uuid,text)'::regprocedure)) = 'b6576b2d2afaeaf689720ae1b9db085e', 'mesaj_gonder tanımı değişmedi');
 select m.bekle(not has_function_privilege('authenticated', 'public.mesaj_bildirimi_yaz()', 'execute')
