@@ -5,23 +5,27 @@ import type { Rehber } from '../rehberler';
  * Yurt ve barınma rehberleri.
  *
  * Yurt ücretleri, kontenjanlar ve başvuru tarihleri her yıl yeniden
- * belirleniyor; bu sayfalarda rakam ve tarih yazmıyoruz. Süreç ve
- * mekanizma anlatılıp güncel bilgi için resmî kaynağa yönlendiriliyor.
+ * belirleniyor. Ücret ve kontenjan yazmıyoruz. Başvuru tarihini ise
+ * (10 Aralık 2026'dan beri) son dönemin duyurusuna dayanarak, duyurunun
+ * kendisine bağlanarak yazıyoruz; açıklanmamış yıl için "henüz
+ * açıklanmadı" deniyor. Gerekçe burs.tsx başındaki notta.
  */
 export const YURT_REHBERLERI: Rehber[] = [
   metinRehberi({
     slug: 'kyk-yurt-basvurusu',
-    guncelleme: '2026-08-25',
+    guncelleme: '2026-12-10',
     baslik: 'KYK yurt başvurusu nasıl yapılır?',
+    seoBaslik: 'KYK yurt başvurusu: 2026 tarihleri, 2027 takvimi ve yerleştirme',
     ozet: 'Başvuru e-Devlet üzerinden; yerleştirme puanla yapılıyor.',
     konu: 'yurt',
-    etiketler: ['kyk yurt', 'yurt başvurusu', 'e-devlet', 'barınma'],
+    etiketler: ['kyk yurt', 'yurt başvurusu', 'e-devlet', 'barınma', 'gsb yurt', 'kyk yurt 2027'],
     oneCikan: true,
     aciklama:
       'KYK yurt başvurusu nasıl yapılır? Başvuru dönemi, gerekli bilgiler, ' +
       'yerleştirme mantığı ve sonuç açıklandıktan sonraki adımlar.',
     hizliCevap:
-      'KYK yurt başvuruları e-Devlet üzerinden, belirlenen başvuru döneminde yapılıyor. ' +
+      'KYK (GSB) yurt başvuruları e-Devlet üzerinden yapılıyor; 2026-2027 için ilk başvurular 25-29 Ağustos 2026\'da alındı ' +
+      've sonuçlar 8 Eylül 2026\'da açıklandı. 2027-2028 tarihleri henüz açıklanmadı. ' +
       'Yerleştirme başvuru sırasına göre değil, öğrencinin durumuna verilen puanlara göre yapılıyor; ' +
       'bu yüzden ilk gün başvurmak avantaj sağlamıyor ama son güne bırakmak risk. ' +
       'Sonuç açıklandığında kabul edilen öğrencinin belirlenen süre içinde kayıt yaptırması gerekiyor.',
@@ -43,8 +47,21 @@ export const YURT_REHBERLERI: Rehber[] = [
           'Başvuruyu tamamla ve alındı belgesini kaydet.',
         ],
         uyari:
-          'Başvuru tarihleri her yıl yeniden açıklanıyor. Bu sayfada tarih yazmıyoruz; ' +
-          'güncel takvim için resmî duyuruya bak.',
+          'Başvuru tarihleri her yıl yeniden açıklanıyor. Aşağıdaki tarihler 2026-2027 dönemine ait; ' +
+          '2027 başvurusu için Bakanlığın yeni duyurusunu bekle.',
+      },
+      {
+        baslik: '2026-2027 başvuru takvimi',
+        liste: [
+          'İlk kez kayıt yaptıranlar (24-28 Ağustos 2026 arasında) ve ara sınıf öğrencileri: 25 Ağustos 2026 saat 10.00 – 29 Ağustos 2026 saat 23.59.',
+          'Ek kontenjan, yatay-dikey geçiş, özel yetenek, lisansüstü, normal süresinde mezun olamayan (artık yıl) ve ikinci üniversiteyi okuyan öğrenciler: kayıtlar tamamlandıktan sonra ayrı tarihlerde.',
+          'Sonuçlar 8 Eylül 2026\'da açıklandı; Bakanlık ilk yerleştirmede başvuranların yüzde 90\'ının yerleştirildiğini açıkladı.',
+        ],
+        paragraflar: [
+          '2027-2028 için tarih henüz yok (10 Aralık 2026 itibarıyla). 2027 YKS sonuçları 21 Temmuz 2027\'de açıklanacak; ' +
+            'yurt başvurusu üniversite kayıtlarından sonra geldiği için 2026\'daki gibi ağustos sonunu beklemek mantıklı, ' +
+            'ama kesin tarih duyuruyla belli olacak.',
+        ],
       },
       {
         baslik: 'Yerleştirme neye göre yapılıyor',
@@ -73,7 +90,7 @@ export const YURT_REHBERLERI: Rehber[] = [
       {
         soru: 'KYK yurt başvurusu ne zaman yapılır?',
         cevap:
-          'Başvurular genellikle üniversite yerleştirme sonuçlarının ardından açılıyor. Kesin tarih her yıl resmî duyuruyla açıklanıyor.',
+          '2026-2027 için ilk başvurular 25-29 Ağustos 2026\'da, üniversite kayıtlarının hemen ardından alındı. 2027-2028 tarihleri henüz açıklanmadı; kesin tarih her yıl Gençlik ve Spor Bakanlığı duyurusuyla belli oluyor.',
       },
       {
         soru: 'Başvuruyu erken yapmak avantaj sağlar mı?',
@@ -83,7 +100,7 @@ export const YURT_REHBERLERI: Rehber[] = [
       {
         soru: 'Ara sınıf öğrencisi başvurabilir mi?',
         cevap:
-          'Evet, ara sınıflar için de başvuru alınıyor. Koşullar ve kontenjanlar duyuruda belirtiliyor.',
+          'Evet. 2026\'da ara sınıf öğrencileri yeni kayıtlarla aynı tarihlerde (25-29 Ağustos) başvurdu. Koşullar ve kontenjanlar duyuruda belirtiliyor.',
       },
       {
         soru: 'Başka şehirde okuyorum, memleketimdeki yurda başvurabilir miyim?',
@@ -92,6 +109,8 @@ export const YURT_REHBERLERI: Rehber[] = [
       },
     ],
     kaynaklar: [
+      { etiket: 'Yurt Başvuruları Duyurusu (19.08.2026)', adres: 'https://gsb.gov.tr/tr/duyuru/302548-yurt-basvurulari-duyurusu', kurum: 'Gençlik ve Spor Bakanlığı', tur: 'belge', destekledigi: '2026-2027 başvuru tarihleri ve hangi öğrencilerin sonradan başvurduğu.' },
+      { etiket: 'Yurt yerleştirme sonuçları açıklaması (08.09.2026)', adres: 'https://gsb.gov.tr/tr/haber-detay/302893-ilk-yerlestirmede-rekora-imza-atarak-yuzde-90-oraninda-ogrencimizi-yurtlarimiza-yerlestirdik', kurum: 'Gençlik ve Spor Bakanlığı', tur: 'belge', destekledigi: 'Sonuçların 8 Eylül 2026\'da açıklanması ve yerleştirmede gelir, başarı ve sosyal durumun birlikte değerlendirilmesi.' },
       { etiket: 'Gençlik ve Spor Bakanlığı — KYGM', adres: 'https://kygm.gsb.gov.tr', kurum: 'Gençlik ve Spor Bakanlığı Kredi ve Yurtlar Genel Müdürlüğü', tur: 'kurum', destekledigi: 'Yurt başvuru dönemi, yerleştirme ölçütleri ve kayıt süresi.' },
       { etiket: 'e-Devlet Kapısı', adres: 'https://www.turkiye.gov.tr', kurum: 'Cumhurbaşkanlığı Dijital Dönüşüm Ofisi', tur: 'kurum', destekledigi: 'Başvurunun yapıldığı ve sonucun görüldüğü yer.' },
     ],

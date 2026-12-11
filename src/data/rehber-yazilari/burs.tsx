@@ -5,33 +5,44 @@ import { BursCakismaMatrisi } from '../../components/BursCakismaMatrisi';
 /**
  * Burs ve KYK rehberleri.
  *
- * Bu konuda tutar, oran ve tarih YAZMIYORUZ: burs miktarları ve başvuru
- * takvimleri her yıl yeniden belirleniyor. Mekanizma anlatılıp güncel
- * rakam için resmî kaynağa yönlendiriliyor.
+ * TUTAR YAZMIYORUZ, TARİHİ YAZIYORUZ (10 Aralık 2026)
+ * ---------------------------------------------------
+ * Önceden tarih de yazılmıyordu. Ama "KYK başvurusu ne zaman" diye arayan
+ * okuyucu da, sayfayı alıntılayan arama motorları ve yapay zekâ asistanları
+ * da tarihi arıyor; "kurumun duyurusuna bak" cevabı onları başka sayfaya
+ * gönderiyordu. Artık son dönemin tarihleri, HANGİ DUYURUDAN alındığı ve
+ * hangi gün kontrol edildiği ile yazılıyor; açıklanmamış tarih için
+ * "henüz açıklanmadı" deniyor, tahmin takvim gibi sunulmuyor.
+ *
+ * Aylık tutar hâlâ yazılmıyor: her ocakta değişiyor ve eski tutar sayfada
+ * kalırsa yanlış bilgiye dönüşüyor.
+ *
+ * Bu sayfalar her yıl en az iki kez gözden geçirilmeli: ağustos sonu (yurt)
+ * ve kasım başı (burs/kredi sonuçları).
  */
 export const BURS_REHBERLERI: Rehber[] = [
   metinRehberi({
     slug: 'burslar-hangi-aylarda-acilir',
-    guncelleme: '2026-08-25',
+    guncelleme: '2026-12-10',
     baslik: 'Burslar hangi aylarda açılır?',
-    ozet: 'Takvim yıla göre kayıyor ama dönemler belli.',
+    seoBaslik: 'Burslar hangi aylarda açılır? 2027 burs takvimi ve KYK tarihleri',
+    ozet: 'Takvim yıla göre kayıyor ama dönemler belli; 2026-2027 tarihleri ve 2027 için bilinenler.',
     konu: 'burs',
-    etiketler: ['burs takvimi', 'başvuru dönemi', 'kyk', 'vakıf bursu'],
+    etiketler: ['burs takvimi', 'başvuru dönemi', 'kyk', 'vakıf bursu', 'burs takvimi 2027', 'kyk 2027'],
     oneCikan: true,
     aciklama:
       'Burs başvuruları hangi aylarda açılır? KYK, vakıf ve üniversite burslarının ' +
-      'dönemleri ve kaçırmamak için ne yapılmalı.',
+      'dönemleri, 2026-2027 KYK tarihleri ve 2027 için şimdiden bilinenler.',
     hizliCevap:
-      'Burs başvurularının büyük kısmı güz dönemi başında, yani eylül-ekim aylarında açılıyor; ' +
-      '[KYK başvuruları](/rehber/kyk-burs-ve-kredi) da genellikle bu döneme denk geliyor. Vakıf ve dernek bursları ise yıl içine ' +
-      'yayılıyor ve her kurum kendi takvimini açıklıyor. Kesin tarihler her yıl değiştiği için tek ' +
-      'güvenilir yol kurumun resmî duyurusunu takip etmek.',
+      'Burs başvurularının büyük kısmı güz döneminin başında, eylül-kasım arasında açılıyor. ' +
+      '[KYK burs ve kredi başvuruları](/rehber/kyk-burs-ve-kredi) 2026\'da 12-16 Ekim tarihlerinde alındı; ' +
+      'KYK yurt başvuruları ise 25-29 Ağustos 2026\'daydı. 2027-2028 KYK tarihleri henüz açıklanmadı. ' +
+      'Vakıf ve dernek bursları yıl içine yayılıyor ve her kurum kendi takvimini açıklıyor.',
     bloklar: [
       {
         paragraflar: [
           'Burs kaçırmanın en yaygın sebebi başvuru yapmamak değil, [tarihi kaçırmak](/rehber/burs-basvuru-takvimi-takibi). Çoğu burs yılda ' +
-            'yalnızca bir kez ve iki-üç haftalık bir pencerede açılıyor; pencere kapandığında ' +
-            'bir sonraki yıl bekleniyor.',
+            'yalnızca bir kez ve kısa bir pencerede açılıyor: KYK burs/kredi başvurusu 2026\'da yalnızca beş gün açık kaldı.',
         ],
       },
       {
@@ -39,7 +50,8 @@ export const BURS_REHBERLERI: Rehber[] = [
         tablo: {
           sutunlar: ['Dönem', 'Genellikle açılan burslar'],
           satirlar: [
-            ['Eylül – Ekim', 'KYK burs ve öğrenim kredisi, üniversite kendi bursları, birçok vakıf bursu'],
+            ['Ağustos sonu', 'KYK yurt başvuruları (2026\'da 25-29 Ağustos)'],
+            ['Eylül – Ekim', 'KYK burs ve öğrenim kredisi (2026\'da 12-16 Ekim), üniversite kendi bursları, birçok vakıf bursu'],
             ['Ekim – Kasım', 'Dernek ve oda bursları, belediye bursları'],
             ['Ocak – Şubat', 'Bahar dönemi için ek başvurular, bazı vakıfların ikinci turu'],
             ['Mart – Mayıs', 'Yurt dışı programları, değişim ve staj hibeleri'],
@@ -47,8 +59,32 @@ export const BURS_REHBERLERI: Rehber[] = [
           ],
         },
         uyari:
-          'Bu tablo genel bir eğilimi gösteriyor, takvim değil. Her kurum kendi tarihini açıklıyor ve ' +
+          'Bu tablo genel bir eğilimi gösteriyor, takvim değil. KYK dışındaki her kurum kendi tarihini açıklıyor ve ' +
           'tarihler yıldan yıla kayıyor. Başvurudan önce kurumun kendi duyurusuna bak.',
+      },
+      {
+        baslik: '2026-2027 KYK takvimi',
+        tablo: {
+          sutunlar: ['Adım', 'Tarih'],
+          satirlar: [
+            ['Yurt başvurusu', '25 Ağustos 2026, 10.00 – 29 Ağustos 2026, 23.59'],
+            ['Yurt sonuçları', '8 Eylül 2026\'da açıklandı'],
+            ['Burs/kredi başvurusu', '12 Ekim 2026 – 16 Ekim 2026, 23.59'],
+            ['Burs/kredi sonuçları', '6 Kasım 2026'],
+            ['Taahhütname onayı (yurt içi)', '11 Kasım 2026, 23.59\'a kadar'],
+            ['İlk ödeme (iki aylık)', '18 – 22 Kasım 2026'],
+            ['Aylık ödeme', 'Her ayın 6\'sı ile 10\'u arası'],
+          ],
+        },
+      },
+      {
+        baslik: '2027 için ne biliniyor',
+        liste: [
+          '2027 YKS 19-20 Haziran 2027\'de, sonuçlar 21 Temmuz 2027\'de (ÖSYM takvimi). Yeni öğrencilerin KYK başvuruları yerleştirme ve kayıttan sonra geliyor.',
+          '2027-2028 KYK yurt ve burs/kredi başvuru tarihleri henüz açıklanmadı (10 Aralık 2026 itibarıyla).',
+          'Bakanlık burs/kredilerin ocak 2027\'den itibaren zamlı ödeneceğini söyledi; yeni tutar henüz açıklanmadı.',
+          '2026\'ya bakarak: yurt başvurusu ağustosun son haftası, burs/kredi başvurusu ekimin ikinci haftası. Bu bir tahmin, takvim değil; hatırlatmanı bu haftalara kur, kesin tarihi duyurudan teyit et.',
+        ],
       },
       {
         baslik: 'Kaçırmamak için',
@@ -56,16 +92,17 @@ export const BURS_REHBERLERI: Rehber[] = [
           'İlgilendiğin kurumların duyuru sayfalarını tek bir yer imi klasöründe topla.',
           'Geçen yılın başvuru tarihini not et; kurumlar genellikle benzer haftalarda açıyor.',
           'Takvimine iki hatırlatma koy: tahmini açılış tarihinden bir hafta önce ve o gün.',
-          'Belgeleri önceden hazırla — pencere iki hafta açıksa belge toplamaya vaktin olmuyor.',
+          'Belgeleri önceden hazırla — pencere beş gün açıksa belge toplamaya vaktin olmuyor.',
           'StajımVar\'da [fırsat takvimini](/firsat-takvimi) aç: açılış ve son başvuru günleri ay ay duruyor.',
         ],
       },
       {
         baslik: 'Başvuru penceresi kısa olduğunda',
         paragraflar: [
-          'İki haftalık pencerede belge toplamak zor. Bunun için yılın herhangi bir zamanında elde ' +
+          'Kısa pencerede belge toplamak zor. Bunun için yılın herhangi bir zamanında elde ' +
             'bulunması gereken bir "burs dosyası" tutmak işe yarıyor: öğrenci belgesi, transkript, ' +
-            'gelir durumu belgeleri ve varsa niyet mektubunun taslağı.',
+            'gelir durumu belgeleri ve varsa niyet mektubunun taslağı. KYK başvurusu ise belge ' +
+            'istemiyor; bilgiler e-Devlet\'teki öğrenim kaydından alınıyor, bu yüzden önce o kaydın doğru olduğunu kontrol et.',
         ],
       },
     ],
@@ -73,7 +110,12 @@ export const BURS_REHBERLERI: Rehber[] = [
       {
         soru: 'KYK burs başvurusu ne zaman açılır?',
         cevap:
-          'Genellikle güz dönemi başında açılıyor ve başvuru penceresi sınırlı süre açık kalıyor. Kesin tarih her yıl resmî duyuruyla açıklanıyor.',
+          '2026-2027 için başvurular 12-16 Ekim 2026\'da alındı. 2027-2028 tarihleri henüz açıklanmadı; başvurular her öğretim yılının başında yılda bir kez, Bakanlığın duyurduğu tarihlerde e-Devlet\'ten alınıyor.',
+      },
+      {
+        soru: 'KYK yurt başvurusu hangi ay yapılır?',
+        cevap:
+          '2026\'da 25-29 Ağustos arasında yapıldı; ek kontenjan, yatay-dikey geçiş ve lisansüstü öğrencilerinin başvuruları daha sonra alındı. 2027 tarihleri henüz açıklanmadı.',
       },
       {
         soru: 'Başvuru dönemi kapandıysa ne yapabilirim?',
@@ -83,11 +125,14 @@ export const BURS_REHBERLERI: Rehber[] = [
       {
         soru: 'Ara sınıflar da başvurabilir mi?',
         cevap:
-          'Birçok burs yalnızca yeni kayıt olan öğrencilere değil, ara sınıflara da açık. Koşulu kurumun ilanında yazıyor.',
+          'KYK burs/kredi ve yurt başvuruları ara sınıflara da açık. Diğer burslarda koşul kurumun ilanında yazıyor.',
       },
     ],
     kaynaklar: [
-      { etiket: 'Gençlik ve Spor Bakanlığı — KYGM', adres: 'https://kygm.gsb.gov.tr', kurum: 'Gençlik ve Spor Bakanlığı Kredi ve Yurtlar Genel Müdürlüğü', tur: 'kurum' },
+      { etiket: 'Yurt Başvuruları Duyurusu (19.08.2026)', adres: 'https://gsb.gov.tr/tr/duyuru/302548-yurt-basvurulari-duyurusu', kurum: 'Gençlik ve Spor Bakanlığı', tur: 'belge', destekledigi: '2026-2027 yurt başvurularının 25-29 Ağustos 2026 tarihleri.' },
+      { etiket: 'Burs/Kredi Başvuruları Başladı (12.10.2026)', adres: 'https://kygm.gsb.gov.tr/HaberDetaylari/1/303638/burs-kredi-basvurulari-basladi.aspx', kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü', tur: 'belge', destekledigi: '2026-2027 burs/kredi başvurularının 12-16 Ekim 2026 tarihleri.' },
+      { etiket: 'İlk Kez Burs/Kredi Alacak Öğrencilerin Ödemeleri Başladı (18.11.2026)', adres: 'https://kygm.gsb.gov.tr/HaberDetaylari/1/305583/ilk-kez-burs-kredi-alacak-ogrencilerin-odemeleri-basladi.aspx', kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü', tur: 'belge', destekledigi: 'İlk ödeme tarihleri ve ocaktan itibaren zamlı ödeme.' },
+      { etiket: '2027-YKS 19-20 Haziran 2027\'de yapılacak', adres: 'https://www.osym.gov.tr/yks-19-20-haziran-2027de-yapilacak', kurum: 'ÖSYM', tur: 'belge', destekledigi: '2027 YKS sınav, başvuru ve sonuç tarihleri.' },
       { etiket: 'e-Devlet Kapısı', adres: 'https://www.turkiye.gov.tr', kurum: 'Cumhurbaşkanlığı Dijital Dönüşüm Ofisi', tur: 'kurum' },
     ],
     sonrakiAdim: {
@@ -96,6 +141,7 @@ export const BURS_REHBERLERI: Rehber[] = [
       aciklama: 'Açılan ve kapanan başvuruları ay ay gör.',
     },
   }),
+
 
   metinRehberi({
     slug: 'ayni-anda-birden-fazla-burs',
@@ -617,18 +663,20 @@ export const BURS_REHBERLERI: Rehber[] = [
 
   metinRehberi({
     slug: 'kyk-kredisi-geri-odeme',
-    guncelleme: '2026-08-25',
+    guncelleme: '2026-12-10',
     baslik: 'KYK öğrenim kredisi geri ödemesi nasıl işliyor?',
-    ozet: 'Ödeme mezuniyetten sonra başlıyor; mekanizmayı bilmek gerekiyor.',
+    seoBaslik: 'KYK kredi geri ödemesi: ne zaman başlar, faiz var mı, erteleme',
+    ozet: 'Borç aldığın tutar kadar; ödeme iki yıl sonra başlıyor.',
     konu: 'burs',
-    etiketler: ['kyk kredisi', 'geri ödeme', 'borç', 'mezuniyet'],
+    etiketler: ['kyk kredisi', 'geri ödeme', 'borç', 'mezuniyet', 'kyk borç erteleme', 'kyk faiz'],
     aciklama:
-      'KYK öğrenim kredisi geri ödemesi ne zaman başlar, nasıl hesaplanır ve nasıl ödenir?',
+      'KYK öğrenim kredisi geri ödemesi ne zaman başlar, borç nasıl hesaplanır, taksitler ' +
+      'nereden ödenir ve borç nasıl ertelenir?',
     hizliCevap:
-      'Öğrenim kredisi, burstan farklı olarak geri ödenen bir destektir. Geri ödeme öğrencilik ' +
-      'bittikten sonra, kanunla belirlenen bir süre geçtikten sonra başlar ve taksitlerle yapılır. ' +
-      'Tutar, alınan kredi üzerine kanunda belirlenen artış uygulanarak hesaplanır. ' +
-      'Güncel borcunu ve taksit planını e-Devlet üzerinden görebilirsin.',
+      'Gençlik ve Spor Bakanlığı\'na göre KYK kredi borcu, sana kredi olarak ödenen miktar kadardır. ' +
+      'Geri ödeme normal öğrenim süren bittikten iki yıl sonraki aydan başlar ve kredi aldığın süre kadar ' +
+      'aylık taksitle yapılır. İşsizsen ya da askerdeysen borcu erteletebilirsin. ' +
+      'Güncel borcunu ve taksitlerini e-Devlet\'ten görebilirsin.',
     bloklar: [
       {
         paragraflar: [
@@ -641,9 +689,9 @@ export const BURS_REHBERLERI: Rehber[] = [
         tablo: {
           sutunlar: ['Burs', 'Öğrenim kredisi'],
           satirlar: [
-            ['Geri ödemesi yok', 'Mezuniyetten sonra geri ödenir'],
-            ['Kontenjan sınırlı, başarı ve gelir şartı ağır', 'Daha geniş kesime açık'],
-            ['Kesilme koşulları var', 'Kesilme koşulları var, ayrıca borç doğuyor'],
+            ['Geri ödemesi yok', 'Aldığın tutar kadar geri ödenir'],
+            ['Bütçeye göre sınırlı sayıda öğrenciye, ayrıca öncelikli öğrencilere', 'Durumu uygun diğer başvuranlara'],
+            ['Ortalama 2,00\'ın altına düşerse krediye döner', 'Kesilme koşulları var, alınan kısım borç olur'],
           ],
         },
         paragraflar: [
@@ -651,53 +699,92 @@ export const BURS_REHBERLERI: Rehber[] = [
         ],
       },
       {
+        baslik: 'Borç nasıl hesaplanıyor',
+        paragraflar: [
+          'Bakanlığın açıklamasına göre borç, kredinin verildiği tarihten normal öğrenim süresinin ' +
+            'bitimine (ya da kredinin kesildiği tarihe) kadar sana kredi olarak ödenen miktar kadar. ' +
+            'Kesilen aylar için ödenmeyen kredi borç yazılmıyor.',
+          'Borca ek yük yalnızca iki durumda biniyor: taksiti geç ödersen gecikme zammı işliyor; ' +
+            'işsizlik nedeniyle erteleme yaptırırsan ilk yıldan sonraki her yıl için borca ilave ekleniyor (aşağıda).',
+        ],
+      },
+      {
         baslik: 'Geri ödeme nasıl başlıyor',
         sirali: [
-          'Öğrencilik sona eriyor (mezuniyet, kayıt sildirme ya da ilişik kesme).',
-          'Kanunla belirlenen bekleme süresi işliyor.',
-          'Kurum borç tutarını ve taksit planını bildiriyor.',
-          'Ödemeler taksitler hâlinde yapılıyor.',
+          'Normal öğrenim süren bitiyor (ya da kredin herhangi bir sebeple kesiliyor).',
+          'İki yıl bekleme süresi işliyor.',
+          'İki yıl sonraki aydan itibaren aylık taksitler başlıyor; ayrıca tebligat beklenmiyor.',
+          'Taksit sayısı, kredi aldığın ay sayısı kadar ve değiştirilemiyor.',
         ],
         uyari:
-          'Bekleme süresi, taksit sayısı ve uygulanan artış oranı mevzuata bağlı ve değişebiliyor. ' +
-          'Bu sayfada rakam yazmıyoruz; güncel bilgi için resmî kaynağa bak.',
+          'Ödeme günü sana ayrıca bildirilmeyebilir: taahhütnamede borcun "tebligat beklemeksizin" ' +
+          'ödeneceği yazıyor. Mezuniyetten iki yıl sonrasını takvimine şimdiden not et.',
+      },
+      {
+        baslik: 'Nereden ve ne zaman ödeniyor',
+        liste: [
+          'Taksitler en geç her ayın son gününe kadar ödeniyor; son gün hafta sonu ya da tatilse ilk iş gününe kayıyor.',
+          'Ödeme T.C. kimlik numarasıyla Ziraat Bankası kanallarından (internet bankacılığı, ATM, Bakanlığın gösterdiği ödeme sayfası) yapılıyor.',
+          'Taksitleri vadesinden önce ödeyebilirsin; ödediğin tutar taksitlerinden düşüyor. Erken ödemede indirim yapılmıyor.',
+          'Son taksidin vadesine kadar ödenmeyen tutarlar vergi dairesine bildiriliyor ve oradan takip ediliyor.',
+        ],
+      },
+      {
+        baslik: 'Erteleme',
+        liste: [
+          'İşsizlik: çalışmadığın Sosyal Güvenlik Kurumu kayıtlarından doğrulanırsa erteleme yapılabiliyor. İlk yıl ilavesiz; sonraki her yıl için borca yüzde 10, o yılki TÜFE yüzde 10\'dan düşükse TÜFE oranında ilave ekleniyor. En fazla üç kez yapılabiliyor.',
+          'Askerlik: ödeme dönemi askerliğe denk gelirse borç, ilave olmadan askerlik bitene kadar erteleniyor.',
+          'Başvuru e-Devlet\'teki "Kredi Geri Ödeme Erteleme Başvurusu" hizmetinden; işsizlik ertelemesi için borç başlangıcından bir ay önce başvurmak gerekiyor.',
+          'Ertelemeyi yalnızca ödeme süresi başlamamış ya da taksitlerini aksatmadan ödeyen borçlular isteyebiliyor.',
+        ],
       },
       {
         baslik: 'Dikkat edilecekler',
         liste: [
-          'Adres ve iletişim bilgilerini güncel tut: bildirimler oraya gidiyor.',
+          'Adres ve iletişim bilgilerini güncel tut.',
           'Borcunu e-Devlet üzerinden düzenli kontrol et.',
-          'Taksitleri geciktirme; gecikmede ek yük doğabiliyor.',
-          'Lisansüstü eğitime devam ediyorsan öğrencilik durumunun kayıtlara işlendiğinden emin ol.',
-          'Askerlik ve benzeri durumlarda erteleme koşullarını kurumdan sor.',
+          'Taksitleri geciktirme; geciken taksite gecikme zammı işliyor.',
+          'Krediden vazgeçersen de ödeme, normal öğrenim süresinin bitiminden iki yıl sonra başlıyor.',
+          'Bakanlığın açıklamasında lisansüstüne devam etmek bir erteleme sebebi olarak sayılmıyor; durumunu ödeme başlamadan Bakanlığa (444 0 472) sor.',
         ],
       },
     ],
     sss: [
       {
-        soru: 'Öğrenim kredisi geri ödemesi ne zaman başlar?',
+        soru: 'KYK öğrenim kredisi geri ödemesi ne zaman başlar?',
         cevap:
-          'Öğrencilik sona erdikten sonra, kanunla belirlenen bekleme süresi geçtiğinde başlıyor. Süre mevzuata bağlı olduğu için güncel bilgiyi resmî kaynaktan almak gerekiyor.',
+          'Normal öğrenim süresinin bitiminden iki yıl sonraki aydan başlıyor. Kredi kesildiyse ya da okuldan ayrıldıysan, kesilme tarihinden iki yıl sonra başlıyor. Taksitler kredi aldığın süre kadar, aylık ödeniyor.',
+      },
+      {
+        soru: 'KYK kredi borcuna faiz ya da artış ekleniyor mu?',
+        cevap:
+          'Gençlik ve Spor Bakanlığı\'na göre borç, kredi olarak ödenen miktar kadar. Ek tutar yalnızca taksiti geç ödersen (gecikme zammı) ve işsizlik ertelemesinin ikinci yılından itibaren (yıllık yüzde 10 ya da daha düşükse TÜFE) ekleniyor.',
       },
       {
         soru: 'Borcumu erken kapatabilir miyim?',
         cevap:
-          'Erken ödeme genellikle mümkün. Koşulları ve varsa indirimi kurumdan ya da e-Devlet üzerinden öğrenebilirsin.',
+          'Evet, taksitleri vadesinden önce ödeyebilirsin ve ödediğin tutar taksitlerinden düşüyor. Bakanlığa göre erken ödemede indirim yapılmıyor.',
       },
       {
-        soru: 'Lisansüstüne devam edersem ödeme başlar mı?',
+        soru: 'Taksit sayısını değiştirebilir miyim?',
         cevap:
-          'Öğrenciliğin devam ettiği kayıtlara işlenmişse ödeme genellikle ertelenir. Kaydın sistemde göründüğünden emin olmak gerekiyor.',
+          'Hayır. Taksit sayısı, kredi aldığın ay sayısı kadar ve değiştirilemiyor.',
+      },
+      {
+        soru: 'İşsizim, KYK borcumu erteleyebilir miyim?',
+        cevap:
+          'Çalışmadığın SGK kayıtlarından doğrulanırsa erteleyebilirsin. İlk yıl ilavesiz, sonraki yıllarda borca yüzde 10 (TÜFE daha düşükse TÜFE oranında) ilave ekleniyor. En fazla üç kez yapılabiliyor ve borç başlangıcından bir ay önce e-Devlet\'ten başvurman gerekiyor.',
       },
       {
         soru: 'Borcumu nereden görebilirim?',
         cevap:
-          'e-Devlet üzerinden öğrenim kredisi borcu ve taksit bilgisi sorgulanabiliyor.',
+          'e-Devlet\'teki "Öğrenim/Katkı Kredisi Geri Ödeme Sorgulama" hizmetinden ya da 444 0 472 numaralı çağrı merkezinden.',
       },
     ],
     kaynaklar: [
-      { etiket: 'Gençlik ve Spor Bakanlığı — KYGM', adres: 'https://kygm.gsb.gov.tr', kurum: 'Gençlik ve Spor Bakanlığı Kredi ve Yurtlar Genel Müdürlüğü', tur: 'kurum', destekledigi: 'Geri ödemenin başlama zamanı, taksit sayısı ve uygulanan artış.' },
-      { etiket: 'e-Devlet Kapısı', adres: 'https://www.turkiye.gov.tr', kurum: 'Cumhurbaşkanlığı Dijital Dönüşüm Ofisi', tur: 'kurum', destekledigi: 'Güncel borç ve taksit planının sorgulanması.' },
+      { etiket: 'Kredi/Burs Hizmetleri: Genel Bilgiler', adres: 'https://kygm.gsb.gov.tr/Sayfalar/2441/2390/GenelBilgiler', kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü', tur: 'belge', destekledigi: 'Borcun verilen miktar kadar olması, iki yıl sonra başlayan aylık taksitler, gecikme ve erteleme kuralları.' },
+      { etiket: 'Sıkça Sorulan Sorular (Kredi&Burs)', adres: 'https://kygm.gsb.gov.tr/Sayfalar/2446/3200/sikca-sorulan-sorular-kredi-burs.aspx', kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü', tur: 'belge', destekledigi: 'Taksit sayısının değiştirilememesi, erken ödemede indirim olmaması, ödeme kanalları ve askerlik ertelemesi.' },
+      { etiket: 'e-Devlet Kapısı', adres: 'https://www.turkiye.gov.tr', kurum: 'Cumhurbaşkanlığı Dijital Dönüşüm Ofisi', tur: 'kurum', destekledigi: 'Güncel borç ve taksit planının sorgulanması, erteleme başvurusu.' },
     ],
     sonrakiAdim: {
       etiket: 'Açık bursları gör',
@@ -894,6 +981,20 @@ export const BURS_REHBERLERI: Rehber[] = [
         destekledigi: 'KYK burs ve kredi başvuru döneminin ilan edildiği yer.',
       },
       {
+        etiket: 'Burs/Kredi Başvuruları Başladı (12.10.2026)',
+        adres: 'https://kygm.gsb.gov.tr/HaberDetaylari/1/303638/burs-kredi-basvurulari-basladi.aspx',
+        kurum: 'GSB Kredi ve Yurtlar Genel Müdürlüğü',
+        tur: 'belge',
+        destekledigi: 'KYK burs/kredi başvurusunun 2026\'da beş gün (12-16 Ekim) açık kalması.',
+      },
+      {
+        etiket: 'Yurt Başvuruları Duyurusu (19.08.2026)',
+        adres: 'https://gsb.gov.tr/tr/duyuru/302548-yurt-basvurulari-duyurusu',
+        kurum: 'Gençlik ve Spor Bakanlığı',
+        tur: 'belge',
+        destekledigi: 'KYK yurt başvurusunun 2026\'da 25-29 Ağustos tarihleri.',
+      },
+      {
         etiket: 'e-Devlet Kapısı',
         adres: 'https://www.turkiye.gov.tr',
         kurum: 'Cumhurbaşkanlığı Dijital Dönüşüm Ofisi',
@@ -901,7 +1002,7 @@ export const BURS_REHBERLERI: Rehber[] = [
         destekledigi: 'KYK başvurusunun yapıldığı ve durumunun görüldüğü yer.',
       },
     ],
-    guncelleme: '2026-08-25',
+    guncelleme: '2026-12-10',
     baslik: 'Burs başvuru takvimi nasıl takip edilir?',
     ozet: 'Kaçırmamak bir sistem işi; hafızaya bırakılmıyor.',
     konu: 'burs',
@@ -919,9 +1020,25 @@ export const BURS_REHBERLERI: Rehber[] = [
         baslik: 'Üç adımlı sistem',
         sirali: [
           'Kaynak listesi: ilgilendiğin her kurumun DUYURU sayfasını yer imlerine ekle. Ana sayfa değil, duyuru sayfası.',
-          'Geçmiş takvim: geçen yıl hangi hafta açıldığını not et. Kurumlar genellikle benzer haftalarda açıyor.',
+          'Geçmiş takvim: geçen yıl hangi hafta açıldığını not et. Kurumlar genellikle benzer haftalarda açıyor. Örneğin KYK yurt başvurusu 2026\'da 25-29 Ağustos, burs/kredi başvurusu 12-16 Ekim tarihlerindeydi.',
           'İki hatırlatma: tahmini tarihten bir hafta önce ve o gün.',
         ],
+      },
+      {
+        baslik: '2027 için takvimine şimdiden yaz',
+        tablo: {
+          sutunlar: ['Ne', 'Ne zaman', 'Durum'],
+          satirlar: [
+            ['YKS başvurusu', '4 Şubat – 2 Mart 2027', 'ÖSYM açıkladı'],
+            ['YKS', '19-20 Haziran 2027', 'ÖSYM açıkladı'],
+            ['YKS sonuçları', '21 Temmuz 2027', 'ÖSYM açıkladı'],
+            ['KYK yurt başvurusu', 'Ağustos sonu bekleniyor', 'Henüz açıklanmadı'],
+            ['KYK burs/kredi başvurusu', 'Ekim başı-ortası bekleniyor', 'Henüz açıklanmadı'],
+          ],
+        },
+        uyari:
+          '"Bekleniyor" yazan satırlar 2026 takvimine dayanan tahmin. Hatırlatmanı o haftaya kur, ' +
+          'ama tarihi Bakanlığın duyurusundan teyit etmeden plan yapma.',
       },
       {
         baslik: 'Belge dosyası',
