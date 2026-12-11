@@ -1721,6 +1721,8 @@
       "city_hint": "İstanbul",
       "_not": "14 Kasım 2026 kullanıcı teslimi: 2027 yaz stajları. Sayfa makine-okunur ilan verisi vermiyor; TASLAK girer, yönetici onayıyla yayına çıkar. 10 Aralık 2026 kullanıcı teslimi (staj-ilanlari-sirket-sayfalari.xlsx, kontrol 9 Aralık): 2027 yaz stajları eklendi.",
       "baslik_title_oneki": "Baykar Kariyer |",
+      "govde_cikar": true,
+      "translate_to_turkish": false,
       "urls": [
         "https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-web-yazilim-gelistirme",
         "https://kariyer.baykartech.com/tr/acik-pozisyonlar/detay/2027-yaz-donemi-staj-bilgi-guvenligi-denetimi",
@@ -1936,6 +1938,8 @@
       "city_hint": "İstanbul",
       "_not": "17 Kasım 2026 kullanıcı teslimi. Sayfa makine-okunur ilan verisi vermiyor; TASLAK girer, yönetici onayıyla yayına çıkar. 2027 yaz dönemi, 12 pozisyon; staj sayfasında son başvuru 15 Ocak 2027.",
       "baslik_title_oneki": "Fergani Kariyer |",
+      "govde_cikar": true,
+      "translate_to_turkish": false,
       "urls": [
         "https://kariyer.ferganispace.com/tr/basvuru/acik-pozisyonlar/2027-yaz-donemi-staj-aviyonik-gelistirme",
         "https://kariyer.ferganispace.com/tr/basvuru/acik-pozisyonlar/2027-yaz-donemi-staj-gomulu-yazilim",

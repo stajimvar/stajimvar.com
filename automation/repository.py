@@ -349,6 +349,34 @@ def raw_listing_payload(job: Any, source_id: str, canonical_url: str, now: str) 
     }
 
 
+def bos_aciklamayi_doldur(db: Client, listing_id: str, kaynak_aciklama: str | None) -> bool:
+    """Yayındaki ilanın açıklaması BOŞSA (ya da yer tutucuysa) kaynaktan doldurur.
+
+    NEDEN (10 Aralık 2026): bazı adaptörler açıklamayı almıyordu (Baykar,
+    Fergani, OCBC) ya da yerine "Detay için kaynak ilana gidin." yazıyordu
+    (Red Bull, Grab). Adaptör düzelince ham kayıt tazeleniyor ama yayındaki
+    ilan ilk yayın anındaki boş metinle kalıyordu; 50 kelime eşiğinin
+    altında olduğu için `noindex` ve site haritası dışı.
+
+    Yalnız BOŞ açıklama doldurulur. Dolu bir açıklamaya (yönetici düzeltmesi
+    ya da kaynağın önceki metni) dokunulmaz: kaynak her turda farklı çeviri
+    verebiliyor ve yayındaki metin her saat değişmemeli.
+    """
+    # promote -> repository içe aktarımı var; döngüye girmemek için burada.
+    from promote import ilan_aciklamasi
+
+    yeni = ilan_aciklamasi(kaynak_aciklama)
+    if not yeni:
+        return False
+    mevcut = (
+        db.table("listings").select("description").eq("id", listing_id).limit(1).execute().data
+    )
+    if not mevcut or ilan_aciklamasi(mevcut[0].get("description")):
+        return False
+    db.table("listings").update({"description": yeni}).eq("id", listing_id).execute()
+    return True
+
+
 def upsert_raw_listing(db: Client, payload: dict[str, Any]) -> tuple[str, bool]:
     """Keşif kaydını yazar. (raw_listing_id, yeni_mi) döndürür.
 
@@ -437,6 +465,8 @@ def upsert_raw_listing(db: Client, payload: dict[str, Any]) -> tuple[str, bool]:
             db.table("listings").update(
                 {"last_seen_at": payload["last_seen_at"]}
             ).eq("id", promoted_id).execute()
+            if existing[0].get("content_hash") != payload["content_hash"]:
+                bos_aciklamayi_doldur(db, promoted_id, payload.get("description"))
 
         return row_id, False
 

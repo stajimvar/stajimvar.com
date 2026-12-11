@@ -267,11 +267,7 @@ def dogrulanmis_ilanlarla_sinirla(config: dict[str, Any], jobs: Iterable[Job]) -
     jobs = list(jobs)
     if "dogrulanmis_ilanlar" not in config:
         return jobs
-    kimlikler = [str(k) for k in config.get("dogrulanmis_ilanlar") or []]
-    return [
-        job for job in jobs
-        if any(re.search(rf"(?<![A-Za-z0-9]){re.escape(k)}(?![A-Za-z0-9])", job.source_url) for k in kimlikler)
-    ]
+    return [job for job in jobs if _dogrulanmis_mi(config, job.source_url)]
 
 def translate_job(job: Job, config: dict[str, Any]) -> Job:
     """Ilani gorunum icin Turkcelestirir; KAYNAK BASLIGI korunur.
@@ -937,8 +933,34 @@ def workday(config: dict[str, Any]) -> Iterable[Job]:
                 elif not konum_eslesiyor(config, None, detay_ulkesi): continue
             # "4 Locations" bir şehir değil; şehir alanına yazılmıyor.
             sehir = None if re.fullmatch(r"\d+ Locations?", location.strip()) else location
-            yield Job(config["name"], workday_ilan_adresi(host, site, path), title, config.get("company_name"), sehir, mode(item.get("timeType", "")), "", country_code=ulke_etiketi(config))
+            # Doğrulanmış kipte ilan sayısı küçük ve elle seçilmiş; açıklama
+            # ilanın kendi detayından alınır (10 Aralık 2026: OCBC'nin 15
+            # ilanı boş açıklamayla `noindex` kalıyordu). Pano taramasında
+            # detay sorulmuyor, davranış aynı.
+            aciklama = ""
+            if "dogrulanmis_ilanlar" in config and detay_hakki > 0 and _dogrulanmis_mi(config, path):
+                detay_hakki -= 1
+                aciklama = _workday_detay_aciklamasi(host, tenant, site, path)
+            yield Job(config["name"], workday_ilan_adresi(host, site, path), title, config.get("company_name"), sehir, mode(item.get("timeType", "")), aciklama, country_code=ulke_etiketi(config))
         if len(postings) < 20 or (toplam and offset + 20 >= toplam): break
+
+def _dogrulanmis_mi(config: dict[str, Any], adres: str) -> bool:
+    """`dogrulanmis_ilanlarla_sinirla` ile aynı kimlik kuralı."""
+    return any(
+        re.search(rf"(?<![A-Za-z0-9]){re.escape(str(k))}(?![A-Za-z0-9])", adres)
+        for k in config.get("dogrulanmis_ilanlar") or []
+    )
+
+
+def _workday_detay_aciklamasi(host: str, tenant: str, site: str, path: str) -> str:
+    try:
+        yanit = workday_istegi("get", f"https://{host}/wday/cxs/{tenant}/{site}{path}")
+        if yanit.status_code != 200:
+            return ""
+        return html_satirlari((yanit.json().get("jobPostingInfo") or {}).get("jobDescription"))
+    except (requests.RequestException, ValueError, AttributeError):
+        return ""
+
 
 def _workday_detay_ulkesi(host: str, tenant: str, site: str, path: str) -> str | None:
     try:
@@ -990,7 +1012,32 @@ def _smartrecruiters_ilani(config: dict[str, Any], item: dict[str, Any], ilan_ad
     eslesme = is_turkey_location(location) if kaynak_ulkesi(config) == "TR" else konum_eslesiyor(config, konum.get("city"), konum.get("country"))
     if not eslesme or not erken_kariyer_mi(config, title, ""): return
     adres = ilan_adresi or f"https://jobs.smartrecruiters.com/{config['company_identifier']}/{item['id']}"
-    yield Job(config["name"], adres, title, config.get("organization_name"), location, None, "Detay için kaynak ilana gidin.", country_code=ulke_etiketi(config))
+    yield Job(config["name"], adres, title, config.get("organization_name"), location, None, smartrecruiters_aciklamasi(item), country_code=ulke_etiketi(config))
+
+# SMARTRECRUITERS AÇIKLAMASI (10 Aralık 2026)
+#
+# Eskiden açıklama yerine "Detay için kaynak ilana gidin." yazılıyordu; bu
+# bir iş tanımı değil ve ilan 50 kelime eşiğinin altında kalıp `noindex`
+# oluyordu (Red Bull 14, Grab 12 ilan). Doğrulanmış kipte zaten çekilen
+# ilan detayı (`jobAd.sections`) işin kendi tanımını veriyor. Şirket
+# tanıtımı (`companyDescription`) alınmıyor: ilanın değil şirketin metni.
+# Liste kipinde bölüm yok; açıklama boş kalır, uydurulmuyor.
+SMARTRECRUITERS_BOLUMLERI = ("jobDescription", "qualifications", "additionalInformation")
+
+
+def smartrecruiters_aciklamasi(item: dict[str, Any]) -> str:
+    bolumler = ((item.get("jobAd") or {}).get("sections") or {})
+    parcalar: list[str] = []
+    for ad in SMARTRECRUITERS_BOLUMLERI:
+        bolum = bolumler.get(ad) or {}
+        if not isinstance(bolum, dict):
+            continue
+        metin = html_satirlari(bolum.get("text"))
+        if not metin:
+            continue
+        baslik = clean(bolum.get("title") or "")
+        parcalar.append(f"{baslik}\n{metin}" if baslik else metin)
+    return "\n".join(parcalar)[:GOVDE_UST_SINIRI]
 
 def workable_search(config: dict[str, Any]) -> Iterable[Job]:
     """Workable'ın şirketler arası herkese açık iş arama uç noktası.
@@ -1231,6 +1278,146 @@ def ilan_sayfasi_basligi(html: str, title_oneki: str | None = None, title_kullan
     return baslik or None
 
 
+# İLAN GÖVDESİ (10 Aralık 2026)
+#
+# Baykar ve Fergani'nin resmî ilan sayfaları açıklamayı sunucuda HTML olarak
+# veriyor ama makine-okunur alan (JSON-LD) yok; adaptör yalnız başlığı alıp
+# açıklamayı boş bırakıyordu. Ölçüldü (10 Aralık 2026): açık 414 ilanın
+# 231'i 50 kelimenin altında kaldığı için `noindex`; bunların 153'ü bu iki
+# şirketin ilanı ve açıklamaları tamamen boş.
+#
+# Gövde yalnız SAYFANIN KENDİ METNİNDEN, ilan başlığının yazdığı başlık
+# öğesinden sonra gelen bloklardan alınıyor; ilk düğmede (Başvur), formda,
+# sayfa altlığında ya da h1–h3 düzeyindeki bir sonraki başlıkta duruyor.
+# Başlık öğesi bulunamazsa açıklama BOŞ kalır — tahmin yok.
+GOVDE_BLOKLARI = {
+    "p", "div", "section", "article", "main", "header", "aside", "nav",
+    "ul", "ol", "li", "dl", "dt", "dd", "table", "tr", "td", "th",
+    "blockquote", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
+}
+GOVDE_DURAKLARI = {"button", "footer", "form"}
+GOVDE_ATLA = {"script", "style", "noscript", "template", "svg"}
+GOVDE_UST_SINIRI = 12_000
+# Başvuru düğmesi bazen <a role="button"> olarak geliyor; yazısında da durulur.
+GOVDE_DURAK_METINLERI = {"başvur", "hemenbaşvur", "başvuruyap", "şimdibaşvur", "apply", "applynow"}
+
+
+class _IlanBloklari(HTMLParser):
+    """Sayfayı (tür, metin) bloklarına ayırır; düğme/altlık/form "dur" olur."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.bloklar: list[tuple[str, str]] = []
+        self._tampon: list[str] = []
+        self._tur = "p"
+        self._atla = 0
+
+    def _bosalt(self) -> None:
+        metin = clean(" ".join(self._tampon))
+        self._tampon = []
+        if metin:
+            self.bloklar.append((self._tur, metin))
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        if tag in GOVDE_ATLA:
+            self._atla += 1
+            return
+        if self._atla:
+            return
+        if tag in GOVDE_DURAKLARI:
+            self._bosalt()
+            self.bloklar.append(("dur", ""))
+        elif tag in GOVDE_BLOKLARI:
+            self._bosalt()
+            if tag == "li" or re.fullmatch(r"h[1-6]", tag):
+                self._tur = tag
+
+    def handle_startendtag(self, tag: str, attrs) -> None:
+        if not self._atla and tag in GOVDE_BLOKLARI:
+            self._bosalt()
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in GOVDE_ATLA:
+            if self._atla:
+                self._atla -= 1
+            return
+        if self._atla:
+            return
+        if tag in GOVDE_BLOKLARI or tag in GOVDE_DURAKLARI:
+            self._bosalt()
+            self._tur = "p"
+
+    def handle_data(self, veri: str) -> None:
+        if not self._atla:
+            self._tampon.append(veri)
+
+    def close(self) -> None:
+        super().close()
+        self._bosalt()
+
+
+def _baslik_anahtari(metin: str) -> str:
+    """Başlık karşılaştırması: büyük/küçük harf, boşluk ve ayraç ("|", "—") farkı yok."""
+    return re.sub(r"[\W_]+", "", metin.casefold())
+
+
+def ilan_govdesi(html: str, baslik: str) -> str:
+    """İlan başlığının altındaki metin; bulunamazsa boş metin.
+
+    Başlık birden çok yerde geçebiliyor (Fergani'de h1 ve h4); her eşleşmenin
+    altı okunur ve en dolu olanı alınır. Maddeler "• " ile, bloklar satır
+    sonuyla ayrılır: web tarafı açıklamayı `whitespace-pre-line` ile gösteriyor.
+    """
+    anahtar = _baslik_anahtari(baslik or "")
+    if len(anahtar) < 8:
+        return ""
+    okuyucu = _IlanBloklari()
+    okuyucu.feed(html)
+    okuyucu.close()
+    bloklar = okuyucu.bloklar
+
+    en_iyi: list[str] = []
+    for i, (tur, metin) in enumerate(bloklar):
+        if not re.fullmatch(r"h[1-6]", tur) or _baslik_anahtari(metin) != anahtar:
+            continue
+        satirlar: list[str] = []
+        for tur2, metin2 in bloklar[i + 1:]:
+            if tur2 == "dur" or tur2 in {"h1", "h2", "h3"} or _baslik_anahtari(metin2) in GOVDE_DURAK_METINLERI:
+                break
+            if _baslik_anahtari(metin2) == anahtar:
+                continue
+            satirlar.append(f"• {metin2}" if tur2 == "li" else metin2)
+        if sum(len(x) for x in satirlar) > sum(len(x) for x in en_iyi):
+            en_iyi = satirlar
+
+    govde = ""
+    for satir in en_iyi:
+        if len(govde) + len(satir) + 1 > GOVDE_UST_SINIRI:
+            break
+        govde = f"{govde}\n{satir}" if govde else satir
+    return govde
+
+
+def html_satirlari(html: str | None) -> str:
+    """ATS'nin HTML açıklamasını satırlı düz metne çevirir (maddeler "• ").
+
+    Web tarafı açıklamayı düz metin olarak, satır sonlarını koruyarak
+    gösteriyor; etiketler saklanmıyor.
+    """
+    if not html:
+        return ""
+    okuyucu = _IlanBloklari()
+    okuyucu.feed(html)
+    okuyucu.close()
+    satirlar = [f"• {m}" if t == "li" else m for t, m in okuyucu.bloklar if t != "dur" and m]
+    metin = ""
+    for satir in satirlar:
+        if len(metin) + len(satir) + 1 > GOVDE_UST_SINIRI:
+            break
+        metin = f"{metin}\n{satir}" if metin else satir
+    return metin
+
+
 def resmi_ilan_sayfasi(config: dict[str, Any]) -> Iterable[Job]:
     """AÇIKLIĞI DOĞRULANMAMIŞ ilan sayfası: tek tek adresler okunur.
 
@@ -1284,6 +1471,10 @@ def resmi_ilan_sayfasi(config: dict[str, Any]) -> Iterable[Job]:
         if not baslik or not erken_kariyer_mi(config, baslik, ""):
             continue
 
+        # `govde_cikar` (10 Aralık 2026): yalnız sayfa yapısı doğrulanmış
+        # kaynaklarda açıklama sayfanın kendi metninden alınır.
+        aciklama = ilan_govdesi(yanit.text, baslik) if config.get("govde_cikar") is True else ""
+
         yield Job(
             config["name"],
             adres,
@@ -1291,7 +1482,7 @@ def resmi_ilan_sayfasi(config: dict[str, Any]) -> Iterable[Job]:
             config.get("company_name"),
             config.get("city_hint"),
             None,
-            "",
+            aciklama,
             country_code=ulke_etiketi(config),
             aciklik_dogrulanmadi=True,
         )
