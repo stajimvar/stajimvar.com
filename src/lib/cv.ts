@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { cvBasvuruKopyasiCikarIstemciyle } from './basvuru-gonder';
 import {
   CV_IMZA_OMRU,
   CV_TURU,
@@ -99,15 +100,8 @@ export async function cvGoruntulemeAdresi(yol: string): Promise<string> {
  * 5 MB) — veri bütünlüğünün karşılığı bu ve kabul edilebilir.
  */
 export async function cvBasvuruKopyasiCikar(userId: string, profilCvYolu: string): Promise<string> {
-  const { data, error } = await supabase.storage.from('cvs').download(profilCvYolu);
-  if (error || !data) throw new Error('CV okunamadı.');
-
-  const hedef = cvBasvuruYolu(userId);
-  const { error: yazmaHatasi } = await supabase.storage
-    .from('cvs')
-    .upload(hedef, data, { contentType: CV_TURU });
-  if (yazmaHatasi) throw new Error('CV başvuruya eklenemedi.');
-  return hedef;
+  /* İndirme + başvuru klasörüne yeniden yükleme `basvuru-gonder.ts` içinde (mobil de kullanıyor). */
+  return cvBasvuruKopyasiCikarIstemciyle(supabase, userId, profilCvYolu);
 }
 
 /**
