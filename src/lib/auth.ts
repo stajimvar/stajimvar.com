@@ -7,6 +7,7 @@
 
 import { supabase } from './supabase';
 import { kayitSonucu } from './kayit-mevcut-hesap.mjs';
+import { ESLESME_RIZA_METNI_SURUMU } from './eslesme-riza.mjs';
 import type { CompanyAccount, StudentProfile } from '../types';
 
 /** KVKK aydınlatma metni sürümü. Metin değişince burayı artır —
@@ -201,6 +202,8 @@ export async function signUpStudent(input: StudentSignUpInput): Promise<AuthResu
         kvkk_consent: true,
         kvkk_consent_version: KVKK_VERSION,
         marketing_consent: input.marketingConsent ?? false,
+        // Hangi izin metnine onay verildiği (lib/eslesme-riza.mjs).
+        ...(input.marketingConsent ? { marketing_consent_metin_surumu: ESLESME_RIZA_METNI_SURUMU } : {}),
         ...(input.niyet === 'isveren' ? { kayit_niyeti: 'isveren' } : {}),
       },
     },
