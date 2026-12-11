@@ -38,3 +38,16 @@ export function basvuruBildirimiMi(b) {
   if (typeof b.basvuruId === 'string' && b.basvuruId.trim()) return true;
   return OGRENCI_BASVURU_TURLERI.has(b.tur) || ISVEREN_BASVURU_TURLERI.has(b.tur);
 }
+
+/**
+ * MESAJ BİLDİRİMLERİ (20270307010000, mobil A5). Satırda mesaj metni yok:
+ * yeni_mesaj "[Ad Soyad] sana mesaj gönderdi.", mesaj_istegi
+ * "Yeni bir mesaj isteğin var." Zilde mesaj simgesiyle, mobilde Mesajlar
+ * sekmesinde gösteriliyor.
+ */
+export const MESAJ_TURLERI = new Set(['yeni_mesaj', 'mesaj_istegi']);
+
+/** @param {string} tur */
+export function mesajBildirimiMi(tur) {
+  return MESAJ_TURLERI.has(tur);
+}
