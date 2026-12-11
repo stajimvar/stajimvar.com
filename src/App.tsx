@@ -25,7 +25,7 @@ import {
   ogrenciProfiliniAc,
   fetchStudentApplications,
   fetchListingByIdPrefix,
-  createApplication,
+  basvuruyuGonder,
   withdrawApplication,
   respondToOffer,
   respondToInterview,
@@ -1990,32 +1990,21 @@ export default function App() {
     if (!applyTarget || !activeStudent) return;
 
     /*
-      CV KOPYASI BAŞVURUDAN ÖNCE ÇIKARILIYOR
+      GÖNDERİM ORTAK İŞLEVDE (mobil A2, 11 Aralık 2026)
 
-      Profildeki dosyanın yolunu kopyalamak yetmez: öğrenci CV'sini
-      değiştirdiğinde şirketin gördüğü belge de sessizce değişirdi.
-      Burada dosyanın AYRI bir kopyası çıkarılıyor ve başvuru o kopyaya
-      bağlanıyor (lib/cv.ts).
-
-      Kopya çıkarılamazsa başvuru YİNE DE gönderiliyor: CV zorunlu değil
-      ve öğrenciyi bir dosya hatası yüzünden ilandan mahrum bırakmak
-      orantısız olurdu. Ama sessizce yutulmuyor — sonda bilgi veriliyor.
+      Sıra `lib/basvuru-gonder.ts · basvuruGonder` içinde ve mobil uygulama
+      da aynı işlevi kullanıyor: CV kopyası başvurudan ÖNCE (çıkarılamazsa
+      başvuru yine gider, `cvEklenemedi`), sonra kayıt, sonra paylaşım izni
+      AYRI istekle (yazılamazsa başvuru yine geçerli, `izinKaydedilemedi`).
+      Burada yalnız ekran işleri kalıyor: liste, pencere, mesaj.
     */
-    let cvSnapshotPath: string | null = null;
-    let cvEklenemedi = false;
-    if (activeStudent.cvPath) {
-      try {
-        const { cvBasvuruKopyasiCikar } = await import('./lib/cv');
-        cvSnapshotPath = await cvBasvuruKopyasiCikar(activeStudent.id, activeStudent.cvPath);
-      } catch {
-        cvEklenemedi = true;
-      }
-    }
-
     let created: ApplicationRecord;
+    let cvEklenemedi = false;
+    let izinKaydedilemedi = false;
     try {
-      created = await createApplication({
-        cvSnapshotPath,
+      const sonuc = await basvuruyuGonder({
+        profilCvYolu: activeStudent.cvPath ?? null,
+        paylasimIzni,
         listingId: applyTarget.listing.id,
         studentId: activeStudent.id,
         matchScore: applyTarget.matchScore,
@@ -2026,11 +2015,14 @@ export default function App() {
         /*
           Şirket öğrencinin `profiles` satırını okuyamıyor; başvuran
           kartındaki ad, okul ve bölüm yalnızca bu kopyadan geliyor. Kopya
-          rıza verilmediyse queries katmanında yazılmıyor.
+          rıza verilmediyse ortak işlevde yazılmıyor.
         */
         profileSnapshot: basvuruKopyasi(activeStudent),
         onElemeCevaplari,
       });
+      created = sonuc.basvuru;
+      cvEklenemedi = sonuc.cvEklenemedi;
+      izinKaydedilemedi = sonuc.paylasimIzniKaydedilemedi;
     } catch (hata) {
       /*
         İKİNCİ İSTEK SUNUCUDA DÖNDÜ
@@ -2044,26 +2036,6 @@ export default function App() {
       */
       void basvurulariTazele(activeStudent.id);
       throw hata;
-    }
-
-    /*
-      PAYLAŞIM İZNİ BAŞVURUDAN SONRA, AYRI İSTEKLE (20261121010000)
-
-      İzin kolonu yalnız `basvuru_paylasim_izni` ile yazılabiliyor (INSERT
-      onu boşaltıyor), bu yüzden başvuru oluşturulduktan sonra soruluyor.
-      Başarısız olursa başvuru YİNE geçerli — izin isteğe bağlı — ama
-      sessizce yutulmuyor: öğrenciye söyleniyor ve liste sunucudan yeniden
-      okunuyor ki Başvurularım'daki anahtar gerçeği göstersin.
-    */
-    let izinKaydedilemedi = false;
-    if (paylasimIzni) {
-      try {
-        if (!created?.id) throw new Error('Başvuru kimliği dönmedi.');
-        const izinAni = await basvuruPaylasimIzni(created.id, true);
-        created = { ...created, paylasimIzniAt: izinAni ?? undefined };
-      } catch {
-        izinKaydedilemedi = true;
-      }
     }
 
     setApplications((prev) => [created, ...prev]);

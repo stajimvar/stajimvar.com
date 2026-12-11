@@ -464,14 +464,24 @@ test('izin kutusu yalnız StajımVar üzerinden alınan başvuruda', () => {
 test('başvurudan sonra izin RPC ile yazılıyor; hata sessiz değil', () => {
   const gonder = blok(app, 'const submitApplication = async (');
   assert.match(gonder, /async \(\s*consent: boolean,\s*paylasimIzni = false,/);
-  const olustur = gonder.indexOf('await createApplication(');
-  const izin = gonder.indexOf('await basvuruPaylasimIzni(created.id, true)');
+  /*
+    Sıra mobil A2'den beri ortak işlevde (lib/basvuru-gonder.ts ·
+    basvuruGonder); davranışı tests/basvuru-gonder.test.mjs çalıştırarak
+    sınıyor. Burada metin olarak da bağlanıyor: kayıt → izin.
+  */
+  const ortak = oku('src/lib/basvuru-gonder.ts');
+  const govde = ortak.slice(ortak.indexOf('export async function basvuruGonder('));
+  const olustur = govde.indexOf('await basvuruKaydiOlustur(client,');
+  const izin = govde.indexOf('await basvuruPaylasimIzniIstemciyle(client, created.id, true)');
   assert.ok(olustur > -1 && izin > olustur, 'izin başvurudan önce ya da hiç yazılmıyor');
-  assert.match(gonder, /if \(!created\?\.id\) throw/);
-  assert.match(gonder, /izinKaydedilemedi = true;/);
+  assert.match(govde, /if \(!created\?\.id\) throw/);
+  assert.match(govde, /paylasimIzniKaydedilemedi = true;/);
+  /* App sonucu okuyor ve öğrenciye söylüyor. */
+  assert.match(gonder, /await basvuruyuGonder\(\{/);
+  assert.match(gonder, /izinKaydedilemedi = sonuc\.paylasimIzniKaydedilemedi;/);
   assert.match(gonder, /Paylaşım iznin kaydedilemedi/);
   /* İzin hatası başvuruyu geri almıyor: başvuru listeye yine giriyor. */
-  assert.ok(gonder.indexOf('setApplications((prev) => [created, ...prev]);') > izin);
+  assert.ok(gonder.indexOf('setApplications((prev) => [created, ...prev]);') > gonder.indexOf('await basvuruyuGonder('));
 });
 
 /* ---------------------------------------------- 6. Başvurularım anahtarı */
