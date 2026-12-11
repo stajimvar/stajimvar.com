@@ -5,14 +5,14 @@ import path from 'node:path';
 import { ESLESME_RIZA_METNI, ESLESME_RIZA_METNI_SURUMU } from '../src/lib/eslesme-riza.mjs';
 
 /*
-  PAZARTESİ ONARIMI (20270306010000) VE KAYIT İZİN METNİ.
+  PAZARTESİ ONARIMI (20270309010000) VE KAYIT İZİN METNİ.
 
   gunluk_bildirimler() pazartesi haftalık özet bloğunda "ogrenci" hem
   değişken hem sütun adıydı; 42702 her pazartesi tüm işi geri alıyordu.
 */
 const KOK = path.resolve(import.meta.dirname, '..');
 const oku = (p) => readFileSync(path.join(KOK, p), 'utf8');
-const GOC = oku('supabase/migrations/20270306010000_pazartesi_bildirim_onarimi.sql').replace(/--[^\n]*/g, '');
+const GOC = oku('supabase/migrations/20270309010000_pazartesi_bildirim_onarimi.sql').replace(/--[^\n]*/g, '');
 const GOVDE = GOC.replace(/\/\*[\s\S]*?\*\//g, '');
 
 test('ogrenci adında değişken kalmadı (sütun adıyla çakışıyordu)', () => {
