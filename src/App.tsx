@@ -346,6 +346,9 @@ const SkillQuizzesView = React.lazy(() =>
 const EpostaTercihAnahtari = React.lazy(() =>
   import('./sirket/EpostaTercihleri').then((m) => ({ default: m.EpostaTercihAnahtari }))
 );
+const EslesmeEpostasiAnahtari = React.lazy(() =>
+  import('./components/EslesmeEpostasiAnahtari').then((m) => ({ default: m.EslesmeEpostasiAnahtari }))
+);
 const KayitliAramalar = React.lazy(() =>
   import('./components/KayitliAramalar').then((m) => ({ default: m.KayitliAramalar }))
 );
@@ -3595,6 +3598,20 @@ export default function App() {
                 />
               </React.Suspense>
             </section>
+            {/*
+              BÖLÜME UYGUN İLAN VE YENİ BURS E-POSTASI (20270305010000):
+              kayıttaki izin kutusunun (marketing_consent) aynısı.
+            */}
+            {activeStudent && session.userId && (
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-gray-900">Yeni ilan ve burs e-postaları</h2>
+                <div className="rounded-2xl border border-gray-200 bg-white p-4">
+                  <React.Suspense fallback={<div className="h-11 rounded-xl bg-gray-100 animate-pulse" />}>
+                    <EslesmeEpostasiAnahtari />
+                  </React.Suspense>
+                </div>
+              </section>
+            )}
             {/*
               TAKİP EDİLEN ŞİRKETİN YENİ İLANI (20270109010000): zil
               bildirimi her zaman; e-postası buradan kapatılabiliyor.

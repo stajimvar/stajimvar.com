@@ -1,0 +1,69 @@
+name: Bölüme uygun ilan ve burs e-postası
+
+# scripts/eslesme-epostasi.mjs (20270305010000). Yalnız e-posta izni açık
+# ve e-postası doğrulanmış öğrencilere; günde en çok bir e-posta. Gün
+# içinde birkaç kez çalışıyor: sabah çalışması günün e-postasını
+# hazırlıyor, sonrakiler yeni izin verenleri ve yarım kalan gönderimleri
+# topluyor. Aynı öğrenciye aynı gün ikinci e-posta gitmiyor
+# (eslesme_eposta_kosulari birincil anahtarı + Resend Idempotency-Key).
+
+on:
+  workflow_dispatch:
+    inputs:
+      kuru:
+        description: "Kuru çalıştırma: kimseye e-posta göndermeden yalnız sayıları yazar"
+        type: boolean
+        default: true
+  schedule:
+    # 06:15 UTC = 09:15 İstanbul; sonra 12:15, 15:15, 18:15
+    - cron: "15 6 * * *"
+    - cron: "15 9,12,15 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eslesme-epostasi
+  cancel-in-progress: false
+
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    # Üretim anahtarları yalnız `production` ortamında (yalnız main dalı).
+    environment: production
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      RESEND_FROM: ${{ secrets.RESEND_FROM }}
+      OZET_ABONELIK_SIRRI: ${{ secrets.OZET_ABONELIK_SIRRI }}
+      KURU: ${{ github.event_name == 'workflow_dispatch' && inputs.kuru && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sırları doğrula
+        run: |
+          eksik=""
+          [ -z "$SUPABASE_URL" ] && eksik="$eksik SUPABASE_URL"
+          [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] && eksik="$eksik SUPABASE_SERVICE_ROLE_KEY"
+          if [ -z "$KURU" ]; then
+            [ -z "$RESEND_API_KEY" ] && eksik="$eksik RESEND_API_KEY"
+            [ -z "$OZET_ABONELIK_SIRRI" ] && eksik="$eksik OZET_ABONELIK_SIRRI"
+          fi
+          if [ -n "$eksik" ]; then
+            echo "::error::Depo sırları eksik:$eksik"
+            exit 1
+          fi
+          echo "Sırlar tanımlı."
+
+      - name: E-postaları hazırla ve gönder
+        run: |
+          if [ -n "$KURU" ]; then
+            node scripts/eslesme-epostasi.mjs --kuru
+          else
+            node scripts/eslesme-epostasi.mjs
+          fi
