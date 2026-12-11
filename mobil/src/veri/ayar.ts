@@ -76,6 +76,14 @@ export function ayariDogrula(adres: string | undefined, anahtar: string | undefi
   return { adres: a, anahtar: k };
 }
 
+/**
+ * Adres yerel Docker Supabase mı? Geliştirme sınama ekranları yalnız yerelde
+ * çalışır; canlıya bağlı bir geliştirme sürümünde reddeder (güvenlik incelemesi).
+ */
+export function yerelAdresMi(adres: string): boolean {
+  return yerelAdresler().includes(adres.trim().replace(/\/+$/, ''));
+}
+
 /** supabase-js'in kullandığı oturum anahtarı: sb-<ilk ana bilgisayar etiketi>-auth-token. */
 export function oturumAnahtari(adres: string): string {
   const ana = adres.replace(/^https?:\/\//, '').split(/[/:]/)[0];

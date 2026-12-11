@@ -14,7 +14,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { ayarOku, supabaseAl } from '../../src/veri/istemci';
-import { oturumAnahtari } from '../../src/veri/ayar';
+import { oturumAnahtari, yerelAdresMi } from '../../src/veri/ayar';
 import { maskele } from '../../src/veri/maskele';
 import { parcala, parcaliDepoOlustur, utf8Bayt } from '../../src/veri/oturum-deposu';
 
@@ -24,8 +24,14 @@ async function depoOzeti(): Promise<string> {
 }
 
 async function adimCalistir(adim: string, e?: string, s?: string): Promise<string[]> {
-  const sb = supabaseAl();
   const satir = [`adim=${adim}`];
+  /* Yalnız yerel Docker: canlı hesap bilgisi adrese/günlüğe düşmesin, başka
+     bir uygulama bu bağlantıyla canlı oturumu değiştiremesin. */
+  if (!yerelAdresMi(ayarOku().adres)) {
+    satir.push('REDDEDILDI: bu ekran yalnız yerel Supabase ile çalışır');
+    return satir;
+  }
+  const sb = supabaseAl();
   try {
     if (adim === 'giris') {
       const { error } = await sb.auth.signInWithPassword({ email: String(e ?? ''), password: String(s ?? '') });

@@ -2,7 +2,7 @@
  * Bağlantı ayarı kapısı (mobil B2b). Anahtar biçimleri sahte; gerçek
  * anahtar yok. Sahte değerler çalışma anında birleştiriliyor.
  */
-import { AyarHatasi, CANLI_ADRES, ayariDogrula, jwtRolu, oturumAnahtari } from '../src/veri/ayar';
+import { AyarHatasi, CANLI_ADRES, ayariDogrula, jwtRolu, oturumAnahtari, yerelAdresMi } from '../src/veri/ayar';
 
 const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const jwt = (rol: string) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ iss: 'supabase', role: rol })}.${'s'.repeat(20)}`;
@@ -45,4 +45,11 @@ test('jwtRolu ve oturum anahtarı', () => {
   expect(oturumAnahtari(CANLI_ADRES)).toBe('sb-gdumgdgwlfnohkaucfow-auth-token');
   expect(oturumAnahtari('http://10.0.2.2:54321')).toBe('sb-10-auth-token');
   expect(oturumAnahtari(CANLI_ADRES)).toMatch(/^[\w.-]+$/);
+});
+
+test('geliştirme sınama ekranı için: yalnız yerel adres yerel sayılıyor', () => {
+  expect(yerelAdresMi('http://10.0.2.2:54321')).toBe(true);
+  expect(yerelAdresMi('http://10.0.2.2:54321/')).toBe(true);
+  expect(yerelAdresMi(CANLI_ADRES)).toBe(false);
+  expect(yerelAdresMi('https://baska.supabase.co')).toBe(false);
 });

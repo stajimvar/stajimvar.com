@@ -18,7 +18,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const GIZLI = /sb_secret_[A-Za-z0-9_-]{20,}/;
-const JWT = /eyJ[A-Za-z0-9_-]{8,}\.(eyJ[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{8,}/g;
+const JWT = /ey[A-Za-z0-9_-]{8,}\.(ey[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{8,}/g;
 const YEREL = ['10.0.2.2:54321', '127.0.0.1:54321', 'localhost:54321', '@test.local'];
 const ATLA = new Set(['node_modules', '.expo', 'android', 'ios', '.git', '__tests__']);
 const UZANTI = /\.(js|mjs|cjs|jsx|ts|tsx|json|hbc|map)$/;

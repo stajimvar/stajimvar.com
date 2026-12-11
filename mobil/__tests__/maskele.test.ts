@@ -20,3 +20,8 @@ test('uzun metin kırpılıyor; tanınmayan girdi boş', () => {
   expect(maskele('a'.repeat(1000))).toHaveLength(301);
   expect(maskele({ x: 1 })).toBe('');
 });
+
+test('tireli ve URL kodlu yazımlar da gizleniyor', () => {
+  const metin = maskele('access-token=abc123xyz refresh-token: def456uvw apikey%3Dghi789rst');
+  for (const gizli of ['abc123xyz', 'def456uvw', 'ghi789rst']) expect(metin).not.toContain(gizli);
+});

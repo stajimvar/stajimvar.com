@@ -9,7 +9,7 @@ const KURALLAR: [RegExp, string][] = [
   [/eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/g, '[jwt]'],
   [/sb_(publishable|secret)_[A-Za-z0-9_-]+/g, '[anahtar]'],
   [/(bearer\s+)[^\s"',;]+/gi, '$1[gizli]'],
-  [/((?:authorization|apikey|api_key|access_token|refresh_token|password|sifre)["']?\s*[:=]\s*["']?)[^\s"',;&}]+/gi, '$1[gizli]'],
+  [/((?:authorization|api[-_]?key|access[-_]token|refresh[-_]token|password|sifre)["']?\s*(?:[:=]|%3D)\s*["']?)[^\s"',;&}]+/gi, '$1[gizli]'],
 ];
 
 export function maskele(girdi: unknown, enCok = 300): string {

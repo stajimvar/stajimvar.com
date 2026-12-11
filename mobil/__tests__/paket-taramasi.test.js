@@ -32,3 +32,10 @@ test('publishable anahtar temiz; yayın paketinde JWT, yerel adres ve test e-pos
   expect(tara('e="kisi@test.local"', { yayin: true })).toEqual(['yerel değer: @test.local']);
   expect(tara('u="http://10.0.2.2:54321"', { yayin: false })).toEqual([]);
 });
+
+test('boşluklu başlıklı JWT (eyAi…) de çözülüp yakalanıyor', () => {
+  const b = (o) => Buffer.from(o).toString('base64url');
+  const bosluklu = `${b('{ "alg": "HS256" }')}.${b('{ "role": "service_role" }')}.${'q'.repeat(30)}`;
+  expect(bosluklu.startsWith('eyAi')).toBe(true);
+  expect(tara(`k="${bosluklu}"`)).toContain('service_role JWT');
+});
