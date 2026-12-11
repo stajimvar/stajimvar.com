@@ -1,12 +1,25 @@
 name: Mobil doğrulama
 
-# Mobil uygulama (mobil/, Expo) için tip denetimi, Jest ve Metro paketi.
-# Web işlerinden ayrı; kök package.json ve web testleri burada çalışmaz.
-# src/lib değişikliği de tetikler: mobil oradaki ortak kuralları kullanıyor.
-# Şimdilik zorunlu kontrol değil (kullanıcı kararı, 11 Aralık 2026).
+# Mobil uygulama (mobil/, Expo) için tip denetimi, Jest, Metro yayın paketi
+# ve anahtar sızıntısı taraması. Web işlerinden ayrı; kök package.json ve
+# web testleri burada çalışmaz. src/lib değişikliği de tetikler: mobil
+# oradaki ortak kuralları kullanıyor. Şimdilik zorunlu kontrol değil.
+#
+# SUPABASE DEĞERLERİ (mobil B2b, kullanıcı onayı 12 Aralık 2026)
+#   · Pull request: ÖRNEK değerler. Gerçek sırlara hiç başvurulmuyor.
+#   · main'e gönderim: herkese açık iki değer mevcut depo sırlarından
+#     (SUPABASE_URL, VITE_SUPABASE_ANON_KEY — publishable anahtar).
+#   · Servis anahtarı (service_role / sb_secret) bu işe HİÇBİR koşulda
+#     verilmez; iş "production" ortamını da kullanmaz.
 
 on:
   pull_request:
+    branches: [main]
+    paths:
+      - 'mobil/**'
+      - 'src/lib/**'
+      - '.github/workflows/mobil-dogrulama.yml'
+  push:
     branches: [main]
     paths:
       - 'mobil/**'
@@ -42,5 +55,19 @@ jobs:
         run: npm run typecheck
       - name: Jest
         run: npm test -- --ci
-      - name: Metro Android paketi (ortak kuralların paketlenmesi)
+      - name: Kaynak taraması (anahtar sızıntısı)
+        run: node scripts/paket-taramasi.mjs .
+      - name: Metro Android yayın paketi (PR, örnek değerler)
+        if: github.event_name != 'push'
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://gdumgdgwlfnohkaucfow.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_ornekPRdegeri0000000000
         run: npx expo export --platform android --output-dir "$RUNNER_TEMP/mobil-paket"
+      - name: Metro Android yayın paketi (main, herkese açık gerçek değerler)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/mobil-paket"
+      - name: Yayın paketi taraması (küçültülmüş paket)
+        run: node scripts/paket-taramasi.mjs --yayin "$RUNNER_TEMP/mobil-paket"
