@@ -1,10 +1,10 @@
 /**
- * MOBİL REHBER VERİSİ (11 Aralık 2026, mobil A3) — bkz. src/lib/rehber-veri.mjs
+ * MOBİL REHBER VERİSİ (11 Aralık 2026, mobil A3) — bkz. src/lib/rehber-mobil-verisi.mjs
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { ogrenciRehberleri, rehberKayitlari } from '../src/lib/rehber-veri.mjs';
+import { ogrenciRehberleri, rehberKayitlari } from '../src/lib/rehber-mobil-verisi.mjs';
 
 const oku = (yol) => readFileSync(new URL(`../${yol}`, import.meta.url), 'utf8');
 

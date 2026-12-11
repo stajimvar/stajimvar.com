@@ -19,7 +19,7 @@ const MOBIL_MODULLER = [
   /* Başvuru gönderimi (mobil A2): istemci parametreyle geliyor. */
   'basvuru-gonder.ts',
   /* Rehber verisi (mobil A3). */
-  'rehber-veri',
+  'rehber-mobil-verisi',
 ];
 const TARAYICI = /\b(window|document|localStorage|sessionStorage|navigator)\.|import\.meta/;
 

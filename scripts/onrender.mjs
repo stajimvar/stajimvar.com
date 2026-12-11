@@ -40,7 +40,7 @@ import { sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { rehberKayitlari } from '../src/lib/rehber-veri.mjs';
+import { rehberKayitlari } from '../src/lib/rehber-mobil-verisi.mjs';
 import path from 'node:path';
 import url from 'node:url';
 import { kartYaz } from './og-kartlari.mjs';
