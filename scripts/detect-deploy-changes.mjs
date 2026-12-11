@@ -25,11 +25,29 @@ const SUPABASE_PATHS = [
   'scripts/supabase-onarim-plani.mjs',
 ];
 
+/*
+  MOBİL UYGULAMA WEB YAYINI TETİKLEMEZ (B0)
+
+  `mobil/` altındaki Expo uygulaması web derlemesine girmiyor. Yalnız oraya
+  dokunan bir commit'in tip/test/derleme + RLS regresyonu + Cloudflare
+  yayınını baştan çalıştırması hem zaman kaybı hem de gereksiz bir üretim
+  yayını.
+
+  `onlyMobileChanged` yalnızca DEĞİŞEN HER YOL `mobil/` altındaysa doğru.
+  Karma commit'lerde (mobil + web, mobil + Supabase) yanlış kalıyor; böylece
+  o commit'ler bugünkü davranışla aynen yayınlanıyor. Boş liste de yanlış:
+  neyin değiştiği bilinmiyorsa yayın atlanmaz.
+
+  `supabaseChanged` mantığına dokunulmadı.
+*/
+const MOBILE_PREFIX = 'mobil/';
+
 export function classifyChangedPaths(paths) {
   const changedPaths = Array.isArray(paths) ? paths.filter((path) => typeof path === 'string') : [];
   return {
     supabaseChanged: changedPaths.some((path) => SUPABASE_PATHS.some((prefix) => path === prefix || path.startsWith(prefix))),
-    appChanged: changedPaths.some((path) => !path.startsWith('supabase/')),
+    appChanged: changedPaths.some((path) => !path.startsWith('supabase/') && !path.startsWith(MOBILE_PREFIX)),
+    onlyMobileChanged: changedPaths.length > 0 && changedPaths.every((path) => path.startsWith(MOBILE_PREFIX)),
   };
 }
 
@@ -58,7 +76,10 @@ function changedPathsFromGit(before, head) {
 }
 
 function writeOutputs(result) {
-  const lines = `supabase_changed=${result.supabaseChanged}\napp_changed=${result.appChanged}\n`;
+  const lines =
+    `supabase_changed=${result.supabaseChanged}\n` +
+    `app_changed=${result.appChanged}\n` +
+    `yalniz_mobil=${result.onlyMobileChanged}\n`;
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, lines, 'utf8');
   else process.stdout.write(lines);
 }
