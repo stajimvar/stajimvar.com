@@ -2022,6 +2022,13 @@ Uygun olursanız kısa bir görüşme yapabilir miyiz?
           böyle bir takvim yok, onlara her zaman yazabilirsin — ama onlarda da "önümüzdeki
           ay lazım" demek, "üç ay sonra" demekten kolay kabul görüyor.
         </P>
+        <P>
+          Ay ay hangi programın açıldığını{' '}
+          <a href="/rehber/yaz-staji-ne-zaman-basvurulur" className="text-blue-600 hover:underline font-semibold">yaz stajı başvuru takviminde</a>{' '}
+          topladık. Kamu kurumları ve büyük şirketler için tek başvuruyla havuza giren{' '}
+          <a href="/rehber/ulusal-staj-programi" className="text-blue-600 hover:underline font-semibold">Ulusal Staj Programı</a>{' '}
+          ise sonbaharda başvuru alıyor.
+        </P>
 
         <Uyari>
           Kaç yere başvurduğunu bir yere not et: şirket, tarih, cevap durumu. Yirmi
@@ -2030,7 +2037,7 @@ Uygun olursanız kısa bir görüşme yapabilir miyiz?
         </Uyari>
       </>
     ),
-    guncelleme: '2026-09-01',
+    guncelleme: '2026-12-11',
     sss: [
       {
         soru: 'Staj başvurusuna ne zaman başlamalıyım?',

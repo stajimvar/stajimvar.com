@@ -106,6 +106,8 @@ const ESLEME = {
   'staj-basvurusu-gerekli-belgeler': ['kariyerMerkezleri', 'ilanlar'],
   'uzaktan-staj-kabul-edilir-mi': ['kariyerMerkezleri', 'ilanlar'],
   'yeni-mezun-programlari': ['isverenler', 'ilanlar'],
+  'ulusal-staj-programi': ['ilanlar', 'isverenler'],
+  'yaz-staji-ne-zaman-basvurulur': ['ilanlar', 'isverenler', 'cv'],
 
   // --- zorunlu staj ve okul işleri
   'staj-sigortasi-kim-yapar': ['kariyerMerkezleri', 'bolumler'],
@@ -116,6 +118,8 @@ const ESLEME = {
   'universite-kariyer-merkezi': ['kariyerMerkezleri', 'ilanlar'],
   'ogrenci-isleri-hangi-islemler': ['kariyerMerkezleri'],
   'yaz-okulu-ve-staj': ['kariyerMerkezleri', 'ilanlar'],
+  'staj-kabul-yazisi': ['kariyerMerkezleri', 'ilanlar'],
+  'staj-sigortasi-emeklilige-sayilir-mi': ['kariyerMerkezleri', 'ilanlar'],
 
   // --- burs ve destek
   'burslar-hangi-aylarda-acilir': ['burslar'],

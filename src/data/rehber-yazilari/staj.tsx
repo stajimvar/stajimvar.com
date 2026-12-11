@@ -103,7 +103,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
         paragraflar: [
           'Staj sigortası tam kapsamlı bir sigorta değil. Genel sağlık sigortası ya da emeklilik primi anlamına gelmiyor; ' +
             'kapsamı iş kazası ve meslek hastalığıdır. Yani stajda çalışırken başına gelen bir kaza karşılanır, ' +
-            'stajın emeklilik gününe sayılması ayrı bir konudur.',
+            'stajın emeklilik gününe sayılması ayrı bir konudur: [staj sigortası emekliliğe sayılır mı](/rehber/staj-sigortasi-emeklilige-sayilir-mi).',
         ],
         liste: [
           'Kapsam: staj süresince, staj yerinde ve staja bağlı işlerde meydana gelen iş kazası ve meslek hastalığı.',
@@ -187,7 +187,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
       { etiket: '5510 sayılı Kanun — sigortalılık ve kısa vadeli sigorta kolları', adres: 'https://www.mevzuat.gov.tr/mevzuatmetin/1.5.5510.pdf', kurum: 'Mevzuat Bilgi Sistemi', tur: 'belge', destekledigi: 'Staj sigortasının kapsamının iş kazası ve meslek hastalığı ile sınırlı olduğu.' },
       { etiket: 'e-Devlet — SGK tescil ve hizmet dökümü', adres: 'https://www.turkiye.gov.tr/sgk-tescil-ve-hizmet-dokumu', kurum: 'Cumhurbaşkanlığı Dijital Dönüşüm Ofisi', tur: 'belge', destekledigi: 'Sigorta girişinin yapılıp yapılmadığını hizmet dökümünden görme.' },
     ],
-    guncelleme: '2026-09-03',
+    guncelleme: '2026-12-11',
     inceleyen: 'StajımVar içerik ekibi',
     sonrakiAdim: {
       etiket: 'Açık staj ilanlarına bak',
@@ -1356,6 +1356,534 @@ export const STAJ_REHBERLERI: Rehber[] = [
       etiket: 'Staj ücretini hesapla',
       yol: '/araclar/staj-ucreti-hesaplama',
       aciklama: 'Bir dönemlik eğitimin alt sınırını işletme büyüklüğüyle gör.',
+    },
+  }),
+
+  metinRehberi({
+    slug: 'ulusal-staj-programi',
+    guncelleme: '2026-12-11',
+    baslik: 'Ulusal Staj Programı nedir, nasıl başvurulur?',
+    seoBaslik: 'Ulusal Staj Programı 2027: başvuru tarihi, şartlar, puan ve teklif süreci',
+    ozet: 'İŞKUR\'un yürüttüğü kamu ve özel sektör staj programı: kimler başvurabilir, puan nasıl hesaplanır, teklif nasıl kabul edilir.',
+    konu: 'staj',
+    etiketler: ['Ulusal Staj Programı', 'İŞKUR', 'kamu stajı', 'yaz stajı', 'ATSP', 'staj teklifi', 'e-Devlet'],
+    aciklama:
+      'Ulusal Staj Programı 2027 başvuruları 14 Aralık 2026\'da kapanıyor. Kimler başvurabilir (35 yaş, AGNO 2,00), ' +
+      'puan nasıl hesaplanır, teklif nasıl kabul edilir, ücret ve sigorta.',
+    hizliCevap:
+      'Ulusal Staj Programı, kamu kurumları ve özel şirketlerin aynı havuzdan stajyer seçtiği, 2027\'den itibaren ' +
+      'İŞKUR\'un yürüttüğü programdır. Başvuru ulusalstajprogrami.iskur.gov.tr adresinden, e-Devlet girişiyle yapılıyor; ' +
+      'Ticaret Bakanlığı\'nın duyurusuna göre 2027 dönemi başvuruları 14 Aralık 2026\'da kapanıyor. 35 yaşını doldurmamış, ' +
+      'genel not ortalaması 4 üzerinden en az 2,00 olan ön lisans (1-2. sınıf), lisans (2-4. sınıf) ve lisansüstü öğrenciler ' +
+      'başvurabiliyor. Bir kuruma değil havuza başvuruyorsun; kurumlar puanına bakıp sana teklif gönderiyor.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Ulusal Staj Programı\'nda tek tek şirketlere başvuru yapmıyorsun. Bilgilerini bir kez giriyorsun, bu bilgiler ' +
+            'doğrulanıp puana çevriliyor ve stajyer havuzuna giriyorsun. Kamu kurumları ve programa kayıtlı şirketler bu ' +
+            'havuza bakıp teklif gönderiyor. Teklifi kabul edersen staj kesinleşiyor.',
+          'Program 2026 dönemine kadar Kariyer Kapısı üzerinden yürüyordu. Ticaret Bakanlığı\'nın 24 Kasım 2026 tarihli ' +
+            'duyurusuna göre 2027 yılı itibarıyla Cumhurbaşkanlığı himayesinde İŞKUR tarafından yürütülüyor ve başvuru adresi ' +
+            'ulusalstajprogrami.iskur.gov.tr.',
+        ],
+      },
+      {
+        baslik: '2027 dönemi takvimi',
+        tablo: {
+          sutunlar: ['Aşama', 'Tarih', 'Kaynak'],
+          satirlar: [
+            ['Başvuru', '26 Ekim - 14 Aralık 2026', 'Ticaret Bakanlığı duyurusu (24.11.2026)'],
+            ['Belge kontrolü', 'Son başvuru gününe kadar', 'Öğrenci broşürü'],
+            ['Teklifler', 'Henüz açıklanmadı', '-'],
+            ['Staj dönemi', 'Kurumla anlaştığın tarihler', 'Uygulama Yönergesi m.11'],
+          ],
+        },
+        uyari:
+          'Son gün geçmeden e-Devlet ile giriş yapıp formu "tamamlandı" durumuna getir. 2026 döneminde son başvuru günü ' +
+          'haberlere göre 16 Mart\'tan 30 Mart\'a uzatılmıştı; 2027 dönemi için bir uzatma olursa resmî sitede duyurulur, ' +
+          'buna güvenip son güne bırakma.',
+      },
+      {
+        baslik: 'Kimler başvurabilir',
+        liste: [
+          '1 Ocak 2027 itibarıyla 35 yaşını doldurmamış olmak.',
+          'Örgün öğretimde ön lisans 1. ya da 2. sınıf, lisans 2., 3. ya da 4. sınıf öğrencisi olmak. Yüksek lisans ve doktora öğrencileri de başvurabiliyor.',
+          'Genel not ortalamasının 4 üzerinden en az 2,00 olması. Ön lisans 1. sınıf ile lisansüstü öğrencilerde bu şart aranmıyor.',
+          'Türkiye ve KKTC\'deki üniversitelerin öğrencileri; yurt dışında okuyan T.C. vatandaşları ve Mavi Kart sahipleri.',
+        ],
+        paragraflar: [
+          'Uygulama Yönergesi bazı stajları programın dışında tutuyor (m.8): tıp intörnlüğü, öğretmenlik uygulaması, diş ' +
+            'hekimliği stajı, 7+1 ve 3+1 programlarındaki uygulamalar, birinci sınıf zorunlu stajı, açık ve uzaktan öğretimin ' +
+            'zorunlu stajları, kamu görevlileri ve [işletmede mesleki eğitim](/rehber/isletmede-mesleki-egitim) ile uygulamalı ' +
+            'ders öğrencileri.',
+        ],
+      },
+      {
+        baslik: 'Başvuru adım adım',
+        sirali: [
+          'ulusalstajprogrami.iskur.gov.tr adresine e-Devlet ile giriş yap.',
+          'Başvuru formunu doldur: akademik ve mesleki, sanatsal ve sosyal, sportif bilgiler. Sertifika, yarışma, proje, dil ve gönüllülük gibi kanıtlanabilir ne varsa gir.',
+          'Beyan ettiğin bilgiler üniversitenin kariyer merkezi ve TÜBİTAK, GSB, MEB gibi kurumlarca doğrulanıyor (m.9). Belge isteyen alanları son güne bırakma.',
+          'Doğrulanan bilgiler Ağırlıklı Toplam Standart Puan (ATSP) ile puana çevriliyor ve stajyer havuzuna giriyorsun.',
+          'Kurumlar ve şirketler havuzdan teklif gönderiyor; teklifleri sistemden ve e-postandan takip et.',
+          'Teklifi süresi içinde kabul et. Kabul edince staj kesinleşiyor ve kurum sigorta işlemi için gereken belgeyi (Ek-6) düzenliyor.',
+        ],
+      },
+      {
+        baslik: 'Puan nasıl hesaplanıyor',
+        paragraflar: [
+          'Yönergenin ekinde üç alanda toplam 33 gösterge sayılıyor: akademik ve mesleki yetkinlik, sanatsal ve sosyal ' +
+            'yetkinlik, sportif yetkinlik. Üniversiteye giriş sıralaman ve not ortalaman "entelektüel kapasite" ' +
+            'göstergeleri arasında. Göstergelerin ağırlıkları yönergede rakam olarak yayımlanmıyor; bu yüzden "şu kadar puan ' +
+            'eder" diyen tablolara güvenme.',
+          'Kurumlar teklif gönderirken adını ve kimlik bilgilerini değil, puanlarını görüyor. Yani formda boş bıraktığın ' +
+            'her kanıtlanabilir başarı, görünürlüğünü düşürüyor.',
+        ],
+      },
+      {
+        baslik: 'Teklif gelince',
+        liste: [
+          'Asil aday olarak gelen teklifi 10 gün, yedek aday olarak gelen teklifi 15 gün içinde kabul etmen gerekiyor; kurum bu süreyi uzatabiliyor (m.9).',
+          'Her program döneminde staj, iş gölgeleme ve eğitimden her birine yalnız bir kez katılabiliyorsun (m.7). Kabul ettiğin teklif o hakkı kullanıyor.',
+          'İş gölgeleme 3 ile 10 gün süren, hafta içi bir çalışanın yanında gözlem yapmak; bunu yalnız kamu kurumları teklif ediyor.',
+          'Zorunlu stajın için kullanacaksan teklifi kabul etmeden önce tarihlerin ve iş gününün okulunun şartlarını karşıladığını bölümüne sor.',
+        ],
+      },
+      {
+        baslik: 'Ücret, sigorta ve devamsızlık',
+        paragraflar: [
+          'Staj en az 20 iş günü olarak öneriliyor ve esas olarak hafta içi tam gün yapılıyor (m.12). Ücreti işveren, staj ' +
+            'sonunda 3308 sayılı Kanun m.25\'e göre ödüyor; hesabın mantığı [staj ücreti rehberinde](/rehber/staj-ucreti-nasil-hesaplanir). ' +
+            'İş kazası ve meslek hastalığı sigortası uygulanıyor ve staj süresince primini öğrenim gördüğün kurum ödüyor (m.14).',
+        ],
+        uyari:
+          'İzinsiz başlamak, staj süresinin yüzde 10\'undan fazlasına ya da art arda 2 iş gününe mazeretsiz gelmemek stajı ' +
+          'sona erdiriyor (m.12/4). Bu durumda katılım belgesi verilmiyor ve kaydın "iptal" olarak kalıyor.',
+      },
+      {
+        baslik: 'Teklif gelmezse',
+        paragraflar: [
+          'Havuz programı bir şans ama tek yol değil. Aynı dönemde özel şirketlerin yaz stajı ilanları da açılıyor; hangi ' +
+            'ayda neyin açıldığını [yaz stajı başvuru takviminde](/rehber/yaz-staji-ne-zaman-basvurulur) topladık. ' +
+            'Açık ilanlar [staj ilanları sayfasında](/staj-ilanlari), ilan açmayan bir kuruma doğrudan yazmak için de ' +
+            '[bu rehbere](/rehber/ilan-acmayan-sirkete-nasil-yazilir) bakabilirsin.',
+        ],
+      },
+    ],
+    sss: [
+      {
+        soru: 'Ulusal Staj Programı 2027 başvuruları ne zaman bitiyor?',
+        cevap:
+          'Ticaret Bakanlığı\'nın 24 Kasım 2026 tarihli duyurusuna göre başvurular 26 Ekim - 14 Aralık 2026 arasında. Uzatma olursa ulusalstajprogrami.iskur.gov.tr adresinde duyurulur.',
+      },
+      {
+        soru: 'Ulusal Staj Programı başvurusu nereden yapılır?',
+        cevap:
+          '2027 döneminden itibaren İŞKUR\'un ulusalstajprogrami.iskur.gov.tr adresinden, e-Devlet ile giriş yapılarak. Program artık Kariyer Kapısı üzerinden yürümüyor.',
+      },
+      {
+        soru: 'Ulusal Staj Programı ortalama şartı kaç?',
+        cevap:
+          'Genel not ortalamasının 4 üzerinden en az 2,00 olması gerekiyor. Ön lisans 1. sınıf öğrencileri ile yüksek lisans ve doktora öğrencilerinde ortalama şartı aranmıyor.',
+      },
+      {
+        soru: 'Birinci sınıf öğrencisi başvurabilir mi?',
+        cevap:
+          'Ön lisans 1. sınıf öğrencileri başvurabiliyor. Lisans öğrencileri 2. sınıftan itibaren başvurabiliyor; birinci sınıf zorunlu stajı programın kapsamı dışında.',
+      },
+      {
+        soru: 'Ulusal Staj Programı\'nda maaş veriliyor mu?',
+        cevap:
+          'Evet. Ücreti işveren staj sonunda 3308 sayılı Kanun m.25\'e göre ödüyor: net asgari ücretin en az yüzde 15\'i (yirmiden az personel) ya da yüzde 30\'u (yirmi ve üzeri personel).',
+      },
+      {
+        soru: 'Ulusal Staj Programı zorunlu staj yerine geçer mi?',
+        cevap:
+          'Staj en az 20 iş günü olarak öneriliyor ve sigorta işlemleri okul üzerinden yürüyor, yani çoğu zaman zorunlu staj olarak kullanılabiliyor. Ama gün sayısını ve onayı okulun veriyor; teklifi kabul etmeden önce bölümüne sor.',
+      },
+      {
+        soru: 'Teklifi kabul etmezsem ne olur?',
+        cevap:
+          'Asil adaylar teklifi 10 gün, yedek adaylar 15 gün içinde kabul etmezse teklif düşüyor. Kabul ettikten sonra mazeretsiz bırakırsan katılım belgesi verilmiyor ve kaydın iptal olarak kalıyor.',
+      },
+    ],
+    kaynaklar: [
+      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Programın 2027\'den itibaren İŞKUR\'ca yürütülmesi, başvuru adresi ve 14 Aralık 2026 son başvuru tarihi.' },
+      { etiket: 'Ulusal Staj Programı Uygulama Yönergesi', adres: 'https://uspapi.iskur.gov.tr/general/getsources/yonerge_usp.pdf', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Başvuru şartları ve kapsam dışı stajlar (m.5, m.8), doğrulama ve puanlama (m.9, Ek-1, Ek-2), teklif kabul süreleri, süre, ücret, sigorta ve devamsızlık (m.9, 12, 14).' },
+      { etiket: 'Ulusal Staj Programı öğrenci broşürü 2027', adres: 'https://staj.iskur.gov.tr/media/rvzjrkpx/usp_ogrenci_brosur2027dijital.pdf', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Yedi adımlık süreç, 1 Ocak 2027 yaş sınırı, ortalama şartının istisnaları.' },
+      { etiket: '3308 sayılı Mesleki Eğitim Kanunu, madde 25', adres: 'https://www.mevzuat.gov.tr/mevzuatmetin/1.5.3308.pdf', kurum: 'Mevzuat Bilgi Sistemi', tur: 'belge', destekledigi: 'Staj ücretinin alt sınırı.' },
+    ],
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Açık staj ilanlarına bak',
+      yol: '/staj-ilanlari',
+      aciklama: 'Havuzdan teklif beklerken özel sektör ilanlarına da başvur.',
+    },
+  }),
+
+  metinRehberi({
+    slug: 'staj-sigortasi-emeklilige-sayilir-mi',
+    guncelleme: '2026-12-11',
+    baslik: 'Staj sigortası emekliliğe sayılır mı?',
+    seoBaslik: 'Staj sigortası emekliliğe sayılır mı? e-Devlet hizmet dökümü ve son durum (Aralık 2026)',
+    ozet: 'Zorunlu staj sigortası emeklilik günü ya da sigorta başlangıcı sayılmıyor. Neden, e-Devlet\'te nasıl görünür, ne zaman sayılır.',
+    konu: 'staj',
+    etiketler: ['staj sigortası', 'emeklilik', 'sigorta başlangıcı', 'e-Devlet', 'hizmet dökümü', 'SGK', 'staj mağdurları'],
+    aciklama:
+      'Hayır: zorunlu stajda yalnız iş kazası ve meslek hastalığı sigortası yapılıyor, bu yüzden staj günleri emekliliğe ' +
+      've sigorta başlangıcına sayılmıyor. e-Devlet\'te kontrol, borçlanma ve bekleyen teklifler.',
+    hizliCevap:
+      'Hayır. Zorunlu stajda 5510 sayılı Kanun m.5/b\'ye göre yalnız iş kazası ve meslek hastalığı sigortası uygulanıyor; ' +
+      'emekliliği belirleyen uzun vadeli sigorta kolları (malullük, yaşlılık, ölüm) için prim ödenmiyor. Bu yüzden staj ' +
+      'günleri emeklilik gününe eklenmiyor ve sigorta başlangıcı sayılmıyor. Staj süresini borçlanmak da bugün mümkün değil. ' +
+      'TBMM\'de bunu değiştirecek kanun teklifleri var ama 11 Aralık 2026 itibarıyla kanunlaşmış bir düzenleme yok.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Staj sırasında sigorta girişin yapılıyor ve bu kayıt e-Devlet\'te görünebiliyor. Bu yüzden pek çok kişi "ilk ' +
+            'sigortam stajda başladı" diye düşünüyor. Kayıt gerçek, ama hangi sigorta kolu için yapıldığı önemli.',
+        ],
+      },
+      {
+        baslik: 'Neden sayılmıyor',
+        tablo: {
+          sutunlar: ['', 'Zorunlu staj (5/b)', 'Çalışan olarak giriş (4/a)'],
+          satirlar: [
+            ['İş kazası ve meslek hastalığı', 'Var', 'Var'],
+            ['Malullük, yaşlılık, ölüm (emeklilik)', 'Yok', 'Var'],
+            ['Emeklilik gününe sayılır mı', 'Hayır', 'Evet'],
+            ['Sigorta başlangıcı sayılır mı', 'Hayır', 'Evet'],
+            ['Primi kim öder', 'Çoğunlukla okul', 'İşveren ve çalışan'],
+          ],
+        },
+        paragraflar: [
+          'Emeklilik için sayılan gün, uzun vadeli sigorta kolları için prim ödenmiş gündür. Zorunlu stajda bu kollar için ' +
+            'prim ödenmediği için gün de oluşmuyor. Primi okulun ödemesi ya da kaydın hizmet dökümünde görünmesi bunu değiştirmiyor.',
+          'Ayrıntısı, kimin sigorta yaptığıyla birlikte [staj sigortasını kim yapar](/rehber/staj-sigortasi-kim-yapar) rehberinde.',
+        ],
+      },
+      {
+        baslik: 'e-Devlet\'te nasıl kontrol edilir',
+        sirali: [
+          'e-Devlet\'te "SGK Tescil ve Hizmet Dökümü" hizmetini aç.',
+          'Staj tarihlerine denk gelen kaydı bul. Zorunlu stajda bildirimi okul yaptığı için kayıt çoğu zaman okulun işyeri bilgisiyle görünür.',
+          'Kayıt staj başlamadan önce görünmüyorsa okulunun staj birimine sor; sigorta girişi olmadan staja başlama.',
+          'Aynı dönemde bir şirkette çalışan olarak da girişin varsa iki kaydı ayrı ayrı incele; emekliliğe sayılan, 4/a kapsamındaki kayıttır.',
+        ],
+        uyari:
+          'Hizmet dökümünde staj kaydını görmek, o günlerin emekliliğe sayıldığı anlamına gelmiyor. Emeklilik hesabı ' +
+          'yaparken bu günleri toplamına ekleme.',
+      },
+      {
+        baslik: 'Hangi durumda emekliliğe sayılır',
+        liste: [
+          'Gönüllü stajda işyeri seni stajyer olarak değil çalışan olarak, tam sigortalı (4/a) işe aldıysa: o günler emeklilik gününe ve sigorta başlangıcına sayılır.',
+          'Öğrenciyken yarı zamanlı ya da tam zamanlı çalıştığın işte 4/a girişin yapıldıysa: aynı şekilde sayılır. Ayrıntısı [öğrenciyken çalışma rehberinde](/rehber/ogrenciyken-yari-zamanli-calisma).',
+          'Avukatlık stajı ayrı: 5510 m.41, sigortasız yapılan avukatlık stajının normal süresini borçlanmaya izin veriyor. Üniversite stajları bu listede yok.',
+        ],
+      },
+      {
+        baslik: 'Borçlanma ve bekleyen teklifler',
+        paragraflar: [
+          '5510 sayılı Kanun\'un 41. maddesi borçlanılabilecek süreleri tek tek sayıyor; üniversite ya da meslek lisesi ' +
+            'stajı bu listede değil. Yani bugün staj süresini parasını ödeyerek emekliliğe saydırmanın bir yolu yok.',
+          'TBMM\'de staj ve çıraklık başlangıcının sigorta başlangıcı sayılması ya da bu sürelerin borçlanılabilmesi için ' +
+            'kanun teklifleri verildi; haberlere göre Haziran ve Temmuz 2026\'da verilen iki teklif Ekim 2026 sonunda ' +
+            'komisyonda bekliyordu. Teklif, kanun değil: Resmî Gazete\'de yayımlanmadıkça hiçbir şey değişmiyor.',
+        ],
+        uyari:
+          'Bu konuda "yasa çıktı" diyen paylaşımlar sık görülüyor. Bir haberin doğru olup olmadığını, düzenlemenin ' +
+          'Resmî Gazete\'de yayımlanıp yayımlanmadığına bakarak anla. 11 Aralık 2026 itibarıyla yayımlanmış bir değişiklik bulamadık.',
+      },
+      {
+        baslik: 'Öğrenci olarak ne yapmalısın',
+        liste: [
+          'Staja başlamadan önce sigorta girişinin yapıldığını hizmet dökümünden ya da okulundan yazılı teyitle doğrula; staj sigortası kazaya karşı korur, bu yüzden önemli.',
+          'Emeklilik başlangıcını erkene almak istiyorsan bunun yolu staj değil, 4/a kapsamında kayıtlı çalışmak.',
+          'Ücretli bir staj teklifinde sözleşmede statünün "stajyer" mi "çalışan" mı olduğunu sor; sigorta türü buna göre değişiyor.',
+        ],
+      },
+    ],
+    sss: [
+      {
+        soru: 'Staj sigortası sigorta başlangıcı sayılır mı?',
+        cevap:
+          'Hayır. Zorunlu stajda yalnız iş kazası ve meslek hastalığı sigortası yapılıyor; sigorta başlangıcı ve emeklilik günü uzun vadeli sigorta kollarına bağlı olduğu için staj kaydı başlangıç sayılmıyor.',
+      },
+      {
+        soru: 'Staj sigortası e-Devlet\'te görünür mü?',
+        cevap:
+          'Evet, SGK Tescil ve Hizmet Dökümü\'nde staj dönemine ait kayıt görünebiliyor. Bu kayıt yalnız kısa vadeli kollar için yapıldığından emeklilik gününe eklenmiyor.',
+      },
+      {
+        soru: 'Staj süresi borçlanılabilir mi?',
+        cevap:
+          'Hayır. 5510 sayılı Kanun m.41 borçlanılabilecek süreleri tek tek sayıyor ve üniversite stajı bu listede yok. Tek istisna sigortasız yapılan avukatlık stajı.',
+      },
+      {
+        soru: 'Staj mağdurları için yasa çıktı mı?',
+        cevap:
+          '11 Aralık 2026 itibarıyla hayır. TBMM\'de staj ve çıraklık sürelerini sigorta başlangıcı sayacak ya da borçlanmaya açacak teklifler var, ama Resmî Gazete\'de yayımlanmış bir kanun yok.',
+      },
+      {
+        soru: 'Gönüllü stajda sigorta emekliliğe sayılır mı?',
+        cevap:
+          'İşyeri seni stajyer olarak (5/b) bildirdiyse sayılmaz. Çalışan olarak tam sigortalı (4/a) işe girişini yaptıysa o günler emekliliğe ve sigorta başlangıcına sayılır.',
+      },
+      {
+        soru: 'Meslek lisesindeki staj emekliliğe sayılır mı?',
+        cevap:
+          'Hayır. Meslek lisesi öğrencileri de 5510 m.5/b kapsamında; uzun vadeli sigorta kolları uygulanmadığı için bu süreler emeklilik gününe sayılmıyor.',
+      },
+    ],
+    kaynaklar: [
+      { etiket: '5510 sayılı Sosyal Sigortalar ve Genel Sağlık Sigortası Kanunu (m.5/b, m.41)', adres: 'https://www.mevzuat.gov.tr/mevzuatmetin/1.5.5510.pdf', kurum: 'Mevzuat Bilgi Sistemi', tur: 'belge', destekledigi: 'Stajyer öğrencilere yalnız iş kazası ve meslek hastalığı sigortasının uygulandığı; borçlanılabilecek sürelerin listesi ve avukatlık stajı istisnası.' },
+      { etiket: 'e-Devlet — SGK Tescil ve Hizmet Dökümü', adres: 'https://www.turkiye.gov.tr/sgk-tescil-ve-hizmet-dokumu', kurum: 'Cumhurbaşkanlığı Dijital Dönüşüm Ofisi', tur: 'belge', destekledigi: 'Staj kaydının ve diğer sigorta girişlerinin nereden kontrol edileceği.' },
+      { etiket: 'Staj ve çıraklık mağdurlarının gözü Meclis\'te (güncelleme 25.10.2026)', adres: 'https://haberlerordu.com/staj-ve-ciraklik-magdurlarinin-gozu-mecliste-iki-teklif-bekliyor-83281.html', kurum: 'Haberler Ordu', tur: 'belge', destekledigi: 'Haziran ve Temmuz 2026\'da verilen iki teklifin Ekim 2026 sonunda komisyonda beklediği, kanunlaşmadığı.' },
+    ],
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Staj sigortasını kim yapar',
+      yol: '/rehber/staj-sigortasi-kim-yapar',
+      aciklama: 'Zorunlu ve gönüllü stajda sigorta girişini kimin yaptığını gör.',
+    },
+  }),
+
+  metinRehberi({
+    slug: 'yaz-staji-ne-zaman-basvurulur',
+    guncelleme: '2026-12-11',
+    baslik: 'Yaz stajı başvuruları ne zaman yapılır?',
+    seoBaslik: 'Yaz stajı başvuruları ne zaman? 2027 yaz stajı için ay ay takvim',
+    ozet: 'Yaz stajının başvurusu yazın değil, sonbahar ve kışta yapılıyor. Hangi ay neyin açıldığı ve ne zaman başlaman gerektiği.',
+    konu: 'staj',
+    etiketler: ['yaz stajı', 'staj başvurusu', 'staj takvimi', '2027 yaz stajı', 'Ulusal Staj Programı', 'zorunlu staj'],
+    aciklama:
+      '2027 yaz stajı için başvurular şimdi açılıyor: büyük şirketler Kasım-Nisan, Ulusal Staj Programı 14 Aralık\'a kadar, ' +
+      'küçük işletmeler bahar. Ay ay takvim ve hazırlık listesi.',
+    hizliCevap:
+      'Yaz stajının başvurusu yazın değil, bir önceki sonbahar ve kışta yapılıyor. Büyük şirketlerin ve kamunun programları ' +
+      'Ekim-Nisan arasında başvuru alıyor; 2027 dönemi için Ulusal Staj Programı başvuruları 14 Aralık 2026\'da kapanıyor. ' +
+      'StajımVar\'ın kaydında yaz stajı ilanları Kasım 2026\'da belirgin şekilde artmaya başladı. Küçük ve orta ölçekli ' +
+      'işletmeler ise çoğunlukla Nisan-Mayıs\'ta, okulun staj formu dönemine yakın karar veriyor. En geç Ocak\'ta CV\'ni hazır et.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Öğrencilerin en sık yaptığı hata, staj aramaya final haftasından sonra başlamak. O tarihte büyük programların ' +
+            'çoğu kapanmış oluyor. Takvim ters işliyor: staj yazın, başvuru kışın.',
+        ],
+      },
+      {
+        baslik: 'Ay ay takvim',
+        tablo: {
+          sutunlar: ['Dönem', 'Ne açılıyor', 'Senin işin'],
+          satirlar: [
+            ['Ekim - Aralık', 'Ulusal Staj Programı, büyük şirketlerin ilk yaz stajı ilanları', 'CV\'yi bitir, ilk başvuruları yap'],
+            ['Ocak - Nisan', 'Büyük şirket programlarının çoğu, mülakatlar', 'Başvuru sayısını artır, mülakata hazırlan'],
+            ['Nisan - Mayıs', 'KOBİ\'ler, okulun staj formu ve kabul yazısı dönemi', 'İlan açmayan işyerlerine yaz, evrakı tamamla'],
+            ['Haziran - Eylül', 'Staj', 'Staj defterini her gün doldur'],
+          ],
+        },
+        uyari:
+          'Bu takvim genel eğilimi gösteriyor; her şirketin kendi son günü var ve bazıları kontenjan dolunca ilanı erken kapatıyor. ' +
+          'İlanın son başvuru tarihini ilan sayfasında kontrol et.',
+      },
+      {
+        baslik: 'Şu an (Aralık 2026) açık olanlar',
+        paragraflar: [
+          'Ulusal Staj Programı\'nın 2027 dönemi başvuruları 14 Aralık 2026\'da kapanıyor. Kamu kurumlarına ve programa ' +
+            'kayıtlı şirketlere tek başvuruyla görünmenin yolu bu; ayrıntısı [Ulusal Staj Programı rehberinde](/rehber/ulusal-staj-programi).',
+          'StajımVar\'ın kendi ilan kaydında başlığında ya da döneminde "yaz" geçen ilan sayısı Ekim 2026\'da 3 iken Kasım\'da ' +
+            '32\'ye, 11 Aralık\'a kadar da 138\'e çıktı. Bu ilanların çoğu Baykar\'a ait; Fergani Uzay ve Procter & Gamble da ' +
+            'yaz stajı ilanlarını bu dönemde açtı. Güncel olanlar [staj ilanları sayfasında](/staj-ilanlari).',
+        ],
+      },
+      {
+        baslik: 'Neden bu kadar erken',
+        liste: [
+          'Büyük şirketler stajyerlerini bir program olarak alıyor: tek bir başvuru dönemi, ardından test, mülakat ve değerlendirme günleri. Bu süreç birkaç ay sürüyor.',
+          'Kamu kurumlarında ve ödeme yapan şirketlerde bütçe ve kontenjan yıl başında belirleniyor.',
+          'Zorunlu stajda okul, sigorta girişini staj başlamadan önce yapmak için kabul yazısını ve formu önceden istiyor; işyerinin evet demesi o tarihten önce olmalı.',
+        ],
+      },
+      {
+        baslik: 'Hazırlık listesi',
+        kontrol: {
+          baslik: 'Ocak\'a kadar',
+          maddeler: [
+            'Tek sayfalık staj CV\'si hazır ([nasıl yazılır](/rehber/staj-cv-nasil-yazilir)).',
+            'Okulunun staj yönergesini okudun: kaç iş günü, hangi tarihler, hangi belgeler.',
+            'Hangi dönem staj yapabileceğini biliyorsun; yaz okulu varsa çakışmayı kontrol ettin ([yaz okulu ve staj](/rehber/yaz-okulu-ve-staj)).',
+            'En az 10 şirketlik bir liste ve her birinin son başvuru günü.',
+            'Başvuru e-postası şablonun hazır ([örnek](/rehber/staj-basvuru-epostasi)).',
+          ],
+        },
+      },
+      {
+        baslik: 'Geç kaldıysan',
+        paragraflar: [
+          'Nisan\'a geldiysen ve hâlâ yerin yoksa umutsuz değil. Küçük ve orta ölçekli işletmelerin çoğu ilan açmıyor; ' +
+            'onlara doğrudan yazmak işe yarıyor ([nasıl yazılır](/rehber/ilan-acmayan-sirkete-nasil-yazilir)). Başka ' +
+            'şehirde staj düşünüyorsan [barınma rehberine](/rehber/baska-sehirde-staj-barinma) de bak.',
+        ],
+      },
+    ],
+    sss: [
+      {
+        soru: 'Yaz stajı başvuruları ne zaman başlar?',
+        cevap:
+          'Büyük şirketler ve kamu programları için sonbaharda: 2027 dönemi için Ulusal Staj Programı başvuruları 26 Ekim 2026\'da açıldı. Büyük şirketlerin programlarının çoğu Ocak-Nisan arasında başvuru alıyor.',
+      },
+      {
+        soru: 'Yaz stajı için Mayıs\'ta başvurmak geç mi?',
+        cevap:
+          'Büyük şirket programları için çoğu zaman geç. Küçük ve orta ölçekli işletmeler ise sıklıkla Nisan-Mayıs\'ta karar veriyor; bu dönemde ilan açmayan işyerlerine doğrudan yazmak işe yarıyor.',
+      },
+      {
+        soru: '2027 yaz stajı için şu an başvurabilir miyim?',
+        cevap:
+          'Evet. Ulusal Staj Programı başvuruları 14 Aralık 2026\'ya kadar açık ve bazı şirketler 2027 yaz stajı ilanlarını Kasım-Aralık 2026\'da yayımladı.',
+      },
+      {
+        soru: 'Zorunlu staj formunu ne zaman almalıyım?',
+        cevap:
+          'İşyerinden kabul aldıktan sonra, okulunun yönergesinde yazan son tarihten önce. Okul sigorta girişini staj başlamadan önce yapacağı için formu ve kabul yazısını önceden istiyor.',
+      },
+    ],
+    kaynaklar: [
+      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Ulusal Staj Programı 2027 başvurularının 14 Aralık 2026\'da kapandığı.' },
+      { etiket: 'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği, m.13', adres: 'https://www.resmigazete.gov.tr/eskiler/2021/06/20210617-2.htm', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: 'Stajın esas olarak yarıyıl ve yaz tatilinde, en az 20 iş günü yapıldığı.' },
+    ],
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Yaz stajı ilanlarına bak',
+      yol: '/staj-ilanlari',
+      aciklama: '2027 yaz stajı için açılan ilanlar.',
+    },
+  }),
+
+  metinRehberi({
+    slug: 'staj-kabul-yazisi',
+    guncelleme: '2026-12-11',
+    baslik: 'Staj kabul yazısı nedir, nasıl alınır?',
+    seoBaslik: 'Staj kabul yazısı nasıl alınır? Örnek metin ve içinde olması gerekenler',
+    ozet: 'İşyerinin seni stajyer olarak kabul ettiğini gösteren yazı: içinde ne olmalı, kimden istenir, örnek metin.',
+    konu: 'staj',
+    etiketler: ['staj kabul yazısı', 'staj kabul belgesi', 'staj kabul formu', 'zorunlu staj', 'staj evrakı'],
+    aciklama:
+      'Staj kabul yazısı, işyerinin seni hangi tarihlerde stajyer olarak alacağını yazdığı imzalı belge. İçinde olması ' +
+      'gerekenler, işyerine nasıl istenir ve kopyalanabilir örnek metin.',
+    hizliCevap:
+      'Staj kabul yazısı, işyerinin seni hangi tarihler arasında, hangi birimde stajyer olarak kabul ettiğini yazdığı, ' +
+      'yetkilinin imzası ve kaşesiyle verilen belge. Okul bu yazıyla zorunlu stajını onaylıyor ve sigorta girişini ' +
+      'yapıyor. İşyerinin antetli kâğıdında olmalı; adın, bölümün, başlangıç ve bitiş tarihi, iş günü sayısı, birim ve ' +
+      'sorumlu kişi yazmalı. Birçok okul ayrı yazı yerine kendi "staj kabul formunu" kullanıyor; önce okulunun hangisini istediğine bak.',
+    bloklar: [
+      {
+        paragraflar: [
+          'İşyeri "gel" dedi, bu iş bitti sanıyorsun. Okulun açısından bitmedi: kabulün yazılı olması gerekiyor. ' +
+            'Sözlü ya da WhatsApp\'tan verilen kabul, staj biriminin dosyasına girmiyor.',
+        ],
+      },
+      {
+        baslik: 'Kabul yazısı mı, kabul formu mu',
+        tablo: {
+          sutunlar: ['', 'Kabul yazısı', 'Okulun staj kabul formu'],
+          satirlar: [
+            ['Kim hazırlıyor', 'İşyeri, kendi antetli kâğıdında', 'Okul hazırlıyor, işyeri dolduruyor'],
+            ['Ne zaman kullanılıyor', 'Okul serbest biçimli yazı kabul ediyorsa', 'Okul kendi formunu şart koşuyorsa'],
+            ['İmza', 'Yetkili, kaşe ya da mühür', 'Yetkili, kaşe ya da mühür; bazen okul onayı da'],
+          ],
+        },
+        paragraflar: [
+          'Hangisinin istendiği okulun staj yönergesinde yazıyor. Form isteniyorsa işyerine boş form götür; yazı isteniyorsa ' +
+            'aşağıdaki örneği işyerine taslak olarak gönder. Hangi belgelerin istendiğinin tam listesi ' +
+            '[staj başvurusu için gerekli belgeler](/rehber/staj-basvurusu-gerekli-belgeler) rehberinde.',
+        ],
+      },
+      {
+        baslik: 'İçinde olması gerekenler',
+        kontrol: {
+          maddeler: [
+            'İşyerinin unvanı, adresi ve antetli kâğıt.',
+            'Adın soyadın, üniversiten, bölümün ve öğrenci numaran.',
+            'Stajın başlangıç ve bitiş tarihi, iş günü sayısı.',
+            'Haftanın hangi günleri çalışacağın (cumartesi sayılıyor mu, okuluna göre değişiyor).',
+            'Staj yapacağın birim ve seni gözetecek kişinin adı ve unvanı.',
+            'Yazının tarihi, yetkilinin adı, imzası ve kaşe ya da mühür.',
+          ],
+        },
+        uyari:
+          'Tarihleri okulun belirlediği staj dönemine ve iş günü şartına göre yaz. Kabul yazısındaki tarih ile okul ' +
+          'formundaki tarih farklı olursa staj birimi dosyayı geri çeviriyor.',
+      },
+      {
+        baslik: 'Örnek metin',
+        paragraflar: [
+          'İşyerinin yazacak vakti olmayabilir. Aşağıdaki metni doldurup taslak olarak gönder; işyeri kendi antetli ' +
+            'kâğıdına alıp imzalasın.',
+          '"[Üniversite adı] [Fakülte/Yüksekokul adı] [Bölüm adı] Bölüm Başkanlığına. Bölümünüz [sınıf]. sınıf ' +
+            'öğrencisi [Ad Soyad] ([öğrenci no]), [başlangıç tarihi] - [bitiş tarihi] tarihleri arasında, toplam [gün sayısı] ' +
+            'iş günü, haftada [gün sayısı] gün olmak üzere şirketimizin [birim adı] biriminde zorunlu stajını yapmak üzere ' +
+            'kabul edilmiştir. Staj süresince öğrenciden [Ad Soyad, unvan] sorumlu olacaktır. Bilgilerinize arz ederiz. ' +
+            '[Tarih] [Yetkili adı soyadı, unvan, imza, kaşe]"',
+        ],
+      },
+      {
+        baslik: 'Adım adım',
+        sirali: [
+          'Okulunun staj yönergesinden yazı mı form mu istendiğini ve son teslim tarihini öğren.',
+          'İşyerinden kabul aldığın e-postaya teşekkür ederek cevap ver ve belgeyi iste; taslağı ya da boş formu ekle.',
+          'İmzalı belgeyi aldığında tarihleri, iş gününü ve adının yazımını kontrol et.',
+          'Belgeyi okulun staj birimine teslim et ya da sisteme yükle; sigorta girişini bu belgeyle yapıyorlar.',
+          'Staj başlamadan önce sigorta girişinin yapıldığını e-Devlet\'ten kontrol et.',
+        ],
+      },
+      {
+        baslik: 'İşyerine nasıl istenir',
+        karsilastirma: {
+          kotuBaslik: 'Belirsiz',
+          iyiBaslik: 'Net',
+          kotu: [
+            'Bir belge lazımmış, gönderebilir misiniz?',
+            'Okul bir şey istiyor, bilmiyorum ne.',
+          ],
+          iyi: [
+            'Okulum staj kabul yazısı istiyor; ekteki taslağı antetli kâğıdınıza alıp imzalamanız yeterli.',
+            'Belgeyi [tarih] tarihine kadar okula teslim etmem gerekiyor; sigorta primini okulum ödüyor.',
+          ],
+        },
+      },
+    ],
+    sss: [
+      {
+        soru: 'Staj kabul yazısını kim verir?',
+        cevap:
+          'Staj yapacağın işyeri verir: insan kaynakları ya da stajı gözetecek birimin yöneticisi, şirketin antetli kâğıdında, imza ve kaşe ile. Okulun kendi formu varsa işyeri o formu doldurur.',
+      },
+      {
+        soru: 'Staj kabul yazısı e-posta ile olur mu?',
+        cevap:
+          'Bazı okullar işyerinin resmî adresinden gelen e-postayı ya da imzalı PDF\'i kabul ediyor, bazıları ıslak imzalı aslını istiyor. Bunu okulunun staj yönergesi belirliyor.',
+      },
+      {
+        soru: 'Staj kabul yazısı ne zaman teslim edilir?',
+        cevap:
+          'Okulun belirlediği son tarihten önce. Okul sigorta girişini staj başlamadan önce yapmak zorunda olduğu için bu tarih genellikle stajdan birkaç hafta önce oluyor; kesin tarih yönergende.',
+      },
+      {
+        soru: 'Kabul yazısındaki tarihler değişirse ne yapmalıyım?',
+        cevap:
+          'İşyerinden yeni tarihlerle güncel bir yazı al ve hemen okulun staj birimine bildir. Sigorta girişi eski tarihlerle yapıldıysa okulun düzeltmesi gerekiyor.',
+      },
+    ],
+    dayanak:
+      'Staj kabul yazısının biçimini tek tip belirleyen bir mevzuat yok; bu yazı okulların staj yönergelerinde ' +
+      'yaygın istenen bilgileri özetliyor. Kendi okulunun staj yönergesi her zaman önce gelir.',
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Staj gününü hesapla',
+      yol: '/araclar/staj-gunu-hesaplama',
+      aciklama: 'Kabul yazısındaki tarihlerin iş günü şartını karşıladığını kontrol et.',
     },
   }),
 ];
