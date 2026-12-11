@@ -11,11 +11,14 @@
  */
 export const REKLAM_UYGUN_REHBERLER: readonly string[] = [
   'baska-sehirde-staj-barinma',
+  'burs-basvuru-takvimi-takibi',
   'burs-basvurusu-gerekli-belgeler',
   'burs-mulakati',
+  'burslar-hangi-aylarda-acilir',
   'cift-anadal-ve-yan-dal',
   'depozito-ve-kira-sozlesmesi',
   'erasmus-staj-hareketliligi',
+  'isletmede-mesleki-egitim',
   'karsiliksiz-ve-geri-odemeli-burs-farki',
   'kotu-gecen-stajda-ne-yapilir',
   'kyk-burs-ve-kredi',

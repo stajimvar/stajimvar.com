@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import argparse
 import os
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 
 import requests
@@ -364,6 +366,7 @@ def main() -> None:
     simdi = datetime.now(UTC)
     atlanan = 0
 
+    isler: list[tuple[dict, str, str]] = []
     for config in selected:
         slug = str(config.get("id") or config["name"])
         source_id = mapping.get(slug)
@@ -378,18 +381,48 @@ def main() -> None:
             atlanan += 1
             print(f"{slug:<38} {plan_nedeni}")
             continue
+        isler.append((config, source_id, plan_nedeni))
 
-        result = process_source(db, config, source_id, write=write, allow_deactivation=allow_deactivation)
+    # KAYNAKLAR PARALEL (11 Aralık 2026): sırayla tarama 55 dakikalık iş
+    # sınırını aştı. Baykar'ın 141 sayfası tek başına ~25 dk sürüyor (site
+    # sayfa başına ~10 sn yanıt veriyor); 48633594555 ve 48642188462
+    # kesildi, yayın adımı hiç çalışmadı. Kaynaklar farklı sitelere gidiyor;
+    # KAYNAĞIN İÇİNDEKİ istekler eskisi gibi sıralı ve gecikmeli, yani hiçbir
+    # siteye daha sık istek gitmiyor. Her iş parçacığı kendi Supabase
+    # istemcisini kullanıyor (paylaşılan istemci yok).
+    yerel = threading.local()
+
+    def isci_db():
+        if not hasattr(yerel, "db"):
+            yerel.db = repository.client()
+        return yerel.db
+
+    def kos(is_: tuple[dict, str, str]) -> tuple[str, dict]:
+        config, source_id, plan_nedeni = is_
+        slug = str(config.get("id") or config["name"])
+        idb = isci_db()
+        result = process_source(idb, config, source_id, write=write, allow_deactivation=allow_deactivation)
         if plan_nedeni == "MANUEL" and write:
-            kaynak_plani.manuel_istegi_temizle(db, source_id)
-        for key in totals:
-            totals[key] += result.get(key, 0)
-        if result.get("error"):
-            failures.append(f"{slug}: {result['error']}")
-        print(
-            f"{slug:<38} {result['health']:<9} bulunan={result['fetched']:<4} "
-            f"yeni={result['created']:<4} güncel={result['updated']:<4} bayat={result['deactivated']}"
-        )
+            kaynak_plani.manuel_istegi_temizle(idb, source_id)
+        return slug, result
+
+    paralel = max(1, int(os.getenv("KESIF_PARALEL", "4")))
+    with ThreadPoolExecutor(max_workers=paralel) as havuz:
+        for gelecek in as_completed([havuz.submit(kos, is_) for is_ in isler]):
+            try:
+                slug, result = gelecek.result()
+            except Exception as error:  # noqa: BLE001 — bir kaynak bütün turu düşürmemeli
+                failures.append(f"(paralel iş): {type(error).__name__}: {error}")
+                continue
+            for key in totals:
+                totals[key] += result.get(key, 0)
+            if result.get("error"):
+                failures.append(f"{slug}: {result['error']}")
+            print(
+                f"{slug:<38} {result['health']:<9} bulunan={result['fetched']:<4} "
+                f"yeni={result['created']:<4} güncel={result['updated']:<4} bayat={result['deactivated']}",
+                flush=True,
+            )
 
     print("\nTOPLAM " + " ".join(f"{k}={v}" for k, v in totals.items()) + f" plana_gore_atlanan={atlanan}")
     if write:
