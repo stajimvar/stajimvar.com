@@ -3599,6 +3599,17 @@ export default function App() {
                 </div>
               </section>
             )}
+            {/* MESAJ E-POSTASI (20270308010000): öğrenci ve işveren, ikisi de mesajlaşıyor. */}
+            {session.userId && (
+              <section className="space-y-2">
+                <h2 className="text-base font-bold text-gray-900">Mesajlar</h2>
+                <div className="rounded-2xl border border-gray-200 bg-white p-4">
+                  <React.Suspense fallback={<div className="h-11 rounded-xl bg-gray-100 animate-pulse" />}>
+                    <EpostaTercihAnahtari userId={session.userId} alan="mesaj_eposta" />
+                  </React.Suspense>
+                </div>
+              </section>
+            )}
             {/* ENGELLEDİKLERİM (20270225010000): ayarlardan ulaşılabilen tek kapı. */}
             <section className="space-y-2">
               <h2 className="text-base font-bold text-gray-900">Engellediklerim</h2>

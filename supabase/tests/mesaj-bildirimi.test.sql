@@ -94,7 +94,7 @@ alter table public.notifications drop constraint gecici_mesaj_red;
 
 -- 7) Kuyruk ve web zili: A4 push eleme ve e-posta türleri korunuyor
 select m.bekle((select bool_and(push_son_hata = 'cihaz-yok') from mb), 'cihazsız alıcıda push kuyruğa girmiyor (A4)');
-select m.bekle(not exists (select 1 from public.bildirim_eposta_kuyruktan_al(100, 1) where tur in ('yeni_mesaj', 'mesaj_istegi')), 'mesaj bildirimi bugün e-postaya girmiyor (A6 ayrı)');
+select m.bekle(not exists (select 1 from public.bildirim_eposta_kuyruktan_al(100, 1) where tur in ('yeni_mesaj', 'mesaj_istegi')), 'mesaj bildirimi hemen e-postaya girmiyor (A6: bir saat sonra)');
 
 -- 7b) Ad kilit ekranına kırpılmış ve temiz gidiyor
 update public.social_profiles set gorunen_ad = repeat('Uzun', 30) || E'

@@ -13,7 +13,7 @@ import { KUTU, SIRKET_METIN, SIRKET_METIN_IKINCIL, kutuStil } from './renk';
  * ilanı" e-postası için de kullanılıyor (alan: takip_ilan_eposta,
  * /ayarlar/bildirimler). Renk ve kutu çağıran sayfadan geliyor.
  */
-type TercihAlani = 'yeni_basvuru_eposta' | 'takip_ilan_eposta' | 'haftalik_ozet_eposta';
+type TercihAlani = 'yeni_basvuru_eposta' | 'takip_ilan_eposta' | 'haftalik_ozet_eposta' | 'mesaj_eposta';
 
 const METINLER: Record<TercihAlani, { etiket: string; aciklama: string }> = {
   yeni_basvuru_eposta: {
@@ -27,6 +27,11 @@ const METINLER: Record<TercihAlani, { etiket: string; aciklama: string }> = {
   haftalik_ozet_eposta: {
     etiket: 'Haftalık özeti e-postayla gönder',
     aciklama: 'Pazartesi günleri: bölümüne uygun yeni ilanlar ve kaydettiğin ilanların yaklaşan son başvuruları. Kapalıyken özet yine zil bildirimi olarak gelir.',
+  },
+  /* Bir saat okunmamış mesaj (20270308010000): metinsiz, seri başına bir e-posta. */
+  mesaj_eposta: {
+    etiket: 'Okunmamış mesaj için e-posta gönder',
+    aciklama: 'Mesaj bir saat okunmazsa tek bir e-posta gelir; mesajın içeriği e-postada yer almaz. Kapalıyken mesaj yine zil ve telefon bildirimi olarak gelir.',
   },
 };
 
