@@ -18,6 +18,8 @@ const MOBIL_MODULLER = [
   'bildirim-basvurusu', 'profil-taslagi', 'burs-uygunluk',
   /* Başvuru gönderimi (mobil A2): istemci parametreyle geliyor. */
   'basvuru-gonder.ts',
+  /* Rehber verisi (mobil A3). */
+  'rehber-veri',
 ];
 const TARAYICI = /\b(window|document|localStorage|sessionStorage|navigator)\.|import\.meta/;
 

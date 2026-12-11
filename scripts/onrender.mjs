@@ -39,6 +39,8 @@ import { konumCoz } from '../src/lib/konum-coz.mjs';
 import { sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import { rehberKayitlari } from '../src/lib/rehber-veri.mjs';
 import path from 'node:path';
 import url from 'node:url';
 import { kartYaz } from './og-kartlari.mjs';
@@ -1153,6 +1155,23 @@ async function main() {
   const merkezListeleri = await merkezListeleriniCiz();
   const cizilen = await rehberleriCiz();
   const rehberler = Object.entries(cizilen).map(([slug, r]) => ({ slug, ...r }));
+
+  /*
+    MOBİL REHBER VERİSİ (mobil A3): aynı çizim, ek bir dosya. Sayfalar
+    bundan etkilenmiyor. Sürüm içerikten türetiliyor: uygulama değişmediyse
+    yeniden indirmiyor. Sayı tutmazsa derleme DURUYOR (sessiz eksik yok).
+  */
+  {
+    const kayitlar = rehberKayitlari(cizilen);
+    if (kayitlar.length !== rehberler.length || kayitlar.some((k) => !k.html)) {
+      console.error('ön render DURDU: mobil rehber verisi eksik.');
+      process.exit(1);
+    }
+    const govde = JSON.stringify(kayitlar);
+    const surum = createHash('sha256').update(govde).digest('hex').slice(0, 12);
+    fs.mkdirSync(path.join(dist, 'mobil'), { recursive: true });
+    fs.writeFileSync(path.join(dist, 'mobil', 'rehber-veri.json'), `{"surum":${JSON.stringify(surum)},"rehberler":${govde}}`);
+  }
   for (const r of rehberler) {
     const sorular = r.sss;
 
