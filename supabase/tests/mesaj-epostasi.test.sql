@@ -95,6 +95,17 @@ select e.bekle((select count(*) = 0 from e.al() where tur = 'yeni_mesaj'), 'terc
 select e.bekle(exists (select 1 from public.notifications where type = 'yeni_mesaj' and eposta_son_hata = 'tercih-kapali'), 'tercih kapalı notuyla düştü');
 select e.bekle((select count(*) = 1 from public.notifications where type = 'yeni_mesaj' and recipient_id = 'ee000002-0000-4000-8000-000000000002' and read_at is null), 'tercih kapalıyken zil bildirimi duruyor');
 
+-- 4b) Bekleme sırasında engel: e-posta yok
+update public.bildirim_tercihleri set mesaj_eposta = true where user_id = 'ee000002-0000-4000-8000-000000000002';
+update public.notifications set read_at = now() where recipient_id = 'ee000002-0000-4000-8000-000000000002' and type = 'yeni_mesaj';
+insert into public.mesajlar (sohbet_id, gonderen, metin)
+values ('ee0000a1-0000-4000-8000-0000000000a1', 'ee000001-0000-4000-8000-000000000001', 'engelden önce');
+insert into public.blocks (blocker_id, blocked_id) values ('ee000002-0000-4000-8000-000000000002', 'ee000001-0000-4000-8000-000000000001');
+select e.zamani_gelsin('ee000002-0000-4000-8000-000000000002');
+select e.bekle((select count(*) = 0 from e.al() where tur = 'yeni_mesaj'), 'bekleme sırasında engel konunca e-posta yok');
+select e.bekle(exists (select 1 from public.notifications where type = 'yeni_mesaj' and eposta_son_hata = 'engel-ya-da-sohbet-yok'), 'engel notuyla düştü');
+delete from public.blocks where blocker_id = 'ee000002-0000-4000-8000-000000000002';
+
 -- 5) Mesaj isteği ve doğrulanmamış e-posta -----------------------------------------------------
 insert into public.mesajlar (sohbet_id, gonderen, metin)
 values ('ee0000a3-0000-4000-8000-0000000000a3', 'ee000001-0000-4000-8000-000000000001', 'istek');

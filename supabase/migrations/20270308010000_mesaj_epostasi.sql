@@ -5,6 +5,7 @@
     · Normal mesaj (yeni_mesaj) bir saat okunmamış kalırsa TEK e-posta.
     · Mesaj isteği (mesaj_istegi) e-postaya HİÇ girmiyor.
     · Okunmuşsa (read_at dolu) ya da tercih (mesaj_eposta) kapalıysa gitmiyor.
+    · Bekleme sırasında engel konduysa ya da sohbet silindiyse gitmiyor.
     · Aynı okunmamış seri tek bildirim satırı (A5 tekilleştirmesi), satır
       başına en çok bir e-posta (eposta_gonderildi_at bir kez doluyor).
     · E-postada mesaj metni YOK: satırda zaten yok, şablon da yalnız
@@ -19,8 +20,9 @@
     3. Bu göçten ÖNCE yazılmış yeni_mesaj satırları gönderilmiş sayılıyor
        (geçmiş yağmuru yok).
     4. bildirim_eposta_kuyruktan_al: var olan gövde AYNEN, yalnız üç ek.
-       Tür listesine yeni_mesaj, tercih düşürmesine mesaj_eposta, ve
-       okunmuş yeni_mesaj satırının 'okundu' notuyla düşürülmesi.
+       Tür listesine yeni_mesaj, tercih düşürmesine mesaj_eposta, okunmuş
+       yeni_mesaj satırının 'okundu', engelli ya da silinmiş sohbetin
+       'engel-ya-da-sohbet-yok' notuyla düşürülmesi.
        Canlı tanımın yedeği ve geri alma: supabase/geri-al/20270308010000_mesaj_epostasi.sql
        (canlı md5 7768155aed67414400d559574c705dc8, 11 Aralık 2026).
     5. pg_cron 'mesaj-epostasi' (5 dakikada bir): zamanı gelmiş okunmamış
@@ -43,7 +45,10 @@ begin
   new.eposta_sonraki_at := now() + interval '1 hour';
   return new;
 exception when others then
+  /* Zaman kurulamadıysa e-posta erken gitmesin: hiç gitmesin (zil ve push sürer). */
   raise warning 'mesaj_eposta_zamanla: %', sqlerrm;
+  new.eposta_gonderildi_at := now();
+  new.eposta_son_hata := 'zamanlama-hatasi';
   return new;
 end;
 $$;
@@ -86,6 +91,21 @@ begin
    where n.eposta_gonderildi_at is null
      and n.type = 'yeni_mesaj'
      and n.read_at is not null;
+
+  /*
+    Bir saat içinde engel konduysa ya da sohbet silindiyse e-posta gitmiyor.
+    Sohbet kimliği tekilleştirme anahtarında (A5, mesaj:<sohbet>:<mesaj>).
+  */
+  update public.notifications n
+     set eposta_gonderildi_at = now(), eposta_son_hata = 'engel-ya-da-sohbet-yok'
+   where n.eposta_gonderildi_at is null
+     and n.type = 'yeni_mesaj'
+     and not exists (
+       select 1 from public.sohbetler s
+        where s.id::text = split_part(n.dedupe_key, ':', 2)
+          and not exists (select 1 from public.blocks b
+                           where (b.blocker_id = s.kisi_a and b.blocked_id = s.kisi_b)
+                              or (b.blocker_id = s.kisi_b and b.blocked_id = s.kisi_a)));
 
   return query
   with alinan as (
