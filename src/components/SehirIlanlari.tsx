@@ -4,10 +4,12 @@ import { SadeIlanKarti, type SadeIlan } from './SadeIlanKarti';
 import { supabase } from '../lib/supabase';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import { ARSIV_SAYFA_BOYU, arsivSayfaNumaralari } from '../lib/seo/ilan-arsivi.mjs';
-import { SEHIR_ILAN_SECIMI, SEHIR_SAYFALARI, sehirIlanlari, sehirYolu } from '../lib/seo/sehir-ilanlari.mjs';
+import { SEHIR_ILAN_SECIMI, listeMetni, listeSecicisi, listeTanimi, sehirIlanlari, sehirYolu } from '../lib/seo/sehir-ilanlari.mjs';
 
 /**
- * /staj-ilanlari/<şehir>(/sayfa/<n>) — yalnız İstanbul (14 Ekim 2026).
+ * /staj-ilanlari/<şehir>(/sayfa/<n>) — şehir sayfaları (14 Ekim 2026) ve
+ * konu sayfaları (yaz stajı, 12 Aralık 2026). Başlık, h1 ve giriş cümlesi
+ * listeMetni'nden: ön render ve kenarla aynı cümle.
  *
  * Seçim ön render ve kenar çizimiyle ORTAK (lib/seo/sehir-ilanlari):
  * yayındaki ilanların tamamı tek sorguda okunuyor (24'lük katalog sayfası
@@ -19,7 +21,8 @@ export const SehirIlanlari: React.FC<{
   onBack: () => void;
   onNavigate: (yol: string) => void;
 }> = ({ slug, sayfa, onBack, onNavigate }) => {
-  const tanim = (SEHIR_SAYFALARI as Record<string, { il: string; bulunma: string }>)[slug];
+  const tanim = listeTanimi(slug);
+  const secici = listeSecicisi(slug);
   const [ilanlar, setIlanlar] = useState<SadeIlan[] | null>(null);
   const [hata, setHata] = useState(false);
 
@@ -37,25 +40,28 @@ export const SehirIlanlari: React.FC<{
           setHata(true);
           return;
         }
-        setIlanlar(sehirIlanlari((data ?? []) as unknown[], tanim?.il) as SadeIlan[]);
+        setIlanlar(sehirIlanlari((data ?? []) as unknown[], secici) as SadeIlan[]);
       });
     return () => {
       iptal = true;
     };
-  }, [slug, tanim?.il]);
+    /* secici slug'dan türüyor; her çizimde yeni fonksiyon olduğu için bağımlılıkta yok. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
 
   const toplamSayfa = ilanlar ? Math.max(1, Math.ceil(ilanlar.length / ARSIV_SAYFA_BOYU)) : null;
   const gecerli = toplamSayfa !== null && sayfa >= 1 && sayfa <= toplamSayfa;
   const bu = ilanlar && gecerli ? ilanlar.slice((sayfa - 1) * ARSIV_SAYFA_BOYU, sayfa * ARSIV_SAYFA_BOYU) : [];
+  const metin = listeMetni(slug, { sayfa, toplamSayfa: toplamSayfa ?? 1, liste: ilanlar ?? [] });
 
   useEffect(() => {
-    if (!tanim || !toplamSayfa || !gecerli || !ilanlar) return;
+    if (!metin || !toplamSayfa || !gecerli || !ilanlar) return;
     return sayfaMetaAyarla({
-      baslik: sayfa === 1 ? `${tanim.il} Staj İlanları | StajımVar` : `${tanim.il} staj ilanları — sayfa ${sayfa}/${toplamSayfa} | StajımVar`,
-      aciklama: `${tanim.bulunma} ${ilanlar.length} açık staj ilanı, en yeniden eskiye.`,
+      baslik: metin.baslik,
+      aciklama: metin.aciklama,
       yol: sehirYolu(slug, sayfa),
     });
-  }, [slug, sayfa, toplamSayfa, gecerli, ilanlar, tanim]);
+  }, [slug, sayfa, toplamSayfa, gecerli, ilanlar, metin?.baslik, metin?.aciklama]);
 
   const git = (e: React.MouseEvent<HTMLAnchorElement>, yol: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -63,7 +69,7 @@ export const SehirIlanlari: React.FC<{
     onNavigate(yol);
   };
 
-  if (!tanim) return null;
+  if (!tanim || !metin) return null;
   return (
     <SayfaKabugu onBack={onBack}>
       <div className="space-y-5">
@@ -72,11 +78,9 @@ export const SehirIlanlari: React.FC<{
             Staj ilanları
           </a>
           {' › '}
-          {tanim.il}
+          {metin.kirinti}
         </nav>
-        <h1 className="text-2xl font-black tracking-tight text-gray-900 sm:text-3xl">
-          {tanim.il} {sayfa === 1 ? 'Staj İlanları' : 'staj ilanları'}
-        </h1>
+        <h1 className="text-2xl font-black tracking-tight text-gray-900 sm:text-3xl">{metin.h1}</h1>
         {hata && <p className="text-sm text-gray-600">İlanlar şu an yüklenemedi. Sayfayı yenilemeyi dene.</p>}
         {!hata && ilanlar === null && (
           <p className="text-sm text-gray-500" role="status">Yükleniyor…</p>
@@ -91,10 +95,21 @@ export const SehirIlanlari: React.FC<{
         )}
         {gecerli && (
           <>
-            <p className="text-sm text-gray-600">
-              {tanim.bulunma} {ilanlar!.length} açık staj ilanı, en yeniden eskiye
-              {toplamSayfa! > 1 ? ` · sayfa ${sayfa}/${toplamSayfa}` : ''}
-            </p>
+            <p className="text-sm text-gray-600">{metin.giris}</p>
+            {metin.rehber && (
+              <p className="text-sm text-gray-600">
+                {metin.rehber.map(([once, bag, adres]) => (
+                  <React.Fragment key={once}>
+                    {once}
+                    {adres && (
+                      <a href={adres} onClick={(e) => git(e, adres)} className="font-semibold text-blue-700 hover:underline">
+                        {bag}
+                      </a>
+                    )}
+                  </React.Fragment>
+                ))}
+              </p>
+            )}
             <ul className="space-y-1.5 sm:space-y-3">
               {bu.map((ilan) => (
                 <SadeIlanKarti key={ilan.id} ilan={ilan} onNavigate={onNavigate} />

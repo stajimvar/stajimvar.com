@@ -85,10 +85,8 @@ test('simge 48in kati olcularde', () => {
   }
 });
 
-test('ana sayfa basligi markayla basliyor', () => {
-  /* Google başlığı yine de yazabilir ama verdiğimiz sinyal marka olmalı. */
+test('ana sayfa basligi markayi tasiyor', () => {
   assert.match(ONRENDER, /baslik: ANA_SAYFA_BASLIGI,/);
-  assert.match(ANA_SAYFA_BASLIGI, /^StajımVar — /);
-  /* "staj ilanları" aramasını /staj-ilanlari ile bölmüyor (23 Kasım 2026). */
-  assert.doesNotMatch(ANA_SAYFA_BASLIGI, /staj ilanlar/i);
+  /* 12 Aralık 2026: arama kelimesi önde, marka sonda (kullanıcı kararı). */
+  assert.match(ANA_SAYFA_BASLIGI, /\| StajımVar$/);
 });

@@ -32,7 +32,7 @@ test('sayfa üretiliyor: title, H1, description, canonical', () => {
   assert.match(h, /<h1[^>]*>Güncel Staj İlanları<\/h1>/);
   assert.match(
     h,
-    /<meta name="description" content="Türkiye'den ve yurt dışından güncel staj ilanlarını şehir, bölüm ve staj türüne göre filtrele\./,
+    /<meta name="description" content="Şirketlerin resmî kariyer sayfalarından derlenen güncel staj ilanları: /,
   );
   assert.match(h, /<link rel="canonical" href="https:\/\/stajimvar\.com\/staj-ilanlari"/);
 

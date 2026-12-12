@@ -208,6 +208,12 @@ export const StajIlanlariIcerik: React.FC<
               İstanbul staj ilanları
             </Bag>
           </p>
+          {/* Konu sayfası (12 Aralık 2026): başlığında yaz dönemi geçen ilanlar. */}
+          <p className="mt-1.5 text-sm">
+            <Bag href="/staj-ilanlari/yaz-staji" onNavigate={onNavigate} className={BAG}>
+              Yaz stajı ilanları
+            </Bag>
+          </p>
         </div>
 
         {/*

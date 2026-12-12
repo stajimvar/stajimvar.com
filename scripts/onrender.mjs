@@ -63,10 +63,10 @@ import { bolumIlanlari } from '../src/lib/bolum-ilanlari.mjs';
 import { bolumSeo, BOLUM_LISTESI_BASLIGI } from '../src/lib/seo/bolum-seo.mjs';
 import { sirketSayfaBasligi, sirketYedekAciklamasi } from '../src/lib/seo/sirket-seo.mjs';
 import { SABLON_DEGISIKLIKLERI, enYeniTarih } from '../src/lib/seo/sablon-tarihleri.mjs';
-import { stajIlanlariBasligi, ANA_SAYFA_BASLIGI } from '../src/lib/seo/staj-ilanlari-basligi.mjs';
+import { stajIlanlariBasligi, ANA_SAYFA_BASLIGI, ANA_SAYFA_ACIKLAMASI, ANA_SAYFA_H1 } from '../src/lib/seo/staj-ilanlari-basligi.mjs';
 import { ilanKartlariHtml } from '../src/lib/seo/ilan-karti-html.mjs';
 import { aracMetni } from '../src/lib/seo/arac-metinleri.mjs';
-import { SEHIR_SAYFALARI, sehirSayfasi, sehirYolu } from '../src/lib/seo/sehir-ilanlari.mjs';
+import { LISTE_SAYFASI_SLUGLARI, sehirSayfasi, sehirYolu } from '../src/lib/seo/sehir-ilanlari.mjs';
 
 const kok = path.dirname(path.dirname(url.fileURLToPath(import.meta.url)));
 /* Testler gerçek dist'e dokunmadan koşabilsin diye çıktı kökü ortamdan değiştirilebiliyor. */
@@ -1939,7 +1939,7 @@ async function main() {
   sayfaYaz('/staj-ilanlari', {
     baslik: stajIlanlariBasligi(),
     aciklama:
-      "Türkiye'den ve yurt dışından güncel staj ilanlarını şehir, bölüm ve staj türüne göre filtrele. Şirketlerin resmî başvuru sayfalarına doğrudan ulaş.",
+      "Şirketlerin resmî kariyer sayfalarından derlenen güncel staj ilanları: Türkiye'den ve yurt dışından, şehre, bölüme ve staj türüne göre filtrele, başvuru sayfasına doğrudan ulaş.",
     /*
       GÖRÜNÜR GÖVDE ANA SAYFANIN DÜZENİNDE (14 Ekim 2026)
 
@@ -2050,9 +2050,9 @@ async function main() {
     katman aynı sayfayı her istekte canlı veriden çiziyor (kapanan ilan
     listeden çıkıyor). Buradaki dosyalar kenarın yedeği ve site
     haritasının kaynağı. Eşiğin altında kalırsa sayfa noindex alıyor ve
-    haritaya girmiyor. Yalnız İstanbul.
+    haritaya girmiyor. Konu sayfaları (yaz stajı, 12 Aralık 2026) aynı döngüde.
   */
-  for (const slug of Object.keys(SEHIR_SAYFALARI)) {
+  for (const slug of LISTE_SAYFASI_SLUGLARI) {
     const ilk = sehirSayfasi({ slug, sayfa: 1, ilanlar, etiketler: kartEtiketleri });
     for (let n = 1; n <= ilk.toplamSayfa; n++) {
       const bu = n === 1 ? ilk : sehirSayfasi({ slug, sayfa: n, ilanlar, etiketler: kartEtiketleri });
@@ -2572,6 +2572,7 @@ async function main() {
     /* İlan merkezi ve sayfalı tam liste: ilk 12 kartın ötesine giden taranabilir yol. */
     ['/staj-ilanlari', 'Tüm staj ilanları'],
     ['/staj-ilanlari/sayfa/1', 'Açık ilanların tamamı'],
+    ['/staj-ilanlari/yaz-staji', 'Yaz stajı ilanları'],
     ['/rehber', 'Öğrenci rehberi'],
     ['/bolumler', 'Bölüme göre staj'],
     ['/araclar', 'Staj hesaplama araçları'],
@@ -2719,9 +2720,7 @@ async function main() {
 
   sayfaYaz('/', {
     baslik: ANA_SAYFA_BASLIGI,
-    aciklama:
-      "Türkiye'den ve yurt dışından staj ilanları tek listede. Çoğu şirketlerin kendi " +
-      'kariyer sayfalarından derlenir, bir kısmını işverenler doğrudan yayımlar.',
+    aciklama: ANA_SAYFA_ACIKLAMASI,
     /*
       GÖRÜNÜR GÖVDE: JavaScript inmeden ekranda duran içerik.
 
@@ -2741,9 +2740,10 @@ async function main() {
         Ekran başlığı onaylanan tasarımla "İlk adımın burada." oldu
         (MatchedInternshipsView). Buradaki h1 eski cümlede kalsaydı
         arama motorunun gördüğü sayfa ile kullanıcının gördüğü sayfa
-        ayrışırdı. Arama niyetinin kelimesi üst etikette duruyor.
+        ayrışırdı. 12 Aralık 2026: h1 aramanın kelimesi ("Staj İlanları"),
+        uygulama da aynı sabiti çiziyor (ANA_SAYFA_H1).
       */
-      '<h1>Staj aramaya buradan başla.</h1>' +
+      `<h1>${kacir(ANA_SAYFA_H1)}</h1>` +
       '<p class="sv-giris">Şirketlerin kariyer sayfalarından derlenen ve StajımVar’da yayımlanan staj ilanlarını keşfet.</p>' +
       /* Tek sayaçtan satır; ilk kartlardan ÖNCE. Süzgeçler panelde (30 Kasım 2026). */
       (sayacSatiri(ilanSayaclari) ? `<p class="sv-sayac" data-sayac>${kacir(sayacSatiri(ilanSayaclari))}</p>` : '') +

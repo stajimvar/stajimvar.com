@@ -56,6 +56,7 @@ export const UYGULAMA_BOLUMLERI = [
 export const BELGE_BOLUMLERI = [
   '/ilan', '/bolum', '/rehber',
   '/staj-ilanlari/istanbul', '/staj-ilanlari/ankara', '/staj-ilanlari/izmir', '/staj-ilanlari/kocaeli', '/staj-ilanlari/bursa',
+  '/staj-ilanlari/yaz-staji',
 ];
 
 const kirp = (yol) => yol.replace(/\/+$/, '') || '/';

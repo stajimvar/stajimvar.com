@@ -92,6 +92,7 @@ import {
   type SiralamaDegeri,
 } from '../lib/ilan-siralama.mjs';
 import { guvenSatiri } from '../lib/guven-satiri.mjs';
+import { ANA_SAYFA_H1 } from '../lib/seo/staj-ilanlari-basligi.mjs';
 import { LISTE_BASLIGI, LISTE_BASLIGI_NOTU, LISTE_BASLIGI_YAZISI, LISTE_BLOGU, YUZEY } from '../ui/tokens';
 
 /**
@@ -1878,7 +1879,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           */}
           {/*
             SAYFANIN h1'İ LİSTE SÜTUNUNA TAŞINDI (A paketi, 26 Eylül 2026):
-            görünür kısa giriş "Staj aramaya buradan başla." — aşağıda,
+            görünür kısa giriş (ANA_SAYFA_H1, 12 Aralık 2026: "Staj İlanları") — aşağıda,
             şeritlerin üstünde. Burada ikinci bir h1 bırakılmadı.
           */}
 
@@ -2580,7 +2581,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           */}
           <div className="pb-2 pt-3 sm:pb-0 sm:pt-0 lg:relative lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:py-5 lg:px-6 lg:shadow-xs xl:pr-44">
             <h1 className="text-lg font-extrabold leading-6 tracking-tight text-slate-900 sm:text-xl sm:leading-7 lg:text-[28px] lg:leading-9">
-            {giris?.baslik ?? 'Staj aramaya buradan başla.'}
+            {giris?.baslik ?? ANA_SAYFA_H1}
             </h1>
             <p className="mt-0.5 text-sm leading-5 text-gray-600 lg:mt-1.5">
             {giris?.aciklama ?? 'Şirketlerin kariyer sayfalarından derlenen ve StajımVar’da yayımlanan staj ilanlarını keşfet.'}
