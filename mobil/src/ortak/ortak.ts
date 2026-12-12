@@ -7,6 +7,8 @@
  * kural gerektiğinde yalnız bu dosyaya bir satır eklenir.
  */
 export { basvuruYolu } from '../../../src/lib/basvuru-yolu.mjs';
+/* Arama (mobil B3b): web'in arama kuralları tek kaynak. */
+export { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../../../src/lib/kayitli-arama.mjs';
 export {
   MOBIL_FIRSAT_KATEGORILERI,
   MOBIL_KATEGORI_ETIKETLERI,
@@ -14,11 +16,10 @@ export {
 } from '../../../src/lib/firsat-kategori.mjs';
 /*
   İlan kataloğu (mobil B2c): web'le aynı RPC ve aynı yanıt doğrulaması.
-  Web'in satır dönüştürücüsü (queries/mappers.ts) BİLEREK alınmıyor: o
-  dosyanın içe aktardığı global-preferences.mjs yüklenirken
-  Intl.DisplayNames kuruyor, Hermes'te bu API yok ve uygulama açılışta
-  çöküyordu (Pixel_8, 12 Aralık 2026). Görüntü eşlemesi src/veri/katalog.ts'te.
+  Web'in satır dönüştürücüsü de buradan: global-preferences.mjs PR #587'den
+  beri Hermes'te güvenli (DisplayNames ilk kullanımda, yoksa ISO listesi).
 */
 export { requestPublishedListingsCatalog } from '../../../src/lib/global-listings-api.mjs';
+export { toInternshipListing } from '../../../src/lib/queries/mappers.ts';
 /* Logo yedeği (mobil B2c): logosu olmayan kurumda web'le aynı baş harf ve renk sırası. */
 export { basHarfler, paletSirasi } from '../../../src/lib/logo-yedegi.mjs';

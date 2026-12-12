@@ -16,10 +16,12 @@ test.each(['../src/veri', '../app/gelistirme'])('%s altında console kullanımı
 
 /*
   HERMES UYUMU (mobil B2c): ortak kapıdan (src/ortak/ortak.ts) ulaşılan
-  dosyaların hiçbiri modül yüklenirken Hermes'te olmayan Intl.DisplayNames'i
-  kullanmamalı; mappers.ts / global-preferences.mjs katalog akışına girmemeli.
+  dosyaların hiçbiri Hermes'te olmayan Intl.DisplayNames'i doğrudan
+  kurmamalı. global-preferences.mjs PR #587'den beri onu korumalı kuruyor
+  (ilk kullanımda, yoksa ISO listesi); arama için mappers ve kayitli-arama
+  artık ortak kapıdan geliyor (mobil B3b).
 */
-test('ortak kapının bağımlılık ağacında Intl.DisplayNames ve global-preferences yok', () => {
+test('ortak kapının bağımlılık ağacında doğrudan new Intl.DisplayNames yok', () => {
   const { dirname, resolve } = require('path');
   const gorulen = new Set();
   const sorunlu = [];
@@ -31,7 +33,7 @@ test('ortak kapının bağımlılık ağacında Intl.DisplayNames ve global-pref
     if (gorulen.has(gercek)) return;
     gorulen.add(gercek);
     const kaynak = readFileSync(gercek, 'utf8');
-    if (/Intl\.DisplayNames|global-preferences/.test(kaynak.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))) sorunlu.push(gercek);
+    if (/new\s+Intl\.DisplayNames/.test(kaynak.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))) sorunlu.push(gercek);
     const calisan = kaynak.replace(/import\s+type\s[^;]*;/g, '');
     for (const m of calisan.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) dolas(resolve(dirname(gercek), m[1]));
   };

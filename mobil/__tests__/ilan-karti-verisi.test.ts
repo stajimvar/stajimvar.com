@@ -6,7 +6,7 @@ import { anaSayfaOzeti, anaSayfaVerisi } from '../src/veri/ana-sayfa';
 import {
   calismaSekli, konumEtiketi, logoAdresi, sayiMetni, sonBasvuruEtiketi, tipEtiketi, trGunu, yayinEtiketi,
 } from '../src/veri/ilan-bicimi';
-import { ilanListesi, ilanOzeti, katalogSayfasi, type KatalogSayfasi, type ListeDurumu } from '../src/veri/katalog';
+import { aramaSonuclari, ilanListesi, ilanOzeti, katalogSayfasi, type KatalogSayfasi, type ListeDurumu } from '../src/veri/katalog';
 
 jest.mock('expo-secure-store', () => ({}));
 
@@ -80,6 +80,7 @@ test('ilan özeti gerçek alanlardan; ücret yalnız is_paid=true ise', () => {
     id: 'a', baslik: 'Yazılım Stajyeri', sirket: 'Örnek A.Ş.', sehir: 'İstanbul',
     logo: 'https://stajimvar.com/isveren-logolari/ornek.png', konum: 'İstanbul', calisma: 'Hibrit',
     ucretli: true, sonBasvuru: '2026-12-20', yayin: '2026-12-10T08:00:00Z', yayinDogrulandi: true, tip: 'Staj',
+    aranabilir: expect.any(Object),
   });
   const eklenme = ilanOzeti({ id: 'e', title: 'T', posted_at: null, created_at: '2026-12-01T00:00:00Z' });
   expect(eklenme).toMatchObject({ yayin: '2026-12-01T00:00:00Z', yayinDogrulandi: false });
@@ -222,4 +223,96 @@ test('ana sayfa: uzaktan isteği düşerse kutu yok (null), Türkiye dağılımd
 test('ana sayfa: ana katalog düşerse hata yükselir (ekran hata durumuna geçer)', async () => {
   const rpc = jest.fn().mockResolvedValue({ data: null, error: { message: 'TypeError: Network request failed' } });
   await expect(anaSayfaVerisi({ rpc } as never)).rejects.toThrow(/Network request failed/);
+});
+
+/* ───────── Arama (mobil B3b): tüm katalog, web kuralları ───────── */
+
+const aramaSatiri = (id: string, title: string, sirket: string, city = '') =>
+  ilanOzeti({ id, title, city, country_code: 'TR', companies: { name: sirket } });
+
+test('arama: Türkçe İ/ı katlama, şirket takma adı, sonuç yok, boş sorgu', () => {
+  const ilanlar = [
+    aramaSatiri('a', 'Işık Tasarım Stajyeri', 'Örnek', 'İstanbul'),
+    aramaSatiri('b', 'Kabin Hizmetleri Stajı', 'Türk Hava Yolları', 'Ankara'),
+  ];
+  expect(aramaSonuclari(ilanlar, 'isik').map((i) => i.id)).toEqual(['a']);
+  expect(aramaSonuclari(ilanlar, 'ISTANBUL').map((i) => i.id)).toEqual(['a']);
+  expect(aramaSonuclari(ilanlar, 'THY').map((i) => i.id)).toEqual(['b']);
+  expect(aramaSonuclari(ilanlar, 'thy staj').map((i) => i.id)).toEqual(['b']);
+  expect(aramaSonuclari(ilanlar, 'pazarlama')).toEqual([]);
+  expect(aramaSonuclari(ilanlar, '   ')).toBe(ilanlar);
+});
+
+function sayfalar(toplamSayfa: number, bul: (sayfa: number) => KatalogSayfasi['ilanlar']) {
+  let suren = 0;
+  let enFazla = 0;
+  const getir = jest.fn(async (s: { imlec: { id: string } | null; anlik: string | null }) => {
+    suren += 1;
+    enFazla = Math.max(enFazla, suren);
+    await Promise.resolve();
+    suren -= 1;
+    const no = s.imlec ? Number(s.imlec.id) + 1 : 1;
+    const dahaVar = no < toplamSayfa;
+    return { ...sayfaVerisi(0, 0, dahaVar), ilanlar: bul(no), imlec: dahaVar ? { value: 'v', id: String(no) } : null };
+  });
+  return { getir, enFazla: () => enFazla };
+}
+
+test('arama: kalan sayfalar aynı anlık görüntüyle sırayla yüklenir, 3. sayfadaki ilan bulunur, aynı anda tek istek', async () => {
+  const { getir, enFazla } = sayfalar(3, (no) => [aramaSatiri(`s${no}`, no === 3 ? 'Veri Bilimi Stajyeri' : `Diğer ${no}`, 'X')]);
+  const { liste, son } = kur(getir as never);
+  await liste.kapsam('all');
+  const a = liste.tumunuYukle();
+  const b = liste.tumunuYukle();
+  liste.dahaFazla();
+  expect(b).toBe(a);
+  await a;
+  const d = son();
+  expect(d.durum === 'veri' && d.sayfa.dahaVar).toBe(false);
+  expect(getir).toHaveBeenCalledTimes(3);
+  expect(getir.mock.calls.slice(1).map((c) => c[0].anlik)).toEqual(['snap', 'snap']);
+  expect(enFazla()).toBe(1);
+  expect(d.durum === 'veri' && aramaSonuclari(d.ilanlar, 'veri bilimi').map((i) => i.id)).toEqual(['s3']);
+});
+
+test('arama: ağ hatasında yükleme durur, liste korunur; tekrar dene kaldığı yerden sürer', async () => {
+  let dusur = true;
+  const { getir } = sayfalar(3, (no) => {
+    if (no === 2 && dusur) {
+      dusur = false;
+      throw new Error('TypeError: Network request failed');
+    }
+    return [aramaSatiri(`s${no}`, `İlan ${no}`, 'X')];
+  });
+  const { liste, son } = kur(getir as never);
+  await liste.kapsam('all');
+  await liste.tumunuYukle();
+  const hatali = son();
+  expect(hatali.durum === 'veri' && hatali.ekHata).toBe('baglanti');
+  expect(hatali.durum === 'veri' && hatali.ilanlar.map((i) => i.id)).toEqual(['s1']);
+  await liste.tumunuYukle();
+  const d = son();
+  expect(d.durum === 'veri' && d.ilanlar.map((i) => i.id)).toEqual(['s1', 's2', 's3']);
+  expect(d.durum === 'veri' && d.ekHata).toBeNull();
+});
+
+test('arama: kapsam değişince eski kapsamın yüklemesi durur, geç yanıtı yeni listeye karışmaz', async () => {
+  let eskiyiBitir: (v: KatalogSayfasi) => void = () => undefined;
+  const getir = jest.fn()
+    .mockResolvedValueOnce({ ...sayfaVerisi(1, 1, true), imlec: { value: 'v', id: 'id-1' } })
+    .mockReturnValueOnce(new Promise((c) => { eskiyiBitir = c; }))
+    .mockResolvedValueOnce({ ...sayfaVerisi(50, 1, true), imlec: { value: 'v', id: 'id-50' } })
+    .mockResolvedValueOnce(sayfaVerisi(60, 1, false));
+  const { liste, son } = kur(getir);
+  await liste.kapsam('all');
+  const eski = liste.tumunuYukle();
+  await liste.kapsam('TR');
+  const yeni = liste.tumunuYukle();
+  expect(yeni).not.toBe(eski);
+  eskiyiBitir(sayfaVerisi(2, 5, false));
+  await Promise.all([eski, yeni]);
+  const d = son();
+  expect(d.kapsam).toBe('TR');
+  expect(d.durum === 'veri' && d.ilanlar.map((i) => i.id)).toEqual(['id-50', 'id-60']);
+  expect(getir).toHaveBeenCalledTimes(4);
 });

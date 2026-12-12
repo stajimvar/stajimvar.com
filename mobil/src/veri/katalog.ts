@@ -21,7 +21,13 @@
  * · Ham hata metni kullanıcıya gösterilmez; yalnız hata türü döner.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { requestPublishedListingsCatalog } from '../ortak/ortak';
+import {
+  aramaEslesiyorMu,
+  filtreleriDogrula,
+  ilaniNormalize,
+  requestPublishedListingsCatalog,
+  toInternshipListing,
+} from '../ortak/ortak';
 import { calismaSekli, konumEtiketi, logoAdresi, tipEtiketi } from './ilan-bicimi';
 
 export const ZAMAN_ASIMI_MS = 15000;
@@ -41,6 +47,8 @@ export type IlanOzeti = {
   /** true: tarih kaynaktan (posted_at); false: eklenme tarihi — arayüz "yayın" demez. */
   yayinDogrulandi: boolean;
   tip: string | null;
+  /** Web'in arama kuralları için kanonik kayıt (toInternshipListing → ilaniNormalize). */
+  aranabilir: unknown;
 };
 /** Web'deki yedek ad (src/lib/queries/mappers.ts · toInternshipListing) ile aynı. */
 export const BILINMEYEN_SIRKET = 'Bilinmeyen Şirket';
@@ -70,7 +78,18 @@ export function ilanOzeti(satir: KatalogSatiri): IlanOzeti {
     yayin: metinVeyaNull(satir.posted_at) ?? metinVeyaNull(satir.created_at),
     yayinDogrulandi: metinVeyaNull(satir.posted_at) !== null,
     tip: tipEtiketi(satir.ilan_tipi),
+    aranabilir: ilaniNormalize(toInternshipListing(satir as Parameters<typeof toInternshipListing>[0])),
   };
+}
+
+/**
+ * Arama (mobil B3b): web'le aynı kurallar (Türkçe İ/ı katlama, şirket
+ * takma adları, kelime kelime eşleşme). Boş sorgu listeyi olduğu gibi döndürür.
+ */
+export function aramaSonuclari(ilanlar: IlanOzeti[], sorgu: string): IlanOzeti[] {
+  const filtre = filtreleriDogrula({ q: sorgu });
+  if (!filtre.q) return ilanlar;
+  return ilanlar.filter((i) => aramaEslesiyorMu(i.aranabilir, filtre));
 }
 
 export type Kapsam = 'all' | 'TR' | 'remote';
@@ -200,9 +219,15 @@ type SayfaGetir = (s: { kapsam: Kapsam; imlec: Imlec | null; anlik: string | nul
  *    kimlik eklenmez; hata listeyi silmez, altta "tekrar dene" olur.
  *  · yenile(): aşağı çekince ilk sayfayı yeniden alır; hata olursa eldeki
  *    liste korunur.
+ *  · tumunuYukle(): arama için kalan sayfaları AYNI imleç ve anlık
+ *    görüntüyle SIRAYLA çeker (paralel istek yok). Kapsam değişir,
+ *    yenilenir ya da bir sayfa hata verirse durur; ekHata'dan sonra
+ *    yeniden çağrılınca kaldığı yerden sürer.
  */
 export function ilanListesi(getir: SayfaGetir, bildir: (d: ListeDurumu) => void, baslangic: Kapsam = 'all') {
   let sira = 0;
+  let ekIstek: Promise<void> = Promise.resolve();
+  let tumu: { sira: number; is: Promise<void> } | null = null;
   let durum: ListeDurumu = { durum: 'yukleniyor', kapsam: baslangic };
   const yaz = (d: ListeDurumu) => {
     durum = d;
@@ -226,16 +251,18 @@ export function ilanListesi(getir: SayfaGetir, bildir: (d: ListeDurumu) => void,
     );
   };
 
-  return {
+  const api = {
     durum: () => durum,
     kapsam: (k: Kapsam) => ilkSayfa(k, false),
     yenile: () => ilkSayfa(durum.kapsam, true),
     dahaFazla(): Promise<void> {
       const d = durum;
-      if (d.durum !== 'veri' || d.ekYukleniyor || d.yenileniyor || !d.sayfa.dahaVar || !d.sayfa.imlec) return Promise.resolve();
+      /* Sürmekte olan ek sayfa isteği varsa yenisi açılmaz; aynı söz döner. */
+      if (d.durum === 'veri' && d.ekYukleniyor) return ekIstek;
+      if (d.durum !== 'veri' || d.yenileniyor || !d.sayfa.dahaVar || !d.sayfa.imlec) return Promise.resolve();
       const benim = sira;
       yaz({ ...d, ekYukleniyor: true, ekHata: null });
-      return getir({ kapsam: d.kapsam, imlec: d.sayfa.imlec, anlik: d.sayfa.anlik }).then(
+      ekIstek = getir({ kapsam: d.kapsam, imlec: d.sayfa.imlec, anlik: d.sayfa.anlik }).then(
         ({ ilanlar, ...sayfa }) => {
           if (benim !== sira || durum.durum !== 'veri') return;
           const gorulen = new Set(durum.ilanlar.map((i) => i.id));
@@ -253,6 +280,22 @@ export function ilanListesi(getir: SayfaGetir, bildir: (d: ListeDurumu) => void,
           yaz({ ...durum, ekYukleniyor: false, ekHata: hataTuru(hata) });
         },
       );
+      return ekIstek;
+    },
+    tumunuYukle(): Promise<void> {
+      if (tumu && tumu.sira === sira) return tumu.is;
+      const benim = sira;
+      const devam = (): boolean =>
+        benim === sira && durum.durum === 'veri' && durum.sayfa.dahaVar && !durum.ekHata && !durum.yenileniyor;
+      const is = (async () => {
+        if (durum.durum === 'veri' && durum.ekHata) yaz({ ...durum, ekHata: null });
+        while (devam()) await api.dahaFazla();
+      })().finally(() => {
+        if (tumu?.is === is) tumu = null;
+      });
+      tumu = { sira: benim, is };
+      return is;
     },
   };
+  return api;
 }
