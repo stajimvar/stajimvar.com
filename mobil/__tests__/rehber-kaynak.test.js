@@ -1,0 +1,69 @@
+/**
+ * Rehber kaynak denetimi (mobil B6-3). Düz JS: tip denetimine Node tipleri
+ * eklemeden dosya okunuyor (firsat-kaynak.test.js ile aynı neden).
+ */
+const { readFileSync } = require('fs');
+const { join } = require('path');
+
+jest.mock('expo-secure-store', () => ({}));
+
+const oku = (yol) => readFileSync(join(__dirname, '..', yol), 'utf8');
+/* Yorumlar atılıyor: kural yorumlarda adı geçen yasak sözcükleri anlatabiliyor. */
+const kod = (yol) => oku(yol).replace(/\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}|^\s*\/\/.*$/gm, '');
+
+const DOSYALAR = ['src/veri/rehber.ts', 'src/veri/rehber-html.ts', 'app/rehber/index.tsx', 'app/rehber/konu/[konu].tsx', 'app/rehber/[slug].tsx'];
+
+test('konu etiketleri web src/data/rehberler.tsx KONULAR ile birebir aynı; işveren konusu mobilde yok', () => {
+  const web = readFileSync(join(__dirname, '../../src/data/rehberler.tsx'), 'utf8');
+  const blok = web.slice(web.indexOf('export const KONULAR'), web.indexOf('] as const', web.indexOf('export const KONULAR')));
+  const webEtiketleri = Object.fromEntries([...blok.matchAll(/\{\s*id:\s*'([^']+)',\s*etiket:\s*'([^']+)'\s*\}/g)].map((m) => [m[1], m[2]]));
+  expect(Object.keys(webEtiketleri).length).toBeGreaterThanOrEqual(7);
+  const { REHBER_KONULARI } = require('../src/veri/rehber');
+  for (const k of REHBER_KONULARI) expect([k.id, k.etiket]).toEqual([k.id, webEtiketleri[k.id]]);
+  const ogrenciKonulari = Object.keys(webEtiketleri).filter((id) => id !== 'isveren');
+  expect(REHBER_KONULARI.map((k) => k.id).sort()).toEqual(ogrenciKonulari.sort());
+});
+
+test('konu sırası web rehber merkezinin bölüm sırası', () => {
+  const web = readFileSync(join(__dirname, '../../src/components/RehberMerkezi.tsx'), 'utf8');
+  const sira = /KONU_BOLUMU_SIRASI = \[([^\]]+)\]/.exec(web)[1].match(/'([^']+)'/g).map((s) => s.slice(1, -1));
+  const { REHBER_KONULARI } = require('../src/veri/rehber');
+  expect(REHBER_KONULARI.map((k) => k.id)).toEqual(sira);
+});
+
+test('işveren rehberi gösterilmiyor: süzgeç web fonksiyonu, veri katmanında uygulanıyor', () => {
+  expect(kod('src/ortak/ortak.ts')).toMatch(/ogrenciRehberleri\s*\}\s*from '\.\.\/\.\.\/\.\.\/src\/lib\/rehber-mobil-verisi\.mjs'/);
+  expect(kod('src/veri/rehber.ts')).toMatch(/rehberler:\s*ogrenciRehberleri\(hepsi\)/);
+  for (const yol of DOSYALAR) expect([yol, /'isveren'/.test(kod(yol))]).toEqual([yol, false]);
+});
+
+test('WebView, svg ya da HTML çizim paketi yok; yeni paket eklenmedi', () => {
+  const paket = JSON.parse(oku('package.json'));
+  const hepsi = Object.keys({ ...paket.dependencies, ...paket.devDependencies });
+  for (const ad of ['react-native-webview', 'react-native-svg', 'react-native-render-html']) expect(hepsi).not.toContain(ad);
+  for (const yol of DOSYALAR) {
+    expect([yol, /from '(react-native-webview|react-native-svg|react-native-render-html)'|WebView/.test(kod(yol))]).toEqual([yol, false]);
+  }
+});
+
+test('ana sayfa: hızlı erişimde dördüncü kutu Rehber, misafire açık, /rehber', () => {
+  const k = kod('app/(sekmeler)/index.tsx');
+  const hizli = k.slice(k.indexOf('function HizliErisim('), k.indexOf('function ProfilIlerlemesi('));
+  expect(hizli).toMatch(/\{ etiket: 'Rehber', simge: 'book-outline', hedef: '\/rehber', misafireAcik: true \}/);
+  const etiketler = [...hizli.matchAll(/\{ etiket: '([^']+)'/g)].map((m) => m[1]);
+  expect(etiketler).toEqual(['Başvurularım', 'Kaydedilenler', 'CV', 'Rehber']);
+});
+
+test('yatay kaydırma ya da çip satırı yok', () => {
+  for (const yol of DOSYALAR) {
+    const k = kod(yol);
+    expect([yol, /horizontal/.test(k)]).toEqual([yol, false]);
+    expect([yol, /\bChip|\bcip/i.test(k)]).toEqual([yol, false]);
+  }
+});
+
+test('rehber verisi yalnız okunuyor: Supabase istemcisi ya da yazma yok', () => {
+  for (const yol of DOSYALAR) {
+    expect([yol, /supabaseAl|\.from\(|\.(insert|update|upsert|delete|rpc)\(/.test(kod(yol))]).toEqual([yol, false]);
+  }
+});

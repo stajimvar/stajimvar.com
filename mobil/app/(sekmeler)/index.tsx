@@ -112,15 +112,19 @@ function AramaAlani() {
 
 /*
   Hızlı erişim: giriş yapmışsa ilgili ekran. Misafirde (ve oturum henüz
-  okunurken) üçü de Profil'e gider; orada Giriş/Kayıt var. CV yönetimi
+  okunurken) ilk üçü Profil'e gider; orada Giriş/Kayıt var. CV yönetimi
   Profil sekmesindeki ProfilKarti'nda, ayrı CV ekranı yok.
+  B6-3: dördüncü kutu Rehber; oturum istemiyor, misafire de açık.
+  Dört kutu tek satırda: aralık 8, etiket gerekirse küçülüyor (en uzunu
+  "Kaydedilenler"); dokunma alanı kutunun kendisi, 76 yüksekliğinde.
 */
 function HizliErisim({ oturum }: { oturum: Oturum }) {
   const girisli = oturum.durum === 'giris';
-  const kutular: Array<{ etiket: string; simge: SimgeAdi; hedef: '/basvurularim' | '/kaydedilenler' | '/profil' }> = [
+  const kutular: Array<{ etiket: string; simge: SimgeAdi; hedef: '/basvurularim' | '/kaydedilenler' | '/profil' | '/rehber'; misafireAcik?: boolean }> = [
     { etiket: 'Başvurularım', simge: 'document-text-outline', hedef: girisli ? '/basvurularim' : '/profil' },
     { etiket: 'Kaydedilenler', simge: 'bookmark-outline', hedef: girisli ? '/kaydedilenler' : '/profil' },
     { etiket: 'CV', simge: 'person-circle-outline', hedef: '/profil' },
+    { etiket: 'Rehber', simge: 'book-outline', hedef: '/rehber', misafireAcik: true },
   ];
   return (
     <View style={s.hizli}>
@@ -129,13 +133,13 @@ function HizliErisim({ oturum }: { oturum: Oturum }) {
           key={k.etiket}
           accessibilityRole="button"
           accessibilityLabel={k.etiket}
-          accessibilityHint={girisli ? undefined : 'Giriş yapmak için Profil sekmesini açar'}
-          /* Profil bir sekme: navigate yığına kopya eklemez; diğer ikisi yığın ekranı. */
+          accessibilityHint={girisli || k.misafireAcik ? undefined : 'Giriş yapmak için Profil sekmesini açar'}
+          /* Profil bir sekme: navigate yığına kopya eklemez; diğerleri yığın ekranı. */
           onPress={() => (k.hedef === '/profil' ? router.navigate(k.hedef) : router.push(k.hedef))}
           style={({ pressed }) => [s.hizliKutu, pressed && s.basili]}
         >
           <Ionicons name={k.simge} size={24} color={renk.vurgu} />
-          <Text style={s.hizliMetin} numberOfLines={1}>
+          <Text style={s.hizliMetin} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {k.etiket}
           </Text>
         </Pressable>
@@ -303,7 +307,7 @@ const s = StyleSheet.create({
     borderRadius: kose.m,
   },
   aramaMetni: { flex: 1, fontSize: 15, color: renk.soluk },
-  hizli: { flexDirection: 'row', gap: bosluk.m },
+  hizli: { flexDirection: 'row', gap: bosluk.s },
   hizliKutu: {
     flex: 1,
     minHeight: 76,
@@ -311,7 +315,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: bosluk.xs,
     paddingVertical: bosluk.m,
-    paddingHorizontal: bosluk.xs,
+    paddingHorizontal: 2,
     backgroundColor: renk.yuzey,
     borderWidth: 1,
     borderColor: renk.kenar,

@@ -77,3 +77,10 @@ export { profilDolulugu } from '../../../src/lib/cv-hazirlik.mjs';
 */
 export { idPrefixFromSlug } from '../../../src/lib/slug.ts';
 export { BILDIRIM_GRUPLARI, bildirimleriGrupla } from '../../../src/lib/bildirim-grubu.mjs';
+/*
+  Rehber (mobil B6-3): işveren rehberlerini gizleyen öğrenci süzgeci ve
+  web rehber aramasının Türkçe katlaması ile en az harf sınırı. İkisi de
+  saf; rehber-arama.mjs hiçbir şey içe aktarmıyor.
+*/
+export { ogrenciRehberleri } from '../../../src/lib/rehber-mobil-verisi.mjs';
+export { EN_AZ_HARF, sadelestir } from '../../../src/lib/rehber-arama.mjs';
