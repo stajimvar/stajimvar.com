@@ -1,5 +1,6 @@
 import { ilanIli } from '../ilan-ili.mjs';
-import { SEHIR_SAYFALARI, sehirYolu } from './sehir-sayfalari.mjs';
+import { listeTanimi, sehirYolu } from './sehir-sayfalari.mjs';
+import { yazStajiIlaniMi, yazStajiYili, yilYazanSayisi } from './yaz-staji.mjs';
 import { ARSIV_SAYFA_BOYU, acikIlanMi, arsivSirasi, arsivSayfaNumaralari } from './ilan-arsivi.mjs';
 import { istanbulBugun } from './ilan-sayfasi.mjs';
 import { kacir } from './metin.mjs';
@@ -39,7 +40,7 @@ import { ilanKartlariHtml } from './ilan-karti-html.mjs';
   (dolayısıyla ilan-sayfasi.mjs'i) içe aktarmadan kullanabilsin diye.
   Eski içe aktarımlar çalışsın: aynı adlar buradan da dışa veriliyor.
 */
-export { SEHIR_SAYFALARI, sehirYolu, sehirBaglantisi, ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
+export { SEHIR_SAYFALARI, KONU_SAYFALARI, LISTE_SAYFASI_SLUGLARI, listeTanimi, sehirYolu, sehirBaglantisi, ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
 
 export const SEHIR_ESIGI = 10;
 
@@ -53,18 +54,20 @@ export const SEHIR_ILAN_SECIMI =
  */
 export function sehirAdresiniCoz(yol) {
   const m = String(yol || '').match(/^\/staj-ilanlari\/([a-z0-9-]+)(?:\/sayfa\/([0-9]+))?(\/?)$/);
-  if (!m || !Object.hasOwn(SEHIR_SAYFALARI, m[1])) return null;
+  const tanim = m ? listeTanimi(m[1]) : null;
+  if (!tanim) return null;
   const slug = m[1];
+  const il = tanim.il ?? null;
   if (m[2] !== undefined) {
     const n = Number(m[2]);
     /* "/sayfa/01", "/sayfa/0": aynı içeriğin ikinci adresi olmasın. */
     if (!Number.isSafeInteger(n) || n < 1 || String(n) !== m[2]) return null;
     if (n === 1) return { yonlendir: sehirYolu(slug) };
     if (m[3]) return { yonlendir: sehirYolu(slug, n) };
-    return { slug, il: SEHIR_SAYFALARI[slug].il, sayfa: n };
+    return { slug, il, sayfa: n };
   }
   if (m[3]) return { yonlendir: sehirYolu(slug) };
-  return { slug, il: SEHIR_SAYFALARI[slug].il, sayfa: 1 };
+  return { slug, il, sayfa: 1 };
 }
 
 /**
@@ -74,7 +77,7 @@ export function sehirAdresiniCoz(yol) {
  */
 export function sehirOnekindeMi(yol) {
   const m = String(yol || '').match(/^\/staj-ilanlari\/([a-z0-9-]+)(?:\/|$)/);
-  return Boolean(m && Object.hasOwn(SEHIR_SAYFALARI, m[1]));
+  return Boolean(m && listeTanimi(m[1]));
 }
 
 const sade = (t) => String(t || '').trim().toLocaleLowerCase('tr').replace(/\s+/g, ' ');
@@ -92,8 +95,24 @@ export function sehirSirasi(a, b) {
   return arsivSirasi(a, b);
 }
 
-/** Şehrin açık ilanları, sıralı ve tekrarsız. */
+/**
+ * Sayfanın seçim kuralı: şehir için il adı (string), konu için ilan → boolean.
+ * Ön render, kenar ve uygulama aynı kuralı buradan alıyor.
+ */
+export function listeSecicisi(slug) {
+  const tanim = listeTanimi(slug);
+  if (!tanim) return null;
+  if (tanim.tur === 'sehir') return tanim.il;
+  if (slug === 'yaz-staji') return (i, bugun) => yazStajiIlaniMi(i, yazStajiYili(bugun));
+  return null;
+}
+
+/**
+ * Sayfanın açık ilanları, sıralı ve tekrarsız. İkinci argüman il adı
+ * (şehir sayfası) ya da `listeSecicisi`nin verdiği fonksiyon (konu sayfası).
+ */
 export function sehirIlanlari(ilanlar, il, bugun = istanbulBugun()) {
+  const uygun = typeof il === 'function' ? (i) => il(i, bugun) : (i) => ilanIli(i) === il;
   const kimlik = new Set();
   const imza = new Set();
   const sonuc = [];
@@ -101,17 +120,104 @@ export function sehirIlanlari(ilanlar, il, bugun = istanbulBugun()) {
     if (!i || !i.id || !String(i.title || '').trim()) continue;
     if (i.status !== undefined && i.status !== 'published') continue;
     if (!acikIlanMi(i, bugun)) continue;
-    if (ilanIli(i) !== il) continue;
+    if (!uygun(i)) continue;
     const k = `${sade(i.companies?.name)}|${sade(i.title)}`;
     if (kimlik.has(i.id) || imza.has(k)) continue;
     kimlik.add(i.id);
     imza.add(k);
     sonuc.push(i);
   }
+  return typeof il === 'function' ? sirketSirasiyla(sonuc) : sonuc;
+}
+
+/*
+  KONU SAYFASINDA ŞİRKETLER SIRAYLA (12 Aralık 2026)
+
+  Yaz stajı ilanlarının 141/166'sı Baykar'ın ve hepsi İstanbul'da. Son
+  başvuru sırasıyla dizilince ilk sayfa İstanbul sayfasının ilk sayfasıyla
+  büyük ölçüde aynı ilanları taşıyordu (ölçüldü: 30 ilanın 12'si ortak,
+  metnin %57'si). Konu sayfası şirketleri sırayla dolaşıyor: her şirketin
+  kendi ilanları son başvuru sırasında, şirketler en yakın son başvurusuna
+  göre. İlk sayfada her şirket görünüyor; sayfa İstanbul listesinin kopyası
+  olmuyor.
+*/
+function sirketSirasiyla(liste) {
+  const gruplar = new Map();
+  for (const i of liste) {
+    const k = sade(i.companies?.name) || i.id;
+    if (!gruplar.has(k)) gruplar.set(k, []);
+    gruplar.get(k).push(i);
+  }
+  const kuyruklar = [...gruplar.values()];
+  const sonuc = [];
+  for (let n = 0; sonuc.length < liste.length; n++) {
+    for (const q of kuyruklar) if (q[n]) sonuc.push(q[n]);
+  }
   return sonuc;
 }
 
 const SITE = 'https://stajimvar.com';
+
+/**
+ * SAYFA METİNLERİ — ön render, kenar ve uygulama aynı cümleleri yazıyor.
+ *
+ * Şehir sayfasının cümleleri 14 Ekim 2026'dan beri aynı; konu sayfası
+ * (yaz stajı) yalnız veriden sayılan sayıları söylüyor: kaç ilan, kaç
+ * şirket, kaçının başlığı hedef yılı açıkça yazıyor.
+ *
+ * @returns {null | {kirinti: string, h1: string, baslik: string, aciklama: string, giris: string, bos: string, rehber: null | Array<[string, string, string]>}}
+ *   rehber: [önce, bağlantı metni, adres] + ... — yalnız konu sayfasının ilk sayfasında.
+ */
+export function listeMetni(slug, { sayfa = 1, toplamSayfa = 1, liste = [], bugun = istanbulBugun() } = {}) {
+  const tanim = listeTanimi(slug);
+  if (!tanim) return null;
+  const ilkSayfa = sayfa === 1;
+  const adet = liste.length;
+  const sirketSayisi = new Set(liste.map((i) => sade(i.companies?.name)).filter(Boolean)).size;
+  const sayfaEki = toplamSayfa > 1 ? ` · sayfa ${sayfa}/${toplamSayfa}` : '';
+  if (tanim.tur === 'sehir') {
+    return {
+      kirinti: tanim.il,
+      h1: `${tanim.il} ${ilkSayfa ? 'Staj İlanları' : 'staj ilanları'}`,
+      baslik: ilkSayfa
+        ? `${tanim.il} Staj İlanları | StajımVar`
+        : `${tanim.il} staj ilanları — sayfa ${sayfa}/${toplamSayfa} | StajımVar`,
+      aciklama:
+        `${tanim.bulunma} ${adet} açık staj ilanı, ${sirketSayisi} şirketin kendi kariyer sayfasından; ` +
+        `son başvurusu yaklaşandan başlayarak${sayfaEki}.`,
+      giris:
+        `${tanim.bulunma} ${adet} açık staj ilanı, ${sirketSayisi} şirketten. ` +
+        'Başvuru şirketin kendi sayfasında yapılıyor; son başvurusu geçen ve yayından kalkan ilan listeden çıkıyor.' +
+        (toplamSayfa > 1 ? ` Sayfa ${sayfa}/${toplamSayfa}.` : ''),
+      bos: `Şu anda ${tanim.bulunma} açık staj ilanı yok.`,
+      rehber: null,
+    };
+  }
+  const yil = yazStajiYili(bugun);
+  const yilli = yilYazanSayisi(liste, yil);
+  return {
+    kirinti: tanim.ad,
+    h1: `${ilkSayfa ? 'Yaz Stajı İlanları' : 'Yaz stajı ilanları'} ${yil}`,
+    baslik: ilkSayfa
+      ? `Yaz Stajı İlanları ${yil} | Güncel Yaz Stajı Fırsatları - StajımVar`
+      : `Yaz stajı ilanları ${yil} — sayfa ${sayfa}/${toplamSayfa} | StajımVar`,
+    aciklama:
+      `Başlığında yaz dönemi geçen ${adet} açık staj ilanı (${yilli} tanesi ${yil} yazı için), ${sirketSayisi} şirketten. ` +
+      `Başvuru şirketin kendi sayfasında${sayfaEki}.`,
+    giris:
+      `Başlığında yaz dönemi geçen ${adet} açık staj ilanı, ${sirketSayisi} şirketten; ${yilli} tanesinin başlığı ${yil} yazını açıkça yazıyor. ` +
+      'Başvuru şirketin kendi sayfasında yapılıyor; son başvurusu geçen ve yayından kalkan ilan listeden çıkıyor.' +
+      (toplamSayfa > 1 ? ` Sayfa ${sayfa}/${toplamSayfa}.` : ''),
+    bos: 'Şu anda açık yaz stajı ilanı yok.',
+    rehber: ilkSayfa
+      ? [
+          ['Yaz stajının başvurusu yazın değil, kışın yapılıyor: ', 'hangi ay ne açılıyor', '/rehber/yaz-staji-ne-zaman-basvurulur'],
+          ['. Okulun stajı zorunlu tutuyorsa ', 'zorunlu staj rehberine', '/rehber/zorunlu-staj-rehberi'],
+          [' de bak.', '', ''],
+        ]
+      : null,
+  };
+}
 
 /**
  * Şehir sayfasının ön render / kenar girdisi (`sayfaHtml`ın `s` nesnesi).
@@ -126,13 +232,12 @@ const SITE = 'https://stajimvar.com';
  *   null: sayfa numarası aralık dışında (404).
  */
 export function sehirSayfasi({ slug, sayfa = 1, ilanlar, etiketler, bugun = istanbulBugun() }) {
-  const tanim = SEHIR_SAYFALARI[slug];
-  if (!tanim) return null;
-  const liste = sehirIlanlari(ilanlar, tanim.il, bugun);
+  const secici = listeSecicisi(slug);
+  if (!secici) return null;
+  const liste = sehirIlanlari(ilanlar, secici, bugun);
   const toplamSayfa = Math.max(1, Math.ceil(liste.length / ARSIV_SAYFA_BOYU));
   if (!Number.isInteger(sayfa) || sayfa < 1 || sayfa > toplamSayfa) return null;
   const dilim = liste.slice((sayfa - 1) * ARSIV_SAYFA_BOYU, sayfa * ARSIV_SAYFA_BOYU);
-  const sirketSayisi = new Set(liste.map((i) => sade(i.companies?.name)).filter(Boolean)).size;
 
   /* Çalışma şekli dağılımı: yalnız veride olan değerler, uydurma yok. */
   const sekiller = new Map();
@@ -144,12 +249,11 @@ export function sehirSayfasi({ slug, sayfa = 1, ilanlar, etiketler, bugun = ista
 
   const ilkSayfa = sayfa === 1;
   const yol = sehirYolu(slug, sayfa);
-  const baslik = ilkSayfa
-    ? `${tanim.il} Staj İlanları | StajımVar`
-    : `${tanim.il} staj ilanları — sayfa ${sayfa}/${toplamSayfa} | StajımVar`;
-  const aciklama =
-    `${tanim.bulunma} ${liste.length} açık staj ilanı, ${sirketSayisi} şirketin kendi kariyer sayfasından; ` +
-    `son başvurusu yaklaşandan başlayarak${toplamSayfa > 1 ? ` · sayfa ${sayfa}/${toplamSayfa}` : ''}.`;
+  const metin = listeMetni(slug, { sayfa, toplamSayfa, liste, bugun });
+  const { baslik, aciklama } = metin;
+  const rehberSatiri = metin.rehber
+    ? `<p>${metin.rehber.map(([once, bag, adres]) => kacir(once) + (adres ? `<a href="${adres}">${kacir(bag)}</a>` : '')).join('')}</p>`
+    : '';
 
   const numaralar =
     toplamSayfa > 1
@@ -173,17 +277,15 @@ export function sehirSayfasi({ slug, sayfa = 1, ilanlar, etiketler, bugun = ista
 
   const govde =
     '<main>' +
-    `<nav aria-label="Sayfa yolu" class="sv-kirinti"><a href="/staj-ilanlari">Staj ilanları</a> › ${kacir(tanim.il)}</nav>` +
-    `<h1>${kacir(tanim.il)} ${ilkSayfa ? 'Staj İlanları' : 'staj ilanları'}</h1>` +
-    `<p>${kacir(tanim.bulunma)} ${liste.length} açık staj ilanı, ${sirketSayisi} şirketten. ` +
-    'Başvuru şirketin kendi sayfasında yapılıyor; son başvurusu geçen ve yayından kalkan ilan listeden çıkıyor.' +
-    (toplamSayfa > 1 ? ` Sayfa ${sayfa}/${toplamSayfa}.` : '') +
-    '</p>' +
+    `<nav aria-label="Sayfa yolu" class="sv-kirinti"><a href="/staj-ilanlari">Staj ilanları</a> › ${kacir(metin.kirinti)}</nav>` +
+    `<h1>${kacir(metin.h1)}</h1>` +
+    `<p>${kacir(metin.giris)}</p>` +
+    rehberSatiri +
     /* Düz bilgi satırı: `.sv-alt` mavi vurgu, bağlantı gibi görünüyordu (telefonda görüldü). */
     (dagilim ? `<p>Çalışma şekli: ${kacir(dagilim)}</p>` : '') +
     (dilim.length
       ? ilanKartlariHtml(dilim, etiketler)
-      : `<p>Şu anda ${kacir(tanim.bulunma)} açık staj ilanı yok.</p>`) +
+      : `<p>${kacir(metin.bos)}</p>`) +
     (gezinme ? `<nav aria-label="Sayfalar" class="sv-sayfalar"><p>${gezinme}</p></nav>` : '') +
     '<p class="sv-tum-ilanlar"><a href="/staj-ilanlari">Türkiye\'deki tüm staj ilanları →</a></p>' +
     '</main>';
@@ -191,7 +293,7 @@ export function sehirSayfasi({ slug, sayfa = 1, ilanlar, etiketler, bugun = ista
   const kirinti = [
     { name: 'Ana sayfa', item: `${SITE}/` },
     { name: 'Staj ilanları', item: `${SITE}/staj-ilanlari` },
-    { name: `${tanim.il}`, item: `${SITE}${sehirYolu(slug)}` },
+    { name: metin.kirinti, item: `${SITE}${sehirYolu(slug)}` },
     ...(ilkSayfa ? [] : [{ name: `Sayfa ${sayfa}`, item: `${SITE}${yol}` }]),
   ].map((o, n) => ({ '@type': 'ListItem', position: n + 1, ...o }));
 

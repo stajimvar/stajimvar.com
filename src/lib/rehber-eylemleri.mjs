@@ -120,6 +120,7 @@ const ESLEME = {
   'yaz-okulu-ve-staj': ['kariyerMerkezleri', 'ilanlar'],
   'staj-kabul-yazisi': ['kariyerMerkezleri', 'ilanlar'],
   'staj-sigortasi-emeklilige-sayilir-mi': ['kariyerMerkezleri', 'ilanlar'],
+  'bolum-bolum-staj-rehberi': ['bolumler', 'kariyerMerkezleri', 'ilanlar'],
 
   // --- burs ve destek
   'burslar-hangi-aylarda-acilir': ['burslar'],

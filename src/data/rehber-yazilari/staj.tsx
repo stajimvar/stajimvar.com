@@ -1694,7 +1694,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
             'kayıtlı şirketlere tek başvuruyla görünmenin yolu bu; ayrıntısı [Ulusal Staj Programı rehberinde](/rehber/ulusal-staj-programi).',
           'StajımVar\'ın kendi ilan kaydında başlığında ya da döneminde "yaz" geçen ilan sayısı Ekim 2026\'da 3 iken Kasım\'da ' +
             '32\'ye, 11 Aralık\'a kadar da 138\'e çıktı. Bu ilanların çoğu Baykar\'a ait; Fergani Uzay ve Procter & Gamble da ' +
-            'yaz stajı ilanlarını bu dönemde açtı. Güncel olanlar [staj ilanları sayfasında](/staj-ilanlari).',
+            'yaz stajı ilanlarını bu dönemde açtı. Açık olanlar [yaz stajı ilanları sayfasında](/staj-ilanlari/yaz-staji).',
         ],
       },
       {
@@ -1756,7 +1756,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
     inceleyen: 'StajımVar içerik ekibi',
     sonrakiAdim: {
       etiket: 'Yaz stajı ilanlarına bak',
-      yol: '/staj-ilanlari',
+      yol: '/staj-ilanlari/yaz-staji',
       aciklama: '2027 yaz stajı için açılan ilanlar.',
     },
   }),
@@ -1884,6 +1884,162 @@ export const STAJ_REHBERLERI: Rehber[] = [
       etiket: 'Staj gününü hesapla',
       yol: '/araclar/staj-gunu-hesaplama',
       aciklama: 'Kabul yazısındaki tarihlerin iş günü şartını karşıladığını kontrol et.',
+    },
+  }),
+  metinRehberi({
+    slug: 'bolum-bolum-staj-rehberi',
+    guncelleme: '2026-12-12',
+    baslik: 'Bölüm bölüm staj rehberi: hangi bölümde kaç gün, ne tür staj?',
+    seoBaslik: 'Bölüm bölüm staj rehberi: mühendislik, mimarlık, MYO, tıp, öğretmenlik, hukuk',
+    ozet: 'Mühendislik, mimarlık, meslek yüksekokulu, öğretmenlik, tıp ve hukukta staj nasıl işliyor; okulların kendi yönergelerinden örneklerle.',
+    konu: 'staj',
+    etiketler: ['bölüm bölüm staj', 'zorunlu staj süresi', 'mühendislik stajı', 'mimarlık stajı', 'myo stajı', 'intörnlük', 'avukatlık stajı'],
+    aciklama:
+      'Hangi bölümde kaç iş günü staj var, staj hangi sınıfta yapılıyor? Mühendislik, mimarlık, MYO, öğretmenlik, tıp ' +
+      've hukuktan, okulların resmî yönergelerine dayanan örnekler.',
+    hizliCevap:
+      'Staj süresini bölümün adı değil, okulunun staj yönergesi belirliyor. Ortak alt sınır Yükseköğretimde Uygulamalı ' +
+      'Eğitimler Çerçeve Yönetmeliği\'nde: staj en az 20 iş günü. Örnekler: Ankara Üniversitesi İnşaat Mühendisliği\'nde ' +
+      'toplam en az 30 iş günü, ODTÜ Maden Mühendisliği\'nde her biri en az 20 iş günü olan iki yaz stajı, ODTÜ Mimarlık\'ta ' +
+      '30 iş günlük şantiye stajı, Marmara Üniversitesi Teknik Bilimler MYO\'da 30, Ankara Üniversitesi Bala MYO\'da 25 iş günü. ' +
+      'Öğretmenlik, tıp ve hukukta ise staj ayrı bir düzenle yürüyor: öğretmenlik uygulaması, intörnlük ve mezuniyetten sonra avukatlık stajı.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Aynı bölümün adı iki üniversitede aynı olsa da staj kuralları farklı olabiliyor. Bu rehber, "benim bölümümde ' +
+            'staj nasıl işliyor" sorusuna okulların kendi belgelerinden örneklerle bir çerçeve çiziyor. Bağlayıcı olan her ' +
+            'zaman kendi okulunun yönergesi; genel kurallar için [zorunlu staj rehberine](/rehber/zorunlu-staj-rehberi) bak.',
+        ],
+      },
+      {
+        baslik: 'Örnekler tek tabloda',
+        tablo: {
+          sutunlar: ['Bölüm grubu', 'Örnek okul', 'Yönergede yazan'],
+          satirlar: [
+            ['İnşaat mühendisliği', 'Ankara Üniversitesi', 'Toplam en az 30 iş günü; 4. yarıyıl sonundan itibaren'],
+            ['Maden mühendisliği', 'ODTÜ', 'İki zorunlu yaz stajı, her biri en az 20 iş günü'],
+            ['Mimarlık', 'ODTÜ', 'Şantiye stajı, 30 iş günü, 2. sınıfın sonunda'],
+            ['Meslek yüksekokulu', 'Marmara Üniversitesi Teknik Bilimler MYO', '30 iş günü; en erken 2. yarıyıldan sonraki yaz'],
+            ['Meslek yüksekokulu', 'Ankara Üniversitesi Bala MYO', '25 iş günü; 1. sınıfın yazından itibaren'],
+            ['Öğretmenlik', 'Gazi Üniversitesi Eğitim Fakültesi', 'Öğretmenlik Uygulaması I ve II: iki dönem, haftada 6 saat okulda'],
+            ['Tıp', 'YÖK çalıştay raporu', 'Altı yıllık eğitimin son yılı intörnlük'],
+            ['Hukuk (mesleğe giriş)', 'Avukatlık Staj Yönetmeliği', 'Mezuniyetten sonra bir yıl avukatlık stajı'],
+          ],
+        },
+        uyari:
+          'Tablodaki sayılar o okulun belgesinde yazanlar; başka okul için örnek, kural değil. Kendi bölümünün sayısını ' +
+          'öğrenmek için bölüm sayfasındaki staj yönergesine ya da staj komisyonuna bak.',
+      },
+      {
+        baslik: 'Mühendislik',
+        paragraflar: [
+          'Mühendislik bölümlerinde staj genellikle yaz tatilinde ve birden fazla parça hâlinde yapılıyor. Ankara ' +
+            'Üniversitesi İnşaat Mühendisliği\'nin 2025 yönergesi toplamda en az 30 iş günü istiyor ve stajın 4. yarıyıl ' +
+            'sonundan itibaren yapılabileceğini yazıyor. ODTÜ Maden Mühendisliği\'nde iki ayrı zorunlu yaz stajı var; her ' +
+            'biri en az 20 iş günü.',
+          'Hangi şirketlerin hangi bölümden stajyer aldığını [bölüm sayfalarında](/bolumler) görebilirsin; örneğin ' +
+            '[inşaat mühendisliği](/bolum/insaat-muhendisligi) ya da [bilgisayar mühendisliği](/bolum/bilgisayar-muhendisligi).',
+        ],
+      },
+      {
+        baslik: 'Mimarlık',
+        paragraflar: [
+          'Mimarlıkta stajın bir kısmı çoğu okulda şantiyede, bir kısmı büroda yapılıyor. ODTÜ Mimarlık\'ın ARCH 290 ' +
+            'şantiye stajı 30 iş günü ve 2. sınıfın sonunda yapılıyor. Büro stajının süresi ve zamanı okula göre değişiyor. ' +
+            'İlgili bölüm sayfası: [mimarlık](/bolum/mimarlik).',
+        ],
+      },
+      {
+        baslik: 'Meslek yüksekokulları',
+        paragraflar: [
+          'İki yıllık programlarda staj daha erken başlayabiliyor. Ankara Üniversitesi Bala MYO\'da staj 25 iş günü ve ' +
+            '1. sınıfın yazından itibaren yapılabiliyor. Marmara Üniversitesi Teknik Bilimler MYO\'nun 2025 yönergesi 30 iş ' +
+            'günü istiyor; staj en erken 2. yarıyıldan sonraki yaz tatilinde.',
+          'Bazı programlar stajın yerine ya da yanında bir dönemi işyerinde geçirme modelini kullanıyor. Bunun nasıl ' +
+            'işlediği [işletmede mesleki eğitim](/rehber/isletmede-mesleki-egitim) rehberinde. Örnek bölüm sayfası: ' +
+            '[bilgisayar programcılığı](/bolum/bilgisayar-programciligi).',
+        ],
+      },
+      {
+        baslik: 'Öğretmenlik',
+        paragraflar: [
+          'Eğitim fakültelerinde şirket stajı yerine okullarda öğretmenlik uygulaması yapılıyor. Gazi Üniversitesi ' +
+            'Eğitim Fakültesi\'nin kılavuzuna göre Öğretmenlik Uygulaması I ve II iki dönem sürüyor; her dönem haftada 2 ' +
+            'saat teorik ders ve 6 saat uygulama okulunda geçiyor. Uygulama, Millî Eğitim Bakanlığı ile YÖK arasındaki ' +
+            'protokole göre yürüyor.',
+        ],
+      },
+      {
+        baslik: 'Tıp',
+        paragraflar: [
+          'Tıp fakültelerinde son yıl intörnlük: öğrenci bir yıl boyunca hastane bölümlerinde dönüşümlü çalışıyor. YÖK\'ün ' +
+            'intörnlük çalıştayı raporu bunu altı yıllık eğitimin son yılı olarak anlatıyor. Alt sınıflarda yaz stajı ' +
+            'zorunluluğu okula göre değişiyor. Bölüm sayfası: [tıp](/bolum/tip).',
+        ],
+      },
+      {
+        baslik: 'Hukuk',
+        paragraflar: [
+          'Avukat olmak için gereken staj mezuniyetten sonra yapılıyor ve öğrenci stajından ayrı. Avukatlık Staj ' +
+            'Yönetmeliği\'ne göre bu staj bir yıl: ilk altı ayı mahkemelerde, kalanı bir avukatın yanında. Fakülte ' +
+            'yıllarında yapılan stajların zorunlu olup olmadığı fakülteye göre değişiyor. Bölüm sayfası: [hukuk](/bolum/hukuk).',
+        ],
+      },
+      {
+        baslik: 'Kendi bölümünün kuralını bulmak için',
+        kontrol: {
+          maddeler: [
+            'Bölümünün internet sitesinde "staj yönergesi" ya da "staj esasları" belgesini bul ve tarihine bak.',
+            'Toplam iş günü sayısını, kaç parçaya bölündüğünü ve hangi sınıftan sonra yapılabildiğini not et.',
+            'Cumartesinin sayılıp sayılmadığını ve hangi işyerlerinin kabul edildiğini kontrol et.',
+            'Belirsiz bir nokta varsa bölümün staj komisyonuna yazılı sor.',
+            'Tarihlerin iş günü şartını karşıladığını [staj günü hesaplama aracıyla](/araclar/staj-gunu-hesaplama) kontrol et.',
+          ],
+        },
+        paragraflar: [
+          'Yazın staj yapacaksan başvuru zamanlaması için [yaz stajına ne zaman başvurulur](/rehber/yaz-staji-ne-zaman-basvurulur) ' +
+            'rehberine, açık ilanlar için [yaz stajı ilanları](/staj-ilanlari/yaz-staji) sayfasına bak.',
+        ],
+      },
+    ],
+    sss: [
+      {
+        soru: 'Zorunlu staj kaç iş günü olmalı?',
+        cevap:
+          'Çerçeve Yönetmelik en az 20 iş günü diyor; okullar bunun üstünde süre isteyebiliyor. Örneğin Ankara Üniversitesi İnşaat Mühendisliği toplam en az 30 iş günü istiyor. Kesin sayı kendi okulunun yönergesinde.',
+      },
+      {
+        soru: 'Mühendislikte staj kaç parça yapılır?',
+        cevap:
+          'Okula göre değişiyor. ODTÜ Maden Mühendisliği\'nde iki ayrı yaz stajı var, her biri en az 20 iş günü; başka okullar toplam süreyi verip bölmeyi öğrenciye bırakabiliyor.',
+      },
+      {
+        soru: 'MYO\'da staj hangi sınıfta yapılır?',
+        cevap:
+          'Okula göre değişiyor: Ankara Üniversitesi Bala MYO\'da 1. sınıfın yazından itibaren, Marmara Üniversitesi Teknik Bilimler MYO\'da en erken 2. yarıyıldan sonraki yaz.',
+      },
+      {
+        soru: 'Hukuk öğrencisi avukatlık stajını okurken yapabilir mi?',
+        cevap:
+          'Hayır. Avukatlık stajı hukuk fakültesinden mezun olduktan sonra bir yıl süreyle yapılıyor. Okurken yapılan stajlar fakültenin kendi kurallarına bağlı.',
+      },
+    ],
+    kaynaklar: [
+      { etiket: 'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği, m.13', adres: 'https://www.resmigazete.gov.tr/eskiler/2021/06/20210617-2.htm', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: 'Stajın en az 20 iş günü olduğu.' },
+      { etiket: 'İnşaat Mühendisliği Bölümü 2025 Staj Yönergesi, m.9', adres: 'https://civil.eng.ankara.edu.tr/wp-content/uploads/sites/385/2025/02/2025-Staj-Yonergesi.pdf', kurum: 'Ankara Üniversitesi', tur: 'belge', destekledigi: 'Toplam en az 30 iş günü ve 4. yarıyıl sonundan itibaren.' },
+      { etiket: 'Maden Mühendisliği yaz stajı uygulama usul ve esasları, m.4', adres: 'https://mine.metu.edu.tr/tr/system/files/yaz_staji_sureclerinin_uygulama_usul_ve_esaslari.pdf', kurum: 'Orta Doğu Teknik Üniversitesi', tur: 'belge', destekledigi: 'İki zorunlu yaz stajı, her biri en az 20 iş günü.' },
+      { etiket: 'ARCH 290 şantiye stajı', adres: 'https://archweb.metu.edu.tr/system/files/programs/arch290_tr.pdf', kurum: 'Orta Doğu Teknik Üniversitesi', tur: 'belge', destekledigi: 'Şantiye stajının 30 iş günü ve 2. sınıf sonunda olduğu.' },
+      { etiket: 'Teknik Bilimler MYO Öğrenci Staj Yönergesi, m.6', adres: 'https://ydil.marmara.edu.tr/dosya/oidb/Mevzuat/TBMYO%20Ogrenci%20Staj%20Yonergesi%2021082025%20(1).pdf', kurum: 'Marmara Üniversitesi', tur: 'belge', destekledigi: '30 iş günü ve en erken 2. yarıyıldan sonraki yaz.' },
+      { etiket: 'Bala Meslek Yüksekokulu Staj Yönergesi, m.10', adres: 'https://balamyo.ankara.edu.tr/wp-content/uploads/sites/418/2024/07/bala-myo-staj-yonergesi.pdf', kurum: 'Ankara Üniversitesi', tur: 'belge', destekledigi: '25 iş günü ve 1. sınıfın yazından itibaren.' },
+      { etiket: 'Öğretmenlik Uygulaması I-II kılavuzu', adres: 'https://webupload.gazi.edu.tr/upload/87/2024/11/26/434780c8-e24d-4124-8729-b43e05cb808c-0bc5b626-9784-4999-8df7-22709ad1e832-gef-ogr-uyg-i-ii-kilavuz.pdf', kurum: 'Gazi Üniversitesi Eğitim Fakültesi', tur: 'belge', destekledigi: 'İki dönem, haftada 2 saat teori ve 6 saat okulda uygulama.' },
+      { etiket: 'Tıp eğitiminde intörnlük çalıştayı raporu', adres: 'https://www.yok.gov.tr/Documents/Yayinlar/Yayinlarimiz/Tip_egitiminde_intornluk_calistayi.pdf', kurum: 'Yükseköğretim Kurulu', tur: 'belge', destekledigi: 'İntörnlüğün altı yıllık tıp eğitiminin son yılı olduğu.' },
+      { etiket: 'TBB Avukatlık Staj Yönetmeliği, m.12 ve m.14', adres: 'https://higm.adalet.gov.tr/Resimler/SayfaDokuman/20260723185344804TBB%20Avukatl%C4%B1k%20Staj%20Y%C3%B6netmeli%C4%9Fi.pdf', kurum: 'T.C. Adalet Bakanlığı', tur: 'belge', destekledigi: 'Avukatlık stajının bir yıl olduğu; ilk altı ayın mahkemelerde, kalanının avukat yanında yapıldığı.' },
+    ],
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Bölümüne göre staj yerleri',
+      yol: '/bolumler',
+      aciklama: 'Bölümünden stajyer alan şirketler ve açık ilanlar.',
     },
   }),
 ];

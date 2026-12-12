@@ -25,6 +25,33 @@ export const SEHIR_SAYFALARI = Object.freeze({
   bursa: Object.freeze({ il: 'Bursa', bulunma: "Bursa'daki" }),
 });
 
+/**
+ * KONU SAYFALARI — AYNI ALTYAPI, İL YERİNE BAŞLIK KURALI (12 Aralık 2026)
+ *
+ * /staj-ilanlari/<konu> şehir sayfasıyla aynı yoldan çiziliyor (ön render,
+ * kenarda canlı veri, uygulama, aynı eşik ve sayfalama). Seçim kuralı
+ * sehir-ilanlari.mjs'te (`listeSecicisi`). Şehir bağlantısı bu sayfalara
+ * gitmiyor: ilanSehirBaglantisi yalnız SEHIR_SAYFALARI'na bakıyor.
+ *
+ * "zorunlu-staj" BİLEREK YOK: ilanın zorunlu stajı kabul ettiğini söyleyen
+ * alan (mandatory_staj_accepted) 12 Aralık 2026'da yalnız 5 açık ilanda
+ * dolu (1'i Türkiye). Bilinmeyeni "zorunlu staj ilanı" diye listelemek
+ * yanlış olurdu; alan dolmadan sayfa açılmamalı.
+ */
+export const KONU_SAYFALARI = Object.freeze({
+  'yaz-staji': Object.freeze({ ad: 'Yaz stajı' }),
+});
+
+/** Şehir ya da konu sayfası tanımı; bilinmeyen slug için null. */
+export function listeTanimi(slug) {
+  if (Object.hasOwn(SEHIR_SAYFALARI, slug)) return { tur: 'sehir', ...SEHIR_SAYFALARI[slug] };
+  if (Object.hasOwn(KONU_SAYFALARI, slug)) return { tur: 'konu', ...KONU_SAYFALARI[slug] };
+  return null;
+}
+
+/** Ön render, önbellek ve uygulama rotası için bütün slug'lar. */
+export const LISTE_SAYFASI_SLUGLARI = Object.freeze([...Object.keys(SEHIR_SAYFALARI), ...Object.keys(KONU_SAYFALARI)]);
+
 export const sehirYolu = (slug, n = 1) => (n <= 1 ? `/staj-ilanlari/${slug}` : `/staj-ilanlari/${slug}/sayfa/${n}`);
 
 /*
