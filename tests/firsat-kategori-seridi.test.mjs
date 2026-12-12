@@ -28,10 +28,11 @@ const rehberMerkezi = oku('src/components/RehberMerkezi.tsx');
 test('ŞERİT KOPYALANMADI, PAYLAŞILDI', () => {
   assert.match(firsatlar, /import \{ KonuSeridi \} from '\.\/KonuSeridi'/);
   /*
-    REHBER DE KÜRE ŞERİDİNE DÖNDÜ (kullanıcı isteği, 16 Eylül 2026):
-    haplar kalktı, İlanlar ve Fırsatlar ile tek tip küreler. Aynı bileşen.
+    REHBER ŞERİTTEN ÇIKTI (kullanıcı isteği, 12 Aralık 2026): öğrenci
+    rehberi İşveren rehberinin düzenini aldı ve o düzende yatay şerit yok.
+    Rehber kendi şerit kopyasını da yazmıyor.
   */
-  assert.match(rehberMerkezi, /import \{ KonuSeridi \} from '\.\/KonuSeridi'/);
+  assert.doesNotMatch(rehberMerkezi, /KonuSeridi/);
   assert.doesNotMatch(rehberMerkezi, /RehberKonuSekmeleri/);
   /* Fırsatlar sayfası kendi daire markup'ını yazmıyor. */
   assert.doesNotMatch(firsatlar, /rounded-full p-\[2\.5px\]/, 'daire markup kopyalanmış');
