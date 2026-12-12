@@ -45,4 +45,4 @@ export { profilKayitYuku } from '../../../src/lib/queries/mappers.ts';
 export { STUDENT_SELECT, toStudentProfile, type StudentRowBundle } from '../../../src/lib/queries/mappers.ts';
 export type { StudentProfile } from '../../../src/types.ts';
 export { temelBilgiHatalari, temelBilgilerEksik } from '../../../src/lib/ogrenci-temel-bilgileri.mjs';
-export { CV_IMZA_OMRU, cvDosyaAdi, cvYoluOgrenciyemi } from '../../../src/lib/cv-kurallari.mjs';
+export { CV_IMZA_OMRU, CV_TURU, cvDosyaAdi, cvProfilYolu, cvSorunu, cvYoluOgrenciyemi } from '../../../src/lib/cv-kurallari.mjs';

@@ -6,11 +6,18 @@
  * · Kayıt: web'le aynı yol — ogrenci_profilini_kaydet RPC'si, yük web'in
  *   profilKayitYuku'ndan. Mobil şimdilik yalnız temel bilgileri (okul, bölüm,
  *   şehir) yazar; kural web'in temelBilgiHatalari'si.
- * · CV: yalnız durum ve görüntüleme. Görüntüleme kısa ömürlü imzalı adresle
- *   (CV_IMZA_OMRU); adres saklanmaz, loglanmaz. Yükleme sonraki aşamada.
+ * · CV görüntüleme kısa ömürlü imzalı adresle (CV_IMZA_OMRU); adres
+ *   saklanmaz, loglanmaz.
+ * · CV yükleme/değiştirme/silme (B4-4c): web'in CvAlani sırası ve kuralları
+ *   (cvSorunu, cvProfilYolu). Yükle → profilde yolu kaydet → eskiyi sil;
+ *   kayıt düşerse yeni dosya geri silinir. Silme: önce yol boşaltılır, sonra
+ *   dosya. Başvuru kopyalarına (…/basvurular/) dokunulmaz.
  */
 import {
   CV_IMZA_OMRU,
+  CV_TURU,
+  cvProfilYolu,
+  cvSorunu,
   cvYoluOgrenciyemi,
   profilKayitYuku,
   STUDENT_SELECT,
@@ -78,4 +85,61 @@ export async function cvAdresi(yol: string, istemci = supabaseAl()): Promise<str
   const { data, error } = await istemci.storage.from('cvs').createSignedUrl(yol, CV_IMZA_OMRU);
   if (error || !data?.signedUrl) throw new Error(translateError(error?.message ?? ''));
   return data.signedUrl;
+}
+
+/** Seçilen dosya (expo-document-picker varlığından gereken alanlar). */
+export type SecilenDosya = { uri: string; name: string; size?: number | null; mimeType?: string | null };
+
+/* Profil yolunu web'in RPC'siyle yazar; boş dize sunucuda NULL olur (web'deki silme ile aynı). */
+async function cvYolunuKaydet(yol: string | null, istemci: ReturnType<typeof supabaseAl>): Promise<void> {
+  const { error } = await istemci.rpc('ogrenci_profilini_kaydet', { p: profilKayitYuku({ cvPath: yol ?? '' }) });
+  if (error) throw new Error(translateError(error.message));
+}
+
+/* Bulunamayan dosya hata sayılmaz (web: cvDosyasiniSil). */
+async function dosyaSil(yol: string, istemci: ReturnType<typeof supabaseAl>): Promise<void> {
+  await istemci.storage.from('cvs').remove([yol]).catch(() => undefined);
+}
+
+/**
+ * CV'yi yükler (ya da değiştirir) ve yeni yolu döndürür.
+ * Baytlar fetch(uri).arrayBuffer() ile okunur; kural gerçek bayt sayısına da
+ * uygulanır, böylece sıfır baytlı bir CV kovaya hiç yazılmaz.
+ */
+export async function cvYukle(
+  kullaniciId: string,
+  dosya: SecilenDosya,
+  eskiYol: string | null,
+  istemci = supabaseAl(),
+): Promise<string> {
+  const tur = { name: dosya.name, type: dosya.mimeType ?? '' };
+  const sorun = cvSorunu({ ...tur, size: dosya.size ?? undefined });
+  if (sorun) throw new Error(sorun);
+
+  let bayt: ArrayBuffer;
+  try {
+    bayt = await (await fetch(dosya.uri)).arrayBuffer();
+  } catch {
+    throw new Error('Dosya okunamadı. Tekrar seç.');
+  }
+  const gercekSorun = cvSorunu({ ...tur, size: bayt.byteLength });
+  if (gercekSorun) throw new Error(gercekSorun);
+
+  const yol = cvProfilYolu(kullaniciId);
+  const { error } = await istemci.storage.from('cvs').upload(yol, bayt, { contentType: CV_TURU });
+  if (error) throw new Error('CV yüklenemedi. Bağlantını kontrol edip tekrar dene.');
+  try {
+    await cvYolunuKaydet(yol, istemci);
+  } catch (e) {
+    await dosyaSil(yol, istemci);
+    throw e;
+  }
+  if (eskiYol && eskiYol !== yol) await dosyaSil(eskiYol, istemci);
+  return yol;
+}
+
+/** Profildeki CV'yi kaldırır: önce yol boşaltılır, sonra dosya silinir. */
+export async function cvSil(yol: string, istemci = supabaseAl()): Promise<void> {
+  await cvYolunuKaydet(null, istemci);
+  await dosyaSil(yol, istemci);
 }
