@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 import {
   countryFromLocale,
@@ -149,4 +151,53 @@ test('gecersiz secim adres cubugunda birakilmiyor', () => {
   /* Yazılamayan bir değer parametreyi siliyor; çözümleme yeniden çalışıyor. */
   assert.equal(writeCountryQuery('/ilanlar', '?country=TR', 'XX'), '/ilanlar');
   assert.equal(writeCountryQuery('/ilanlar', '?q=staj', 'remote'), '/ilanlar?q=staj&country=remote');
+});
+
+/*
+  HERMES YEDEĞİ İLE DISPLAYNAMES EŞİTLİĞİ (mobil B3a, 12 Aralık 2026)
+
+  Hermes'te Intl.DisplayNames yok; global-preferences o ortamda sabit ISO
+  listesine (iso-kodlari.mjs) düşüyor. Yedek yol, DisplayNames'in
+  SİLİNDİĞİ ayrı bir Node sürecinde çalıştırılıyor (Hermes benzetimi) ve
+  676 iki harfli ülke kodunun ve 676 iki harfli dil kodunun TAMAMINDA bu
+  süreçteki DisplayNames sonucuyla karşılaştırılıyor. Fark varsa kodlar
+  adıyla yazılıyor: ICU güncellenmiş demektir, iso-kodlari.mjs güncellenir.
+*/
+const HARFLER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const IKILI = [...HARFLER].flatMap((a) => [...HARFLER].map((b) => a + b));
+const MODUL = pathToFileURL(new URL('../src/lib/global-preferences.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')).href;
+
+function yedekYolSonuclari() {
+  const kod = `
+    delete Intl.DisplayNames;
+    const m = await import(${JSON.stringify(MODUL)});
+    const kodlar = ${JSON.stringify(IKILI)};
+    console.log(JSON.stringify({
+      displayNames: typeof Intl.DisplayNames,
+      ulke: kodlar.map((k) => m.normalizeCountryCode(k)),
+      dil: kodlar.map((k) => m.normalizeLanguageCode(k.toLowerCase())),
+    }));`;
+  const sonuc = spawnSync(process.execPath, ['--input-type=module', '-e', kod], { encoding: 'utf8' });
+  assert.equal(sonuc.status, 0, sonuc.stderr);
+  return JSON.parse(sonuc.stdout);
+}
+
+function farklar(beklenen, gelen) {
+  return IKILI.filter((_, i) => beklenen[i] !== gelen[i]);
+}
+
+test('DisplayNames yokken modül yükleniyor ve 676 ülke kodunda DisplayNames ile aynı sonucu veriyor', () => {
+  const yedek = yedekYolSonuclari();
+  assert.equal(yedek.displayNames, 'undefined');
+  const beklenen = IKILI.map((k) => normalizeCountryCode(k));
+  assert.deepEqual(farklar(beklenen, yedek.ulke), [], 'yedek ile DisplayNames farklı ülke kodları');
+  assert.equal(yedek.ulke.filter(Boolean).length, beklenen.filter(Boolean).length);
+  assert.ok(beklenen.filter(Boolean).length > 240, 'DisplayNames beklenenden az kod tanıyor');
+});
+
+test('DisplayNames yokken 676 iki harfli dil kodunda DisplayNames ile aynı sonuç', () => {
+  const yedek = yedekYolSonuclari();
+  const beklenen = IKILI.map((k) => normalizeLanguageCode(k.toLowerCase()));
+  assert.deepEqual(farklar(beklenen, yedek.dil), [], 'yedek ile DisplayNames farklı dil kodları');
+  assert.ok(beklenen.filter(Boolean).length > 150, 'DisplayNames beklenenden az dil tanıyor');
 });
