@@ -39,3 +39,31 @@ test('mobilin kullandığı ortak modüller ve bağımlılıkları tarayıcı AP
   assert.ok(gorulen.size >= MOBIL_MODULLER.length);
   assert.deepEqual(sorunlu, []);
 });
+
+/*
+  HERMES: MODÜL YÜKLENİRKEN INTL.DISPLAYNAMES KURULMAZ (mobil B3a, 12 Aralık 2026)
+
+  Hermes'te Intl.DisplayNames yok. global-preferences.mjs bunu modül
+  yüklenirken kurduğu için onu içe aktaran kayitli-arama, queries/mappers
+  ve basvuru-gonder mobilde açılışta çöküyordu. Mobilin kullandığı
+  modüllerin ağacında doğrudan `new Intl.DisplayNames` yazılmaz; gereken
+  yerde global-preferences'taki korumalı kurucu kullanılır.
+*/
+test('mobil modül ağacında doğrudan new Intl.DisplayNames yok (Hermes)', () => {
+  const gorulen = new Set();
+  const sorunlu = [];
+  const dolas = (dosya) => {
+    if (gorulen.has(dosya)) return;
+    gorulen.add(dosya);
+    const kaynak = readFileSync(dosya, 'utf8');
+    const kod = kaynak.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    if (/new\s+Intl\.DisplayNames/.test(kod)) sorunlu.push(relative(process.cwd(), dosya));
+    const calisan = kaynak.replace(/import\s+type\s[^;]*;/g, '');
+    for (const m of calisan.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) dolas(resolve(dirname(dosya), m[1]));
+  };
+  for (const ad of [...MOBIL_MODULLER, 'queries/mappers.ts']) dolas(resolve('src/lib', /\.ts$/.test(ad) ? ad : `${ad}.mjs`));
+  for (const gerekli of ['kayitli-arama.mjs', 'mappers.ts', 'basvuru-gonder.ts', 'global-preferences.mjs']) {
+    assert.ok([...gorulen].some((d) => d.endsWith(gerekli)), `${gerekli} denetimin kapsamında olmalı`);
+  }
+  assert.deepEqual(sorunlu, []);
+});
