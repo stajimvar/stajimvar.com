@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BaglantiHatasi, HATA_METNI } from '../../src/bilesenler/BaglantiHatasi';
 import { IlanKarti } from '../../src/bilesenler/IlanKarti';
@@ -15,6 +15,7 @@ import { aramaSonuclari, ilanListesi, kapsamMi, katalogSayfasi, type Kapsam, typ
   İLANLAR (mobil B2c): canlı katalog, salt okunur.
   · Kapsam: Tümü / Türkiye / Uzaktan — RPC'nin sunucuda süzdüğü değerler.
     Ana Sayfa'dan ?kapsam=TR|remote ile açılabilir.
+  · ?odak=arama (B5b): Ana Sayfa'daki arama alanı; arama kutusu odaklanır.
   · Liste sonuna gelince sunucu imleciyle sonraki sayfa; aşağı çekince yenileme.
   · Sayaç sunucunun `total` değeri; uydurma sayı yok.
   · Arama (mobil B3b): tüm katalogda. Yazmak bitince (250 ms) kalan
@@ -33,7 +34,7 @@ const BOS_METNI: Record<Kapsam, string> = {
 
 export default function IlanlarSekmesi() {
   /* `an`: Ana Sayfa her dokunuşta yeni değer gönderir; aynı kapsama ikinci geliş de uygulanır. */
-  const parametre = useLocalSearchParams<{ kapsam?: string; an?: string }>();
+  const parametre = useLocalSearchParams<{ kapsam?: string; odak?: string; an?: string }>();
   const baslangic: Kapsam = kapsamMi(parametre.kapsam) ? parametre.kapsam : 'all';
   const [durum, setDurum] = useState<ListeDurumu>({ durum: 'yukleniyor', kapsam: baslangic });
   const liste = useMemo(
@@ -50,6 +51,26 @@ export default function IlanlarSekmesi() {
   const kapsamSec = useCallback((k: Kapsam) => liste.kapsam(k), [liste]);
 
   const [metin, setMetin] = useState('');
+  /*
+    Ana Sayfa'dan arama isteği: her yeni `an` değerinde kutu odaklanır.
+    Kısa gecikme: odak, sekme geçişi bitip kutu ekrana gelince istenir.
+    Aynı geliş listeyi yeniden yüklüyor ve kutu yükleme görünümünden listenin
+    başlığına taşınırken yeniden kuruluyor (odak düşüyor); istek bu yüzden
+    yükleme bitene kadar bekletilir, sonra bir kez daha odaklanıp silinir.
+  */
+  const aramaRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const odakBekliyor = useRef(false);
+  useEffect(() => {
+    if (parametre.odak === 'arama') odakBekliyor.current = true;
+  }, [parametre.odak, parametre.an]);
+  useEffect(() => {
+    if (!odakBekliyor.current) return;
+    const t = setTimeout(() => {
+      aramaRef.current?.focus();
+      if (durum.durum !== 'yukleniyor') odakBekliyor.current = false;
+    }, 150);
+    return () => clearTimeout(t);
+  }, [parametre.odak, parametre.an, durum.durum]);
   const [aranan, setAranan] = useState('');
   useEffect(() => {
     const t = setTimeout(() => setAranan(metin.trim()), ARAMA_GECIKMESI_MS);
@@ -71,6 +92,7 @@ export default function IlanlarSekmesi() {
     <View style={s.ust}>
       <View style={s.aramaKutusu}>
         <TextInput
+          ref={aramaRef}
           value={metin}
           onChangeText={setMetin}
           placeholder="Pozisyon, şirket ya da şehir ara"
