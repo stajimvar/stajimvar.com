@@ -3,7 +3,7 @@
 
   Mobil, arama/başvuru/fırsat kurallarını kopyalamıyor; depodaki
   ../src/lib dosyalarını doğrudan içe aktarıyor. Metro yalnız o klasörü
-  ek olarak izliyor: kökteki büyük public/ ve web'in node_modules'u
+  (ve eşleşme motorunun ../src/utils klasörünü) ek olarak izliyor: kökteki büyük public/ ve web'in node_modules'u
   taranmıyor. Kök node_modules ayrıca engelli: ortak dosyalar paket içe
   aktarmıyor (tests/mobil-ortak-moduller.test.mjs), yanlışlıkla web'in
   React kopyasının pakete girmesi de böylece imkânsız.
@@ -16,7 +16,10 @@ const ortakKlasor = path.resolve(__dirname, '../src/lib');
 const kokPaketleri = path.resolve(__dirname, '../node_modules');
 const kacir = (s) => s.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
 
-config.watchFolders = [ortakKlasor];
+/* Eşleşme puanı (mobil B4-4d): web'in saf motoru; klasörde yalnız o dosya var. */
+const eslesmeKlasoru = path.resolve(__dirname, '../src/utils');
+
+config.watchFolders = [ortakKlasor, eslesmeKlasoru];
 /* Ortak dosyalara Babel'in eklediği yardımcılar (@babel/runtime) mobilin paketlerinden çözülsün. */
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 config.resolver.blockList = [

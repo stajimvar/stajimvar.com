@@ -10,6 +10,7 @@ import { DURUM_ADI, OGRENCI_CUMLESI, ogrenciGeriCekebilir } from '../src/ortak/o
 import { bosluk, kose, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { basvurulariOku, basvuruyuGeriCek, type Basvuru } from '../src/veri/basvurular';
+import { sonucuAl } from '../src/veri/basvuru';
 import { useOturum } from '../src/veri/hesap';
 import { yayinEtiketi } from '../src/veri/ilan-bicimi';
 import { hataTuru, type KatalogHataTuru } from '../src/veri/katalog';
@@ -35,6 +36,8 @@ export default function Basvurularim() {
   const [durum, setDurum] = useState<Durum>({ durum: 'yukleniyor' });
   const [yenileniyor, setYenileniyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+  /* Az önce gönderilen başvurunun sonucu (B4-4d): web'in sonuç cümlesi. */
+  const [mesaj] = useState(sonucuAl);
 
   const yukle = useCallback(
     (yenileme = false) => {
@@ -86,7 +89,18 @@ export default function Basvurularim() {
           stickySectionHeadersEnabled={false}
           ItemSeparatorComponent={() => <View style={{ height: bosluk.m }} />}
           renderSectionHeader={({ section }) => <Text style={[yazi.bolumBasligi, s.bolum]}>{(section as unknown as { baslik: string }).baslik}</Text>}
-          ListHeaderComponent={hata ? <Text style={s.hata}>{hata}</Text> : undefined}
+          ListHeaderComponent={
+            hata || mesaj ? (
+              <View>
+                {mesaj ? (
+                  <View style={s.sonuc} accessibilityLiveRegion="polite">
+                    <Text style={yazi.govde}>{mesaj}</Text>
+                  </View>
+                ) : null}
+                {hata ? <Text style={s.hata}>{hata}</Text> : null}
+              </View>
+            ) : undefined
+          }
           renderItem={({ item }) => (item.tur === 'basvuru' ? <Kart b={item.b} onGeriCek={() => geriCek(item.b)} /> : <TakipKarti t={item.t} />)}
           refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
           ListEmptyComponent={<Text style={[yazi.govde, s.bos]}>Henüz başvurun yok.</Text>}
@@ -159,5 +173,6 @@ const s = StyleSheet.create({
   bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xxl },
   bolum: { marginTop: bosluk.s, marginBottom: bosluk.m },
   hata: { color: '#B91C1C', fontSize: 14, marginBottom: bosluk.m },
+  sonuc: { backgroundColor: renk.basariZemin, borderRadius: kose.m, padding: bosluk.l, marginBottom: bosluk.m },
   basili: { opacity: 0.85 },
 });

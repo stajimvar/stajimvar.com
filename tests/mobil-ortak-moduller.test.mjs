@@ -22,6 +22,8 @@ const MOBIL_MODULLER = [
   'rehber-mobil-verisi',
   /* Kayıt ve şifre sözleşmesi (mobil B4-0). */
   'auth-sozlesmesi',
+  /* Gerçek başvuru (mobil B4-4d): profil kopyası, açıklık kuralı, gün. */
+  'basvuru-kopyasi', 'basvuru-devam', 'istanbul-bugun',
 ];
 const TARAYICI = /\b(window|document|localStorage|sessionStorage|navigator)\.|import\.meta/;
 
