@@ -25,6 +25,7 @@ import {
   toDbSkillCategory,
   profilKayitYuku,
   LISTING_COLUMNS,
+  STUDENT_SELECT,
   type CompanyRowWithMembers,
   type ListingRowWithCompany,
   type QuizRowWithQuestions,
@@ -507,22 +508,6 @@ export async function deleteListing(listingId: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------- Öğrenci
-
-const STUDENT_SELECT = `
-  *,
-  profiles ( full_name, email, phone, avatar_url, interface_language, content_language, home_country ),
-  student_skills ( * ),
-  student_languages ( * ),
-  student_projects ( * ),
-  student_experiences ( * ),
-  student_educations ( * ),
-  student_certificates ( * )
-`;
-/*
-  `student_educations` ve `student_certificates` (20261206010000) yalnız
-  SAHİBİNE açık. Bu seçim şirketin aday havuzunda da kullanılıyor; orada
-  RLS boş dizi döndürüyor — hata değil, gizlilik.
-*/
 
 /** Tek öğrenci profili. Yoksa null döner (henüz profil oluşturmamış kullanıcı). */
 export async function fetchStudentProfile(userId: string): Promise<StudentProfile | null> {

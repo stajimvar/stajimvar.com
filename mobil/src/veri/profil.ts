@@ -1,14 +1,25 @@
 /**
  * ÖĞRENCİ PROFİLİ VE CV DURUMU (mobil B4-2)
  *
- * · Okuma: yalnız kendi satırı (RLS: student_profiles id = auth.uid()).
+ * · Okuma: yalnız kendi satırı (RLS: student_profiles id = auth.uid()); web'in
+ *   seçimi ve dönüştürücüsüyle tam profil (tamProfilOku), kart bunun özeti.
  * · Kayıt: web'le aynı yol — ogrenci_profilini_kaydet RPC'si, yük web'in
  *   profilKayitYuku'ndan. Mobil şimdilik yalnız temel bilgileri (okul, bölüm,
  *   şehir) yazar; kural web'in temelBilgiHatalari'si.
  * · CV: yalnız durum ve görüntüleme. Görüntüleme kısa ömürlü imzalı adresle
  *   (CV_IMZA_OMRU); adres saklanmaz, loglanmaz. Yükleme sonraki aşamada.
  */
-import { CV_IMZA_OMRU, cvYoluOgrenciyemi, profilKayitYuku, temelBilgiHatalari, translateError } from '../ortak/ortak';
+import {
+  CV_IMZA_OMRU,
+  cvYoluOgrenciyemi,
+  profilKayitYuku,
+  STUDENT_SELECT,
+  temelBilgiHatalari,
+  toStudentProfile,
+  translateError,
+  type StudentProfile,
+  type StudentRowBundle,
+} from '../ortak/ortak';
 import { supabaseAl } from './istemci';
 
 export type Profil = {
@@ -24,26 +35,28 @@ export type TemelBilgiler = { university: string; department: string; city: stri
 
 const metin = (d: unknown) => (typeof d === 'string' ? d.trim() : '');
 
+/**
+ * Tam öğrenci profili (mobil B4-4b): web'in fetchStudentProfile'ıyla aynı
+ * seçim (STUDENT_SELECT) ve dönüştürücü (toStudentProfile). Gerçek
+ * başvurunun (uygunluk, eşleşme, başvuru kopyası) ön koşulu. Satır yoksa null.
+ */
+export async function tamProfilOku(kullaniciId: string, istemci = supabaseAl()): Promise<StudentProfile | null> {
+  const { data, error } = await istemci.from('student_profiles').select(STUDENT_SELECT).eq('id', kullaniciId).maybeSingle();
+  if (error) throw new Error(translateError(error.message));
+  return data ? toStudentProfile(data as unknown as StudentRowBundle) : null;
+}
+
 export async function profilOku(kullaniciId: string, istemci = supabaseAl()): Promise<Profil> {
-  const [ogrenci, kisi] = await Promise.all([
-    istemci
-      .from('student_profiles')
-      .select('university, faculty, department, grade_level, city, cv_path')
-      .eq('id', kullaniciId)
-      .maybeSingle(),
-    istemci.from('profiles').select('full_name').eq('id', kullaniciId).maybeSingle(),
-  ]);
-  if (ogrenci.error) throw new Error(translateError(ogrenci.error.message));
-  const o: Record<string, unknown> = ogrenci.data ?? {};
+  const p = await tamProfilOku(kullaniciId, istemci);
   return {
-    ad: metin(kisi.data?.full_name),
-    okul: metin(o.university),
-    fakulte: metin(o.faculty),
-    bolum: metin(o.department),
-    sinif: metin(o.grade_level),
-    sehir: metin(o.city),
+    ad: metin(p?.fullName),
+    okul: metin(p?.university),
+    fakulte: metin(p?.faculty),
+    bolum: metin(p?.department),
+    sinif: metin(p?.gradeLevel),
+    sehir: metin(p?.city),
     /* Yalnız öğrencinin kendi klasöründeki yol (web'deki kuralla aynı). */
-    cvYolu: typeof o.cv_path === 'string' && cvYoluOgrenciyemi(o.cv_path, kullaniciId) ? o.cv_path : null,
+    cvYolu: p?.cvPath && cvYoluOgrenciyemi(p.cvPath, kullaniciId) ? p.cvPath : null,
   };
 }
 

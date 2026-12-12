@@ -94,7 +94,7 @@ test('kişi başına üst sınır var', () => {
 });
 
 test('profil okuması yeni tabloları da getiriyor', () => {
-  assert.match(SORGU, /student_educations \( \* \),\s+student_certificates \( \* \)/);
+  assert.match(ESLEYICI, /student_educations \( \* \),\s+student_certificates \( \* \)/);
   assert.match(ESLEYICI, /educations: sirala\(row\.student_educations\)\.map\(toStudentEducation\)/);
   assert.match(ESLEYICI, /certificates: sirala\(row\.student_certificates\)\.map\(toStudentCertificate\)/);
 });
