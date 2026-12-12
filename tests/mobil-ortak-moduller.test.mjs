@@ -69,3 +69,14 @@ test('mobil modül ağacında doğrudan new Intl.DisplayNames yok (Hermes)', () 
   }
   assert.deepEqual(sorunlu, []);
 });
+
+test('öğrenci profili seçimi tek yerde: mappers.ts; web sorguları onu içe aktarır (mobil B4-4b)', () => {
+  const esleyici = readFileSync('src/lib/queries/mappers.ts', 'utf8');
+  const sorgular = readFileSync('src/lib/queries/index.ts', 'utf8');
+  assert.match(esleyici, /export const STUDENT_SELECT = `/);
+  for (const tablo of ['profiles (', 'student_skills', 'student_languages', 'student_projects', 'student_experiences', 'student_educations', 'student_certificates']) {
+    assert.ok(esleyici.includes(tablo), `${tablo} seçimde olmalı`);
+  }
+  assert.doesNotMatch(sorgular, /const STUDENT_SELECT/);
+  assert.match(sorgular, /\n  STUDENT_SELECT,\n[\s\S]*?\} from '\.\/mappers';/);
+});

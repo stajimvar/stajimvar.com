@@ -1,29 +1,42 @@
 /**
  * Profil ve CV durumu (mobil B4-2). Sahte istemci; ağ yok, yazma yok.
- * Kural: web'le aynı RPC ve yük, aynı temel bilgi kuralı, CV yalnız kendi klasöründe.
+ * Kural: web'le aynı seçim/dönüştürücü, aynı RPC ve yük, aynı temel bilgi kuralı, CV yalnız kendi klasöründe.
  */
-import { cvAdresi, profilOku, temelBilgileriKaydet } from '../src/veri/profil';
+import { STUDENT_SELECT } from '../src/ortak/ortak';
+import { cvAdresi, profilOku, tamProfilOku, temelBilgileriKaydet } from '../src/veri/profil';
 
 jest.mock('expo-secure-store', () => ({}));
 
-function istemci(ogrenci: unknown, ad: unknown = { full_name: 'Ada Test' }) {
-  const tablo = (veri: unknown) => {
-    const z = { select: jest.fn(), eq: jest.fn(), maybeSingle: jest.fn(() => Promise.resolve({ data: veri, error: null })) };
-    z.select.mockReturnValue(z);
-    z.eq.mockReturnValue(z);
-    return z;
-  };
+function istemci(ogrenci: unknown) {
+  const z = { select: jest.fn(), eq: jest.fn(), maybeSingle: jest.fn(() => Promise.resolve({ data: ogrenci, error: null })) };
+  z.select.mockReturnValue(z);
+  z.eq.mockReturnValue(z);
   return {
-    from: jest.fn((t: string) => tablo(t === 'profiles' ? ad : ogrenci)),
+    z,
+    from: jest.fn(() => z),
     rpc: jest.fn().mockResolvedValue({ error: null }),
-    storage: { from: jest.fn(() => ({ createSignedUrl: jest.fn().mockResolvedValue({ data: { signedUrl: 'https://imzali' }, error: null }) })) },
   };
 }
 
-test('profil okunur; CV yolu yalnız öğrencinin kendi klasöründeyse kabul edilir', async () => {
-  const p = await profilOku('u1', istemci({ university: 'ODTÜ', department: 'Bilgisayar', grade_level: '3', city: 'Ankara', cv_path: 'u1/profil/cv.pdf' }) as never);
+const satir = (ek: Record<string, unknown> = {}) => ({
+  id: 'u1', profiles: { full_name: 'Ada Test', avatar_url: 'https://foto' },
+  student_skills: [], student_languages: [], student_projects: [], ...ek,
+});
+
+test('tam profil: web seçimi ve dönüştürücüsüyle tek sorgu; satır yoksa null', async () => {
+  const i = istemci(satir({ university: 'ODTÜ', department: 'Bilgisayar', cv_path: 'u1/profil/cv.pdf' }));
+  const p = await tamProfilOku('u1', i as never);
+  expect(i.from).toHaveBeenCalledWith('student_profiles');
+  expect(i.z.select).toHaveBeenCalledWith(STUDENT_SELECT);
+  expect(i.z.eq).toHaveBeenCalledWith('id', 'u1');
+  expect(p).toMatchObject({ id: 'u1', fullName: 'Ada Test', avatarUrl: 'https://foto', university: 'ODTÜ', cvPath: 'u1/profil/cv.pdf', skills: [] });
+  expect(await tamProfilOku('u1', istemci(null) as never)).toBeNull();
+});
+
+test('profil kartı özeti; CV yolu yalnız öğrencinin kendi klasöründeyse kabul edilir', async () => {
+  const p = await profilOku('u1', istemci(satir({ university: 'ODTÜ', department: 'Bilgisayar', grade_level: '3', city: 'Ankara', cv_path: 'u1/profil/cv.pdf' })) as never);
   expect(p).toMatchObject({ ad: 'Ada Test', okul: 'ODTÜ', bolum: 'Bilgisayar', sinif: '3', sehir: 'Ankara', cvYolu: 'u1/profil/cv.pdf' });
-  const yabanci = await profilOku('u1', istemci({ cv_path: 'u2/profil/cv.pdf' }) as never);
+  const yabanci = await profilOku('u1', istemci(satir({ cv_path: 'u2/profil/cv.pdf' })) as never);
   expect(yabanci.cvYolu).toBeNull();
   const bos = await profilOku('u1', istemci(null) as never);
   expect(bos).toMatchObject({ okul: '', cvYolu: null });

@@ -41,5 +41,8 @@ export { kayitSonucu, mevcutHesapMetni } from '../../../src/lib/kayit-mevcut-hes
 export { ESLESME_RIZA_METNI } from '../../../src/lib/eslesme-riza.mjs';
 /* Profil (mobil B4-2): web'in profil kayıt yükü, temel bilgi kuralı ve CV kuralları. */
 export { profilKayitYuku } from '../../../src/lib/queries/mappers.ts';
+/* Tam öğrenci profili (mobil B4-4b): web'in seçimi ve dönüştürücüsü. */
+export { STUDENT_SELECT, toStudentProfile, type StudentRowBundle } from '../../../src/lib/queries/mappers.ts';
+export type { StudentProfile } from '../../../src/types.ts';
 export { temelBilgiHatalari, temelBilgilerEksik } from '../../../src/lib/ogrenci-temel-bilgileri.mjs';
 export { CV_IMZA_OMRU, cvDosyaAdi, cvYoluOgrenciyemi } from '../../../src/lib/cv-kurallari.mjs';

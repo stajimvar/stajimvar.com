@@ -362,6 +362,23 @@ export function toListingInsert(
 
 // ---------------------------------------------------------------- Öğrenci
 
+/** Öğrenci profili seçimi (web ve mobil ortak; satır tipi: StudentRowBundle). */
+export const STUDENT_SELECT = `
+  *,
+  profiles ( full_name, email, phone, avatar_url, interface_language, content_language, home_country ),
+  student_skills ( * ),
+  student_languages ( * ),
+  student_projects ( * ),
+  student_experiences ( * ),
+  student_educations ( * ),
+  student_certificates ( * )
+`;
+/*
+  `student_educations` ve `student_certificates` (20261206010000) yalnız
+  SAHİBİNE açık. Bu seçim şirketin aday havuzunda da kullanılıyor; orada
+  RLS boş dizi döndürüyor — hata değil, gizlilik.
+*/
+
 export type StudentRowBundle = Tables<'student_profiles'> & {
   profiles: Pick<Tables<'profiles'>, 'full_name' | 'email' | 'phone' | 'avatar_url' | 'interface_language' | 'content_language' | 'home_country'> | null;
   student_skills: Tables<'student_skills'>[];
