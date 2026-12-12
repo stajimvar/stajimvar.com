@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { ProfilKarti } from '../../src/bilesenler/ProfilKarti';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
+import { ProfilBaglantisi } from '../../src/bilesenler/ProfilBaglantisi';
 import { cikisYap, useOturum } from '../../src/veri/hesap';
 
 /*
@@ -59,6 +60,7 @@ export default function ProfilSekmesi() {
           <Text style={yazi.govde}>İşveren ve yönetim paneli şu an yalnız stajimvar.com'da.</Text>
         </View>
       ) : null}
+      <ProfilBaglantisi metin="Kaydedilen ilanlar" hedef="/kaydedilenler" />
       {hata ? <Text style={s.hata}>{hata}</Text> : null}
       <Pressable accessibilityRole="button" onPress={cik} disabled={cikiliyor} style={({ pressed }) => [s.ikinciDugme, (pressed || cikiliyor) && s.basili]}>
         {cikiliyor ? <ActivityIndicator color={renk.vurgu} /> : <Text style={s.ikinciDugmeMetni}>Çıkış yap</Text>}
