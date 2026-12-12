@@ -1,13 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-
-const kaynak = readFileSync(new URL('../src/lib/auth.ts', import.meta.url), 'utf8');
-const blok = kaynak.slice(kaynak.indexOf('function translateError'), kaynak.indexOf('function fail('));
-
-/* Çeviri tablosunu kaynaktan kurup gerçek Supabase mesajlarıyla sınıyoruz (auth.ts istemci içe aktarıyor). */
-const kurallar = [...blok.matchAll(/\[\s*(\/[^\n]+?\/i),\s*'([^']+)'/g)].map((m) => [eval(m[1]), m[2]]);
-const cevir = (metin) => (kurallar.find(([r]) => r.test(metin)) ?? [null, 'Bir sorun oluştu. Lütfen tekrar dene.'])[1];
+/* Çeviri B4-0'dan beri saf ortak modülde: tablo kaynaktan kesilmeden doğrudan çağrılıyor. */
+import { translateError as cevir } from '../src/lib/auth-sozlesmesi.mjs';
 
 test('süresi dolmuş e-posta bağlantısı "iptal edildi" sayılmıyor', () => {
   const t = cevir('access_denied Email link is invalid or has expired');

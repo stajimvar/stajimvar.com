@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ESLESME_RIZA_METNI_SURUMU } from '../src/lib/eslesme-riza.mjs';
-import { KVKK_VERSION, SIFRE_EN_AZ, ogrenciKayitMetaVerisi, sifreSorunu } from '../src/lib/auth-sozlesmesi.mjs';
+import { KVKK_VERSION, SIFRE_EN_AZ, ogrenciKayitMetaVerisi, sifreSorunu, translateError } from '../src/lib/auth-sozlesmesi.mjs';
 
 test('KVKK sürümü ve şifre alt sınırı taşımadan önceki değerler', () => {
   assert.equal(KVKK_VERSION, '2026-11-v3');
@@ -54,4 +54,20 @@ test('auth.ts aynı adları yeniden dışa aktarıyor, kendi kopyasını tutmuyo
   assert.match(auth, /data: ogrenciKayitMetaVerisi\(input\)/);
   assert.doesNotMatch(auth, /KVKK_VERSION\s*=\s*'/);
   assert.doesNotMatch(auth, /function sifreSorunu/);
+});
+
+test('Supabase hata çevirisi aynı: sıra önemli kurallar ve varsayılan', () => {
+  assert.equal(translateError('Invalid login credentials'), 'E-posta veya şifre hatalı.');
+  assert.equal(translateError('Email not confirmed'), 'E-posta adresini doğrulaman gerekiyor. Gelen kutunu kontrol et.');
+  /* otp_expired, access_denied kuralından ÖNCE eşleşmeli. */
+  assert.match(translateError('access_denied otp_expired Email link is invalid or has expired'), /^Bu bağlantının süresi dolmuş/);
+  assert.match(translateError('email rate limit exceeded'), /^Şu an çok fazla e-posta/);
+  assert.equal(translateError('TypeError: Network request failed'), 'Bağlantı kurulamadı. İnternetini kontrol et.');
+  assert.equal(translateError('bilinmeyen'), 'Bir sorun oluştu. Lütfen tekrar dene.');
+});
+
+test('auth.ts hata çevirisini ortak modülden alıyor, kendi tablosunu tutmuyor', () => {
+  const auth = readFileSync(new URL('../src/lib/auth.ts', import.meta.url), 'utf8');
+  assert.match(auth, /translateError \} from '\.\/auth-sozlesmesi\.mjs'/);
+  assert.doesNotMatch(auth, /function translateError/);
 });

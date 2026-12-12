@@ -85,6 +85,7 @@ test('işverene CV karşılaması yok; doğrulamadan dönünce bir kez sahiplenm
 });
 
 test('aynı adrese ikinci posta (429) "Bir sorun oluştu" demiyor', () => {
-  const auth = oku('src/lib/auth.ts');
+  /* Hata çevirisi B4-0'dan beri ortak modülde. */
+  const auth = oku('src/lib/auth-sozlesmesi.mjs');
   assert.match(auth, /\[\/only request this after\|for security purposes\/i, 'Doğrulama e-postası az önce gönderildi\./);
 });
