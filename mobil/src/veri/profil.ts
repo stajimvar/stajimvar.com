@@ -75,6 +75,23 @@ export async function profilIlerlemesi(kullaniciId: string, istemci = supabaseAl
   return profilDolulugu(profil, { fotografVar: Boolean(avatarYolu || profil.avatarUrl) });
 }
 
+/*
+  Mobilde gerçekten tamamlanabilen adımlar. Temel bilgiler ekranı yalnız
+  okul, bölüm ve şehir yazıyor. 'egitim' bilerek yok: web kuralı
+  (egitimTamamMi) düzey ve başlangıç yılını da istiyor, mobil bunları
+  yazmıyor; oraya göndermek kullanıcıyı tamamlanamayan adımda bırakır.
+*/
+const MOBILDE_DUZENLENIR = new Set(['sehir']);
+
+export type IlerlemeHedefi = { tur: 'uygulama'; yol: '/profil/temel-bilgiler' } | { tur: 'web' };
+
+/** İlk eksik adım (web'in sırası) mobilde düzenlenebiliyorsa uygulama içi ekran, değilse web profili; eksik yoksa null. */
+export function ilerlemeHedefi(adimlar: ReadonlyArray<{ anahtar: string; tamam: boolean }>): IlerlemeHedefi | null {
+  const ilk = adimlar.find((a) => !a.tamam);
+  if (!ilk) return null;
+  return MOBILDE_DUZENLENIR.has(ilk.anahtar) ? { tur: 'uygulama', yol: '/profil/temel-bilgiler' } : { tur: 'web' };
+}
+
 export async function profilOku(kullaniciId: string, istemci = supabaseAl()): Promise<Profil> {
   const p = await tamProfilOku(kullaniciId, istemci);
   return {

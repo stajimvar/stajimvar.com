@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -10,9 +11,9 @@ import { renk } from '../../src/tema/renkler';
 import { anaSayfaVerisi, type AnaSayfaVerisi } from '../../src/veri/ana-sayfa';
 import { useOturum, type Oturum } from '../../src/veri/hesap';
 import { supabaseAl } from '../../src/veri/istemci';
-import { sayiMetni } from '../../src/veri/ilan-bicimi';
+import { sayiMetni, SITE_ADRESI } from '../../src/veri/ilan-bicimi';
 import { ilanYukleyici, type YuklemeSonucu } from '../../src/veri/katalog';
-import { profilIlerlemesi } from '../../src/veri/profil';
+import { ilerlemeHedefi, profilIlerlemesi } from '../../src/veri/profil';
 
 /*
   ANA SAYFA (mobil B2c, B5b düzeni): yukarıdan aşağı arama alanı, hızlı
@@ -145,6 +146,9 @@ type Ilerleme = NonNullable<Awaited<ReturnType<typeof profilIlerlemesi>>>;
   öğrenci sayılmaz. Ekrana her dönüşte yeniden okunur; düzenlemeden
   dönünce satır güncellenir ya da kaybolur. Sonuç kullanıcı kimliğine
   bağlı tutulur: hesap değişince öncekinin yüzdesi görünmez.
+  Hedef ilk eksik adıma göre (ilerlemeHedefi): mobilde yazılabilen adım
+  uygulama içinde, diğerleri web profilinde; dışarı açıldığı simgeden ve
+  rolden belli. Adrese kişisel veri ya da kimlik girmez.
 */
 function ProfilIlerlemesi({ oturum }: { oturum: Oturum }) {
   const kullaniciId = oturum.durum === 'giris' && oturum.rol === 'student' ? oturum.kullaniciId : null;
@@ -168,17 +172,25 @@ function ProfilIlerlemesi({ oturum }: { oturum: Oturum }) {
   const { oran, adimlar } = sonuc.ilerleme;
   /* tamam === false ise en az bir eksik adım var; etiket web'deki gibi küçük harfle. */
   const sirada = adimlar.find((a) => !a.tamam)?.etiket ?? '';
+  const hedef = ilerlemeHedefi(adimlar);
+  if (!hedef) return null;
+  const web = hedef.tur === 'web';
+  const git = () => {
+    if (hedef.tur === 'uygulama') router.push(hedef.yol);
+    /* Tarayıcı açılamazsa sessiz kalır; satır uygulamayı çökertmez. */
+    else Linking.openURL(`${SITE_ADRESI}/profil`).catch(() => undefined);
+  };
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Profilin yüzde ${oran} tamam, sırada: ${sirada}. Profili düzenle`}
-      onPress={() => router.push('/profil/temel-bilgiler')}
+      accessibilityRole={web ? 'link' : 'button'}
+      accessibilityLabel={`Profilin yüzde ${oran} tamam, sırada: ${sirada}. ${web ? "stajimvar.com'da düzenle" : 'Profili düzenle'}`}
+      onPress={git}
       style={({ pressed }) => [s.ilerleme, pressed && s.basili]}
     >
       <Text style={s.ilerlemeMetni} numberOfLines={1}>
         <Text style={s.ilerlemeOran}>Profilin %{oran} tamam</Text> · {sirada}
       </Text>
-      <Ionicons name="chevron-forward" size={20} color={renk.soluk} />
+      <Ionicons name={web ? 'open-outline' : 'chevron-forward'} size={20} color={renk.soluk} />
     </Pressable>
   );
 }

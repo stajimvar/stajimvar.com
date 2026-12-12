@@ -3,7 +3,7 @@
  * Kural: web'le aynı seçim/dönüştürücü, aynı RPC ve yük, aynı temel bilgi kuralı, CV yalnız kendi klasöründe.
  */
 import { profilDolulugu, STUDENT_SELECT } from '../src/ortak/ortak';
-import { cvAdresi, cvSil, cvYukle, profilIlerlemesi, profilOku, tamProfilOku, temelBilgileriKaydet } from '../src/veri/profil';
+import { cvAdresi, cvSil, cvYukle, ilerlemeHedefi, profilIlerlemesi, profilOku, tamProfilOku, temelBilgileriKaydet } from '../src/veri/profil';
 
 jest.mock('expo-secure-store', () => ({}));
 
@@ -171,9 +171,32 @@ const { join } = require('path') as { join: (...p: string[]) => string };
 
 test('ana sayfa: ilerleme satırı yalnız öğrencide, eksikken; odakta yeniden okunur ve düzenlemeye gider', () => {
   const ana = readFileSync(join(__dirname, '../app/(sekmeler)/index.tsx'), 'utf8');
-  for (const parca of ['profilIlerlemesi(kullaniciId)', "router.push('/profil/temel-bilgiler')", 'useFocusEffect(', "oturum.rol === 'student'", 'sonuc.ilerleme.tamam) return null', 'numberOfLines={1}', '<ProfilIlerlemesi oturum={oturum} />']) {
+  for (const parca of ['profilIlerlemesi(kullaniciId)', 'ilerlemeHedefi(adimlar)', 'router.push(hedef.yol)', 'Linking.openURL(`${SITE_ADRESI}/profil`).catch(', "'open-outline'", "stajimvar.com'da düzenle", 'useFocusEffect(', "oturum.rol === 'student'", 'sonuc.ilerleme.tamam) return null', 'numberOfLines={1}', '<ProfilIlerlemesi oturum={oturum} />']) {
     expect([parca, ana.includes(parca)]).toEqual([parca, true]);
   }
   /* Satır hızlı erişimin hemen altında. */
   expect(ana.indexOf('<HizliErisim oturum={oturum} />')).toBeLessThan(ana.indexOf('<ProfilIlerlemesi oturum={oturum} />'));
+});
+
+/* Hedef (B5c): yalnız şehir mobilde yazılabiliyor; gerisi web profilinde. Sıra web'in profilAdimlari sırası. */
+const ANAHTARLAR = ['ad', 'foto', 'sehir', 'telefon', 'eposta', 'tanitim', 'egitim', 'dil'];
+const adimlar = (...eksik: string[]) => ANAHTARLAR.map((anahtar) => ({ anahtar, tamam: !eksik.includes(anahtar) }));
+
+test('hedef: yalnız şehir eksikse uygulama içi temel bilgiler', () => {
+  expect(ilerlemeHedefi(adimlar('sehir'))).toEqual({ tur: 'uygulama', yol: '/profil/temel-bilgiler' });
+  /* Şehir ilk eksikse sonraki eksikler hedefi değiştirmez. */
+  expect(ilerlemeHedefi(adimlar('sehir', 'dil'))).toEqual({ tur: 'uygulama', yol: '/profil/temel-bilgiler' });
+});
+
+test('hedef: ad, foto, telefon, eposta, tanıtım, eğitim, dil eksikse web; eğitim mobilde tamamlanamıyor', () => {
+  for (const a of ['ad', 'foto', 'telefon', 'eposta', 'tanitim', 'egitim', 'dil']) {
+    expect([a, ilerlemeHedefi(adimlar(a))]).toEqual([a, { tur: 'web' }]);
+  }
+});
+
+test('hedef: ilk eksik web sırasıyla seçilir; hepsi tamamsa null', () => {
+  expect(ilerlemeHedefi(adimlar('foto', 'sehir'))).toEqual({ tur: 'web' });
+  expect(ilerlemeHedefi(adimlar())).toBeNull();
+  /* Web fonksiyonunun gerçek sırasıyla: anahtar listesi profilDolulugu ile aynı. */
+  expect(profilDolulugu({} as never).adimlar.map((a) => a.anahtar)).toEqual(ANAHTARLAR);
 });
