@@ -15,8 +15,15 @@ test('/staj-ilanlari yılı: Eylülden itibaren gelecek yıl', () => {
   assert.doesNotMatch(stajIlanlariBasligi(), /20\d\d/);
 });
 
-test('ana sayfa "staj ilanları" aramasını /staj-ilanlari ile bölmüyor', () => {
-  assert.doesNotMatch(ANA_SAYFA_BASLIGI, /staj ilanlar/i);
+/*
+  12 Aralık 2026 (kullanıcı kararı): ana sayfa da "staj ilanları" aramasını
+  hedefliyor; 23 Kasım'daki "bölmüyor" kuralı kaldırıldı. Yılsız kalmalı ve
+  /staj-ilanlari ile birebir aynı başlık olmamalı.
+*/
+test('ana sayfa başlığı "staj ilanları" diyor, yıl yazmıyor, hub başlığının kopyası değil', () => {
+  assert.match(ANA_SAYFA_BASLIGI, /^Staj İlanları/);
+  assert.doesNotMatch(ANA_SAYFA_BASLIGI, /20\d\d/);
+  assert.notEqual(ANA_SAYFA_BASLIGI, stajIlanlariBasligi());
   const o = oku('scripts/onrender.mjs');
   assert.match(o, /baslik: stajIlanlariBasligi\(\),/);
   assert.match(o, /baslik: ANA_SAYFA_BASLIGI,/);

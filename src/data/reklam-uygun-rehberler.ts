@@ -11,6 +11,7 @@
  */
 export const REKLAM_UYGUN_REHBERLER: readonly string[] = [
   'baska-sehirde-staj-barinma',
+  'bolum-bolum-staj-rehberi',
   'burs-basvuru-takvimi-takibi',
   'burs-basvurusu-gerekli-belgeler',
   'burs-mulakati',
