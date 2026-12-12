@@ -7,6 +7,7 @@ import { SosyalHata, sosyalProfilKimligiGetir, sosyalProfiliGetir } from '../../
 import {
   ISTEK_MESAJ_SINIRI,
   istegiKabulEt,
+  gorusmeDavetineYanit,
   istegiSil,
   mesajGonder,
   mesajlariGetir,
@@ -119,6 +120,9 @@ export const SohbetEkrani: React.FC<{
   const [bantIslemde, setBantIslemde] = React.useState(false);
   const [bantHatasi, setBantHatasi] = React.useState<string | null>(null);
   const [silOnayi, setSilOnayi] = React.useState(false);
+  /* Görüşme daveti yanıtı: hangi mesaj işlemde ve hata. */
+  const [davetIslemde, setDavetIslemde] = React.useState<string | null>(null);
+  const [davetHatasi, setDavetHatasi] = React.useState<{ id: string; metin: string } | null>(null);
 
   const kaydirici = React.useRef<HTMLDivElement>(null);
   /* Bir sonraki çizimden sonra en alta kaydır. */
@@ -283,6 +287,11 @@ export const SohbetEkrani: React.FC<{
         }
         return;
       }
+      /* Satır değişti (görüşme daveti yanıtlandı): yerinde güncelle, "yeni mesaj" sayma. */
+      if (olay.tur === 'guncelleme') {
+        setMesajlar((liste) => (liste.some((x) => x.id === olay.mesaj.id) ? birlestir(liste, [olay.mesaj]) : liste));
+        return;
+      }
       /* Okuma olayı: yalnız karşı tarafın ve yalnız AÇIK sohbette. */
       if (olay.profilId !== guncel.current.karsiId) return;
       setOzet((o) => (o && o.durum === 'acik' ? { ...o, karsiOkunduAni: olay.an } : o));
@@ -333,6 +342,31 @@ export const SohbetEkrani: React.FC<{
     } catch (sorun) {
       setBantHatasi(sorun instanceof SosyalHata ? sorun.message : 'İstek silinemedi. Yeniden deneyebilirsin.');
       setBantIslemde(false);
+    }
+  };
+
+  /* ------------------------------------------------ görüşme daveti */
+  const davetiYanitla = async (mesajId: string, kabul: boolean) => {
+    if (davetIslemde) return;
+    setDavetIslemde(mesajId);
+    setDavetHatasi(null);
+    try {
+      const m = await gorusmeDavetineYanit(mesajId, kabul);
+      setMesajlar((liste) => birlestir(liste, [m]));
+      /* Kabul istek sohbetini açıyor; bant kalksın. */
+      if (sohbetId) {
+        const o = await ozetGetir(sohbetId).catch(() => null);
+        if (o) setOzet(o);
+      }
+      yerelDegisiklikBildir();
+      onDegisti();
+    } catch (sorun) {
+      setDavetHatasi({
+        id: mesajId,
+        metin: sorun instanceof SosyalHata ? sorun.message : 'Yanıt kaydedilemedi. Yeniden deneyebilirsin.',
+      });
+    } finally {
+      setDavetIslemde(null);
     }
   };
 
@@ -553,7 +587,52 @@ export const SohbetEkrani: React.FC<{
                   )}
                   <div className={`group flex items-center gap-1 ${benim ? 'justify-end' : 'justify-start'}`}>
                     <div className={benim ? BALON_BENIM : BALON_KARSI}>
+                      {m.davetDurumu && (
+                        <p className={`mb-1 text-[11px] font-bold uppercase tracking-wide ${benim ? 'text-white' : 'text-blue-700'}`}>
+                          Görüşme daveti
+                        </p>
+                      )}
                       <p className="whitespace-pre-wrap break-words">{m.metin}</p>
+                      {/*
+                        DAVET YANITI: alıcı bekleyen davette Kabul et / Reddet
+                        görüyor; gönderen ve yanıtlanmış davet yalnız durumu.
+                        Yanıt sunucuda (`gorusme_davetine_yanit`): kabul istek
+                        sohbetini açıyor, iki durumda da gönderene bildirim.
+                      */}
+                      {m.davetDurumu === 'bekliyor' && !benim && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void davetiYanitla(m.id, true)}
+                            disabled={davetIslemde === m.id}
+                            className={`${HAP_BIRINCIL} disabled:opacity-60`}
+                          >
+                            Kabul et
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void davetiYanitla(m.id, false)}
+                            disabled={davetIslemde === m.id}
+                            className={`${HAP} bg-white disabled:opacity-60`}
+                          >
+                            Reddet
+                          </button>
+                        </div>
+                      )}
+                      {m.davetDurumu && (m.davetDurumu !== 'bekliyor' || benim) && (
+                        <p className={`mt-1.5 text-xs font-semibold ${benim ? 'text-white' : 'text-gray-700'}`}>
+                          {m.davetDurumu === 'kabul'
+                            ? 'Davet kabul edildi'
+                            : m.davetDurumu === 'red'
+                              ? 'Davet reddedildi'
+                              : 'Yanıt bekleniyor'}
+                        </p>
+                      )}
+                      {davetHatasi?.id === m.id && (
+                        <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-700">
+                          {davetHatasi.metin}
+                        </p>
+                      )}
                       {/*
                         Saat 11 piksel: kontrast eşiği 4.5:1. gray-500 gri-100
                         zeminde ~4.4:1, blue-100 mavi-600 zeminde eşiğin altında

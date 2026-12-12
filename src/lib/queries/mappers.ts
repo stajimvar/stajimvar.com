@@ -378,6 +378,19 @@ export type StudentRowBundle = Tables<'student_profiles'> & {
     bildiriliyor. Tipler yeniden üretildiğinde bu satırlar düşebilir.
   */
   is_arayan?: boolean | null;
+  /* 20270310010000 — staj/iş tercihleri ve güncellik; aynı gerekçeyle burada. */
+  staj_turu?: string | null;
+  staj_baslangic?: string | null;
+  staj_suresi?: string | null;
+  staj_calisma_sekli?: string[] | null;
+  is_turu?: string[] | null;
+  is_pozisyonlari?: string[] | null;
+  is_baslangic?: string | null;
+  is_calisma_sekli?: string[] | null;
+  staj_onay_at?: string | null;
+  is_onay_at?: string | null;
+  staj_otomatik_pasif_at?: string | null;
+  is_otomatik_pasif_at?: string | null;
   staj_arayan?: boolean | null;
   /*
     CV ALANLARI (20261206010000) — aynı gerekçe: üretilmiş tipler henüz
@@ -487,6 +500,19 @@ export function toStudentProfile(row: StudentRowBundle): StudentProfile {
     /* Varsayılan KAPALI: alan yoksa "arıyor" sayılmıyor. */
     isArayan: row.is_arayan ?? false,
     stajArayan: row.staj_arayan ?? false,
+    /* 20270310010000: staj/iş tercihleri ve güncellik (hepsi isteğe bağlı). */
+    stajTuru: row.staj_turu ?? null,
+    stajBaslangic: row.staj_baslangic ?? null,
+    stajSuresi: row.staj_suresi ?? null,
+    stajCalismaSekli: row.staj_calisma_sekli ?? [],
+    isTuru: row.is_turu ?? [],
+    isPozisyonlari: row.is_pozisyonlari ?? [],
+    isBaslangic: row.is_baslangic ?? null,
+    isCalismaSekli: row.is_calisma_sekli ?? [],
+    stajOnayAt: row.staj_onay_at ?? null,
+    isOnayAt: row.is_onay_at ?? null,
+    stajOtomatikPasifAt: row.staj_otomatik_pasif_at ?? null,
+    isOtomatikPasifAt: row.is_otomatik_pasif_at ?? null,
     cvPath: row.cv_path ?? undefined,
     skills: (row.student_skills ?? []).map(toStudentSkill),
     softSkills: row.soft_skills,

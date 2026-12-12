@@ -94,12 +94,14 @@ export function hosgeldinHtml(baslik, govde) {
 const takipIlaniMi = (b) => b.tur === 'takip_ilan';
 /* Pazartesi haftalık özeti (20270115010000): öğrenciye, zildeki satırın kopyası. */
 const haftalikOzetMi = (b) => b.tur === 'haftalik_ozet';
+/* "Hâlâ arıyor musun?" (20270310010000): staj/iş arayışının 30. gün sorusu; hesap durumu, pazarlama değil. */
+const arayisOnayMi = (b) => b.tur === 'arayis_onay';
 
 export function govdeKur(b) {
   if (HOSGELDIN_TURLERI.has(b.tur)) return hosgeldinHtml(b.baslik, b.govde);
   if (mesajMi(b)) return mesajHtml(b);
   const baglanti = guvenliBaglanti(b.hedef);
-  const dugme = takipIlaniMi(b) ? 'İlanı gör' : haftalikOzetMi(b) ? 'Yeni ilanları gör' : 'Başvuruyu panelde aç';
+  const dugme = takipIlaniMi(b) ? 'İlanı gör' : haftalikOzetMi(b) ? 'Yeni ilanları gör' : arayisOnayMi(b) ? 'Durumu güncelle' : 'Başvuruyu panelde aç';
   return [
     '<div style="font:15px/1.5 system-ui;color:#111827;max-width:520px">',
     `<p style="font-weight:700;margin:0 0 8px">${kacir(b.baslik)}</p>`,
@@ -110,7 +112,9 @@ export function govdeKur(b) {
       ? `Bu şirketi takip ettiğin için gönderildi; <a href="${SITE}/ayarlar/bildirimler" style="color:#6B7280">Bildirim ayarları</a>ndan kapatabilirsin.</p>`
       : haftalikOzetMi(b)
         ? `Haftada bir, pazartesi günü gönderilir; <a href="${SITE}/ayarlar/bildirimler" style="color:#6B7280">Bildirim ayarları</a>ndan kapatabilirsin.</p>`
-        : 'Aday bilgileri yalnız şirket panelinde görünür.</p>',
+        : arayisOnayMi(b)
+          ? 'Arayan öğrenciler listesinde göründüğün için gönderildi; arayışını profilinden istediğin an kapatabilirsin.</p>'
+          : 'Aday bilgileri yalnız şirket panelinde görünür.</p>',
     '</div>',
   ]
     .filter(Boolean)

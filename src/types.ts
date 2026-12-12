@@ -150,6 +150,24 @@ export interface StudentProfile {
   isArayan?: boolean;
   stajArayan?: boolean;
   /*
+    Staj ve iş tercihleri (20270310010000) — isteğe bağlı, yalnız ilgili
+    arayış açıkken doğrulanmış şirketlere gidiyor. pref_* alanlarından
+    AYRI: onlar staj ile işi ayırmıyor ve başka özellikler okuyor.
+  */
+  stajTuru?: string | null;
+  stajBaslangic?: string | null;
+  stajSuresi?: string | null;
+  stajCalismaSekli?: string[];
+  isTuru?: string[];
+  isPozisyonlari?: string[];
+  isBaslangic?: string | null;
+  isCalismaSekli?: string[];
+  /* Güncellik: son "hâlâ arıyorum" anı ve otomatik kapanma anı (yalnız sunucu yazar). */
+  stajOnayAt?: string | null;
+  isOnayAt?: string | null;
+  stajOtomatikPasifAt?: string | null;
+  isOtomatikPasifAt?: string | null;
+  /*
     CV DOSYASININ DEPOLAMA YOLU — ADRES DEĞİL
 
     `cvs` kovası gizli; burada tutulan şey `{user_id}/profil/<uuid>.pdf`

@@ -529,7 +529,15 @@ export const SirketPaneli: React.FC<{
       sekmenin içinden açılan derin sayfa — İlan formunun durduğu yerle
       aynı düzey.
     */
-    return <SirketAdayProfili adayId={ekran.adayId} onNavigate={onNavigate} />;
+    return (
+      <SirketAdayProfili
+        adayId={ekran.adayId}
+        onNavigate={onNavigate}
+        ilanlar={ilanlar
+          .filter((i) => i.status === 'published')
+          .map((i) => ({ id: String(i.id), title: String(i.title ?? '') }))}
+      />
+    );
   }
 
   if (ekran.tur === 'profil') {

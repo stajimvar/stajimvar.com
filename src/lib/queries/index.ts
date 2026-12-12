@@ -1947,12 +1947,39 @@ export interface ArayanOgrenci {
   github: string | null;
   portfolyo: string | null;
   acildi: string | null;
+  /*
+    20270310010000: 'tumu' listesinde her öğrenci TEK satır; hangi
+    arayışın açık olduğu bu bayraklarda. Tercihler yalnız ilgili arayış
+    açıkken dolu geliyor (sunucu kapalı arayışın tercihini göndermiyor).
+    Eski 'staj'/'is' çağrısı bu alanları yine döndürüyor.
+  */
+  stajArayan?: boolean;
+  isArayan?: boolean;
+  stajAcildi?: string | null;
+  isAcildi?: string | null;
 }
 
+/* Staj ve iş tercihleri (öğrenci panelinde isteğe bağlı). */
+export interface ArayisTercihleri {
+  stajTuru?: 'zorunlu' | 'gonullu' | null;
+  stajBaslangic?: string | null;
+  stajSuresi?: '20' | '30' | '40' | '60' | 'uzun' | null;
+  stajCalismaSekli?: string[] | null;
+  isTuru?: string[] | null;
+  isPozisyonlari?: string[] | null;
+  isBaslangic?: string | null;
+  isCalismaSekli?: string[] | null;
+}
+
+export interface ArayanOgrenci extends ArayisTercihleri {}
+
 export interface ArayanListesi {
-  tur: 'is' | 'staj';
+  tur: 'is' | 'staj' | 'tumu';
   isArayan: number;
   stajArayan: number;
+  /* Yalnız 'tumu' çağrısında; eski çağrıda yok. */
+  herIkisi?: number;
+  toplam?: number;
   ogrenciler: ArayanOgrenci[];
 }
 
@@ -2005,6 +2032,8 @@ export interface AdayProfili {
   projeler: AdayProjesi[];
 }
 
+export interface AdayProfili extends ArayisTercihleri {}
+
 /**
  * Tek aday profili.
  *
@@ -2025,7 +2054,7 @@ export async function fetchAdayProfili(id: string): Promise<AdayProfili | null> 
 }
 
 export async function fetchArayanOgrenciler(
-  tur: 'is' | 'staj' = 'staj',
+  tur: 'is' | 'staj' | 'tumu' = 'staj',
 ): Promise<ArayanListesi> {
   const { data, error } = await supabase.rpc('arayan_ogrenciler' as never, {
     p_tur: tur,
@@ -2056,6 +2085,50 @@ export async function arayisiGuncelle(
     .eq('id', userId);
   if (error) fail('Arayış durumu kaydedilemedi', error);
 }
+
+/**
+ * Staj ve iş tercihlerini kaydeder (hepsi isteğe bağlı; boş bırakılan
+ * alan `null` / boş dizi olarak yazılıyor). Arayış anahtarına ve onay
+ * damgasına DOKUNMUYOR.
+ */
+export async function arayisTercihleriniKaydet(
+  userId: string,
+  t: ArayisTercihleri,
+): Promise<void> {
+  const govde: Record<string, unknown> = {};
+  const metin = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
+  const dizi = (v: string[] | null | undefined) =>
+    (v ?? []).map((x) => x.trim()).filter(Boolean);
+  if ('stajTuru' in t) govde.staj_turu = t.stajTuru ?? null;
+  if ('stajBaslangic' in t) govde.staj_baslangic = metin(t.stajBaslangic);
+  if ('stajSuresi' in t) govde.staj_suresi = t.stajSuresi ?? null;
+  if ('stajCalismaSekli' in t) govde.staj_calisma_sekli = dizi(t.stajCalismaSekli);
+  if ('isTuru' in t) govde.is_turu = dizi(t.isTuru);
+  if ('isPozisyonlari' in t) govde.is_pozisyonlari = dizi(t.isPozisyonlari);
+  if ('isBaslangic' in t) govde.is_baslangic = metin(t.isBaslangic);
+  if ('isCalismaSekli' in t) govde.is_calisma_sekli = dizi(t.isCalismaSekli);
+  if (Object.keys(govde).length === 0) return;
+
+  const { error } = await supabase
+    .from('student_profiles')
+    .update(govde as never)
+    .eq('id', userId);
+  if (error) fail('Tercihler kaydedilemedi', error);
+}
+
+/**
+ * "Hâlâ arıyorum" — 30. gün sorusunun yanıtı. Onay damgasını yalnız
+ * sunucu yazıyor (istemci sütunu güncelleyemiyor; tetikleyici geri
+ * alıyor). 45 gün onay gelmezse arayış otomatik kapanıyor.
+ */
+export async function arayisiOnayla(tur: 'staj' | 'is'): Promise<string> {
+  const { data, error } = await supabase.rpc('arayisi_onayla' as never, {
+    p_tur: tur,
+  } as never);
+  if (error) fail('Onay kaydedilemedi', error);
+  return (data as unknown as { onay: string }).onay;
+}
+
 
 /* ------------------------------------------------------------------ */
 /* İLAN BİLDİRİMLERİ — YÖNETİCİ İNCELEMESİ                             */

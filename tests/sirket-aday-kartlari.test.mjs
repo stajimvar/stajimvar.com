@@ -73,7 +73,7 @@ test('basvuranlar gorunumunun her cikisi once basligi ciziyor', () => {
   });
 });
 
-test('aday ekraninda iki sekme esit iki sutun (segment kontrol)', () => {
+test('aday ekraninda sekmeler esit sutun (segment kontrol)', () => {
   /*
     Icerik genisligindeyken sagda genis bir bosluk kaliyordu ve iki esit
     kutu olmasi gereken sey iki kucuk dugme gibi duruyordu.
@@ -91,7 +91,8 @@ test('aday ekraninda iki sekme esit iki sutun (segment kontrol)', () => {
   const i = ADAYLAR2.indexOf('aria-label="Arayış türü"');
   assert.ok(i > 0, 'sekme satiri bulunmali');
   const satir = ADAYLAR2.slice(i - 200, i + 60);
-  assert.ok(/\bgrid\b[^"]*\bgrid-cols-2\b/.test(satir), 'sekmeler esit iki sutun olmali');
+  /* 12 Aralik 2026: "Her ikisi" ile uc esit sutun (20270310010000). */
+  assert.ok(/\bgrid\b[^"]*\bgrid-cols-3\b/.test(satir), 'sekmeler esit uc sutun olmali');
   assert.ok(satir.includes('w-full') && satir.includes('sm:w-auto'), 'telefonda satiri doldurmali');
   assert.ok(!satir.includes('flex flex-wrap'), 'sekmeler icerik genisliginde kalmamali');
   assert.ok(ADAYLAR2.includes('w-full cursor-pointer items-center justify-center'),

@@ -19,20 +19,34 @@ if (!ADRES || !ANAHTAR) {
   process.exit(1);
 }
 
-const y = await fetch(`${ADRES}/rest/v1/rpc/gunluk_bildirimler`, {
-  method: 'POST',
-  headers: {
-    apikey: ANAHTAR,
-    Authorization: `Bearer ${ANAHTAR}`,
-    'content-type': 'application/json',
-  },
-  body: '{}',
-});
-
-if (!y.ok) {
-  console.error(`gunluk_bildirimler: HTTP ${y.status} ${(await y.text()).slice(0, 300)}`);
-  process.exit(1);
+/*
+ * İki ayrı çağrı, iki ayrı işlem: biri düşerse öteki etkilenmiyor
+ * (pazartesi olayı: tek işlemde bir parça düşünce bütün gün geri alındı).
+ * `arayis_guncelligi` (20270310010000): staj/iş arayışını 30. günde
+ * soruyor, 45 gün onaysız kalanı kapatıyor. Biri bile düşerse iş akışı
+ * kırmızı biter.
+ */
+async function cagir(yol) {
+  const islev = yol.replace('rpc/', '');
+  const y = await fetch(`${ADRES}/rest/v1/${yol}`, {
+    method: 'POST',
+    headers: {
+      apikey: ANAHTAR,
+      Authorization: `Bearer ${ANAHTAR}`,
+      'content-type': 'application/json',
+    },
+    body: '{}',
+  });
+  if (!y.ok) {
+    console.error(`${islev}: HTTP ${y.status} ${(await y.text()).slice(0, 300)}`);
+    return false;
+  }
+  const sonuc = await y.json();
+  console.log(`${islev}: ` + Object.entries(sonuc).map(([k, v]) => `${k}: ${v}`).join(' · '));
+  return true;
 }
 
-const sonuc = await y.json();
-console.log(Object.entries(sonuc).map(([k, v]) => `${k}: ${v}`).join(' · '));
+// Sıralı: ikincisi birincinin sonucunu beklemiyor ama günlüğü okunur kalsın.
+const gunluk = await cagir('rpc/gunluk_bildirimler');
+const guncellik = await cagir('rpc/arayis_guncelligi');
+if (!gunluk || !guncellik) process.exit(1);

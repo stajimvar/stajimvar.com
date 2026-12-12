@@ -59,12 +59,22 @@ export interface SohbetOzeti {
   karsiOkunduAni: string | null;
 }
 
+export type DavetDurumu = 'bekliyor' | 'kabul' | 'red';
+
 export interface Mesaj {
   id: string;
   sohbetId: string;
   gonderen: string;
   metin: string;
   olusturmaAni: string;
+  /*
+    GÖRÜŞME DAVETİ (20270310010000): davet ayrı bir tablo değil, bir
+    mesaj. Doluysa balonun altında Kabul et / Reddet (alıcıya) ya da
+    durum (gönderene) çiziliyor.
+  */
+  davetIlanId?: string | null;
+  davetDurumu?: DavetDurumu | null;
+  davetYanitAni?: string | null;
 }
 
 export interface MesajSayaclari {
@@ -98,6 +108,9 @@ function mesajCevir(m: any): Mesaj {
     gonderen: m.gonderen,
     metin: m.metin,
     olusturmaAni: m.created_at,
+    davetIlanId: m.davet_ilan_id ?? null,
+    davetDurumu: m.davet_durumu ?? null,
+    davetYanitAni: m.davet_yanit_at ?? null,
   };
 }
 
@@ -120,6 +133,11 @@ const CUMLELER: Record<string, string> = {
   'istek-bekliyor': `İsteğin kabul edilene kadar en çok ${ISTEK_MESAJ_SINIRI} mesaj gönderebilirsin.`,
   'cok-hizli': 'Çok hızlı mesaj gönderiyorsun. Biraz bekleyip yeniden dene.',
   'istek-yok': 'Bu istek artık yok ya da zaten kabul edilmiş.',
+  /* Görüşme daveti (20270310010000). */
+  'davet-ilan-yok': 'Bu ilan yayında değil; davet yalnız yayındaki ilanlar için gönderilebilir.',
+  'davet-yetki-yok': 'Davet göndermek için doğrulanmış bir şirketin üyesi olmalısın.',
+  'davet-zaten-var': 'Bu ilan için bu adaya gönderilmiş ve yanıt bekleyen bir davet zaten var.',
+  'davet-yok': 'Bu davet artık yanıt beklemiyor.',
 };
 
 function mesajHatasi(baglam: string, error: { code?: string; message?: string; details?: string }): SosyalHata {
@@ -164,7 +182,7 @@ export async function sohbetKimligiGetir(karsiId: string): Promise<string | null
 export async function mesajlariGetir(sohbetId: string, onceki?: string, sayfa = 50): Promise<Mesaj[]> {
   let sorgu = db
     .from('mesajlar')
-    .select('id, sohbet_id, gonderen, metin, created_at')
+    .select('id, sohbet_id, gonderen, metin, created_at, davet_ilan_id, davet_durumu, davet_yanit_at')
     .eq('sohbet_id', sohbetId)
     .order('created_at', { ascending: false })
     .limit(sayfa);
@@ -189,6 +207,30 @@ export async function mesajGonder(aliciId: string, metin: string): Promise<Mesaj
 export async function istegiKabulEt(sohbetId: string): Promise<void> {
   const { error } = await db.rpc('sohbet_istegini_kabul_et', { p_sohbet: sohbetId });
   if (error) throw mesajHatasi('İstek kabul edilemedi', error);
+}
+
+/**
+ * GÖRÜŞME DAVETİ GÖNDER — şirket, aday profilinden ilanını seçip gönderiyor.
+ * Sunucuda `mesaj_gonder` üzerinden geçiyor: istek, 3 mesaj sınırı, engel
+ * ve hız sınırı aynen geçerli; bildirim var olan mesaj tetikleyicisinden.
+ */
+export async function gorusmeDavetiGonder(ogrenciId: string, ilanId: string, not?: string): Promise<Mesaj> {
+  const { data, error } = await db.rpc('gorusme_daveti_gonder', {
+    p_ogrenci: ogrenciId,
+    p_ilan: ilanId,
+    p_not: not?.trim() ? not.trim() : null,
+  });
+  if (error) throw mesajHatasi('Davet gönderilemedi', error);
+  const satir = Array.isArray(data) ? data[0] : data;
+  return mesajCevir(satir);
+}
+
+/** Öğrencinin yanıtı: kabul sohbeti açıyor; iki durumda da gönderene bildirim. */
+export async function gorusmeDavetineYanit(mesajId: string, kabul: boolean): Promise<Mesaj> {
+  const { data, error } = await db.rpc('gorusme_davetine_yanit', { p_mesaj: mesajId, p_kabul: kabul });
+  if (error) throw mesajHatasi('Yanıt kaydedilemedi', error);
+  const satir = Array.isArray(data) ? data[0] : data;
+  return mesajCevir(satir);
 }
 
 /** İsteği sil — sohbet mesajlarıyla gider; gönderene bildirim gitmez. */
@@ -231,7 +273,12 @@ export async function mesajiSikayetEt(kullaniciId: string, mesajId: string, sebe
  */
 export function sohbetiDinle(
   sohbetId: string,
-  olaylar: { mesaj?: (m: Mesaj) => void; okuma?: (profilId: string, an: string) => void },
+  olaylar: {
+    mesaj?: (m: Mesaj) => void;
+    okuma?: (profilId: string, an: string) => void;
+    /* Mesaj satırı değişti (bugün yalnız görüşme davetinin durumu). */
+    guncelleme?: (m: Mesaj) => void;
+  },
 ): () => void {
   const kanal = supabase
     .channel(`sohbet:${sohbetId}:${crypto.randomUUID()}`)
@@ -239,6 +286,11 @@ export function sohbetiDinle(
       'postgres_changes' as any,
       { event: 'INSERT', schema: 'public', table: 'mesajlar', filter: `sohbet_id=eq.${sohbetId}` },
       (yuk: any) => olaylar.mesaj?.(mesajCevir(yuk.new)),
+    )
+    .on(
+      'postgres_changes' as any,
+      { event: 'UPDATE', schema: 'public', table: 'mesajlar', filter: `sohbet_id=eq.${sohbetId}` },
+      (yuk: any) => olaylar.guncelleme?.(mesajCevir(yuk.new)),
     )
     .on(
       'postgres_changes' as any,
