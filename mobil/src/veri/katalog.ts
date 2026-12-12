@@ -21,7 +21,8 @@
  * · Ham hata metni kullanıcıya gösterilmez; yalnız hata türü döner.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { LISTING_COLUMNS, requestPublishedListingsCatalog } from '../ortak/ortak';
+import { requestPublishedListingsCatalog } from '../ortak/ortak';
+import { LISTING_COLUMNS } from '../ortak/ortak';
 import { calismaSekli, konumEtiketi, logoAdresi, tipEtiketi } from './ilan-bicimi';
 
 export const ZAMAN_ASIMI_MS = 15000;
