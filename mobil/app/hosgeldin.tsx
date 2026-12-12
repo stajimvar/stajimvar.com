@@ -31,17 +31,15 @@ export default function Hosgeldin() {
       </View>
 
       <View style={s.dugmeler}>
-        {/* Giriş ve kayıt B2/D aşamalarında bağlanacak; şimdilik kapalı. */}
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: true }} disabled style={[s.dugme, s.anaDugme, s.kapali]}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/giris')} style={[s.dugme, s.anaDugme]}>
           <Text style={s.anaDugmeMetni}>Giriş Yap</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: true }} disabled style={[s.dugme, s.ikinciDugme, s.kapali]}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/kayit')} style={[s.dugme, s.ikinciDugme]}>
           <Text style={s.ikinciDugmeMetni}>Kayıt Ol</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.replace('/(sekmeler)')} style={[s.dugme, s.metinDugme]}>
           <Text style={s.metinDugmeMetni}>Misafir Olarak Devam Et</Text>
         </Pressable>
-        <Text style={s.not}>Giriş ve kayıt bir sonraki sürümde açılacak.</Text>
         {__DEV__ ? <Text style={s.gelistirme}>{ortakKuralKaniti()}</Text> : null}
       </View>
     </SafeAreaView>
@@ -60,7 +58,5 @@ const s = StyleSheet.create({
   ikinciDugmeMetni: { color: renk.metin, fontSize: 16, fontWeight: '700' },
   metinDugme: { backgroundColor: 'transparent' },
   metinDugmeMetni: { color: renk.vurgu, fontSize: 16, fontWeight: '700' },
-  kapali: { opacity: 0.5 },
-  not: { textAlign: 'center', fontSize: 13, color: renk.soluk },
   gelistirme: { textAlign: 'center', fontSize: 11, color: renk.soluk },
 });

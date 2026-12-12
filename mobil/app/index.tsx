@@ -1,6 +1,9 @@
 import { Redirect } from 'expo-router';
+import { useOturum } from '../src/veri/hesap';
 
-/* Açılış: oturum yönetimi gelene kadar (B2) hep hoş geldin ekranı. */
+/* Açılış (mobil B4-1): oturum varsa sekmeler, yoksa hoş geldin ekranı. */
 export default function Giris() {
-  return <Redirect href="/hosgeldin" />;
+  const oturum = useOturum();
+  if (oturum.durum === 'yukleniyor') return null;
+  return <Redirect href={oturum.durum === 'giris' ? '/(sekmeler)' : '/hosgeldin'} />;
 }
