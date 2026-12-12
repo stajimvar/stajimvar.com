@@ -8,13 +8,12 @@
  *   sunucuda (basvuru_profil_sarti); buradaki kontrol erken uyarı.
  * · Gönderim: CV başvuru kopyası → applications kaydı → isteğe bağlı paylaşım
  *   izni; sıra ve rıza kuralları basvuru-gonder.ts'te. Profil kopyası web'in
- *   basvuruKopyasi'ndan, puan web'in calculateInternshipMatch'inden;
+ *   basvuruKopyasi'ndan; eşleşme puanı web'in ana ilan sayfasındaki gibi 0;
  *   created_via 'mobil'.
  */
 import {
   basvuruGonder,
   basvuruKopyasi,
-  calculateInternshipMatch,
   cvYoluOgrenciyemi,
   KVKK_VERSION,
   translateError,
@@ -81,7 +80,7 @@ export async function basvuruyuGonder(
       paylasimIzni: girdi.paylasimIzni,
       listingId: ilan.id,
       studentId: profil.id,
-      matchScore: calculateInternshipMatch(profil, ilan).overallScore,
+      matchScore: 0,
       applicationMethod: ilan.applicationMethod,
       applicationChannelId: ilan.applicationChannelId,
       contactShareConsent: girdi.riza,

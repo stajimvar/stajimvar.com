@@ -14,7 +14,7 @@ const profil = {
   id: 'u1', fullName: 'Ada Test', university: 'ODTÜ', department: 'Bilgisayar', avatarUrl: '',
   cvPath: 'u1/profil/cv.pdf', skills: [], languages: [], preferences: { cities: [] },
 } as never;
-const ilan = { id: 'l1', title: 'Stajyer', companyName: 'Örnek', applicationMethod: 'internal', applicationChannelId: undefined, requiredSkills: [], bonusSkills: [] } as never;
+const ilan = { id: 'l1', title: 'Stajyer', companyName: 'Örnek', applicationMethod: 'internal', applicationChannelId: undefined } as never;
 
 beforeEach(() => gonder.mockReset());
 
@@ -28,7 +28,7 @@ test('gönderim web\'in basvuruGonder\'iyle: KVKK sürümü, profil kopyası, mo
     consentVersion: KVKK_VERSION, createdVia: 'mobil', paylasimIzni: true, profilCvYolu: 'u1/profil/cv.pdf', onElemeCevaplari: cevaplar,
   });
   expect(girdi.profileSnapshot).toMatchObject({ ad: 'Ada Test', universite: 'ODTÜ', bolum: 'Bilgisayar' });
-  expect(typeof girdi.matchScore).toBe('number');
+  expect(girdi.matchScore).toBe(0);
 
   await basvuruyuGonder({ ilan, profil: { ...(profil as object), cvPath: 'u2/profil/cv.pdf' } as never, riza: true, paylasimIzni: false }, {} as never);
   expect(gonder.mock.calls[1][1].profilCvYolu).toBeNull();
