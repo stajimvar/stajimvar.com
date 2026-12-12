@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { UYELIK_NOTLARI } from '../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../src/tema/olcu';
@@ -12,17 +12,20 @@ import { useOturum } from '../src/veri/hesap';
   dışarı gönderilmez, başvuru kaydı oluşturulmaz (web'in 9 Kasım kararı:
   misafir dış başvuruya basınca kayda yönlendirilir). Metin web'in
   UYELIK_NOTLARI'ndan. Giriş/kayıt sonrası (`don=1`) buraya geri dönülür.
-  Giriş yapmış kullanıcıda gerçek başvuru sonraki aşamada (B4-4); ekran
-  bunu söyler, dışarı göndermez, kayıt oluşturmaz.
+  Giriş/kayıt sonrası StajımVar içi ilanda başvuru ekranına geçilir (B4-4d);
+  başka yöntemde ilana dönülür.
 */
 export default function UyelikGerekli() {
-  const { yol } = useLocalSearchParams<{ ilan?: string; yol?: string }>();
+  const { ilan, yol } = useLocalSearchParams<{ ilan?: string; yol?: string }>();
   const oturum = useOturum();
   const not = UYELIK_NOTLARI.ilan;
   /* Web notu "şirketin kendi sitesinde" diyor; StajımVar içinden alınan ilanda bu cümle doğru değil. */
   const aciklama = yol === 'platform-ici'
     ? 'Bu ilan StajımVar üzerinden alınıyor. Başvurmak için üye olman gerekiyor; ayrıca:'
     : not.aciklama;
+  if (oturum.durum === 'giris') {
+    return ilan && yol === 'platform-ici' ? <Redirect href={{ pathname: '/basvur/[id]', params: { id: ilan } }} /> : <Redirect href={ilan ? { pathname: '/ilan/[id]', params: { id: ilan } } : '/'} />;
+  }
   return (
     <View style={s.sayfa}>
       <Stack.Screen
@@ -36,30 +39,19 @@ export default function UyelikGerekli() {
         }}
       />
       <ScrollView contentContainerStyle={s.icerik}>
-        {oturum.durum === 'giris' ? (
-          <>
-            <Text style={yazi.ekranBasligi} accessibilityRole="header">Başvuru yakında uygulamada</Text>
-            <View style={s.kart}>
-              <Text style={yazi.govde}>Uygulamadan başvuru bir sonraki sürümde açılacak. Şimdilik bu ilana stajimvar.com'dan, aynı hesapla başvurabilirsin.</Text>
-            </View>
-          </>
-        ) : (
-          <>
-            <Text style={yazi.ekranBasligi} accessibilityRole="header">Başvuru için üyelik gerekiyor</Text>
-            <View style={s.kart}>
-              <Text style={yazi.govde}>{aciklama}</Text>
-              {not.maddeler.map((m) => (
-                <Text key={m} style={[yazi.govde, s.madde]}>•  {m}</Text>
-              ))}
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/kayit', params: { don: '1' } })} style={({ pressed }) => [s.dugme, pressed && s.basili]}>
-              <Text style={s.dugmeMetni}>Ücretsiz üye ol</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/giris', params: { don: '1' } })} style={({ pressed }) => [s.ikinci, pressed && s.basili]}>
-              <Text style={s.ikinciMetni}>Giriş yap</Text>
-            </Pressable>
-          </>
-        )}
+        <Text style={yazi.ekranBasligi} accessibilityRole="header">Başvuru için üyelik gerekiyor</Text>
+        <View style={s.kart}>
+          <Text style={yazi.govde}>{aciklama}</Text>
+          {not.maddeler.map((m) => (
+            <Text key={m} style={[yazi.govde, s.madde]}>•  {m}</Text>
+          ))}
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/kayit', params: { don: '1' } })} style={({ pressed }) => [s.dugme, pressed && s.basili]}>
+          <Text style={s.dugmeMetni}>Ücretsiz üye ol</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/giris', params: { don: '1' } })} style={({ pressed }) => [s.ikinci, pressed && s.basili]}>
+          <Text style={s.ikinciMetni}>Giriş yap</Text>
+        </Pressable>
         <Pressable accessibilityRole="link" onPress={() => router.back()} hitSlop={8} style={s.don}>
           <Text style={s.donMetni}>İlana dön</Text>
         </Pressable>

@@ -46,3 +46,12 @@ export { STUDENT_SELECT, toStudentProfile, type StudentRowBundle } from '../../.
 export type { StudentProfile } from '../../../src/types.ts';
 export { temelBilgiHatalari, temelBilgilerEksik } from '../../../src/lib/ogrenci-temel-bilgileri.mjs';
 export { CV_IMZA_OMRU, CV_TURU, cvDosyaAdi, cvProfilYolu, cvSorunu, cvYoluOgrenciyemi } from '../../../src/lib/cv-kurallari.mjs';
+/*
+  Gerçek başvuru (mobil B4-4d): web'in gönderim yolu (CV kopyası → kayıt →
+  paylaşım izni), profil kopyası, sonuç cümlesi ve açıklık kuralı.
+*/
+export { basvuruGonder } from '../../../src/lib/basvuru-gonder.ts';
+export { basvuruKopyasi } from '../../../src/lib/basvuru-kopyasi.mjs';
+export { basvuruSonucMesaji } from '../../../src/lib/basvuru-yolu.mjs';
+export { basvuruyaAcikMi } from '../../../src/lib/basvuru-devam.mjs';
+export { istanbulBugun } from '../../../src/lib/istanbul-bugun.mjs';

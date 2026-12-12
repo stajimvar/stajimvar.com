@@ -170,7 +170,8 @@ function Ayrinti({ satir }: { satir: KatalogSatiri }) {
   · Giriş yapmış + şirket sitesi (resmi-site): güvenli adres açılır; altında
     "Başvurduğumu işaretle" (application_tracking). Adres yoksa (kayit) ana
     düğme doğrudan işaretler. İşaret şirkete bir şey göndermez.
-  · StajımVar içi başvuru (platform-ici) B4-4d'de; şimdilik üyelik ekranı.
+  · StajımVar içi başvuru (platform-ici, B4-4d): giriş yapmışsa başvuru
+    ekranı (/basvur/<id>), misafirse üyelik ekranı.
 */
 function BasvuruCubugu({ ilan, yol, alt }: { ilan: ReturnType<typeof toInternshipListing>; yol: ReturnType<typeof basvuruYolu>; alt: number }) {
   const oturum = useOturum();
@@ -200,7 +201,8 @@ function BasvuruCubugu({ ilan, yol, alt }: { ilan: ReturnType<typeof toInternshi
   };
 
   const anaBas = () => {
-    if (!takipli) router.push({ pathname: '/uyelik', params: { ilan: ilan.id, yol: yol.anaEylem } });
+    if (kullaniciId && yol.anaEylem === 'platform-ici') router.push({ pathname: '/basvur/[id]', params: { id: ilan.id } });
+    else if (!takipli) router.push({ pathname: '/uyelik', params: { ilan: ilan.id, yol: yol.anaEylem } });
     else if (yol.anaEylem === 'resmi-site' && yol.resmiAdres) Linking.openURL(yol.resmiAdres);
     else isaretle();
   };
