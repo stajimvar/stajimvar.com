@@ -141,7 +141,8 @@ export default function IlanlarSekmesi() {
         <RefreshControl refreshing={durum.yenileniyor} onRefresh={() => liste.yenile()} colors={[renk.vurgu]} tintColor={renk.vurgu} />
       }
       ListEmptyComponent={
-        araniyor ? undefined : <Text style={[yazi.govde, s.bos]}>{aramaVar ? 'Aramana uyan ilan yok.' : BOS_METNI[durum.kapsam]}</Text>
+        /* Arama sürerken ya da yarım kaldıysa "sonuç yok" denmez; altta durum/hata yazıyor. */
+        araniyor || (aramaVar && durum.ekHata) ? undefined : <Text style={[yazi.govde, s.bos]}>{aramaVar ? 'Aramana uyan ilan yok.' : BOS_METNI[durum.kapsam]}</Text>
       }
       ListFooterComponent={
         durum.ekYukleniyor ? (
