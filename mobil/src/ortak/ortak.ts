@@ -23,3 +23,6 @@ export { requestPublishedListingsCatalog } from '../../../src/lib/global-listing
 export { toInternshipListing } from '../../../src/lib/queries/mappers.ts';
 /* Logo yedeği (mobil B2c): logosu olmayan kurumda web'le aynı baş harf ve renk sırası. */
 export { basHarfler, paletSirasi } from '../../../src/lib/logo-yedegi.mjs';
+/* İlan ayrıntısı (mobil B3c): web'in ilan sütun listesi ve misafir üyelik notu. */
+export { LISTING_COLUMNS } from '../../../src/lib/queries/mappers.ts';
+export { UYELIK_NOTLARI } from '../../../src/lib/uyelik-notu.mjs';

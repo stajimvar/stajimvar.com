@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { bosluk, kose, yazi } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import { sonBasvuruEtiketi, yayinEtiketi } from '../veri/ilan-bicimi';
@@ -10,9 +10,9 @@ import { SirketLogosu } from './SirketLogosu';
   İLAN KARTI (İlanlar ve Ana Sayfa ortak).
   Hiyerarşi: başlık → şirket → konum/çalışma şekli + yayın tarihi → rozetler.
   Her satır yalnız katalogdaki gerçek alandan; alan boşsa satır/rozet yok.
-  Kartın dokunma hedefi yok: ilan ayrıntı ekranı henüz onaylı kapsamda değil.
+  onPress verilirse kart ilan ayrıntısını açar (mobil B3c).
 */
-export function IlanKarti({ ilan, simdi }: { ilan: IlanOzeti; simdi?: Date }) {
+export function IlanKarti({ ilan, simdi, onPress }: { ilan: IlanOzeti; simdi?: Date; onPress?: () => void }) {
   const gun = yayinEtiketi(ilan.yayin, simdi);
   /* Kaynak tarihi yoksa eklenme tarihi: web'deki gibi "yayın" denmez. */
   const yayin = gun && !ilan.yayinDogrulandi ? `Eklendi · ${gun}` : gun;
@@ -20,7 +20,13 @@ export function IlanKarti({ ilan, simdi }: { ilan: IlanOzeti; simdi?: Date }) {
   const yer = [ilan.konum, ilan.calisma].filter(Boolean).join(' · ');
   const rozetVar = Boolean(ilan.tip || ilan.ucretli || son);
   return (
-    <View style={s.kart} accessible accessibilityLabel={[ilan.baslik, ilan.sirket, yer, yayin].filter(Boolean).join(', ')}>
+    <Pressable
+      style={({ pressed }) => [s.kart, pressed && s.basili]}
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={[ilan.baslik, ilan.sirket, yer, yayin].filter(Boolean).join(', ')}
+    >
       <View style={s.ust}>
         <SirketLogosu ad={ilan.sirket} adres={ilan.logo} />
         <View style={s.metinler}>
@@ -41,7 +47,7 @@ export function IlanKarti({ ilan, simdi }: { ilan: IlanOzeti; simdi?: Date }) {
           {son ? <Rozet metin={son.metin} tur={son.yakin ? 'uyari' : 'notr'} /> : null}
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
 
@@ -60,4 +66,5 @@ const s = StyleSheet.create({
   alt: { flexDirection: 'row', alignItems: 'center', gap: bosluk.s },
   yer: { flex: 1 },
   rozetler: { flexDirection: 'row', flexWrap: 'wrap', gap: bosluk.s },
+  basili: { backgroundColor: renk.zemin },
 });

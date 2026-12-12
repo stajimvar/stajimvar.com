@@ -122,7 +122,9 @@ function Icerik({ veri }: { veri: AnaSayfaVerisi }) {
         {veri.yeniler.length === 0 ? (
           <Text style={yazi.ikincil}>Şu an yayında ilan yok.</Text>
         ) : (
-          veri.yeniler.map((ilan) => <IlanKarti key={ilan.id} ilan={ilan} />)
+          veri.yeniler.map((ilan) => (
+            <IlanKarti key={ilan.id} ilan={ilan} onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: ilan.id } })} />
+          ))
         )}
       </View>
     </View>
