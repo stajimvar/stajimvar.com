@@ -7,6 +7,8 @@
  * kural gerektiğinde yalnız bu dosyaya bir satır eklenir.
  */
 export { basvuruYolu } from '../../../src/lib/basvuru-yolu.mjs';
+/* Arama (mobil B3b): web'in arama kuralları tek kaynak. */
+export { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../../../src/lib/kayitli-arama.mjs';
 export {
   MOBIL_FIRSAT_KATEGORILERI,
   MOBIL_KATEGORI_ETIKETLERI,
