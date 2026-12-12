@@ -12,13 +12,13 @@ export {
   MOBIL_KATEGORI_ETIKETLERI,
   mobilFirsatKategorisi,
 } from '../../../src/lib/firsat-kategori.mjs';
-/*
-  İlan kataloğu (mobil B2c): web'le aynı RPC ve aynı yanıt doğrulaması.
-  Web'in satır dönüştürücüsü (queries/mappers.ts) BİLEREK alınmıyor: o
-  dosyanın içe aktardığı global-preferences.mjs yüklenirken
-  Intl.DisplayNames kuruyor, Hermes'te bu API yok ve uygulama açılışta
-  çöküyordu (Pixel_8, 12 Aralık 2026). Görüntü eşlemesi src/veri/katalog.ts'te.
-*/
+/* İlan kataloğu (mobil B2c): web'le aynı RPC ve aynı yanıt doğrulaması. */
 export { requestPublishedListingsCatalog } from '../../../src/lib/global-listings-api.mjs';
 /* Logo yedeği (mobil B2c): logosu olmayan kurumda web'le aynı baş harf ve renk sırası. */
 export { basHarfler, paletSirasi } from '../../../src/lib/logo-yedegi.mjs';
+/*
+  İlan ayrıntısı (mobil B3c): web'in dönüştürücüsü ve sütun listesi, misafir
+  üyelik notu. global-preferences.mjs PR #587'den beri Hermes'te güvenli.
+*/
+export { LISTING_COLUMNS, toInternshipListing } from '../../../src/lib/queries/mappers.ts';
+export { UYELIK_NOTLARI } from '../../../src/lib/uyelik-notu.mjs';

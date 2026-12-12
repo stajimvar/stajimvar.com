@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi, HATA_METNI } from '../../src/bilesenler/BaglantiHatasi';
@@ -85,7 +85,7 @@ export default function IlanlarSekmesi() {
       ItemSeparatorComponent={Ayrac}
       renderItem={({ item }) => (
         <View style={s.yatay}>
-          <IlanKarti ilan={item} />
+          <IlanKarti ilan={item} onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: item.id } })} />
         </View>
       )}
       onEndReached={() => liste.dahaFazla()}

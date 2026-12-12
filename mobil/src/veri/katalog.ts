@@ -21,7 +21,7 @@
  * · Ham hata metni kullanıcıya gösterilmez; yalnız hata türü döner.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { requestPublishedListingsCatalog } from '../ortak/ortak';
+import { LISTING_COLUMNS, requestPublishedListingsCatalog } from '../ortak/ortak';
 import { calismaSekli, konumEtiketi, logoAdresi, tipEtiketi } from './ilan-bicimi';
 
 export const ZAMAN_ASIMI_MS = 15000;
@@ -45,7 +45,7 @@ export type IlanOzeti = {
 /** Web'deki yedek ad (src/lib/queries/mappers.ts · toInternshipListing) ile aynı. */
 export const BILINMEYEN_SIRKET = 'Bilinmeyen Şirket';
 
-type KatalogSatiri = {
+export type KatalogSatiri = {
   id?: unknown; title?: unknown; city?: unknown; il?: unknown; country_code?: unknown;
   work_type?: unknown; uzaktan?: unknown; is_paid?: unknown; application_deadline?: unknown;
   posted_at?: unknown; created_at?: unknown; ilan_tipi?: unknown;
@@ -111,6 +111,39 @@ export function hataTuru(hata: unknown): KatalogHataTuru {
 
 const sayi = (d: unknown) => (typeof d === 'number' && Number.isFinite(d) ? d : 0);
 
+/*
+  İLAN AYRINTISI (mobil B3c): katalogdan gelen ham satırlar kimliğe göre
+  bellekte tutulur; karttan açılan ayrıntı ekranı yeni istek atmaz.
+  Doğrudan bağlantıyla açılışta tek satır, web'in sütun listesiyle okunur.
+*/
+const satirlar = new Map<string, KatalogSatiri>();
+
+export function bellektekiSatir(id: string): KatalogSatiri | null {
+  return satirlar.get(id) ?? null;
+}
+
+/** Yayındaki tek ilan (salt okuma); yoksa null. */
+export async function tekIlanSatiri(istemci: SupabaseClient, id: string, sure = ZAMAN_ASIMI_MS): Promise<KatalogSatiri | null> {
+  let zamanlayici: ReturnType<typeof setTimeout> | undefined;
+  const zaman = new Promise<never>((_, reddet) => {
+    zamanlayici = setTimeout(() => reddet(new ZamanAsimi('zaman-asimi')), sure);
+  });
+  try {
+    const sorgu = istemci
+      .from('listings')
+      .select(`${LISTING_COLUMNS}, companies ( name, logo_url )`)
+      .eq('status', 'published')
+      .eq('id', id)
+      .maybeSingle();
+    const { data, error } = await Promise.race([sorgu, zaman]);
+    if (error) throw new Error(error.message);
+    if (data) satirlar.set(id, data as KatalogSatiri);
+    return (data as KatalogSatiri | null) ?? null;
+  } finally {
+    clearTimeout(zamanlayici);
+  }
+}
+
 /** Canlı katalogdan bir sayfa; dönen satırların TAMAMI, yalnız görüntü alanları. */
 export async function katalogSayfasi(
   istemci: SupabaseClient,
@@ -131,6 +164,7 @@ export async function katalogSayfasi(
       zaman,
     ]);
     const ulkeler = Array.isArray(yanit.facets?.countries) ? yanit.facets.countries : [];
+    for (const satir of yanit.listings as KatalogSatiri[]) if (typeof satir.id === 'string') satirlar.set(satir.id, satir);
     return {
       ilanlar: (yanit.listings as KatalogSatiri[]).map(ilanOzeti),
       toplam: sayi(yanit.total),
