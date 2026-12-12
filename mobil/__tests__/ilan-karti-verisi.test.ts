@@ -1,8 +1,7 @@
 /**
- * İlan kartı alanları, liste durumu (sayfalama/kapsam) ve Ana Sayfa özeti.
+ * İlan kartı alanları ve liste durumu (sayfalama/kapsam). Ana Sayfa: ana-sayfa.test.ts.
  * Sahte istemci; ağ yok. Kural: alan boşsa etiket yok, sayı uydurulmaz.
  */
-import { anaSayfaOzeti, anaSayfaVerisi } from '../src/veri/ana-sayfa';
 import {
   calismaSekli, konumEtiketi, logoAdresi, sayiMetni, sonBasvuruEtiketi, tipEtiketi, trGunu, yayinEtiketi,
 } from '../src/veri/ilan-bicimi';
@@ -195,34 +194,6 @@ test('liste: yenileme hatası eldeki listeyi korur; ilk yükleme hatası hata du
   expect(d.durum).toBe('veri');
   expect(d.durum === 'veri' && d.ilanlar).toHaveLength(5);
   expect(d.durum === 'veri' && d.yenileniyor).toBe(false);
-});
-
-/* ───────── Ana Sayfa ───────── */
-
-test('ana sayfa: sayılar sunucudan, Türkiye ülke dağılımından, uzaktan ikinci istekten; ilk 5 ilan', async () => {
-  const rpc = jest.fn((_ad: string, p: { p_country: string }) =>
-    Promise.resolve({ data: p.p_country === 'remote' ? yanit(1, 18, false, { total: 18 }) : yanit(1, 24, true), error: null }));
-  const v = await anaSayfaVerisi({ rpc } as never);
-  expect(v).toMatchObject({ toplam: 432, sirketToplam: 129, sehirToplam: 9, turkiye: 278, uzaktan: 18 });
-  expect(v.yeniler.map((i) => i.id)).toEqual(['id-1', 'id-2', 'id-3', 'id-4', 'id-5']);
-  expect(rpc).toHaveBeenCalledTimes(2);
-});
-
-test('ana sayfa: uzaktan isteği düşerse kutu yok (null), Türkiye dağılımda yoksa null; uydurma yok', async () => {
-  const rpc = jest.fn((_ad: string, p: { p_country: string }) =>
-    p.p_country === 'remote'
-      ? Promise.resolve({ data: null, error: { message: 'boom' } })
-      : Promise.resolve({ data: yanit(1, 3, false, { facets: { countries: [] } }), error: null }));
-  const v = await anaSayfaVerisi({ rpc } as never);
-  expect(v.uzaktan).toBeNull();
-  expect(v.turkiye).toBeNull();
-  expect(v.yeniler).toHaveLength(3);
-  expect(anaSayfaOzeti(sayfaVerisi(1, 0, false), null).yeniler).toEqual([]);
-});
-
-test('ana sayfa: ana katalog düşerse hata yükselir (ekran hata durumuna geçer)', async () => {
-  const rpc = jest.fn().mockResolvedValue({ data: null, error: { message: 'TypeError: Network request failed' } });
-  await expect(anaSayfaVerisi({ rpc } as never)).rejects.toThrow(/Network request failed/);
 });
 
 /* ───────── Arama (mobil B3b): tüm katalog, web kuralları ───────── */
