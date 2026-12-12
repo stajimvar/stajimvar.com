@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import * as Linking from 'expo-linking';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
@@ -8,10 +9,11 @@ import { IskeletListesi } from '../../src/bilesenler/Iskelet';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { anaSayfaVerisi, type AnaSayfaVerisi } from '../../src/veri/ana-sayfa';
-import { useOturum } from '../../src/veri/hesap';
+import { useOturum, type Oturum } from '../../src/veri/hesap';
 import { supabaseAl } from '../../src/veri/istemci';
-import { sayiMetni } from '../../src/veri/ilan-bicimi';
+import { sayiMetni, SITE_ADRESI } from '../../src/veri/ilan-bicimi';
 import { ilanYukleyici, type YuklemeSonucu } from '../../src/veri/katalog';
+import { ilerlemeHedefi, profilIlerlemesi } from '../../src/veri/profil';
 
 /*
   ANA SAYFA (mobil B2c, B5b düzeni): yukarıdan aşağı arama alanı, hızlı
@@ -20,6 +22,8 @@ import { ilanYukleyici, type YuklemeSonucu } from '../../src/veri/katalog';
   ekranı olmayan bölümler (B5b kararı) çizilmez.
   Arama ve hızlı erişim veriye bağlı değil: yüklenirken ve katalog
   düştüğünde de çizilir, kullanıcı hata ekranında takılı kalmaz.
+  B5c: hızlı erişimin altında, yalnız profili eksik öğrenciye tek satırlık
+  ilerleme; web'in yüzdesi ve sıradaki adımı (profilDolulugu).
 */
 type Durum = YuklemeSonucu<AnaSayfaVerisi> | { durum: 'yukleniyor' };
 type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
@@ -37,6 +41,8 @@ export default function AnaSayfa() {
   const yukleyici = useMemo(() => ilanYukleyici(() => anaSayfaVerisi(supabaseAl())), []);
   const [durum, setDurum] = useState<Durum>({ durum: 'yukleniyor' });
   const [yenileniyor, setYenileniyor] = useState(false);
+  /* Tek oturum aboneliği: hızlı erişim ve ilerleme satırı aynı değeri okur (profiles iki kez sorgulanmaz). */
+  const oturum = useOturum();
 
   const yukle = useCallback(
     (yenileme = false) => {
@@ -64,7 +70,8 @@ export default function AnaSayfa() {
     >
       <View style={s.bolumler}>
         <AramaAlani />
-        <HizliErisim />
+        <HizliErisim oturum={oturum} />
+        <ProfilIlerlemesi oturum={oturum} />
       </View>
       {durum.durum === 'hata' ? (
         <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} />
@@ -100,8 +107,7 @@ function AramaAlani() {
   okunurken) üçü de Profil'e gider; orada Giriş/Kayıt var. CV yönetimi
   Profil sekmesindeki ProfilKarti'nda, ayrı CV ekranı yok.
 */
-function HizliErisim() {
-  const oturum = useOturum();
+function HizliErisim({ oturum }: { oturum: Oturum }) {
   const girisli = oturum.durum === 'giris';
   const kutular: Array<{ etiket: string; simge: SimgeAdi; hedef: '/basvurularim' | '/kaydedilenler' | '/profil' }> = [
     { etiket: 'Başvurularım', simge: 'document-text-outline', hedef: girisli ? '/basvurularim' : '/profil' },
@@ -127,6 +133,65 @@ function HizliErisim() {
         </Pressable>
       ))}
     </View>
+  );
+}
+
+type Ilerleme = NonNullable<Awaited<ReturnType<typeof profilIlerlemesi>>>;
+
+/*
+  Profil ilerlemesi (B5c): yalnız öğrenci hesabında ve sonuç gelmiş, profil
+  eksikken çizilir. Yüklenirken, hata olursa, profil satırı yoksa ya da
+  profil tamamsa hiçbir şey çizilmez (iskelet de yok): yanlış ya da boş bir
+  yüzde göstermektense satır hiç yer kaplamaz. Rol okunamadıysa (null)
+  öğrenci sayılmaz. Ekrana her dönüşte yeniden okunur; düzenlemeden
+  dönünce satır güncellenir ya da kaybolur. Sonuç kullanıcı kimliğine
+  bağlı tutulur: hesap değişince öncekinin yüzdesi görünmez.
+  Hedef ilk eksik adıma göre (ilerlemeHedefi): mobilde yazılabilen adım
+  uygulama içinde, diğerleri web profilinde; dışarı açıldığı simgeden ve
+  rolden belli. Adrese kişisel veri ya da kimlik girmez.
+*/
+function ProfilIlerlemesi({ oturum }: { oturum: Oturum }) {
+  const kullaniciId = oturum.durum === 'giris' && oturum.rol === 'student' ? oturum.kullaniciId : null;
+  const [sonuc, setSonuc] = useState<{ kullaniciId: string; ilerleme: Ilerleme } | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!kullaniciId) return;
+      let canli = true;
+      profilIlerlemesi(kullaniciId).then(
+        (ilerleme) => canli && setSonuc(ilerleme ? { kullaniciId, ilerleme } : null),
+        () => canli && setSonuc(null),
+      );
+      return () => {
+        canli = false;
+      };
+    }, [kullaniciId]),
+  );
+
+  if (!kullaniciId || !sonuc || sonuc.kullaniciId !== kullaniciId || sonuc.ilerleme.tamam) return null;
+  const { oran, adimlar } = sonuc.ilerleme;
+  /* tamam === false ise en az bir eksik adım var; etiket web'deki gibi küçük harfle. */
+  const sirada = adimlar.find((a) => !a.tamam)?.etiket ?? '';
+  const hedef = ilerlemeHedefi(adimlar);
+  if (!hedef) return null;
+  const web = hedef.tur === 'web';
+  const git = () => {
+    if (hedef.tur === 'uygulama') router.push(hedef.yol);
+    /* Tarayıcı açılamazsa sessiz kalır; satır uygulamayı çökertmez. */
+    else Linking.openURL(`${SITE_ADRESI}/profil`).catch(() => undefined);
+  };
+  return (
+    <Pressable
+      accessibilityRole={web ? 'link' : 'button'}
+      accessibilityLabel={`Profilin yüzde ${oran} tamam, sırada: ${sirada}. ${web ? "stajimvar.com'da düzenle" : 'Profili düzenle'}`}
+      onPress={git}
+      style={({ pressed }) => [s.ilerleme, pressed && s.basili]}
+    >
+      <Text style={s.ilerlemeMetni} numberOfLines={1}>
+        <Text style={s.ilerlemeOran}>Profilin %{oran} tamam</Text> · {sirada}
+      </Text>
+      <Ionicons name={web ? 'open-outline' : 'chevron-forward'} size={20} color={renk.soluk} />
+    </Pressable>
   );
 }
 
@@ -218,6 +283,19 @@ const s = StyleSheet.create({
     borderRadius: kose.l,
   },
   hizliMetin: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: renk.metin },
+  ilerleme: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: bosluk.s,
+    minHeight: 48,
+    paddingHorizontal: bosluk.m,
+    backgroundColor: renk.yuzey,
+    borderWidth: 1,
+    borderColor: renk.kenar,
+    borderRadius: kose.l,
+  },
+  ilerlemeMetni: { flex: 1, fontSize: 14, lineHeight: 19, color: renk.ikincil },
+  ilerlemeOran: { fontWeight: '700', color: renk.metin },
   bant: {
     flexDirection: 'row',
     flexWrap: 'wrap',

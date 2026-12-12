@@ -55,3 +55,5 @@ export { basvuruKopyasi } from '../../../src/lib/basvuru-kopyasi.mjs';
 export { basvuruSonucMesaji } from '../../../src/lib/basvuru-yolu.mjs';
 export { basvuruyaAcikMi } from '../../../src/lib/basvuru-devam.mjs';
 export { istanbulBugun } from '../../../src/lib/istanbul-bugun.mjs';
+/* Profil ilerlemesi (mobil B5c): web'in tamamlanma adımları ve yüzdesi; ana sayfadaki satır aynı sayıyı gösterir. */
+export { profilDolulugu } from '../../../src/lib/cv-hazirlik.mjs';

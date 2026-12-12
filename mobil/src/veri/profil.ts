@@ -12,6 +12,8 @@
  *   (cvSorunu, cvProfilYolu). Yükle → profilde yolu kaydet → eskiyi sil;
  *   kayıt düşerse yeni dosya geri silinir. Silme: önce yol boşaltılır, sonra
  *   dosya. Başvuru kopyalarına (…/basvurular/) dokunulmaz.
+ * · İlerleme (B5c): web'in profilDolulugu'su; fotoğraf web'deki gibi
+ *   social_profiles.avatar_path ya da eski avatarUrl.
  */
 import {
   CV_IMZA_OMRU,
@@ -19,6 +21,7 @@ import {
   cvProfilYolu,
   cvSorunu,
   cvYoluOgrenciyemi,
+  profilDolulugu,
   profilKayitYuku,
   STUDENT_SELECT,
   temelBilgiHatalari,
@@ -51,6 +54,42 @@ export async function tamProfilOku(kullaniciId: string, istemci = supabaseAl()):
   const { data, error } = await istemci.from('student_profiles').select(STUDENT_SELECT).eq('id', kullaniciId).maybeSingle();
   if (error) throw new Error(translateError(error.message));
   return data ? toStudentProfile(data as unknown as StudentRowBundle) : null;
+}
+
+/**
+ * Profil ilerlemesi (mobil B5c): web'in profil ekranıyla aynı yüzde ve aynı
+ * adım sırası. Fotoğraf kuralı StudentProfileView'daki gibi
+ * `avatar_path || avatarUrl`. Sosyal satır okunamazsa hata fırlatılır:
+ * yolu bilmeden "fotoğraf eksik" demek yanlış olur, ekran satırı hiç çizmez.
+ * (Başvuru hazırlığı aynı hatada "var" sayar; orada son söz sunucuda.)
+ * Profil satırı yoksa null.
+ */
+export async function profilIlerlemesi(kullaniciId: string, istemci = supabaseAl()) {
+  const [profil, sosyal] = await Promise.all([
+    tamProfilOku(kullaniciId, istemci),
+    istemci.from('social_profiles').select('avatar_path').eq('profile_id', kullaniciId).maybeSingle(),
+  ]);
+  if (sosyal.error) throw new Error(translateError(sosyal.error.message));
+  if (!profil) return null;
+  const avatarYolu = (sosyal.data as { avatar_path?: string | null } | null)?.avatar_path;
+  return profilDolulugu(profil, { fotografVar: Boolean(avatarYolu || profil.avatarUrl) });
+}
+
+/*
+  Mobilde gerçekten tamamlanabilen adımlar. Temel bilgiler ekranı yalnız
+  okul, bölüm ve şehir yazıyor. 'egitim' bilerek yok: web kuralı
+  (egitimTamamMi) düzey ve başlangıç yılını da istiyor, mobil bunları
+  yazmıyor; oraya göndermek kullanıcıyı tamamlanamayan adımda bırakır.
+*/
+const MOBILDE_DUZENLENIR = new Set(['sehir']);
+
+export type IlerlemeHedefi = { tur: 'uygulama'; yol: '/profil/temel-bilgiler' } | { tur: 'web' };
+
+/** İlk eksik adım (web'in sırası) mobilde düzenlenebiliyorsa uygulama içi ekran, değilse web profili; eksik yoksa null. */
+export function ilerlemeHedefi(adimlar: ReadonlyArray<{ anahtar: string; tamam: boolean }>): IlerlemeHedefi | null {
+  const ilk = adimlar.find((a) => !a.tamam);
+  if (!ilk) return null;
+  return MOBILDE_DUZENLENIR.has(ilk.anahtar) ? { tur: 'uygulama', yol: '/profil/temel-bilgiler' } : { tur: 'web' };
 }
 
 export async function profilOku(kullaniciId: string, istemci = supabaseAl()): Promise<Profil> {

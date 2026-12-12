@@ -2,8 +2,8 @@
  * Profil ve CV durumu (mobil B4-2). Sahte istemci; ağ yok, yazma yok.
  * Kural: web'le aynı seçim/dönüştürücü, aynı RPC ve yük, aynı temel bilgi kuralı, CV yalnız kendi klasöründe.
  */
-import { STUDENT_SELECT } from '../src/ortak/ortak';
-import { cvAdresi, cvSil, cvYukle, profilOku, tamProfilOku, temelBilgileriKaydet } from '../src/veri/profil';
+import { profilDolulugu, STUDENT_SELECT } from '../src/ortak/ortak';
+import { cvAdresi, cvSil, cvYukle, ilerlemeHedefi, profilIlerlemesi, profilOku, tamProfilOku, temelBilgileriKaydet } from '../src/veri/profil';
 
 jest.mock('expo-secure-store', () => ({}));
 
@@ -106,4 +106,97 @@ test('CV silme: önce profil yolu boşaltılır (NULL), sonra dosya silinir', as
   const { gunluk, i } = cvIstemci();
   await cvSil('u1/profil/cv.pdf', i as never);
   expect(gunluk).toEqual(['kaydet null', 'sil u1/profil/cv.pdf']);
+});
+
+/* Profil ilerlemesi (B5c): iki tablo ayrı yanıt verir; sosyal satır yalnız avatar_path. */
+function ilerlemeIstemci(ogrenci: unknown, sosyal: { data: unknown; error: unknown }) {
+  const tablo = (yanit: unknown) => {
+    const z = { select: jest.fn(), eq: jest.fn(), maybeSingle: jest.fn(() => Promise.resolve(yanit)) };
+    z.select.mockReturnValue(z);
+    z.eq.mockReturnValue(z);
+    return z;
+  };
+  const ogrenciT = tablo({ data: ogrenci, error: null });
+  const sosyalT = tablo(sosyal);
+  return { sosyalT, from: jest.fn((ad: string) => (ad === 'social_profiles' ? sosyalT : ogrenciT)) };
+}
+/* Fotoğraf dışında her adım dolu; dil boş bırakılırsa sıradaki adım 'dil' olur. */
+const dolu = (ek: Record<string, unknown> = {}, kisi: Record<string, unknown> = {}) => satir({
+  profiles: { full_name: 'Ada Test', email: 'ada@ornek.com', phone: '5550000000', avatar_url: 'https://foto', ...kisi },
+  university: 'ODTÜ', department: 'Bilgisayar', education_level: 'lisans', education_start_year: 2023,
+  education_ongoing: true, city: 'Ankara', bio: 'Merhaba',
+  student_languages: [{ id: 'd1', language: 'İngilizce', level: 'B2', verified: false }], ...ek,
+});
+
+test('ilerleme: avatar_path doluysa fotoğraf tamam; sosyal satır profile_id ile okunur', async () => {
+  const i = ilerlemeIstemci(dolu({}, { avatar_url: null }), { data: { avatar_path: 'u1/avatar.jpg' }, error: null });
+  const sonuc = await profilIlerlemesi('u1', i as never);
+  expect(i.sosyalT.select).toHaveBeenCalledWith('avatar_path');
+  expect(i.sosyalT.eq).toHaveBeenCalledWith('profile_id', 'u1');
+  expect(sonuc?.adimlar.find((a) => a.anahtar === 'foto')?.tamam).toBe(true);
+  expect(sonuc).toMatchObject({ oran: 100, tamam: true });
+});
+
+test('ilerleme: avatar_path boş, eski avatarUrl doluysa fotoğraf tamam', async () => {
+  const sonuc = await profilIlerlemesi('u1', ilerlemeIstemci(dolu(), { data: { avatar_path: null }, error: null }) as never);
+  expect(sonuc?.adimlar.find((a) => a.anahtar === 'foto')?.tamam).toBe(true);
+  /* Sosyal satır hiç yoksa (data null) da eski adres yeter. */
+  const satirsiz = await profilIlerlemesi('u1', ilerlemeIstemci(dolu(), { data: null, error: null }) as never);
+  expect(satirsiz?.tamam).toBe(true);
+});
+
+test('ilerleme: ikisi de boşsa ilk eksik sıraya göre; yüzde web fonksiyonuyla birebir', async () => {
+  /* Ad tek kelime: sıradaki adım fotoğraf değil, ondan önce gelen ad-soyad. */
+  const ham = dolu({ student_languages: [] }, { full_name: 'Ada', avatar_url: null });
+  const sonuc = await profilIlerlemesi('u1', ilerlemeIstemci(ham, { data: { avatar_path: '' }, error: null }) as never);
+  const eksikler = sonuc?.adimlar.filter((a) => !a.tamam).map((a) => a.anahtar);
+  expect(eksikler).toEqual(['ad', 'foto', 'dil']);
+  expect(sonuc?.adimlar.find((a) => !a.tamam)?.etiket).toBe('adını ve soyadını yaz');
+  const web = profilDolulugu((await tamProfilOku('u1', istemci(ham) as never))!, { fotografVar: false });
+  expect(sonuc).toEqual(web);
+  expect(sonuc).toMatchObject({ oran: 63, tamam: false });
+});
+
+test('ilerleme: sosyal satır okunamazsa reddeder (fotoğraf eksik denmez); profil yoksa null', async () => {
+  await expect(profilIlerlemesi('u1', ilerlemeIstemci(dolu(), { data: null, error: { message: 'TypeError: Network request failed' } }) as never)).rejects.toThrow();
+  expect(await profilIlerlemesi('u1', ilerlemeIstemci(null, { data: { avatar_path: 'u1/a.jpg' }, error: null }) as never)).toBeNull();
+});
+
+/* Ekran denetimi kaynak metinden (ana-sayfa.test.ts ile aynı yol). */
+declare const __dirname: string;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { readFileSync } = require('fs') as { readFileSync: (yol: string, kod: string) => string };
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { join } = require('path') as { join: (...p: string[]) => string };
+
+test('ana sayfa: ilerleme satırı yalnız öğrencide, eksikken; odakta yeniden okunur ve düzenlemeye gider', () => {
+  const ana = readFileSync(join(__dirname, '../app/(sekmeler)/index.tsx'), 'utf8');
+  for (const parca of ['profilIlerlemesi(kullaniciId)', 'ilerlemeHedefi(adimlar)', 'router.push(hedef.yol)', 'Linking.openURL(`${SITE_ADRESI}/profil`).catch(', "'open-outline'", "stajimvar.com'da düzenle", 'useFocusEffect(', "oturum.rol === 'student'", 'sonuc.ilerleme.tamam) return null', 'numberOfLines={1}', '<ProfilIlerlemesi oturum={oturum} />']) {
+    expect([parca, ana.includes(parca)]).toEqual([parca, true]);
+  }
+  /* Satır hızlı erişimin hemen altında. */
+  expect(ana.indexOf('<HizliErisim oturum={oturum} />')).toBeLessThan(ana.indexOf('<ProfilIlerlemesi oturum={oturum} />'));
+});
+
+/* Hedef (B5c): yalnız şehir mobilde yazılabiliyor; gerisi web profilinde. Sıra web'in profilAdimlari sırası. */
+const ANAHTARLAR = ['ad', 'foto', 'sehir', 'telefon', 'eposta', 'tanitim', 'egitim', 'dil'];
+const adimlar = (...eksik: string[]) => ANAHTARLAR.map((anahtar) => ({ anahtar, tamam: !eksik.includes(anahtar) }));
+
+test('hedef: yalnız şehir eksikse uygulama içi temel bilgiler', () => {
+  expect(ilerlemeHedefi(adimlar('sehir'))).toEqual({ tur: 'uygulama', yol: '/profil/temel-bilgiler' });
+  /* Şehir ilk eksikse sonraki eksikler hedefi değiştirmez. */
+  expect(ilerlemeHedefi(adimlar('sehir', 'dil'))).toEqual({ tur: 'uygulama', yol: '/profil/temel-bilgiler' });
+});
+
+test('hedef: ad, foto, telefon, eposta, tanıtım, eğitim, dil eksikse web; eğitim mobilde tamamlanamıyor', () => {
+  for (const a of ['ad', 'foto', 'telefon', 'eposta', 'tanitim', 'egitim', 'dil']) {
+    expect([a, ilerlemeHedefi(adimlar(a))]).toEqual([a, { tur: 'web' }]);
+  }
+});
+
+test('hedef: ilk eksik web sırasıyla seçilir; hepsi tamamsa null', () => {
+  expect(ilerlemeHedefi(adimlar('foto', 'sehir'))).toEqual({ tur: 'web' });
+  expect(ilerlemeHedefi(adimlar())).toBeNull();
+  /* Web fonksiyonunun gerçek sırasıyla: anahtar listesi profilDolulugu ile aynı. */
+  expect(profilDolulugu({} as never).adimlar.map((a) => a.anahtar)).toEqual(ANAHTARLAR);
 });
