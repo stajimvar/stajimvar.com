@@ -7,19 +7,15 @@
 
 import { supabase } from './supabase';
 import { kayitSonucu } from './kayit-mevcut-hesap.mjs';
-import { ESLESME_RIZA_METNI_SURUMU } from './eslesme-riza.mjs';
+import { KVKK_VERSION, SIFRE_EN_AZ, ogrenciKayitMetaVerisi, sifreSorunu } from './auth-sozlesmesi.mjs';
 import type { CompanyAccount, StudentProfile } from '../types';
 
-/** KVKK aydınlatma metni sürümü. Metin değişince burayı artır —
- *  eski onaylar geçersiz sayılıp kullanıcıdan yeniden onay istenebilir. */
 /*
-  ONAY SÜRÜMÜ İŞLEMEYLE BİRLİKTE ARTAR
-
-  v1, özgeçmiş dosyası ve platform içi başvuru yokken alınmış bir onaydı.
-  İkisi de yayına girince aydınlatma metni yeniden yazıldı; sürüm artmazsa
-  kullanıcı, o gün var olmayan bir veri işlemesine onay vermiş sayılırdı.
+  KVKK sürümü, şifre kuralı ve öğrenci kayıt meta verisi web ve mobilde
+  ortak: lib/auth-sozlesmesi.mjs (B4-0). Buradaki dışa aktarımlar aynen
+  duruyor; çağıranlar değişmedi.
 */
-export const KVKK_VERSION = '2026-11-v3';
+export { KVKK_VERSION, SIFRE_EN_AZ, sifreSorunu };
 
 /*
   'admin' de gerçek bir rol. Yönetici, siteyi kullanan bir kişi olmaktan
@@ -196,16 +192,7 @@ export async function signUpStudent(input: StudentSignUpInput): Promise<AuthResu
         "Confirm email" açıkken signUp oturum döndürmediği için istemci
         onayı sonradan yazamıyor, onay kanıtı kaybolurdu.
       */
-      data: {
-        full_name: input.fullName.trim(),
-        role: 'student',
-        kvkk_consent: true,
-        kvkk_consent_version: KVKK_VERSION,
-        marketing_consent: input.marketingConsent ?? false,
-        // Hangi izin metnine onay verildiği (lib/eslesme-riza.mjs).
-        ...(input.marketingConsent ? { marketing_consent_metin_surumu: ESLESME_RIZA_METNI_SURUMU } : {}),
-        ...(input.niyet === 'isveren' ? { kayit_niyeti: 'isveren' } : {}),
-      },
+      data: ogrenciKayitMetaVerisi(input),
     },
   });
   if (error) fail(error.message);
@@ -494,15 +481,6 @@ export async function updatePassword(password: string): Promise<void> {
   if (error) fail(error.message);
 }
 
-/** Şifre kuralı tek yerde: kayıt, sıfırlama ve yenileme aynı şeyi istesin. */
-export const SIFRE_EN_AZ = 8;
-
-export function sifreSorunu(sifre: string): string | null {
-  if (sifre.length < SIFRE_EN_AZ) return `Şifre en az ${SIFRE_EN_AZ} karakter olmalı.`;
-  if (!/[a-zA-ZçğıöşüÇĞİÖŞÜ]/.test(sifre)) return 'Şifre en az bir harf içermeli.';
-  if (!/[0-9]/.test(sifre)) return 'Şifre en az bir rakam içermeli.';
-  return null;
-}
 
 // ---------------------------------------------------------------------------
 // OAuth (Google / Microsoft)

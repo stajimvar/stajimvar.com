@@ -266,7 +266,8 @@ test('H4: her sayfada tek canonical üretiliyor', async () => {
 /* --------------------------------------- I: onay sürümü işlemeyle uyumlu */
 
 test('I: KVKK onay sürümü CV ve başvuru öncesi sürümde kalmadı', () => {
-  const auth = readFileSync(path.join(KOK, 'src/lib/auth.ts'), 'utf8');
+  /* Sürüm B4-0'dan beri ortak modülde (auth.ts oradan yeniden dışa aktarıyor). */
+  const auth = readFileSync(path.join(KOK, 'src/lib/auth-sozlesmesi.mjs'), 'utf8');
   const m = auth.match(/KVKK_VERSION\s*=\s*'([^']+)'/);
   assert.ok(m, 'KVKK_VERSION bulunamadı');
   assert.notEqual(

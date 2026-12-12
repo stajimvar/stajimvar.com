@@ -46,7 +46,9 @@ test('kayıt kutusu ve ayar anahtarı aynı izin metnini gösteriyor', () => {
 });
 
 test('kayıt, onaylanan metnin sürümünü metadataya yazıyor', () => {
-  const auth = oku('src/lib/auth.ts');
-  assert.match(auth, /marketing_consent_metin_surumu: ESLESME_RIZA_METNI_SURUMU/);
-  assert.match(auth, /input\.marketingConsent \? \{ marketing_consent_metin_surumu/);
+  /* Kayıt meta verisi B4-0'dan beri ortak modülde; auth.ts onu kullanıyor. */
+  assert.match(oku('src/lib/auth.ts'), /data: ogrenciKayitMetaVerisi\(input\)/);
+  const sozlesme = oku('src/lib/auth-sozlesmesi.mjs');
+  assert.match(sozlesme, /marketing_consent_metin_surumu: ESLESME_RIZA_METNI_SURUMU/);
+  assert.match(sozlesme, /girdi\.marketingConsent \? \{ marketing_consent_metin_surumu/);
 });

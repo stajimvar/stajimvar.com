@@ -20,6 +20,8 @@ const MOBIL_MODULLER = [
   'basvuru-gonder.ts',
   /* Rehber verisi (mobil A3). */
   'rehber-mobil-verisi',
+  /* Kayıt ve şifre sözleşmesi (mobil B4-0). */
+  'auth-sozlesmesi',
 ];
 const TARAYICI = /\b(window|document|localStorage|sessionStorage|navigator)\.|import\.meta/;
 

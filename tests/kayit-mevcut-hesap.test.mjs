@@ -59,10 +59,13 @@ test('kayıt akışı kontrolü "oluşturuldu" mesajından ÖNCE yapıyor', () =
 */
 test('niyet üst veriye yazılıyor, oturumda okunuyor; rol değişmiyor', () => {
   const auth = oku('src/lib/auth.ts');
-  assert.match(auth, /\.\.\.\(input\.niyet === 'isveren' \? \{ kayit_niyeti: 'isveren' \} : \{\}\)/);
+  /* Kayıt meta verisi B4-0'dan beri ortak modülde; auth.ts onu kullanıyor. */
+  const sozlesme = oku('src/lib/auth-sozlesmesi.mjs');
+  assert.match(auth, /data: ogrenciKayitMetaVerisi\(input\)/);
+  assert.match(sozlesme, /\.\.\.\(girdi\.niyet === 'isveren' \? \{ kayit_niyeti: 'isveren' \} : \{\}\)/);
   assert.match(auth, /session\.user\.user_metadata\?\.kayit_niyeti === 'isveren' \? \{ kayitNiyeti: 'isveren' as const \}/);
   /* Rol yine öğrenci: niyet yetki vermiyor. */
-  assert.match(auth, /role: 'student',\s*kvkk_consent: true/);
+  assert.match(sozlesme, /role: 'student',\s*kvkk_consent: true/);
   assert.match(oku('src/components/AuthModal.tsx'), /niyet: kayitTuru,/);
 });
 
