@@ -201,3 +201,49 @@ test('DisplayNames yokken 676 iki harfli dil kodunda DisplayNames ile aynı sonu
   assert.deepEqual(farklar(beklenen, yedek.dil), [], 'yedek ile DisplayNames farklı dil kodları');
   assert.ok(beklenen.filter(Boolean).length > 150, 'DisplayNames beklenenden az dil tanıyor');
 });
+
+/*
+  İLK KULLANIMDA KURULUM, ÖNBELLEK VE "DISPLAYNAMES VARKEN LİSTE YOK"
+
+  Sahte bir DisplayNames ayrı süreçte kuruluyor: yalnız 'QQ' bölgesini
+  ve 'qq' dilini tanıyor, her kurulumu sayıyor. Beklenen:
+  · modül yüklenince hiç kurulmamış (sayaç 0);
+  · çok sayıda çağrıdan sonra bölge için 1, dil için 1 kez kurulmuş;
+  · sonuçlar sahte DisplayNames'ten geliyor ('QQ' geçerli, 'TR' değil),
+    yani DisplayNames varken sabit liste hiç kullanılmıyor (web davranışı);
+  · kurucu hata fırlatırsa sabit listeye düşülüyor.
+*/
+function sahteOrtamda(kurucuGovdesi) {
+  const kod = `
+    const sayac = { region: 0, language: 0 };
+    Intl.DisplayNames = class { constructor(_d, { type }) { ${kurucuGovdesi} } };
+    const m = await import(${JSON.stringify(MODUL)});
+    const yuklenince = { ...sayac };
+    const sonuc = {
+      ulke: ['QQ', 'TR', 'qq', 'DE'].map((k) => m.normalizeCountryCode(k)),
+      dil: ['qq', 'tr', 'de-DE'].map((k) => m.normalizeLanguageCode(k)),
+    };
+    for (let i = 0; i < 50; i += 1) { m.normalizeCountryCode('QQ'); m.normalizeLanguageCode('qq'); }
+    console.log(JSON.stringify({ yuklenince, sonra: sayac, sonuc }));`;
+  const cikti = spawnSync(process.execPath, ['--input-type=module', '-e', kod], { encoding: 'utf8' });
+  assert.equal(cikti.status, 0, cikti.stderr);
+  return JSON.parse(cikti.stdout);
+}
+
+test('DisplayNames varken ilk kullanımda bir kez kuruluyor, önbellekleniyor ve sonuç ondan geliyor', () => {
+  const r = sahteOrtamda(`
+    sayac[type] += 1;
+    this.of = (k) => (type === 'region' ? (k === 'QQ' ? 'Q Land' : k) : (k === 'qq' ? 'Q dili' : k));`);
+  assert.deepEqual(r.yuklenince, { region: 0, language: 0 }, 'modül yüklenirken kurulmamalı');
+  assert.deepEqual(r.sonra, { region: 1, language: 1 }, 'her tür için tek kurulum');
+  assert.deepEqual(r.sonuc.ulke, ['QQ', null, 'QQ', null], 'sonuç sabit listeden değil DisplayNames üzerinden gelmeli');
+  assert.deepEqual(r.sonuc.dil, ['qq', null, null]);
+});
+
+test('DisplayNames kurucusu hata fırlatırsa sabit ISO listesine düşülüyor ve yeniden denenmiyor', () => {
+  const r = sahteOrtamda(`sayac[type] += 1; throw new RangeError('desteklenmiyor');`);
+  assert.deepEqual(r.yuklenince, { region: 0, language: 0 });
+  assert.deepEqual(r.sonra, { region: 1, language: 1 }, 'başarısız kurulum önbelleklenmeli');
+  assert.deepEqual(r.sonuc.ulke, [null, 'TR', null, 'DE']);
+  assert.deepEqual(r.sonuc.dil, [null, 'tr', 'de']);
+});
