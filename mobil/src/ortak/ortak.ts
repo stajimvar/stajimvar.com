@@ -7,19 +7,19 @@
  * kural gerektiğinde yalnız bu dosyaya bir satır eklenir.
  */
 export { basvuruYolu } from '../../../src/lib/basvuru-yolu.mjs';
+/* Arama (mobil B3b): web'in arama kuralları tek kaynak. */
+export { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../../../src/lib/kayitli-arama.mjs';
 export {
   MOBIL_FIRSAT_KATEGORILERI,
   MOBIL_KATEGORI_ETIKETLERI,
   mobilFirsatKategorisi,
 } from '../../../src/lib/firsat-kategori.mjs';
-/* İlan kataloğu (mobil B2c): web'le aynı RPC ve aynı yanıt doğrulaması. */
-export { requestPublishedListingsCatalog } from '../../../src/lib/global-listings-api.mjs';
 /*
-  Arama (mobil B3b): web'in dönüştürücüsü ve arama kuralları tek kaynak.
-  global-preferences.mjs PR #587'den beri Hermes'te güvenli (DisplayNames
-  ilk kullanımda, yoksa ISO listesi).
+  İlan kataloğu (mobil B2c): web'le aynı RPC ve aynı yanıt doğrulaması.
+  Web'in satır dönüştürücüsü de buradan: global-preferences.mjs PR #587'den
+  beri Hermes'te güvenli (DisplayNames ilk kullanımda, yoksa ISO listesi).
 */
+export { requestPublishedListingsCatalog } from '../../../src/lib/global-listings-api.mjs';
 export { toInternshipListing } from '../../../src/lib/queries/mappers.ts';
-export { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../../../src/lib/kayitli-arama.mjs';
 /* Logo yedeği (mobil B2c): logosu olmayan kurumda web'le aynı baş harf ve renk sırası. */
 export { basHarfler, paletSirasi } from '../../../src/lib/logo-yedegi.mjs';
