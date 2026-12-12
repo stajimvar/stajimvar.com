@@ -26,3 +26,13 @@ export { basHarfler, paletSirasi } from '../../../src/lib/logo-yedegi.mjs';
 /* İlan ayrıntısı (mobil B3c): web'in ilan sütun listesi ve misafir üyelik notu. */
 export { LISTING_COLUMNS } from '../../../src/lib/queries/mappers.ts';
 export { UYELIK_NOTLARI } from '../../../src/lib/uyelik-notu.mjs';
+/* Hesap (mobil B4-1): web'le aynı kayıt meta verisi, KVKK sürümü, şifre kuralı, hata çevirisi. */
+export {
+  KVKK_VERSION,
+  ogrenciKayitMetaVerisi,
+  SIFRE_EN_AZ,
+  sifreSorunu,
+  translateError,
+} from '../../../src/lib/auth-sozlesmesi.mjs';
+export { kayitSonucu, mevcutHesapMetni } from '../../../src/lib/kayit-mevcut-hesap.mjs';
+export { ESLESME_RIZA_METNI } from '../../../src/lib/eslesme-riza.mjs';
