@@ -368,7 +368,7 @@ test('CV: iki net seçenek, yüklü PDF değişmiyor, boş başlık yok', () => 
 /* ------------------------------------------------------------- veri */
 
 test('kayıt: deneyimler kendi tablosuna, sırayla; okuma profil sorgusunda', () => {
-  assert.match(SORGU, /student_experiences \( \* \)/);
+  assert.match(oku('src/lib/queries/mappers.ts'), /student_experiences \( \* \)/);
   /* 11 Ekim 2026: bütün profil tek işlemde (ogrenci_profilini_kaydet). */
   const ESLEYICI = oku('src/lib/queries/mappers.ts');
   assert.match(ESLEYICI, /if \(patch\.experiences\) yuk\.deneyimler = patch\.experiences\.map\(deneyimSatiri\);/);
