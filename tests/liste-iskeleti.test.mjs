@@ -20,10 +20,16 @@ const oku = (p) => readFileSync(path.join(KOK, p), 'utf8').replace(/\r\n/g, '\n'
 const SAYFALAR = [
   /* Keşfet 11 Eylül 2026'da kapandı; listeden çıktı, iddialar kalan ikiye uygulanıyor. */
   ['ilanlar', oku('src/components/MatchedInternshipsView.tsx')],
-  ['rehber', oku('src/components/RehberMerkezi.tsx')],
+  /*
+    Rehber 12 Aralık 2026'da bu iskeletten çıktı (kullanıcı isteği):
+    öğrenci rehberi artık İşveren rehberinin düzenini kullanıyor — tek
+    sütun, yol haritası kartı, numaralı "Staj yolculuğu", konu bölümleri.
+    Sol filtre, sağ sütun ve konu şeridi kalktı. Yeni düzenin iddiaları
+    tests/rehber-yolculugu.test.mjs içinde.
+  */
 ];
 
-test('iki liste de 3/6/3 ızgara kullanıyor', () => {
+test('liste 3/6/3 ızgara kullanıyor', () => {
   for (const [ad, kaynak] of SAYFALAR) {
     assert.match(kaynak, /lg:grid-cols-12/, `${ad}: 12 sütunlu ızgara yok`);
     assert.match(kaynak, /lg:col-span-3/, `${ad}: yan sütun yok`);
@@ -31,7 +37,7 @@ test('iki liste de 3/6/3 ızgara kullanıyor', () => {
   }
 });
 
-test('iki listede de sağ sütun gizli ve yapışkan', () => {
+test('listede sağ sütun gizli ve yapışkan', () => {
   for (const [ad, kaynak] of SAYFALAR) {
     assert.match(
       kaynak,
@@ -95,10 +101,10 @@ test('liste başlığı üç sayfada da ortak belirteçten geliyor', () => {
   assert.match(tokens, /LISTE_BASLIGI_YAZISI = 'text-xs font-bold uppercase tracking-widest text-gray-600'/);
   assert.match(tokens, /LISTE_BASLIGI_NOTU = 'hidden text-xs font-medium text-gray-500 sm:block'/);
 
+  /* Rehber 12 Aralık 2026'da işveren rehberi düzenine geçti; başlığı kendi h1'i. */
   for (const dosya of [
     'src/components/MatchedInternshipsView.tsx',
     'src/components/OpportunitiesPage.tsx',
-    'src/components/RehberMerkezi.tsx',
   ]) {
     const kaynak = oku(dosya);
     /* İlanlar'da satır telefonda gizli (`max-sm:hidden`, onaylanan düzen)
@@ -196,9 +202,15 @@ test('iki şerit de telefonda kabuksuz ve ekranın iki kenarına yaslı', () => 
   }
 });
 
-test('Rehber konu şeridi ve filtre menüsü aynı durumu paylaşıyor', () => {
-  const rehber = SAYFALAR.find(([x]) => x === 'rehber')[1];
-  /* İkisi de `sekmeSec` çağırıyor: ayrı durum tutulsaydı ayrışırlardı. */
-  assert.match(rehber, /onSec=\{\(id\) => sekmeSec\(id as Sekme\)\}/);
-  assert.match(rehber, /onChange=\{\(e\) => sekmeSec\(/);
+test('Rehber konu şeridi ve filtre menüsü geri gelmedi', () => {
+  /*
+    12 Aralık 2026: kullanıcı öğrenci rehberini İşveren rehberi gibi
+    istedi. İşveren rehberinde kalıcı kural: yatay hap/küre şeridi yok.
+    Konu seçimi bölümlerin "Tümünü gör" bağlantısından ve ?konu=
+    adresinden; ayrı bir filtre durumu tutulmuyor.
+  */
+  const rehber = oku('src/components/RehberMerkezi.tsx');
+  assert.doesNotMatch(rehber, /<KonuSeridi\b/);
+  assert.doesNotMatch(rehber, /filtrelerAcik/);
+  assert.doesNotMatch(rehber, /lg:grid-cols-12/);
 });

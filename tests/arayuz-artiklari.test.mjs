@@ -66,6 +66,11 @@ test('sayfa aramasına kaydedilen geri çağrıların hepsi KARARLI', () => {
       /const aramaDegisti = React\.useCallback\(/,
       `${ad}: arama geri çağrısı useCallback değil`
     );
+    /* Rehber 12 Aralık 2026'dan beri süzgeç kaydetmiyor (filtre paneli kalktı). */
+    if (ad === 'Rehber') {
+      assert.doesNotMatch(kod(kaynak), /onSuzgec:/, 'Rehber: süzgeç geri gelmiş');
+      continue;
+    }
     assert.match(
       kod(kaynak),
       /(suzgecAc|suzgecAcKapa) = React\.useCallback\(/,

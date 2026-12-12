@@ -1,20 +1,10 @@
 import { useSayfaAramasiKaydet } from '../lib/sayfa-aramasi';
 import React from 'react';
-import { ArrowRight, BookOpen, Search, SlidersHorizontal } from 'lucide-react';
-import { FiltreBlogu, SecenekSatiri } from '../ui';
-import { KonuSeridi } from './KonuSeridi';
-import { donukKure, kureDokunusu } from '../lib/kure-donusu.mjs';
-import {
-  LISTE_BASLIGI,
-  LISTE_BASLIGI_NOTU,
-  LISTE_BASLIGI_YAZISI,
-  YUZEY,
-} from '../ui/tokens';
+import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react';
 import { SayfaKabugu } from './SayfaKabugu';
-import { OneCikanRehberKarti, RehberBolumu, RehberSatiri } from './RehberKartlari';
+import { RehberYolKarti, YolHaritasiKarti, YolculukBasligi, YolculukIzgarasi } from './RehberYolculugu';
 import { YolHaritasi } from './YolHaritasi';
 import { RehberSonuclari } from './RehberSonuclari';
-import { StajYollari } from './StajYollari';
 import { REHBERLER, KONULAR, konuEtiketi, type KonuId, type Rehber } from '../data/rehberler';
 import { BOLUMLER } from '../data/bolumler';
 import { STAJ_PROGRAMLARI } from '../data/stajProgramlari';
@@ -48,30 +38,25 @@ const KullaniciAramaSonuclari = React.lazy(() =>
 /**
  * Rehber merkezi.
  *
- * İSKELET DİĞER İKİ LİSTEYLE AYNI
- * -------------------------------
- * Sayfa tek sütunlu, üst üste yığılmış bölümlerden oluşuyordu. İlanlar ve
- * Keşfet ise 3/6/3 ızgara kullanıyor: solda süzgeçler, ortada başlık +
- * şerit + liste, sağda sayaçlar ve bilgi kutusu. Aynı ürünün üç listesi
- * artık aynı iskelette; kullanıcı sayfa değiştirince yeniden yön aramıyor.
- *
- * Konu süzgeci ayrıca bir ŞERİDE dönüştü (KonuSeridi.tsx) — Keşfet'teki
- * şehir şeridinin karşılığı. Açılır menü kapalıyken hangi konuların
- * olduğunu göstermiyordu; şerit yedi konuyu ve her birindeki yazı
- * sayısını tek bakışta veriyor. Menü kaldırılmadı, filtre panelinde
- * duruyor ve aynı durumu paylaşıyor.
+ * DÜZEN İŞVEREN REHBERİYLE AYNI (12 Aralık 2026)
+ * ---------------------------------------------
+ * Sayfa 3/6/3 liste iskeletindeydi (solda süzgeç, ortada konu şeridi ve
+ * liste, sağda sayaçlar). Kullanıcı isteğiyle şirket tarafındaki işveren
+ * rehberinin düzenine geçti: başlık, büyük "Yol haritası" kartı, numaralı
+ * "Staj yolculuğu" kartları, ardından konu bölümleri. Kart parçaları
+ * RehberYolculugu.tsx'te. Konu seçimi `?konu=` adresinde duruyor; her
+ * bölümün "Tümünü gör"ü o konunun bütün yazılarını açıyor.
  *
  * ARAMA
  * -----
- * Masaüstünde üst çubuktaki kutu bu sayfadayken rehberleri arıyor; terim
- * `arama` özelliğiyle iniyor ve adreste `?q=` olarak duruyor. Telefonda
- * üst çubukta kutu olmadığı için sol sütun kendi kutusunu çiziyor —
- * ikisi TEK terimi paylaşıyor, iki ayrı arama durumu yok.
+ * Masaüstünde ve telefonda üst çubuktaki kutu bu sayfadayken rehberleri
+ * arıyor; terim `arama` özelliğiyle iniyor ve adreste `?q=` olarak
+ * duruyor. Ayrı bir arama durumu yok.
  *
  * KİŞİSELLEŞTİRME İDDİA EDİLMİYOR
  * -------------------------------
- * "Sana özel seçilenler" başlığı yalnızca profilde gerçekten sıralamaya
- * yetecek veri varsa çıkıyor; yoksa "Öne çıkan rehberler" yazıyor. Yanlış
+ * "Sana uygun" bölümü yalnızca profilde gerçekten sıralamaya yetecek veri
+ * varsa çıkıyor; yoksa hiç çizilmiyor. Yanlış
  * bir kişiselleştirme iddiası hiç kişiselleştirmemekten kötü — kullanıcı
  * listeye bakıp "beni yanlış tanımışlar" diyor.
  *
@@ -108,20 +93,36 @@ const Bolum: React.FC<{
 
 /* ------------------------------------------------------------------ merkez */
 
-/* Kürenin altına sığan kısa konu adları; tam ad ekran okuyucuda. */
-const KONU_KISA_ETIKET: Record<string, string> = {
-  cv: 'CV',
-  yurt: 'Yurt',
-  universite: 'Üniversite',
-  kariyer: 'Kariyer',
-  yurtdisi: 'Yurtdışı',
-  /*
-    "Şirketler için" küre altındaki 78 piksellik satıra sığmıyor ve
-    `truncate` ile "Şirketl…" diye kırpılıyordu. Konu artık öğrenciye de
-    göründüğü için kırpılmış ad daha çok kişinin karşısına çıkıyor.
-  */
-  isveren: 'Şirket',
-};
+/*
+  YOL HARİTASI VE STAJ YOLCULUĞU (12 Aralık 2026)
+
+  İşveren rehberindeki "Stajyer nasıl alınır?" kartı ve beş adımın öğrenci
+  karşılığı. Her slug MEVCUT bir öğrenci yazısı; yeni yazı ya da uydurma
+  içerik yok. Adım adları ("Staj ara", "Sigorta"…) yalnız gezinme etiketi,
+  başlık ve özet yazının kendisinden. Yazı veriden kalkarsa kartı
+  çizilmiyor (bkz. render).
+
+  Sıra öğrencinin yaşadığı sıra. Son dört adım zorunlu stajın sırası:
+  belge → sigorta → defter → ücret. Belge olmadan sigorta, sigorta olmadan
+  defter yürümüyor; sıra bilginin kendisi (tests/rehber-yolculugu).
+*/
+const YOL_HARITASI_SLUG = 'zorunlu-staj-rehberi';
+
+const STAJ_ADIMLARI: {
+  ad: string;
+  slug: string;
+  kisayol?: { etiket: string; yol: string; girisGerekli?: boolean };
+}[] = [
+  { ad: 'Staj ara', slug: 'staj-nasil-bulunur', kisayol: { etiket: 'Staj ilanları', yol: '/' } },
+  { ad: 'CV hazırla', slug: 'staj-cv-nasil-yazilir', kisayol: { etiket: 'CV’ni düzenle', yol: '/cv', girisGerekli: true } },
+  { ad: 'Belgeler', slug: 'staj-basvurusu-gerekli-belgeler' },
+  { ad: 'Sigorta', slug: 'staj-sigortasi-kim-yapar' },
+  { ad: 'Staj defteri', slug: 'staj-defteri-nasil-doldurulur' },
+  { ad: 'Ücret', slug: 'staj-ucreti-nasil-hesaplanir', kisayol: { etiket: 'Ücret hesapla', yol: '/araclar/staj-ucreti-hesaplama' } },
+];
+
+/* Yol haritası ve adımlardaki yazılar konu bölümlerinde ikinci kez çizilmiyor. */
+const YOLCULUK_SLUGLARI = new Set([YOL_HARITASI_SLUG, ...STAJ_ADIMLARI.map((a) => a.slug)]);
 
 /*
   SEÇİLİ KONU ADRESTE DURUYOR — `?konu=`
@@ -203,9 +204,6 @@ export const RehberMerkezi: React.FC<{
   React.useEffect(() => {
     document.title = 'Öğrenci rehberi | StajımVar';
   }, []);
-
-  /* Telefonda filtre paneli kapalı başlıyor — Keşfet'teki gibi. */
-  const [filtrelerAcik, setFiltrelerAcik] = React.useState(false);
 
   const kisisel = kisisellestirilebilir(ogrenci);
 
@@ -417,9 +415,6 @@ export const RehberMerkezi: React.FC<{
     isverenKonusuAcik,
   ]);
 
-  /* Bölümlü görünüm yalnızca varsayılan ekranda; süzgeç varken tek liste. */
-  const suzuluyor = Boolean(terim) || (sekme !== 'tumu' && sekme !== 'uygun');
-
   const seciliOlanlar = React.useMemo(() => {
     if (kisisel) return (kisiyeGoreSirala(ogrenciRehberleri, ogrenci) as Rehber[]).slice(0, 6);
     const oneCikan = ogrenciRehberleri.filter((r) => r.oneCikan);
@@ -436,9 +431,6 @@ export const RehberMerkezi: React.FC<{
     [gecmis, ogrenciRehberleri]
   );
 
-  /* Konu küresinin dönüş durumu; seçim değişince imza tutmuyor ve kapanıyor. */
-  const [konuKureDurumu, setKonuKureDurumu] = React.useState<{ anahtar: string; imza: string } | null>(null);
-
   const sekmeSec = (id: Sekme) => {
     setSekmeyeDokunuldu(true);
     setSekme(id);
@@ -449,53 +441,15 @@ export const RehberMerkezi: React.FC<{
   };
 
   /*
-    KONU SEÇİCİ LİSTENİN BAŞINDA
-
-    Hızlı işlemler yedi konudan dördünü kapsıyor; yurt, üniversite hayatı
-    ve yurtdışı rehberlerine de bir yol gerekiyor. Ekranın üstüne ikinci
-    bir düğme satırı koymak yerine tek bir seçici, tam da kullanıldığı
-    yerde: listenin başlığının yanında. Seçili konuyu da gösteriyor, yani
-    "hangi süzgeç açık" sorusunun cevabı kontrolün kendisinde.
-  */
-  const KonuSecici = (
-    <label className="flex items-center gap-2 text-xs font-semibold text-gray-600">
-      <span className="sr-only">Konuya göre süz</span>
-      <select
-        value={terim ? '' : sekme === 'uygun' ? 'tumu' : sekme}
-        onChange={(e) => sekmeSec((e.target.value || 'tumu') as Sekme)}
-        className="min-h-11 w-full cursor-pointer rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-900 outline-none focus:border-blue-600"
-      >
-        <option value="tumu">Tüm konular</option>
-        {/*
-          Sıra `KONULAR` sırası; "Şirketler için" o dizinin sonunda
-          (src/data/rehberler.tsx) olduğu için menüde de en altta —
-          şeritteki sabitlemeyle aynı sonuç, ayrıca sıralamaya gerek yok.
-        */}
-        {doluKonular.map((k) => (
-          <option key={k.id} value={k.id}>
-            {k.etiket}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-
-  /* --------------------------------------------------- konu şeridi verisi */
-
-  /*
-    Şerit her konuda kaç yazı olduğunu gösteriyor. Sayım seçili konuya
-    BAKMIYOR: uygulansaydı bir konu seçilince diğer bütün daireler
-    sıfırlanır ve şeritten başka konuya geçilemezdi. Şehir şeridinde de
-    aynı kural geçerli.
+    Konuların sırası ve sayısı. Sayım seçili konuya BAKMIYOR; her konu
+    kendi toplamını taşıyor ("Tümünü gör (14 rehber)").
   */
   /*
     "ŞİRKETLER İÇİN" ÖĞRENCİDE EN SONDA
 
-    Konu öğrenciye de açıldı ama bu onun işi değil: beş yazılık liste
-    sayıya göre dizilse öğrenci konularının ortasına düşerdi. Sıralamaya
-    girmeden sona sabitleniyor — arayan bulur, aramayan takılmaz. Şirket
-    hesabında ASIL içerik olduğu için sabitleme yok, sayıya göre diziliyor
-    (18 Eylül 2026'daki davranış).
+    Konu öğrenciye de açık ama bu onun işi değil: sayıya göre dizilse
+    öğrenci konularının ortasına düşerdi. Sıralamaya girmeden sona
+    sabitleniyor. Şirket hesabında ASIL içerik olduğu için sabitleme yok.
   */
   const seritKonulari = React.useMemo(() => {
     const sonaSabit = (id: string) => (!sirketHesabi && id === 'isveren' ? 1 : 0);
@@ -513,18 +467,12 @@ export const RehberMerkezi: React.FC<{
       );
   }, [doluKonular, konuKaynagi, sirketHesabi]);
 
-  /* Şeritte seçili görünen konu: arama varken ya da "uygun"dayken hiçbiri. */
-  const seritSecili = terim || sekme === 'uygun' || sekme === 'tumu' ? '' : (sekme as string);
-
   /*
     BÖLÜM SIRASI VE BAŞLIKLARI — onaylanan tasarım
 
-    Konu sekmeleri rehber sayısına göre diziliyor; bölümler ise okurun
-    yolculuğuna göre: önce başvuruya hazırlık, sonra burs, sonra staj
-    süreci. Öne çıkan rehber çoğunlukla staj konusunda olduğu için staj
-    bölümü hemen altına gelip aynı konuyu tekrarlamıyor. Başlıklar konu
-    adı değil, okurun yapacağı iş ("Başvuruya hazırlan"); konu adı
-    sekmede ve "Tümünü gör" etiketinde duruyor.
+    Bölümler okurun yolculuğuna göre: önce başvuruya hazırlık, sonra burs,
+    sonra staj süreci. Başlıklar konu adı değil, okurun yapacağı iş
+    ("Başvuruya hazırlan"); konu adı "Tümünü gör" etiketinde duruyor.
   */
   const KONU_BOLUMU_SIRASI = ['cv', 'burs', 'staj', 'yurtdisi', 'universite', 'yurt', 'kariyer'];
   const KONU_BOLUMU_BASLIGI: Record<string, string> = {
@@ -538,7 +486,6 @@ export const RehberMerkezi: React.FC<{
   };
   const KONU_BOLUMU_SATIRI = 3;
   const konuBolumleri = React.useMemo(() => {
-    const oneCikanSlug = seciliOlanlar[0]?.slug;
     const sira = (id: string) => {
       const i = KONU_BOLUMU_SIRASI.indexOf(id);
       return i === -1 ? KONU_BOLUMU_SIRASI.length : i;
@@ -547,13 +494,13 @@ export const RehberMerkezi: React.FC<{
       .sort((a, b) => sira(a.id) - sira(b.id))
       .map((k) => {
         /*
-          Kaynak burada BİLEREK `ogrenciRehberleri`: varsayılan ekran
-          (öne çıkan + konu bölümleri) öğrenci yolculuğuna göre dizili.
-          "Şirketler için" konusu artık her hesapta şeritte duruyor ama
-          bölümü boş kalıyor ve aşağıdaki `filter` onu düşürüyor —
-          işveren yazıları konuyu SEÇİNCE geliyor.
+          Kaynak BİLEREK `ogrenciRehberleri`: varsayılan ekran öğrenci
+          yolculuğuna göre dizili. "Şirketler için" konusunun bölümü boş
+          kalıyor ve aşağıdaki `filter` onu düşürüyor — işveren yazıları
+          konu SEÇİLİNCE geliyor. Yol haritası ve adım kartlarındaki
+          yazılar kendi konularında ikinci kez çizilmiyor.
         */
-        const hepsi = ogrenciRehberleri.filter((r) => r.konu === k.id && r.slug !== oneCikanSlug);
+        const hepsi = ogrenciRehberleri.filter((r) => r.konu === k.id && !YOLCULUK_SLUGLARI.has(r.slug));
         return {
           id: k.id,
           etiket: k.etiket,
@@ -564,41 +511,43 @@ export const RehberMerkezi: React.FC<{
         };
       })
       .filter((b) => b.rehberler.length > 0);
-  }, [seritKonulari, ogrenciRehberleri, seciliOlanlar]);
+  }, [seritKonulari, ogrenciRehberleri]);
 
-  /* "Tümünü gör": konunun sekmesi açılıyor ve göz sekmelere dönüyor. */
+  /* "Tümünü gör": konunun listesi açılıyor ve göz sayfanın başına dönüyor. */
   const sekmelerRef = React.useRef<HTMLDivElement>(null);
   const tumunuGor = (id: Sekme) => {
     sekmeSec(id);
     sekmelerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const aktifSuzgecler = [
-    terim ? `Arama: ${arama.trim()}` : '',
-    !terim && sekme !== 'tumu' && sekme !== 'uygun' ? konuEtiketi(sekme as KonuId) : '',
-  ].filter(Boolean);
+  /* Konu listesinden ya da boş sonuçtan varsayılan ekrana dönüş. */
+  const tumRehbereDon = () => {
+    setSekmeyeDokunuldu(true);
+    setSekme('tumu');
+    /* `?konu=` adresten düşüyor; yoksa yenileyen kullanıcı çıktığı konuya geri dönerdi. */
+    konuyuAdreseYaz('tumu');
+    onAramaTemizle?.();
+    sekmelerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   /*
-    ARAMA VE SÜZGEÇ TUTAMAĞI ÜST ÇUBUĞA.
+    ARAMA ÜST ÇUBUKTA
 
-    Durum burada kalıyor; üst çubuk yalnız yer tutucuyu ve iki geri
-    çağrıyı alıyor. Geri çağrılar `useCallback` ile KARARLI olmak
-    zorunda — her çizimde yeni nesne kaydedilseydi sağlayıcı döngüye
-    girerdi (bkz. lib/sayfa-aramasi).
+    Durum burada kalıyor; üst çubuk yalnız yer tutucuyu ve geri çağrıyı
+    alıyor. Geri çağrı `useCallback` ile KARARLI olmak zorunda — her
+    çizimde yeni nesne kaydedilseydi sağlayıcı döngüye girerdi (bkz.
+    lib/sayfa-aramasi). Süzgeç tutamağı yok: sayfada süzgeç paneli
+    kalmadı (12 Aralık 2026), konular bölüm olarak duruyor.
   */
   const aramaDegisti = React.useCallback(
     (deger: string) => onAramaDegis?.(deger),
     [onAramaDegis],
   );
-  const suzgecAcKapa = React.useCallback(() => setFiltrelerAcik((acik) => !acik), []);
   useSayfaAramasiKaydet(
     onAramaDegis
       ? {
           yerTutucu: 'Rehber, bölüm veya kullanıcı ara',
           onDegisti: aramaDegisti,
-          onSuzgec: suzgecAcKapa,
-          acikSuzgec: aktifSuzgecler.length,
-          suzgecAcik: filtrelerAcik,
         }
       : null,
   );
@@ -616,9 +565,8 @@ export const RehberMerkezi: React.FC<{
 
     Aynı satır iki yerde kullanılıyor ve ikisi de rehber verisinde
     OLMAYAN bir hedefe gidiyor (biri özel bir sayfa, öteki sayfa içi konu
-    seçimi; `REHBERLER` içinde kayıt yok). Bu yüzden `RehberSatiri` değil
-    kendi kalıbı: tıklanan şey gerçek `<a href>`, orta tuş ve "yeni
-    sekmede aç" çalışıyor.
+    seçimi). Tıklanan şey gerçek `<a href>`, orta tuş ve "yeni sekmede
+    aç" çalışıyor.
   */
   const isverenGecisKarti = (
     adres: string,
@@ -652,25 +600,13 @@ export const RehberMerkezi: React.FC<{
   );
 
   /*
-    ŞİRKETLER İÇİN REHBER KARTI — ARTIK SAYFADAN ÇIKMIYOR
+    ŞİRKETLER İÇİN REHBER KARTI — SAYFADAN ÇIKMIYOR (20 Eylül 2026)
 
-    Kart `/isveren`e gidiyordu: "Doğru stajyeri daha kolay bulun"
-    PAZARLAMA sayfası. Şirket hesabıyla tıklayan kullanıcı "sanki
-    hesaptan çıkılmış gibi" diye bildirdi (20 Eylül 2026) — haklı, o
-    sayfa oturumsuz bir karşılama ekranı gibi duruyor. Oysa kartın vaat
-    ettiği içerik ZATEN bu sayfada: "Şirketler için" konusu seçilince
-    işveren yazıları listeleniyor. Kart artık o konuyu seçiyor, okuyucu
-    /rehber'de kalıyor. (`/isveren` duruyor; oraya üst menüden gidiliyor.)
-
-    Seçimden sonra şeride kaydırılıyor: kart öğrencide listenin dibinde
-    ve liste kısaldığı için okuyucu tıkladıktan sonra boş alana bakardı.
-
-    Öğrencide listenin sonunda (nadir ihtiyaç), şirket hesabında listenin
-    başında. Aynı kart, tek tanım.
-
-    Hedefi artık bir sayfa değil bir KONU olduğu için kart o konunun
-    yazısı varken çiziliyor: yazılar veriden kalkarsa kart boş bir
-    listeye götüren bir vaat olurdu.
+    Kart `/isveren` pazarlama sayfasına gidiyordu; şirket hesabıyla
+    tıklayan kullanıcı "sanki hesaptan çıkılmış gibi" diye bildirdi.
+    Kartın vaat ettiği içerik bu sayfada: "Şirketler için" konusu. Kart o
+    konuyu seçiyor. Öğrencide sayfanın sonunda, şirket hesabında başında.
+    Yazılar veriden kalkarsa kart çizilmiyor.
   */
   const sirketRehberKarti = isverenKonusuAcik
     ? isverenGecisKarti(
@@ -682,193 +618,44 @@ export const RehberMerkezi: React.FC<{
       )
     : null;
 
+  const yolHaritasiYazisi = ogrenciRehberleri.find((r) => r.slug === YOL_HARITASI_SLUG);
+
+  /* "Sana uygun": profile göre sıralananlar, yolculukta zaten olanlar hariç. */
+  const sanaUygunlar = kisisel
+    ? seciliOlanlar.filter((r) => !YOLCULUK_SLUGLARI.has(r.slug)).slice(0, KONU_BOLUMU_SATIRI)
+    : [];
+
+  const seciliKonu = !terim && sekme !== 'tumu' && sekme !== 'uygun' ? (sekme as KonuId) : null;
+
   return (
     <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} ustBosluk="pt-0 sm:pt-3">
       {/*
-        İSKELET KEŞFET VE İLANLAR SAYFASIYLA AYNI
+        İŞVEREN REHBERİYLE AYNI DÜZEN (12 Aralık 2026, kullanıcı isteği)
 
-        Sayfa tek sütunlu, üst üste yığılmış bölümlerden oluşuyordu; aynı
-        ürünün diğer iki listesi (ilanlar ve Keşfet) ise 3/6/3 ızgara
-        kullanıyor: solda süzgeçler, ortada başlık + şerit + liste, sağda
-        sayaçlar ve bilgi kutusu. Üç liste artık aynı iskelette.
+        Sayfa 3/6/3 liste iskeletindeydi: solda tek seçicili "Filtreler",
+        ortada başlık kartı + konu şeridi + liste, sağda sayaçlar. Kullanıcı
+        şirket tarafının rehberini gösterip "bunu da onun gibi yap" dedi.
+        Şimdi tek sütun ve işverenle aynı sıra:
+          1. Başlık + tek satır açıklama (h1 ön render edilen cümleyle aynı)
+          2. Yol haritası: büyük öne çıkan kart (Zorunlu staj rehberi)
+          3. Staj yolculuğu: altı numaralı adım, her biri MEVCUT bir yazı
+          4. Kaldığın yerden devam et / Sana uygun (yalnız veri varsa)
+          5. Konu bölümleri: her konuda üç kart + "Tümünü gör"
+          6. Başka nereye bakabilirsin, rehber notu, şirketler için kartı
+        Hiçbir yazı ulaşılamaz kalmıyor: her konunun "Tümünü gör"ü o
+        konunun bütün yazılarını açıyor; arama 77 yazının hepsinde geziyor.
       */}
-      {/* Telefonda satır boşluğu sıfır; gizli başlık bant bırakmasın. */}
-      <div className={`grid grid-cols-1 items-start gap-0 sm:gap-6 lg:grid-cols-12 ${YUZEY.kolon}`}>
-        {/* ------------------------------------------------- sol: süzgeçler */}
-        {/*
-          Sol sütun telefonda YER KAPLAMIYOR: başlık `sr-only` olunca
-          çizecek bir şey kalmıyor ama sütun yine de satır açıyordu.
-          `contents` kabı düzenden çıkarıyor; `lg:block` ile geniş
-          ekranda sütun eskisi gibi geri geliyor. (İlanlar'daki kalıbın
-          aynısı.)
-        */}
-        <div className="contents lg:block lg:space-y-4 lg:sticky lg:top-4 lg:col-span-3">
-          {/*
-            BAŞLIK TELEFONDA GÖRSELDEN KALKTI, METİNDEN KALKMADI.
+      <section aria-label="Rehberler" className="min-w-0 space-y-8">
+        {sirketHesabi && sirketRehberKarti}
 
-            `sr-only` öğeyi ekrandan çıkarıyor ama DOM'da ve erişilebilirlik
-            ağacında bırakıyor: ön render edilen `h1` metni yerinde, arama
-            motoru ve ekran okuyucu için hiçbir şey değişmiyor. Geniş
-            ekranda (`lg:not-sr-only`) başlık eskisi gibi görünüyor.
-          */}
-          {/*
-            SAYFA BAŞLIĞI GÖRSELDEN KALKTI, METİNDEN KALKMADI
-
-            "Rehber / Bir sonraki adımın için." başlığı kaldırıldı: sayfanın
-            adı zaten alt menüde (telefonda) ve üst gezinmede (geniş ekranda)
-            seçili sekme olarak yazıyor; aynı adı sayfanın tepesinde bir kez
-            daha büyük puntoyla göstermek konu sekmelerini ve öne çıkan
-            rehberi aşağı itiyordu.
-
-            `h1` DOM'da `sr-only` olarak duruyor ve ön render edilen başlıkla
-            aynı cümleyi söylüyor — arama motoru ve ekran okuyucu için sayfanın
-            başlığı değişmedi.
-          */}
-          {/* h1 artık orta sütundaki başlık kartında (2 Kasım 2026); aynı cümle. */}
-
-          {/*
-            TELEFONDA ARAMA VE SÜZGEÇ ÜST ÇUBUKTA
-
-            Sayfa kendi geniş arama kutusunu ve süzgeç düğmesini
-            çiziyordu; ikisi de üst çubuğa taşındı (`lib/sayfa-aramasi`).
-            Arama DURUMU burada kaldı — üst çubuk yalnız bir tutamak
-            alıyor, terim yine `arama` / `onAramaDegis` üzerinden akıyor,
-            ayrı bir durum yok.
-
-            Geniş ekranda değişen bir şey yok: orada arama zaten üst
-            çubuktaydı ve süzgeç paneli aşağıda açık duruyor.
-          */}
-          <div
-            id="rehber-filtreleri"
-            className={`${filtrelerAcik ? 'block' : 'hidden'} lg:block`}
-          >
-            <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-              <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 px-4 py-3">
-                <SlidersHorizontal className="h-4 w-4 text-gray-500" aria-hidden />
-                <span className="text-sm font-bold text-gray-900">Filtreler</span>
-                {aktifSuzgecler.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSekmeyeDokunuldu(true);
-                      setSekme('tumu');
-                      /* Süzgeç temizlenince `?konu=` de adresten düşüyor;
-                         yoksa yenileyen kullanıcı temizlediği konuya
-                         geri dönerdi. */
-                      konuyuAdreseYaz('tumu');
-                      onAramaTemizle?.();
-                    }}
-                    className="ml-auto min-h-8 cursor-pointer text-xs font-bold text-blue-600 hover:underline"
-                  >
-                    Temizle
-                  </button>
-                )}
-              </div>
-              <div className="divide-y divide-gray-100">
-                <FiltreBlogu baslik="Konu">{KonuSecici}</FiltreBlogu>
-                {/*
-                  "Sana uygun" bir süzgeç değil SIRALAMA: listeden hiçbir
-                  şey elemiyor. Yalnızca profilde sıralamaya yetecek veri
-                  varsa çiziliyor — yoksa çalışmayan bir düğme olurdu.
-                */}
-                {kisisel && (
-                  <FiltreBlogu baslik="Sıralama">
-                    <div className="space-y-0.5">
-                      <SecenekSatiri
-                        tip="radio"
-                        etiket="Sana uygun"
-                        secili={!terim && sekme === 'uygun'}
-                        onChange={() => sekmeSec('uygun')}
-                      />
-                      <SecenekSatiri
-                        tip="radio"
-                        etiket="Varsayılan"
-                        secili={!terim && sekme !== 'uygun'}
-                        onChange={() => sekmeSec('tumu')}
-                      />
-                    </div>
-                  </FiltreBlogu>
-                )}
-              </div>
-            </section>
-          </div>
-
-          {/*
-            AYIRICI — SÜTUNUN SON ÇOCUĞU, EKRANDA ARAMANIN ALTINDA
-            Aradaki filtre kabı telefonda `display:none`; dizilim Keşfet
-            ve ilanlar sayfasıyla aynı. Sona yazılıyor çünkü `space-y-4`
-            son çocuk dışındaki her çocuğa alt boşluk veriyor.
-          */}
-          {/*
-            AYIRICI KALDIRILDI — Fırsatlar'daki ikizi de kalktı.
-
-            Arama kutusu ve süzgeç düğmesi telefonda üst çubuğa taşındı;
-            "kontroller bitti, liste başlıyor" diyecek bir şey kalmadı.
-            Geriye yalnız üst çubuğun altında ince bir çizgi kalıyordu.
-          */}
+        <div ref={sekmelerRef} className="scroll-mt-20 pt-4 sm:pt-0">
+          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+            Öğrenci rehberleri, tek listede.
+          </h1>
+          <p className="mt-1 text-sm text-gray-600">
+            Stajdan bursa, KYK'dan yurda; öğrencilikte ihtiyaç duyacağın bilgiler resmî kaynağıyla, adım adım.
+          </p>
         </div>
-
-        {/* --------------------------------------------------- orta: liste */}
-        <section aria-label="Rehberler" className="min-w-0 space-y-4 lg:col-span-6">
-          {sirketHesabi && sirketRehberKarti}
-          {/*
-            BAŞLIK KARTI — İLANLAR VE FIRSATLAR SAYFASIYLA AYNI (2 Kasım 2026,
-            kullanıcı isteği). Sınıflar MatchedInternshipsView'daki kartın
-            aynısı: telefonda düz başlık ve açıklama, geniş ekranda açık mavi
-            tonlu kart ve sağda simge (süs, `aria-hidden`). h1 metni ön
-            render edilen başlıkla aynı; açıklama sayfanın meta cümlesi.
-            Şirket hesabının rehber kartı ondan önce kalıyor (en üstte).
-          */}
-          <div className="pb-2 pt-3 sm:pb-0 sm:pt-0 lg:relative lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:py-5 lg:px-6 lg:shadow-xs xl:pr-44">
-            <h1 className="text-lg font-extrabold leading-6 tracking-tight text-slate-900 sm:text-xl sm:leading-7 lg:text-[28px] lg:leading-9">
-              Öğrenci rehberleri, tek listede.
-            </h1>
-            <p className="mt-0.5 text-sm leading-5 text-gray-600 lg:mt-1.5">
-              Stajdan bursa, KYK'dan yurda; öğrencilikte ihtiyaç duyacağın bilgiler resmî kaynağıyla, adım adım.
-            </p>
-            <div aria-hidden className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 xl:block">
-              <span className="absolute -left-6 top-6 h-12 w-10 -rotate-12 rounded-lg border border-blue-100 bg-white shadow-sm" />
-              <span className="relative flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-600/30">
-                <BookOpen className="h-10 w-10 text-white" strokeWidth={1.75} />
-              </span>
-            </div>
-          </div>
-          {/*
-            LİSTE BAŞLIĞI YALNIZ EKRAN OKUYUCUYA — her genişlikte
-
-            "TÜM REHBERLER (71)" satırı masaüstünden de kalktı (kullanıcı
-            isteği, 16 Eylül 2026): konu küreleri doğrudan başlıyor, sayı
-            dönen kürede. Listenin adı ve sayısı ekran okuyucuda kalıyor.
-          */}
-          <div className={`${LISTE_BASLIGI} sr-only`}>
-            <h2 className={LISTE_BASLIGI_YAZISI}>
-              {aktifSuzgecler.length ? 'Filtrelenen rehberler' : 'Tüm rehberler'} ({sonuclar.length}
-              )
-            </h2>
-            <span className={LISTE_BASLIGI_NOTU}>
-              Rakam değil, işleyiş anlatılıyor
-            </span>
-          </div>
-
-          <div ref={sekmelerRef} className="scroll-mt-20">
-            {/*
-              KONU KÜRELERİ — İlanlar ve Fırsatlar ile tek tip (kullanıcı
-              isteği, 16 Eylül 2026). Haplar kalktı; altında kısa ad, seçili
-              küreye tekrar dokununca dönüp rehber sayısını gösteriyor.
-            */}
-            <KonuSeridi
-              konular={seritKonulari}
-              secili={seritSecili}
-              toplam={ogrenciRehberleri.length}
-              onSec={(id) => sekmeSec(id as Sekme)}
-              onTumu={() => sekmeSec('tumu')}
-              kisaEtiketler={KONU_KISA_ETIKET}
-              donuk={donukKure(konuKureDurumu, seritSecili)}
-              onCevir={(id) =>
-                setKonuKureDurumu((d) => kureDokunusu(d, { anahtar: id, secili: true, imza: seritSecili }).durum)
-              }
-            />
-          </div>
 
         {veriDurumu === 'hata' && (
           <p className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
@@ -903,34 +690,39 @@ export const RehberMerkezi: React.FC<{
                 : 'Bu konuda henüz rehber yok'}
             </p>
             <p className="text-sm text-gray-600">
-              Rehberlerde, bölümlerde, işverenlerde ve kariyer merkezlerinde arandı. Süzgeçleri
-              kaldırıp tüm rehberlere göz atabilirsin.
+              Rehberlerde, bölümlerde, işverenlerde ve kariyer merkezlerinde arandı. Aramayı
+              temizleyip tüm rehberlere göz atabilirsin.
             </p>
             <button
               type="button"
-              onClick={() => {
-                setSekmeyeDokunuldu(true);
-                setSekme('tumu');
-                konuyuAdreseYaz('tumu');
-                onAramaTemizle?.();
-              }}
+              onClick={tumRehbereDon}
               className="min-h-11 cursor-pointer rounded-xl bg-blue-600 px-4 text-sm font-bold text-white"
             >
-              Filtreleri temizle
+              Tüm rehberlere dön
             </button>
           </section>
-        ) : suzuluyor ? (
-          <>
+        ) : seciliKonu ? (
+          /* --------------------------------------------- tek konunun tamamı */
+          <section aria-labelledby="rehber-konu" className="space-y-3">
+            <button
+              type="button"
+              onClick={tumRehbereDon}
+              className="-ml-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-sm font-bold text-blue-700 hover:text-blue-800"
+            >
+              <ArrowLeft aria-hidden className="h-4 w-4" />
+              Tüm rehberler
+            </button>
+            <YolculukBasligi
+              id="rehber-konu"
+              baslik={konuEtiketi(seciliKonu)}
+              aciklama={`${sonuclar.length} rehber`}
+            />
             {/*
               "Stajyer nasıl alınır" konunun GİRİŞ yazısı ama `REHBERLER`
-              içinde değil: tablo, çizim ve canlı havuz sayısı taşıyan
-              özel bir bileşen (/stajyer-nasil-alinir). Metin rehberi
-              olmadığı için kart değil bağlantı satırı olarak, listenin
-              başında duruyor — sıraya girmesi için veriye sahte bir
-              kayıt eklemek gerekirdi.
+              içinde değil: özel bir bileşen (/stajyer-nasil-alinir). Kart
+              değil bağlantı satırı olarak listenin başında duruyor.
             */}
-            {!terim &&
-              sekme === 'isveren' &&
+            {seciliKonu === 'isveren' &&
               isverenKonusuAcik &&
               isverenGecisKarti(
                 '/stajyer-nasil-alinir',
@@ -938,91 +730,130 @@ export const RehberMerkezi: React.FC<{
                 'Sigorta, ücret ve okulla imzalanan evrak: baştan sona süreç',
                 'rehber-stajyer-nasil-alinir',
               )}
-            <RehberBolumu baslik={terim ? 'Arama sonuçları' : konuEtiketi(sekme as KonuId)}>
+            <YolculukIzgarasi>
               {sonuclar.map((r) => (
-                <RehberSatiri key={r.slug} {...kartOzellikleri(r)} />
+                <RehberYolKarti key={r.slug} {...kartOzellikleri(r)} />
               ))}
-            </RehberBolumu>
-          </>
+            </YolculukIzgarasi>
+          </section>
         ) : (
           <>
-            {/*
-              ÖNE ÇIKAN REHBER
+            {/* ------------------------------------------------ yol haritası */}
+            {yolHaritasiYazisi && (
+              <YolHaritasiKarti rehber={yolHaritasiYazisi} rozet="Yol haritası" onNavigate={onNavigate} />
+            )}
 
-              Profili olan öğrencide ona göre sıralanmış listenin ilki,
-              diğerlerinde editörün öne çıkardığı ilk rehber.
-            */}
-            {seciliOlanlar[0] && <OneCikanRehberKarti {...kartOzellikleri(seciliOlanlar[0])} />}
+            {/* ------------------------------------------- altı adımlık yolculuk */}
+            <section aria-labelledby="rehber-yolculuk" className="space-y-3">
+              <YolculukBasligi
+                id="rehber-yolculuk"
+                baslik="Staj yolculuğu"
+                aciklama="Staj aramadan staj sonuna; her adım bir rehber."
+              />
+              <YolculukIzgarasi sirali>
+                {STAJ_ADIMLARI.map((adim, i) => {
+                  const yazi = ogrenciRehberleri.find((r) => r.slug === adim.slug);
+                  if (!yazi) return null;
+                  /* CV kısayolu yalnız oturum açık öğrencide: ziyaretçiyi giriş duvarına götürmesin. */
+                  const kisayol = adim.kisayol && (!adim.kisayol.girisGerekli || ogrenci?.id) ? adim.kisayol : undefined;
+                  return (
+                    <RehberYolKarti
+                      key={adim.slug}
+                      {...kartOzellikleri(yazi)}
+                      adim={{ no: i + 1, ad: adim.ad }}
+                      kisayol={kisayol}
+                    />
+                  );
+                })}
+              </YolculukIzgarasi>
+            </section>
 
             {devamEdilecekler.length > 0 && (
-              <RehberBolumu baslik="Kaldığın yerden devam et">
-                {devamEdilecekler.map((r) => (
-                  <RehberSatiri key={r.slug} {...kartOzellikleri(r)} />
-                ))}
-              </RehberBolumu>
+              <section aria-labelledby="rehber-devam" className="space-y-3">
+                <YolculukBasligi id="rehber-devam" baslik="Kaldığın yerden devam et" />
+                <YolculukIzgarasi>
+                  {devamEdilecekler.map((r) => (
+                    <RehberYolKarti key={r.slug} {...kartOzellikleri(r)} ustEtiket={konuEtiketi(r.konu)} />
+                  ))}
+                </YolculukIzgarasi>
+              </section>
             )}
 
             {/*
-              KONU BÖLÜMLERİ
-
-              Sekmelerle aynı sırada (en çok rehberi olan konu önce). Her
-              bölümde ilk üç rehber; daha fazlası varsa "Tümünü gör" o
-              konunun sekmesini açıp sekmelere kaydırıyor. Öne çıkan rehber
-              kendi konusunda ikinci kez listelenmiyor.
+              SANA UYGUN — yalnız profilde sıralamaya yetecek veri varsa.
+              Yanlış bir kişiselleştirme iddiası hiç kişiselleştirmemekten
+              kötü; veri yoksa bölüm hiç çizilmiyor.
             */}
+            {sanaUygunlar.length > 0 && (
+              <section aria-labelledby="rehber-sana-uygun" className="space-y-3">
+                <YolculukBasligi
+                  id="rehber-sana-uygun"
+                  baslik="Sana uygun"
+                  aciklama="Profiline göre sıralandı."
+                />
+                <YolculukIzgarasi>
+                  {sanaUygunlar.map((r) => (
+                    <RehberYolKarti key={r.slug} {...kartOzellikleri(r)} ustEtiket={konuEtiketi(r.konu)} />
+                  ))}
+                </YolculukIzgarasi>
+              </section>
+            )}
+
+            {/* ------------------------------------------------ konu bölümleri */}
             {konuBolumleri.map((b) => (
-              <RehberBolumu
-                key={b.id}
-                baslik={b.baslik}
-                onTumunuGor={b.fazlasiVar ? () => tumunuGor(b.id as Sekme) : undefined}
-                tumunuGorEtiketi={`${b.etiket}: tümünü gör (${b.toplam} rehber)`}
-              >
-                {b.rehberler.map((r) => (
-                  <RehberSatiri key={r.slug} {...kartOzellikleri(r)} />
-                ))}
-              </RehberBolumu>
+              <section key={b.id} aria-labelledby={`rehber-konu-${b.id}`} className="space-y-3">
+                <YolculukBasligi
+                  id={`rehber-konu-${b.id}`}
+                  baslik={b.baslik}
+                  aciklama={`${b.etiket} · ${b.toplam} rehber`}
+                  sag={
+                    b.fazlasiVar ? (
+                      <a
+                        href={`/rehber?${KONU_PARAMETRESI}=${b.id}`}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          tumunuGor(b.id as Sekme);
+                        }}
+                        aria-label={`${b.etiket}: tümünü gör (${b.toplam} rehber)`}
+                        className="-mr-1 inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-0.5 px-1 text-sm font-bold text-blue-700 hover:text-blue-800"
+                      >
+                        Tümünü gör
+                        <ChevronRight aria-hidden className="h-4 w-4" />
+                      </a>
+                    ) : undefined
+                  }
+                />
+                <YolculukIzgarasi>
+                  {b.rehberler.map((r) => (
+                    <RehberYolKarti key={r.slug} {...kartOzellikleri(r)} />
+                  ))}
+                </YolculukIzgarasi>
+              </section>
             ))}
           </>
         )}
 
-          <StajYollari onNavigate={onNavigate} />
+        <YolHaritasi onNavigate={onNavigate} ogrenci={ogrenci} />
 
-          <YolHaritasi onNavigate={onNavigate} ogrenci={ogrenci} />
-
-          {!sirketHesabi && sirketRehberKarti}
-        </section>
-
-        {/* --------------------------------------- sağ: sayaçlar ve bilgi */}
         {/*
-          `hidden lg:block`: telefonda sayaçlar listenin üstündeki başlıkta
-          ve konu şeridinde zaten var; ikisini ayrıca göstermek listeyi bir
-          ekran aşağı iterdi. Keşfet ve ilanlar sayfasında da aynı sebeple
-          gizli.
+          Rehber notu ve sayaçlar sağ sütundaydı; sütun kalkınca tek kartta
+          sayfanın sonuna indi. Söylediği şey değişmedi.
         */}
-        <div className="hidden space-y-4 lg:sticky lg:top-4 lg:col-span-3 lg:block">
-          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3.5">
+        <aside className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-5 sm:grid-cols-3 sm:items-center">
+          <div className="grid grid-cols-3 gap-2 sm:col-span-1">
             {[
               { etiket: 'Rehber', deger: ogrenciRehberleri.length },
               { etiket: 'Konu', deger: doluKonular.length },
               { etiket: 'Bölüm', deger: BOLUMLER.length },
             ].map((kutu) => (
               <div key={kutu.etiket} className="min-w-0 text-center">
-                <p className="text-2xl font-black leading-none tabular-nums text-gray-900">
-                  {kutu.deger}
-                </p>
-                <p className="mt-1 truncate text-[11px] font-semibold text-gray-500">
-                  {kutu.etiket}
-                </p>
+                <p className="text-2xl font-black leading-none tabular-nums text-gray-900">{kutu.deger}</p>
+                <p className="mt-1 truncate text-[11px] font-semibold text-gray-500">{kutu.etiket}</p>
               </div>
             ))}
           </div>
-
-          {/*
-            Sayfanın en altındaki uzun not buraya taşındı. Orada kimse
-            görmüyordu; oysa söylediği şey rehberlerin nasıl yazıldığı —
-            yani okumaya başlamadan önce bilinmesi gereken şey.
-          */}
-          <aside className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
+          <div className="space-y-2 sm:col-span-2">
             <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-700">
               Rehberler nasıl yazılıyor
             </span>
@@ -1032,9 +863,11 @@ export const RehberMerkezi: React.FC<{
               rakam için resmî kaynağa yönlendiriliyor. Eksik veya hatalı gördüğün bir şey olursa
               bize yaz.
             </p>
-          </aside>
-        </div>
-      </div>
+          </div>
+        </aside>
+
+        {!sirketHesabi && sirketRehberKarti}
+      </section>
     </SayfaKabugu>
   );
 };

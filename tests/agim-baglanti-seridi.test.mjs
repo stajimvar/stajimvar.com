@@ -82,7 +82,7 @@ test('kure-donusu.mjs öteki şeritlerde kullanılıyor; ölü kod değil', () =
   for (const dosya of [
     'src/components/MatchedInternshipsView.tsx',
     'src/components/OpportunitiesPage.tsx',
-    'src/components/RehberMerkezi.tsx',
+    /* Rehber 12 Aralık 2026'da şeridini bıraktı (işveren rehberi düzeni). */
   ]) {
     assert.match(oku(dosya), /from '\.\.\/lib\/kure-donusu\.mjs'/, dosya);
   }

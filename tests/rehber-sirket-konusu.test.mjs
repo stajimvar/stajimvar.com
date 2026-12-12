@@ -72,8 +72,14 @@ test('seçili konu adreste duruyor: yenileme ve yeni sekme aynı listeyi açıyo
   /* Yazma: her konu seçiminde, "tümü"de parametre siliniyor. */
   assert.match(kod, /const sekmeSec = \(id: Sekme\) => \{[\s\S]*?konuyuAdreseYaz\(id\);/);
   assert.match(kod, /if \(secilen === 'tumu' \|\| secilen === 'uygun'\) parametreler\.delete\(KONU_PARAMETRESI\);/);
-  /* Süzgeç temizleyen iki düğme de parametreyi düşürüyor. */
-  assert.equal((kod.match(/konuyuAdreseYaz\('tumu'\)/g) ?? []).length, 2);
+  /*
+    Varsayılan ekrana dönen iki düğme ("← Tüm rehberler" ve boş sonuçtaki
+    "Tüm rehberlere dön") 12 Aralık 2026'dan beri tek işlevi paylaşıyor;
+    parametreyi o düşürüyor.
+  */
+  const donus = kod.slice(kod.indexOf('const tumRehbereDon'));
+  assert.match(donus.slice(0, donus.indexOf('};')), /konuyuAdreseYaz\('tumu'\)/);
+  assert.equal((kod.match(/onClick=\{tumRehbereDon\}/g) ?? []).length, 2);
   /*
     `replaceState`: şeritteki dairelere dokunmak sık; her dokunuş geçmişe
     kayıt düşseydi geri tuşu sayfadan çıkamazdı (?q= ile aynı gerekçe).
@@ -94,13 +100,16 @@ test('işveren konusu her hesapta seçilebilir, öğrencide en sonda', () => {
   assert.match(kod, /const sonaSabit = \(id: string\) => \(!sirketHesabi && id === 'isveren' \? 1 : 0\);/);
   assert.match(kod, /sonaSabit\(a\.id\) - sonaSabit\(b\.id\) \|\|\s*b\.adet - a\.adet/);
 
-  /* Açılır menü KONULAR sırasını izliyor; "Şirketler için" o dizinin sonunda. */
-  assert.match(kod, /\{doluKonular\.map\(\(k\) => \(/);
+  /* "Şirketler için" KONULAR dizisinin sonunda. */
   const idler = [...KONULAR_KAYDI.matchAll(/\{ id: '([a-z]+)', etiket:/g)].map((e) => e[1]);
   assert.equal(idler.at(-1), 'isveren', 'işveren konusu KONULAR dizisinin sonunda değil');
 
-  /* Küre altındaki ad kırpılmasın diye kısa etiket var. */
-  assert.match(kod, /isveren: 'Şirket',/);
+  /*
+    Açılır menü ve küre şeridi 12 Aralık 2026'da kalktı (işveren rehberi
+    düzeni). Konu, kartın ve "Tümünü gör" bağlantılarının ?konu= adresiyle
+    seçiliyor; işveren konusu açıkken giriş yazısı listenin başında.
+  */
+  assert.match(kod, /seciliKonu === 'isveren' &&\s*isverenKonusuAcik &&\s*isverenGecisKarti\(\s*'\/stajyer-nasil-alinir'/);
 });
 
 test('arama işveren yazılarını buluyor ama öğrenci sonuçlarından SONRA', () => {

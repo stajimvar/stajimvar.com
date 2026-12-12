@@ -306,7 +306,7 @@ const baglantiTiklamasi =
     onNavigate(yol);
   };
 
-const KaydetDugmesi: React.FC<{
+export const KaydetDugmesi: React.FC<{
   rehber: Rehber;
   kayitli: boolean;
   onKaydet: (slug: string) => void;
