@@ -9,10 +9,14 @@ export const HATA_METNI: Record<KatalogHataTuru, string> = {
   sunucu: 'İlanlar şu an yüklenemedi.',
 };
 
-export function BaglantiHatasi({ tur, onTekrar }: { tur: KatalogHataTuru; onTekrar: () => void }) {
+/*
+  sunucuMetni: sunucu hatası cümlesi ekrana göre değişir (bildirimler
+  ekranında "İlanlar…" yanlış olurdu). Verilmezse eski metin aynen kalır.
+*/
+export function BaglantiHatasi({ tur, onTekrar, sunucuMetni }: { tur: KatalogHataTuru; onTekrar: () => void; sunucuMetni?: string }) {
   return (
     <View style={s.kutu}>
-      <Text style={s.metin}>{HATA_METNI[tur]}</Text>
+      <Text style={s.metin}>{tur === 'sunucu' && sunucuMetni ? sunucuMetni : HATA_METNI[tur]}</Text>
       <Pressable accessibilityRole="button" onPress={onTekrar} style={s.dugme}>
         <Text style={s.dugmeMetni}>Tekrar dene</Text>
       </Pressable>
