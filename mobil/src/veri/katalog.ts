@@ -22,8 +22,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requestPublishedListingsCatalog } from '../ortak/ortak';
-import { LISTING_COLUMNS } from '../ortak/ortak';
 import { calismaSekli, konumEtiketi, logoAdresi, tipEtiketi } from './ilan-bicimi';
+import { LISTING_COLUMNS } from '../ortak/ortak';
 
 export const ZAMAN_ASIMI_MS = 15000;
 
