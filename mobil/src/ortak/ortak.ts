@@ -57,3 +57,10 @@ export { basvuruyaAcikMi } from '../../../src/lib/basvuru-devam.mjs';
 export { istanbulBugun } from '../../../src/lib/istanbul-bugun.mjs';
 /* Profil ilerlemesi (mobil B5c): web'in tamamlanma adımları ve yüzdesi; ana sayfadaki satır aynı sayıyı gösterir. */
 export { profilDolulugu } from '../../../src/lib/cv-hazirlik.mjs';
+/*
+  Bildirimler (mobil B6-1): ilan adresinden kimlik öneki (web'in bildirim
+  hedefi /ilan/<slug>) ve web'in zaman grupları. İkisi de saf; slug.ts'in
+  tek bağımlılığı seo/metin.mjs tarayıcı API'si kullanmıyor.
+*/
+export { idPrefixFromSlug } from '../../../src/lib/slug.ts';
+export { BILDIRIM_GRUPLARI, bildirimleriGrupla } from '../../../src/lib/bildirim-grubu.mjs';
