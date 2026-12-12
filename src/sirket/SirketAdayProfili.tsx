@@ -1,9 +1,13 @@
 import React from 'react';
-import { ArrowLeft, ExternalLink, FileText, Github, Linkedin, MessageCircle } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, ExternalLink, FileText, Github, Linkedin, MessageCircle } from 'lucide-react';
 import { fetchAdayProfili, type AdayProfili } from '../lib/queries';
+import { gorusmeDavetiGonder } from '../lib/queries/mesajlasma';
+import { SosyalHata } from '../lib/queries/sosyal';
+import { isOzeti, stajOzeti } from '../lib/arayis-tercihleri.mjs';
+import type { AdayIlani } from './SirketAdaylar';
 import { ProfilFotografi } from '../components/sosyal/ProfilFotografi';
 import { guvenliDisAdres } from '../lib/guvenli-url.mjs';
-import { SIRKET_KENAR, SIRKET_METIN, SIRKET_METIN_IKINCIL } from './renk';
+import { ALAN, IKINCIL_DUGME, SIRKET_KENAR, SIRKET_METIN, SIRKET_METIN_IKINCIL, alanStil, ikincilStil } from './renk';
 
 /**
  * ADAY PROFİLİ — işverenin gördüğü tek öğrenci sayfası.
@@ -14,6 +18,14 @@ import { SIRKET_KENAR, SIRKET_METIN, SIRKET_METIN_IKINCIL } from './renk';
  * anahtarındaki rıza metniyle birebir aynı. Telefon, not ortalaması, CV
  * dosyasının kendisi ve çalışma tercihleri KASITLI olarak yok — o metin
  * bunları saymıyor.
+ *
+ * 12 Aralık 2026 (20270310010000): öğrencinin isteğe bağlı staj/iş
+ * tercihleri de görünüyor — rıza metnine eklendikten sonra. Sunucu
+ * kapalı arayışın tercihini göndermiyor.
+ *
+ * GÖRÜŞME DAVETİ: şirket yayındaki ilanlarından birini seçip davet
+ * gönderiyor. Davet bir MESAJ (yeni tablo yok): `mesaj_gonder`
+ * kurallarından geçiyor, öğrenci Mesajlar'da kabul ya da reddediyor.
  *
  * Boş alan boş kalıyor: "Belirtilmemiş" gibi bir yer tutucu yazılmıyor.
  * Öğrenci bir alanı doldurmadıysa orada bir şey olduğunu ima etmek
@@ -92,10 +104,153 @@ const DisBaglanti: React.FC<{ adres: string; etiket: string; ikon: React.ReactNo
   );
 };
 
+/*
+  GÖRÜŞME DAVETİ FORMU
+
+  İlan seçimi zorunlu (davet bir ilana bağlı), not isteğe bağlı. Gönderim
+  sonrası şirket sohbete yönlendirilebiliyor; davet orada "Yanıt
+  bekleniyor" olarak duruyor ve öğrencinin yanıtı bildirimle geliyor.
+*/
+const DavetFormu: React.FC<{
+  adayId: string;
+  kullaniciAdi: string | null;
+  ilanlar: AdayIlani[];
+  onNavigate: (yol: string) => void;
+}> = ({ adayId, kullaniciAdi, ilanlar, onNavigate }) => {
+  const [acik, setAcik] = React.useState(false);
+  const [ilanId, setIlanId] = React.useState('');
+  const [not, setNot] = React.useState('');
+  const [durum, setDurum] = React.useState<'bos' | 'gonderiliyor' | 'gonderildi'>('bos');
+  const [hata, setHata] = React.useState<string | null>(null);
+
+  if (ilanlar.length === 0) {
+    return (
+      <p className="mt-3 text-[13px] leading-relaxed" style={{ color: SIRKET_METIN_IKINCIL }}>
+        Görüşme daveti göndermek için yayında bir ilanın olmalı.
+      </p>
+    );
+  }
+
+  if (!acik) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAcik(true)}
+        className={`${IKINCIL_DUGME} mt-2 w-full gap-1.5 bg-white px-4 sm:w-auto`}
+        style={ikincilStil}
+      >
+        <CalendarCheck aria-hidden className="h-4 w-4" />
+        Görüşme daveti gönder
+      </button>
+    );
+  }
+
+  if (durum === 'gonderildi') {
+    return (
+      <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3" role="status">
+        <p className="text-sm font-semibold text-gray-900">Davet gönderildi.</p>
+        <p className="mt-0.5 text-[13px] text-gray-700">
+          Aday Mesajlar’da kabul ya da reddedebilir; yanıtı bildirim olarak gelir.
+        </p>
+        {kullaniciAdi && (
+          <button
+            type="button"
+            onClick={() => onNavigate(`/mesajlar/${encodeURIComponent(kullaniciAdi)}`)}
+            className="mt-2 inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-blue-700 hover:underline"
+          >
+            Sohbete git
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const gonder = async () => {
+    if (!ilanId) {
+      setHata('Önce bir ilan seç.');
+      return;
+    }
+    setDurum('gonderiliyor');
+    setHata(null);
+    try {
+      await gorusmeDavetiGonder(adayId, ilanId, not);
+      setDurum('gonderildi');
+    } catch (sorun) {
+      setHata(sorun instanceof SosyalHata ? sorun.message : 'Davet gönderilemedi. Yeniden deneyebilirsin.');
+      setDurum('bos');
+    }
+  };
+
+  return (
+    <div className="mt-3 space-y-3 rounded-xl border p-3" style={{ borderColor: SIRKET_KENAR }}>
+      <p className="text-sm font-extrabold" style={{ color: SIRKET_METIN }}>Görüşme daveti</p>
+      <label className="block">
+        <span className="mb-1 block text-xs font-bold" style={{ color: SIRKET_METIN_IKINCIL }}>İlan</span>
+        <select
+          value={ilanId}
+          onChange={(e) => setIlanId(e.target.value)}
+          className={`${ALAN} min-w-0`}
+          style={alanStil}
+        >
+          <option value="">İlan seç</option>
+          {ilanlar.map((i) => (
+            <option key={i.id} value={i.id}>{i.title}</option>
+          ))}
+        </select>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-xs font-bold" style={{ color: SIRKET_METIN_IKINCIL }}>
+          Not (isteğe bağlı)
+        </span>
+        <textarea
+          value={not}
+          onChange={(e) => setNot(e.target.value)}
+          maxLength={1000}
+          rows={3}
+          placeholder="Örn. Önümüzdeki hafta 30 dakikalık bir görüntülü görüşme yapmak isteriz."
+          className="w-full rounded-xl border px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+          style={{ borderColor: SIRKET_KENAR }}
+        />
+      </label>
+      {hata && (
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+          {hata}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => void gonder()}
+          disabled={durum === 'gonderiliyor'}
+          className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 sm:flex-none"
+        >
+          Daveti gönder
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setAcik(false);
+            setHata(null);
+          }}
+          className={`${IKINCIL_DUGME} flex-1 bg-white px-4 sm:flex-none`}
+          style={ikincilStil}
+        >
+          Vazgeç
+        </button>
+      </div>
+      <p className="text-[11px] leading-relaxed" style={{ color: SIRKET_METIN_IKINCIL }}>
+        Davet adayın Mesajlar kutusuna mesaj olarak gider; bağlantın değilse mesaj isteği olarak bekler.
+      </p>
+    </div>
+  );
+};
+
 export const SirketAdayProfili: React.FC<{
   adayId: string;
   onNavigate: (yol: string) => void;
-}> = ({ adayId, onNavigate }) => {
+  /** Şirketin YAYINDAKİ ilanları — görüşme daveti için seçilecek. */
+  ilanlar?: AdayIlani[];
+}> = ({ adayId, onNavigate, ilanlar = [] }) => {
   const [aday, setAday] = React.useState<AdayProfili | null>(null);
   const [asama, setAsama] = React.useState<'yukleniyor' | 'hazir' | 'yok' | 'hata'>('yukleniyor');
 
@@ -174,6 +329,9 @@ export const SirketAdayProfili: React.FC<{
       ? aday.github.trim()
       : null;
   const roller = aday.hedefRoller ?? [];
+  const stajTercih: string[] = aday.stajArayan ? stajOzeti(aday) : [];
+  const isTercih: string[] = aday.isArayan ? isOzeti(aday) : [];
+  const isPozisyon = aday.isArayan ? aday.isPozisyonlari ?? [] : [];
   const beceriler = aday.beceriler ?? [];
   const baglantilar = [
     aday.portfolyo && { adres: aday.portfolyo, etiket: 'Portföy', ikon: <ExternalLink aria-hidden className="h-4 w-4" /> },
@@ -265,6 +423,7 @@ export const SirketAdayProfili: React.FC<{
             Mesaj gönder
           </button>
         )}
+        <DavetFormu adayId={aday.id} kullaniciAdi={aday.kullaniciAdi} ilanlar={ilanlar} onNavigate={onNavigate} />
       </section>
 
       {/*
@@ -275,6 +434,26 @@ export const SirketAdayProfili: React.FC<{
       {aday.tanitim && (
         <Bolum baslik="Hakkında">
           <p className="whitespace-pre-line text-sm leading-relaxed text-gray-700">{aday.tanitim}</p>
+        </Bolum>
+      )}
+
+      {/* Staj / iş tercihleri — yalnız açık arayışınki ve yalnız doldurulmuşsa. */}
+      {(stajTercih.length > 0 || isTercih.length > 0 || isPozisyon.length > 0) && (
+        <Bolum baslik="Tercihleri">
+          <div className="space-y-2">
+            {aday.stajArayan && stajTercih.length > 0 && (
+              <div>
+                <p className="mb-1 text-xs font-bold text-gray-600">Staj</p>
+                <Etiketler liste={stajTercih} />
+              </div>
+            )}
+            {aday.isArayan && (isTercih.length > 0 || isPozisyon.length > 0) && (
+              <div>
+                <p className="mb-1 text-xs font-bold text-gray-600">İş</p>
+                <Etiketler liste={[...isTercih, ...isPozisyon]} />
+              </div>
+            )}
+          </div>
         </Bolum>
       )}
 

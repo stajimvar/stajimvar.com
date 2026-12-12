@@ -1,5 +1,19 @@
 import React from 'react';
-import { arayisiGuncelle } from '../lib/queries';
+import {
+  arayisiGuncelle,
+  arayisiOnayla,
+  arayisTercihleriniKaydet,
+  type ArayisTercihleri,
+} from '../lib/queries';
+import {
+  CALISMA_SEKILLERI,
+  IS_POZISYON_SINIRI,
+  IS_TURLERI,
+  STAJ_SURELERI,
+  STAJ_TURLERI,
+  guncellik,
+} from '../lib/arayis-tercihleri.mjs';
+import { HEDEF_POZISYONLAR } from '../lib/pozisyonlar.mjs';
 
 /**
  * İŞ ARIYORUM / STAJ ARIYORUM
@@ -35,14 +49,257 @@ import { arayisiGuncelle } from '../lib/queries';
   profil fotoğrafını, hakkında metnini, becerileri ve projeleri de
   gösteriyor (bkz. göç 20261114010000_aday_profili).
 
+  12 Aralık 2026'da genişletildi (20270310010000): açık arayışın
+  isteğe bağlı tercihleri de (staj türü, başlangıç, süre; iş türü,
+  ilgilenilen pozisyonlar, başlangıç; çalışma şekli) şirkete gidiyor.
+  Kapalı arayışın tercihi sunucudan dönmüyor.
+
   KASITLI OLARAK DIŞARIDA: telefon, not ortalaması, CV dosyasının
-  kendisi ve çalışma tercihleri. Bunlar bu cümlede sayılmadığı için
-  şirket tarafında da dönmüyor.
+  kendisi ve profildeki genel çalışma tercihleri (pref_*). Bunlar bu
+  cümlede sayılmadığı için şirket tarafında da dönmüyor.
 */
 const PAYLASILAN =
   'profil fotoğrafın, adın, e-postan, okul ve bölümün, sınıfın, şehrin, ' +
   'hakkında yazdığın tanıtım, hedef rollerin, becerilerin, projelerin, ' +
-  'varsa portföy/LinkedIn/GitHub adreslerin ve CV yükleyip yüklemediğin';
+  'varsa portföy/LinkedIn/GitHub adreslerin, CV yükleyip yüklemediğin ve ' +
+  'açık arayışın için doldurduğun tercihler (staj türü, başlangıç tarihi, ' +
+  'süre, iş türü, ilgilendiğin pozisyonlar, çalışma şekli)';
+
+/* Yerel gösterim için gün.ay.yıl; saat dilimi kayması olmasın diye İstanbul. */
+const gunAy = (d: Date | null) =>
+  d
+    ? d.toLocaleDateString('tr-TR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'Europe/Istanbul',
+      })
+    : '';
+
+const ETIKET = 'mb-1 block text-sm font-medium text-gray-700';
+const GIRDI =
+  'min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30';
+
+/* Çoklu seçim: dokunması kolay hap düğmeler (aria-pressed). */
+const Haplar: React.FC<{
+  baslik: string;
+  secenekler: { id: string; etiket: string }[];
+  secili: string[];
+  degistir: (yeni: string[]) => void;
+}> = ({ baslik, secenekler, secili, degistir }) => (
+  <fieldset>
+    <legend className={ETIKET}>{baslik}</legend>
+    <div className="flex flex-wrap gap-2">
+      {secenekler.map((s) => {
+        const acik = secili.includes(s.id);
+        return (
+          <button
+            key={s.id}
+            type="button"
+            aria-pressed={acik}
+            onClick={() =>
+              degistir(acik ? secili.filter((x) => x !== s.id) : [...secili, s.id])
+            }
+            className={`min-h-11 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+              acik
+                ? 'border-blue-600 bg-blue-600 text-white'
+                : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+            }`}
+          >
+            {s.etiket}
+          </button>
+        );
+      })}
+    </div>
+  </fieldset>
+);
+
+/*
+  "HÂLÂ ARIYOR MUSUN?" ŞERİDİ (30. gün) VE OTOMATİK KAPANMA NOTU
+
+  Sunucu 30. günde bildirim gönderiyor ve 45. günde arayışı kapatıyor;
+  bu şerit aynı soruyu panelde soruyor. Tarih sunucunun eşikleriyle aynı.
+*/
+const GuncellikSeridi: React.FC<{
+  baslik: string;
+  sonGun: Date | null;
+  bekliyor: boolean;
+  onayla: () => void;
+}> = ({ baslik, sonGun, bekliyor, onayla }) => (
+  <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4" role="status">
+    <p className="text-sm font-semibold text-gray-900">{baslik}</p>
+    <p className="mt-0.5 text-sm leading-5 text-gray-700">
+      {sonGun
+        ? `${gunAy(sonGun)} tarihine kadar onaylamazsan listeden çıkarılırsın.`
+        : 'Onaylamazsan bir süre sonra listeden çıkarılırsın.'}
+    </p>
+    <button
+      type="button"
+      onClick={onayla}
+      disabled={bekliyor}
+      className="mt-3 min-h-11 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-60"
+    >
+      Evet, hâlâ arıyorum
+    </button>
+  </div>
+);
+
+const virgulle = (d: string) =>
+  d
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, IS_POZISYON_SINIRI);
+
+/* Staj ya da iş tercih formu — hepsi isteğe bağlı. */
+const TercihFormu: React.FC<{
+  tur: 'staj' | 'is';
+  ilk: ArayisTercihleri;
+  kaydet: (t: ArayisTercihleri) => Promise<void>;
+}> = ({ tur, ilk, kaydet }) => {
+  const [t, setT] = React.useState<ArayisTercihleri>(ilk);
+  const [pozisyonMetni, setPozisyonMetni] = React.useState((ilk.isPozisyonlari ?? []).join(', '));
+  const [durum, setDurum] = React.useState<'bos' | 'kaydediliyor' | 'kaydedildi' | 'hata'>('bos');
+  const kimlik = `arayis-${tur}`;
+
+  const gonder = async () => {
+    setDurum('kaydediliyor');
+    try {
+      const yama: ArayisTercihleri =
+        tur === 'staj'
+          ? {
+              stajTuru: t.stajTuru ?? null,
+              stajBaslangic: t.stajBaslangic ?? null,
+              stajSuresi: t.stajSuresi ?? null,
+              stajCalismaSekli: t.stajCalismaSekli ?? [],
+            }
+          : {
+              isTuru: t.isTuru ?? [],
+              isPozisyonlari: virgulle(pozisyonMetni),
+              isBaslangic: t.isBaslangic ?? null,
+              isCalismaSekli: t.isCalismaSekli ?? [],
+            };
+      await kaydet(yama);
+      setDurum('kaydedildi');
+    } catch {
+      setDurum('hata');
+    }
+  };
+
+  return (
+    <details className="group rounded-2xl border border-gray-200 bg-white">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+        {tur === 'staj' ? 'Staj tercihlerin' : 'İş tercihlerin'}
+        <span className="text-xs font-normal text-gray-500">İsteğe bağlı</span>
+      </summary>
+      <div className="space-y-4 border-t border-gray-100 px-4 pb-4 pt-3">
+        {tur === 'staj' ? (
+          <>
+            <Haplar
+              baslik="Staj türü"
+              secenekler={STAJ_TURLERI}
+              secili={t.stajTuru ? [t.stajTuru] : []}
+              degistir={(y) =>
+                setT({ ...t, stajTuru: (y.filter((x) => x !== t.stajTuru)[0] ?? null) as ArayisTercihleri['stajTuru'] })
+              }
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor={`${kimlik}-baslangic`} className={ETIKET}>Başlangıç tarihi</label>
+                <input
+                  id={`${kimlik}-baslangic`}
+                  type="date"
+                  className={GIRDI}
+                  value={t.stajBaslangic ?? ''}
+                  onChange={(e) => setT({ ...t, stajBaslangic: e.target.value || null })}
+                />
+              </div>
+              <div>
+                <label htmlFor={`${kimlik}-sure`} className={ETIKET}>Süre</label>
+                <select
+                  id={`${kimlik}-sure`}
+                  className={GIRDI}
+                  value={t.stajSuresi ?? ''}
+                  onChange={(e) =>
+                    setT({ ...t, stajSuresi: (e.target.value || null) as ArayisTercihleri['stajSuresi'] })
+                  }
+                >
+                  <option value="">Belirtme</option>
+                  {STAJ_SURELERI.map((s) => (
+                    <option key={s.id} value={s.id}>{s.etiket}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <Haplar
+              baslik="Çalışma şekli"
+              secenekler={CALISMA_SEKILLERI}
+              secili={t.stajCalismaSekli ?? []}
+              degistir={(y) => setT({ ...t, stajCalismaSekli: y })}
+            />
+          </>
+        ) : (
+          <>
+            <Haplar
+              baslik="Çalışma süresi"
+              secenekler={IS_TURLERI}
+              secili={t.isTuru ?? []}
+              degistir={(y) => setT({ ...t, isTuru: y })}
+            />
+            <div>
+              <label htmlFor={`${kimlik}-pozisyon`} className={ETIKET}>İlgilendiğin pozisyonlar</label>
+              <input
+                id={`${kimlik}-pozisyon`}
+                list={`${kimlik}-pozisyon-oneri`}
+                className={GIRDI}
+                value={pozisyonMetni}
+                maxLength={800}
+                placeholder="Örn. Yazılım Geliştirici, Veri Analisti"
+                onChange={(e) => setPozisyonMetni(e.target.value)}
+              />
+              <datalist id={`${kimlik}-pozisyon-oneri`}>
+                {HEDEF_POZISYONLAR.map((p: string) => (
+                  <option key={p} value={p} />
+                ))}
+              </datalist>
+              <p className="mt-1 text-xs text-gray-500">Virgülle ayır; en çok {IS_POZISYON_SINIRI} pozisyon.</p>
+            </div>
+            <div className="sm:max-w-xs">
+              <label htmlFor={`${kimlik}-baslangic`} className={ETIKET}>Başlangıç tarihi</label>
+              <input
+                id={`${kimlik}-baslangic`}
+                type="date"
+                className={GIRDI}
+                value={t.isBaslangic ?? ''}
+                onChange={(e) => setT({ ...t, isBaslangic: e.target.value || null })}
+              />
+            </div>
+            <Haplar
+              baslik="Çalışma şekli"
+              secenekler={CALISMA_SEKILLERI}
+              secili={t.isCalismaSekli ?? []}
+              degistir={(y) => setT({ ...t, isCalismaSekli: y })}
+            />
+          </>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void gonder()}
+            disabled={durum === 'kaydediliyor'}
+            className="min-h-11 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-60"
+          >
+            Tercihleri kaydet
+          </button>
+          {durum === 'kaydedildi' && <span className="text-sm text-gray-600" role="status">Kaydedildi.</span>}
+          {durum === 'hata' && (
+            <span className="text-sm text-rose-700" role="alert">Kaydedilemedi, tekrar dene.</span>
+          )}
+        </div>
+      </div>
+    </details>
+  );
+};
 
 /*
   METİN SOLDA, ANAHTAR SAĞDA (mobil sadeleştirme, 25 Eylül 2026)
@@ -85,14 +342,53 @@ const Anahtar: React.FC<{
   </button>
 );
 
+/* Güncellik damgaları — yalnız sunucu yazar, panel yalnız okur. */
+export interface ArayisGuncelligi {
+  stajOnayAt?: string | null;
+  isOnayAt?: string | null;
+  stajOtomatikPasifAt?: string | null;
+  isOtomatikPasifAt?: string | null;
+}
+
 export const ArayisKartlari: React.FC<{
   ogrenciId: string;
   isArayan: boolean;
   stajArayan: boolean;
   onDegisti: (yeni: { isArayan: boolean; stajArayan: boolean }) => void;
-}> = ({ ogrenciId, isArayan, stajArayan, onDegisti }) => {
+  /* 20270310010000: isteğe bağlı tercihler ve güncellik damgaları. */
+  tercihler?: ArayisTercihleri;
+  guncellikDamgalari?: ArayisGuncelligi;
+}> = ({ ogrenciId, isArayan, stajArayan, onDegisti, tercihler, guncellikDamgalari }) => {
   const [bekliyor, setBekliyor] = React.useState<'is' | 'staj' | null>(null);
   const [hata, setHata] = React.useState<string | null>(null);
+  const [damga, setDamga] = React.useState<ArayisGuncelligi>(guncellikDamgalari ?? {});
+  React.useEffect(() => {
+    setDamga(guncellikDamgalari ?? {});
+  }, [guncellikDamgalari]);
+  const [onayBekliyor, setOnayBekliyor] = React.useState<'is' | 'staj' | null>(null);
+
+  const onayla = async (tur: 'is' | 'staj') => {
+    setOnayBekliyor(tur);
+    setHata(null);
+    try {
+      const an = await arayisiOnayla(tur);
+      setDamga((d) => (tur === 'staj' ? { ...d, stajOnayAt: an } : { ...d, isOnayAt: an }));
+    } catch {
+      setHata('Onay kaydedilemedi. Bağlantını kontrol edip tekrar dene.');
+    } finally {
+      setOnayBekliyor(null);
+    }
+  };
+
+  /* Kaydedilen tercih yerelde tutuluyor: anahtar kapatılıp açılınca form son kaydı göstersin. */
+  const [kayitli, setKayitli] = React.useState<ArayisTercihleri>(tercihler ?? {});
+  React.useEffect(() => {
+    setKayitli(tercihler ?? {});
+  }, [tercihler]);
+  const tercihKaydet = async (t: ArayisTercihleri) => {
+    await arayisTercihleriniKaydet(ogrenciId, t);
+    setKayitli((k) => ({ ...k, ...t }));
+  };
 
   const degistir = async (hangi: 'is' | 'staj') => {
     const yeni = {
@@ -103,6 +399,13 @@ export const ArayisKartlari: React.FC<{
     setHata(null);
     try {
       await arayisiGuncelle(ogrenciId, yeni);
+      /* Açmak onaydır (sunucu damgalıyor); ekranda da öyle görünsün. */
+      const simdi = new Date().toISOString();
+      setDamga((d) =>
+        hangi === 'staj'
+          ? { ...d, stajOnayAt: yeni.stajArayan ? simdi : null, stajOtomatikPasifAt: yeni.stajArayan ? null : d.stajOtomatikPasifAt }
+          : { ...d, isOnayAt: yeni.isArayan ? simdi : null, isOtomatikPasifAt: yeni.isArayan ? null : d.isOtomatikPasifAt },
+      );
       onDegisti(yeni);
     } catch {
       /*
@@ -117,6 +420,18 @@ export const ArayisKartlari: React.FC<{
   };
 
   const acikVar = isArayan || stajArayan;
+  const stajG = guncellik(stajArayan, damga.stajOnayAt);
+  const isG = guncellik(isArayan, damga.isOnayAt);
+  const otomatikNotu = (an: string | null | undefined, ad: string) => {
+    if (!an) return null;
+    const d = new Date(an);
+    if (Number.isNaN(d.getTime())) return null;
+    return (
+      <p className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+        {ad} arayışın 45 gün onaylanmadığı için {gunAy(d)} tarihinde kapatıldı. Hâlâ arıyorsan yeniden açabilirsin.
+      </p>
+    );
+  };
 
   return (
     /* `pt-4`: telefonda profil kartı kenarsız; başlık üstteki çizgiye yapışmasın. */
@@ -132,6 +447,16 @@ export const ArayisKartlari: React.FC<{
         aciklama="Staj arayan öğrenciler listesinde görünürsün."
         degistir={() => void degistir('staj')}
       />
+      {stajArayan && stajG.durum === 'soru' && (
+        <GuncellikSeridi
+          baslik="Hâlâ staj arıyor musun?"
+          sonGun={stajG.sonGun}
+          bekliyor={onayBekliyor === 'staj'}
+          onayla={() => void onayla('staj')}
+        />
+      )}
+      {!stajArayan && otomatikNotu(damga.stajOtomatikPasifAt, 'Staj')}
+      {stajArayan && <TercihFormu tur="staj" ilk={kayitli} kaydet={tercihKaydet} />}
 
       <Anahtar
         acik={isArayan}
@@ -140,6 +465,16 @@ export const ArayisKartlari: React.FC<{
         aciklama="İş arayan öğrenciler listesinde görünürsün."
         degistir={() => void degistir('is')}
       />
+      {isArayan && isG.durum === 'soru' && (
+        <GuncellikSeridi
+          baslik="Hâlâ iş arıyor musun?"
+          sonGun={isG.sonGun}
+          bekliyor={onayBekliyor === 'is'}
+          onayla={() => void onayla('is')}
+        />
+      )}
+      {!isArayan && otomatikNotu(damga.isOtomatikPasifAt, 'İş')}
+      {isArayan && <TercihFormu tur="is" ilk={kayitli} kaydet={tercihKaydet} />}
 
       {hata && (
         <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
@@ -160,7 +495,9 @@ export const ArayisKartlari: React.FC<{
         gönderebilir; mesajları Mesajlar kutunda görür, yanıtlamak zorunda
         kalmadan silebilir ya da göndereni engelleyebilirsin. İstediğin an
         kapatabilirsin; kapattığın anda listeden düşersin ve yeni mesaj almazsın
-        (başlamış bir yazışma sürer, onu engelleyerek bitirebilirsin).
+        (başlamış bir yazışma sürer, onu engelleyerek bitirebilirsin). Listede
+        güncel kalman için 30 günde bir hâlâ arayıp aramadığını sorarız; 45 gün
+        yanıt vermezsen arayışın kendiliğinden kapanır.
       </p>
     </section>
   );

@@ -130,11 +130,16 @@ test('alt bilgi metni kisaldi', () => {
   assert.ok(KART.includes('Yalnızca işverenlere görünmeyi açan öğrenciler listelenir.'));
 });
 
-test('sekmeler ve sayac mantigi degismedi', () => {
-  assert.ok(KART.includes("veri?.stajArayan"), 'staj sayaci durmali');
-  assert.ok(KART.includes("veri?.isArayan"), 'is sayaci durmali');
+/*
+  12 Aralik 2026 (kullanici istegi, 20270310010000): ucuncu sekme "Her
+  ikisi" eklendi ve sayilar suzgeclerle birlikte degisiyor; sayac artik
+  sunucunun toplamindan degil, suzgec uygulanmis tekil listeden.
+*/
+test('sekmeler ve sayac mantigi: uc esit sekme, suzgece bagli sayi', () => {
+  assert.ok(KART.includes('adaySayilari('), 'sayilar suzgecten sonra sayilmali');
+  assert.ok(KART.includes('sayi.staj') && KART.includes('sayi.is') && KART.includes('sayi.ikisi'), 'uc sayac');
   const i = KART.indexOf('aria-label="Arayış türü"');
-  assert.ok(/\bgrid\b[^"]*\bgrid-cols-2\b/.test(KART.slice(i - 200, i)), 'iki esit sekme durmali');
+  assert.ok(/\bgrid\b[^"]*\bgrid-cols-3\b/.test(KART.slice(i - 200, i)), 'uc esit sekme durmali');
 });
 
 test('sinif olarak yazilmiyor -- deger zaten "2. Sinif"', () => {

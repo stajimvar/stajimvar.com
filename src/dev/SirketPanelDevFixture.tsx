@@ -1248,15 +1248,30 @@ const FIKSTUR_ARAYANLAR: Record<'staj' | 'is', ArayanOgrenci[]> = {
   ],
 };
 /* Modül düzeyinde: her çizimde yeni işlev olsaydı ekranın etkisi döngüye girerdi. */
-const fiksturArayanlar = (tur: 'staj' | 'is'): Promise<ArayanListesi> =>
+/*
+  'tumu' (20270310010000): iki fikstür listesi tek satıra birleşiyor,
+  staj/iş bayrakları listeden türüyor — sunucudaki tekilleştirmenin aynısı.
+*/
+const fiksturArayanlar = (tur: 'tumu'): Promise<ArayanListesi> =>
   new Promise((coz) => {
+    const birlesik = new Map<string, ArayanOgrenci>();
+    for (const o of FIKSTUR_ARAYANLAR.staj) {
+      birlesik.set(o.id, { ...o, stajArayan: true, isArayan: false, stajAcildi: o.acildi });
+    }
+    for (const o of FIKSTUR_ARAYANLAR.is) {
+      const v = birlesik.get(o.id);
+      birlesik.set(o.id, v ? { ...v, isArayan: true, isAcildi: o.acildi } : { ...o, stajArayan: false, isArayan: true, isAcildi: o.acildi });
+    }
+    const ogrenciler = [...birlesik.values()];
     window.setTimeout(
       () =>
         coz({
           tur,
-          stajArayan: FIKSTUR_ARAYANLAR.staj.length,
-          isArayan: FIKSTUR_ARAYANLAR.is.length,
-          ogrenciler: FIKSTUR_ARAYANLAR[tur],
+          stajArayan: ogrenciler.filter((o) => o.stajArayan).length,
+          isArayan: ogrenciler.filter((o) => o.isArayan).length,
+          herIkisi: ogrenciler.filter((o) => o.stajArayan && o.isArayan).length,
+          toplam: ogrenciler.length,
+          ogrenciler,
         }),
       300,
     );

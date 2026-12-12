@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArayisKartlari } from './ArayisKartlari';
 import { profilDolulugu } from '../lib/cv-hazirlik.mjs';
 import { konfetiAt } from '../lib/konfeti';
@@ -270,6 +270,30 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
       stajArayan: student.stajArayan ?? false,
     });
   }, [student.isArayan, student.stajArayan]);
+  /* 20270310010000: staj/iş tercihleri ve güncellik damgaları (öğrenci satırından). */
+  const arayisTercihleri = useMemo(
+    () => ({
+      stajTuru: (student.stajTuru ?? null) as 'zorunlu' | 'gonullu' | null,
+      stajBaslangic: student.stajBaslangic ?? null,
+      stajSuresi: (student.stajSuresi ?? null) as '20' | '30' | '40' | '60' | 'uzun' | null,
+      stajCalismaSekli: student.stajCalismaSekli ?? [],
+      isTuru: student.isTuru ?? [],
+      isPozisyonlari: student.isPozisyonlari ?? [],
+      isBaslangic: student.isBaslangic ?? null,
+      isCalismaSekli: student.isCalismaSekli ?? [],
+    }),
+    [student.stajTuru, student.stajBaslangic, student.stajSuresi, student.stajCalismaSekli,
+     student.isTuru, student.isPozisyonlari, student.isBaslangic, student.isCalismaSekli],
+  );
+  const arayisDamgalari = useMemo(
+    () => ({
+      stajOnayAt: student.stajOnayAt ?? null,
+      isOnayAt: student.isOnayAt ?? null,
+      stajOtomatikPasifAt: student.stajOtomatikPasifAt ?? null,
+      isOtomatikPasifAt: student.isOtomatikPasifAt ?? null,
+    }),
+    [student.stajOnayAt, student.isOnayAt, student.stajOtomatikPasifAt, student.isOtomatikPasifAt],
+  );
   /**
    * Bölüme git — düzenleme ekranını açıp o bölümü açık getiriyor.
    *
@@ -831,6 +855,8 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
             isArayan={arayis.isArayan}
             stajArayan={arayis.stajArayan}
             onDegisti={setArayis}
+            tercihler={arayisTercihleri}
+            guncellikDamgalari={arayisDamgalari}
           />
         </div>
       )}

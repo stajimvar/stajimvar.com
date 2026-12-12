@@ -10,10 +10,17 @@ import {
   Linkedin,
   MapPin,
   MessageCircle,
+  Users,
 } from 'lucide-react';
 import { fetchArayanOgrenciler, type ArayanListesi, type ArayanOgrenci } from '../lib/queries';
 import { ProfilFotografi } from '../components/sosyal/ProfilFotografi';
-import { secenekler, suzgeceUyar } from '../lib/basvuran-suzgecleri.mjs';
+import {
+  adaySayilari,
+  adaySecenekleri,
+  adaySuzgeceUyar,
+  sekmeyeUyar,
+} from '../lib/aday-suzgecleri.mjs';
+import { calismaSekliEtiketi, isOzeti, stajOzeti } from '../lib/arayis-tercihleri.mjs';
 import { uygunAdaylar } from '../lib/aday-uygunlugu.mjs';
 import { adayBaglantilari } from '../lib/aday-profil-farki.mjs';
 import {
@@ -61,9 +68,18 @@ type Uygunluk = { puan: number; sozcukler: string[]; sehir: boolean };
  * (AdayKarti.tsx) aynı aile: renk.ts sabitleri, rounded-2xl kap,
  * rounded-lg beceri hapı, rounded-full sınıf hapı.
  *
- * KARTTA OLMAYANLAR: uygunluk puanı ya da yüzdesi, "staja uygun şu
- * aylar" gibi bir müsaitlik aralığı. İkisi de bu listede veri olarak
+ * KARTTA OLMAYANLAR: uygunluk puanı ya da yüzdesi. Listede veri olarak
  * yok (ArayanOgrenci); çizilseydi uydurulmuş olurdu.
+ *
+ * TEK LİSTE, ÜÇ SEKME (12 Aralık 2026, kullanıcı isteği; 20270310010000)
+ * ---------------------------------------------------------------------
+ * Liste `arayan_ogrenciler('tumu')` ile bir kez geliyor: her öğrenci TEK
+ * satır, staj/iş bayraklarıyla. Sekmeler (Staj arıyor / İş arıyor / Her
+ * ikisi) ve süzgeçler istemcide; sekme sayıları diğer süzgeçler
+ * uygulandıktan SONRA sayılıyor, toplam tekil öğrenci sayısı (hem staj
+ * hem iş arayan bir kez). Kurallar src/lib/aday-suzgecleri.mjs içinde.
+ * Kartta öğrencinin isteğe bağlı staj/iş tercihleri de görünüyor —
+ * öğrencinin rıza metninde (ArayisKartlari, PAYLASILAN) sayılıyorlar.
  */
 
 const BOS_ACIKLAMA =
@@ -83,19 +99,29 @@ const ETIKET_SINIRI = 3;
 
 const BAGLANTI_IKONU = { github: Github, linkedin: Linkedin, portfolyo: Globe } as const;
 
+/* Sekmeye göre "ne zamandan beri arıyor": staj sekmesinde staj, iş sekmesinde iş damgası. */
+type Sekme = 'staj' | 'is' | 'ikisi';
+const acilisAni = (o: ArayanOgrenci, sekme: Sekme): string | null =>
+  sekme === 'staj' ? o.stajAcildi ?? o.acildi : sekme === 'is' ? o.isAcildi ?? o.acildi : o.acildi;
+
 const AdayKarti: React.FC<{
   ogrenci: ArayanOgrenci;
   onProfil: (id: string) => void;
   onMesaj: (kullaniciAdi: string) => void;
   /** Seçili ilana uygunluğun nedeni; yalnız ilan seçiliyken. */
   uygunluk?: Uygunluk;
-}> = ({ ogrenci, onProfil, onMesaj, uygunluk }) => {
+  sekme?: Sekme;
+}> = ({ ogrenci, onProfil, onMesaj, uygunluk, sekme = 'staj' }) => {
   const beceriler = ogrenci.beceriler ?? [];
   const gorunen = beceriler.slice(0, ETIKET_SINIRI);
   const kalan = beceriler.length - gorunen.length;
   const roller = ogrenci.hedefRoller ?? [];
   const sinif = ogrenci.sinif?.trim() || null;
-  const acildi = tarihYaz(ogrenci.acildi);
+  const acildi = tarihYaz(acilisAni(ogrenci, sekme));
+  /* Tercih özetleri: yalnız açık arayışınki (sunucu kapalıyı göndermiyor). */
+  const stajTercih = ogrenci.stajArayan ? stajOzeti(ogrenci) : [];
+  const isTercih = ogrenci.isArayan ? isOzeti(ogrenci) : [];
+  const isPozisyon = ogrenci.isArayan ? ogrenci.isPozisyonlari ?? [] : [];
   /*
     Bağlantı göstergeleri inceleme ekranıyla AYNI süzgeçten
     (`adayBaglantilari`): `javascript:` gibi açılamayacak bir değer
@@ -208,6 +234,25 @@ const AdayKarti: React.FC<{
         </p>
       )}
 
+      {/* ARADIĞI: hangi arayış(lar) açık ve öğrencinin isteğe bağlı tercihleri. */}
+      {(ogrenci.stajArayan || ogrenci.isArayan) && (
+        <div className="mt-2 space-y-1 text-xs leading-relaxed" style={{ color: SIRKET_METIN_IKINCIL }}>
+          {ogrenci.stajArayan && (
+            <p className="break-words">
+              <span className="font-bold" style={{ color: SIRKET_METIN }}>Staj arıyor</span>
+              {stajTercih.length > 0 && ` · ${stajTercih.join(' · ')}`}
+            </p>
+          )}
+          {ogrenci.isArayan && (
+            <p className="break-words">
+              <span className="font-bold" style={{ color: SIRKET_METIN }}>İş arıyor</span>
+              {isTercih.length > 0 && ` · ${isTercih.join(' · ')}`}
+              {isPozisyon.length > 0 && ` · ${isPozisyon.join(', ')}`}
+            </p>
+          )}
+        </div>
+      )}
+
       {uygunluk && (
         <p
           className="mt-3 break-words rounded-lg px-2.5 py-1.5 text-xs font-semibold leading-snug"
@@ -309,7 +354,7 @@ export const SirketAdaylar: React.FC<{
    * Liste okuyucusu. Varsayılan gerçek RPC (`fetchArayanOgrenciler`);
    * yalnız geliştirme fikstürü oturumsuz ızgarayı çizmek için geçiyor.
    */
-  yukleyici?: (tur: 'staj' | 'is') => Promise<ArayanListesi>;
+  yukleyici?: (tur: 'tumu') => Promise<ArayanListesi>;
 }> = ({ onNavigate, ilanlar = [], yukleyici = fetchArayanOgrenciler }) => {
   /*
     BAŞLANGIÇ SEKMESİ ADRESTEN
@@ -318,11 +363,13 @@ export const SirketAdaylar: React.FC<{
     geliyor: şirket hangi kartı seçtiyse o liste açılıyor. Seçim
     kartta yapılmışken burada yeniden yaptırmak, kartı anlamsız
     kılardı. Parametre yoksa ya da tanınmıyorsa staj — sitenin
-    ağırlık merkezi orası.
+    ağırlık merkezi orası. `?tur=ikisi` "Her ikisi" sekmesini açıyor.
   */
-  const [tur, setTur] = React.useState<'staj' | 'is'>(() => {
+  const [tur, setTur] = React.useState<Sekme>(() => {
     if (typeof window === 'undefined') return 'staj';
-    return new URLSearchParams(window.location.search).get('tur') === 'is' ? 'is' : 'staj';
+    const adres = new URLSearchParams(window.location.search);
+    if (adres.get('tur') === 'ikisi') return 'ikisi';
+    return adres.get('tur') === 'is' ? 'is' : 'staj';
   });
   const [veri, setVeri] = React.useState<ArayanListesi | null>(null);
   const [asama, setAsama] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
@@ -331,7 +378,8 @@ export const SirketAdaylar: React.FC<{
   React.useEffect(() => {
     let iptal = false;
     setAsama('yukleniyor');
-    yukleyici(tur)
+    /* Tek istek: sekme değişince yeniden yüklenmiyor, süzgeçler istemcide. */
+    yukleyici('tumu')
       .then((d) => {
         if (iptal) return;
         setVeri(d);
@@ -355,7 +403,7 @@ export const SirketAdaylar: React.FC<{
     return () => {
       iptal = true;
     };
-  }, [tur, yukleyici]);
+  }, [yukleyici]);
 
   /*
     SÜZGEÇLER (9 Kasım 2026, rakip analizi #9): bölüm, şehir, sınıf ve
@@ -364,31 +412,68 @@ export const SirketAdaylar: React.FC<{
     "Filtreler" düğmesi de YOK: aynı süzgeç ekranda iki yerde olmaz.
   */
   const [ilanId, setIlanId] = React.useState('');
-  const [suzgec, setSuzgec] = React.useState({ bolum: '', sinif: '', sehir: '' });
+  const BOS_SUZGEC = {
+    universite: '',
+    bolum: '',
+    sinif: '',
+    sehir: '',
+    pozisyon: '',
+    yetenek: '',
+    calisma: '',
+  };
+  const [suzgec, setSuzgec] = React.useState(BOS_SUZGEC);
   const tumu = veri?.ogrenciler ?? [];
   const seciliIlan = ilanlar.find((i) => i.id === ilanId);
+  /*
+    SEÇENEKLER TÜM LİSTEDEN: bir süzgeç seçilince diğer kutulardaki
+    seçenekler kaybolmuyor (şirket seçimini geri almak için aramıyor).
+  */
   const alanSecenekleri = {
-    bolum: secenekler(tumu, 'bolum'),
-    sinif: secenekler(tumu, 'sinif'),
-    sehir: secenekler(tumu, 'sehir'),
+    universite: adaySecenekleri(tumu, 'universite'),
+    bolum: adaySecenekleri(tumu, 'bolum'),
+    sinif: adaySecenekleri(tumu, 'sinif'),
+    sehir: adaySecenekleri(tumu, 'sehir'),
+    pozisyon: adaySecenekleri(tumu, 'pozisyon'),
+    yetenek: adaySecenekleri(tumu, 'yetenek'),
+    calisma: adaySecenekleri(tumu, 'calisma'),
   };
-  const suzulen = tumu.filter((o) => suzgeceUyar(o, suzgec));
-  const satirlar: { ogrenci: ArayanOgrenci; uygunluk?: Uygunluk }[] = seciliIlan
-    ? uygunAdaylar(seciliIlan, suzulen).map((x: { aday: ArayanOgrenci; uygunluk: Uygunluk }) => ({
+  /* İlan seçiliyse önce uygunluk (sıralı), sonra süzgeç; sayılar bu tabandan. */
+  const taban: { ogrenci: ArayanOgrenci; uygunluk?: Uygunluk }[] = seciliIlan
+    ? uygunAdaylar(seciliIlan, tumu).map((x: { aday: ArayanOgrenci; uygunluk: Uygunluk }) => ({
         ogrenci: x.aday,
         uygunluk: x.uygunluk,
       }))
-    : suzulen.map((o) => ({ ogrenci: o }));
+    : [...tumu]
+        .sort((a, b) => (Date.parse(acilisAni(b, tur) ?? '') || 0) - (Date.parse(acilisAni(a, tur) ?? '') || 0))
+        .map((o) => ({ ogrenci: o }));
+  const sayi = adaySayilari(
+    taban.map((x) => x.ogrenci),
+    suzgec,
+  );
+  const satirlar = taban.filter(
+    (x) => sekmeyeUyar(x.ogrenci, tur) && adaySuzgeceUyar(x.ogrenci, suzgec),
+  );
   const suzgecVar = !!ilanId || Object.values(suzgec).some(Boolean);
   const ogrenciler = satirlar.map((x) => x.ogrenci);
   const temizle = () => {
     setIlanId('');
-    setSuzgec({ bolum: '', sinif: '', sehir: '' });
+    setSuzgec(BOS_SUZGEC);
   };
+  const veriVar = veri !== null;
   const sekmeler = [
-    { deger: 'staj' as const, etiket: 'Staj arıyor', adet: veri?.stajArayan, ikon: GraduationCap },
-    { deger: 'is' as const, etiket: 'İş arıyor', adet: veri?.isArayan, ikon: Briefcase },
+    { deger: 'staj' as const, etiket: 'Staj arıyor', adet: veriVar ? sayi.staj : undefined, ikon: GraduationCap },
+    { deger: 'is' as const, etiket: 'İş arıyor', adet: veriVar ? sayi.is : undefined, ikon: Briefcase },
+    { deger: 'ikisi' as const, etiket: 'Her ikisi', adet: veriVar ? sayi.ikisi : undefined, ikon: Users },
   ];
+  const SUZGEC_KUTULARI = [
+    ['universite', 'Üniversite', 'Tüm üniversiteler'],
+    ['bolum', 'Bölüm', 'Tüm bölümler'],
+    ['sinif', 'Sınıf', 'Tüm sınıflar'],
+    ['sehir', 'Şehir', 'Tüm şehirler'],
+    ['pozisyon', 'Pozisyon', 'Tüm pozisyonlar'],
+    ['yetenek', 'Yetenek', 'Tüm yetenekler'],
+    ['calisma', 'Çalışma şekli', 'Tüm çalışma şekilleri'],
+  ] as const;
 
   /* Süzgeç etiketi: küçük, görünür; select'in kendi kenarı ALAN'dan. */
   const etiketSinifi = 'mb-1 block text-xs font-bold';
@@ -402,10 +487,17 @@ export const SirketAdaylar: React.FC<{
           </h1>
           <p className="mt-1 text-sm" style={{ color: SIRKET_METIN_IKINCIL }}>
             Profilini işverenlere açan öğrenciler
+            {/* Tekil: hem staj hem iş arayan öğrenci bir kez sayılıyor. */}
+            {asama === 'hazir' && (
+              <span className="tabular-nums">
+                {' · '}
+                {suzgecVar ? `${sayi.toplam} / ${tumu.length} aday` : `${tumu.length} aday`}
+              </span>
+            )}
           </p>
         </div>
         {/*
-          SEGMENT KONTROL — İKİ EŞİT SEÇENEK
+          SEGMENT KONTROL — ÜÇ EŞİT SEÇENEK (Her ikisi 12 Aralık 2026'da eklendi)
 
           Eskiden iki dev düğme satırı dolduruyordu; kart ızgarası gelince
           başlığın yanında kompakt bir anahtar yeter. `grid-cols-2` kaldı:
@@ -414,7 +506,7 @@ export const SirketAdaylar: React.FC<{
           dolduruyor (başlığın altına iniyor), sm üstünde içerik kadar.
         */}
         <div
-          className="grid w-full grid-cols-2 gap-1 rounded-xl border p-1 sm:w-auto"
+          className="grid w-full grid-cols-3 gap-1 rounded-xl border p-1 sm:w-auto"
           style={{ background: SIRKET_ZEMIN, borderColor: SIRKET_KENAR }}
           role="group"
           aria-label="Arayış türü"
@@ -428,11 +520,11 @@ export const SirketAdaylar: React.FC<{
                 type="button"
                 onClick={() => setTur(s.deger)}
                 aria-pressed={etkin}
-                className={`flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors ${SIRKET_ODAK} ${
+                className={`flex min-h-11 w-full cursor-pointer items-center justify-center flex-wrap gap-x-1.5 rounded-lg px-2 text-[13px] font-semibold sm:flex-nowrap sm:whitespace-nowrap sm:px-3 sm:text-sm transition-colors ${SIRKET_ODAK} ${
                   etkin ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-white'
                 }`}
               >
-                <Ikon aria-hidden className="h-4 w-4" />
+                <Ikon aria-hidden className="hidden h-4 w-4 sm:block" />
                 {s.etiket}
                 {s.adet !== undefined && (
                   <span className={`tabular-nums ${etkin ? 'text-blue-100' : 'text-gray-500'}`}>
@@ -459,9 +551,9 @@ export const SirketAdaylar: React.FC<{
             seçeneğin metni; olmasa 375 px'te uzun bir bölüm adı satırı
             taşırırdı.
           */}
-          <div className="grid grid-cols-2 gap-2 lg:flex lg:items-end">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:items-end">
             {ilanlar.length > 0 && (
-              <label className="col-span-2 block min-w-0 lg:flex-[1.6]">
+              <label className="col-span-2 block min-w-0">
                 <span className={etiketSinifi} style={{ color: SIRKET_METIN_IKINCIL }}>
                   İlanıma uygun adaylar
                 </span>
@@ -480,15 +572,10 @@ export const SirketAdaylar: React.FC<{
                 </select>
               </label>
             )}
-            {(
-              [
-                ['bolum', 'Bölüm', 'Tüm bölümler'],
-                ['sinif', 'Sınıf', 'Tüm sınıflar'],
-                ['sehir', 'Şehir', 'Tüm şehirler'],
-              ] as const
-            ).map(([alan, etiket, hepsi]) =>
+            {/* ['bolum', 'Bölüm', 'Tüm bölümler'] ve diğerleri: SUZGEC_KUTULARI. */}
+            {SUZGEC_KUTULARI.map(([alan, etiket, hepsi]) =>
               alanSecenekleri[alan].length > 0 ? (
-                <label key={alan} className="block min-w-0 lg:flex-1">
+                <label key={alan} className="block min-w-0">
                   <span className={etiketSinifi} style={{ color: SIRKET_METIN_IKINCIL }}>
                     {etiket}
                   </span>
@@ -502,7 +589,7 @@ export const SirketAdaylar: React.FC<{
                     <option value="">{hepsi}</option>
                     {alanSecenekleri[alan].map((d: string) => (
                       <option key={d} value={d}>
-                        {d}
+                        {alan === 'calisma' ? calismaSekliEtiketi(d) ?? d : d}
                       </option>
                     ))}
                   </select>
@@ -513,7 +600,7 @@ export const SirketAdaylar: React.FC<{
               <button
                 type="button"
                 onClick={temizle}
-                className={`col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-bold underline-offset-2 hover:underline lg:col-span-1 lg:shrink-0 ${SIRKET_ODAK}`}
+                className={`col-span-2 inline-flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-bold underline-offset-2 hover:underline lg:col-span-1 ${SIRKET_ODAK}`}
                 style={{ color: SIRKET_VURGU_KOYU }}
               >
                 Süzgeçleri temizle
@@ -559,6 +646,7 @@ export const SirketAdaylar: React.FC<{
                 key={o.id}
                 ogrenci={o}
                 uygunluk={uygunluk}
+                sekme={tur}
                 onProfil={(id) => onNavigate(`/sirket/aday/${id}`)}
                 onMesaj={(ad) => onNavigate(`/mesajlar/${encodeURIComponent(ad)}`)}
               />
@@ -569,7 +657,11 @@ export const SirketAdaylar: React.FC<{
             <p className="font-bold" style={{ color: SIRKET_METIN }}>
               {suzgecVar && tumu.length
                 ? 'Bu seçime uyan aday yok'
-                : tur === 'staj' ? 'Staj arayan öğrenci yok' : 'İş arayan öğrenci yok'}
+                : tur === 'staj'
+                  ? 'Staj arayan öğrenci yok'
+                  : tur === 'is'
+                    ? 'İş arayan öğrenci yok'
+                    : 'Hem staj hem iş arayan öğrenci yok'}
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed" style={{ color: SIRKET_METIN_IKINCIL }}>
               {suzgecVar && tumu.length ? 'Süzgeçleri gevşetmeyi ya da başka bir ilan seçmeyi dene.' : BOS_ACIKLAMA}

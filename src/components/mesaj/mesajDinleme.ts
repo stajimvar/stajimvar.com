@@ -26,7 +26,8 @@ export function gelenKutusunaAbone(degisti: () => void): () => void {
 
 export type SohbetOlayi =
   | { tur: 'mesaj'; mesaj: Mesaj }
-  | { tur: 'okuma'; profilId: string; an: string };
+  | { tur: 'okuma'; profilId: string; an: string }
+  | { tur: 'guncelleme'; mesaj: Mesaj };
 
 /** Tek bir sohbetin yeni mesaj ve okuma olayları. */
 export function sohbeteAbone(sohbetId: string, olay: (o: SohbetOlayi) => void): () => void {
@@ -36,6 +37,7 @@ export function sohbeteAbone(sohbetId: string, olay: (o: SohbetOlayi) => void): 
       sohbetiDinle(sohbetId, {
         mesaj: (mesaj) => yayinla({ tur: 'mesaj', mesaj }),
         okuma: (profilId, an) => yayinla({ tur: 'okuma', profilId, an }),
+        guncelleme: (mesaj) => yayinla({ tur: 'guncelleme', mesaj }),
       }),
     olay,
   );
