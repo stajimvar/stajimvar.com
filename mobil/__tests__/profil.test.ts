@@ -3,7 +3,7 @@
  * Kural: web'le aynı seçim/dönüştürücü, aynı RPC ve yük, aynı temel bilgi kuralı, CV yalnız kendi klasöründe.
  */
 import { STUDENT_SELECT } from '../src/ortak/ortak';
-import { cvAdresi, profilOku, tamProfilOku, temelBilgileriKaydet } from '../src/veri/profil';
+import { cvAdresi, cvSil, cvYukle, profilOku, tamProfilOku, temelBilgileriKaydet } from '../src/veri/profil';
 
 jest.mock('expo-secure-store', () => ({}));
 
@@ -61,4 +61,49 @@ test('CV görüntüleme kısa ömürlü imzalı adresle (CV_IMZA_OMRU = 600 sn)'
   expect(await cvAdresi('u1/profil/cv.pdf', i as never)).toBe('https://imzali');
   expect(i.storage.from).toHaveBeenCalledWith('cvs');
   expect(createSignedUrl).toHaveBeenCalledWith('u1/profil/cv.pdf', 600);
+});
+
+/* CV yükleme/silme (B4-4c): çağrı sırası tek günlükte izlenir. */
+function cvIstemci(kayitHatasi: unknown = null) {
+  const gunluk: string[] = [];
+  const kova = {
+    upload: jest.fn(async (yol: string, bayt: ArrayBuffer) => (gunluk.push(`yukle ${yol.split('/')[1]} ${bayt.byteLength}`), { error: null })),
+    remove: jest.fn(async (yollar: string[]) => (gunluk.push(`sil ${yollar[0]}`), { error: null })),
+  };
+  const rpc = jest.fn(async (_ad: string, arg: { p: { ogrenci: { cv_path: string | null } } }) => (gunluk.push(`kaydet ${arg.p.ogrenci.cv_path}`), { error: kayitHatasi }));
+  return { gunluk, kova, i: { rpc, storage: { from: jest.fn(() => kova) } } };
+}
+const pdf = (bayt: number) => {
+  globalThis.fetch = jest.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(bayt) })) as never;
+  return { uri: 'file:///cv.pdf', name: 'cv.pdf', size: bayt, mimeType: 'application/pdf' };
+};
+
+test('CV değiştirme: yeni dosya profil klasörüne yüklenir → yol kaydedilir → eski dosya silinir', async () => {
+  const { gunluk, kova, i } = cvIstemci();
+  const yol = await cvYukle('u1', pdf(2048), 'u1/profil/eski.pdf', i as never);
+  expect(yol).toMatch(/^u1\/profil\/.+\.pdf$/);
+  expect(kova.upload).toHaveBeenCalledWith(yol, expect.any(ArrayBuffer), { contentType: 'application/pdf' });
+  expect(gunluk).toEqual(['yukle profil 2048', `kaydet ${yol}`, 'sil u1/profil/eski.pdf']);
+});
+
+test('CV kaydı düşerse yeni dosya geri silinir, eski dosyaya dokunulmaz', async () => {
+  const { gunluk, i } = cvIstemci({ message: 'x' });
+  await expect(cvYukle('u1', pdf(10), 'u1/profil/eski.pdf', i as never)).rejects.toThrow();
+  expect(gunluk).toHaveLength(3);
+  expect(gunluk[2]).toBe(`sil ${gunluk[1].slice(7)}`);
+  expect(gunluk.join()).not.toContain('eski.pdf');
+});
+
+test('sıfır baytlı ya da PDF olmayan dosya yüklenmez (web kuralı cvSorunu, gerçek bayt sayısıyla)', async () => {
+  const { kova, i } = cvIstemci();
+  await expect(cvYukle('u1', { ...pdf(0), size: 1234 }, null, i as never)).rejects.toThrow('Dosya boş görünüyor.');
+  await expect(cvYukle('u1', { ...pdf(10), name: 'cv.docx', mimeType: 'application/msword' }, null, i as never)).rejects.toThrow('Yalnızca PDF');
+  await expect(cvYukle('u1', pdf(6 * 1024 * 1024), null, i as never)).rejects.toThrow('5 MB');
+  expect(kova.upload).not.toHaveBeenCalled();
+});
+
+test('CV silme: önce profil yolu boşaltılır (NULL), sonra dosya silinir', async () => {
+  const { gunluk, i } = cvIstemci();
+  await cvSil('u1/profil/cv.pdf', i as never);
+  expect(gunluk).toEqual(['kaydet null', 'sil u1/profil/cv.pdf']);
 });
