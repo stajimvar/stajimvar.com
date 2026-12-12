@@ -24,6 +24,9 @@ import { ilerlemeHedefi, profilIlerlemesi } from '../../src/veri/profil';
   düştüğünde de çizilir, kullanıcı hata ekranında takılı kalmaz.
   B5c: hızlı erişimin altında, yalnız profili eksik öğrenciye tek satırlık
   ilerleme; web'in yüzdesi ve sıradaki adımı (profilDolulugu).
+  B6-2: sayı bandının altında, Son ilanlar'ın üstünde Fırsatlar ve Burslar
+  girişi. Statik: sayı taşımıyor, veri beklemiyor; yüklenirken ve hata
+  ekranında da aynı yerde (arama ve hızlı erişim gibi), misafire de açık.
 */
 type Durum = YuklemeSonucu<AnaSayfaVerisi> | { durum: 'yukleniyor' };
 type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
@@ -74,7 +77,12 @@ export default function AnaSayfa() {
         <ProfilIlerlemesi oturum={oturum} />
       </View>
       {durum.durum === 'hata' ? (
-        <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} />
+        <>
+          <View style={s.alt}>
+            <FirsatlarKarti />
+          </View>
+          <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} />
+        </>
       ) : durum.durum === 'yukleniyor' ? (
         <Yukleniyor />
       ) : (
@@ -195,10 +203,35 @@ function ProfilIlerlemesi({ oturum }: { oturum: Oturum }) {
   );
 }
 
+/*
+  Fırsatlar girişi: bant mavisinin açık tonu (vurguZemin), kenarlıksız
+  beyaz kartlardan ayrılıyor ama staj bandının dolu mavisini gölgelemiyor.
+*/
+function FirsatlarKarti() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Fırsatlar ve Burslar. Burs, destek, yurt dışı ve yarışmalar"
+      onPress={() => router.push('/firsatlar')}
+      style={({ pressed }) => [s.firsat, pressed && s.basili]}
+    >
+      <View style={s.firsatSimge}>
+        <Ionicons name="school-outline" size={24} color={renk.vurgu} />
+      </View>
+      <View style={s.firsatMetinler}>
+        <Text style={yazi.kartBasligi}>Fırsatlar ve Burslar</Text>
+        <Text style={yazi.ikincil}>Burs, destek, yurt dışı ve yarışmalar</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={renk.vurgu} />
+    </Pressable>
+  );
+}
+
 function Yukleniyor() {
   return (
     <View style={[s.bolumler, s.alt]}>
       <View style={[s.bant, s.bantIskelet]} importantForAccessibility="no-hide-descendants" />
+      <FirsatlarKarti />
       <IskeletListesi adet={3} />
     </View>
   );
@@ -226,6 +259,8 @@ function Icerik({ veri }: { veri: AnaSayfaVerisi }) {
           </Pressable>
         </View>
       ) : null}
+
+      <FirsatlarKarti />
 
       <View style={s.bolum}>
         <View style={s.bolumUst}>
@@ -320,6 +355,18 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   bantDugmeMetni: { color: renk.vurguKoyu, fontSize: 15, fontWeight: '700' },
+  firsat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: bosluk.m,
+    minHeight: 72,
+    paddingVertical: bosluk.m,
+    paddingHorizontal: bosluk.l,
+    backgroundColor: renk.vurguZemin,
+    borderRadius: kose.l,
+  },
+  firsatSimge: { width: 44, height: 44, borderRadius: kose.tam, backgroundColor: renk.yuzey, alignItems: 'center', justifyContent: 'center' },
+  firsatMetinler: { flex: 1, gap: 2 },
   basili: { opacity: 0.85 },
   baglanti: { color: renk.vurgu, fontSize: 15, fontWeight: '700' },
 });

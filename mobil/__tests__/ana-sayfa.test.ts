@@ -61,8 +61,11 @@ test('ekran: arama alanı, hızlı erişim ve hedefleri var; Keşfet, Uzaktan ve
   }
   expect(ana).toContain("odak: 'arama'");
   expect(ana).toContain("ilanlaraGit('arama')");
-  /* Zil Ionicons'ta "notifications*" adıyla; bildirim, rehber ve fırsat bölümü de yok. */
-  for (const yasak of [/Keşfet/, /Uzaktan/, /'remote'/, /notifications/, /Bildirim/, /Rehber/, /Fırsat/]) {
+  /*
+    Zil Ionicons'ta "notifications*" adıyla; bildirim ve rehber bölümü de yok.
+    Fırsat girişi B6-2'de ekranı açılınca geldi (firsat-kaynak.test.js yerini denetliyor).
+  */
+  for (const yasak of [/Keşfet/, /Uzaktan/, /'remote'/, /notifications/, /Bildirim/, /Rehber/]) {
     expect([String(yasak), yasak.test(ana)]).toEqual([String(yasak), false]);
   }
 });
