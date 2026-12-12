@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BaglantiHatasi, HATA_METNI } from '../../src/bilesenler/BaglantiHatasi';
 import { IlanKarti } from '../../src/bilesenler/IlanKarti';
 import { IskeletListesi } from '../../src/bilesenler/Iskelet';
@@ -9,7 +9,7 @@ import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { supabaseAl } from '../../src/veri/istemci';
 import { sayiMetni } from '../../src/veri/ilan-bicimi';
-import { ilanListesi, kapsamMi, katalogSayfasi, type Kapsam, type ListeDurumu } from '../../src/veri/katalog';
+import { aramaSonuclari, ilanListesi, kapsamMi, katalogSayfasi, type Kapsam, type ListeDurumu } from '../../src/veri/katalog';
 
 /*
   İLANLAR (mobil B2c): canlı katalog, salt okunur.
@@ -17,9 +17,14 @@ import { ilanListesi, kapsamMi, katalogSayfasi, type Kapsam, type ListeDurumu } 
     Ana Sayfa'dan ?kapsam=TR|remote ile açılabilir.
   · Liste sonuna gelince sunucu imleciyle sonraki sayfa; aşağı çekince yenileme.
   · Sayaç sunucunun `total` değeri; uydurma sayı yok.
-  · Arama yok: web'in ortak arama modülü Hermes'te çöken bir dosyayı içe
-    aktarıyor (Intl.DisplayNames). Kaydetme yok: oturum açma ekranı yok.
+  · Arama (mobil B3b): tüm katalogda. Yazmak bitince (250 ms) kalan
+    sayfalar aynı anlık görüntüyle SIRAYLA yüklenir ve web'in kurallarıyla
+    (aramaEslesiyorMu) istemcide süzülür; sonuçlar sayfalar geldikçe
+    güncellenir. Sorgu yalnız süzmeyi değiştirir, yeni istek açmaz.
+    Temizlenince normal liste (yüklenen sayfalar) geri gelir.
+  · Kaydetme yok: oturum açma ekranı yok.
 */
+const ARAMA_GECIKMESI_MS = 250;
 const BOS_METNI: Record<Kapsam, string> = {
   all: 'Şu an yayında ilan yok.',
   TR: 'Türkiye’de şu an yayında ilan yok.',
@@ -44,10 +49,50 @@ export default function IlanlarSekmesi() {
 
   const kapsamSec = useCallback((k: Kapsam) => liste.kapsam(k), [liste]);
 
+  const [metin, setMetin] = useState('');
+  const [aranan, setAranan] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setAranan(metin.trim()), ARAMA_GECIKMESI_MS);
+    return () => clearTimeout(t);
+  }, [metin]);
+  const aramaVar = aranan.length > 0;
+  const anlik = durum.durum === 'veri' ? durum.sayfa.anlik : null;
+  /* Arama açıkken kalan sayfalar; kapsam değişince ya da yenilenince (yeni anlık görüntü) yeniden. */
+  useEffect(() => {
+    if (aramaVar && durum.durum === 'veri') liste.tumunuYukle();
+  }, [aramaVar, durum.durum, durum.kapsam, anlik, liste]);
+  const gorunen = useMemo(
+    () => (durum.durum === 'veri' ? aramaSonuclari(durum.ilanlar, aranan) : []),
+    [durum, aranan],
+  );
+  const araniyor = aramaVar && durum.durum === 'veri' && durum.sayfa.dahaVar && !durum.ekHata;
+
   const ust = (
     <View style={s.ust}>
+      <View style={s.aramaKutusu}>
+        <TextInput
+          value={metin}
+          onChangeText={setMetin}
+          placeholder="Pozisyon, şirket ya da şehir ara"
+          placeholderTextColor={renk.soluk}
+          style={s.aramaGirdisi}
+          returnKeyType="search"
+          autoCorrect={false}
+          accessibilityLabel="İlanlarda ara"
+        />
+        {metin ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={() => setMetin('')} hitSlop={8} style={s.temizle}>
+            <Text style={s.temizleMetni}>✕</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <KapsamSecici secili={durum.kapsam} onSec={kapsamSec} />
-      {durum.durum === 'veri' && durum.ilanlar.length > 0 ? (
+      {durum.durum === 'veri' && aramaVar ? (
+        <Text style={[yazi.ikincil, s.sayac]} accessibilityRole="header" accessibilityLiveRegion="polite">
+          <Text style={s.sayacSayi}>{sayiMetni(gorunen.length)}</Text> sonuç
+          {araniyor ? ' · tüm katalogda aranıyor…' : durum.ekHata ? ' · arama tamamlanamadı' : ''}
+        </Text>
+      ) : durum.durum === 'veri' && durum.ilanlar.length > 0 ? (
         <Text style={[yazi.ikincil, s.sayac]} accessibilityRole="header">
           <Text style={s.sayacSayi}>{sayiMetni(durum.sayfa.toplam)}</Text> ilan
           {durum.sayfa.sirketToplam > 0 ? ` · ${sayiMetni(durum.sayfa.sirketToplam)} şirket` : ''}
@@ -78,7 +123,9 @@ export default function IlanlarSekmesi() {
   return (
     <FlatList
       style={s.sayfa}
-      data={durum.ilanlar}
+      data={gorunen}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       keyExtractor={(ilan) => ilan.id}
       ListHeaderComponent={ust}
       contentContainerStyle={s.liste}
@@ -88,23 +135,28 @@ export default function IlanlarSekmesi() {
           <IlanKarti ilan={item} />
         </View>
       )}
-      onEndReached={() => liste.dahaFazla()}
+      onEndReached={aramaVar ? undefined : () => liste.dahaFazla()}
       onEndReachedThreshold={0.6}
       refreshControl={
         <RefreshControl refreshing={durum.yenileniyor} onRefresh={() => liste.yenile()} colors={[renk.vurgu]} tintColor={renk.vurgu} />
       }
-      ListEmptyComponent={<Text style={[yazi.govde, s.bos]}>{BOS_METNI[durum.kapsam]}</Text>}
+      ListEmptyComponent={
+        araniyor ? undefined : <Text style={[yazi.govde, s.bos]}>{aramaVar ? 'Aramana uyan ilan yok.' : BOS_METNI[durum.kapsam]}</Text>
+      }
       ListFooterComponent={
         durum.ekYukleniyor ? (
-          <ActivityIndicator style={s.alt} color={renk.vurgu} accessibilityLabel="Daha fazla ilan yükleniyor" />
+          <View style={[s.alt, s.ekHata]}>
+            <ActivityIndicator color={renk.vurgu} accessibilityLabel="Daha fazla ilan yükleniyor" />
+            {aramaVar ? <Text style={yazi.kucuk}>Tüm katalogda aranıyor…</Text> : null}
+          </View>
         ) : durum.ekHata ? (
           <View style={[s.alt, s.ekHata]}>
             <Text style={yazi.ikincil}>{HATA_METNI[durum.ekHata]}</Text>
-            <Pressable accessibilityRole="button" onPress={() => liste.dahaFazla()} style={s.ikincilDugme}>
+            <Pressable accessibilityRole="button" onPress={() => (aramaVar ? liste.tumunuYukle() : liste.dahaFazla())} style={s.ikincilDugme}>
               <Text style={s.ikincilDugmeMetni}>Tekrar dene</Text>
             </Pressable>
           </View>
-        ) : durum.ilanlar.length > 0 && !durum.sayfa.dahaVar ? (
+        ) : !aramaVar && durum.ilanlar.length > 0 && !durum.sayfa.dahaVar ? (
           <Text style={[yazi.kucuk, s.alt, s.son]}>Tüm ilanlar listelendi.</Text>
         ) : undefined
       }
@@ -120,6 +172,18 @@ const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin },
   ust: { paddingHorizontal: bosluk.l, paddingTop: bosluk.m, paddingBottom: bosluk.m, gap: bosluk.m },
   sayac: { paddingHorizontal: 2 },
+  aramaKutusu: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: renk.yuzey,
+    borderWidth: 1,
+    borderColor: renk.kenar,
+    borderRadius: kose.m,
+    paddingLeft: bosluk.m,
+  },
+  aramaGirdisi: { flex: 1, minHeight: 46, fontSize: 15, color: renk.metin },
+  temizle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  temizleMetni: { fontSize: 16, color: renk.ikincil },
   sayacSayi: { color: renk.metin, fontWeight: '700' },
   icerik: { paddingHorizontal: bosluk.l },
   liste: { paddingBottom: bosluk.xl },

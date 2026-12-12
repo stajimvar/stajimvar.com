@@ -98,6 +98,7 @@ test('eşleme web kurallarıyla aynı: şirket yoksa "Bilinmeyen Şirket", şehi
   expect(ilanOzeti({ id: 'x', title: 'T', city: null, companies: null })).toEqual({
     id: 'x', baslik: 'T', sirket: 'Bilinmeyen Şirket', sehir: '',
     logo: null, konum: '', calisma: null, ucretli: false, sonBasvuru: null, yayin: null, yayinDogrulandi: false, tip: null,
+    aranabilir: expect.any(Object),
   });
   expect(ilanOzeti({ id: 'y', title: 'T', companies: { name: null } }).sirket).toBe('Bilinmeyen Şirket');
 });
