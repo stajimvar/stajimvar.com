@@ -10,6 +10,8 @@ import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { sonBasvuruEtiketi, yayinEtiketi } from '../../src/veri/ilan-bicimi';
 import { supabaseAl } from '../../src/veri/istemci';
+import { useOturum } from '../../src/veri/hesap';
+import { ilaniKaydet, kaydiKaldir, kayitliMi } from '../../src/veri/kayitli';
 import { bellektekiSatir, ilanOzeti, ilanYukleyici, tekIlanSatiri, type KatalogSatiri, type YuklemeSonucu } from '../../src/veri/katalog';
 
 /*
@@ -156,15 +158,61 @@ function Ayrinti({ satir }: { satir: KatalogSatiri }) {
         ) : null}
       </ScrollView>
       <View style={[s.altBar, { paddingBottom: bosluk.m + alt }]}>
+        <KaydetDugmesi ilanId={ilan.id} />
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push({ pathname: '/uyelik', params: { ilan: ilan.id, yol: yol.anaEylem } })}
-          style={({ pressed }) => [s.dugme, pressed && s.basili]}
+          style={({ pressed }) => [s.dugme, s.anaDugme, pressed && s.basili]}
         >
           <Text style={s.dugmeMetni}>{yol.anaEtiket}</Text>
         </Pressable>
       </View>
     </>
+  );
+}
+
+/*
+  KAYDET (mobil B4-3): web'le aynı saved_listings. Misafir giriş ekranına
+  gider (girişten sonra buraya döner); kayıt durumu açılışta okunur.
+*/
+function KaydetDugmesi({ ilanId }: { ilanId: string }) {
+  const oturum = useOturum();
+  const [kayitli, setKayitli] = useState<boolean | null>(null);
+  const [mesgul, setMesgul] = useState(false);
+  const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
+
+  useEffect(() => {
+    if (!kullaniciId) return;
+    kayitliMi(kullaniciId, ilanId).then(setKayitli, () => setKayitli(false));
+  }, [kullaniciId, ilanId]);
+
+  const bas = async () => {
+    if (!kullaniciId) {
+      router.push({ pathname: '/giris', params: { don: '1' } });
+      return;
+    }
+    if (mesgul || kayitli === null) return;
+    setMesgul(true);
+    try {
+      if (kayitli) await kaydiKaldir(kullaniciId, ilanId);
+      else await ilaniKaydet(kullaniciId, ilanId);
+      setKayitli(!kayitli);
+    } catch {
+      /* Durum değişmedi; düğme eski hâlinde kalır. */
+    } finally {
+      setMesgul(false);
+    }
+  };
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: kayitli === true, busy: mesgul }}
+      onPress={bas}
+      style={({ pressed }) => [s.kaydet, kayitli && s.kaydetAktif, pressed && s.basili]}
+    >
+      {mesgul ? <ActivityIndicator color={renk.vurgu} /> : <Text style={[s.kaydetMetni, kayitli && s.kaydetAktifMetni]}>{kayitli ? 'Kaydedildi' : 'Kaydet'}</Text>}
+    </Pressable>
   );
 }
 
@@ -192,7 +240,12 @@ const s = StyleSheet.create({
   bilgiDeger: { flex: 1 },
   bolumBaslik: { marginBottom: -bosluk.xs },
   madde: { paddingLeft: bosluk.xs },
-  altBar: { backgroundColor: renk.yuzey, borderTopWidth: 1, borderTopColor: renk.kenar, paddingHorizontal: bosluk.l, paddingTop: bosluk.m },
+  altBar: { flexDirection: 'row', gap: bosluk.s, backgroundColor: renk.yuzey, borderTopWidth: 1, borderTopColor: renk.kenar, paddingHorizontal: bosluk.l, paddingTop: bosluk.m },
+  anaDugme: { flex: 1 },
+  kaydet: { minHeight: 50, minWidth: 110, paddingHorizontal: bosluk.l, borderRadius: kose.m, borderWidth: 1, borderColor: renk.vurgu, backgroundColor: renk.yuzey, alignItems: 'center', justifyContent: 'center' },
+  kaydetAktif: { backgroundColor: renk.vurguZemin },
+  kaydetMetni: { color: renk.vurgu, fontSize: 15, fontWeight: '700' },
+  kaydetAktifMetni: { color: renk.vurguKoyu },
   dugme: { minHeight: 50, borderRadius: kose.m, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
   dugmeMetni: { color: renk.vurguMetin, fontSize: 16, fontWeight: '700' },
   basili: { opacity: 0.85 },

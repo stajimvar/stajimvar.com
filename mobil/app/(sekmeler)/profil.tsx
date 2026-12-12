@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ProfilKarti } from '../../src/bilesenler/ProfilKarti';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { ProfilBaglantisi } from '../../src/bilesenler/ProfilBaglantisi';
 import { cikisYap, useOturum } from '../../src/veri/hesap';
 
 /*
-  PROFİL (mobil B4-1): hesap bilgisi ve çıkış. Profil düzenleme ve CV
-  sonraki aşamada (B4-2). Şirket/yönetici hesabında işveren paneli web'de;
+  PROFİL (mobil B4-1/B4-2): hesap ve profil kartı (temel bilgiler, CV
+  durumu), çıkış. Şirket/yönetici hesabında işveren paneli web'de;
   yetki yalnız RLS'te, bu ekran yalnız yönlendirir.
 */
 export default function ProfilSekmesi() {
@@ -53,15 +54,13 @@ export default function ProfilSekmesi() {
 
   return (
     <ScrollView contentContainerStyle={s.icerik}>
-      <View style={s.kart}>
-        <Text style={yazi.ekranBasligi}>{oturum.ad || 'Hesabın'}</Text>
-        <Text style={yazi.ikincil}>{oturum.eposta}</Text>
-      </View>
+      <ProfilKarti kullaniciId={oturum.kullaniciId} eposta={oturum.eposta} />
       {oturum.rol === 'company' || oturum.rol === 'admin' ? (
         <View style={s.bilgi}>
           <Text style={yazi.govde}>İşveren ve yönetim paneli şu an yalnız stajimvar.com'da.</Text>
         </View>
       ) : null}
+      <ProfilBaglantisi metin="Kaydedilen ilanlar" hedef="/kaydedilenler" />
       {hata ? <Text style={s.hata}>{hata}</Text> : null}
       <ProfilBaglantisi metin="Başvurularım" hedef="/basvurularim" />
       <Pressable accessibilityRole="button" onPress={cik} disabled={cikiliyor} style={({ pressed }) => [s.ikinciDugme, (pressed || cikiliyor) && s.basili]}>
@@ -74,7 +73,6 @@ export default function ProfilSekmesi() {
 const s = StyleSheet.create({
   orta: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: renk.zemin },
   icerik: { padding: bosluk.xl, gap: bosluk.l, backgroundColor: renk.zemin, flexGrow: 1 },
-  kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.kenar, padding: bosluk.l, gap: bosluk.xs },
   bilgi: { backgroundColor: renk.vurguZemin, borderRadius: kose.m, padding: bosluk.l },
   hata: { color: '#B91C1C', fontSize: 14 },
   anaDugme: { minHeight: 50, borderRadius: kose.m, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },

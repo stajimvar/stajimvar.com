@@ -39,3 +39,7 @@ export {
 } from '../../../src/lib/auth-sozlesmesi.mjs';
 export { kayitSonucu, mevcutHesapMetni } from '../../../src/lib/kayit-mevcut-hesap.mjs';
 export { ESLESME_RIZA_METNI } from '../../../src/lib/eslesme-riza.mjs';
+/* Profil (mobil B4-2): web'in profil kayıt yükü, temel bilgi kuralı ve CV kuralları. */
+export { profilKayitYuku } from '../../../src/lib/queries/mappers.ts';
+export { temelBilgiHatalari, temelBilgilerEksik } from '../../../src/lib/ogrenci-temel-bilgileri.mjs';
+export { CV_IMZA_OMRU, cvDosyaAdi, cvYoluOgrenciyemi } from '../../../src/lib/cv-kurallari.mjs';
