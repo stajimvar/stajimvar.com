@@ -20,3 +20,5 @@ export {
   çöküyordu (Pixel_8, 12 Aralık 2026). Görüntü eşlemesi src/veri/katalog.ts'te.
 */
 export { requestPublishedListingsCatalog } from '../../../src/lib/global-listings-api.mjs';
+/* Logo yedeği (mobil B2c): logosu olmayan kurumda web'le aynı baş harf ve renk sırası. */
+export { basHarfler, paletSirasi } from '../../../src/lib/logo-yedegi.mjs';

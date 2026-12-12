@@ -25,7 +25,7 @@ test('24 ilan: başlık, şirket ve şehir web dönüşümüyle; yalnız okuma (
   const rpc = jest.fn().mockResolvedValue({ data: yanit(24), error: null });
   const ilanlar = await ilkIlanSayfasi(istemci(rpc));
   expect(ilanlar).toHaveLength(24);
-  expect(ilanlar[0]).toEqual({ id: satir(1).id, baslik: 'Deneme İlanı 1', sirket: 'Şirket 1', sehir: 'İstanbul' });
+  expect(ilanlar[0]).toMatchObject({ id: satir(1).id, baslik: 'Deneme İlanı 1', sirket: 'Şirket 1', sehir: 'İstanbul' });
   expect(ilanlar[1].sehir).toBe('');
   expect(rpc).toHaveBeenCalledTimes(1);
   expect(rpc.mock.calls[0][0]).toBe('get_published_listings_catalog_v3');
@@ -55,13 +55,14 @@ test('15 sn yanıt yoksa zaman aşımı', async () => {
 });
 
 test('tekrar dene: hata sonrası yeni istek başarıyla yükleniyor; eşzamanlı basış tek istek', async () => {
+  const ilan = ilanOzeti({ id: '1', title: 'A', companies: { name: 'B' } });
   const getir = jest.fn<Promise<IlanOzeti[]>, []>()
     .mockRejectedValueOnce(new Error('TypeError: Network request failed'))
-    .mockResolvedValue([{ id: '1', baslik: 'A', sirket: 'B', sehir: '' }]);
+    .mockResolvedValue([ilan]);
   const y = ilanYukleyici(getir);
   expect(await y.yukle()).toEqual({ durum: 'hata', tur: 'baglanti' });
   const [a, b] = await Promise.all([y.yukle(), y.yukle()]);
-  expect(a).toEqual({ durum: 'veri', ilanlar: [{ id: '1', baslik: 'A', sirket: 'B', sehir: '' }] });
+  expect(a).toEqual({ durum: 'veri', veri: [ilan] });
   expect(b).toBe(a);
   expect(getir).toHaveBeenCalledTimes(2);
 });
@@ -80,8 +81,8 @@ test('zaman aşımına uğrayan eski isteğin geç yanıtı yeni denemenin sonuc
   eskiyiBitir({ data: yanit(24), error: null }); /* eski yanıt geç geliyor */
   const sonuc = await ikinci;
   jest.useRealTimers();
-  expect(sonuc).toEqual({ durum: 'veri', ilanlar: expect.any(Array) });
-  expect(sonuc && sonuc.durum === 'veri' && sonuc.ilanlar).toHaveLength(3);
+  expect(sonuc).toEqual({ durum: 'veri', veri: expect.any(Array) });
+  expect(sonuc && sonuc.durum === 'veri' && sonuc.veri).toHaveLength(3);
 });
 
 test('hata metinleri Türkçe ve ham ayrıntı içermiyor', () => {
@@ -94,6 +95,9 @@ test('hata metinleri Türkçe ve ham ayrıntı içermiyor', () => {
 
 test('eşleme web kurallarıyla aynı: şirket yoksa "Bilinmeyen Şirket", şehir yoksa boş', () => {
   expect(BILINMEYEN_SIRKET).toBe('Bilinmeyen Şirket');
-  expect(ilanOzeti({ id: 'x', title: 'T', city: null, companies: null })).toEqual({ id: 'x', baslik: 'T', sirket: 'Bilinmeyen Şirket', sehir: '' });
+  expect(ilanOzeti({ id: 'x', title: 'T', city: null, companies: null })).toEqual({
+    id: 'x', baslik: 'T', sirket: 'Bilinmeyen Şirket', sehir: '',
+    logo: null, konum: '', calisma: null, ucretli: false, sonBasvuru: null, yayin: null, yayinDogrulandi: false, tip: null,
+  });
   expect(ilanOzeti({ id: 'y', title: 'T', companies: { name: null } }).sirket).toBe('Bilinmeyen Şirket');
 });

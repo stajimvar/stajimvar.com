@@ -21,7 +21,7 @@ export function BaglantiHatasi({ tur, onTekrar }: { tur: KatalogHataTuru; onTekr
 }
 
 const s = StyleSheet.create({
-  kutu: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
+  kutu: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: renk.zemin },
   metin: { fontSize: 16, color: renk.metin, textAlign: 'center' },
   dugme: { minHeight: 48, paddingHorizontal: 24, borderRadius: 12, backgroundColor: renk.vurgu, justifyContent: 'center' },
   dugmeMetni: { color: renk.vurguMetin, fontSize: 16, fontWeight: '700' },

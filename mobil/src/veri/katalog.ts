@@ -1,15 +1,20 @@
 /**
- * İLK İLAN SAYFASI — SALT OKUNUR (mobil B2c, 12 Aralık 2026)
+ * İLAN KATALOĞU — SALT OKUNUR (mobil B2c, 12 Aralık 2026)
  *
  * Web'le aynı RPC (get_published_listings_catalog_v3) ve aynı yanıt
- * doğrulaması (ortak kapı). Yazma isteği yok. Satırdan yalnız üç görüntü
- * alanı okunuyor; kurallar web'in toInternshipListing'iyle aynı:
+ * doğrulaması (ortak kapı). Yazma isteği yok. Satırdan yalnız görüntü
+ * alanları okunuyor; temel kurallar web'in toInternshipListing'iyle aynı:
  *   başlık = title · şirket = companies.name, yoksa "Bilinmeyen Şirket" ·
  *   şehir = city, yoksa boş.
  * (Web dönüştürücüsü Hermes'te çöken bir modülü içe aktardığı için alınmadı.)
+ * Kart etiketleri (konum, çalışma şekli, ücret, son başvuru, tür, logo)
+ * ilan-bicimi.ts'te; boş alan etiket üretmez.
  *
- * · Katalog kaç ilan döndürürse o kadar gösterilir (24'ten az olabilir);
- *   sayı ya da içerik uydurulmaz.
+ * · Kapsam yalnız RPC'nin gerçekten desteklediği değerler: 'all', 'TR',
+ *   'remote' (sunucu work_type='Remote' süzüyor). Uydurma süzgeç yok.
+ * · Sayfalama sunucunun imleciyle (nextCursor) ve ilk sayfanın anlık
+ *   görüntüsüyle (snapshot): sonraki sayfalar aynı kümeden gelir.
+ * · Katalog kaç ilan döndürürse o kadar gösterilir; sayı uydurulmaz.
  * · 15 sn içinde yanıt gelmezse istek "zaman aşımı" sayılır. Geç gelen
  *   eski yanıt yok sayılır; yeniden denemenin sonucunu EZEMEZ (sıra
  *   numarası + yarış).
@@ -17,14 +22,37 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requestPublishedListingsCatalog } from '../ortak/ortak';
+import { calismaSekli, konumEtiketi, logoAdresi, tipEtiketi } from './ilan-bicimi';
 
 export const ZAMAN_ASIMI_MS = 15000;
 
-export type IlanOzeti = { id: string; baslik: string; sirket: string; sehir: string };
+export type IlanOzeti = {
+  id: string;
+  baslik: string;
+  sirket: string;
+  sehir: string;
+  logo: string | null;
+  konum: string;
+  calisma: 'Hibrit' | 'Uzaktan' | null;
+  ucretli: boolean;
+  sonBasvuru: string | null;
+  /** Kaynaktaki yayın tarihi; yoksa siteye eklenme (web mappers: posted_at ?? created_at). */
+  yayin: string | null;
+  /** true: tarih kaynaktan (posted_at); false: eklenme tarihi — arayüz "yayın" demez. */
+  yayinDogrulandi: boolean;
+  tip: string | null;
+};
 /** Web'deki yedek ad (src/lib/queries/mappers.ts · toInternshipListing) ile aynı. */
 export const BILINMEYEN_SIRKET = 'Bilinmeyen Şirket';
 
-type KatalogSatiri = { id?: unknown; title?: unknown; city?: unknown; companies?: { name?: unknown } | null };
+type KatalogSatiri = {
+  id?: unknown; title?: unknown; city?: unknown; il?: unknown; country_code?: unknown;
+  work_type?: unknown; uzaktan?: unknown; is_paid?: unknown; application_deadline?: unknown;
+  posted_at?: unknown; created_at?: unknown; ilan_tipi?: unknown;
+  companies?: { name?: unknown; logo_url?: unknown } | null;
+};
+
+const metinVeyaNull = (d: unknown) => (typeof d === 'string' && d.trim() ? d : null);
 
 /** Katalog satırından görüntü alanları (web kurallarıyla aynı). */
 export function ilanOzeti(satir: KatalogSatiri): IlanOzeti {
@@ -34,13 +62,42 @@ export function ilanOzeti(satir: KatalogSatiri): IlanOzeti {
     baslik: typeof satir.title === 'string' ? satir.title : '',
     sirket: typeof ad === 'string' ? ad : BILINMEYEN_SIRKET,
     sehir: typeof satir.city === 'string' ? satir.city : '',
+    logo: logoAdresi(satir.companies?.logo_url),
+    konum: konumEtiketi(satir),
+    calisma: calismaSekli(satir),
+    ucretli: satir.is_paid === true,
+    sonBasvuru: metinVeyaNull(satir.application_deadline),
+    yayin: metinVeyaNull(satir.posted_at) ?? metinVeyaNull(satir.created_at),
+    yayinDogrulandi: metinVeyaNull(satir.posted_at) !== null,
+    tip: tipEtiketi(satir.ilan_tipi),
   };
 }
 
+export type Kapsam = 'all' | 'TR' | 'remote';
+export const KAPSAMLAR: Array<{ id: Kapsam; etiket: string }> = [
+  { id: 'all', etiket: 'Tümü' },
+  { id: 'TR', etiket: 'Türkiye' },
+  { id: 'remote', etiket: 'Uzaktan' },
+];
+export function kapsamMi(d: unknown): d is Kapsam {
+  return d === 'all' || d === 'TR' || d === 'remote';
+}
+
+export type Imlec = { value: string; id: string };
+export type KatalogSayfasi = {
+  ilanlar: IlanOzeti[];
+  toplam: number;
+  sirketToplam: number;
+  sehirToplam: number;
+  /** Ülke dağılımı (sunucu sayıyor; kapsam süzgecinden sonra). */
+  ulkeler: Array<{ code: string; count: number }>;
+  dahaVar: boolean;
+  imlec: Imlec | null;
+  anlik: string | null;
+};
+
 export type KatalogHataTuru = 'baglanti' | 'zaman-asimi' | 'sunucu';
-export type YuklemeSonucu =
-  | { durum: 'veri'; ilanlar: IlanOzeti[] }
-  | { durum: 'hata'; tur: KatalogHataTuru };
+export type YuklemeSonucu<T> = { durum: 'veri'; veri: T } | { durum: 'hata'; tur: KatalogHataTuru };
 
 class ZamanAsimi extends Error {}
 
@@ -52,18 +109,46 @@ export function hataTuru(hata: unknown): KatalogHataTuru {
   return 'sunucu';
 }
 
-/** Canlı katalogdan ilk sayfa; dönen satırların TAMAMI, yalnız görüntü alanları. */
-export async function ilkIlanSayfasi(istemci: SupabaseClient, sure = ZAMAN_ASIMI_MS): Promise<IlanOzeti[]> {
+const sayi = (d: unknown) => (typeof d === 'number' && Number.isFinite(d) ? d : 0);
+
+/** Canlı katalogdan bir sayfa; dönen satırların TAMAMI, yalnız görüntü alanları. */
+export async function katalogSayfasi(
+  istemci: SupabaseClient,
+  secenek: { kapsam?: Kapsam; imlec?: Imlec | null; anlik?: string | null } = {},
+  sure = ZAMAN_ASIMI_MS,
+): Promise<KatalogSayfasi> {
   let zamanlayici: ReturnType<typeof setTimeout> | undefined;
   const zaman = new Promise<never>((_, reddet) => {
     zamanlayici = setTimeout(() => reddet(new ZamanAsimi('zaman-asimi')), sure);
   });
   try {
-    const yanit = await Promise.race([requestPublishedListingsCatalog(istemci, { country: 'all' }), zaman]);
-    return (yanit.listings as KatalogSatiri[]).map(ilanOzeti);
+    const yanit = await Promise.race([
+      requestPublishedListingsCatalog(istemci, {
+        country: secenek.kapsam ?? 'all',
+        cursor: secenek.imlec ?? null,
+        snapshot: secenek.anlik ?? null,
+      }),
+      zaman,
+    ]);
+    const ulkeler = Array.isArray(yanit.facets?.countries) ? yanit.facets.countries : [];
+    return {
+      ilanlar: (yanit.listings as KatalogSatiri[]).map(ilanOzeti),
+      toplam: sayi(yanit.total),
+      sirketToplam: sayi(yanit.companyTotal),
+      sehirToplam: sayi(yanit.cityTotal),
+      ulkeler: ulkeler.filter((u: { code?: unknown; count?: unknown }) => typeof u?.code === 'string' && typeof u?.count === 'number'),
+      dahaVar: yanit.hasMore === true && Boolean(yanit.nextCursor),
+      imlec: yanit.hasMore && yanit.nextCursor ? { value: yanit.nextCursor.value, id: yanit.nextCursor.id } : null,
+      anlik: typeof yanit.snapshot === 'string' ? yanit.snapshot : null,
+    };
   } finally {
     clearTimeout(zamanlayici);
   }
+}
+
+/** Geriye uyum: ilk sayfanın ilanları ('all'). */
+export async function ilkIlanSayfasi(istemci: SupabaseClient, sure = ZAMAN_ASIMI_MS): Promise<IlanOzeti[]> {
+  return (await katalogSayfasi(istemci, {}, sure)).ilanlar;
 }
 
 /**
@@ -71,22 +156,103 @@ export async function ilkIlanSayfasi(istemci: SupabaseClient, sure = ZAMAN_ASIMI
  * açmaz (aynı sonucu bekler). Her istek bir sıra numarası alır; yalnız EN
  * SON isteğin sonucu döner, eskisi null döner (ekrana yazılmaz).
  */
-export function ilanYukleyici(getir: () => Promise<IlanOzeti[]>) {
+export function ilanYukleyici<T>(getir: () => Promise<T>) {
   let sira = 0;
-  let suren: Promise<YuklemeSonucu | null> | null = null;
+  let suren: Promise<YuklemeSonucu<T> | null> | null = null;
   return {
-    yukle(): Promise<YuklemeSonucu | null> {
+    yukle(): Promise<YuklemeSonucu<T> | null> {
       if (suren) return suren;
       const benim = ++sira;
       const is = getir()
-        .then((ilanlar): YuklemeSonucu => ({ durum: 'veri', ilanlar }))
-        .catch((hata): YuklemeSonucu => ({ durum: 'hata', tur: hataTuru(hata) }))
+        .then((veri): YuklemeSonucu<T> => ({ durum: 'veri', veri }))
+        .catch((hata): YuklemeSonucu<T> => ({ durum: 'hata', tur: hataTuru(hata) }))
         .then((sonuc) => {
           if (suren === is) suren = null;
           return benim === sira ? sonuc : null;
         });
       suren = is;
       return is;
+    },
+  };
+}
+
+/* ─────────────────────── İlan listesi durumu ─────────────────────── */
+
+export type ListeDurumu =
+  | { durum: 'yukleniyor'; kapsam: Kapsam }
+  | { durum: 'hata'; kapsam: Kapsam; tur: KatalogHataTuru }
+  | {
+      durum: 'veri';
+      kapsam: Kapsam;
+      sayfa: Omit<KatalogSayfasi, 'ilanlar'>;
+      ilanlar: IlanOzeti[];
+      ekYukleniyor: boolean;
+      ekHata: KatalogHataTuru | null;
+      yenileniyor: boolean;
+    };
+
+type SayfaGetir = (s: { kapsam: Kapsam; imlec: Imlec | null; anlik: string | null }) => Promise<KatalogSayfasi>;
+
+/**
+ * İlanlar ekranının durum makinesi (ekrandan bağımsız, testli):
+ *  · kapsam(k): listeyi baştan yükler; önceki kapsamın geç yanıtı yok sayılır.
+ *  · dahaFazla(): imleçle sonraki sayfa; aynı anda tek istek; yinelenen
+ *    kimlik eklenmez; hata listeyi silmez, altta "tekrar dene" olur.
+ *  · yenile(): aşağı çekince ilk sayfayı yeniden alır; hata olursa eldeki
+ *    liste korunur.
+ */
+export function ilanListesi(getir: SayfaGetir, bildir: (d: ListeDurumu) => void, baslangic: Kapsam = 'all') {
+  let sira = 0;
+  let durum: ListeDurumu = { durum: 'yukleniyor', kapsam: baslangic };
+  const yaz = (d: ListeDurumu) => {
+    durum = d;
+    bildir(d);
+  };
+
+  const ilkSayfa = (kapsam: Kapsam, yenileme: boolean) => {
+    const benim = ++sira;
+    if (yenileme && durum.durum === 'veri' && durum.kapsam === kapsam) yaz({ ...durum, yenileniyor: true });
+    else yaz({ durum: 'yukleniyor', kapsam });
+    return getir({ kapsam, imlec: null, anlik: null }).then(
+      ({ ilanlar, ...sayfa }) => {
+        if (benim !== sira) return;
+        yaz({ durum: 'veri', kapsam, sayfa, ilanlar, ekYukleniyor: false, ekHata: null, yenileniyor: false });
+      },
+      (hata) => {
+        if (benim !== sira) return;
+        if (yenileme && durum.durum === 'veri' && durum.kapsam === kapsam) yaz({ ...durum, yenileniyor: false });
+        else yaz({ durum: 'hata', kapsam, tur: hataTuru(hata) });
+      },
+    );
+  };
+
+  return {
+    durum: () => durum,
+    kapsam: (k: Kapsam) => ilkSayfa(k, false),
+    yenile: () => ilkSayfa(durum.kapsam, true),
+    dahaFazla(): Promise<void> {
+      const d = durum;
+      if (d.durum !== 'veri' || d.ekYukleniyor || d.yenileniyor || !d.sayfa.dahaVar || !d.sayfa.imlec) return Promise.resolve();
+      const benim = sira;
+      yaz({ ...d, ekYukleniyor: true, ekHata: null });
+      return getir({ kapsam: d.kapsam, imlec: d.sayfa.imlec, anlik: d.sayfa.anlik }).then(
+        ({ ilanlar, ...sayfa }) => {
+          if (benim !== sira || durum.durum !== 'veri') return;
+          const gorulen = new Set(durum.ilanlar.map((i) => i.id));
+          const yeni = ilanlar.filter((i) => !gorulen.has(i.id));
+          yaz({
+            ...durum,
+            ilanlar: [...durum.ilanlar, ...yeni],
+            sayfa: { ...durum.sayfa, dahaVar: sayfa.dahaVar, imlec: sayfa.imlec },
+            ekYukleniyor: false,
+            ekHata: null,
+          });
+        },
+        (hata) => {
+          if (benim !== sira || durum.durum !== 'veri') return;
+          yaz({ ...durum, ekYukleniyor: false, ekHata: hataTuru(hata) });
+        },
+      );
     },
   };
 }
