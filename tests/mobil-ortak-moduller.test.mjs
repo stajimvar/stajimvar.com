@@ -24,6 +24,8 @@ const MOBIL_MODULLER = [
   'auth-sozlesmesi',
   /* Gerçek başvuru (mobil B4-4d): profil kopyası, açıklık kuralı, gün. */
   'basvuru-kopyasi', 'basvuru-devam', 'istanbul-bugun',
+  /* Profil ilerlemesi (mobil B5c). */
+  'cv-hazirlik',
 ];
 const TARAYICI = /\b(window|document|localStorage|sessionStorage|navigator)\.|import\.meta/;
 
