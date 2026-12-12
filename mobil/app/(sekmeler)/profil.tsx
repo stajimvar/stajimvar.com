@@ -62,6 +62,7 @@ export default function ProfilSekmesi() {
       ) : null}
       <ProfilBaglantisi metin="Kaydedilen ilanlar" hedef="/kaydedilenler" />
       {hata ? <Text style={s.hata}>{hata}</Text> : null}
+      <ProfilBaglantisi metin="Başvurularım" hedef="/basvurularim" />
       <Pressable accessibilityRole="button" onPress={cik} disabled={cikiliyor} style={({ pressed }) => [s.ikinciDugme, (pressed || cikiliyor) && s.basili]}>
         {cikiliyor ? <ActivityIndicator color={renk.vurgu} /> : <Text style={s.ikinciDugmeMetni}>Çıkış yap</Text>}
       </Pressable>
