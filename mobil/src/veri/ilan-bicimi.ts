@@ -86,7 +86,7 @@ export function trGunu(deger: unknown): number | null {
   return Number.isNaN(ms) ? null : Math.floor((ms + TR_FARK_MS) / GUN_MS);
 }
 
-function gunMetni(gun: number, bugun: number): string {
+export function gunMetni(gun: number, bugun: number): string {
   const t = new Date(gun * GUN_MS);
   const yil = new Date(bugun * GUN_MS).getUTCFullYear();
   return `${t.getUTCDate()} ${AYLAR[t.getUTCMonth()]}${t.getUTCFullYear() === yil ? '' : ` ${t.getUTCFullYear()}`}`;

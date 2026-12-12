@@ -13,10 +13,23 @@ export { DURUM_ADI, OGRENCI_CUMLESI, ogrenciGeriCekebilir } from '../../../src/l
 /* Arama (mobil B3b): web'in arama kuralları tek kaynak. */
 export { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../../../src/lib/kayitli-arama.mjs';
 export {
+  firsatDurumu,
+  firsatRozetleri,
   MOBIL_FIRSAT_KATEGORILERI,
   MOBIL_KATEGORI_ETIKETLERI,
   mobilFirsatKategorisi,
+  mobilKategoriTurleri,
 } from '../../../src/lib/firsat-kategori.mjs';
+/*
+  Fırsatlar ve Burslar (mobil B6-2): web'in tür etiketi, başvuru düğmesi,
+  tutar, son başvuru cümlesi, liste sırası ve açıklama ayrıştırıcısı.
+  Intl yalnız DateTimeFormat (Europe/Istanbul) ve NumberFormat('tr-TR');
+  DisplayNames'e dokunmuyorlar (hermes-uyumu testi). opportunityCta'daki
+  new URL, Expo'nun kurduğu URL polyfill'iyle çalışıyor (basvuruYolu gibi).
+*/
+export { opportunityCta, opportunityTypeLabel } from '../../../src/lib/opportunity-domain.mjs';
+export { deadlineLabel, firsatSirala, opportunityAmount } from '../../../src/lib/firsat-degerlendirme.mjs';
+export { aciklamaBloklari } from '../../../src/lib/firsat-aciklama.mjs';
 /*
   İlan kataloğu (mobil B2c): web'le aynı RPC ve aynı yanıt doğrulaması.
   Web'in satır dönüştürücüsü de buradan: global-preferences.mjs PR #587'den
