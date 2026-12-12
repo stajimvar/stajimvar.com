@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
+import { ProfilBaglantisi } from '../../src/bilesenler/ProfilBaglantisi';
 import { cikisYap, useOturum } from '../../src/veri/hesap';
 
 /*
@@ -62,6 +63,7 @@ export default function ProfilSekmesi() {
         </View>
       ) : null}
       {hata ? <Text style={s.hata}>{hata}</Text> : null}
+      <ProfilBaglantisi metin="Başvurularım" hedef="/basvurularim" />
       <Pressable accessibilityRole="button" onPress={cik} disabled={cikiliyor} style={({ pressed }) => [s.ikinciDugme, (pressed || cikiliyor) && s.basili]}>
         {cikiliyor ? <ActivityIndicator color={renk.vurgu} /> : <Text style={s.ikinciDugmeMetni}>Çıkış yap</Text>}
       </Pressable>

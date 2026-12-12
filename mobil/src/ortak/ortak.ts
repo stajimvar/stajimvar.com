@@ -7,6 +7,9 @@
  * kural gerektiğinde yalnız bu dosyaya bir satır eklenir.
  */
 export { basvuruYolu } from '../../../src/lib/basvuru-yolu.mjs';
+/* Başvurularım (mobil B4-5): web'in başvuru dönüştürücüsü, durum adları ve geri çekme kuralı. */
+export { toApplicationRecord } from '../../../src/lib/queries/mappers.ts';
+export { DURUM_ADI, OGRENCI_CUMLESI, ogrenciGeriCekebilir } from '../../../src/lib/basvuru-durumu.mjs';
 /* Arama (mobil B3b): web'in arama kuralları tek kaynak. */
 export { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../../../src/lib/kayitli-arama.mjs';
 export {
