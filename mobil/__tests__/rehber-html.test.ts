@@ -79,7 +79,7 @@ test('tablo: her satır bir kart; etiket th başlığından, yoksa data-etiket; 
   const [t] = rehberBloklari(
     '<table><caption class="sr-only">Açıklama</caption><thead class="hidden sm:table-header-group"><tr><th>Alan</th><th>Öne çıkar</th></tr></thead>' +
       '<tbody><tr><td data-etiket="Alan:">Yazılım</td><td data-etiket="Öne çıkar:">Çalışan <strong>bir</strong> şey</td></tr>' +
-      '<tr><td data-etiket="Alan:">Makine</td><td data-etiket="Öne çıkar:"><button type="button"><span aria-hidden="true">×</span><span class="block">Olmaz</span></button></td></tr></tbody></table>',
+      '<tr><td data-etiket="Alan:">Makine</td><td data-etiket="Öne çıkar:"><span aria-hidden="true">×</span><span class="block">Olmaz</span></td></tr></tbody></table>',
   );
   expect(t.tur).toBe('tablo');
   if (t.tur !== 'tablo') return;
@@ -105,7 +105,7 @@ test('görsel: webp → mutlak adres, sorgu korunur, oran width/height; svg → 
   expect(b[0]).toEqual({ tur: 'gorsel', adres: 'https://stajimvar.com/rehber-gorselleri/ogrenci/001-a.webp?v=ogrenci-20261011', alt: 'Öğrenci masada', oran: 1280 / 720 });
   expect(metni(b[1])).toBe('Temsili görsel');
   expect(metni(b[2])).toBe('Başlık\nÖzet');
-  expect(b[3]).toEqual({ tur: 'sema', adres: 'https://stajimvar.com/rehber-gorseller/surec.svg', alt: 'Süreç altı adımda' });
+  expect(b[3]).toEqual({ tur: 'sema', adres: 'https://stajimvar.com/rehber-gorseller/surec.svg', yol: '/rehber-gorseller/surec.svg', oran: 400 / 636, alt: 'Süreç altı adımda' });
   expect(metni(b[4])).toBe('Sürecin tamamı.');
 });
 
@@ -124,17 +124,31 @@ test('pre boşluğu koruyor; Kopyala düğmesi atlanıyor; dl/dt/dd', () => {
   expect(b[2]).toEqual({ tur: 'kod', metin: 'Merhaba,\n\n[Ad]  [Soyad]' });
 });
 
-test('select: tek etkileşim satırı, etiket ve seçeneklerin hepsi korunuyor; matris düğmesinin metni kalıyor', () => {
-  const b = rehberBloklari(
-    '<p>Seç.</p><div class="flex flex-col"><div><label for="a" class="block">Şu an aldığım</label><select id="a"><option value="1" selected="">KYK bursu</option><option value="2">TEV</option></select></div>' +
-      '<div><label for="b" class="block">Başvuracağım</label><select id="b"><option>VGM</option></select></div></div>' +
-      '<div class="grid"><button type="button" aria-pressed="false"><span class="block" aria-hidden="true">!</span><span class="block">Koşullu</span></button></div>',
-  );
-  expect(b.map((x) => x.tur)).toEqual(['paragraf', 'etkilesim', 'paragraf', 'secim', 'paragraf', 'secim', 'paragraf']);
-  expect(b[3]).toEqual({ tur: 'secim', secenekler: ['KYK bursu', 'TEV'] });
-  expect(metni(b[2])).toBe('Şu an aldığım');
-  expect(b[5]).toEqual({ tur: 'secim', secenekler: ['VGM'] });
-  expect(metni(b[6])).toBe('Koşullu');
+/* burs-cakisma'nın yapısı (canlı gövdeden kısaltıldı): seçim kartı, durum açıklaması, matris, çift listesi. */
+const ARAC =
+  '<p>Giriş.</p><section class="space-y-4">' +
+  '<div class="rounded-2xl"><h2>Çift çift bak</h2><p>Bursunu seç.</p><div class="flex flex-col"><div><label for="a" class="block">Şu an aldığım</label>' +
+  '<select id="a"><option selected="">KYK bursu</option><option>TEV</option></select></div></div>' +
+  '<div class="mt-3"><p class="flex"><span aria-hidden="true">✓</span>Olur</p><p>Varsayılan çiftin gerekçesi.</p></div></div>' +
+  '<div class="rounded-2xl"><p>Dört durum</p><ul><li class="flex"><span>Olur</span><span>Resmî metin izin veriyor.</span></li></ul></div>' +
+  '<h2>Tüm matris</h2><div class="hidden lg:block"><table><thead><tr><th>Aldığım</th><th>TEV</th></tr></thead><tbody><tr><th>KYK bursu</th>' +
+  '<td><button type="button" aria-pressed="false"><span class="block" aria-hidden="true">✓</span><span class="block">Olur</span></button></td></tr></tbody></table>' +
+  '<p>Bir kutuya tıkla, gerekçesi ve kaynağı yukarıdaki kartta açılsın.</p></div>' +
+  '<h2>Çiftlerin tamamı</h2><div class="space-y-2"><div><p>KYK bursu + TEV</p><p>Gerekçe.</p></div></div></section>';
+
+test('etkileşimli araç: seçim kartı ve düğmeli matris tek bilgi bloğuna iniyor; çevredeki metin kalıyor', () => {
+  const b = rehberBloklari(ARAC);
+  expect(b.map((x) => x.tur)).toEqual(['paragraf', 'etkilesim', 'paragraf', 'liste', 'baslik', 'paragraf', 'paragraf']);
+  expect(b.map(metni)).toEqual(['Giriş.', '', 'Dört durum', 'Olur Resmî metin izin veriyor.', 'Çiftlerin tamamı', 'KYK bursu + TEV', 'Gerekçe.']);
+  const hepsi = b.map(metni).join(' ');
+  for (const yok of ['Çift çift bak', 'Şu an aldığım', 'Varsayılan', 'Tüm matris', 'Bir kutuya tıkla']) expect(hepsi).not.toContain(yok);
+  expect(b.filter((x) => x.tur === 'etkilesim')).toHaveLength(1);
+});
+
+test('kabı tanınmayan tekil select de bilgi satırı; seçenek listesi yazılmıyor', () => {
+  const b = rehberBloklari('<p>Seç.</p><div><label class="block">Bölüm</label><select><option>A</option><option>B</option></select></div>');
+  expect(b.map((x) => x.tur)).toEqual(['paragraf', 'paragraf', 'etkilesim']);
+  expect(metni(b[1])).toBe('Bölüm');
 });
 
 test('tanınmayan etiketin metni kaybolmuyor; yetim kapanış ve yorum zarar vermiyor', () => {

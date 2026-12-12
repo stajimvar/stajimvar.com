@@ -12,7 +12,9 @@
  *   · bütün svg (217'si de aria-hidden simge)
  *   · "Kopyala" düğmesi (pre bloğu zaten seçilebilir)
  *   · source (aynı görselin başka biçimi), script, style
- * 77 öğrenci rehberinin tamamında kayıp ölçüldü: 0 (rapor B6-3).
+ *   · web'in etkileşimli aracı (aşağıda, ETKİLEŞİMLİ ARAÇ)
+ * 77 öğrenci rehberinin tamamında, etkileşimli araç dışında kayıp
+ * ölçüldü: 0 (rapor B6-3).
  *
  * YERLEŞİM: web'de flex/grid ve `block` sınıflı span'lar görsel olarak
  * ayrı satır; düz metinde bitişik yazılıp kelimeleri birleştiriyordu
@@ -31,14 +33,13 @@ export type Blok =
   | { tur: 'not'; parcalar: Parca[] }
   | { tur: 'liste'; sirali: boolean; maddeler: Madde[] }
   | { tur: 'gorsel'; adres: string; oran: number | null; alt: string }
-  /* SVG dosyası RN Image ile çizilemiyor (svg paketi yasak): alt metni + web bağlantısı. */
-  | { tur: 'sema'; adres: string; alt: string }
+  /* SVG dosyası RN Image ile çizilemiyor (svg paketi yasak); ekran yerel PNG kopyasını (rehber-semalari.ts) ya da web bağlantısını çizer. */
+  | { tur: 'sema'; adres: string; yol: string; oran: number | null; alt: string }
   | { tur: 'tablo'; baslik: Parca[]; sutunlar: string[]; satirlar: Hucre[][] }
   | { tur: 'kod'; metin: string }
   | { tur: 'tanim'; ogeler: Array<{ terim: Parca[]; tanim: Parca[] }> }
-  /* Web'deki etkileşimli seçim mobilde çalışmıyor; ekran bilgi satırı + web bağlantısı çizer. */
-  | { tur: 'etkilesim' }
-  | { tur: 'secim'; secenekler: string[] };
+  /* Web'deki etkileşimli araç mobilde yeniden yazılmıyor (kullanıcı kararı, B6-3); ekran tek bilgi satırı + web bağlantısı çizer. */
+  | { tur: 'etkilesim' };
 
 export const SITE = 'https://stajimvar.com';
 
@@ -228,10 +229,47 @@ function gorselBlogu(o: Oge): Blok | null {
   if (/^https:\/\//i.test(src)) adres = src;
   else if (src.startsWith('/') && !src.startsWith('//')) adres = SITE + src;
   if (!adres) return alt ? { tur: 'paragraf', parcalar: [{ metin: alt }] } : null;
-  if (/\.svg(?:[?#]|$)/i.test(adres)) return { tur: 'sema', adres, alt };
   const en = Number(o.oz.width);
   const boy = Number(o.oz.height);
-  return { tur: 'gorsel', adres, alt, oran: en > 0 && boy > 0 ? en / boy : null };
+  const oran = en > 0 && boy > 0 ? en / boy : null;
+  if (/\.svg(?:[?#]|$)/i.test(adres)) {
+    const yol = adres.startsWith(SITE) ? adres.slice(SITE.length).split(/[?#]/)[0] : '';
+    return { tur: 'sema', adres, yol, oran, alt };
+  }
+  return { tur: 'gorsel', adres, alt, oran };
+}
+
+/* ---------- Etkileşimli araç ---------- */
+
+/*
+  ETKİLEŞİMLİ ARAÇ (kullanıcı kararı, B6-3): web'in burs çakışma aracı
+  (src/data/rehber-yazilari/burs.tsx · BursCakismaMatrisi) mobilde
+  yeniden yazılmıyor; yerine tek bilgi satırı ve web bağlantısı. Yalnız
+  aracın kendisi düşüyor, çevresindeki metin kalıyor. Tanım HTML'in
+  yapısından, rehber adından değil:
+    · seçim kartı: içinde select olan ve kendi başlığını (h2…) taşıyan en
+      içteki kap
+      — seçiciler, varsayılan çiftin sonuç kartı ve kartın başlığı;
+    · matris: içinde düğme olan tablo ve onu doğrudan saran kap (altındaki
+      "Bir kutuya tıkla…" yönergesi aynı kapta). Hemen önündeki başlık
+      ("Tüm matris") yalnız bu tabloyu adlandırdığı için onunla düşüyor.
+  Kapı bulunamayan tekil select de bilgi satırına dönüşür (seçenek
+  listesi yazılmaz).
+*/
+function icerir(o: Oge, kosul: (c: Oge) => boolean): boolean {
+  return o.cocuklar.some((c) => typeof c !== 'string' && (kosul(c) || icerir(c, kosul)));
+}
+const baslikMi = (c: Dugum) => typeof c !== 'string' && /^h\d$/.test(c.ad);
+const dugmeliTablo = (o: Oge) => o.ad === 'table' && icerir(o, (c) => c.ad === 'button');
+
+const kartAdayi = (o: Oge) => o.cocuklar.some(baslikMi) && icerir(o, (c) => c.ad === 'select');
+/* En içteki aday: dıştaki bölüm (section) de başlık ve select taşıyor ama aracın kendisi değil. */
+function secimKarti(o: Oge): boolean {
+  return kartAdayi(o) && !icerir(o, kartAdayi);
+}
+
+function matrisKabi(o: Oge): boolean {
+  return dugmeliTablo(o) || o.cocuklar.some((c) => typeof c !== 'string' && dugmeliTablo(c));
 }
 
 /* ---------- Dönüştürücü ---------- */
@@ -288,6 +326,14 @@ class Donusturucu {
     const s = stilUygula(d, stil);
     const blok = t === null;
 
+    if (secimKarti(d) || matrisKabi(d) || d.ad === 'select') {
+      if (!blok) return;
+      this.bosalt();
+      if (matrisKabi(d) && this.bloklar[this.bloklar.length - 1]?.tur === 'baslik') this.bloklar.pop();
+      this.etkilesim();
+      return;
+    }
+
     switch (d.ad) {
       case 'br':
         hedef.ayir('\n');
@@ -327,15 +373,6 @@ class Donusturucu {
           return;
         }
         break;
-      case 'select':
-        if (blok) {
-          this.bosalt();
-          this.etkilesim();
-          const secenekler = this.secenekler(d);
-          if (secenekler.length) this.yaz({ tur: 'secim', secenekler });
-          return;
-        }
-        break;
       case 'ul':
       case 'ol':
         if (blok) {
@@ -356,7 +393,6 @@ class Donusturucu {
       case 'label':
         if (blok) {
           this.bosalt();
-          if (d.ad === 'label') this.etkilesim();
           const parcalar = this.topla(d, stil);
           const tur = /^h\d$/.test(d.ad) ? 'baslik' : d.ad === 'p' || d.ad === 'label' ? 'paragraf' : 'not';
           if (parcalar.length) this.yaz({ tur, parcalar });
@@ -474,20 +510,6 @@ class Donusturucu {
     if (ogeler.length) this.yaz({ tur: 'tanim', ogeler });
   }
 
-  private secenekler(o: Oge): string[] {
-    const sonuc: string[] = [];
-    const dolas = (d: Oge) => {
-      for (const c of d.cocuklar) {
-        if (typeof c === 'string' || atlanir(c)) continue;
-        if (c.ad === 'option') {
-          const m = duzMetin(c).replace(/\s+/g, ' ').trim();
-          if (m) sonuc.push(m);
-        } else dolas(c);
-      }
-    };
-    dolas(o);
-    return sonuc;
-  }
 
   bitir(): Blok[] {
     this.bosalt();

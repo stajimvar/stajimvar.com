@@ -28,7 +28,7 @@ export type Rehber = {
   slug: string;
   baslik: string;
   ozet: string;
-  /** Web'de yalnız meta açıklaması (GuidePages · document meta); ekranda gösterilmiyor, aramada kullanılıyor. */
+  /** Web'de yalnız meta açıklaması; mobil detayda özetten farklıysa ikincil metin (B6-3 kararı), aramada da kullanılıyor. */
   aciklama: string;
   kategori: string;
   konu: string;

@@ -9,6 +9,7 @@ import { Rozet } from '../../src/bilesenler/Rozet';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { hataTuru, type KatalogHataTuru } from '../../src/veri/katalog';
+import { semaGorseli } from '../../src/veri/rehber-semalari';
 import { bellektekiRehberler, konuBul, rehberBul, rehberleriOku, type Rehber } from '../../src/veri/rehber';
 import { baglantiHedefi, metinParcalari, parcaMetni, rehberBloklari, SITE, type Blok, type Parca } from '../../src/veri/rehber-html';
 import { gunTarihi, guncellemeMetni } from './konu/[konu]';
@@ -18,8 +19,10 @@ import { gunTarihi, guncellemeMetni } from './konu/[konu]';
   RehberGirisi ve devamı): konu rozeti, başlık, özet, güncelleme; kısa
   cevap; gövde; sık sorulanlar; dayanak (yalnız kaynak yoksa, web'deki
   gibi); resmî kaynaklar; sıradaki adım.
-  · `aciklama` web'de yalnız meta açıklaması (document meta), sayfada
-    görünmüyor; burada da çizilmiyor.
+  · `aciklama` web'de yalnız meta açıklaması; mobilde kullanıcı kararıyla
+    (B6-3) özetin altında ikincil metin, doluysa ve özetten farklıysa.
+  · Etkileşimli burs çakışma aracı yeniden yazılmadı; tek bilgi satırı
+    ve web'deki rehber sayfasına bağlantı (rehber-html.ts).
   · Gövde HTML'i rehber-html.ts ile yerel bloklara çevriliyor; metin düşmüyor.
   · Bağlantı: /rehber/<slug> öğrenci rehberiyse uygulama içinde; öteki
     göreli adresler stajimvar.com'da, https dış adresler cihazın
@@ -85,6 +88,8 @@ function Okuma({ r }: { r: Rehber }) {
   const konu = konuBul(r.konu);
   const tarih = guncellemeMetni(r.guncelleme);
   const kaynakVar = r.kaynaklar.length > 0;
+  /* Açıklama yalnız doluysa ve özeti birebir tekrar etmiyorsa (kullanıcı kararı, B6-3). */
+  const aciklama = r.aciklama.trim() && r.aciklama.trim() !== r.ozet.trim() ? r.aciklama.trim() : null;
   return (
     <ScrollView contentContainerStyle={s.icerik}>
       <View style={s.kart}>
@@ -95,6 +100,7 @@ function Okuma({ r }: { r: Rehber }) {
         ) : null}
         <Text style={yazi.ekranBasligi} accessibilityRole="header" selectable>{r.baslik}</Text>
         {r.ozet ? <Text style={[yazi.govde, s.ikincil]} selectable>{r.ozet}</Text> : null}
+        {aciklama ? <Text style={yazi.ikincil} selectable>{aciklama}</Text> : null}
         {tarih ? <Text style={yazi.ikincil}>{tarih}</Text> : null}
       </View>
 
@@ -239,13 +245,34 @@ function BlokCiz({ b, slug, ilk }: { b: Blok; slug: string; ilk: boolean }) {
       );
     case 'gorsel':
       return <Gorsel adres={b.adres} oran={b.oran} alt={b.alt} />;
-    case 'sema':
-      return (
+    case 'sema': {
+      /*
+        Haritadaki şema yerel PNG (rehber-semalari.ts); alt metni görselin
+        altında da yazılı, çünkü şemanın anlattığı süreç orada metin olarak
+        duruyor. Haritada olmayan (sonradan eklenen) şema için web bağlantısı.
+      */
+      const yerel = semaGorseli(b.yol);
+      return yerel != null ? (
+        <View style={s.liste}>
+          <View style={s.semaKabi}>
+            <Image
+              source={yerel}
+              style={[s.gorselBoyu, { aspectRatio: b.oran ?? 1 }]}
+              resizeMode="contain"
+              accessible={Boolean(b.alt)}
+              accessibilityRole={b.alt ? 'image' : undefined}
+              accessibilityLabel={b.alt || undefined}
+            />
+          </View>
+          {b.alt ? <Text style={yazi.ikincil} selectable importantForAccessibility="no">{b.alt}</Text> : null}
+        </View>
+      ) : (
         <View style={s.kutu}>
           {b.alt ? <Text style={yazi.ikincil} selectable>{b.alt}</Text> : null}
           <DisBaglanti etiket="Şemayı stajimvar.com'da aç" adres={b.adres} />
         </View>
       );
+    }
     case 'tablo':
       return (
         <View style={s.liste}>
@@ -292,19 +319,10 @@ function BlokCiz({ b, slug, ilk }: { b: Blok; slug: string; ilk: boolean }) {
     case 'etkilesim':
       return (
         <View style={s.kutu}>
-          <Text style={yazi.govde}>Bu bölümdeki etkileşimli araç stajimvar.com'da çalışıyor.</Text>
-          <DisBaglanti etiket="stajimvar.com'da aç" adres={`${SITE}/rehber/${slug}`} />
-        </View>
-      );
-    case 'secim':
-      return (
-        <View style={s.liste}>
-          {b.secenekler.map((x, i) => (
-            <View key={i} style={s.madde}>
-              <Text style={[yazi.govde, s.isaret]} importantForAccessibility="no">•</Text>
-              <Text style={[yazi.govde, s.maddeMetni]} selectable>{x}</Text>
-            </View>
-          ))}
+          <Text style={yazi.govde}>
+            {slug === 'burs-cakisma' ? 'Burs çakışma aracı' : 'Bu bölümdeki etkileşimli araç'} stajimvar.com'da çalışıyor.
+          </Text>
+          <DisBaglanti etiket="Aracı stajimvar.com'da aç" adres={`${SITE}/rehber/${slug}`} />
         </View>
       );
   }
@@ -331,7 +349,7 @@ function Gorsel({ adres, oran, alt }: { adres: string; oran: number | null; alt:
   return (
     <Image
       source={{ uri: adres }}
-      style={[s.gorsel, { aspectRatio: oran ?? 16 / 9 }]}
+      style={[s.gorsel, s.gorselBoyu, { aspectRatio: oran ?? 16 / 9 }]}
       resizeMode="cover"
       accessible={Boolean(alt)}
       accessibilityRole={alt ? 'image' : undefined}
@@ -357,7 +375,16 @@ const s = StyleSheet.create({
   madde: { flexDirection: 'row', gap: bosluk.s },
   isaret: { minWidth: 20, color: renk.vurgu, fontWeight: '700' },
   maddeMetni: { flex: 1, minWidth: 0 },
-  gorsel: { width: '100%', borderRadius: kose.m, backgroundColor: renk.iskelet },
+  gorsel: { borderRadius: kose.m, backgroundColor: renk.iskelet },
+  /*
+    Yerel require görseli @2x son eki olmadığı için 1x sayılıyor ve RN
+    Image ona kendi piksel boyunu (800 genişlik) stil olarak veriyor;
+    Pixel_8'de şema kartın sağından taştı. Genişlik %100 + yükseklik
+    açıkça boş + oran: boyu kap genişliği belirliyor. Uzak webp de aynı
+    kalıpla (uri'de içsel boy yok ama kural tek yerde).
+  */
+  gorselBoyu: { width: '100%', height: undefined, maxWidth: '100%', alignSelf: 'stretch' },
+  semaKabi: { width: '100%', overflow: 'hidden', borderRadius: kose.m, borderWidth: 1, borderColor: renk.kenar, backgroundColor: renk.yuzey },
   kutu: { backgroundColor: renk.zemin, borderRadius: kose.m, padding: bosluk.m, gap: bosluk.xs },
   tabloSatiri: { borderWidth: 1, borderColor: renk.kenar, borderRadius: kose.m, padding: bosluk.m, gap: bosluk.xs },
   hucreEtiketi: { fontWeight: '700', color: renk.ikincil },
