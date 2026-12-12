@@ -1,3 +1,4 @@
+import * as Linking from 'expo-linking';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -12,6 +13,7 @@ import { sonBasvuruEtiketi, yayinEtiketi } from '../../src/veri/ilan-bicimi';
 import { supabaseAl } from '../../src/veri/istemci';
 import { useOturum } from '../../src/veri/hesap';
 import { ilaniKaydet, kaydiKaldir, kayitliMi } from '../../src/veri/kayitli';
+import { basvurdumIsaretle, isaretliMi } from '../../src/veri/takip';
 import { bellektekiSatir, ilanOzeti, ilanYukleyici, tekIlanSatiri, type KatalogSatiri, type YuklemeSonucu } from '../../src/veri/katalog';
 
 /*
@@ -157,17 +159,74 @@ function Ayrinti({ satir }: { satir: KatalogSatiri }) {
           </Bolum>
         ) : null}
       </ScrollView>
-      <View style={[s.altBar, { paddingBottom: bosluk.m + alt }]}>
+      <BasvuruCubugu ilan={ilan} yol={yol} alt={alt} />
+    </>
+  );
+}
+
+/*
+  BAŞVURU ÇUBUĞU (mobil B4-4a): metin ve hedef web'in basvuruYolu'ndan.
+  · Misafir: üyelik ekranı (değişmedi).
+  · Giriş yapmış + şirket sitesi (resmi-site): güvenli adres açılır; altında
+    "Başvurduğumu işaretle" (application_tracking). Adres yoksa (kayit) ana
+    düğme doğrudan işaretler. İşaret şirkete bir şey göndermez.
+  · StajımVar içi başvuru (platform-ici) B4-4d'de; şimdilik üyelik ekranı.
+*/
+function BasvuruCubugu({ ilan, yol, alt }: { ilan: ReturnType<typeof toInternshipListing>; yol: ReturnType<typeof basvuruYolu>; alt: number }) {
+  const oturum = useOturum();
+  const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
+  const takipli = kullaniciId !== null && yol.anaEylem !== 'platform-ici';
+  const [isaretli, setIsaretli] = useState<boolean | null>(null);
+  const [mesgul, setMesgul] = useState(false);
+  const [mesaj, setMesaj] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!takipli) return;
+    isaretliMi(ilan.id).then(setIsaretli, () => setIsaretli(false));
+  }, [takipli, ilan.id]);
+
+  const isaretle = async () => {
+    if (!kullaniciId || mesgul || isaretli) return;
+    setMesgul(true);
+    try {
+      await basvurdumIsaretle(kullaniciId, { id: ilan.id, title: ilan.title, companyName: ilan.companyName });
+      setIsaretli(true);
+      setMesaj('Takip listene eklendi. Şirkete başvuru gönderilmedi.');
+    } catch (e) {
+      setMesaj(e instanceof Error ? e.message : 'Takip kaydı oluşturulamadı.');
+    } finally {
+      setMesgul(false);
+    }
+  };
+
+  const anaBas = () => {
+    if (!takipli) router.push({ pathname: '/uyelik', params: { ilan: ilan.id, yol: yol.anaEylem } });
+    else if (yol.anaEylem === 'resmi-site' && yol.resmiAdres) Linking.openURL(yol.resmiAdres);
+    else isaretle();
+  };
+  const isaretSatiri = takipli && yol.anaEylem === 'resmi-site';
+
+  return (
+    <View style={[s.altKutu, { paddingBottom: bosluk.m + alt }]}>
+      {mesaj ? <Text style={[yazi.ikincil, s.mesaj]} accessibilityLiveRegion="polite">{mesaj}</Text> : null}
+      <View style={s.altBar}>
         <KaydetDugmesi ilanId={ilan.id} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/uyelik', params: { ilan: ilan.id, yol: yol.anaEylem } })}
-          style={({ pressed }) => [s.dugme, s.anaDugme, pressed && s.basili]}
-        >
-          <Text style={s.dugmeMetni}>{yol.anaEtiket}</Text>
+        <Pressable accessibilityRole="button" onPress={anaBas} style={({ pressed }) => [s.dugme, s.anaDugme, pressed && s.basili]}>
+          <Text style={s.dugmeMetni}>{yol.anaEylem === 'kayit' && isaretli ? 'Başvurdum olarak işaretli' : yol.anaEtiket}</Text>
         </Pressable>
       </View>
-    </>
+      {isaretSatiri ? (
+        <Pressable accessibilityRole="button" onPress={isaretle} disabled={isaretli !== false || mesgul} hitSlop={8} style={s.isaret}>
+          {mesgul ? (
+            <ActivityIndicator color={renk.vurgu} />
+          ) : (
+            <Text style={[s.isaretMetni, isaretli && s.isaretliMetni]}>
+              {isaretli ? '✓ Başvurdum olarak işaretli' : yol.takipEtiketi}
+            </Text>
+          )}
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -240,7 +299,12 @@ const s = StyleSheet.create({
   bilgiDeger: { flex: 1 },
   bolumBaslik: { marginBottom: -bosluk.xs },
   madde: { paddingLeft: bosluk.xs },
-  altBar: { flexDirection: 'row', gap: bosluk.s, backgroundColor: renk.yuzey, borderTopWidth: 1, borderTopColor: renk.kenar, paddingHorizontal: bosluk.l, paddingTop: bosluk.m },
+  altKutu: { backgroundColor: renk.yuzey, borderTopWidth: 1, borderTopColor: renk.kenar, paddingHorizontal: bosluk.l, paddingTop: bosluk.m, gap: bosluk.s },
+  altBar: { flexDirection: 'row', gap: bosluk.s },
+  mesaj: { textAlign: 'center' },
+  isaret: { alignItems: 'center', minHeight: 32, justifyContent: 'center' },
+  isaretMetni: { color: renk.vurgu, fontSize: 15, fontWeight: '700' },
+  isaretliMetni: { color: renk.basari },
   anaDugme: { flex: 1 },
   kaydet: { minHeight: 50, minWidth: 110, paddingHorizontal: bosluk.l, borderRadius: kose.m, borderWidth: 1, borderColor: renk.vurgu, backgroundColor: renk.yuzey, alignItems: 'center', justifyContent: 'center' },
   kaydetAktif: { backgroundColor: renk.vurguZemin },

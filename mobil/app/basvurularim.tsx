@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../src/bilesenler/HesapFormu';
 import { IskeletListesi } from '../src/bilesenler/Iskelet';
@@ -13,13 +13,19 @@ import { basvurulariOku, basvuruyuGeriCek, type Basvuru } from '../src/veri/basv
 import { useOturum } from '../src/veri/hesap';
 import { yayinEtiketi } from '../src/veri/ilan-bicimi';
 import { hataTuru, type KatalogHataTuru } from '../src/veri/katalog';
+import { KISISEL_DURUM, sirketSitesiTakipleri, type Takip } from '../src/veri/takip';
 
 /*
   BAŞVURULARIM (mobil B4-5): durum adı ve öğrenci cümlesi web'in
   basvuru-durumu modülünden. Geri çekme yalnız web'in izin verdiği
   durumlarda (ogrenciGeriCekebilir) ve onayla. Ekrana her dönüşte yenilenir.
+  B4-4a: şirket sitesinde "başvurdum" diye işaretlenen kayıtlar
+  (application_tracking) ayrı bölümde, kişisel durum etiketiyle; bunların
+  şirkete gönderilmediği açıkça yazılır.
 */
-type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; basvurular: Basvuru[] };
+type Veri = { basvurular: Basvuru[]; takipler: Takip[] };
+type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | ({ durum: 'veri' } & Veri);
+type Satir = { tur: 'basvuru'; b: Basvuru } | { tur: 'takip'; t: Takip };
 
 const ROZET: Record<string, RozetTuru> = { offer_extended: 'basari', offer_accepted: 'basari', rejected: 'notr', withdrawn: 'notr', offer_declined: 'notr' };
 
@@ -34,8 +40,8 @@ export default function Basvurularim() {
     (yenileme = false) => {
       if (!kullaniciId) return;
       if (yenileme) setYenileniyor(true);
-      basvurulariOku(kullaniciId).then(
-        (basvurular) => setDurum({ durum: 'veri', basvurular }),
+      Promise.all([basvurulariOku(kullaniciId), sirketSitesiTakipleri()]).then(
+        ([basvurular, takipler]) => setDurum({ durum: 'veri', basvurular, takipler }),
         (e) => setDurum((d) => (yenileme && d.durum === 'veri' ? d : { durum: 'hata', tur: hataTuru(e) })),
       ).finally(() => setYenileniyor(false));
     },
@@ -70,18 +76,42 @@ export default function Basvurularim() {
       ) : durum.durum === 'hata' ? (
         <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} />
       ) : (
-        <FlatList
-          data={durum.basvurular}
-          keyExtractor={(b) => b.id}
+        <SectionList<Satir>
+          sections={[
+            { baslik: 'StajımVar üzerinden başvurular', data: durum.basvurular.map((b): Satir => ({ tur: 'basvuru', b })) },
+            { baslik: 'Şirket sitesinde başvurduklarım', data: durum.takipler.map((t): Satir => ({ tur: 'takip', t })) },
+          ].filter((b) => b.data.length > 0)}
+          keyExtractor={(x) => (x.tur === 'basvuru' ? `b-${x.b.id}` : `t-${x.t.id}`)}
           contentContainerStyle={s.icerik}
+          stickySectionHeadersEnabled={false}
           ItemSeparatorComponent={() => <View style={{ height: bosluk.m }} />}
+          renderSectionHeader={({ section }) => <Text style={[yazi.bolumBasligi, s.bolum]}>{(section as unknown as { baslik: string }).baslik}</Text>}
           ListHeaderComponent={hata ? <Text style={s.hata}>{hata}</Text> : undefined}
-          renderItem={({ item }) => <Kart b={item} onGeriCek={() => geriCek(item)} />}
+          renderItem={({ item }) => (item.tur === 'basvuru' ? <Kart b={item.b} onGeriCek={() => geriCek(item.b)} /> : <TakipKarti t={item.t} />)}
           refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
           ListEmptyComponent={<Text style={[yazi.govde, s.bos]}>Henüz başvurun yok.</Text>}
         />
       )}
     </View>
+  );
+}
+
+function TakipKarti({ t }: { t: Takip }) {
+  const tarih = yayinEtiketi(t.tarih);
+  return (
+    <Pressable
+      disabled={!t.ilanId}
+      onPress={() => t.ilanId && router.push({ pathname: '/ilan/[id]', params: { id: t.ilanId } })}
+      style={({ pressed }) => [s.kart, pressed && s.basili]}
+    >
+      <Text style={yazi.kartBasligi} numberOfLines={2}>{t.baslik}</Text>
+      {t.sirket ? <Text style={yazi.ikincil}>{t.sirket}</Text> : null}
+      <View style={s.alt}>
+        <Rozet metin={KISISEL_DURUM[t.durum] ?? t.durum} tur="notr" />
+        {tarih ? <Text style={yazi.kucuk}>İşaretlendi · {tarih}</Text> : null}
+      </View>
+      <Text style={yazi.ikincil}>Şirketin kendi sayfasından başvurdun. Bu kayıt yalnız senin takibin; StajımVar şirkete bir şey göndermedi.</Text>
+    </Pressable>
   );
 }
 
@@ -127,6 +157,7 @@ const s = StyleSheet.create({
   geriCek: { alignSelf: 'flex-start' },
   geriCekMetni: { color: '#B91C1C', fontSize: 14, fontWeight: '700' },
   bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xxl },
+  bolum: { marginTop: bosluk.s, marginBottom: bosluk.m },
   hata: { color: '#B91C1C', fontSize: 14, marginBottom: bosluk.m },
   basili: { opacity: 0.85 },
 });
