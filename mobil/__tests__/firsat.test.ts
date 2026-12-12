@@ -13,6 +13,8 @@ import {
   kategoriBul,
   kategoriFirsatlari,
   kaydedilenFirsatlar,
+  dogrulanmisTutar,
+  dogrulanmisUygunluk,
   kayitliFirsatKimlikleri,
   sonBasvuruRozeti,
 } from '../src/veri/firsat';
@@ -186,4 +188,26 @@ test('hata: ham ileti çevrilip fırlatılır', async () => {
   await expect(firsatSayilari({ from: () => zincir({ data: null, error: { message: 'TypeError: Network request failed' } }) } as never)).rejects.toThrow(
     'Bağlantı kurulamadı',
   );
+});
+
+test('tutar yalnız doğrulanmışsa (durum kesin): kart kısa, ayrıntı tam satır; öteki durumlar null', () => {
+  const f = (ek: Record<string, unknown>) => firsata(satir(ek));
+  const kesin = f({ amount_status: 'kesin', amount_verified_at: '2026-12-01', amount_min: 7000, payment_period: 'monthly', amount_period_label: '2026-2027 dönemi' });
+  expect(dogrulanmisTutar(kesin, 'kart')).toBe('Aylık 7.000 TL · 2026-2027 dönemi');
+  expect(dogrulanmisTutar(kesin, 'ayrinti')).toBe('Aylık 7.000 TL · 2026-2027 dönemi');
+  /* Damga yoksa rakam olsa da gösterilmez. */
+  expect(dogrulanmisTutar(f({ amount_status: 'kesin', amount_min: 7000, payment_period: 'monthly' }), 'ayrinti')).toBeNull();
+  for (const durum of ['belirtilmemis', 'aciklanacak', 'mali_destek', 'ucretsiz', 'belirsiz', null]) {
+    const k = f({ amount_status: durum });
+    expect([durum, dogrulanmisTutar(k, 'kart'), dogrulanmisTutar(k, 'ayrinti')]).toEqual([durum, null, null]);
+  }
+});
+
+test('uygunluk yalnız metin dolu ve kayıt doğrulanmışsa', () => {
+  const f = (ek: Record<string, unknown>) => firsata(satir(ek));
+  expect(dogrulanmisUygunluk(f({ eligibility: ' Lisans öğrencileri ', verified_at: '2026-12-01T00:00:00+00:00' }))).toBe('Lisans öğrencileri');
+  expect(dogrulanmisUygunluk(f({ eligibility: 'Lisans öğrencileri', verified_at: null }))).toBeNull();
+  expect(dogrulanmisUygunluk(f({ eligibility: '  ', verified_at: '2026-12-01' }))).toBeNull();
+  expect(dogrulanmisUygunluk(f({ eligibility: null, verified_at: '2026-12-01' }))).toBeNull();
+  expect(f({ verified_at: '2026-12-01' }).verifiedAt).toBe('2026-12-01');
 });

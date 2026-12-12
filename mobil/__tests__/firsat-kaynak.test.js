@@ -111,3 +111,12 @@ test('DisplayNames yokken ortak fırsat fonksiyonları çalışıyor', () => {
     Intl.DisplayNames = asil;
   }
 });
+
+test('doğrulanmamış tutar ve uygunluk için yedek cümle yok', () => {
+  for (const yol of DOSYALAR.slice(1)) {
+    const k = oku(yol);
+    expect([yol, k.includes('Tutar doğrulanamadı')]).toEqual([yol, false]);
+    expect([yol, k.includes('Koşullar resmî kaynakta belirtiliyor')]).toEqual([yol, false]);
+    expect([yol, /opportunityAmount\(/.test(kod(yol))]).toEqual([yol, false]);
+  }
+});

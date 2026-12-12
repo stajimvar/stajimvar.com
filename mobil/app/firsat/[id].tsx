@@ -7,10 +7,10 @@ import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../../src/bilesenler/HesapFormu';
 import { Rozet } from '../../src/bilesenler/Rozet';
 import { SirketLogosu } from '../../src/bilesenler/SirketLogosu';
-import { aciklamaBloklari, deadlineLabel, firsatDurumu, firsatRozetleri, opportunityAmount, opportunityCta, opportunityTypeLabel } from '../../src/ortak/ortak';
+import { aciklamaBloklari, deadlineLabel, firsatDurumu, firsatRozetleri, opportunityCta, opportunityTypeLabel } from '../../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
-import { firsatAyrintisi, firsatKaydet, firsatKaydiniKaldir, kayitliFirsatKimlikleri, type Firsat } from '../../src/veri/firsat';
+import { dogrulanmisTutar, dogrulanmisUygunluk, firsatAyrintisi, firsatKaydet, firsatKaydiniKaldir, kayitliFirsatKimlikleri, type Firsat } from '../../src/veri/firsat';
 import { useOturum } from '../../src/veri/hesap';
 import { gunMetni, trGunu } from '../../src/veri/ilan-bicimi';
 import { hataTuru, type KatalogHataTuru } from '../../src/veri/katalog';
@@ -80,16 +80,17 @@ function Ayrinti({ f }: { f: Firsat }) {
   const durum = firsatDurumu(f.status, f.applicationDeadline ?? null);
   const kapandi = durum === 'expired';
   const cta = kapandi ? null : (opportunityCta(f) as { adres: string; etiket: string } | null);
-  const tutar = opportunityAmount(f) as { satir: string | null };
+  const tutar = dogrulanmisTutar(f, 'ayrinti');
   const kurum = f.organizationName.trim();
   /*
     Web'deki gibi: açıklama yoksa kısa açıklama, ikisi birden yazılmaz.
     Yapılı (çok satırlı) açıklama koşulları kendi bölümünde anlatıyor;
-    o zaman "Kimler başvurabilir" kutusu tekrar etmiyor. Yapılı değilse
-    kutu koşul boşken de çiziliyor: susmak "şart yok" diye okunurdu.
+    o zaman "Kimler başvurabilir" kutusu tekrar etmiyor. Kutu ayrıca
+    yalnız doğrulanmış ve dolu uygunluk metniyle çiziliyor (kullanıcı
+    kararı, B6-2): bilinmeyen şart için yedek cümle yazılmıyor.
   */
   const aciklama = f.description.trim() || f.shortDescription.trim();
-  const yapili = /\n/.test(f.description.trim());
+  const uygunluk = /\n/.test(f.description.trim()) ? null : dogrulanmisUygunluk(f);
   const bloklar = aciklamaBloklari(aciklama) as Blok[];
   const [mesaj, setMesaj] = useState<string | null>(null);
 
@@ -121,7 +122,7 @@ function Ayrinti({ f }: { f: Firsat }) {
 
         <View style={s.kart}>
           <Bilgi ad="Son başvuru" deger={kapandi ? `Başvuru dönemi kapandı · ${sonBasvuruMetni(f, true)}` : sonBasvuruMetni(f, false)} />
-          {tutar.satir ? <Bilgi ad="Tutar" deger={tutar.satir} /> : null}
+          {tutar ? <Bilgi ad="Tutar" deger={tutar} /> : null}
         </View>
 
         {bloklar.length ? (
@@ -141,11 +142,11 @@ function Ayrinti({ f }: { f: Firsat }) {
             )}
           </Bolum>
         ) : null}
-        {yapili ? null : (
+        {uygunluk ? (
           <Bolum baslik="Kimler başvurabilir">
-            <Text style={yazi.govde} selectable>{f.eligibility.trim() || 'Koşullar resmî kaynakta belirtiliyor.'}</Text>
+            <Text style={yazi.govde} selectable>{uygunluk}</Text>
           </Bolum>
-        )}
+        ) : null}
         {f.requiredDocuments.length ? (
           <Bolum baslik="Gerekli belgeler">
             {f.requiredDocuments.map((b, i) => (

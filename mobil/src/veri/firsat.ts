@@ -15,7 +15,7 @@
  *   "bağlantı yok" ayrı ekran metni (hataTuru), bu yüzden ham ileti
  *   translateError'dan geçip fırlatılıyor (kayitli.ts ile aynı).
  */
-import { deadlineLabel, firsatDurumu, firsatSirala, istanbulBugun, mobilKategoriTurleri, translateError } from '../ortak/ortak';
+import { deadlineLabel, firsatDurumu, firsatSirala, opportunityAmount, istanbulBugun, mobilKategoriTurleri, translateError } from '../ortak/ortak';
 import { supabaseAl } from './istemci';
 import { logoAdresi, sonBasvuruEtiketi } from './ilan-bicimi';
 
@@ -73,10 +73,12 @@ export type Firsat = {
   sourceUrl: string;
   status: string;
   publishedAt?: string;
+  /* Kaydın kurumun kaynağından doğrulandığı an; uygunluk metni yalnız doluyken gösteriliyor. */
+  verifiedAt?: string;
 };
 
 export const FIRSAT_SECIMI =
-  'id,slug,title,organization_name,organization_logo_url,opportunity_type,short_description,description,eligibility,required_documents,amount_status,amount_verified_at,amount_min,amount_max,currency,payment_period,amount_period_label,amount_note,repayable,application_start_at,application_deadline,application_url,source_url,status,published_at';
+  'id,slug,title,organization_name,organization_logo_url,opportunity_type,short_description,description,eligibility,required_documents,amount_status,amount_verified_at,amount_min,amount_max,currency,payment_period,amount_period_label,amount_note,repayable,application_start_at,application_deadline,application_url,source_url,status,published_at,verified_at';
 
 const yoksa = <T>(d: T | null | undefined) => (d == null ? undefined : d);
 const sayi = (d: unknown) => (d == null ? undefined : Number(d));
@@ -109,6 +111,7 @@ export const firsata = (row: any): Firsat => ({
   sourceUrl: row.source_url ?? '',
   status: row.status,
   publishedAt: yoksa(row.published_at),
+  verifiedAt: yoksa(row.verified_at),
 });
 
 const hata = (mesaj: string) => new Error(translateError(mesaj));
@@ -225,4 +228,27 @@ export function sonBasvuruRozeti(f: Firsat, simdi: Date = new Date()): { metin: 
   if (!f.applicationDeadline) return null;
   const metin = deadlineLabel(f, simdi) ?? sonBasvuruEtiketi(f.applicationDeadline, simdi)?.metin ?? null;
   return metin ? { metin, yakin: durum === 'closing_soon' } : null;
+}
+
+/*
+  TUTAR YALNIZ DOĞRULANMIŞSA (kullanıcı kararı, B6-2): opportunityAmount
+  'kesin' durumunu yalnız amountVerifiedAt doluyken üretiyor. Öteki
+  durumların cümleleri ("kurumca açıklanacak", "mali destek", "ücretsiz",
+  "doğrulanamadı") damgasız da çıkabiliyor; mobilde hiçbiri yazılmıyor.
+  Kart kısa satırı (kartSatiri), ayrıntı tam satırı (satir) alıyor.
+*/
+export function dogrulanmisTutar(f: Firsat, yer: 'kart' | 'ayrinti'): string | null {
+  const tutar = opportunityAmount(f) as { durum: string | null; satir: string | null; kartSatiri: string | null };
+  if (tutar.durum !== 'kesin') return null;
+  return (yer === 'kart' ? tutar.kartSatiri : tutar.satir) || null;
+}
+
+/*
+  UYGUNLUK AYNI KURAL: "Kimler başvurabilir" metni yalnız kayıt
+  doğrulanmışsa (verified_at) ve metin doluysa. Yedek cümle yok; şart
+  bilinmiyorsa bölüm hiç çizilmiyor.
+*/
+export function dogrulanmisUygunluk(f: Firsat): string | null {
+  const metin = f.eligibility.trim();
+  return metin && f.verifiedAt ? metin : null;
 }

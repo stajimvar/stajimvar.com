@@ -6,10 +6,10 @@ import { BASLIK } from '../../src/bilesenler/HesapFormu';
 import { IskeletListesi } from '../../src/bilesenler/Iskelet';
 import { Rozet } from '../../src/bilesenler/Rozet';
 import { SirketLogosu } from '../../src/bilesenler/SirketLogosu';
-import { firsatRozetleri, opportunityAmount, opportunityTypeLabel } from '../../src/ortak/ortak';
+import { firsatRozetleri, opportunityTypeLabel } from '../../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
-import { kategoriBul, kategoriFirsatlari, sonBasvuruRozeti, type Firsat } from '../../src/veri/firsat';
+import { dogrulanmisTutar, kategoriBul, kategoriFirsatlari, sonBasvuruRozeti, type Firsat } from '../../src/veri/firsat';
 import { hataTuru, type KatalogHataTuru } from '../../src/veri/katalog';
 
 /*
@@ -80,15 +80,15 @@ export default function KategoriFirsatlari() {
 
 /*
   FIRSAT KARTI: web kartının hiyerarşisi (OpportunitiesPage). Kurum adı
-  başlıkta zaten geçiyorsa tekrar yazılmaz. Tutar yalnız kartSatiri
-  doluysa: doğrulanmamış rakam ve "doğrulanamadı" cümlesi kartta yok.
+  başlıkta zaten geçiyorsa tekrar yazılmaz. Tutar yalnız doğrulanmışsa
+  (dogrulanmisTutar); başka her durumda satırda tutar yok.
   "Son 3 gün" rozeti atlanıyor: aynı bilgiyi son başvuru rozeti ("2 gün
   kaldı", uyarı tonunda) zaten söylüyor. Kaydedilen fırsatlar da bu kartı
   kullanıyor.
 */
 export function FirsatKarti({ firsat: f }: { firsat: Firsat }) {
   const tur = opportunityTypeLabel(f.opportunityType);
-  const tutar: string | null = opportunityAmount(f).kartSatiri;
+  const tutar = dogrulanmisTutar(f, 'kart');
   const son = sonBasvuruRozeti(f);
   const rozetler = (firsatRozetleri(f) as { id: string; etiket: string }[]).filter((r) => r.id !== 'son_gunler');
   const kurumBasliktaMi = f.title.toLocaleLowerCase('tr-TR').includes(f.organizationName.trim().toLocaleLowerCase('tr-TR'));
