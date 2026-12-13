@@ -58,3 +58,15 @@ test('DisplayNames yokken web dönüştürücüsü katalog satırını çeviriyo
     expect(ilan.companyName).toBe('Örnek');
   });
 });
+
+/* Mesajlar (mobil B6-4): mesaj-ekrani.mjs ve dayandığı tarih.mjs DisplayNames'siz yükleniyor ve biçimliyor. */
+test('DisplayNames yokken mesaj ekranı kuralları yükleniyor ve tr-TR biçimliyor', () => {
+  jest.isolateModules(() => {
+    const m = require('../../src/lib/mesaj-ekrani.mjs');
+    const simdi = new Date(2026, 11, 12, 15, 0);
+    expect(m.gunAyraci(new Date(2026, 8, 6, 12, 0).toISOString(), simdi)).toBe('6 Eylül 2026');
+    expect(m.gunAyraci(new Date(2026, 11, 12, 9, 0).toISOString(), simdi)).toBe('Bugün');
+    expect(m.saatMetni(new Date(2026, 11, 12, 14, 5).toISOString())).toBe('14:05');
+    expect(m.istekHakki(3, 3)).toBe(0);
+  });
+});

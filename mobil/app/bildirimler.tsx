@@ -23,8 +23,9 @@ import { hataTuru, type KatalogHataTuru } from '../src/veri/katalog';
 /*
   BİLDİRİMLER (mobil B6-1): web'in son 30 bildirimi, web'in zaman
   gruplarıyla. Dokunma önce okundu yazar (iyimser; hata olursa geri alır),
-  sonra mobilde karşılığı olan hedefe gider. Karşılığı olmayan hedefte
-  (mesajlar, ağ, şirket…) yalnız okundu olur; satırda ok simgesi çizilmez.
+  sonra mobilde karşılığı olan hedefe gider (mesaj bildirimleri B6-4'ten
+  beri Mesajlar sekmesine). Karşılığı olmayan hedefte (ağ, şirket…) yalnız
+  okundu olur; satırda ok simgesi çizilmez.
   Ekrana her dönüşte ve aşağı çekince yenilenir; Realtime yok.
 */
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; bildirimler: Bildirim[] };
@@ -73,6 +74,11 @@ export default function Bildirimler() {
       }
       const hedef = bildirimHedefi(b.hedef);
       if (!hedef) return;
+      if (hedef.tur === 'mesajlar') {
+        /* Kutu her zaman açık verilir: önceki gelişin ?kutu=istekler değeri sekmede kalmasın. */
+        router.navigate({ pathname: '/mesajlar', params: { kutu: hedef.kutu } });
+        return;
+      }
       if (hedef.tur === 'yol') {
         if (hedef.yol === '/basvurularim') router.push('/basvurularim');
         else router.navigate(hedef.yol);

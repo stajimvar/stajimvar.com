@@ -84,3 +84,18 @@ export { BILDIRIM_GRUPLARI, bildirimleriGrupla } from '../../../src/lib/bildirim
 */
 export { ogrenciRehberleri } from '../../../src/lib/rehber-mobil-verisi.mjs';
 export { EN_AZ_HARF, sadelestir } from '../../../src/lib/rehber-arama.mjs';
+/*
+  Mesajlar (mobil B6-4): web'in mesaj ekranı kuralları. Saf; yalnız
+  tarih.mjs'e dayanıyor (Intl.DateTimeFormat tr-TR, DisplayNames yok).
+  mesajKutusu/kutuYolu alınmadı: biri URLSearchParams (RN'de eksik), öteki
+  web adresi üretiyor; mobilde kutu expo-router parametresinden okunuyor.
+*/
+export {
+  ayniGunMu,
+  gorulduMu,
+  gunAyraci,
+  istekHakki,
+  kalanKarakter,
+  saatMetni,
+  sonMesajOnizlemesi,
+} from '../../../src/lib/mesaj-ekrani.mjs';

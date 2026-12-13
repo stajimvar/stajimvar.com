@@ -28,3 +28,7 @@ test('bildirim ekranı sunucu hatasında kendi cümlesini gösterir; varsayılan
   expect(oku('app/bildirimler.tsx')).toMatch(/sunucuMetni="Bildirimler şu an yüklenemedi\."/);
   expect(oku('src/bilesenler/BaglantiHatasi.tsx')).toMatch(/sunucu: 'İlanlar şu an yüklenemedi\.'/);
 });
+
+test('mesaj bildirimi Mesajlar sekmesine kutusuyla gider (B6-4)', () => {
+  expect(oku('app/bildirimler.tsx')).toMatch(/router\.navigate\(\{ pathname: '\/mesajlar', params: \{ kutu: hedef\.kutu \} \}\)/);
+});

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs, useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { renk } from '../../src/tema/renkler';
 import { okunmamisSayisi } from '../../src/veri/bildirim';
 import { useOturum } from '../../src/veri/hesap';
+import { gelenKutusunuDinle, mesajSayaclariniGetir, rozetMetni, useOnPlanda } from '../../src/veri/mesaj';
 
 /*
   Beş sekme (kullanıcı kararı). Simgeler @expo/vector-icons · Ionicons
@@ -68,9 +69,49 @@ function Zil({ kullaniciId }: { kullaniciId: string }) {
   );
 }
 
+/*
+  MESAJLAR SEKMESİ ROZETİ (B6-4): okunmamisSohbet + bekleyenIstek, web'in
+  üst çubuk düğmesiyle aynı toplam. Sayılar SUNUCUDAN (`mesaj_sayaclari`);
+  alınamazsa null ve rozet çizilmez (0 uydurulmaz). Yenileme: sekme düzeni
+  odağa her döndüğünde (sohbetten dönüş: okundu işareti gelen kutusu olayı
+  üretmiyor), ön plana dönüşte ve gelen kutusu olayında. Olay yükünden sayı
+  hesaplanmaz; olay yalnız yeniden okuma tetikler. Kanal yalnız girişte ve
+  ön plandayken açık.
+*/
+function useMesajRozeti(kullaniciId: string | null) {
+  const [toplam, setToplam] = useState<number | null>(null);
+  const onPlanda = useOnPlanda();
+  const sira = useRef(0);
+  const yenile = useCallback(() => {
+    const benim = ++sira.current;
+    if (!kullaniciId) {
+      setToplam(null);
+      return;
+    }
+    mesajSayaclariniGetir().then((x) => {
+      if (benim === sira.current) setToplam(x ? x.okunmamisSohbet + x.bekleyenIstek : null);
+    });
+  }, [kullaniciId]);
+
+  useFocusEffect(yenile);
+
+  /* İlk çalışmadaki okuma odak etkisinde; burada yalnız ön plana dönüşte. */
+  const ilk = useRef(true);
+  useEffect(() => {
+    if (!kullaniciId || !onPlanda) return;
+    if (ilk.current) ilk.current = false;
+    else yenile();
+    const kapat = gelenKutusunuDinle(yenile);
+    return () => kapat();
+  }, [kullaniciId, onPlanda, yenile]);
+
+  return kullaniciId ? rozetMetni(toplam) : null;
+}
+
 export default function SekmeDuzeni() {
   const oturum = useOturum();
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
+  const mesajRozeti = useMesajRozeti(kullaniciId);
   return (
     <Tabs
       screenOptions={{
@@ -89,7 +130,16 @@ export default function SekmeDuzeni() {
       />
       <Tabs.Screen name="ilanlar" options={{ title: 'İlanlar', tabBarAccessibilityLabel: 'İlanlar', tabBarIcon: simge('briefcase', 'briefcase-outline') }} />
       <Tabs.Screen name="topluluk" options={{ title: 'Topluluk', tabBarAccessibilityLabel: 'Topluluk', tabBarIcon: simge('people', 'people-outline') }} />
-      <Tabs.Screen name="mesajlar" options={{ title: 'Mesajlar', tabBarAccessibilityLabel: 'Mesajlar', tabBarIcon: simge('chatbubbles', 'chatbubbles-outline') }} />
+      <Tabs.Screen
+        name="mesajlar"
+        options={{
+          title: 'Mesajlar',
+          tabBarAccessibilityLabel: mesajRozeti ? `Mesajlar, ${mesajRozeti} yeni` : 'Mesajlar',
+          tabBarIcon: simge('chatbubbles', 'chatbubbles-outline'),
+          tabBarBadge: mesajRozeti ?? undefined,
+          tabBarBadgeStyle: { backgroundColor: renk.vurgu, color: renk.vurguMetin, fontSize: 11, fontWeight: '700' },
+        }}
+      />
       <Tabs.Screen name="profil" options={{ title: 'Profil', tabBarAccessibilityLabel: 'Profil', tabBarIcon: simge('person', 'person-outline') }} />
     </Tabs>
   );
