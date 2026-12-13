@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, CalendarDays, Cookie, FileText, Flag, GraduationCap, Info, Lock, Mail, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, Cookie, FileText, Flag, GraduationCap, Info, Lock, Mail, MessageCircle, Scale, ShieldCheck, UserX } from 'lucide-react';
 import { ODAK_HALKASI } from '../lib/renk-token';
 import { BuSayfada, MetinBolumu, SayfaGezintisi } from './kurumsal/KurumsalKabuk';
 import { Logo } from './Logo';
@@ -67,6 +67,8 @@ const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   guvenlik: '26 Kasım 2026',
   // 29 Kasım 2026: kariyer merkezleri sayfası ilk kez yayımlandı.
   'kariyer-merkezleri-icin': '29 Kasım 2026',
+  // 13 Aralık 2026: hesap silme sayfası ilk kez yayımlandı.
+  'hesap-silme': '13 Aralık 2026',
 };
 
 const guncellemeTarihi = (slug: LegalSlug) => GUNCELLEME[slug] || TEMEL_GUNCELLEME;
@@ -85,6 +87,7 @@ const YASAL_BASLIK: Record<string, string> = {
   'cerez-politikasi': 'Çerez Politikası',
   'kvkk-aydinlatma-metni': 'KVKK Aydınlatma Metni',
   guvenlik: 'Güven Merkezi',
+  'hesap-silme': 'Hesap silme',
 };
 
 /** Başlık alanındaki tek cümlelik özet; metnin yerine geçmiyor. */
@@ -99,6 +102,7 @@ const SAYFA_OZETI: Record<LegalSlug, string> = {
   'kvkk-aydinlatma-metni': '6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında aydınlatma metni.',
   guvenlik: 'Verileriniz nerede duruyor, kim görebiliyor ve nasıl korunuyor — tek sayfada.',
   'kariyer-merkezleri-icin': 'Üniversite kariyer merkezlerinin en sık sorduğu sorular ve okulunuzla ilgili bilgilerin kontrolü.',
+  'hesap-silme': 'StajımVar hesabını web sitesinden ya da mobil uygulamadan kendin silebilirsin.',
 };
 
 const IKON = 'h-7 w-7';
@@ -113,6 +117,7 @@ const SAYFA_IKONU: Record<LegalSlug, React.ReactNode> = {
   'kvkk-aydinlatma-metni': <Scale className={IKON} />,
   guvenlik: <Lock className={IKON} />,
   'kariyer-merkezleri-icin': <GraduationCap className={IKON} />,
+  'hesap-silme': <UserX className={IKON} />,
 };
 
 export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
@@ -195,6 +200,106 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
             className="space-y-9 rounded-2xl border border-gray-200 bg-white p-5 sm:p-8 lg:p-10"
           >
         {kurumsal && <CorporateContent slug={kurumsal} />}
+
+        {/*
+          HESAP SİLME (13 Aralık 2026). Google Play'in istediği, giriş
+          yapmadan açılan silme adresi. Her cümle bugünkü davranıştan:
+          `supabase/functions/hesap-sil` (ne siliniyor, 409 kapıları, bilgi
+          e-postası), `hesap_dosyalari` (logo ve etkinlik kapağı kalıyor),
+          HesapSilmePenceresi (onay adımı) ve Gizlilik'teki silme bölümü.
+          Davranış değişirse bu metin de değişmeli; yeni bir hukuki iddia
+          buraya Gizlilik metninden önce girmemeli.
+        */}
+        {slug === 'hesap-silme' && (
+          <>
+            <Section title="Web sitesinden silmek">
+              <ol className="list-decimal space-y-2 pl-5">
+                <li>stajimvar.com&apos;da hesabına giriş yap.</li>
+                <li>
+                  <strong>Öğrenci hesabında:</strong> Profil sayfanda <strong>Profili düzenle</strong>&apos;ye
+                  gir; sayfanın en altındaki <strong>Hesabını sil</strong> bağlantısına bas.{' '}
+                  <strong>Şirket hesabında:</strong> Şirketim sayfasının ayarlarından{' '}
+                  <strong>E-posta tercihleri</strong>&apos;ni aç; sayfanın en altındaki{' '}
+                  <strong>Hesabını sil</strong> bağlantısına bas.
+                </li>
+                <li>
+                  Açılan pencerede neyin silineceğini okuduğunu işaretle, kutuya{' '}
+                  <strong>SİL</strong> yaz ve <strong>Hesabımı kalıcı olarak sil</strong> düğmesine bas.
+                </li>
+              </ol>
+            </Section>
+
+            <Section title="Mobil uygulamadan silmek">
+              <ol className="list-decimal space-y-2 pl-5">
+                <li>Uygulamada hesabına giriş yap ve <strong>Profil</strong> sekmesine git.</li>
+                <li>
+                  <strong>Hesabımı sil</strong>&apos;e dokun.
+                </li>
+                <li>
+                  Onaylamak için <strong>SİL</strong> yaz ve silmeyi onayla.
+                </li>
+              </ol>
+            </Section>
+
+            <Section title="Neler silinir">
+              <p>Silme geri alınamaz. Hesabın silindiğinde şunlar kalıcı olarak silinir:</p>
+              <ul className="list-disc space-y-1.5 pl-5">
+                <li>giriş hesabın ve profilin,</li>
+                <li>profil fotoğrafın ve kapak görselin,</li>
+                <li>özgeçmiş (CV) dosyan ve başvurularınla şirketlere iletilen CV kopyaları,</li>
+                <li>başvuruların (şirketlere iletilen kopyalar dahil; başvurduğun şirketler de artık göremez),</li>
+                <li>sosyal profilin, paylaşımların ve paylaşım görsellerin,</li>
+                <li>mesajların, bağlantıların, bildirimlerin, kayıtlı aramaların ve kaydettiklerin,</li>
+                <li>onay kayıtların.</li>
+              </ul>
+              <p>
+                Bir şirketin ekibindeysen şirketteki üyeliğin de silinir; şirket sayfası ve
+                ilanları şirkette kalır.
+              </p>
+            </Section>
+
+            <Section title="Neler kalır">
+              <ul className="list-disc space-y-1.5 pl-5">
+                <li>Bir şirket sayfasında kullanılan şirket logosu; şirkete aittir.</li>
+                <li>Etkinliklere yüklenen kapak görselleri; etkinlik içeriğinin parçasıdır.</li>
+                <li>
+                  Ziyaret ölçümü kayıtları: kullanıcı kimliğin kaldırılır, kayıtlar kimliksiz
+                  olarak kalır.
+                </li>
+              </ul>
+              <p>
+                Ayrıntılar için <a href="/gizlilik">Gizlilik Politikası</a>&apos;na bakabilirsin.
+              </p>
+            </Section>
+
+            <Section title="Silindikten sonra">
+              <p>
+                Silme tamamlanınca hesabındaki e-posta adresine &quot;StajımVar hesabın
+                silindi&quot; konulu bir bilgi e-postası gönderilir. E-posta gönderilemezse
+                silme yine de geri alınmaz. Bu adresle artık giriş yapılamaz; istersen aynı
+                adresle yeni bir hesap açabilirsin.
+              </p>
+            </Section>
+
+            <Section title="Hesabın hemen silinemiyorsa">
+              <p>
+                <strong>Bir şirketin tek sahibiysen</strong> hesabın silinmez: şirket sahipsiz
+                kalmasın diye önce şirket yönetimini ekipten birine devretmen gerekir.
+                Devredemiyorsan iletisim@stajimvar.com adresine yaz.
+              </p>
+              <p>
+                <strong>Yönetici hesapları</strong> bu yoldan silinemez.
+              </p>
+            </Section>
+
+            <Section title="Giriş yapamıyorsan">
+              <p>
+                Hesabına giriş yapamıyorsan iletisim@stajimvar.com adresine yaz ve hesabının
+                silinmesini istediğini belirt.
+              </p>
+            </Section>
+          </>
+        )}
 
         {slug === 'gizlilik' && (
           <>

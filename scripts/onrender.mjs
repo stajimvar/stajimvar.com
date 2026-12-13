@@ -523,6 +523,10 @@ const YASAL_BILGI = {
     'Güven Merkezi | StajımVar',
     'Öğrenci verileri nerede saklanıyor, kim görebiliyor, nasıl korunuyor? Verileri satmıyoruz; önlemlerimiz ve haklarınız.',
   ],
+  '/hesap-silme': [
+    'Hesap silme | StajımVar',
+    'StajımVar hesabını web sitesinden ya da mobil uygulamadan nasıl sileceğin, neyin silinip neyin kaldığı ve giriş yapamıyorsan ne yapacağın.',
+  ],
 };
 
 async function rehberleriCiz() {
