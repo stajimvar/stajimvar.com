@@ -100,19 +100,27 @@ export async function tumunuOkunduYap(istemci = supabaseAl()): Promise<number> {
 
 /*
   HEDEF ÇÖZÜMÜ: target_url web adresi; mobilde karşılığı olan biçimler
-  dışında (paylaşım, ağ, başkasının profili, şirket, yönetim) ekran yok.
+  dışında (başkasının profili, şirket, yönetim) ekran yok.
   Uydurma bir ekran açmak yerine null: satır yalnız okundu olur.
   Mesajlar (B6-4): sunucunun ürettiği üç biçim (20270307010000,
   20270310010000) Mesajlar sekmesine gider. /mesajlar/<kullanıcı adı>
   web'de bir sohbet; mobilde kullanıcı adından sohbete eşleme yok,
   tahminle yanlış sohbet açmak yerine gelen kutusu açılır.
+  Topluluk (B6-5): /paylasim/<uuid> uygulama içi ayrıntıya; /agim ve
+  /agim/… (bağlantılar, alanım vb.) Topluluk sekmesine — o alt sayfaların
+  mobil karşılığı yok, en yakın ekran akış. Kimliği uuid olmayan paylaşım
+  adresi tahminle açılmıyor (web'in UUID_DESENI).
 */
 export type MobilYol = '/ilanlar' | '/basvurularim' | '/profil';
 export type BildirimHedefi =
   | { tur: 'ilan'; onek: string }
   | { tur: 'yol'; yol: MobilYol }
   | { tur: 'mesajlar'; kutu: 'gelen' | 'istekler' }
+  | { tur: 'paylasim'; id: string }
+  | { tur: 'topluluk' }
   | null;
+
+const UUID_DESENI = /^[0-9a-fA-F-]{36}$/;
 
 export function bildirimHedefi(hedef: string | null | undefined): BildirimHedefi {
   if (typeof hedef !== 'string' || !hedef.startsWith('/') || hedef.startsWith('//')) return null;
@@ -129,6 +137,9 @@ export function bildirimHedefi(hedef: string | null | undefined): BildirimHedefi
   if (yol === '/cv') return { tur: 'yol', yol: '/profil' };
   if (yol === '/mesajlar') return { tur: 'mesajlar', kutu: /(^|&)kutu=istekler(&|$)/.test(sorgu) ? 'istekler' : 'gelen' };
   if (/^\/mesajlar\/[^/]+$/.test(yol)) return { tur: 'mesajlar', kutu: 'gelen' };
+  const paylasim = /^\/paylasim\/([^/]+)$/.exec(yol);
+  if (paylasim) return UUID_DESENI.test(paylasim[1]) ? { tur: 'paylasim', id: paylasim[1].toLowerCase() } : null;
+  if (yol === '/agim' || yol.startsWith('/agim/')) return { tur: 'topluluk' };
   return null;
 }
 

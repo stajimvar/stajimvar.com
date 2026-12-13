@@ -1,0 +1,784 @@
+/**
+ * TOPLULUK (mobil B6-5) — web'in src/lib/queries/sosyal.ts ve
+ * src/lib/queries/engel.ts dosyalarının ince kopyası.
+ *
+ * Web dosyaları tarayıcı istemcisine bağlı, içe alınamıyor. Alan adları,
+ * RPC parametreleri ve kullanıcı cümleleri web'le aynı; web'deki bir
+ * değişiklik buraya da elle taşınmalı. Saf kurallar (beğeni geçişi)
+ * ortak kapıdan, kopyasız geliyor (sosyal-etkilesim.mjs).
+ *
+ * GÖRÜNÜRLÜK SUNUCUDA: hangi paylaşımın akışa gireceğini
+ * `akis_paylasimlari`, hangi satırın okunacağını `posts` politikası
+ * söylüyor. Burada ikinci bir görünürlük kuralı yok; istemci yalnız
+ * sunucunun verdiğini çiziyor.
+ *
+ * YAZMA YOLLARI web'in kullandıklarıyla sınırlı: `posts` yalnız RPC'den
+ * (sosyal_paylasim_baslat / _tamamla / _iptal), beğeni/kayıt kendi
+ * satırına insert/delete, engel `blocks`, şikâyet `reports` insert.
+ *
+ * YORUM YOK: web'de de yorum tablosu ve eylemi yok (AkisKarti'daki
+ * "YORUM EYLEMİ YOK" notu); burada da yok.
+ */
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { gecenSure } from '../ortak/ortak';
+import { tarihDuzelt } from './bildirim';
+import { konumBilgisiniTemizle } from './gorsel-temizle';
+import { yayinEtiketi } from './ilan-bicimi';
+import { supabaseAl } from './istemci';
+import { hataTuru } from './katalog';
+
+/* ------------------------------------------------------------ hata */
+
+/** Web'deki SosyalHata'nın karşılığı: cümle + kod. */
+export class SosyalHata extends Error {
+  kod: string;
+  constructor(mesaj: string, kod: string) {
+    super(mesaj);
+    this.name = 'SosyalHata';
+    this.kod = kod;
+  }
+}
+
+type SunucuHatasi = { code?: string; message?: string; details?: string };
+
+/*
+  GENEL DAL: web burada ham PostgREST metnini cümleye ekliyor; mobilde
+  (mesaj.ts ile aynı karar) ham metin ekrana basılmıyor. Ağ hatası
+  `baglanti` koduyla ayrılıyor ki liste ekranı "İnternet bağlantısı yok"
+  ile "yüklenemedi"yi ayrı yazsın.
+*/
+function genelHata(baglam: string, error: SunucuHatasi | null | undefined): SosyalHata {
+  const ag = hataTuru(new Error(error?.message ?? '')) === 'baglanti';
+  return new SosyalHata(`${baglam}. Bağlantını kontrol edip yeniden dene.`, ag ? 'baglanti' : 'sunucu');
+}
+
+/** Liste ekranlarının hata türü: SosyalHata'nın kodu, değilse ağ/sunucu ayrımı. */
+export function ekranHataTuru(e: unknown): 'baglanti' | 'sunucu' | 'zaman-asimi' {
+  if (e instanceof SosyalHata) return e.kod === 'baglanti' ? 'baglanti' : 'sunucu';
+  return hataTuru(e);
+}
+
+/* ------------------------------------------------------ paylaşım tipleri */
+
+export type PaylasimKitlesi = 'baglantilarim' | 'alan-toplulugum';
+export type SirketKitlesi = 'sirket';
+export type OkunanKitle = PaylasimKitlesi | 'resmi' | SirketKitlesi;
+
+export interface PaylasimGorseli {
+  sira: number;
+  storageYolu: string;
+  /** Boşsa null kalır; alt metin uydurulmaz (web'deki gerekçe). */
+  alt: string | null;
+  genislik: number | null;
+  yukseklik: number | null;
+}
+
+export interface SosyalPaylasim {
+  id: string;
+  aciklama: string | null;
+  /** Sunucu damgası OLDUĞU GİBİ; ekranda anDamgasi ile okunur. */
+  olusturmaAni: string;
+  arsivAni: string | null;
+  kitle: OkunanKitle;
+  gorselSayisi: number;
+  gorseller: PaylasimGorseli[];
+  kapakYolu: string | null;
+  kapakAlt: string | null;
+}
+
+export interface AkisPaylasimi extends SosyalPaylasim {
+  yazarId: string;
+  /** Paylaşımın kitlesinden ('resmi'); yazarın bayrağından değil (web'deki gerekçe). */
+  resmiMi: boolean;
+  yazar: {
+    kullaniciAdi: string | null;
+    gorunenAd: string | null;
+    sektorAdi: string | null;
+    bolumAdi: string | null;
+    /** Depolama yolu; mobilde çizilmiyor (KarsiGorseli.tsx başlığındaki gerekçe). */
+    avatarYolu: string | null;
+    resmiMi: boolean;
+    sirketId: string | null;
+    logoAdresi: string | null;
+  };
+}
+
+export const PAYLASIM_ALANLARI =
+  'id, aciklama, kitle, created_at, archived_at, post_media ( sira, storage_path, alt, genislik, yukseklik )';
+export const YAZAR_ALANLARI =
+  'profile_id, username, gorunen_ad, avatar_path, resmi_mi, sirket_id, departments ( ad ), sectors!social_profiles_sector_id_fkey ( ad ), companies!social_profiles_sirket_id_fkey ( logo_url )';
+
+export function paylasimSatiriCevir(satir: any): SosyalPaylasim {
+  const gorseller: PaylasimGorseli[] = [...(satir.post_media ?? [])]
+    .sort((a: any, b: any) => Number(a.sira) - Number(b.sira))
+    .map((m: any) => ({
+      sira: Number(m.sira),
+      storageYolu: m.storage_path,
+      alt: m.alt ?? null,
+      genislik: m.genislik ?? null,
+      yukseklik: m.yukseklik ?? null,
+    }));
+  const kapak = gorseller[0] ?? null;
+  return {
+    id: satir.id,
+    aciklama: satir.aciklama ?? null,
+    olusturmaAni: satir.created_at,
+    arsivAni: satir.archived_at ?? null,
+    kitle:
+      satir.kitle === 'alan-toplulugum' || satir.kitle === 'resmi' || satir.kitle === 'sirket' ? satir.kitle : 'baglantilarim',
+    gorselSayisi: gorseller.length,
+    gorseller,
+    kapakYolu: kapak?.storageYolu ?? null,
+    kapakAlt: kapak?.alt ?? null,
+  };
+}
+
+function yazarCevir(p: any): AkisPaylasimi['yazar'] {
+  return {
+    kullaniciAdi: p.username ?? null,
+    gorunenAd: p.gorunen_ad ?? null,
+    sektorAdi: p.sectors?.ad ?? null,
+    bolumAdi: p.departments?.ad ?? null,
+    avatarYolu: p.avatar_path ?? null,
+    resmiMi: p.resmi_mi === true,
+    sirketId: p.sirket_id ?? null,
+    logoAdresi: p.companies?.logo_url ?? null,
+  };
+}
+
+/** Kartta görünen ad: görünen ad, yoksa @kullanıcı adı, o da yoksa "Kişi" (web AkisKarti). */
+export function yazarAdi(y: { gorunenAd: string | null; kullaniciAdi: string | null }): string {
+  return y.gorunenAd ?? (y.kullaniciAdi ? `@${y.kullaniciAdi}` : 'Kişi');
+}
+
+const GUN_MS = 86400000;
+
+/*
+  Zaman: bir haftadan yeni ise web'in gecenSure'u ("2 dk önce", "dün");
+  eskisi yayinEtiketi ("28 Kas"). gecenSure eski tarihte toLocaleDateString
+  çağırıyor; Hermes'te Intl'e güvenilmediği için o dala hiç girilmiyor.
+*/
+export function paylasimZamani(damga: string, simdi: Date = new Date()): string {
+  const an = tarihDuzelt(String(damga ?? ''));
+  const t = Date.parse(an);
+  if (Number.isNaN(t)) return '';
+  if (simdi.getTime() - t < 6 * GUN_MS) return gecenSure(an, simdi);
+  return yayinEtiketi(an, simdi) ?? '';
+}
+
+/* ------------------------------------------------------------- akış */
+
+/** Web'deki AKIS_SAYFA_BOYU; sunucu en çok 50 veriyor. */
+export const AKIS_SAYFA_BOYU = 20;
+
+export interface AkisSayfasi {
+  paylasimlar: AkisPaylasimi[];
+  /**
+   * Sonraki sayfanın imleci: RPC'nin döndürdüğü SON satırın damgası,
+   * süzgeçten ÖNCE. Resmî sessizlik bir sayfanın bütün satırlarını
+   * eleyebilir; imleç süzülmüş listeden alınsaydı akış orada dururdu.
+   */
+  imlec: string | null;
+  /** RPC sayfa boyundan az satır verdiyse akışın sonu. */
+  sonMu: boolean;
+  /** Resmî içerik sessizde mi: ekran geri açma yolunu gösterebilsin (web'deki satır). */
+  sessiz: boolean;
+}
+
+/**
+ * Resmî içerik sessizde mi — satır VARSA sessiz. Okunamazsa false: süzgeç
+ * bir yetki kapısı değil, tercih (web'deki resmiSessizMi).
+ */
+export async function resmiSessizMi(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<boolean> {
+  const { data, error } = await istemci.from('sosyal_resmi_sessiz').select('profile_id').eq('profile_id', kullaniciId).maybeSingle();
+  if (error) return false;
+  return data !== null;
+}
+
+/** Sesi aç — yalnız kendi satırı (web'deki resmiSessizYaz(false)). */
+export async function resmiSesiAc(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { error } = await istemci.from('sosyal_resmi_sessiz').delete().eq('profile_id', kullaniciId);
+  if (error) throw genelHata('Sesi açılamadı', error);
+}
+
+/**
+ * Akış sayfası — web'in akisiGetir'i, sayfalı.
+ *
+ * İMLEÇ SUNUCUNUN: `p_oncesi` bir önceki sayfanın son damgası (ham, kırpılmadan;
+ * mesaj.ts'teki gerekçe: milisaniyeye kırpılan damga aynı milisaniyedeki
+ * satırı sayfadan düşürürdü). Web akışı yalnız ilk sayfayı okuyor; mobilde
+ * sonsuz kaydırma aynı RPC'nin aynı parametresiyle.
+ */
+export async function akisiGetir(
+  kullaniciId: string,
+  secenek: { oncesi?: string | null; adet?: number } = {},
+  istemci: SupabaseClient = supabaseAl(),
+): Promise<AkisSayfasi> {
+  const adet = secenek.adet ?? AKIS_SAYFA_BOYU;
+  const [{ data: kimlikler, error: kimlikHatasi }, sessiz] = await Promise.all([
+    istemci.rpc('akis_paylasimlari', { p_adet: adet, p_oncesi: secenek.oncesi ?? null }),
+    resmiSessizMi(kullaniciId, istemci),
+  ]);
+  if (kimlikHatasi) throw genelHata('Akış alınamadı', kimlikHatasi);
+  const satirlarRpc = (kimlikler ?? []) as { id: string; created_at: string }[];
+  const imlec = satirlarRpc.length ? satirlarRpc[satirlarRpc.length - 1].created_at : null;
+  const sonMu = satirlarRpc.length < adet;
+  const idler = satirlarRpc.map((k) => k.id);
+  if (!idler.length) return { paylasimlar: [], imlec, sonMu: true, sessiz };
+
+  const { data, error } = await istemci
+    .from('posts')
+    .select(`author_id, ${PAYLASIM_ALANLARI}`)
+    .in('id', idler)
+    .order('created_at', { ascending: false });
+  if (error) throw genelHata('Akış alınamadı', error);
+
+  const tum = (data ?? []) as any[];
+  const satirlar = sessiz ? tum.filter((s) => s.kitle !== 'resmi') : tum;
+  if (!satirlar.length) return { paylasimlar: [], imlec, sonMu, sessiz };
+
+  const yazarIdler = [...new Set(satirlar.map((s) => String(s.author_id)))];
+  const { data: profiller, error: profilHatasi } = await istemci.from('social_profiles').select(YAZAR_ALANLARI).in('profile_id', yazarIdler);
+  if (profilHatasi) throw genelHata('Akıştaki profiller alınamadı', profilHatasi);
+  const harita = new Map<string, AkisPaylasimi['yazar']>();
+  for (const p of (profiller ?? []) as any[]) harita.set(String(p.profile_id), yazarCevir(p));
+
+  /* Profili gelmeyen satır çizilmiyor: kime ait olduğu bilinmeyen gönderi yayımlanmaz (web). */
+  const paylasimlar = satirlar
+    .map((s): AkisPaylasimi | null => {
+      const yazar = harita.get(String(s.author_id));
+      if (!yazar) return null;
+      return { ...paylasimSatiriCevir(s), yazarId: String(s.author_id), resmiMi: s.kitle === 'resmi', yazar };
+    })
+    .filter((x): x is AkisPaylasimi => x !== null);
+  return { paylasimlar, imlec, sonMu, sessiz };
+}
+
+/** Tek paylaşım (web'in paylasimiGetir'i). Satır ya da yazarı gelmezse null: "ulaşılamıyor". */
+export async function paylasimiGetir(postId: string, istemci: SupabaseClient = supabaseAl()): Promise<AkisPaylasimi | null> {
+  const { data, error } = await istemci
+    .from('posts')
+    .select(`author_id, ${PAYLASIM_ALANLARI}`)
+    .eq('id', postId)
+    .eq('durum', 'hazir')
+    .is('archived_at', null)
+    .maybeSingle();
+  if (error) throw genelHata('Paylaşım alınamadı', error);
+  if (!data) return null;
+  const satir: any = data;
+  const yazarId = String(satir.author_id);
+  const { data: profil, error: profilHatasi } = await istemci.from('social_profiles').select(YAZAR_ALANLARI).eq('profile_id', yazarId).maybeSingle();
+  if (profilHatasi) throw genelHata('Paylaşımın yazarı alınamadı', profilHatasi);
+  if (!profil) return null;
+  return { ...paylasimSatiriCevir(satir), yazarId, resmiMi: satir.kitle === 'resmi', yazar: yazarCevir(profil) };
+}
+
+/* ------------------------------------------------------------ görsel */
+
+export const SOSYAL_PAYLASIM_KOVASI = 'sosyal-paylasim';
+
+/* Uçuştaki indirmeyi paylaştırır, sonucu SAKLAMAZ (web'deki ucustaPaylas). */
+const ucusta = new Map<string, Promise<string | null>>();
+
+/** Blob → data: adresi. RN'in FileReader'ı readAsDataURL'i destekliyor. */
+export function blobVeriAdresi(blob: Blob): Promise<string | null> {
+  return new Promise((coz) => {
+    const okuyucu = new FileReader();
+    okuyucu.onload = () => coz(typeof okuyucu.result === 'string' ? okuyucu.result : null);
+    okuyucu.onerror = () => coz(null);
+    okuyucu.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Paylaşım görselini OTURUMLA indirir ve data: adresi döndürür.
+ *
+ * İMZALI ADRES YOK (web gorselIndir'in ölçümü): imza ömrü boyunca RLS'i
+ * yeniden sormuyor; arşiv, bağlantı kaldırma ve engel sonrası eski imza
+ * 200 döndü. `download()` her çağrıda okuma politikasından geçiyor.
+ * Hata ya da yetki yoksa null: o kare "Görsel açılamadı" yazar, ötekiler düşmez.
+ */
+export function gorselIndir(yol: string, istemci: SupabaseClient = supabaseAl()): Promise<string | null> {
+  const anahtar = `${SOSYAL_PAYLASIM_KOVASI}:${yol}`;
+  const var_ = ucusta.get(anahtar);
+  if (var_) return var_;
+  const soz = (async () => {
+    try {
+      const { data, error } = await istemci.storage.from(SOSYAL_PAYLASIM_KOVASI).download(yol);
+      if (error || !data) return null;
+      return await blobVeriAdresi(data as Blob);
+    } catch {
+      return null;
+    }
+  })().finally(() => ucusta.delete(anahtar));
+  ucusta.set(anahtar, soz);
+  return soz;
+}
+
+/* ------------------------------------------------- beğeni ve kaydetme */
+
+export interface BegeniDurumu {
+  begendimMi: boolean;
+  /** Sunucunun sayısı; RPC sıfır satır verirse 0 kalır ve ekrana sayı basılmaz (web). */
+  adet: number;
+}
+
+/*
+  KULLANICI KİMLİĞİ OTURUMDAN: çağıran `useOturum`un kimliğini veriyor
+  (web getSession'dan okuyor; ikisi aynı oturum). Sunucu da aynı sınırı
+  çiziyor: `with check (user_id = auth.uid())`.
+*/
+export async function begeniDurumuGetir(
+  postIdler: string[],
+  kullaniciId: string,
+  istemci: SupabaseClient = supabaseAl(),
+): Promise<Map<string, BegeniDurumu>> {
+  const harita = new Map<string, BegeniDurumu>();
+  if (!postIdler.length) return harita;
+  for (const id of postIdler) harita.set(id, { begendimMi: false, adet: 0 });
+  const { data, error } = await istemci.from('post_likes').select('post_id').in('post_id', postIdler).eq('user_id', kullaniciId);
+  if (error) throw genelHata('Beğeniler alınamadı', error);
+  for (const s of (data ?? []) as { post_id: string }[]) {
+    const m = harita.get(s.post_id);
+    if (m) m.begendimMi = true;
+  }
+  /* Toplam yalnız RPC'den: politika başkasının satırını vermiyor, tablodan sayılan her zaman 0 ya da 1 olurdu. */
+  const sayimlar = await Promise.all(postIdler.map((id) => istemci.rpc('paylasim_begeni_sayisi', { hedef_post: id })));
+  sayimlar.forEach((cevap, i) => {
+    if (cevap.error) throw genelHata('Beğeniler alınamadı', cevap.error);
+    const satir = Array.isArray(cevap.data) ? cevap.data[0] : cevap.data;
+    if (!satir) return;
+    const m = harita.get(postIdler[i]);
+    if (m) m.adet = Number(satir.adet ?? 0);
+  });
+  return harita;
+}
+
+/** Zaten beğenilmişse (23505, birincil anahtar) başarı sayılır — B6-2 kaydetme kalıbı. */
+export async function begen(postId: string, kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { error } = await istemci.from('post_likes').insert({ post_id: postId, user_id: kullaniciId });
+  if (error && error.code !== '23505') throw genelHata('Beğeni kaydedilemedi', error);
+}
+
+export async function begeniyiKaldir(postId: string, kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { error } = await istemci.from('post_likes').delete().eq('post_id', postId).eq('user_id', kullaniciId);
+  if (error) throw genelHata('Beğeni kaldırılamadı', error);
+}
+
+/** Kaydedilenler kümesi. Sayı YOK: kimin kaydettiği kimseye açık değil (web). */
+export async function kaydetmeDurumuGetir(postIdler: string[], kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<Set<string>> {
+  const kume = new Set<string>();
+  if (!postIdler.length) return kume;
+  const { data, error } = await istemci.from('post_saves').select('post_id').eq('user_id', kullaniciId).in('post_id', postIdler);
+  if (error) throw genelHata('Kayıtlar alınamadı', error);
+  for (const s of (data ?? []) as { post_id: string }[]) kume.add(s.post_id);
+  return kume;
+}
+
+export async function kaydet(postId: string, kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { error } = await istemci.from('post_saves').insert({ post_id: postId, user_id: kullaniciId });
+  if (error && error.code !== '23505') throw genelHata('Paylaşım kaydedilemedi', error);
+}
+
+export async function kaydiKaldir(postId: string, kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { error } = await istemci.from('post_saves').delete().eq('post_id', postId).eq('user_id', kullaniciId);
+  if (error) throw genelHata('Kayıt kaldırılamadı', error);
+}
+
+/**
+ * Kaydedilen paylaşımlar (web'in etkilesimListesi('post_saves')). `!inner`
+ * gömme artık okunamayan paylaşımı sunucuda eliyor; arşiv ve taslak dışarıda.
+ */
+export async function kaydedilenleriGetir(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<SosyalPaylasim[]> {
+  const { data, error } = await istemci
+    .from('post_saves')
+    .select(`post_id, created_at, posts!inner ( ${PAYLASIM_ALANLARI} )`)
+    .eq('user_id', kullaniciId)
+    .eq('posts.durum', 'hazir')
+    .is('posts.archived_at', null)
+    .order('created_at', { ascending: false });
+  if (error) throw genelHata('Kaydedilenler alınamadı', error);
+  const liste: SosyalPaylasim[] = [];
+  for (const s of (data ?? []) as any[]) {
+    const p = Array.isArray(s.posts) ? s.posts[0] : s.posts;
+    if (p) liste.push(paylasimSatiriCevir(p));
+  }
+  return liste;
+}
+
+/* ------------------------------------------------------- kendi profilim */
+
+export interface KendiSosyalProfilim {
+  kullaniciAdi: string | null;
+  sektorId: string | null;
+  yayindaMi: boolean;
+  sirketId: string | null;
+}
+
+/** Paylaş düğmesinin ön koşulu için kendi satırım. Satır yoksa null ("henüz kurulmamış"). */
+export async function kendiSosyalProfilimiGetir(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<KendiSosyalProfilim | null> {
+  const { data, error } = await istemci
+    .from('social_profiles')
+    .select('profile_id, username, sector_id, yayinda_mi, sirket_id')
+    .eq('profile_id', kullaniciId)
+    .maybeSingle();
+  if (error) throw genelHata('Sosyal profil alınamadı', error);
+  if (!data) return null;
+  const d: any = data;
+  return { kullaniciAdi: d.username ?? null, sektorId: d.sector_id ?? null, yayindaMi: d.yayinda_mi === true, sirketId: d.sirket_id ?? null };
+}
+
+/**
+ * Web'in `paylasabilirMi` kapısı (AgimSayfasi): profil yayında ve alanı
+ * bağlı. Sunucunun kendi kapısı ayrı ve yerinde (`sosyal-profil-eksik`,
+ * `topluluk-uyeligi-yok`); bu yalnız fotoğrafları seçtirip sonra reddetmemek
+ * için, web'le aynı yerde duran ikinci kapı.
+ */
+export function paylasabilirMi(p: KendiSosyalProfilim | null): boolean {
+  return Boolean(p?.yayindaMi && p?.sektorId);
+}
+
+/* ------------------------------------------------------ paylaşım oluştur */
+
+/** Sunucudaki `fotograf-sayisi-1-10` kuralının istemci tarafı. */
+export const EN_AZ_FOTOGRAF = 1;
+export const EN_FAZLA_FOTOGRAF = 10;
+/** `posts.aciklama` CHECK'i: length <= 2200 (web ACIKLAMA_SINIRI). */
+export const ACIKLAMA_SINIRI = 2200;
+/** Kovanın sunucu sınırı (5242880 bayt); aşan dosya yüklenmeden reddedilir. */
+export const KOVA_SINIRI = 5 * 1024 * 1024;
+/** Kovanın allowed_mime_types listesi (web IZIN_VERILEN_TURLER). */
+export const IZIN_VERILEN_TURLER = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+export function uzantiCevir(tur: string | null | undefined): string | null {
+  if (tur === 'image/jpeg') return 'jpg';
+  if (tur === 'image/png') return 'png';
+  if (tur === 'image/webp') return 'webp';
+  return null;
+}
+
+export const PAYLASIM_CUMLELERI: Record<string, string> = {
+  'toplulukta-degil': 'Paylaşım açmak için profilinin herkese açık olması ve bölümünün bir alana bağlı olması gerekiyor.',
+  'topluluk-uyeligi-yok': 'Alan grubuna katılmadan "Alan grubum" kitlesiyle paylaşamazsın.',
+  'gecersiz-kitle': 'Paylaşımın kimlere görüneceği seçilmeden gönderilemiyor.',
+  'anahtar-kullanilmis': 'Bu paylaşım zaten tamamlanmış. Yeni bir paylaşım başlatman gerekiyor.',
+  'istemci-anahtari-gerekli': 'Paylaşım başlatılamadı. Sayfayı yenileyip yeniden dene.',
+  'fotograf-sayisi-1-10': 'Bir paylaşımda en az 1, en çok 10 fotoğraf olabilir.',
+  'fotograf-listesi-gecersiz': 'Fotoğraf listesi okunamadı. Fotoğrafları yeniden seç.',
+  'fotograf-sirasi-kopuk': 'Fotoğraf sırası bozuk göründü. Sırayı düzenleyip yeniden dene.',
+  'gecersiz-dosya-yolu': 'Yüklenen dosya bu paylaşıma ait değil; paylaşım tamamlanmadı.',
+  'taslak-bulunamadi': 'Paylaşım taslağı bulunamadı. Baştan başlaman gerekiyor.',
+  'zaten-tamamlanmis': 'Bu paylaşım zaten tamamlanmış.',
+  'yayimlanmis-paylasim-iptal-edilemez': 'Tamamlanmış paylaşım iptal edilemiyor; onun yolu arşivlemek.',
+  /*
+    MOBİL EKİ: web'in sözlüğünde bu kod yok ve genel cümleye düşüyor.
+    `sosyal_paylasim_baslat` (20261014010000) kullanıcı adı olmayan ya da
+    satırı hiç olmayan hesabı bu kodla reddediyor; cümle o önkoşulu anlatıyor.
+  */
+  'sosyal-profil-eksik': 'Paylaşım açmak için kullanıcı adı olan bir sosyal profilin olması gerekiyor.',
+};
+
+/* Web'in paylasimHatasi'yla aynı sıra: message, details, 42501; sonra genel cümle. */
+export function paylasimHatasi(baglam: string, error: SunucuHatasi): SosyalHata {
+  for (const alan of [error?.message, error?.details]) {
+    const k = (alan ?? '').trim();
+    if (PAYLASIM_CUMLELERI[k]) return new SosyalHata(PAYLASIM_CUMLELERI[k], k);
+  }
+  if (error?.code === '42501') return new SosyalHata('Oturumun kapanmış görünüyor. Yeniden giriş yap.', 'oturum-yok');
+  return genelHata(baglam, error);
+}
+
+/** Seçiciden gelen ve ölçüsü okunmuş görsel. */
+export interface SecilenGorsel {
+  uri: string;
+  mimeType: string | null;
+  /** Seçicinin bildirdiği bayt; bilinmiyorsa null (gerçek boyut okumada denetlenir). */
+  boyut: number | null;
+  genislik: number;
+  yukseklik: number;
+}
+
+/**
+ * Seçim denetimi — yüklemeden ÖNCE: sayı, tür, boyut. Sunucu (kova ve
+ * RPC) aynı sınırları zaten tutuyor; burada tekrarlanmasının nedeni
+ * kullanıcının verisini harcayıp sonra reddedilmemesi (web'deki gerekçe).
+ */
+export function secimSorunu(dosyalar: Pick<SecilenGorsel, 'mimeType' | 'boyut'>[]): string | null {
+  if (dosyalar.length < EN_AZ_FOTOGRAF || dosyalar.length > EN_FAZLA_FOTOGRAF) {
+    return `Bir paylaşımda en az ${EN_AZ_FOTOGRAF}, en çok ${EN_FAZLA_FOTOGRAF} fotoğraf olabilir.`;
+  }
+  for (let i = 0; i < dosyalar.length; i += 1) {
+    if (!uzantiCevir(dosyalar[i].mimeType)) return `${i + 1}. dosya desteklenmiyor. Yalnız JPEG, PNG ya da WebP fotoğraf seçebilirsin.`;
+    const b = dosyalar[i].boyut;
+    if (b != null && b > KOVA_SINIRI) return `${i + 1}. fotoğraf 5 MB'tan büyük. Daha küçük bir fotoğraf seç.`;
+  }
+  return null;
+}
+
+/*
+  TEKİL AD (crypto'suz): Hermes'te crypto.randomUUID garantisi yok.
+  Dosya adının gizli olması gerekmiyor, yalnız çakışmaması: zaman + sayaç
+  + rastgele ek. Kullanıcının dosya adı yola hiç girmiyor (web'deki gerekçe).
+*/
+let adSayaci = 0;
+export function tekilDosyaAdi(): string {
+  adSayaci += 1;
+  return `${Date.now().toString(36)}-${adSayaci}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/*
+  OLUŞTURMA ANAHTARI UUID BİÇİMİNDE OLMALI: `p_istemci_anahtari uuid`.
+  crypto yok; v4 biçimi Math.random'dan. Anahtar bir sır değil, aynı
+  denemenin tekrarını tanımak için (posts_istemci_anahtari_key); 122
+  rastgele bit çakışmayı pratikte dışarıda bırakıyor.
+*/
+export function olusturmaAnahtari(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+export interface PaylasimGirdisi {
+  /** Ekran ömrü boyunca TEK; çift dokunuş ikinci satır açmasın (web). */
+  istemciAnahtari: string;
+  aciklama: string;
+  kitle: PaylasimKitlesi | SirketKitlesi;
+  dosyalar: SecilenGorsel[];
+  ilerleme?: (yuklenen: number, toplam: number) => void;
+}
+
+/* CV yükleme kalıbı (profil.ts cvYukle): baytlar fetch(uri).arrayBuffer ile. */
+const varsayilanBaytOku = async (uri: string): Promise<ArrayBuffer> => (await fetch(uri)).arrayBuffer();
+
+/**
+ * Paylaşım oluşturma — web'in paylasimOlustur'u: baslat → yükle → tamamla.
+ *
+ * KÜÇÜLTME YOK, KONUM TEMİZLİĞİ VAR: web görseli canvas'a yeniden çizip
+ * 1600 piksele indiriyor ve EXIF orada düşüyor. Mobilde görsel paketi yok;
+ * baytlar okunduktan sonra `konumBilgisiniTemizle` GPS/XMP/IPTC'yi bayt
+ * düzeyinde siliyor (gorsel-temizle.ts). Sıra: oku → temizle → 5 MB
+ * denetimi (temizlenmiş bayt) → yükle. İşlenemeyen dosya yüklenmiyor.
+ * Küçültme farkı sürüyor: mobilden giden fotoğraf web'dekinden büyük olabilir.
+ *
+ * Yazar kimliği `baslat`ın döndürdüğü satırdan; çağırandan alınmıyor.
+ * Herhangi bir adımda hata olursa yüklenenler silinir ve taslak iptal
+ * edilir; temizlik hatası asıl hatanın üstünü örtmez.
+ */
+export async function paylasimOlustur(
+  girdi: PaylasimGirdisi,
+  istemci: SupabaseClient = supabaseAl(),
+  baytOku: (uri: string) => Promise<ArrayBuffer> = varsayilanBaytOku,
+): Promise<string> {
+  const sorun = secimSorunu(girdi.dosyalar);
+  if (sorun) throw new SosyalHata(sorun, 'secim');
+  const toplam = girdi.dosyalar.length;
+  const aciklama = girdi.aciklama.trim();
+
+  const { data: taslak, error: baslatHatasi } = await istemci.rpc('sosyal_paylasim_baslat', {
+    p_istemci_anahtari: girdi.istemciAnahtari,
+    p_aciklama: aciklama === '' ? null : aciklama,
+    p_kitle: girdi.kitle,
+  });
+  if (baslatHatasi) throw paylasimHatasi('Paylaşım başlatılamadı', baslatHatasi);
+  const satir: any = Array.isArray(taslak) ? taslak[0] : taslak;
+  if (!satir?.id || !satir?.author_id) throw new SosyalHata('Paylaşım başlatılamadı; sunucu taslağı döndürmedi.', 'taslak-yok');
+
+  const postId: string = satir.id;
+  const onek = `${satir.author_id}/${postId}/`;
+  const yuklenenler: string[] = [];
+  try {
+    const medya: Array<Record<string, unknown>> = [];
+    for (let i = 0; i < toplam; i += 1) {
+      const g = girdi.dosyalar[i];
+      const uzanti = uzantiCevir(g.mimeType) as string;
+      let bayt: ArrayBuffer;
+      try {
+        bayt = await baytOku(g.uri);
+      } catch {
+        throw new SosyalHata(`Fotoğraf okunamadı (${i + 1}/${toplam}). Yeniden seç.`, 'okuma');
+      }
+      let temiz: Uint8Array;
+      try {
+        temiz = konumBilgisiniTemizle(new Uint8Array(bayt), g.mimeType);
+      } catch {
+        throw new SosyalHata('Bu fotoğraf işlenemedi, başka bir fotoğraf seç.', 'isleme');
+      }
+      /* Seçici boyutu bildirmediyse sınır gerçek (temizlenmiş) baytla burada, yüklemeden önce. */
+      if (temiz.byteLength > KOVA_SINIRI) throw new SosyalHata(`${i + 1}. fotoğraf 5 MB'tan büyük. Daha küçük bir fotoğraf seç.`, 'boyut');
+      /* CV kalıbı gibi ArrayBuffer gidiyor; temiz dizi kendi tamponunun tamamı değilse kesilir. */
+      const govde = temiz.buffer.slice(temiz.byteOffset, temiz.byteOffset + temiz.byteLength) as ArrayBuffer;
+      const yol = `${onek}${tekilDosyaAdi()}.${uzanti}`;
+      const { error: yuklemeHatasi } = await istemci.storage
+        .from(SOSYAL_PAYLASIM_KOVASI)
+        .upload(yol, govde, { contentType: g.mimeType as string, upsert: false });
+      if (yuklemeHatasi) throw new SosyalHata(`Fotoğraf yüklenemedi (${i + 1}/${toplam}). Bağlantını kontrol edip yeniden dene.`, 'yukleme');
+      yuklenenler.push(yol);
+      medya.push({ sira: i + 1, storage_path: yol, genislik: g.genislik, yukseklik: g.yukseklik, alt: null });
+      girdi.ilerleme?.(i + 1, toplam);
+    }
+    const { error: tamamlaHatasi } = await istemci.rpc('sosyal_paylasim_tamamla', { p_post_id: postId, p_medya: medya });
+    if (tamamlaHatasi) throw paylasimHatasi('Paylaşım tamamlanamadı', tamamlaHatasi);
+    return postId;
+  } catch (e) {
+    await paylasimTemizle(yuklenenler, postId, istemci);
+    throw e;
+  }
+}
+
+async function paylasimTemizle(yollar: string[], postId: string, istemci: SupabaseClient): Promise<void> {
+  try {
+    if (yollar.length) await istemci.storage.from(SOSYAL_PAYLASIM_KOVASI).remove(yollar);
+  } catch {
+    /* Asıl hata yukarıda anlatılıyor. */
+  }
+  try {
+    await istemci.rpc('sosyal_paylasim_iptal', { p_post_id: postId });
+  } catch {
+    /* Aynı sebep. */
+  }
+}
+
+/*
+  AKIŞ TAZELEME İŞARETİ: paylaşım bittiğinde Topluluk sekmesi, odağa
+  döndüğünde akışı baştan okusun; her odakta okusaydı kaydırma konumu
+  her dönüşte sıfırlanırdı.
+*/
+let akisEski = false;
+export const akisiEskit = () => {
+  akisEski = true;
+};
+export const akisEskiMi = (): boolean => {
+  const e = akisEski;
+  akisEski = false;
+  return e;
+};
+
+/* ------------------------------------------------------- alan grupları */
+
+export interface AlanToplulugu {
+  sektorId: string;
+  slug: string;
+  ad: string;
+  uygunMu: boolean;
+  uyeMiyim: boolean;
+  /** Yalnız üye olunan grupta dolu; null "sıfır" değil, "sana verilmiyor" (web). */
+  uyeSayisi: number | null;
+}
+
+export async function topluluklariGetir(istemci: SupabaseClient = supabaseAl()): Promise<AlanToplulugu[]> {
+  const { data, error } = await istemci.rpc('sosyal_topluluklar', {});
+  if (error) throw genelHata('Alan grupları alınamadı', error);
+  return ((data ?? []) as any[]).map((s) => ({
+    sektorId: String(s.sector_id),
+    slug: String(s.slug),
+    ad: String(s.ad),
+    uygunMu: Boolean(s.uygun_mu),
+    uyeMiyim: Boolean(s.uye_miyim),
+    uyeSayisi: s.uye_sayisi === null || s.uye_sayisi === undefined ? null : Number(s.uye_sayisi),
+  }));
+}
+
+/* Web'in toplulukHatasi'yla aynı: ayrım `details`ten. */
+const TOPLULUK_CUMLELERI: Record<string, string> = {
+  'bolum-alani-tanimsiz': 'Bölümün için grup henüz tanımlı değil.',
+  'topluluk-uygun-degil': 'Bu grup senin bölümüne açık değil.',
+  'oturum-yok': 'Oturumun kapanmış görünüyor. Yeniden giriş yap.',
+};
+export function toplulukHatasi(error: SunucuHatasi): SosyalHata {
+  const d = (error?.details ?? '').trim();
+  if (TOPLULUK_CUMLELERI[d]) return new SosyalHata(TOPLULUK_CUMLELERI[d], d);
+  return new SosyalHata('İşlem tamamlanamadı. Yeniden deneyebilirsin.', 'sunucu');
+}
+
+/** `sektorId` bir istek; sunucu uygun alanı kendisi okuyup karşılaştırıyor. */
+export async function toplulugaKatil(sektorId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { error } = await istemci.rpc('sosyal_topluluga_katil', { p_sector_id: sektorId });
+  if (error) throw toplulukHatasi(error);
+}
+
+export async function topluluktanAyril(sektorId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { error } = await istemci.rpc('sosyal_topluluktan_ayril', { p_sector_id: sektorId });
+  if (error) throw toplulukHatasi(error);
+}
+
+/* ------------------------------------------------------------ engel */
+
+export interface EngelliKisi {
+  profilId: string;
+  kullaniciAdi: string | null;
+  gorunenAd: string | null;
+  avatarYolu: string | null;
+  logoAdresi: string | null;
+  engellendiAni: string;
+}
+
+/** Engelle (web engel.ts). Zaten engelliyse (23505) sessizce başarılı. */
+export async function kullaniciyiEngelle(benId: string, hedefId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  if (!benId || !hedefId || benId === hedefId) throw new SosyalHata('Kendini engelleyemezsin.', 'kendin');
+  const { error } = await istemci.from('blocks').insert({ blocker_id: benId, blocked_id: hedefId });
+  if (error && error.code !== '23505') throw new SosyalHata('Engellenemedi. Bağlantını kontrol edip yeniden dene.', 'sunucu');
+}
+
+export async function engeliKaldir(benId: string, hedefId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { error } = await istemci.from('blocks').delete().eq('blocker_id', benId).eq('blocked_id', hedefId);
+  if (error) throw new SosyalHata('Engel kaldırılamadı. Bağlantını kontrol edip yeniden dene.', 'sunucu');
+}
+
+/** Ad engelden sonra RLS'ten okunamıyor; liste sunucu RPC'sinden (web). */
+export async function engellediklerimiGetir(istemci: SupabaseClient = supabaseAl()): Promise<EngelliKisi[]> {
+  const { data, error } = await istemci.rpc('engellediklerim');
+  if (error) {
+    const ag = hataTuru(new Error(error.message ?? '')) === 'baglanti';
+    throw new SosyalHata('Engellediklerin alınamadı. Bağlantını kontrol edip yeniden dene.', ag ? 'baglanti' : 'sunucu');
+  }
+  return ((data ?? []) as any[]).map((s) => ({
+    profilId: s.profil_id,
+    kullaniciAdi: s.kullanici_adi ?? null,
+    gorunenAd: s.gorunen_ad ?? null,
+    avatarYolu: s.avatar_path ?? null,
+    logoAdresi: s.logo_url ?? null,
+    engellendiAni: s.engellendi_at,
+  }));
+}
+
+/* ----------------------------------------------------------- şikâyet */
+
+/*
+  SEBEPLER web'in tek şikâyet formundaki liste (MesajSikayet.tsx):
+  `reports.sebep` sunucuda serbest metin (CHECK yok), yani izinli küme
+  web arayüzünün kümesi. Yeni değer uydurulmuyor; listede olmayan değer
+  gönderilmeden reddediliyor.
+*/
+export const SIKAYET_SEBEPLERI = [
+  { deger: 'taciz', etiket: 'Taciz' },
+  { deger: 'spam', etiket: 'Spam' },
+  { deger: 'uygunsuz', etiket: 'Uygunsuz içerik' },
+  { deger: 'diger', etiket: 'Diğer' },
+] as const;
+export type SikayetSebebi = (typeof SIKAYET_SEBEPLERI)[number]['deger'];
+/** Web'deki açıklama kutusunun maxLength'i. */
+export const SIKAYET_ACIKLAMA_SINIRI = 500;
+
+/**
+ * Paylaşımı şikâyet et — `reports`, hedef_tur 'paylasim' (CHECK:
+ * profil/paylasim/mesaj). Politika: reporter_id = auth.uid().
+ */
+export async function paylasimiSikayetEt(
+  kullaniciId: string,
+  postId: string,
+  sebep: string,
+  aciklama?: string,
+  istemci: SupabaseClient = supabaseAl(),
+): Promise<void> {
+  if (!SIKAYET_SEBEPLERI.some((s) => s.deger === sebep)) throw new SosyalHata('Bir şikâyet sebebi seç.', 'sebep');
+  const metin = (aciklama ?? '').trim().slice(0, SIKAYET_ACIKLAMA_SINIRI);
+  const { error } = await istemci.from('reports').insert({
+    reporter_id: kullaniciId,
+    hedef_tur: 'paylasim',
+    hedef_id: postId,
+    sebep,
+    aciklama: metin || null,
+  });
+  if (error) throw genelHata('Şikâyet gönderilemedi', error);
+}

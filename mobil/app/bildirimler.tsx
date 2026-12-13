@@ -24,8 +24,10 @@ import { hataTuru, type KatalogHataTuru } from '../src/veri/katalog';
   BİLDİRİMLER (mobil B6-1): web'in son 30 bildirimi, web'in zaman
   gruplarıyla. Dokunma önce okundu yazar (iyimser; hata olursa geri alır),
   sonra mobilde karşılığı olan hedefe gider (mesaj bildirimleri B6-4'ten
-  beri Mesajlar sekmesine). Karşılığı olmayan hedefte (ağ, şirket…) yalnız
-  okundu olur; satırda ok simgesi çizilmez.
+  beri Mesajlar sekmesine; paylaşım ve ağ bildirimleri B6-5'ten beri
+  paylaşım ayrıntısına ya da Topluluk sekmesine). Karşılığı olmayan
+  hedefte (başkasının profili, şirket…) yalnız okundu olur; satırda ok
+  simgesi çizilmez.
   Ekrana her dönüşte ve aşağı çekince yenilenir; Realtime yok.
 */
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; bildirimler: Bildirim[] };
@@ -77,6 +79,14 @@ export default function Bildirimler() {
       if (hedef.tur === 'mesajlar') {
         /* Kutu her zaman açık verilir: önceki gelişin ?kutu=istekler değeri sekmede kalmasın. */
         router.navigate({ pathname: '/mesajlar', params: { kutu: hedef.kutu } });
+        return;
+      }
+      if (hedef.tur === 'paylasim') {
+        router.push({ pathname: '/paylasim/[id]', params: { id: hedef.id } });
+        return;
+      }
+      if (hedef.tur === 'topluluk') {
+        router.navigate('/topluluk');
         return;
       }
       if (hedef.tur === 'yol') {
