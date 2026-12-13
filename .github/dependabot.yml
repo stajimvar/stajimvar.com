@@ -1,0 +1,39 @@
+# Bağımlılık güncellemeleri (13 Aralık 2026, Google Play hazırlığı Y6).
+# Güvenlik uyarıları ve güvenlik güncellemeleri depo ayarından açılır;
+# bu dosya yalnız sürüm güncellemelerini düzenler. PR'lar otomatik
+# birleşmez; her biri CI'dan geçip elle incelenir.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      web-kucuk:
+        update-types: [minor, patch]
+
+  # Mobil: Expo SDK ve React Native sürümleri birlikte değişmeli
+  # (npx expo install ile); Dependabot bunları ayrı ayrı yükseltmesin.
+  - package-ecosystem: npm
+    directory: /mobil
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+    groups:
+      mobil-kucuk:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
