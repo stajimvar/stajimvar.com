@@ -28,6 +28,11 @@ updates:
       - dependency-name: "react-dom"
       - dependency-name: "react-native"
       - dependency-name: "react-native-*"
+      # SDK'ya bağlı: büyük sürüm Expo SDK yükseltmesiyle birlikte gelir.
+      - dependency-name: "jest-expo"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
     groups:
       mobil-kucuk:
         update-types: [minor, patch]
