@@ -20,6 +20,7 @@ import {
   ListTodo,
   Scale,
   FileText,
+  Flag,
   GraduationCap,
   Award,
   LayoutDashboard,
@@ -69,7 +70,7 @@ export type YonetimSayfaKimlik =
   | 'sirketler' | 'onay' | 'tarama' | 'kalite' | 'kesfet' | 'bolum' | 'firsatlar' | 'paylasim'
   | 'gunluk' | 'seo' | 'otomasyonlar' | 'bildirimler' | 'guvenlik' | 'veritabani' | 'raporlar' | 'ayarlar'
   | 'crm' | 'crmsirketler' | 'crmkisiler' | 'crmgorevler' | 'crmaktar' | 'crmuyum' | 'crmveri'
-  | 'alanduzelt';
+  | 'alanduzelt' | 'sikayetler';
 
 type Grup = 'genel' | 'platform' | 'crm' | 'operasyon' | 'buyume' | 'sistem';
 
@@ -97,6 +98,8 @@ export const YONETIM_SAYFALARI: {
   { kimlik: 'ogrenciler', etiket: 'Öğrenciler', ikon: GraduationCap, grup: 'platform' },
   /* Faz B-2 (20270228010000): gerekçeli bölüm ve mesleki alan düzeltmesi, işlem kaydıyla. */
   { kimlik: 'alanduzelt', etiket: 'Bölüm ve Alan Düzeltme', ikon: UserCog, grup: 'platform' },
+  /* Y2 (20270313010000): paylaşım, mesaj ve profil şikâyetleri; paylaşımı gerekçeyle kaldırma. */
+  { kimlik: 'sikayetler', etiket: 'Şikâyetler', ikon: Flag, grup: 'platform' },
   { kimlik: 'ilanlar', etiket: 'İlanlar', ikon: FileText, grup: 'platform' },
   { kimlik: 'basvurular', etiket: 'Başvurular', ikon: Send, grup: 'platform' },
   { kimlik: 'sirketler', etiket: 'Şirketler', ikon: Building2, grup: 'platform' },
