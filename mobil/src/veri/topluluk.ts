@@ -202,6 +202,29 @@ export async function resmiSesiAc(kullaniciId: string, istemci: SupabaseClient =
 }
 
 /**
+ * Resmî içeriği sessize al — web'in resmiSessizYaz(true)'su: kendi satırım,
+ * `profile_id` çakışmasında tekrar yazılmaz. Engel resmî paylaşıma işlemiyor
+ * (paylasim_gorunur'un 'resmi' dalı engelli_mi'ye bakmıyor, 20270227010000);
+ * resmî kaynağın kullanıcı elindeki tek kapatma yolu bu.
+ */
+export async function resmiSessizeAl(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { error } = await istemci.from('sosyal_resmi_sessiz').upsert({ profile_id: kullaniciId }, { onConflict: 'profile_id' });
+  if (error) throw genelHata('Sessize alınamadı', error);
+}
+
+export type PaylasimMenuEylemi = 'sikayet' | 'engelle' | 'sessiz';
+
+/**
+ * ⋯ menüsünün seçenekleri. Resmî paylaşımda (kitle 'resmi') "engelle" YOK:
+ * sunucu o dalda engeli tanımıyor, engel satırı yazılır ama akış yenilenince
+ * resmî paylaşım geri gelirdi — işe yaramayan bir düğme. Yerine web'deki gibi
+ * "Sessize al". Şikâyet iki durumda da var.
+ */
+export function paylasimMenusu(p: { resmiMi: boolean }): PaylasimMenuEylemi[] {
+  return p.resmiMi ? ['sikayet', 'sessiz'] : ['sikayet', 'engelle'];
+}
+
+/**
  * Akış sayfası — web'in akisiGetir'i, sayfalı.
  *
  * İMLEÇ SUNUCUNUN: `p_oncesi` bir önceki sayfanın son damgası (ham, kırpılmadan;

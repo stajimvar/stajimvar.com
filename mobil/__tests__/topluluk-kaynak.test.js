@@ -107,6 +107,15 @@ test('Topluluk sekmesi tek parça seçici kullanıyor; ⋯ yalnız başkasının
   expect(kod('app/(sekmeler)/topluluk.tsx')).toMatch(/benimMi=\{item\.yazarId === kullaniciId\}/);
 });
 
+test('⋯ menüsü seçenekleri paylasimMenusu fonksiyonundan: engel ve sessize al koşullu çiziliyor', () => {
+  const k = kod('src/bilesenler/PaylasimEylemleri.tsx');
+  expect(k).toMatch(/paylasimMenusu\(menu\)/);
+  expect(k).toMatch(/secenekler\.includes\('engelle'\) \? \(/);
+  expect(k).toMatch(/secenekler\.includes\('sessiz'\) \? \(/);
+  expect(kod('app/(sekmeler)/topluluk.tsx')).toMatch(/onSessizeAlindi: \(\) => \{\s*setSessiz\(true\);\s*setListe\(\(l\) => l\.filter\(\(p\) => !p\.resmiMi\)\)/);
+  expect(kod('app/paylasim/[id].tsx')).toMatch(/onSessizeAlindi/);
+});
+
 test('Profil sekmesinde Kaydedilen gönderiler ve Engellediklerim bağlantısı', () => {
   const k = oku('app/(sekmeler)/profil.tsx');
   expect(k).toMatch(/metin="Kaydedilen gönderiler" hedef="\/kaydedilen-paylasimlar"/);

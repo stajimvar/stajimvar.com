@@ -5,6 +5,8 @@ import { renk } from '../tema/renkler';
 import {
   kullaniciyiEngelle,
   paylasimiSikayetEt,
+  paylasimMenusu,
+  resmiSessizeAl,
   SIKAYET_ACIKLAMA_SINIRI,
   SIKAYET_SEBEPLERI,
   SosyalHata,
@@ -21,6 +23,9 @@ import {
     sebepler (MesajSikayet.tsx) + isteğe bağlı açıklama (500).
   · Engel onaylı (Alert): onay cümlesi web EngelMenusu'nun cümlesi; tek
     fark kaldırma yeri (mobilde Profil › Engellediklerim).
+  · Resmî paylaşımda (kitle 'resmi') engel yerine "Sessize al": sunucu o
+    dalda engeli tanımıyor (paylasimMenusu'daki gerekçe). Web'deki gibi
+    onaysız; hata olursa cümle Alert ile.
   · Şikâyet sonrası kart bu oturumda listeden gizleniyor (çağıranın işi);
     kalıcı bir gizleme iddiası yok, sunucuda öyle bir kayıt yok.
 */
@@ -28,10 +33,12 @@ export function usePaylasimEylemleri({
   kullaniciId,
   onEngellendi,
   onSikayetEdildi,
+  onSessizeAlindi,
 }: {
   kullaniciId: string | null;
   onEngellendi: (yazarId: string) => void;
   onSikayetEdildi?: (postId: string) => void;
+  onSessizeAlindi?: () => void;
 }) {
   const [menu, setMenu] = useState<AkisPaylasimi | null>(null);
   const [sikayet, setSikayet] = useState<AkisPaylasimi | null>(null);
@@ -58,6 +65,16 @@ export function usePaylasimEylemleri({
     );
   };
 
+  const sessizeAl = () => {
+    if (!kullaniciId) return;
+    resmiSessizeAl(kullaniciId).then(
+      () => onSessizeAlindi?.(),
+      (e) => Alert.alert('Sessize alınamadı', e instanceof SosyalHata ? e.message : 'Sessize alınamadı. Yeniden deneyebilirsin.'),
+    );
+  };
+
+  const secenekler = menu ? paylasimMenusu(menu) : [];
+
   const katman = (
     <>
       <Modal visible={menu !== null} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
@@ -74,17 +91,31 @@ export function usePaylasimEylemleri({
             >
               <Text style={yazi.govde}>Şikâyet et</Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [s.menuSatiri, pressed && s.basili]}
-              onPress={() => {
-                const p = menu;
-                setMenu(null);
-                if (p) engelle(p);
-              }}
-            >
-              <Text style={[yazi.govde, s.tehlike]}>Kullanıcıyı engelle</Text>
-            </Pressable>
+            {secenekler.includes('engelle') ? (
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [s.menuSatiri, pressed && s.basili]}
+                onPress={() => {
+                  const p = menu;
+                  setMenu(null);
+                  if (p) engelle(p);
+                }}
+              >
+                <Text style={[yazi.govde, s.tehlike]}>Kullanıcıyı engelle</Text>
+              </Pressable>
+            ) : null}
+            {secenekler.includes('sessiz') ? (
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [s.menuSatiri, pressed && s.basili]}
+                onPress={() => {
+                  setMenu(null);
+                  sessizeAl();
+                }}
+              >
+                <Text style={yazi.govde}>Sessize al</Text>
+              </Pressable>
+            ) : null}
             <Pressable accessibilityRole="button" style={({ pressed }) => [s.menuSatiri, pressed && s.basili]} onPress={() => setMenu(null)}>
               <Text style={[yazi.govde, s.vazgec]}>Vazgeç</Text>
             </Pressable>

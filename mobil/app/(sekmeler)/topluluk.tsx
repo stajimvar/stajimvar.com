@@ -185,6 +185,11 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
       yukle('sessiz');
     },
     onSikayetEdildi: (postId) => setGizliler((g) => new Set(g).add(postId)),
+    /* Web'deki gibi: resmî kartlar yerelden kalkar, "Sesi aç" satırı belirir. */
+    onSessizeAlindi: () => {
+      setSessiz(true);
+      setListe((l) => l.filter((p) => !p.resmiMi));
+    },
   });
 
   const sesiAc = () => {

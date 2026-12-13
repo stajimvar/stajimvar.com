@@ -9,7 +9,7 @@ import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
 import type { KatalogHataTuru } from '../../src/veri/katalog';
-import { ekranHataTuru, paylasimiGetir, type AkisPaylasimi } from '../../src/veri/topluluk';
+import { akisiEskit, ekranHataTuru, paylasimiGetir, type AkisPaylasimi } from '../../src/veri/topluluk';
 
 /*
   PAYLAŞIM AYRINTISI (mobil B6-5) — web PaylasimSayfasi.
@@ -29,6 +29,7 @@ export default function PaylasimAyrintisi() {
   const [durum, setDurum] = useState<Durum>({ durum: 'yukleniyor' });
   const [yenileniyor, setYenileniyor] = useState(false);
   const [sikayetEdildi, setSikayetEdildi] = useState(false);
+  const [sessizeAlindi, setSessizeAlindi] = useState(false);
   const etk = useEtkilesim(kullaniciId);
   const { durumuOku } = etk;
 
@@ -57,6 +58,11 @@ export default function PaylasimAyrintisi() {
     kullaniciId,
     onEngellendi: () => router.back(),
     onSikayetEdildi: () => setSikayetEdildi(true),
+    /* Kalıcı adreste paylaşım kalır (web: sessizlik akışı süzer, bağlantıyı kapatmaz); akış dönüşte yeniden okunur. */
+    onSessizeAlindi: () => {
+      setSessizeAlindi(true);
+      akisiEskit();
+    },
   });
 
   let icerik: ReactNode = null;
@@ -95,6 +101,11 @@ export default function PaylasimAyrintisi() {
         {sikayetEdildi ? (
           <Text style={[yazi.ikincil, s.bilgi]} accessibilityLiveRegion="polite">
             Şikâyetin alındı.
+          </Text>
+        ) : null}
+        {sessizeAlindi ? (
+          <Text style={[yazi.ikincil, s.bilgi]} accessibilityLiveRegion="polite">
+            StajımVar'ın resmî içerikleri sessizde.
           </Text>
         ) : null}
         <PaylasimKarti

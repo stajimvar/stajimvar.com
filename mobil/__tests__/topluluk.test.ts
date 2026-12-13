@@ -28,6 +28,8 @@ import {
   topluluklariGetir,
   topluluktanAyril,
   paylasimZamani,
+  paylasimMenusu,
+  resmiSessizeAl,
   type SecilenGorsel,
 } from '../src/veri/topluluk';
 
@@ -487,6 +489,24 @@ describe('engel', () => {
       { profilId: YAZAR, kullaniciAdi: 'ayse', gorunenAd: null, avatarYolu: null, logoAdresi: null, engellendiAni: 't' },
     ]);
     expect(rpc).toHaveBeenCalledWith('engellediklerim');
+  });
+});
+
+describe('resmî paylaşım menüsü', () => {
+  test('resmî paylaşımda engel yok, sessize al var; resmî olmayanda engel duruyor', () => {
+    expect(paylasimMenusu({ resmiMi: true })).toEqual(['sikayet', 'sessiz']);
+    expect(paylasimMenusu({ resmiMi: true })).not.toContain('engelle');
+    expect(paylasimMenusu({ resmiMi: false })).toEqual(['sikayet', 'engelle']);
+  });
+
+  test('sessize al: kendi satırım, profile_id çakışmasında upsert; hata web cümlesi', async () => {
+    const { istemci, zincirler } = sahte();
+    await resmiSessizeAl(BEN, istemci);
+    expect(zincirler[0].tablo).toBe('sosyal_resmi_sessiz');
+    expect(zincirler[0].upsert).toHaveBeenCalledWith({ profile_id: BEN }, { onConflict: 'profile_id' });
+    expect(zincirler[0].insert).not.toHaveBeenCalled();
+    const { istemci: bozuk } = sahte({ tablo: () => ({ data: null, error: { code: '42501', message: 'rls' } }) });
+    await expect(resmiSessizeAl(BEN, bozuk)).rejects.toThrow(/^Sessize alınamadı/);
   });
 });
 
