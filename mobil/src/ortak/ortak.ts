@@ -99,3 +99,11 @@ export {
   saatMetni,
   sonMesajOnizlemesi,
 } from '../../../src/lib/mesaj-ekrani.mjs';
+/*
+  Topluluk (mobil B6-5): beğeni/kaydet geçişinin saf kuralı (kilit → yaz →
+  istek → hata ise geri al). React ve tarayıcıya dokunmuyor; web'in
+  PaylasimGovdesi'yle aynı fonksiyon.
+*/
+export { begeniyiTersle, etkilesimGecisi } from '../../../src/lib/sosyal-etkilesim.mjs';
+/* Paylaşım zamanı ("2 dk önce", "dün"); bir haftadan eskisi toLocale'e gitmeden yayinEtiketi'yle yazılıyor. */
+export { gecenSure } from '../../../src/lib/gecen-sure.mjs';
