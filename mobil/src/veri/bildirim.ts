@@ -46,7 +46,7 @@ const hata = (mesaj: string) => new Error(translateError(mesaj));
   Date'i bunu okuyamayabiliyor (ilan-bicimi.ts'teki trGunu aynı kırpmayı
   yapıyor). Okunamayan damga web'in gruplayıcısında "Bugün"e düşerdi.
 */
-const tarihDuzelt = (s: string) =>
+export const tarihDuzelt = (s: string) =>
   s.replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})$/, '$1:00');
 
 export const bildirime = (s: Satir): Bildirim => ({
@@ -99,12 +99,20 @@ export async function tumunuOkunduYap(istemci = supabaseAl()): Promise<number> {
 }
 
 /*
-  HEDEF ÇÖZÜMÜ: target_url web adresi; mobilde karşılığı olan dört biçim
-  dışında (mesajlar, paylaşım, ağ, başkasının profili, şirket, yönetim)
-  ekran yok. Uydurma bir ekran açmak yerine null: satır yalnız okundu olur.
+  HEDEF ÇÖZÜMÜ: target_url web adresi; mobilde karşılığı olan biçimler
+  dışında (paylaşım, ağ, başkasının profili, şirket, yönetim) ekran yok.
+  Uydurma bir ekran açmak yerine null: satır yalnız okundu olur.
+  Mesajlar (B6-4): sunucunun ürettiği üç biçim (20270307010000,
+  20270310010000) Mesajlar sekmesine gider. /mesajlar/<kullanıcı adı>
+  web'de bir sohbet; mobilde kullanıcı adından sohbete eşleme yok,
+  tahminle yanlış sohbet açmak yerine gelen kutusu açılır.
 */
 export type MobilYol = '/ilanlar' | '/basvurularim' | '/profil';
-export type BildirimHedefi = { tur: 'ilan'; onek: string } | { tur: 'yol'; yol: MobilYol } | null;
+export type BildirimHedefi =
+  | { tur: 'ilan'; onek: string }
+  | { tur: 'yol'; yol: MobilYol }
+  | { tur: 'mesajlar'; kutu: 'gelen' | 'istekler' }
+  | null;
 
 export function bildirimHedefi(hedef: string | null | undefined): BildirimHedefi {
   if (typeof hedef !== 'string' || !hedef.startsWith('/') || hedef.startsWith('//')) return null;
@@ -119,6 +127,8 @@ export function bildirimHedefi(hedef: string | null | undefined): BildirimHedefi
   /* URLSearchParams RN'de eksik uygulanmış; sorgu elle okunuyor. */
   if (yol === '/profil' && /(^|&)basvuru=[^&]+/.test(sorgu)) return { tur: 'yol', yol: '/basvurularim' };
   if (yol === '/cv') return { tur: 'yol', yol: '/profil' };
+  if (yol === '/mesajlar') return { tur: 'mesajlar', kutu: /(^|&)kutu=istekler(&|$)/.test(sorgu) ? 'istekler' : 'gelen' };
+  if (/^\/mesajlar\/[^/]+$/.test(yol)) return { tur: 'mesajlar', kutu: 'gelen' };
   return null;
 }
 
