@@ -42,6 +42,26 @@ export const FIRSAT_KATEGORILERI = [
 export type FirsatKategorisi = (typeof FIRSAT_KATEGORILERI)[number]['kimlik'];
 export type FirsatSayilari = Record<FirsatKategorisi, number>;
 
+/*
+  BURSLAR EKRANININ İKİ PARÇASI (ana sayfa v2, kullanıcı kararı 14 Aralık
+  2026): "Burslar | Diğer Fırsatlar". Kategori yeni değil, yalnız
+  gruplanıyor; her kategori tam bir parçada. Yurt Dışı "Burslar"da:
+  kullanıcı kararı; türü 'international' (değişim ve yurt dışı programları
+  dahil). Destek/gençlik programları ile yarışmalar burs değil.
+*/
+export const BURS_SEKMELERI = [
+  { kimlik: 'burslar', etiket: 'Burslar', kategoriler: ['kyk', 'diger-burslar', 'yurt-disi'] },
+  { kimlik: 'diger', etiket: 'Diğer Fırsatlar', kategoriler: ['destek-genclik', 'yarismalar'] },
+] as const satisfies ReadonlyArray<{ kimlik: string; etiket: string; kategoriler: readonly FirsatKategorisi[] }>;
+
+export type BursSekmesi = (typeof BURS_SEKMELERI)[number]['kimlik'];
+
+/** Parçanın kategorileri, FIRSAT_KATEGORILERI sırasıyla. */
+export function sekmeKategorileri(sekme: BursSekmesi) {
+  const kimlikler: readonly string[] = BURS_SEKMELERI.find((t) => t.kimlik === sekme)?.kategoriler ?? [];
+  return FIRSAT_KATEGORILERI.filter((k) => kimlikler.includes(k.kimlik));
+}
+
 export function kategoriBul(kimlik: unknown) {
   return FIRSAT_KATEGORILERI.find((k) => k.kimlik === kimlik) ?? null;
 }

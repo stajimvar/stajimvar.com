@@ -47,21 +47,33 @@ test('yatay kaydırma ya da çip satırı yok', () => {
   }
 });
 
-test('ana sayfa: Fırsatlar kartı sayı bandından sonra, "Son ilanlar"dan önce; yükleme ve hatada da var', () => {
+/*
+  ANA SAYFA v2 (14 Aralık 2026, kullanıcı kararı): B6-2'deki "Fırsatlar ve
+  Burslar" kartı kalktı; aynı ekrana artık hızlı menüdeki "Burslar" kutusu
+  gidiyor. Eski test kartın yerini (bant ile Son ilanlar arası, yükleme ve
+  hatada da) denetliyordu; şimdi kartın yokluğunu ve kapının kutuda
+  olduğunu denetliyor. Kutu veriye bağlı değil: yüklenirken ve hatada da
+  çiziliyor (HizliErisim ana gövdede, durum dallarının dışında).
+*/
+test('ana sayfa: Fırsatlar kartı yok; /firsatlar kapısı hızlı menüdeki Burslar kutusu', () => {
   const k = kod('app/(sekmeler)/index.tsx');
-  const icerik = k.slice(k.indexOf('function Icerik('));
-  const bant = icerik.indexOf('style={s.bant}');
-  const kart = icerik.indexOf('<FirsatlarKarti />');
-  const son = icerik.indexOf('Son ilanlar');
-  expect(bant).toBeGreaterThan(-1);
-  expect(kart).toBeGreaterThan(bant);
-  expect(son).toBeGreaterThan(kart);
-  const yukleniyor = k.slice(k.indexOf('function Yukleniyor('), k.indexOf('function Icerik('));
-  expect(yukleniyor).toMatch(/<FirsatlarKarti \/>/);
-  const hata = k.slice(k.indexOf("durum.durum === 'hata' ?"), k.indexOf('function AramaAlani('));
-  expect(hata.indexOf('<FirsatlarKarti />')).toBeGreaterThan(-1);
-  expect(hata.indexOf('<FirsatlarKarti />')).toBeLessThan(hata.indexOf('<BaglantiHatasi'));
-  expect(k).toMatch(/router\.push\('\/firsatlar'\)/);
+  expect(k).not.toMatch(/FirsatlarKarti/);
+  const menu = k.slice(k.indexOf('const HIZLI_MENU'), k.indexOf('function HizliErisim('));
+  expect(menu).toMatch(/\{ etiket: 'Burslar', simge: '[^']+', git: \(\) => router\.push\('\/firsatlar'\) \}/);
+  const govde = k.slice(k.indexOf('<View style={s.bolumler}>'), k.indexOf('</ScrollView>'));
+  expect(govde).toMatch(/<HizliErisim \/>/);
+  expect(govde).not.toMatch(/durum\.durum === 'hata' \?/);
+});
+
+test('Burslar ekranı: başlık, iki parçalı seçici ve tek parça kategorileri', () => {
+  const k = kod('app/firsatlar/index.tsx');
+  expect(k).toMatch(/BASLIK\('Burslar'\)/);
+  expect(k).toMatch(/BURS_SEKMELERI\.map/);
+  expect(k).toMatch(/sekmeKategorileri\(sekme\)\.filter\(\(k\) => sayilar\[k\.kimlik\] > 0\)/);
+  expect(k).toMatch(/useState<BursSekmesi>\('burslar'\)/);
+  expect(k).toMatch(/accessibilityRole="tab"/);
+  /* Rota ve kategori ekranına gidiş aynı. */
+  expect(k).toMatch(/router\.push\(\{ pathname: '\/firsatlar\/\[kategori\]', params: \{ kategori: k\.kimlik \} \}\)/);
 });
 
 test('profilde Kaydedilen fırsatlar bağlantısı Kaydedilen ilanların altında', () => {

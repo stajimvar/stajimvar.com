@@ -107,3 +107,10 @@ export {
 export { begeniyiTersle, etkilesimGecisi } from '../../../src/lib/sosyal-etkilesim.mjs';
 /* Paylaşım zamanı ("2 dk önce", "dün"); bir haftadan eskisi toLocale'e gitmeden yayinEtiketi'yle yazılıyor. */
 export { gecenSure } from '../../../src/lib/gecen-sure.mjs';
+/*
+  Gündem (ana sayfa v2): Kampüsüm panelinin dış bağlantı süzgeci. Duyuru
+  adresleri zamanlanmış işin resmî sitelerden okuduğu metin; mobil de web
+  panelinin çizdiği ölçüde (yalnız http/https) açıyor. kampusum.mjs saf:
+  içe aktardıkları zaten bu kapıdan gelen fırsat modülleri ve burs-kesif.
+*/
+export { guvenliDisAdres } from '../../../src/lib/kampusum.mjs';

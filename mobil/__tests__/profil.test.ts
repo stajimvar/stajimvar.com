@@ -174,8 +174,18 @@ test('ana sayfa: ilerleme satırı yalnız öğrencide, eksikken; odakta yeniden
   for (const parca of ['profilIlerlemesi(kullaniciId)', 'ilerlemeHedefi(adimlar)', 'router.push(hedef.yol)', 'Linking.openURL(`${SITE_ADRESI}/profil`).catch(', "'open-outline'", "stajimvar.com'da düzenle", 'useFocusEffect(', "oturum.rol === 'student'", 'sonuc.ilerleme.tamam) return null', 'numberOfLines={1}', '<ProfilIlerlemesi oturum={oturum} />']) {
     expect([parca, ana.includes(parca)]).toEqual([parca, true]);
   }
-  /* Satır hızlı erişimin hemen altında. */
-  expect(ana.indexOf('<HizliErisim oturum={oturum} />')).toBeLessThan(ana.indexOf('<ProfilIlerlemesi oturum={oturum} />'));
+  /*
+    Ana sayfa v2 (14 Aralık 2026): satır hızlı menüden sonra, ilan bandının
+    hemen altında (tasarımdaki yer). Hızlı menü artık oturum almıyor
+    (kutuların hepsi misafire açık); eski '<HizliErisim oturum={oturum} />'
+    araması -1 döner ve denetim boşa geçerdi, bu yüzden iki komşu da açıkça aranıyor.
+  */
+  const hizli = ana.indexOf('<HizliErisim />');
+  const bant = ana.indexOf('<IlanBandi durum={durum} />');
+  const satir = ana.indexOf('<ProfilIlerlemesi oturum={oturum} />');
+  expect(hizli).toBeGreaterThan(-1);
+  expect(bant).toBeGreaterThan(hizli);
+  expect(satir).toBeGreaterThan(bant);
 });
 
 /* Hedef (B5c): yalnız şehir mobilde yazılabiliyor; gerisi web profilinde. Sıra web'in profilAdimlari sırası. */
