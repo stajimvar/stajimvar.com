@@ -119,7 +119,8 @@ export type KatalogSayfasi = {
 export type KatalogHataTuru = 'baglanti' | 'zaman-asimi' | 'sunucu';
 export type YuklemeSonucu<T> = { durum: 'veri'; veri: T } | { durum: 'hata'; tur: KatalogHataTuru };
 
-class ZamanAsimi extends Error {}
+/* Rehber verisi (rehber.ts) de aynı türü fırlatıyor; hataTuru tek yerde kalıyor. */
+export class ZamanAsimi extends Error {}
 
 /** Hata türü: ağ, zaman aşımı ya da sunucu (geçersiz yanıt dahil). */
 export function hataTuru(hata: unknown): KatalogHataTuru {
