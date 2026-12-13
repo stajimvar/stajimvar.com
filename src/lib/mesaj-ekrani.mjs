@@ -100,7 +100,7 @@ export function istekHakki(gonderdigim, sinir) {
 
 /**
  * Adresin sorgu dizesinden liste kutusu. Tanınmayan değer 'gelen'.
- * @param {string} sorgu  `window.location.search`
+ * @param {string} sorgu  sayfa adresinin sorgu dizesi (`?kutu=…`)
  * @returns {'gelen' | 'istekler'}
  */
 export function mesajKutusu(sorgu) {
