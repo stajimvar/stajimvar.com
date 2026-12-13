@@ -13,10 +13,19 @@ declare const __dirname: string;
 const { readFileSync } = require('fs') as { readFileSync: (yol: string, kod: string) => string };
 const { join } = require('path') as { join: (...p: string[]) => string };
 
-function istemci(sonuc: { data?: unknown; error?: unknown } | Error) {
+/* hesap: getUser'ın gördüğü durum. 'var' varsayılan; 'silinmis' yerel Supabase'te ölçülen 403 user_not_found; 'ulasilamaz' fırlatır. */
+function istemci(sonuc: { data?: unknown; error?: unknown } | Error, hesap: 'var' | 'silinmis' | 'ulasilamaz' = 'var') {
   const invoke = sonuc instanceof Error ? jest.fn().mockRejectedValue(sonuc) : jest.fn().mockResolvedValue({ data: null, error: null, ...sonuc });
   const signOut = jest.fn().mockResolvedValue({ error: null });
-  return { invoke, signOut, i: { functions: { invoke }, auth: { signOut } } as never };
+  const getUser =
+    hesap === 'ulasilamaz'
+      ? jest.fn().mockRejectedValue(new Error('Network request failed'))
+      : jest.fn().mockResolvedValue(
+          hesap === 'var'
+            ? { data: { user: { id: 'u1' } }, error: null }
+            : { data: { user: null }, error: { name: 'AuthApiError', code: 'user_not_found', status: 403 } },
+        );
+  return { invoke, signOut, getUser, i: { functions: { invoke }, auth: { signOut, getUser } } as never };
 }
 const httpHatasi = (govde: unknown) => ({ name: 'FunctionsHttpError', context: { json: () => Promise.resolve(govde) } });
 
@@ -53,13 +62,69 @@ test('ağ hatası (FunctionsFetchError ya da fırlatılan hata): bağlantı cüm
   }
 });
 
-test('okunamayan gövde ve ok:false yanıt genel hata; oturum kapanmaz', async () => {
-  const bozuk = istemci({ error: { name: 'FunctionsHttpError', context: { json: () => Promise.reject(new Error('x')) } } });
-  const s = await hesabimiSil(bozuk.i);
-  expect(silmeHataMetni(s as never)).toMatch(/^Hesabın silinemedi; hiçbir şey değişmedi\./);
-  const yarim = istemci({ data: { ok: false } });
-  expect(await hesabimiSil(yarim.i)).toEqual({ ok: false, kod: 'hata' });
-  expect(yarim.signOut).not.toHaveBeenCalled();
+test('dosyalara dokunulmadan düşen sunucu hataları: "hiçbir şey değişmedi"; oturum kapanmaz', async () => {
+  for (const kod of ['onay-yok', 'kontrol-hatasi', 'dosya-listesi']) {
+    const c = istemci({ error: httpHatasi({ kod }) });
+    const s = await hesabimiSil(c.i);
+    expect([kod, s]).toEqual([kod, { ok: false, kod: 'hata' }]);
+    expect(silmeHataMetni(s as never)).toMatch(/^Hesabın silinemedi; hiçbir şey değişmedi\./);
+    expect(c.signOut).not.toHaveBeenCalled();
+    expect(c.getUser).not.toHaveBeenCalled();
+  }
+});
+
+test('kısmi silme (dosyalar silindikten sonra hata) ve belirsiz yanıt: "değişmedi" denmez; hesap duruyorsa oturum kapanmaz', async () => {
+  const durumlar = [
+    istemci({ error: httpHatasi({ kod: 'dosya-silinemedi' }) }),
+    istemci({ error: httpHatasi({ kod: 'hazirlik-hatasi' }) }),
+    istemci({ error: httpHatasi({ kod: 'silinemedi' }) }),
+    istemci({ error: { name: 'FunctionsHttpError', context: { json: () => Promise.reject(new Error('x')) } } }),
+    istemci({ data: { ok: false } }),
+  ];
+  for (const c of durumlar) {
+    const s = await hesabimiSil(c.i);
+    expect(s).toEqual({ ok: false, kod: 'kismi' });
+    const metin = silmeHataMetni(s as never);
+    expect(metin).not.toMatch(/değişmedi/);
+    expect(metin).toMatch(/^Hesabın silinemedi, ama yüklediğin bazı dosyalar .* silinmiş olabilir\./);
+    expect(c.getUser).toHaveBeenCalledTimes(1);
+    expect(c.signOut).not.toHaveBeenCalled();
+  }
+});
+
+test('silme sunucuda tamamlanmış, yanıt ulaşmamış: hesap yoksa başarı ve yerel oturum kapanır', async () => {
+  const durumlar = [
+    /* Bağlantı yanıt gelmeden koptu. */
+    istemci(new Error('Network request failed'), 'silinmis'),
+    istemci({ error: { name: 'FunctionsFetchError', context: new Error('Network request failed') } }, 'silinmis'),
+    /* Yeniden deneme: sunucu silinmiş kullanıcıya 401 oturum-yok döner. */
+    istemci({ error: httpHatasi({ kod: 'oturum-yok' }) }, 'silinmis'),
+    /* Ağ geçidi zaman aşımı: gövdede kod yok. */
+    istemci({ error: { name: 'FunctionsHttpError', context: { json: () => Promise.reject(new Error('504')) } } }, 'silinmis'),
+  ];
+  for (const c of durumlar) {
+    expect(await hesabimiSil(c.i)).toEqual({ ok: true, eposta: false });
+    expect(c.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  }
+});
+
+test('hesabın durumu öğrenilemezse sonuç değişmez, oturum kapanmaz', async () => {
+  const c = istemci(new Error('Network request failed'), 'ulasilamaz');
+  expect(await hesabimiSil(c.i)).toEqual({ ok: false, kod: 'ag' });
+  expect(c.signOut).not.toHaveBeenCalled();
+  const baska = istemci({ error: httpHatasi({ kod: 'oturum-yok' }) });
+  baska.getUser.mockResolvedValue({ data: { user: null }, error: { name: 'AuthApiError', code: 'bad_jwt', status: 403 } });
+  expect(await hesabimiSil(baska.i)).toEqual({ ok: false, kod: 'oturum-yok' });
+  expect(baska.signOut).not.toHaveBeenCalled();
+});
+
+test('409 kapıları hesabın durumunu sormaz', async () => {
+  for (const g of [{ kod: 'son-sahip', sirketler: [] }, { kod: 'yonetici' }]) {
+    const c = istemci({ error: httpHatasi(g) }, 'silinmis');
+    expect((await hesabimiSil(c.i)).ok).toBe(false);
+    expect(c.getUser).not.toHaveBeenCalled();
+    expect(c.signOut).not.toHaveBeenCalled();
+  }
 });
 
 test('onay yazısı: Türkçe büyütme, boşluk kırpılır; "SIL" tutmaz', () => {

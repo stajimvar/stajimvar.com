@@ -15,7 +15,31 @@ export const SILME_ONAYI = 'SİL';
 export type HesapSilmeSonucu =
   | { ok: true; eposta: boolean }
   | { ok: false; kod: 'son-sahip'; sirketler: string[] }
-  | { ok: false; kod: 'yonetici' | 'oturum-yok' | 'ag' | 'hata' };
+  | { ok: false; kod: 'yonetici' | 'oturum-yok' | 'ag' | 'hata' | 'kismi' };
+
+/*
+  Sunucu (hesap-sil) dosyaları silmeye başlamadan önce düşen hatalar:
+  bunlarda gerçekten hiçbir şey değişmedi. Ötekilerde (dosya-silinemedi,
+  hazirlik-hatasi, silinemedi) ya da kodu okunamayan yanıtta işin bir
+  kısmı yapılmış olabilir; "değişmedi" denmez.
+*/
+const DEGISIKLIKSIZ = new Set(['onay-yok', 'kontrol-hatasi', 'dosya-listesi', 'yontem']);
+
+/*
+  Yanıt alınamadı ya da belirsizse hesabın sunucuda durup durmadığı
+  soruluyor. Silinmiş kullanıcının eldeki jetonuyla getUser 403
+  user_not_found döner (yerel Supabase'te ölçüldü). true: silinmiş;
+  false: duruyor; null: öğrenilemedi.
+*/
+async function hesapSilindiMi(istemci: SupabaseClient): Promise<boolean | null> {
+  try {
+    const { data, error } = await istemci.auth.getUser();
+    if (data?.user) return false;
+    return (error as { code?: string } | null)?.code === 'user_not_found' ? true : null;
+  } catch {
+    return null;
+  }
+}
 
 /*
   "sil" yazan da onaylamış sayılsın (web toLocaleUpperCase('tr-TR')).
@@ -27,6 +51,20 @@ export function onayYazildiMi(yazi: string): boolean {
 }
 
 export async function hesabimiSil(istemci: SupabaseClient = supabaseAl()): Promise<HesapSilmeSonucu> {
+  const sonuc = await silmeIstegi(istemci);
+  if (sonuc.ok || (sonuc.kod !== 'ag' && sonuc.kod !== 'oturum-yok' && sonuc.kod !== 'kismi')) return sonuc;
+  /*
+    Silme sunucuda tamamlanmış ama yanıt telefona ulaşmamış olabilir
+    (bağlantı koptu, zaman aşımı; yeniden denemede 401). Hesap yoksa
+    sonuç başarıdır ve oturum telefonda kapatılır. Bilgi e-postasının
+    gidip gitmediği bilinmiyor; ekran o cümleyi kurmaz.
+  */
+  if ((await hesapSilindiMi(istemci)) !== true) return sonuc;
+  await istemci.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  return { ok: true, eposta: false };
+}
+
+async function silmeIstegi(istemci: SupabaseClient): Promise<HesapSilmeSonucu> {
   let sonuc: { data: unknown; error: unknown };
   try {
     sonuc = await istemci.functions.invoke('hesap-sil', { body: { onay: SILME_ONAYI } });
@@ -48,10 +86,10 @@ export async function hesabimiSil(istemci: SupabaseClient = supabaseAl()): Promi
     if (govde.kod === 'son-sahip') return { ok: false, kod: 'son-sahip', sirketler: govde.sirketler ?? [] };
     if (govde.kod === 'yonetici') return { ok: false, kod: 'yonetici' };
     if (govde.kod === 'oturum-yok') return { ok: false, kod: 'oturum-yok' };
-    return { ok: false, kod: 'hata' };
+    return { ok: false, kod: govde.kod && DEGISIKLIKSIZ.has(govde.kod) ? 'hata' : 'kismi' };
   }
   const d = (data ?? {}) as { ok?: boolean; eposta?: boolean };
-  if (!d.ok) return { ok: false, kod: 'hata' };
+  if (!d.ok) return { ok: false, kod: 'kismi' };
   /*
     Sunucuda hesap yok; eldeki jeton geçersiz. Yerel kapsam: global çıkış
     silinmiş kullanıcı için sunucuya gidip hata dönebilir, yerel ise
@@ -70,6 +108,9 @@ export function silmeHataMetni(s: Exclude<HesapSilmeSonucu, { ok: true }>): stri
   if (s.kod === 'yonetici') return 'Yönetici hesabı buradan silinemez.';
   if (s.kod === 'oturum-yok') return 'Oturumun düşmüş. Yeniden giriş yapıp tekrar dene.';
   if (s.kod === 'ag') return 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip yeniden dene.';
+  if (s.kod === 'kismi') {
+    return 'Hesabın silinemedi, ama yüklediğin bazı dosyalar (CV, fotoğraf, paylaşım görselleri) silinmiş olabilir. Yeniden dene; sorun sürerse iletisim@stajimvar.com adresine yaz.';
+  }
   return 'Hesabın silinemedi; hiçbir şey değişmedi. Biraz sonra yeniden dene ya da iletisim@stajimvar.com adresine yaz.';
 }
 
