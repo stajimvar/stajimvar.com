@@ -127,3 +127,15 @@ test('bildirimden paylaşım ayrıntısına ve Topluluk sekmesine gidiliyor', ()
   expect(k).toMatch(/router\.push\(\{ pathname: '\/paylasim\/\[id\]', params: \{ id: hedef\.id \} \}\)/);
   expect(k).toMatch(/router\.navigate\('\/topluluk'\)/);
 });
+
+/* Y6: ekran dışındaki kart görsel indirmez; akış görsel ve beğeni toplamını görünürlükle ister. */
+test('akış: etkin değilken indirme başlamaz; görünürlük bağlı', () => {
+  const kart = kod('src/bilesenler/PaylasimKarti.tsx');
+  const etkinSiniri = kart.indexOf('if (!etkin) return;');
+  expect(etkinSiniri).toBeGreaterThan(0);
+  expect(kart.indexOf('gorselIndir(gorsel.storageYolu)')).toBeGreaterThan(etkinSiniri);
+  const akis = kod('app/(sekmeler)/topluluk.tsx');
+  expect(akis).toMatch(/onViewableItemsChanged=\{gorunurlukDegisti\}/);
+  expect(akis).toMatch(/useEtkilesim\(kullaniciId, \{ sayilarGorunurlukle: true \}\)/);
+  expect(akis).toMatch(/gorselEtkin=\{istenebilir\.has\(item\.id\)\}/);
+});

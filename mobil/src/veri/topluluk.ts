@@ -23,6 +23,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { gecenSure } from '../ortak/ortak';
 import { tarihDuzelt } from './bildirim';
 import { konumBilgisiniTemizle } from './gorsel-temizle';
+import { EszamanlilikSiniri, VeriAdresiOnbellegi } from './akis-yukleme';
 import { yayinEtiketi } from './ilan-bicimi';
 import { supabaseAl } from './istemci';
 import { hataTuru } from './katalog';
@@ -300,8 +301,70 @@ export async function paylasimiGetir(postId: string, istemci: SupabaseClient = s
 
 export const SOSYAL_PAYLASIM_KOVASI = 'sosyal-paylasim';
 
-/* Uçuştaki indirmeyi paylaştırır, sonucu SAKLAMAZ (web'deki ucustaPaylas). */
+/*
+  ÖNBELLEK (Y6): akışın ilk açılışı emülatörde 10 saniyeyi aştı; her kart
+  görselini her bağlanışta yeniden indiriyordu (akis-yukleme.ts'teki ölçüm
+  notu). Sonuç artık storage yoluyla saklanıyor; 40 görsel ya da 40 MB
+  karakterlik data: adresi, hangisi önce dolarsa. Sınırlar ölçümden değil
+  tahminden: bir sayfa 20 paylaşım, kapak görseli kova sınırı 5 MB.
+
+  YETKİ ÖNBELLEKTE DONMAZ MI: önbellek yalnız bu oturumun indirdiğini
+  tutuyor; oturum sahibi değişince (çıkış ya da başka hesap) boşalıyor,
+  sırada bekleyen eski indirmeler başlamadan düşüyor ve uçuştaki eski
+  indirmenin sonucu yeni nesle yazılmıyor. Engel/arşiv sonrası aynı
+  oturumda görsel önbellekten görünebilir; kart zaten akıştan kalkıyor
+  (paylasimiGetir ve akisiGetir sunucudan geliyor).
+
+  Hata ve yetkisizlik (null) saklanmıyor: bir sonraki bağlanışta yeniden
+  denenir.
+*/
+export const GORSEL_ONBELLEK_ADEDI = 40;
+export const GORSEL_ONBELLEK_UZUNLUGU = 40 * 1024 * 1024;
+/* 3: ilk ekranda görünen 2 kart + 1 öndeki; base64 dönüşümü JS iş parçacığında, fazlası kaydırmayı tıkıyor. */
+export const GORSEL_ESZAMANLI_INDIRME = 3;
+
+const onbellek = new VeriAdresiOnbellegi(GORSEL_ONBELLEK_ADEDI, GORSEL_ONBELLEK_UZUNLUGU);
+const indirmeSiniri = new EszamanlilikSiniri(GORSEL_ESZAMANLI_INDIRME);
+/* Uçuştaki indirmeyi paylaştırır (web'deki ucustaPaylas). */
 const ucusta = new Map<string, Promise<string | null>>();
+let nesil = 0;
+/* undefined: dinleyici henüz ilk oturumu bildirmedi; null: misafir. */
+let oturumSahibi: string | null | undefined;
+const bagliIstemciler = new WeakSet<object>();
+
+/** Önbelleği ve uçuştaki paylaşımı sıfırlar; eski nesilden dönen sonuç yazılmaz. */
+export function gorselOnbelleginiTemizle(): void {
+  onbellek.temizle();
+  ucusta.clear();
+  nesil++;
+}
+
+/**
+ * Mevcut oturum dinleyicisine (supabase auth) bağlanır. İlk bildirim
+ * (INITIAL_SESSION) yalnız sahibi öğrenir; sonra kimlik değişirse temizlik.
+ * Aynı kimlikle token yenilemesi önbelleği silmez.
+ */
+function oturumaBagla(istemci: SupabaseClient): void {
+  if (bagliIstemciler.has(istemci)) return;
+  bagliIstemciler.add(istemci);
+  const auth = (istemci as Partial<SupabaseClient>).auth;
+  if (!auth || typeof auth.onAuthStateChange !== 'function') return;
+  auth.onAuthStateChange((_olay, oturum) => {
+    const kim = oturum?.user?.id ?? null;
+    if (oturumSahibi !== undefined && kim !== oturumSahibi) gorselOnbelleginiTemizle();
+    oturumSahibi = kim;
+  });
+}
+
+/** Önbellekte varsa eşzamanlı döner: geri kaydırılan kart yer tutucuyu hiç göstermez. */
+export function gorselOnbellektenAl(yol: string): string | undefined {
+  return onbellek.al(yol);
+}
+
+/** Sınamalar için: önbelleğin anlık durumu. */
+export function gorselOnbellekDurumu(): { adet: number; toplamUzunluk: number; calisan: number; bekleyen: number } {
+  return { adet: onbellek.adet, toplamUzunluk: onbellek.toplamUzunluk, calisan: indirmeSiniri.calisanSayisi, bekleyen: indirmeSiniri.bekleyenSayisi };
+}
 
 /** Blob → data: adresi. RN'in FileReader'ı readAsDataURL'i destekliyor. */
 export function blobVeriAdresi(blob: Blob): Promise<string | null> {
@@ -322,19 +385,30 @@ export function blobVeriAdresi(blob: Blob): Promise<string | null> {
  * Hata ya da yetki yoksa null: o kare "Görsel açılamadı" yazar, ötekiler düşmez.
  */
 export function gorselIndir(yol: string, istemci: SupabaseClient = supabaseAl()): Promise<string | null> {
-  const anahtar = `${SOSYAL_PAYLASIM_KOVASI}:${yol}`;
-  const var_ = ucusta.get(anahtar);
+  oturumaBagla(istemci);
+  const hazir = onbellek.al(yol);
+  if (hazir !== undefined) return Promise.resolve(hazir);
+  const var_ = ucusta.get(yol);
   if (var_) return var_;
-  const soz = (async () => {
-    try {
-      const { data, error } = await istemci.storage.from(SOSYAL_PAYLASIM_KOVASI).download(yol);
-      if (error || !data) return null;
-      return await blobVeriAdresi(data as Blob);
-    } catch {
-      return null;
-    }
-  })().finally(() => ucusta.delete(anahtar));
-  ucusta.set(anahtar, soz);
+  const benimNesil = nesil;
+  const soz: Promise<string | null> = indirmeSiniri
+    .calistir(async () => {
+      /* Sırada beklerken oturum değiştiyse eski oturumun isteği yeni oturumla atılmaz. */
+      if (benimNesil !== nesil) return null;
+      try {
+        const { data, error } = await istemci.storage.from(SOSYAL_PAYLASIM_KOVASI).download(yol);
+        if (error || !data) return null;
+        const adres = await blobVeriAdresi(data as Blob);
+        if (adres && benimNesil === nesil) onbellek.koy(yol, adres);
+        return adres;
+      } catch {
+        return null;
+      }
+    })
+    .finally(() => {
+      if (ucusta.get(yol) === soz) ucusta.delete(yol);
+    });
+  ucusta.set(yol, soz);
   return soz;
 }
 
@@ -358,21 +432,51 @@ export async function begeniDurumuGetir(
 ): Promise<Map<string, BegeniDurumu>> {
   const harita = new Map<string, BegeniDurumu>();
   if (!postIdler.length) return harita;
-  for (const id of postIdler) harita.set(id, { begendimMi: false, adet: 0 });
-  const { data, error } = await istemci.from('post_likes').select('post_id').in('post_id', postIdler).eq('user_id', kullaniciId);
-  if (error) throw genelHata('Beğeniler alınamadı', error);
-  for (const s of (data ?? []) as { post_id: string }[]) {
-    const m = harita.get(s.post_id);
-    if (m) m.begendimMi = true;
-  }
-  /* Toplam yalnız RPC'den: politika başkasının satırını vermiyor, tablodan sayılan her zaman 0 ya da 1 olurdu. */
+  const begendiklerim = await begendiklerimiGetir(postIdler, kullaniciId, istemci);
+  for (const id of postIdler) harita.set(id, { begendimMi: begendiklerim.has(id), adet: 0 });
   const sayimlar = await Promise.all(postIdler.map((id) => istemci.rpc('paylasim_begeni_sayisi', { hedef_post: id })));
   sayimlar.forEach((cevap, i) => {
     if (cevap.error) throw genelHata('Beğeniler alınamadı', cevap.error);
-    const satir = Array.isArray(cevap.data) ? cevap.data[0] : cevap.data;
-    if (!satir) return;
+    const adet = sayiSatiri(cevap.data);
     const m = harita.get(postIdler[i]);
-    if (m) m.adet = Number(satir.adet ?? 0);
+    if (m && adet !== null) m.adet = adet;
+  });
+  return harita;
+}
+
+/** Kendi beğendiklerim: tek sorgu, sayfa boyunca bütün kimlikler için. */
+export async function begendiklerimiGetir(postIdler: string[], kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<Set<string>> {
+  const kume = new Set<string>();
+  if (!postIdler.length) return kume;
+  const { data, error } = await istemci.from('post_likes').select('post_id').in('post_id', postIdler).eq('user_id', kullaniciId);
+  if (error) throw genelHata('Beğeniler alınamadı', error);
+  for (const s of (data ?? []) as { post_id: string }[]) kume.add(s.post_id);
+  return kume;
+}
+
+/* Toplam yalnız RPC'den: politika başkasının satırını vermiyor, tablodan sayılan her zaman 0 ya da 1 olurdu. */
+function sayiSatiri(veri: unknown): number | null {
+  const satir = (Array.isArray(veri) ? veri[0] : veri) as { adet?: unknown } | null | undefined;
+  return satir ? Number(satir.adet ?? 0) : null;
+}
+
+/**
+ * Yalnız istenen paylaşımların beğeni toplamı (Y6). Sunucuda toplu bir yol
+ * yok: `akis_paylasimlari` yalnız (id, created_at) dönüyor,
+ * `paylasim_begeni_sayisi` tek kimlik alıyor (20260925020000 ve
+ * 20270227010000 göçleri). Bu yüzden akış sayıyı yalnız görünür kartlar
+ * için istiyor; yeni RPC bu görevin kapsamında değil.
+ *
+ * Hata veren ya da satır vermeyen kimlik haritaya girmez: çağıran onu
+ * "bilinmiyor" sayar, sayı basmaz ve sonra yeniden isteyebilir.
+ */
+export async function begeniSayilariGetir(postIdler: string[], istemci: SupabaseClient = supabaseAl()): Promise<Map<string, number>> {
+  const harita = new Map<string, number>();
+  const sayimlar = await Promise.all(postIdler.map((id) => istemci.rpc('paylasim_begeni_sayisi', { hedef_post: id })));
+  sayimlar.forEach((cevap, i) => {
+    if (cevap.error) return;
+    const adet = sayiSatiri(cevap.data);
+    if (adet !== null) harita.set(postIdler[i], adet);
   });
   return harita;
 }

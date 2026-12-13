@@ -1,14 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { begeniyiTersle, etkilesimGecisi } from '../ortak/ortak';
 import { bosluk, kose, yazi } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import {
   begen,
-  begeniDurumuGetir,
+  begendiklerimiGetir,
+  begeniSayilariGetir,
   begeniyiKaldir,
   gorselIndir,
+  gorselOnbellektenAl,
   kaydet,
   kaydetmeDurumuGetir,
   kaydiKaldir,
@@ -37,16 +39,35 @@ import { KarsiGorseli } from './KarsiGorseli';
  * Çerçeve web gibi 4:5 ve `contain` (kırpma yok); ayrıntıda görselin
  * kendi oranı biliniyorsa o oran.
  */
-export function PaylasimFotografi({ gorsel, kendiOrani = false }: { gorsel: PaylasimGorseli; kendiOrani?: boolean }) {
-  const [adres, setAdres] = useState<string | null | undefined>(undefined);
+export const PaylasimFotografi = memo(function PaylasimFotografi({
+  gorsel,
+  kendiOrani = false,
+  etkin = true,
+}: {
+  gorsel: PaylasimGorseli;
+  kendiOrani?: boolean;
+  /**
+   * false iken indirme BAŞLATILMAZ (akışta ekran dışındaki kart, Y6);
+   * önbellekte varsa yine gösterilir. Varsayılan true: ayrıntı ve
+   * kaydedilenler eskisi gibi hemen ister.
+   */
+  etkin?: boolean;
+}) {
+  const [adres, setAdres] = useState<string | null | undefined>(() => gorselOnbellektenAl(gorsel.storageYolu));
   useEffect(() => {
-    let canli = true;
+    const hazir = gorselOnbellektenAl(gorsel.storageYolu);
+    if (hazir !== undefined) {
+      setAdres(hazir);
+      return;
+    }
     setAdres(undefined);
+    if (!etkin) return;
+    let canli = true;
     gorselIndir(gorsel.storageYolu).then((a) => canli && setAdres(a));
     return () => {
       canli = false;
     };
-  }, [gorsel.storageYolu]);
+  }, [gorsel.storageYolu, etkin]);
   const oran = kendiOrani && gorsel.genislik && gorsel.yukseklik ? gorsel.genislik / gorsel.yukseklik : 4 / 5;
   return (
     <View style={[s.cerceve, { aspectRatio: oran }]}>
@@ -64,7 +85,7 @@ export function PaylasimFotografi({ gorsel, kendiOrani = false }: { gorsel: Payl
       ) : null}
     </View>
   );
-}
+});
 
 /* ------------------------------------------------------- etkileşim kancası */
 
@@ -76,25 +97,110 @@ const BEGENI_YOK: BegeniDurumu = { begendimMi: false, adet: 0 };
  * kilit → iyimser yazım → istek → hata ise önceki doğru duruma dönüş ve
  * web'in cümlesi. Kilit paylaşım başına bir ref'te: iki hızlı dokunuş iki
  * istek üretmesin.
+ *
+ * BEĞENİ TOPLAMI (Y6): sunucuda toplu yol yok, `paylasim_begeni_sayisi`
+ * kimlik başına bir RPC (begeniSayilariGetir'in notu). İlk sayfada 20 RPC
+ * kart görünmeden atılıyordu. `sayilarGorunurlukle` açıkken durumuOku
+ * yalnız kendi beğenilerimi ve kayıtları okur; toplamları ekran
+ * `sayilariIste` ile görünür kartlar için ister. Alınan/istenen kimlikler
+ * ref'te: aynı kart ikinci kez istek atmaz. `sifirla` (ilk okuma, aşağı
+ * çekme) nesli artırır; eski nesilden dönen sayı yazılmaz.
+ *
+ * Eylem işlevleri (begeniDegistir, kayitDegistir, sayilariIste) kimliği
+ * argüman alıyor ve sabit: memo'lu akış kartı her beğenide bütün listeyi
+ * yeniden çizmesin.
  */
-export function useEtkilesim(kullaniciId: string | null) {
+export function useEtkilesim(kullaniciId: string | null, secenek: { sayilarGorunurlukle?: boolean } = {}) {
+  const gorunurlukle = secenek.sayilarGorunurlukle ?? false;
   const [begeniler, setBegeniler] = useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = useState<Set<string>>(new Set());
   const [hatalar, setHatalar] = useState<Map<string, string>>(new Map());
   const kilitler = useRef(new Set<string>());
+  const begeniRef = useRef(begeniler);
+  begeniRef.current = begeniler;
+  const kayitRef = useRef(kayitlilar);
+  kayitRef.current = kayitlilar;
+  const nesil = useRef(0);
+  const sayiIstenen = useRef(new Set<string>());
+  const sayiAlinan = useRef(new Set<string>());
 
-  /* Okunamazsa sessiz: sayı ve dolu simge çizilmez, uydurulmaz (web aynı). */
+  /*
+    Sayı, istek atıldıktan sonra yerelde beğenilip/geri alındıysa sunucu
+    sayısı o değişikliği içermiyor olabilir: istek anındaki durumla fark
+    kadar düzeltilir. Okunamazsa sessiz: sayı basılmaz, uydurulmaz (web).
+  */
+  const sayilariIste = useCallback(
+    (idler: string[]) => {
+      if (!kullaniciId) return;
+      const yeni = [...new Set(idler)].filter((id) => !sayiIstenen.current.has(id));
+      if (!yeni.length) return;
+      for (const id of yeni) sayiIstenen.current.add(id);
+      const benim = nesil.current;
+      const istekAni = new Map(yeni.map((id) => [id, begeniRef.current.get(id)?.begendimMi]));
+      begeniSayilariGetir(yeni).then(
+        (sayilar) => {
+          if (benim !== nesil.current) return;
+          for (const id of yeni) {
+            if (sayilar.has(id)) sayiAlinan.current.add(id);
+            else sayiIstenen.current.delete(id);
+          }
+          if (!sayilar.size) return;
+          setBegeniler((m) => {
+            const y = new Map(m);
+            for (const [id, sunucu] of sayilar) {
+              const d = y.get(id);
+              const once = istekAni.get(id);
+              const fark = d && once !== undefined && d.begendimMi !== once ? (d.begendimMi ? 1 : -1) : 0;
+              y.set(id, { begendimMi: d?.begendimMi ?? false, adet: Math.max(sunucu + fark, 0) });
+            }
+            return y;
+          });
+        },
+        () => {
+          if (benim === nesil.current) for (const id of yeni) sayiIstenen.current.delete(id);
+        },
+      );
+    },
+    [kullaniciId],
+  );
+
   const durumuOku = useCallback(
     async (idler: string[], sifirla: boolean) => {
       if (!kullaniciId) return;
+      if (sifirla) {
+        nesil.current++;
+        sayiIstenen.current.clear();
+        sayiAlinan.current.clear();
+      }
+      const benim = nesil.current;
+      if (!gorunurlukle) sayilariIste(idler);
       const [b, k] = await Promise.all([
-        begeniDurumuGetir(idler, kullaniciId).catch(() => new Map<string, BegeniDurumu>()),
+        begendiklerimiGetir(idler, kullaniciId).catch(() => null),
         kaydetmeDurumuGetir(idler, kullaniciId).catch(() => new Set<string>()),
       ]);
-      setBegeniler((m) => (sifirla ? b : new Map([...m, ...b])));
+      if (benim !== nesil.current) return;
+      /* Kendi beğenim okunamadıysa o kartlarda sayı da dolu simge de çizilmez (eskisi gibi). */
+      if (!b) {
+        for (const id of idler) {
+          sayiIstenen.current.add(id);
+          sayiAlinan.current.delete(id);
+        }
+      }
+      setBegeniler((m) => {
+        const y = sifirla ? new Map<string, BegeniDurumu>() : new Map(m);
+        for (const id of idler) {
+          if (!b) {
+            y.delete(id);
+            continue;
+          }
+          const adet = sayiAlinan.current.has(id) ? (m.get(id)?.adet ?? 0) : 0;
+          y.set(id, { begendimMi: b.has(id), adet });
+        }
+        return y;
+      });
       setKayitlilar((m) => (sifirla ? k : new Set([...[...m].filter((x) => !idler.includes(x)), ...k])));
     },
-    [kullaniciId],
+    [kullaniciId, gorunurlukle, sayilariIste],
   );
 
   const hataYaz = (id: string) => (metin: string | null) =>
@@ -110,43 +216,50 @@ export function useEtkilesim(kullaniciId: string | null) {
     else kilitler.current.delete(id);
   };
 
-  const begeniDegistir = (postId: string) => {
-    if (!kullaniciId) return;
-    const onceki = begeniler.get(postId) ?? BEGENI_YOK;
-    void etkilesimGecisi({
-      kilitliMi: kilitler.current.has(postId),
-      onceki,
-      sonraki: begeniyiTersle(onceki),
-      yaz: (d: BegeniDurumu) => setBegeniler((m) => new Map(m).set(postId, d)),
-      kilitle: kilitle(postId),
-      hataYaz: hataYaz(postId),
-      istek: () => (onceki.begendimMi ? begeniyiKaldir(postId, kullaniciId) : begen(postId, kullaniciId)),
-      hataMetni: onceki.begendimMi ? 'Beğenin kaldırılamadı; beğenin duruyor.' : 'Beğenin kaydedilemedi; paylaşımı beğenmedin.',
-    });
-  };
+  /* Ref'ten okunan "önceki": son çizimin durumu, eskiden kapanıştan okunanla aynı. */
+  const begeniDegistir = useCallback(
+    (postId: string) => {
+      if (!kullaniciId) return;
+      const onceki = begeniRef.current.get(postId) ?? BEGENI_YOK;
+      void etkilesimGecisi({
+        kilitliMi: kilitler.current.has(postId),
+        onceki,
+        sonraki: begeniyiTersle(onceki),
+        yaz: (d: BegeniDurumu) => setBegeniler((m) => new Map(m).set(postId, d)),
+        kilitle: kilitle(postId),
+        hataYaz: hataYaz(postId),
+        istek: () => (onceki.begendimMi ? begeniyiKaldir(postId, kullaniciId) : begen(postId, kullaniciId)),
+        hataMetni: onceki.begendimMi ? 'Beğenin kaldırılamadı; beğenin duruyor.' : 'Beğenin kaydedilemedi; paylaşımı beğenmedin.',
+      });
+    },
+    [kullaniciId],
+  );
 
-  const kayitDegistir = (postId: string) => {
-    if (!kullaniciId) return;
-    const onceki = kayitlilar.has(postId);
-    void etkilesimGecisi({
-      kilitliMi: kilitler.current.has(postId),
-      onceki,
-      sonraki: !onceki,
-      yaz: (d: boolean) =>
-        setKayitlilar((m) => {
-          const y = new Set(m);
-          if (d) y.add(postId);
-          else y.delete(postId);
-          return y;
-        }),
-      kilitle: kilitle(postId),
-      hataYaz: hataYaz(postId),
-      istek: () => (onceki ? kaydiKaldir(postId, kullaniciId) : kaydet(postId, kullaniciId)),
-      hataMetni: onceki ? 'Kaydın kaldırılamadı; paylaşım kayıtlarında duruyor.' : 'Paylaşım kaydedilemedi; kayıtlarında bir değişiklik olmadı.',
-    });
-  };
+  const kayitDegistir = useCallback(
+    (postId: string) => {
+      if (!kullaniciId) return;
+      const onceki = kayitRef.current.has(postId);
+      void etkilesimGecisi({
+        kilitliMi: kilitler.current.has(postId),
+        onceki,
+        sonraki: !onceki,
+        yaz: (d: boolean) =>
+          setKayitlilar((m) => {
+            const y = new Set(m);
+            if (d) y.add(postId);
+            else y.delete(postId);
+            return y;
+          }),
+        kilitle: kilitle(postId),
+        hataYaz: hataYaz(postId),
+        istek: () => (onceki ? kaydiKaldir(postId, kullaniciId) : kaydet(postId, kullaniciId)),
+        hataMetni: onceki ? 'Kaydın kaldırılamadı; paylaşım kayıtlarında duruyor.' : 'Paylaşım kaydedilemedi; kayıtlarında bir değişiklik olmadı.',
+      });
+    },
+    [kullaniciId],
+  );
 
-  return { begeniler, kayitlilar, hatalar, durumuOku, begeniDegistir, kayitDegistir };
+  return { begeniler, kayitlilar, hatalar, durumuOku, sayilariIste, begeniDegistir, kayitDegistir };
 }
 
 /* ------------------------------------------------------------------ kart */
@@ -162,6 +275,7 @@ export function PaylasimKarti({
   onKaydet,
   onMenu,
   onAc,
+  gorselEtkin = true,
 }: {
   paylasim: AkisPaylasimi;
   begeni: BegeniDurumu | undefined;
@@ -175,6 +289,8 @@ export function PaylasimKarti({
   onMenu: () => void;
   /** Akışta görsele ve açıklamaya dokununca ayrıntı; ayrıntıda verilmez. */
   onAc?: () => void;
+  /** Akışta ekran dışındaki kart görsel indirmez (PaylasimFotografi.etkin). */
+  gorselEtkin?: boolean;
 }) {
   const ad = yazarAdi(paylasim.yazar);
   const altSatir = [paylasim.yazar.bolumAdi, paylasim.yazar.sektorAdi].filter(Boolean).join(' · ');
@@ -188,12 +304,12 @@ export function PaylasimKarti({
       {ayrinti ? (
         <View style={s.dikey}>
           {paylasim.gorseller.map((g) => (
-            <PaylasimFotografi key={g.sira} gorsel={g} kendiOrani />
+            <PaylasimFotografi key={g.sira} gorsel={g} kendiOrani etkin={gorselEtkin} />
           ))}
         </View>
       ) : kapak ? (
         <View>
-          <PaylasimFotografi gorsel={kapak} />
+          <PaylasimFotografi gorsel={kapak} etkin={gorselEtkin} />
           {paylasim.gorselSayisi > 1 ? (
             <View style={s.adetRozeti} accessibilityElementsHidden importantForAccessibility="no">
               <Text style={s.adetRozetiMetni}>1/{paylasim.gorselSayisi}</Text>
