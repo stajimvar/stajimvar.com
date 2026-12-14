@@ -74,7 +74,13 @@ test('Ne arıyorsun?: iki sütun yan yana, sığmazsa flexWrap ile alt alta; yaz
   expect(ARAYIS).toMatch(/<View style=\{\[s\.bolum, \{ flexBasis: sutunTabani \}\]\}>/);
   expect(ARAYIS).toMatch(/<View style=\{s\.sutunlar\}>\s*\{bolum\('staj'\)\}\s*\{bolum\('is'\)\}\s*<\/View>/);
   expect(ARAYIS).toMatch(/Staj arayan öğrenciler listesinde görünürsün\./);
-  expect(ARAYIS).toMatch(/'Staj tercihlerin' : 'İş tercihlerin'/);
+  /*
+    14 Aralık 2026: tercih bağlantısı sütunun altından çıktı; iki sütunun
+    ALTINDA, yalnız açık arayış için tam genişlik tek satır (yer kaplamasın
+    isteği). Satır metni ve hedefi profil-kaynak.test.js'te.
+  */
+  expect(ARAYIS).toMatch(/'Staj tercihleri' : 'İş tercihleri'/);
+  expect(ARAYIS.indexOf('<TercihSatiri')).toBeGreaterThan(ARAYIS.indexOf("{bolum('is')}"));
 });
 
 /* Profil v5: aynı üst blok; düğme, arayış ve başlıktaki + burada yok; başlık mevcut yığın başlığı. */

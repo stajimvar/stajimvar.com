@@ -24,7 +24,7 @@
  * kutusu profilden kalktı (panel notu Hesap ve Ayarlar'da); Profili
  * Düzenle + Özgeçmiş (CV) rol yerine student_profiles satırına bağlı.
  */
-const { readFileSync } = require('fs');
+const { readFileSync, existsSync } = require('fs');
 const { join } = require('path');
 
 const oku = (yol) => readFileSync(join(__dirname, '..', yol), 'utf8');
@@ -250,14 +250,43 @@ test('CV işlemleri Özgeçmiş ekranında: yükle, görüntüle, değiştir, si
   expect(CV).toMatch(/BASLIK\('Özgeçmiş \(CV\)'\)/);
 });
 
-test('Ne arıyorsun?: anahtarlar web\'in yoluyla yazıyor; tercihler web\'e dış bağlantı; rıza metni her zaman', () => {
+/*
+  14 Aralık 2026 (kullanıcı isteği: tercihler uygulama içinde, kart az yer
+  kaplasın): eski test tercihlerin web'e dış bağlantı olduğunu ve rıza
+  metninin her zaman açık durduğunu denetliyordu. Şimdi tercih satırları
+  mobil ekrana gidiyor (web adresi yok) ve rıza metni "Görünürlük
+  hakkında" satırının arkasında katlanıyor — metin aynı, kaldırılmadı.
+  Anahtar, güncellik şeridi ve 45 gün notu denetimleri aynen duruyor.
+*/
+test('Ne arıyorsun?: anahtarlar web\'in yoluyla yazıyor; tercihler uygulama içi ekrana; web adresi yok', () => {
   expect(ARAYIS).toMatch(/await arayisiCevir\(kullaniciId, d, hangi\)/);
   expect(ARAYIS).toMatch(/accessibilityRole="switch"/);
   expect(ARAYIS).toMatch(/accessibilityState=\{\{ checked: p\.acik, disabled: p\.bekliyor, busy: p\.bekliyor \}\}/);
-  expect(ARAYIS).toMatch(/Linking\.openURL\(`\$\{SITE_ADRESI\}\/profil`\)/);
-  expect(ARAYIS).toMatch(/accessibilityRole="link"/);
-  expect(ARAYIS).toMatch(/\{PAYLASILAN\} onlara görünür/);
   expect(ARAYIS).toMatch(/Evet, hâlâ arıyorum/);
+  expect(ARAYIS).toMatch(/arayışın 45 gün onaylanmadığı için/);
+  /* Tercih satırları: mobil rota; dış bağlantı ve web notu yok. */
+  expect(ARAYIS).toMatch(/router\.push\(tur === 'staj' \? '\/tercihler\/staj' : '\/tercihler\/is'\)/);
+  expect(ARAYIS).not.toMatch(/Linking|SITE_ADRESI|WEB_NOTU|open-outline|stajimvar\.com/);
+  expect(ARAYIS).toMatch(/Tercihlerini düzenle/);
+  expect(ARAYIS).toMatch(/accessibilityRole="link"/);
+  /* Web'deki gibi yalnız açık arayışın satırı. */
+  expect(ARAYIS).toMatch(/const tercihSatirlari = \(\['staj', 'is'\] as const\)\.filter\(\(x\) => \(x === 'staj' \? d\.stajArayan : d\.isArayan\)\);/);
+  expect(existsSync(join(__dirname, '..', 'app', 'tercihler', '[tur].tsx'))).toBe(true);
+});
+
+test('Ne arıyorsun?: rıza metni "Görünürlük hakkında" arkasında, aynı kartta katlanır', () => {
+  expect(ARAYIS).toMatch(/const \[rizaAcik, setRizaAcik\] = useState\(false\);/);
+  const satir = ARAYIS.slice(ARAYIS.indexOf('<Pressable\n        accessibilityRole="button"\n        accessibilityLabel="Görünürlük hakkında"'), ARAYIS.indexOf('{rizaAcik ? ('));
+  expect(satir).toMatch(/accessibilityRole="button"/);
+  expect(satir).toMatch(/accessibilityState=\{\{ expanded: rizaAcik \}\}/);
+  expect(satir).toMatch(/onPress=\{\(\) => setRizaAcik\(\(x\) => !x\)\}/);
+  expect(satir).toMatch(/information-circle-outline/);
+  expect(ARAYIS).toMatch(/gorunurluk: \{ minHeight: 44,/);
+  /* Metin aynı kartın içinde, satırın hemen altında; kaldırılmadı. Web sabitiyle eşitlik arayis.test.ts'te. */
+  const metin = ARAYIS.slice(ARAYIS.indexOf('{rizaAcik ? ('), ARAYIS.indexOf('function TercihSatiri'));
+  expect(metin).toMatch(/\{acikVar \? 'Şu an' : 'Açarsan'\} yalnızca <Text style=\{s\.kalin\}>StajımVar'ın doğruladığı şirketler<\/Text>/);
+  expect(metin).toMatch(/\{PAYLASILAN\} onlara görünür/);
+  expect(metin).toMatch(/45 gün yanıt vermezsen arayışın kendiliğinden kapanır\./);
 });
 
 test('tamamlama yüzdesi ana sayfayla aynı veri fonksiyonlarından', () => {

@@ -32,7 +32,8 @@ const satirlar = (k) =>
 const BEKLENEN = [
   ['Profil Bilgileri', 'mobil', '/profil/temel-bilgiler'],
   ['Eğitim Bilgileri', 'web', '/profil'],
-  ['Çalışma Tercihleri', 'web', '/profil'],
+  /* 14 Aralık 2026: web'e dış bağlantı yerine uygulama içi ara ekran (Staj / İş). */
+  ['Çalışma Tercihleri', 'mobil', '/calisma-tercihleri'],
   ['İlgi Alanları', 'web', '/profil'],
   ['Hakkımda', 'web', '/profil'],
   ['Kaydedilenler', 'mobil', '/kaydedilenler-menu'],
@@ -108,6 +109,22 @@ test('mobil hedeflerin ekranı var', () => {
   for (const x of [...satirlar(EKRAN), ...satirlar(MENU)].filter((y) => y.tur === 'mobil')) {
     expect([x.hedef, existsSync(join(__dirname, '..', 'app', `${x.hedef}.tsx`))]).toEqual([x.hedef, true]);
   }
+});
+
+/*
+  Çalışma Tercihleri (14 Aralık 2026): tek satır iki ayrı ekrana gidiyor;
+  doğrudan staja bağlansaydı iş tercihi Ayarlar'dan ulaşılamaz kalırdı.
+  İki hedef tek dinamik rota (app/tercihler/[tur].tsx). Dış bağlantı yok.
+*/
+test('Çalışma Tercihleri ara ekranı: Staj ve İş tercihleri uygulama içi', () => {
+  const ARA = kod('app/calisma-tercihleri.tsx');
+  expect(satirlar(ARA).map((x) => [x.metin, x.tur, x.hedef])).toEqual([
+    ['Staj tercihleri', 'mobil', '/tercihler/staj'],
+    ['İş tercihleri', 'mobil', '/tercihler/is'],
+  ]);
+  expect(ARA).not.toMatch(/webAdresi|SITE_ADRESI/);
+  expect(existsSync(join(__dirname, '..', 'app', 'tercihler', '[tur].tsx'))).toBe(true);
+  expect(satirlar(EKRAN).find((x) => x.metin === 'Çalışma Tercihleri').ozellik).not.toMatch(/webAdresi/);
 });
 
 test('Kaydedilenler ara ekranı: Kaydedilen İlanlar ve Kaydedilen Gönderiler erişilebilir', () => {

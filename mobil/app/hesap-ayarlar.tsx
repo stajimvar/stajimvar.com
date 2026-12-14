@@ -17,9 +17,11 @@ import { ogrenciSatiriVarMi, ogrenciSatirlariGorunur } from '../src/veri/profil-
   HER SATIRIN HEDEFİ GERÇEK (AyarSatiri'nin dört türü):
   · Mobilde ekranı olan → uygulama içi.
   · Mobilde ekranı yok ama web'de düzenleme yeri var → web'e dış bağlantı.
-    Eğitim, Çalışma Tercihleri, İlgi Alanları ve Hakkımda'nın düzenleyicisi
-    web'in birleşik CV ekranında (ProfilDuzenleme, ArayisKartlari,
-    DilVeYetenek, KisiselBilgiler); /profil sahibini oraya götürüyor.
+    Eğitim, İlgi Alanları ve Hakkımda'nın düzenleyicisi web'in birleşik CV
+    ekranında (ProfilDuzenleme, DilVeYetenek, KisiselBilgiler); /profil
+    sahibini oraya götürüyor. Çalışma Tercihleri 14 Aralık 2026'dan beri
+    uygulama içi (calisma-tercihleri.tsx → tercihler/[tur].tsx): web'le
+    aynı sütunlara yazıyor, öğrenci siteye gönderilmiyor.
   · İkisinde de yok → "Yakında", dokunulamaz. Tek örnek Gizlilik ve
     Güvenlik: /gizlilik bir POLİTİKA metni, ayar sayfası değil; ona
     bağlamak var olmayan bir ayarı varmış gibi gösterirdi.
@@ -118,7 +120,7 @@ export default function HesapAyarlari() {
           <AyarGrubu etiket="Profil">
             <AyarSatiri metin="Profil Bilgileri" hedef="/profil/temel-bilgiler" simge="person-outline" />
             <AyarSatiri metin="Eğitim Bilgileri" webAdresi={`${SITE_ADRESI}/profil`} simge="school-outline" />
-            <AyarSatiri metin="Çalışma Tercihleri" webAdresi={`${SITE_ADRESI}/profil`} simge="briefcase-outline" aciklama="Staj ve iş tercihlerin" />
+            <AyarSatiri metin="Çalışma Tercihleri" hedef="/calisma-tercihleri" simge="briefcase-outline" aciklama="Staj ve iş tercihlerin" />
             <AyarSatiri metin="İlgi Alanları" webAdresi={`${SITE_ADRESI}/profil`} simge="sparkles-outline" />
             <AyarSatiri metin="Hakkımda" webAdresi={`${SITE_ADRESI}/profil`} simge="document-text-outline" />
           </AyarGrubu>
