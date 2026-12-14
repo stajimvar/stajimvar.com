@@ -70,7 +70,8 @@ function Zil({ kullaniciId }: { kullaniciId: string }) {
 }
 
 /*
-  PROFİL BAŞLIĞI SAĞ (Profil v3): mevcut zil + "Hesap ve Ayarlar" düğmesi.
+  PROFİL BAŞLIĞI SAĞ (Profil v4): mevcut zil + dişli (settings-outline,
+  14 Aralık 2026; v3'teki ☰ yerine) → "Hesap ve Ayarlar".
   Yalnız profil sekmesinin headerRight'ı; zil öteki sekmelerdeki aynı
   bileşen, okunmamış sayısı aynı kaynaktan. Misafirde çizilmez: hesap
   ayarı olmayan kullanıcıya boş bir menü sahte olurdu.
@@ -85,7 +86,7 @@ function ProfilBasligiSag({ kullaniciId }: { kullaniciId: string }) {
         onPress={() => router.push('/hesap-ayarlar')}
         style={({ pressed }) => [s.menu, pressed && s.basili]}
       >
-        <Ionicons name="menu-outline" size={26} color={renk.metin} />
+        <Ionicons name="settings-outline" size={24} color={renk.metin} />
       </Pressable>
     </View>
   );
@@ -168,7 +169,7 @@ export default function SekmeDuzeni() {
           title: 'Profil',
           tabBarAccessibilityLabel: 'Profil',
           tabBarIcon: simge('person', 'person-outline'),
-          /* Yalnız bu sekmede zilin yanına ☰ (Profil v3); sekme listesi ve öteki başlıklar aynen. */
+          /* Yalnız bu sekmede zilin yanına dişli (Profil v4); sekme listesi ve öteki başlıklar aynen. */
           headerRight: kullaniciId ? () => <ProfilBasligiSag kullaniciId={kullaniciId} /> : undefined,
         }}
       />

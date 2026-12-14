@@ -1,17 +1,23 @@
 /**
- * PROFİL ÖZETİ (mobil Profil v3) — başlık, sayaçlar, kendi paylaşımlarım,
- * Hakkında ve Eğitim sekmelerinin verisi.
+ * PROFİL ÖZETİ (mobil Profil v3/v4) — başlık, sayaçlar, paylaşım ızgarası,
+ * Hakkında ve Eğitim sekmelerinin verisi; öğrenci satırı görünürlük kuralı.
  *
  * YENİ TABLO, RPC YA DA POLİTİKA YOK. Her okuma web'in kullandığı yoldan:
  * · Başlık: `social_profiles` (kendi satırı; web'in kendiSosyalProfiliGetir'i,
  *   `profile_id = auth.uid()`) ve `profiles.created_at` ("kendi profilini
  *   okur" politikası: id = auth.uid()).
  * · Sayaçlar: web'in sosyalSayaclariGetir'i — `sosyal_sayaclar` RPC'si
- *   (security definer, `sosyal_gorunur` kapısı). RPC takipçi/takip de
- *   döndürüyor; burada OKUNMUYOR: ürün kararı tek ilişkinin karşılıklı
- *   Bağlantı olduğu, profilde takipçi sayısı yok.
- * · Kendi paylaşımlarım: web'in paylasimlariGetir'i — `posts` (yazar kendi
- *   satırını okur), yalnız `durum = 'hazir'` ve arşivlenmemiş.
+ *   (security definer, `sosyal_gorunur` kapısı). Paylaşım, Bağlantı ve
+ *   Takip (`takip`: kişinin TAKİP ETTİĞİ sayı; `takipler.takipci_id`)
+ *   okunur — kullanıcı 14 Aralık 2026'da Takip sayacını istedi. RPC'nin
+ *   kişiyi takip edenleri sayan sütunu BİLEREK OKUNMUYOR: o karar
+ *   değişmedi, profilde takipçi sayısı yok.
+ * · Paylaşımlar: web'in paylasimlariGetir'i — `posts`, yalnız
+ *   `durum = 'hazir'` ve arşivlenmemiş. Kendi profilinde yazar kendi
+ *   satırını okur; başkasınınkinde RLS (paylasim_gorunur) yalnız bakanın
+ *   görebileceklerini verir, istemci süzgeci aynı.
+ * · Öğrenci satırı var mı: `student_profiles` ("ogrenci kendi profili",
+ *   id = auth.uid()). Öğrenciye özgü parçalar ROLE değil bu satıra bağlı.
  *
  * SIFIR UYDURULMAZ: sayaç RPC'si sıfır satır döndürürse ya da hata verirse
  * sonuç null ve ekran o sayacı hiç çizmez (web'deki gerekçe: sıfır satır
@@ -34,6 +40,12 @@ export interface ProfilBasligi {
   katilmaAni: string | null;
   /** Web'in paylasabilirMi kapısı: boş ızgaradaki "Paylaş" düğmesi yalnız true iken. */
   paylasabilir: boolean;
+  /**
+   * `social_profiles.avatar_path` — özel `sosyal-avatar` kovasında DEPOLAMA
+   * YOLU, adres değil (web avatarYolu sözleşmesi). Ekran ProfilFotografi
+   * ile oturumla indirir; yoksa baş harf.
+   */
+  avatarYolu: string | null;
 }
 
 const dolu = (d: unknown): string | null => (typeof d === 'string' && d.trim() ? d.trim() : null);
@@ -47,7 +59,7 @@ export async function profilBasligiOku(kullaniciId: string, istemci: SupabaseCli
   const [sosyal, hesap] = await Promise.all([
     istemci
       .from('social_profiles')
-      .select('username, biyografi, resmi_mi, sector_id, yayinda_mi')
+      .select('username, biyografi, resmi_mi, sector_id, yayinda_mi, avatar_path')
       .eq('profile_id', kullaniciId)
       .maybeSingle()
       .then(
@@ -69,6 +81,7 @@ export async function profilBasligiOku(kullaniciId: string, istemci: SupabaseCli
     resmiMi: sosyal?.resmi_mi === true,
     biyografi: dolu(sosyal?.biyografi),
     katilmaAni: dolu(hesap?.created_at),
+    avatarYolu: dolu(sosyal?.avatar_path),
     paylasabilir: paylasabilirMi(
       sosyal ? { kullaniciAdi: sosyal.username ?? null, sektorId: sosyal.sector_id ?? null, yayindaMi: sosyal.yayinda_mi === true, sirketId: null } : null,
     ),
@@ -94,9 +107,12 @@ export function katilmaMetni(damga: string | null | undefined): string | null {
 
 /* ------------------------------------------------------------ sayaçlar */
 
+/** Her sayaç ayrı ayrı null olabilir (bozuk değer); null olan çizilmez. */
 export interface ProfilSayaclari {
-  paylasim: number;
-  baglanti: number;
+  paylasim: number | null;
+  baglanti: number | null;
+  /** Kişinin takip ettiği sayısı (`takip`). Takipçi sayısı burada YOK. */
+  takip: number | null;
 }
 
 /** Sayı tam ve sıfırdan küçük değilse kabul; değilse o sayaç null (çizilmez). */
@@ -106,46 +122,86 @@ const sayi = (d: unknown): number | null => {
 };
 
 /**
- * Paylaşım ve Bağlantı sayısı. Hata, sıfır satır ya da bozuk değer: null
- * (o sayaç çizilmez). Takipçi/takip alanları bilerek okunmuyor.
+ * Paylaşım, Bağlantı ve Takip sayısı — kendi profilinde ve başkasınınkinde
+ * aynı çağrı. Hata ya da sıfır satır (profil sana görünmüyor): null, sayaç
+ * satırı hiç çizilmez. Bozuk değer yalnız o sayacı düşürür. Takipçi
+ * sütunu okunmuyor (başlıktaki karar).
  */
-export async function profilSayaclariGetir(
-  kullaniciId: string,
-  istemci: SupabaseClient = supabaseAl(),
-): Promise<{ paylasim: number | null; baglanti: number | null } | null> {
+export async function profilSayaclariGetir(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<ProfilSayaclari | null> {
   try {
     const { data, error } = await istemci.rpc('sosyal_sayaclar', { hedef: kullaniciId });
     if (error) return null;
     const satir: any = Array.isArray(data) ? data[0] : data;
     if (!satir) return null;
-    return { paylasim: sayi(satir.paylasim), baglanti: sayi(satir.baglanti) };
+    return { paylasim: sayi(satir.paylasim), baglanti: sayi(satir.baglanti), takip: sayi(satir.takip) };
   } catch {
     return null;
   }
 }
 
-/* ------------------------------------------------------ kendi paylaşımlarım */
+/* ------------------------------------------------------------ paylaşımlar */
 
 /**
- * Oturum sahibinin yayındaki paylaşımları, yeniden eskiye (web'in profil
- * ızgarası). Taslak (`durum != 'hazir'`) ızgaraya girmiyor: yükleme
- * yarıda kalırsa boş bir kare "var olmayan paylaşım" olurdu (web'in
- * gerekçesi). Sınır yok: sayaçtaki sayı ile ızgaradaki kare sayısı aynı
- * kalsın; FlatList yalnız ekrandakileri bağlıyor.
+ * Bir yazarın yayındaki paylaşımları, yeniden eskiye (web'in
+ * paylasimlariGetir'i, profil ızgarası). Taslak (`durum != 'hazir'`)
+ * ızgaraya girmiyor: yükleme yarıda kalırsa boş bir kare "var olmayan
+ * paylaşım" olurdu (web'in gerekçesi). Başkasının profilinde görünürlük
+ * RLS'te; istemci kitle süzgeci eklemiyor (web de eklemiyor). Sınır yok:
+ * FlatList yalnız ekrandakileri bağlıyor.
  */
-export async function kendiPaylasimlarimiGetir(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<SosyalPaylasim[]> {
+export async function paylasimlariGetir(
+  yazarId: string,
+  istemci: SupabaseClient = supabaseAl(),
+  hataMetni = 'Paylaşımlar alınamadı. Bağlantını kontrol edip yeniden dene.',
+): Promise<SosyalPaylasim[]> {
   const { data, error } = await istemci
     .from('posts')
     .select(PAYLASIM_ALANLARI)
-    .eq('author_id', kullaniciId)
+    .eq('author_id', yazarId)
     .eq('durum', 'hazir')
     .is('archived_at', null)
     .order('created_at', { ascending: false });
   if (error) {
     const ag = hataTuru(new Error(error.message ?? '')) === 'baglanti';
-    throw new SosyalHata('Paylaşımların alınamadı. Bağlantını kontrol edip yeniden dene.', ag ? 'baglanti' : 'sunucu');
+    throw new SosyalHata(hataMetni, ag ? 'baglanti' : 'sunucu');
   }
   return ((data ?? []) as any[]).map(paylasimSatiriCevir);
+}
+
+/** Oturum sahibinin ızgarası: aynı okuma, kendi profilinin cümlesiyle. */
+export function kendiPaylasimlarimiGetir(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<SosyalPaylasim[]> {
+  return paylasimlariGetir(kullaniciId, istemci, 'Paylaşımların alınamadı. Bağlantını kontrol edip yeniden dene.');
+}
+
+/* ------------------------------------------------- öğrenci satırı kuralı */
+
+/**
+ * Oturum sahibinin `student_profiles` satırı var mı. Okunamazsa null:
+ * "yok" ile "bilinmiyor" ayrı (ekran bilinmeyende ogrenciSatirlariGorunur'un
+ * yedek kuralına düşer). Yalnız kimlik sütunu okunur.
+ */
+export async function ogrenciSatiriVarMi(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<boolean | null> {
+  try {
+    const { data, error } = await istemci.from('student_profiles').select('id').eq('id', kullaniciId).maybeSingle();
+    if (error) return null;
+    return data !== null && data !== undefined;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Öğrenciye özgü parçalar (Ne arıyorsun?, Hesap ve Ayarlar'daki Profil
+ * grubu ve Başvurularım) ROL değil VERİ kuralıyla (kullanıcı kararı,
+ * 14 Aralık 2026): kendi `student_profiles` satırı varsa görünür —
+ * yönetici hesabında da; satırı olmayan şirket hesabında görünmez.
+ * Satır henüz bilinmiyorsa (yükleniyor ya da okunamadı) v3'ün rol kuralı:
+ * şirket/yönetici gizli, öğrenci ya da okunamayan rol açık. Yetki zaten
+ * RLS'te; bu yalnız neyin çizileceği.
+ */
+export function ogrenciSatirlariGorunur(satirVar: boolean | null, rol: string | null): boolean {
+  if (satirVar !== null) return satirVar;
+  return rol !== 'company' && rol !== 'admin';
 }
 
 /* ------------------------------------------------------ Hakkında ve Eğitim */

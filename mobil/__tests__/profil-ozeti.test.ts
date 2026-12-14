@@ -1,8 +1,10 @@
 /**
  * Profil özeti (Profil v3) — sayaçlar, kendi paylaşımlarım, başlık, katılma
  * metni, Hakkında ve Eğitim. Sahte istemci; ağ yok, yazma yok.
- * Kural: sıfır uydurulmaz (okunamayan sayaç null), takipçi/takip okunmaz,
- * taslak ve arşiv ızgaraya girmez, yıl uydurulmaz.
+ * Kural: sıfır uydurulmaz (okunamayan sayaç null), takipçi okunmaz (Takip —
+ * kişinin takip ettiği — 14 Aralık 2026'dan beri okunuyor), taslak ve arşiv
+ * ızgaraya girmez, yıl uydurulmaz, öğrenciye özgü parçalar rolle değil
+ * student_profiles satırıyla görünür.
  */
 import {
   EGITIM_DUZEYI_ETIKET,
@@ -10,6 +12,9 @@ import {
   hakkindaMetni,
   katilmaMetni,
   kendiPaylasimlarimiGetir,
+  ogrenciSatiriVarMi,
+  ogrenciSatirlariGorunur,
+  paylasimlariGetir,
   profilBasligiOku,
   profilSayaclariGetir,
 } from '../src/veri/profil-ozeti';
@@ -26,12 +31,33 @@ jest.mock('expo-secure-store', () => ({}));
 describe('sayaçlar', () => {
   const rpcIstemci = (yanit: unknown) => ({ rpc: jest.fn().mockResolvedValue(yanit) });
 
-  test('sosyal_sayaclar RPC\'si oturum kimliğiyle; yalnız paylaşım ve bağlantı dönüyor', async () => {
-    const i = rpcIstemci({ data: [{ paylasim: 6, baglanti: 3, takipci: 4, takip: 12 }], error: null });
+  /*
+    v3'te yalnız paylaşım ve bağlantı dönüyordu. Kullanıcı 14 Aralık 2026'da
+    Takip sayacını istedi (`takip`: kişinin takip ettiği). Takipçi kararı
+    değişmedi: `takipci` sütunu satırdan hiç OKUNMUYOR — erişimi sayan bir
+    satırla denetleniyor, yalnız sonuçta olmaması yetmez.
+  */
+  test('sosyal_sayaclar RPC\'si: paylaşım, bağlantı ve takip; takipçi hiç okunmuyor', async () => {
+    const okunan: string[] = [];
+    const satir = new Proxy({ paylasim: 6, baglanti: 3, takipci: 4, takip: 12 } as Record<string, number>, {
+      get: (h, k) => {
+        if (typeof k === 'string') okunan.push(k);
+        return h[k as string];
+      },
+    });
+    const i = rpcIstemci({ data: [satir], error: null });
     const x = await profilSayaclariGetir('u1', i as never);
     expect(i.rpc).toHaveBeenCalledWith('sosyal_sayaclar', { hedef: 'u1' });
-    expect(x).toEqual({ paylasim: 6, baglanti: 3 });
+    expect(x).toEqual({ paylasim: 6, baglanti: 3, takip: 12 });
     expect(Object.keys(x ?? {})).not.toContain('takipci');
+    expect(okunan).toContain('takip');
+    expect(okunan).not.toContain('takipci');
+  });
+
+  test('başkasının profilinde de aynı çağrı: hedef o kişinin kimliği', async () => {
+    const i = rpcIstemci({ data: [{ paylasim: 1, baglanti: 0, takip: 2 }], error: null });
+    expect(await profilSayaclariGetir('baska', i as never)).toEqual({ paylasim: 1, baglanti: 0, takip: 2 });
+    expect(i.rpc).toHaveBeenCalledWith('sosyal_sayaclar', { hedef: 'baska' });
   });
 
   test('sıfır satır, hata ya da atılan istisna: null (sayaç çizilmez, 0 uydurulmaz)', async () => {
@@ -41,8 +67,8 @@ describe('sayaçlar', () => {
   });
 
   test('bozuk değer yalnız o sayacı düşürür; gerçek sıfır sıfırdır', async () => {
-    const x = await profilSayaclariGetir('u1', rpcIstemci({ data: { paylasim: 0, baglanti: 'abc' }, error: null }) as never);
-    expect(x).toEqual({ paylasim: 0, baglanti: null });
+    const x = await profilSayaclariGetir('u1', rpcIstemci({ data: { paylasim: 0, baglanti: 'abc', takip: -1 }, error: null }) as never);
+    expect(x).toEqual({ paylasim: 0, baglanti: null, takip: null });
   });
 });
 
@@ -86,6 +112,48 @@ describe('kendi paylaşımlarım', () => {
     expect(e).toBeInstanceOf(SosyalHata);
     expect(e.kod).toBe('sunucu');
   });
+
+  test('başkasının ızgarası aynı süzgeçle (web paylasimlariGetir): author_id, hazır, arşivsiz; görünürlük RLS\'te', async () => {
+    const i = istemci({ data: [], error: null });
+    expect(await paylasimlariGetir('baska', i as never)).toEqual([]);
+    expect(i.z.eq).toHaveBeenCalledWith('author_id', 'baska');
+    expect(i.z.eq).toHaveBeenCalledWith('durum', 'hazir');
+    expect(i.z.is).toHaveBeenCalledWith('archived_at', null);
+    /* Kitle süzgeci istemcide yok: web'de de yok, karar sunucuda. */
+    expect(i.z.eq).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('öğrenci satırı kuralı (rol değil veri)', () => {
+  function istemci(yanit: unknown) {
+    const z: Record<string, jest.Mock> = {};
+    z.select = jest.fn(() => z);
+    z.eq = jest.fn(() => z);
+    z.maybeSingle = jest.fn(() => Promise.resolve(yanit));
+    return { z, from: jest.fn(() => z) };
+  }
+
+  test('student_profiles kendi satırı: yalnız id okunur; var / yok / okunamadı ayrı', async () => {
+    const i = istemci({ data: { id: 'u1' }, error: null });
+    expect(await ogrenciSatiriVarMi('u1', i as never)).toBe(true);
+    expect(i.from).toHaveBeenCalledWith('student_profiles');
+    expect(i.z.select).toHaveBeenCalledWith('id');
+    expect(i.z.eq).toHaveBeenCalledWith('id', 'u1');
+    expect(await ogrenciSatiriVarMi('u1', istemci({ data: null, error: null }) as never)).toBe(false);
+    expect(await ogrenciSatiriVarMi('u1', istemci({ data: null, error: { message: 'x' } }) as never)).toBeNull();
+  });
+
+  test('satır varsa görünür (yönetici dahil); yoksa gizli (şirket dahil); bilinmiyorsa rol yedeği', () => {
+    expect(ogrenciSatirlariGorunur(true, 'admin')).toBe(true);
+    expect(ogrenciSatirlariGorunur(true, 'company')).toBe(true);
+    expect(ogrenciSatirlariGorunur(true, 'student')).toBe(true);
+    expect(ogrenciSatirlariGorunur(false, 'company')).toBe(false);
+    expect(ogrenciSatirlariGorunur(false, 'student')).toBe(false);
+    expect(ogrenciSatirlariGorunur(null, 'admin')).toBe(false);
+    expect(ogrenciSatirlariGorunur(null, 'company')).toBe(false);
+    expect(ogrenciSatirlariGorunur(null, 'student')).toBe(true);
+    expect(ogrenciSatirlariGorunur(null, null)).toBe(true);
+  });
 });
 
 describe('başlık', () => {
@@ -103,18 +171,20 @@ describe('başlık', () => {
 
   test('kendi sosyal satırı ve profiles.created_at; paylaşabilir web\'in kapısıyla', async () => {
     const i = istemci(
-      { data: { username: 'ada', biyografi: ' Moda ', resmi_mi: false, sector_id: 's1', yayinda_mi: true }, error: null },
+      { data: { username: 'ada', biyografi: ' Moda ', resmi_mi: false, sector_id: 's1', yayinda_mi: true, avatar_path: 'u1/avatar.jpg' }, error: null },
       { data: { created_at: '2026-08-10T09:00:00Z' }, error: null },
     );
     const b = await profilBasligiOku('u1', i as never);
     expect(i.t.social_profiles.eq).toHaveBeenCalledWith('profile_id', 'u1');
     expect(i.t.profiles.eq).toHaveBeenCalledWith('id', 'u1');
-    expect(b).toEqual({ kullaniciAdi: 'ada', resmiMi: false, biyografi: 'Moda', katilmaAni: '2026-08-10T09:00:00Z', paylasabilir: true });
+    /* v4: avatar_path depolama yolu olarak geliyor (adres değil); ekran oturumla indiriyor. */
+    expect(i.t.social_profiles.select).toHaveBeenCalledWith(expect.stringContaining('avatar_path'));
+    expect(b).toEqual({ kullaniciAdi: 'ada', resmiMi: false, biyografi: 'Moda', katilmaAni: '2026-08-10T09:00:00Z', avatarYolu: 'u1/avatar.jpg', paylasabilir: true });
   });
 
   test('biri okunamazsa yalnız onun alanları boş; tik yalnız resmi_mi === true', async () => {
     const b = await profilBasligiOku('u1', istemci({ data: null, error: { message: 'x' } }, { data: { created_at: '2026-08-10T09:00:00Z' }, error: null }) as never);
-    expect(b).toEqual({ kullaniciAdi: null, resmiMi: false, biyografi: null, katilmaAni: '2026-08-10T09:00:00Z', paylasabilir: false });
+    expect(b).toEqual({ kullaniciAdi: null, resmiMi: false, biyografi: null, katilmaAni: '2026-08-10T09:00:00Z', avatarYolu: null, paylasabilir: false });
     const r = await profilBasligiOku('u1', istemci({ data: { resmi_mi: 'true', yayinda_mi: true }, error: null }, { data: null, error: null }) as never);
     expect(r.resmiMi).toBe(false);
     expect(r.paylasabilir).toBe(false);

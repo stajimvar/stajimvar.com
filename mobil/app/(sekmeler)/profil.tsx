@@ -1,16 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactElement } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactElement } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ArayisKarti } from '../../src/bilesenler/ArayisKarti';
 import { WEB_NOTU } from '../../src/bilesenler/AyarSatiri';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
+import {
+  ARA,
+  BilgiSatiri,
+  GORUNURLUK_AYARI,
+  kareBoyu,
+  PaylasimKaresi,
+  ProfilFotografi,
+  SayacSatiri,
+  SUTUN,
+  useIzgaraGorunurlugu,
+} from '../../src/bilesenler/ProfilParcalari';
 import { ProfilTamamlama } from '../../src/bilesenler/ProfilTamamlama';
-import { basHarfler, temelBilgilerEksik, type StudentProfile } from '../../src/ortak/ortak';
+import { temelBilgilerEksik, type StudentProfile } from '../../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
-import { istenecekKimlikler } from '../../src/veri/akis-yukleme';
 import { arayisDurumu } from '../../src/veri/arayis';
 import { useOturum, type Rol } from '../../src/veri/hesap';
 import { SITE_ADRESI } from '../../src/veri/ilan-bicimi';
@@ -25,26 +35,29 @@ import {
   profilSayaclariGetir,
   type ProfilBasligi,
 } from '../../src/veri/profil-ozeti';
-import { ekranHataTuru, gorselIndir, gorselOnbellektenAl, type SosyalPaylasim } from '../../src/veri/topluluk';
+import { ekranHataTuru, type SosyalPaylasim } from '../../src/veri/topluluk';
 
 type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
 
 /*
-  PROFİL (mobil, v3 tasarımı) — yukarıdan aşağı: kimlik bloğu (baş harf,
-  ad, @kullanıcı adı, okul, bölüm · sınıf, şehir, katılma), Paylaşım ve
-  Bağlantı sayaçları, Profili Düzenle + Özgeçmiş (CV), "Ne arıyorsun?",
-  profil tamamlama, sonra profil içi sekmeler: Paylaşımlar | Hakkında |
-  Eğitim. Hesap satırları (Başvurularım … Çıkış Yap, Hesabımı Sil)
-  başlıktaki ☰ ile açılan Hesap ve Ayarlar ekranına (hesap-ayarlar.tsx)
-  taşındı; CV işlemleri Özgeçmiş ekranına (profil/cv.tsx).
+  PROFİL (mobil, v4) — yukarıdan aşağı: kimlik bloğu (fotoğraf ya da baş
+  harf, ad, rol, @kullanıcı adı, okul, bölüm · sınıf, şehir, katılma),
+  Paylaşım | Bağlantı | Takip sayaçları, Profili Düzenle + Özgeçmiş (CV),
+  "Ne arıyorsun?", profil tamamlama, sonra profil içi sekmeler:
+  Paylaşımlar | Hakkında | Eğitim. Hesap satırları başlıktaki dişli ile
+  açılan Hesap ve Ayarlar ekranında (hesap-ayarlar.tsx); CV işlemleri
+  Özgeçmiş ekranında (profil/cv.tsx).
 
-  GÖRSELDEN BİLEREK ALINMAYANLAR:
-  · Takipçi / Takip sayaçları: ürün kararı — takipçi modeli yok, tek
-    ilişki karşılıklı Bağlantı. Sayaçlar yalnız Paylaşım ve Bağlantı.
-  · Profil fotoğrafı ve "+" rozeti: fotoğraf `sosyal-avatar` özel
-    kovasında; mobilde oturumla indirme ve yükleme yolu yok
-    (KarsiGorseli.tsx'teki gerekçe). Baş harf çiziliyor, "+" yok.
-  · "Ne arıyorsun?" iki kutu yan yana değil alt alta (ArayisKarti notu).
+  v3'TEN v4'E (kullanıcı kararları, 14 Aralık 2026):
+  · Takip sayacı eklendi (kişinin takip ettiği sayı). Takipçi sayısı
+    hâlâ YOK — ne okunuyor ne çiziliyor (profil-ozeti.ts başlığı).
+  · Profil fotoğrafı: `sosyal-avatar` özel kovasından oturumla indirme
+    (ProfilFotografi; imzalı adres yok). Yükleme/değiştirme ("+") YOK:
+    mobilde yükleme yolu yok, olmayan bir işlevin düğmesi çizilmez.
+  · "Ne arıyorsun?" rolle değil veriyle: kendi `student_profiles`
+    satırın varsa (yönetici hesabında da) görünür.
+  Sayaç, foto, bilgi satırı ve ızgara karesi başkasının profiliyle
+  (app/kisi/[kullaniciAdi].tsx) aynı bileşenler (ProfilParcalari.tsx).
   Olmayan satır çizilmez; yer tutucu ya da örnek değer yok.
 
   Yetki yalnız RLS'te; bu ekran yalnız oturum sahibinin kendi satırlarını
@@ -93,17 +106,13 @@ type OgrenciDurumu = { durum: 'yukleniyor' } | { durum: 'hata'; mesaj: string } 
 type PaylasimDurumu = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; liste: SosyalPaylasim[] };
 type Sayaclar = Awaited<ReturnType<typeof profilSayaclariGetir>>;
 
-/* Izgara: 3 sütun, kareler arası 2 dp; bir satır ötesi önden istenir. */
-const SUTUN = 3;
-const ARA = 2;
-const ONDEN_ISTENEN = SUTUN;
-const GORUNURLUK_AYARI = { itemVisiblePercentThreshold: 10, minimumViewTime: 100 };
+/* Fotoğraf çapı (halka dahil); 360 dp'de metin sütununa 328 − 88 − 12 = 228 dp kalır (hesap, cihazda ölçülmedi). */
+const FOTO = 88;
 const ROL_METNI: Record<Rol, string> = { student: 'Öğrenci', company: 'İşveren hesabı', admin: 'Yönetici hesabı' };
 
 function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; rol: Rol | null; yedekAd: string }) {
   const { width } = useWindowDimensions();
-  /* Kare boyu ekran genişliğinden: 360 dp'de (360 − 2×2) / 3 = 118 dp. */
-  const kare = Math.floor((width - ARA * (SUTUN - 1)) / SUTUN);
+  const kare = kareBoyu(width);
   const isveren = rol === 'company' || rol === 'admin';
 
   const [ogrenci, setOgrenci] = useState<OgrenciDurumu>({ durum: 'yukleniyor' });
@@ -111,7 +120,6 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
   const [sayac, setSayac] = useState<Sayaclar>(null);
   const [paylasimlar, setPaylasimlar] = useState<PaylasimDurumu>({ durum: 'yukleniyor' });
   const [sekme, setSekme] = useState<Sekme>('paylasimlar');
-  const [istenebilir, setIstenebilir] = useState<Set<string>>(() => new Set());
   const [yenileniyor, setYenileniyor] = useState(false);
 
   /*
@@ -146,25 +154,19 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
   useFocusEffect(useCallback(() => yukle(), [yukle]));
 
   const profil = ogrenci.durum === 'veri' ? ogrenci.profil : null;
-  /* Yalnız yeni okuma gelince değişir: ArayisKarti sunucunun son hâline o an döner. */
+  /*
+    "Ne arıyorsun?" VERİYE bağlı: kendi student_profiles satırın geldiyse
+    (yönetici hesabında da) arayış durumu var ve kart çizilir; satır yoksa
+    (şirket hesabı) ya da okunamadıysa yok. Yalnız yeni okuma gelince
+    değişir: ArayisKarti sunucunun son hâline o an döner.
+  */
   const arayis = useMemo(() => (profil ? arayisDurumu(profil) : null), [profil]);
 
   const liste = sekme === 'paylasimlar' && paylasimlar.durum === 'veri' ? paylasimlar.liste : BOS;
-  const listeRef = useRef(liste);
-  listeRef.current = liste;
-  /* FlatList bu işlevin değişmesini desteklemiyor: ref'le sabit (topluluk akışıyla aynı kalıp). */
-  const gorunurlukDegisti = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
-    const idler = istenecekKimlikler(
-      viewableItems.map((v) => v.index),
-      listeRef.current.map((p) => p.id),
-      ONDEN_ISTENEN,
-    );
-    if (!idler.length) return;
-    setIstenebilir((k) => (idler.every((id) => k.has(id)) ? k : new Set([...k, ...idler])));
-  }).current;
+  const { istenebilir, gorunurlukDegisti } = useIzgaraGorunurlugu(liste);
 
   const renderItem = useCallback(
-    ({ item }: { item: SosyalPaylasim }) => <Kare paylasim={item} boyut={kare} etkin={istenebilir.has(item.id)} />,
+    ({ item }: { item: SosyalPaylasim }) => <PaylasimKaresi paylasim={item} boyut={kare} etkin={istenebilir.has(item.id)} />,
     [kare, istenebilir],
   );
 
@@ -175,19 +177,12 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
   const sehir = profil?.city?.trim() || '';
   const katilma = katilmaMetni(baslik?.katilmaAni);
   const eksik = !isveren && profil ? temelBilgilerEksik({ university: profil.university, department: profil.department, city: profil.city }) : false;
-  const sayaclar = [
-    sayac?.paylasim != null ? { ad: 'Paylaşım', deger: sayac.paylasim } : null,
-    sayac?.baglanti != null ? { ad: 'Bağlantı', deger: sayac.baglanti } : null,
-  ].filter((x): x is { ad: string; deger: number } => x !== null);
 
   const ust = (
     <View>
       <View style={s.ust}>
         <View style={s.kimlik}>
-          {/* Dekoratif: ad hemen yanında yazılı. Fotoğraf yok (başlıktaki gerekçe). */}
-          <View style={s.avatar} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <Text style={s.avatarHarf}>{basHarfler(ad)}</Text>
-          </View>
+          <ProfilFotografi ad={ad} yol={baslik?.avatarYolu ?? null} boyut={FOTO} />
           <View style={s.kimlikMetin}>
             <View style={s.adSatiri}>
               <Text style={s.ad} numberOfLines={2} accessibilityRole="header">
@@ -211,16 +206,7 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
 
         {ogrenci.durum === 'hata' ? <Text style={s.hata}>{ogrenci.mesaj}</Text> : null}
 
-        {sayaclar.length ? (
-          <View style={s.sayaclar}>
-            {sayaclar.map((x, i) => (
-              <View key={x.ad} style={[s.sayac, i > 0 && s.sayacAyrac]} accessible accessibilityLabel={`${x.deger} ${x.ad}`}>
-                <Text style={s.sayacDeger}>{x.deger}</Text>
-                <Text style={yazi.ikincil}>{x.ad}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
+        <SayacSatiri sayac={sayac} />
 
         {/* Şirket/yönetici: panel mobilde yok; bilgi kimliğin hemen altında. */}
         {isveren ? (
@@ -261,8 +247,8 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
           </View>
         )}
 
-        {/* Web'de de yalnız öğrenci profilinde; rol okunamadıysa (null) rıza anahtarı çizilmez. */}
-        {rol === 'student' && arayis ? <ArayisKarti kullaniciId={kullaniciId} ilk={arayis} /> : null}
+        {/* Rol değil veri: student_profiles satırı varsa (yukarıdaki arayis notu). */}
+        {arayis ? <ArayisKarti kullaniciId={kullaniciId} ilk={arayis} /> : null}
         {rol === 'student' ? <ProfilTamamlama kullaniciId={kullaniciId} /> : null}
       </View>
 
@@ -388,69 +374,6 @@ const BOS: SosyalPaylasim[] = [];
 const anahtar = (p: SosyalPaylasim) => p.id;
 const AraCizgi = () => <View style={{ height: ARA }} />;
 
-function BilgiSatiri({ simge, metin, vurgu }: { simge: SimgeAdi; metin: string; vurgu?: boolean }) {
-  return (
-    <View style={s.bilgiSatiri}>
-      <Ionicons name={simge} size={16} color={vurgu ? renk.vurgu : renk.ikincil} />
-      <Text style={[s.bilgiMetni, vurgu && s.bilgiVurgu]} numberOfLines={2}>
-        {metin}
-      </Text>
-    </View>
-  );
-}
-
-/*
-  IZGARA KARESİ. Görsel topluluk akışıyla aynı yoldan: gorselIndir (oturumla
-  özel kovadan, imzalı adres yok) + paylaşılan önbellek. `etkin` false iken
-  indirme BAŞLAMAZ (ekran dışındaki kare); önbellekte varsa yine görünür.
-  Görselsiz paylaşımda açıklamanın ilk satırları. Çok görselde köşede
-  çoklu simgesi; sayı erişilebilirlik etiketinde.
-*/
-const Kare = memo(function Kare({ paylasim, boyut, etkin }: { paylasim: SosyalPaylasim; boyut: number; etkin: boolean }) {
-  const kapak = paylasim.kapakYolu;
-  const [adres, setAdres] = useState<string | null | undefined>(() => (kapak ? gorselOnbellektenAl(kapak) : undefined));
-  useEffect(() => {
-    if (!kapak) return;
-    const hazir = gorselOnbellektenAl(kapak);
-    if (hazir !== undefined) {
-      setAdres(hazir);
-      return;
-    }
-    if (!etkin) return;
-    let canli = true;
-    gorselIndir(kapak).then((a) => canli && setAdres(a));
-    return () => {
-      canli = false;
-    };
-  }, [kapak, etkin]);
-  const etiket = [paylasim.aciklama?.trim() || 'Paylaşım', paylasim.gorselSayisi > 1 ? `${paylasim.gorselSayisi} fotoğraf` : null].filter(Boolean).join(', ');
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={etiket}
-      onPress={() => router.push({ pathname: '/paylasim/[id]', params: { id: paylasim.id } })}
-      style={({ pressed }) => [{ width: boyut, height: boyut }, s.kare, pressed && s.basili]}
-    >
-      {kapak ? (
-        adres ? (
-          <Image source={{ uri: adres }} resizeMode="cover" style={s.kareGorsel} accessibilityIgnoresInvertColors />
-        ) : adres === null ? (
-          <Ionicons name="image-outline" size={24} color={renk.soluk} />
-        ) : null
-      ) : (
-        <Text style={s.kareMetin} numberOfLines={5}>
-          {paylasim.aciklama ?? ''}
-        </Text>
-      )}
-      {paylasim.gorselSayisi > 1 ? (
-        <View style={s.coklu} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Ionicons name="copy-outline" size={16} color={renk.yuzey} />
-        </View>
-      ) : null}
-    </Pressable>
-  );
-});
-
 /* Hata kırmızısı web'in red-700'ü; yeni renk belirteci eklenmedi. */
 const KIRMIZI = '#B91C1C';
 
@@ -465,28 +388,17 @@ const s = StyleSheet.create({
   ikinciDugmeMetni: { color: renk.metin, fontSize: 16, fontWeight: '700' },
 
   /*
-    360 dp hesabı (cihazda ölçülmedi): kenar 2×16 → 328; avatar 80 + ara
-    12 → metin sütununa 236 dp. Ad ve okul iki satıra kırılır, simgeyi
+    360 dp hesabı (cihazda ölçülmedi): kenar 2×16 → 328; fotoğraf 88 + ara
+    12 → metin sütununa 228 dp. Ad ve okul iki satıra kırılır, simgeyi
     itmez (flex:1, minWidth:0).
   */
   ust: { backgroundColor: renk.yuzey, padding: bosluk.l, gap: bosluk.l },
   kimlik: { flexDirection: 'row', alignItems: 'flex-start', gap: bosluk.m },
-  avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: renk.vurguZemin, alignItems: 'center', justifyContent: 'center' },
-  avatarHarf: { fontSize: 26, fontWeight: '800', color: renk.vurgu },
   kimlikMetin: { flex: 1, minWidth: 0, gap: 3 },
   adSatiri: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
   ad: { flexShrink: 1, fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
   rol: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: renk.vurguKoyu },
-  bilgiSatiri: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  bilgiMetni: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19, color: renk.ikincil },
-  bilgiVurgu: { color: renk.vurgu, fontWeight: '600' },
   hata: { color: KIRMIZI, fontSize: 14 },
-
-  /* Sayaçlar eşit esnek: biri okunamazsa öteki tüm genişliği alır, boşluk kalmaz. */
-  sayaclar: { flexDirection: 'row' },
-  sayac: { flex: 1, alignItems: 'center', paddingVertical: bosluk.xs },
-  sayacAyrac: { borderLeftWidth: 1, borderLeftColor: renk.kenar },
-  sayacDeger: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
 
   bilgiKutusu: { backgroundColor: renk.vurguZemin, borderRadius: kose.m, padding: bosluk.m },
   uyari: { backgroundColor: renk.uyariZemin, borderRadius: kose.m, padding: bosluk.m },
@@ -517,9 +429,5 @@ const s = StyleSheet.create({
   esnek: { flex: 1, minWidth: 0, gap: 2 },
 
   sutunlar: { gap: ARA },
-  kare: { backgroundColor: renk.iskelet, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  kareGorsel: { width: '100%', height: '100%' },
-  kareMetin: { fontSize: 13, lineHeight: 17, color: renk.metin, padding: bosluk.s, alignSelf: 'stretch' },
-  coklu: { position: 'absolute', top: 6, right: 6, backgroundColor: 'rgba(11,27,63,0.45)', borderRadius: kose.s, padding: 3 },
   basili: { opacity: 0.8 },
 });
