@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { bosluk, kose, yazi } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import {
@@ -14,10 +14,8 @@ import {
   type ArayisTuru,
 } from '../veri/arayis';
 
-type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
-
 /*
-  "NE ARIYORSUN?" (Profil v3/v4) — web'in ArayisKartlari'nın mobil karşılığı.
+  "NE ARIYORSUN?" (Profil v3–v5) — web'in ArayisKartlari'nın mobil karşılığı.
   Rolle değil veriyle çağrılır (v4, 14 Aralık 2026): Profil sekmesi kartı
   yalnız oturum sahibinin kendi `student_profiles` satırı okunduysa çizer
   — yönetici hesabında da; satırı olmayan şirket hesabında çizilmez.
@@ -36,30 +34,31 @@ type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
   tercihleri" artık uygulama içi ekrana gidiyor (tercihler/[tur].tsx,
   web'le aynı sütunlar); dış bağlantı ve "stajimvar.com'da açılır" notu
   kalktı. Web'deki gibi yalnız o arayış açıkken. Kayıtlı tercihlerin
-  özeti karttan çıktı — satır tek başlık + "Tercihlerini düzenle"; özet
-  düzenleme ekranının kendisinde zaten görünüyor.
+  özeti karttan çıktı; düzenleme ekranının kendisinde zaten görünüyor.
+  v5'ten beri ayrı satır değil, arayış satırının içinde "Tercihler ›".
 
   GÖRÜNÜRLÜK METNİ KATLANIYOR, KALKMIYOR: rıza metni (PAYLASILAN dahil,
-  harfi harfine aynı) kartın en altındaki "Görünürlük hakkında" satırının
+  harfi harfine aynı) kartın altındaki küçük "Görünürlük hakkında" bağlantısının
   arkasında; dokununca aynı kartın içinde açılır/kapanır (expanded
   durumu okunur). Önceki sürümde her zaman açıktı ve kartın yarısını
   kaplıyordu.
 
-  YERLEŞİM (v4): görseldeki gibi iki sütun yan yana — her sütunda kutu
-  (simge ve anahtar üstte, başlık ve kısa açıklama altta); tercih
-  satırları 14 Aralık'tan beri sütunların ALTINDA, tam genişlik. v3'te simge + metin + anahtar TEK satırdaydı ve 360
-  dp'de iki sütuna sığmıyordu; simge ile anahtar üst satıra alınınca
-  metin sütunun tam genişliğini kullanıyor. Hesap (cihazda ölçülmedi):
-  360 dp'de kart içi 360 − 2×16 − 2×16 − 2 = 294 dp → sütun (294 − 8) / 2
-  = 143 dp; en az sütun EN_AZ_SUTUN × yazı ölçeği. İkisi sığmazsa
-  (büyük yazı tipi, dar ekran) flexWrap ikinci sütunu alta indirir ve
-  sütunlar tam genişliğe uzar — sabit bir kırılma noktası yok.
+  KOMPAKT YERLEŞİM (v5, 14 Aralık 2026, kullanıcı: "bu kısmı daha az yer
+  kaplayacak şekilde"): v4'teki iki kutu + iki tercih satırı + tam
+  genişlik "Görünürlük hakkında" satırı cihazda ~400 dp tutuyordu. Şimdi
+  her arayış TEK satır (simge, başlık, açıkken "Tercihler ›", sağda
+  anahtar), iki satır ince ayraçla tek grupta; "…listesinde görünürsün"
+  cümleleri satırdan çıkıp Görünürlük metninin başına taşındı (anlam
+  kaybolmasın; rıza metni ayrı Text, harfi harfine aynı). Hesap (cihazda
+  ölçülmedi, iki arayış kapalı, şerit/not yok): üst 12 + başlık 21 + 8 +
+  grup (2 × 48 + ayraç + 2 kenar ≈ 99) + 8 + bağlantı 28 + alt 12 ≈ 188 dp.
+  360 dp'de satırın esnek alanı: 360 − 2×16 (ekran) − 2×12 (kart) − 2
+  (grup kenarı) − 2×12 (satır) − 28 (simge+ara) − 56 (anahtar+ara) ≈
+  194 dp; "Staj arıyorum" + "Tercihler ›" buna yaklaşık sığıyor, sığmazsa
+  (büyük yazı ölçeği) flexWrap "Tercihler ›"i satırın içinde alta indirir
+  — anahtar esnek alanın dışında olduğu için hep sağda kalır.
 */
-const EN_AZ_SUTUN = 136;
-
 export function ArayisKarti({ kullaniciId, ilk }: { kullaniciId: string; ilk: ArayisDurumu }) {
-  const { fontScale } = useWindowDimensions();
-  const sutunTabani = Math.ceil(EN_AZ_SUTUN * Math.max(fontScale, 1));
   const [d, setD] = useState(ilk);
   const [bekliyor, setBekliyor] = useState<ArayisTuru | null>(null);
   const [onayBekliyor, setOnayBekliyor] = useState<ArayisTuru | null>(null);
@@ -100,15 +99,23 @@ export function ArayisKarti({ kullaniciId, ilk }: { kullaniciId: string; ilk: Ar
     const kapandi = !acik ? (staj ? d.stajOtomatikPasifAt : d.isOtomatikPasifAt) : null;
     const kapanmaGunu = kapandi ? gunAyYil(new Date(kapandi)) : '';
     return (
-      <View style={[s.bolum, { flexBasis: sutunTabani }]}>
-        <Anahtar
-          acik={acik}
-          bekliyor={bekliyor === tur}
-          baslik={staj ? 'Staj arıyorum' : 'İş arıyorum'}
-          aciklama={staj ? 'Staj arayan öğrenciler listesinde görünürsün.' : 'İş arayan öğrenciler listesinde görünürsün.'}
-          simge={staj ? 'school-outline' : 'briefcase-outline'}
-          degistir={() => void cevir(tur)}
-        />
+      <View style={[s.bolum, tur === 'is' && s.ayrac]}>
+        <View style={s.satir}>
+          <Ionicons name={staj ? 'school-outline' : 'briefcase-outline'} size={20} color={renk.vurgu} />
+          <View style={s.satirMetni}>
+            {/*
+              Başlık dokunulmaz: anahtar rızaya bağlı görünürlüğü açıyor,
+              yazıya yanlışlıkla dokunup açılmasın — tek değiştirme noktası
+              anahtar. Ekran okuyucu başlığı anahtarın etiketinden alır.
+            */}
+            <Text style={s.satirBaslik} accessible={false}>
+              {staj ? 'Staj arıyorum' : 'İş arıyorum'}
+            </Text>
+            {/* Web'deki gibi yalnız o arayış açıkken. */}
+            {acik ? <TercihBaglantisi tur={tur} /> : null}
+          </View>
+          <Anahtar acik={acik} bekliyor={bekliyor === tur} baslik={staj ? 'Staj arıyorum' : 'İş arıyorum'} degistir={() => void cevir(tur)} />
+        </View>
         {acik && g.durum === 'soru' ? (
           <View style={s.serit} accessibilityLiveRegion="polite">
             <Text style={s.seritBaslik}>{staj ? 'Hâlâ staj arıyor musun?' : 'Hâlâ iş arıyor musun?'}</Text>
@@ -136,23 +143,15 @@ export function ArayisKarti({ kullaniciId, ilk }: { kullaniciId: string; ilk: Ar
   };
 
   const acikVar = d.stajArayan || d.isArayan;
-  const tercihSatirlari = (['staj', 'is'] as const).filter((x) => (x === 'staj' ? d.stajArayan : d.isArayan));
   return (
     <View style={s.kart} accessibilityLabel="Arayış durumu">
-      <Text style={yazi.bolumBasligi} accessibilityRole="header">
+      <Text style={yazi.kartBasligi} accessibilityRole="header">
         Ne arıyorsun?
       </Text>
-      <View style={s.sutunlar}>
+      <View style={s.grup}>
         {bolum('staj')}
         {bolum('is')}
       </View>
-      {tercihSatirlari.length ? (
-        <View style={s.tercihler}>
-          {tercihSatirlari.map((tur, i) => (
-            <TercihSatiri key={tur} tur={tur} ayrac={i > 0} />
-          ))}
-        </View>
-      ) : null}
       {hata ? (
         <Text style={s.hata} accessibilityLiveRegion="polite">
           {hata}
@@ -164,129 +163,113 @@ export function ArayisKarti({ kullaniciId, ilk }: { kullaniciId: string; ilk: Ar
         accessibilityHint={rizaAcik ? 'Açıklamayı gizler' : 'Kimlerin seni görebileceğini açıklar'}
         accessibilityState={{ expanded: rizaAcik }}
         onPress={() => setRizaAcik((x) => !x)}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         style={({ pressed }) => [s.gorunurluk, pressed && s.basili]}
       >
-        <Ionicons name="information-circle-outline" size={20} color={renk.ikincil} />
+        <Ionicons name="information-circle-outline" size={16} color={renk.ikincil} />
         <Text style={s.gorunurlukMetni}>Görünürlük hakkında</Text>
-        <Ionicons name={rizaAcik ? 'chevron-up' : 'chevron-forward'} size={18} color={renk.soluk} />
+        <Ionicons name={rizaAcik ? 'chevron-up' : 'chevron-forward'} size={14} color={renk.ikincil} />
       </Pressable>
       {rizaAcik ? (
-        <Text style={[yazi.ikincil, s.riza]}>
+        <View style={s.riza}>
+          {/* Satırlardan çıkan açıklama; rıza metninin dışında, ayrı Text. */}
+          <Text style={yazi.ikincil}>
+            "Staj arıyorum" açıksa staj arayan, "İş arıyorum" açıksa iş arayan öğrenciler listesinde görünürsün.
+          </Text>
+          <Text style={yazi.ikincil}>
           {acikVar ? 'Şu an' : 'Açarsan'} yalnızca <Text style={s.kalin}>StajımVar'ın doğruladığı şirketler</Text> seni ilgili listede görebilir ve{' '}
           {PAYLASILAN} onlara görünür. Aynı şirketler sana <Text style={s.kalin}>StajımVar üzerinden mesaj</Text> da gönderebilir; mesajları Mesajlar
           kutunda görür, yanıtlamak zorunda kalmadan silebilir ya da göndereni engelleyebilirsin. İstediğin an kapatabilirsin; kapattığın anda
           listeden düşersin ve yeni mesaj almazsın (başlamış bir yazışma sürer, onu engelleyerek bitirebilirsin). Listede güncel kalman için 30 günde
           bir hâlâ arayıp aramadığını sorarız; 45 gün yanıt vermezsen arayışın kendiliğinden kapanır.
-        </Text>
+          </Text>
+        </View>
       ) : null}
     </View>
   );
 }
 
 /*
-  Tercih satırı: tek satır başlık + "Tercihlerini düzenle", sağda chevron
-  (uygulama içi hedef — AyarSatiri'nin işaret kuralı). 44 dp'den yüksek.
+  Tercih bağlantısı: satırın içinde küçük mavi "Tercihler ›" (uygulama içi
+  hedef, chevron AyarSatiri'nin işaret kuralı). Anahtardan ayrı dokunma
+  alanı, 44 dp yükseklik; etiket hangi tercihin açıldığını söyler.
 */
-function TercihSatiri({ tur, ayrac }: { tur: ArayisTuru; ayrac: boolean }) {
+function TercihBaglantisi({ tur }: { tur: ArayisTuru }) {
   const baslik = tur === 'staj' ? 'Staj tercihleri' : 'İş tercihleri';
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${baslik}. Tercihlerini düzenle`}
+      accessibilityLabel={baslik}
+      accessibilityHint="Tercihlerini düzenle"
+      hitSlop={{ left: 4, right: 4 }}
       onPress={() => router.push(tur === 'staj' ? '/tercihler/staj' : '/tercihler/is')}
-      style={({ pressed }) => [s.tercih, ayrac && s.tercihAyrac, pressed && s.basiliZemin]}
+      style={({ pressed }) => [s.tercih, pressed && s.basili]}
     >
-      <Ionicons name={tur === 'staj' ? 'school-outline' : 'briefcase-outline'} size={20} color={renk.vurgu} />
-      <View style={s.esnek}>
-        <Text style={s.tercihBaslik} numberOfLines={1}>
-          {baslik}
-        </Text>
-        <Text style={s.kucukMetin} numberOfLines={1}>
-          Tercihlerini düzenle
-        </Text>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={renk.soluk} />
+      <Text style={s.tercihMetni}>Tercihler</Text>
+      <Ionicons name="chevron-forward" size={14} color={renk.vurgu} />
     </Pressable>
   );
 }
 
 /*
-  Web'deki gibi tek dokunuş alanı (kutunun tamamı, 44 dp'den yüksek):
-  üstte simge solda ve anahtar sağda, altında başlık ve kısa açıklama;
-  durum yalnız anahtarda (rol 'switch', checked). Platform Switch'i yerine
-  çizim: iki platformda aynı görünsün ve meşgulken gösterge anahtarın
-  yerinde dursun.
+  Anahtar yalnız sağdaki ray: rol 'switch', durum checked; 48 × 48 dokunma
+  alanı. Platform Switch'i yerine çizim: iki platformda aynı görünsün ve
+  meşgulken gösterge anahtarın yerinde dursun.
 */
-function Anahtar(p: { acik: boolean; bekliyor: boolean; baslik: string; aciklama: string; simge: SimgeAdi; degistir: () => void }) {
+function Anahtar(p: { acik: boolean; bekliyor: boolean; baslik: string; degistir: () => void }) {
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={p.baslik}
-      accessibilityHint={p.aciklama}
       accessibilityState={{ checked: p.acik, disabled: p.bekliyor, busy: p.bekliyor }}
       disabled={p.bekliyor}
       onPress={p.degistir}
+      hitSlop={{ left: 8 }}
       style={({ pressed }) => [s.anahtar, (pressed || p.bekliyor) && s.basili]}
     >
-      <View style={s.anahtarUst}>
-        <Ionicons name={p.simge} size={22} color={renk.vurgu} />
-        {p.bekliyor ? (
-          <View style={s.yuva}>
-            <ActivityIndicator color={renk.vurgu} />
-          </View>
-        ) : (
-          <View style={[s.yuva, s.ray, p.acik && s.rayAcik]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <View style={s.top} />
-          </View>
-        )}
-      </View>
-      <Text style={s.anahtarBaslik} numberOfLines={2}>
-        {p.baslik}
-      </Text>
-      <Text style={s.kucukMetin} numberOfLines={3}>
-        {p.aciklama}
-      </Text>
+      {p.bekliyor ? (
+        <View style={s.yuva}>
+          <ActivityIndicator color={renk.vurgu} />
+        </View>
+      ) : (
+        <View style={[s.yuva, s.ray, p.acik && s.rayAcik]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <View style={s.top} />
+        </View>
+      )}
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.kenar, padding: bosluk.l, gap: bosluk.m },
-  sutunlar: { flexDirection: 'row', flexWrap: 'wrap', gap: bosluk.s },
-  bolum: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: bosluk.s },
-  anahtar: {
-    minHeight: 56,
-    gap: bosluk.xs,
-    borderRadius: kose.m,
-    borderWidth: 1,
-    borderColor: renk.kenar,
-    paddingHorizontal: bosluk.m,
-    paddingVertical: bosluk.m,
-  },
-  anahtarUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
-  anahtarBaslik: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: renk.metin },
-  /* 13 dp ikincil renk: soluk (#8592A8) beyaz zeminde 4.5:1'in altında kalıyordu (renk değerlerinden hesap). */
-  kucukMetin: { fontSize: 13, lineHeight: 17, color: renk.ikincil },
-  esnek: { flex: 1, minWidth: 0 },
-  yuva: { width: 48, height: 28, alignItems: 'center', justifyContent: 'center' },
+  kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.kenar, paddingHorizontal: bosluk.m, paddingVertical: bosluk.m, gap: bosluk.s },
+  /* İki arayış tek grupta; ayraç ikinci satırın üst kenarı. */
+  grup: { borderRadius: kose.m, borderWidth: 1, borderColor: renk.kenar, overflow: 'hidden' },
+  bolum: { paddingHorizontal: bosluk.m },
+  ayrac: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: renk.kenar },
+  satir: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: bosluk.s },
+  /* Esnek alan: sığmazsa "Tercihler ›" aynı satır grubunda alta iner; anahtar bu alanın dışında. */
+  satirMetni: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: bosluk.s },
+  satirBaslik: { flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: renk.metin, paddingVertical: bosluk.xs },
+  tercih: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  /* Vurgu mavisi (#2563EB) beyazda ~5.2:1 — 14 dp yarı kalın için 4.5:1 üstü (renk değerlerinden hesap). */
+  tercihMetni: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: renk.vurgu },
+  anahtar: { minWidth: 48, minHeight: 48, alignItems: 'flex-end', justifyContent: 'center' },
+  yuva: { width: 44, height: 26, alignItems: 'center', justifyContent: 'center' },
   ray: { borderRadius: kose.tam, backgroundColor: '#D1D5DB', padding: 2, alignItems: 'flex-start' },
   rayAcik: { backgroundColor: renk.vurgu, alignItems: 'flex-end' },
-  top: { width: 24, height: 24, borderRadius: 12, backgroundColor: renk.yuzey },
-  serit: { backgroundColor: renk.vurguZemin, borderRadius: kose.m, padding: bosluk.m, gap: bosluk.xs },
-  seritBaslik: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: renk.metin },
-  onay: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', borderRadius: kose.m, backgroundColor: renk.vurgu, paddingHorizontal: bosluk.l, marginTop: bosluk.xs },
+  top: { width: 22, height: 22, borderRadius: 11, backgroundColor: renk.yuzey },
+  /* Şerit ve not ilgili satırın hemen altında, satırın iç boşluğuyla hizalı. */
+  serit: { backgroundColor: renk.vurguZemin, borderRadius: kose.s, padding: bosluk.s, gap: bosluk.xs, marginBottom: bosluk.m },
+  seritBaslik: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: renk.metin },
+  onay: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', borderRadius: kose.m, backgroundColor: renk.vurgu, paddingHorizontal: bosluk.l },
   onayMetni: { color: renk.vurguMetin, fontSize: 14, fontWeight: '700' },
-  not: { backgroundColor: renk.zemin, borderRadius: kose.m, padding: bosluk.m },
-  tercihler: { borderRadius: kose.m, borderWidth: 1, borderColor: renk.kenar, overflow: 'hidden' },
-  tercih: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: bosluk.s, paddingHorizontal: bosluk.m, paddingVertical: bosluk.s },
-  tercihAyrac: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: renk.kenar },
-  tercihBaslik: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: renk.metin },
-  /* Katlanır satır: 44 dp dokunma hedefi, kartın alt kenarına yaslı. */
-  gorunurluk: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: bosluk.s, marginTop: -bosluk.xs },
-  gorunurlukMetni: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19, fontWeight: '600', color: renk.ikincil },
+  not: { backgroundColor: renk.zemin, borderRadius: kose.s, padding: bosluk.s, marginBottom: bosluk.m },
+  /* Küçük ikincil bağlantı: görünen yükseklik 28, hitSlop (8 + 8) ile 44 dp dokunma hedefi. */
+  gorunurluk: { minHeight: 28, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
+  /* 13 dp ikincil renk: soluk (#8592A8) beyaz zeminde 4.5:1'in altında kalıyordu (renk değerlerinden hesap). */
+  gorunurlukMetni: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: renk.ikincil },
   hata: { color: '#B91C1C', fontSize: 14 },
-  riza: { backgroundColor: renk.zemin, borderRadius: kose.m, padding: bosluk.m },
+  riza: { backgroundColor: renk.zemin, borderRadius: kose.m, padding: bosluk.m, gap: bosluk.s },
   kalin: { fontWeight: '700', color: renk.metin },
   basili: { opacity: 0.7 },
-  basiliZemin: { backgroundColor: renk.zemin },
 });

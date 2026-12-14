@@ -68,19 +68,22 @@ test('paylaşım kartı: yazar dokunuşu kendi profilinde /profil sekmesine, ba�
   expect(KART).toMatch(/yazar: \{ flex: 1, minWidth: 0, minHeight: 44/);
 });
 
-test('Ne arıyorsun?: iki sütun yan yana, sığmazsa flexWrap ile alt alta; yazı ölçeğiyle büyüyen taban', () => {
-  expect(ARAYIS).toMatch(/sutunlar: \{ flexDirection: 'row', flexWrap: 'wrap', gap: bosluk\.s \}/);
-  expect(ARAYIS).toMatch(/const sutunTabani = Math\.ceil\(EN_AZ_SUTUN \* Math\.max\(fontScale, 1\)\);/);
-  expect(ARAYIS).toMatch(/<View style=\{\[s\.bolum, \{ flexBasis: sutunTabani \}\]\}>/);
-  expect(ARAYIS).toMatch(/<View style=\{s\.sutunlar\}>\s*\{bolum\('staj'\)\}\s*\{bolum\('is'\)\}\s*<\/View>/);
-  expect(ARAYIS).toMatch(/Staj arayan öğrenciler listesinde görünürsün\./);
-  /*
-    14 Aralık 2026: tercih bağlantısı sütunun altından çıktı; iki sütunun
-    ALTINDA, yalnız açık arayış için tam genişlik tek satır (yer kaplamasın
-    isteği). Satır metni ve hedefi profil-kaynak.test.js'te.
-  */
+/*
+  Kompakt Ne arıyorsun? (v5, 14 Aralık 2026, "daha az yer kaplasın"): v4'ün
+  iki sütunu (EN_AZ_SUTUN tabanı, flexBasis) kalktı; arayışlar tek grupta
+  alt alta tek satır. Taşma koruması artık satırın içinde: metin alanı
+  flex: 1 + flexWrap, "Tercihler ›" sığmazsa aynı satır grubunda alta iner.
+  Açıklama cümlesi kaybolmadı, Görünürlük metninin başında (ayrıntı
+  profil-kaynak.test.js'te).
+*/
+test('Ne arıyorsun?: tek grup, satır içi kaydırma; sütun tabanı yok', () => {
+  expect(ARAYIS).not.toMatch(/EN_AZ_SUTUN|sutunTabani|sutunlar/);
+  expect(ARAYIS).toMatch(/<View style=\{s\.grup\}>\s*\{bolum\('staj'\)\}\s*\{bolum\('is'\)\}\s*<\/View>/);
+  expect(ARAYIS).toMatch(/satirMetni: \{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap'/);
+  expect(ARAYIS).toMatch(/iş arayan öğrenciler listesinde görünürsün\./);
   expect(ARAYIS).toMatch(/'Staj tercihleri' : 'İş tercihleri'/);
-  expect(ARAYIS.indexOf('<TercihSatiri')).toBeGreaterThan(ARAYIS.indexOf("{bolum('is')}"));
+  /* Tercih bağlantısı satırın içinde, anahtardan önce. */
+  expect(ARAYIS.indexOf('<TercihBaglantisi tur')).toBeLessThan(ARAYIS.indexOf('<Anahtar acik'));
 });
 
 /* Profil v5: aynı üst blok; düğme, arayış ve başlıktaki + burada yok; başlık mevcut yığın başlığı. */

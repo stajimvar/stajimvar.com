@@ -267,11 +267,42 @@ test('Ne arıyorsun?: anahtarlar web\'in yoluyla yazıyor; tercihler uygulama i�
   /* Tercih satırları: mobil rota; dış bağlantı ve web notu yok. */
   expect(ARAYIS).toMatch(/router\.push\(tur === 'staj' \? '\/tercihler\/staj' : '\/tercihler\/is'\)/);
   expect(ARAYIS).not.toMatch(/Linking|SITE_ADRESI|WEB_NOTU|open-outline|stajimvar\.com/);
-  expect(ARAYIS).toMatch(/Tercihlerini düzenle/);
+  /*
+    Kompakt Ne arıyorsun? (v5, 14 Aralık 2026, "daha az yer kaplasın"):
+    ayrı tercih satırları kalktı; bağlantı arayış satırının içinde küçük
+    "Tercihler ›", etiketi hangi tercih olduğunu söylüyor, yalnız o arayış
+    açıkken çiziliyor (web'deki gibi).
+  */
   expect(ARAYIS).toMatch(/accessibilityRole="link"/);
-  /* Web'deki gibi yalnız açık arayışın satırı. */
-  expect(ARAYIS).toMatch(/const tercihSatirlari = \(\['staj', 'is'\] as const\)\.filter\(\(x\) => \(x === 'staj' \? d\.stajArayan : d\.isArayan\)\);/);
+  expect(ARAYIS).toMatch(/const baslik = tur === 'staj' \? 'Staj tercihleri' : 'İş tercihleri';\s*return \(\s*<Pressable\s*accessibilityRole="link"\s*accessibilityLabel=\{baslik\}/);
+  expect(ARAYIS).toMatch(/\{acik \? <TercihBaglantisi tur=\{tur\} \/> : null\}/);
+  expect(ARAYIS).toMatch(/tercih: \{ minHeight: 44,/);
+  expect(ARAYIS).not.toMatch(/tercihSatirlari|TercihSatiri/);
   expect(existsSync(join(__dirname, '..', 'app', 'tercihler', '[tur].tsx'))).toBe(true);
+});
+
+/*
+  Kompakt Ne arıyorsun?: iki arayış iki ayrı kutu değil, ayraçlı tek grupta
+  tek satır; anahtar esnek metin alanının DIŞINDA (360 dp / büyük yazıda
+  "Tercihler ›" alta kaysa da anahtar sağda kalsın). Satır ve anahtar 48 dp.
+*/
+test('Ne arıyorsun?: iki arayış tek grupta tek satır; anahtar esnek alanın dışında', () => {
+  expect(ARAYIS).toMatch(/<View style=\{s\.grup\}>\s*\{bolum\('staj'\)\}\s*\{bolum\('is'\)\}\s*<\/View>/);
+  expect(ARAYIS).toMatch(/<View style=\{\[s\.bolum, tur === 'is' && s\.ayrac\]\}>/);
+  expect(ARAYIS).toMatch(/satir: \{ minHeight: 48, flexDirection: 'row'/);
+  expect(ARAYIS).toMatch(/satirMetni: \{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap'/);
+  expect(ARAYIS).toMatch(/anahtar: \{ minWidth: 48, minHeight: 48,/);
+  const satir = ARAYIS.slice(ARAYIS.indexOf('<View style={s.satir}>'), ARAYIS.indexOf("{acik && g.durum === 'soru'"));
+  /* Anahtar, satirMetni kabı kapandıktan SONRA: esnek alanın kardeşi. */
+  expect(satir).toMatch(/<View style=\{s\.satirMetni\}>[\s\S]*?<\/View>\s*<Anahtar /);
+  expect(satir).toMatch(/school-outline/);
+  /* Rızaya bağlı anahtar yalnız kendisinden çevrilir: başlık yazısında onPress yok, cevir tek yerden çağrılır. */
+  expect(satir).toMatch(/<Text style=\{s\.satirBaslik\} accessible=\{false\}>/);
+  expect(satir.match(/cevir\(tur\)/g)).toHaveLength(1);
+  expect(satir).toMatch(/<Anahtar [^>]*degistir=\{\(\) => void cevir\(tur\)\}/);
+  /* Açıklama cümleleri satırdan kalktı (Görünürlük metnine taşındı). */
+  expect(satir).not.toMatch(/listesinde görünürsün/);
+  expect(ARAYIS).toMatch(/<Text style=\{yazi\.kartBasligi\} accessibilityRole="header">\s*Ne arıyorsun\?/);
 });
 
 test('Ne arıyorsun?: rıza metni "Görünürlük hakkında" arkasında, aynı kartta katlanır', () => {
@@ -281,9 +312,13 @@ test('Ne arıyorsun?: rıza metni "Görünürlük hakkında" arkasında, aynı k
   expect(satir).toMatch(/accessibilityState=\{\{ expanded: rizaAcik \}\}/);
   expect(satir).toMatch(/onPress=\{\(\) => setRizaAcik\(\(x\) => !x\)\}/);
   expect(satir).toMatch(/information-circle-outline/);
-  expect(ARAYIS).toMatch(/gorunurluk: \{ minHeight: 44,/);
-  /* Metin aynı kartın içinde, satırın hemen altında; kaldırılmadı. Web sabitiyle eşitlik arayis.test.ts'te. */
-  const metin = ARAYIS.slice(ARAYIS.indexOf('{rizaAcik ? ('), ARAYIS.indexOf('function TercihSatiri'));
+  /* Kompakt Ne arıyorsun?: küçük ikincil bağlantı; 28 dp görünür + 8 + 8 hitSlop = 44 dp dokunma. */
+  expect(satir).toMatch(/hitSlop=\{\{ top: 8, bottom: 8, left: 8, right: 8 \}\}/);
+  expect(ARAYIS).toMatch(/gorunurluk: \{ minHeight: 28,/);
+  /* Metin aynı kartın içinde, bağlantının hemen altında; kaldırılmadı. Web sabitiyle eşitlik arayis.test.ts'te. */
+  const metin = ARAYIS.slice(ARAYIS.indexOf('{rizaAcik ? ('), ARAYIS.indexOf('function TercihBaglantisi'));
+  /* Satırlardan çıkan açıklama metnin başında, rıza cümlesinden AYRI Text. */
+  expect(metin).toMatch(/<Text style=\{yazi\.ikincil\}>\s*"Staj arıyorum" açıksa staj arayan, "İş arıyorum" açıksa iş arayan öğrenciler listesinde görünürsün\.\s*<\/Text>\s*<Text style=\{yazi\.ikincil\}>\s*\{acikVar/);
   expect(metin).toMatch(/\{acikVar \? 'Şu an' : 'Açarsan'\} yalnızca <Text style=\{s\.kalin\}>StajımVar'ın doğruladığı şirketler<\/Text>/);
   expect(metin).toMatch(/\{PAYLASILAN\} onlara görünür/);
   expect(metin).toMatch(/45 gün yanıt vermezsen arayışın kendiliğinden kapanır\./);
