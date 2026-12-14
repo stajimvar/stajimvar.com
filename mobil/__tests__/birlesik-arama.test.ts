@@ -207,7 +207,8 @@ test('ekran: rota yerinde, giriş otomatik odaklı, gecikmeli zamanlayıcı ve a
   expect(existsSync(join(__dirname, '..', 'app', 'arama.tsx'))).toBe(true);
   const k = kod('../app/arama.tsx');
   expect(k).toMatch(/autoFocus/);
-  expect(k).toMatch(/const denetci = useMemo\(\(\) => aramaKutusu\(setKutu\), \[\]\);/);
+  /* × sonrası boşalma İlanlar sekmesiyle aynı sabitle ertelenir; gecikme 300 ms, en az 2 harf aynen. */
+  expect(k).toMatch(/const denetci = useMemo\(\(\) => aramaKutusu\(setKutu, ARAMA_GECIKMESI_MS, EN_AZ_HARF, BOSALTMA_ERTELEMESI_MS\), \[\]\);/);
   expect(k).toMatch(/placeholder=\{ARAMA_YER_TUTUCU\}/);
   expect(k).toMatch(/onSubmitEditing=\{\(e\) => denetci\.gonder\(e\.nativeEvent\.text\)\}/);
   /* Boş girişte son aramalar yok; yalnız yönlendirme. */
@@ -299,9 +300,9 @@ test('ilan eşleştirici: aramaSonuclari ile aynı sonuç; her ilan bir sorgu i�
   const once = okuma;
   e2(sayanlar, 'yazilim');
   expect(okuma).toBe(once);
-  /* Sorgu değişince yeniden değerlendirilir. */
+  /* Sorgu değişince sonuç yeniden hesaplanır ama ilan metni yeniden katlanmaz (önceden katlanmış önbellek; cihaz ölçümü sonrası). */
   expect(e2(sayanlar, 'muhasebe').map((i) => i.id)).toEqual(['3']);
-  expect(okuma).toBeGreaterThan(once);
+  expect(okuma).toBe(once);
 });
 
 const sayfaVer = (idler: string[], sonraki: string | null) => ({
@@ -474,4 +475,60 @@ test('ekran: kademeli katalog satırları; ortak kaynak oturum boyu tek', () => 
   expect(k).toMatch(/const eslestir = useMemo\(ilanEslestirici, \[\]\);/);
   /* Yerel ayarlı katlama ekranda ve arama veri modülünde yok. */
   expect(kod('../src/veri/birlesik-arama.ts')).not.toMatch(/toLocaleLowerCase|sadelestir\(/);
+});
+
+/* Cihaz ölçümü: × → 1 sn → "staj" yerine "aj" düştü; bölümlerin boşalması artık erteleniyor. */
+describe('birleşik arama: × sonrası ertelenen boşalma (ekrandaki ayarlarla)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const a = require('../src/veri/birlesik-arama') as typeof import('../src/veri/birlesik-arama');
+  const kur = () => a.aramaKutusu(() => undefined, a.ARAMA_GECIKMESI_MS, a.EN_AZ_HARF, a.BOSALTMA_ERTELEMESI_MS);
+
+  test('× kutuyu hemen boşaltır; sorgu 1500 ms sonra boşalır', () => {
+    expect(a.BOSALTMA_ERTELEMESI_MS).toBe(1500);
+    const k = kur();
+    k.yaz('yazilim');
+    jest.advanceTimersByTime(300);
+    k.temizle();
+    expect(k.durum()).toEqual({ metin: '', sorgu: 'yazilim', anahtar: 1 });
+    jest.advanceTimersByTime(1499);
+    expect(k.durum().sorgu).toBe('yazilim');
+    jest.advanceTimersByTime(1);
+    expect(k.durum()).toEqual({ metin: '', sorgu: '', anahtar: 1 });
+  });
+
+  test('araya giren yazım doğrudan uygulanır; boşalma hiç olmaz', () => {
+    const sorgular: string[] = [];
+    const k = a.aramaKutusu((d) => sorgular.push(d.sorgu), a.ARAMA_GECIKMESI_MS, a.EN_AZ_HARF, a.BOSALTMA_ERTELEMESI_MS);
+    k.yaz('yazilim');
+    jest.advanceTimersByTime(300);
+    k.temizle();
+    jest.advanceTimersByTime(1000);
+    for (const m of ['s', 'st', 'sta', 'staj']) k.yaz(m);
+    jest.advanceTimersByTime(300);
+    expect(k.durum()).toEqual({ metin: 'staj', sorgu: 'staj', anahtar: 1 });
+    jest.advanceTimersByTime(5000);
+    expect(k.durum().sorgu).toBe('staj');
+    expect(sorgular.slice(sorgular.indexOf('yazilim'))).not.toContain('');
+  });
+
+  test('× sonrası tek harf (en az 2 altında) bekleyen boşalmayı öne çekmez; silinip boş kalırsa boşalma süresinde olur', () => {
+    const k = kur();
+    k.yaz('yazilim');
+    jest.advanceTimersByTime(300);
+    k.temizle();
+    k.yaz('s');
+    expect(k.durum()).toEqual({ metin: 's', sorgu: 'yazilim', anahtar: 1 });
+    k.yaz('');
+    jest.advanceTimersByTime(1499);
+    expect(k.durum().sorgu).toBe('yazilim');
+    jest.advanceTimersByTime(1);
+    expect(k.durum().sorgu).toBe('');
+    /* Boşalma bittikten sonra kısa metin eskisi gibi hemen boşaltır (değişmeyen davranış). */
+    k.yaz('cern');
+    jest.advanceTimersByTime(300);
+    k.yaz('c');
+    expect(k.durum().sorgu).toBe('');
+  });
 });

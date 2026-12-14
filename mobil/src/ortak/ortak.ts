@@ -12,6 +12,13 @@ export { toApplicationRecord } from '../../../src/lib/queries/mappers.ts';
 export { DURUM_ADI, OGRENCI_CUMLESI, ogrenciGeriCekebilir } from '../../../src/lib/basvuru-durumu.mjs';
 /* Arama (mobil B3b): web'in arama kuralları tek kaynak. */
 export { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../../../src/lib/kayitli-arama.mjs';
+/*
+  Mobil ilan araması (14 Aralık 2026): web'in şirket takma adı kuralı
+  (aranabilirAdlar, sorguyuSadelestir) ilan başına bir kez katlanmış
+  metne uygulanıyor (birlesik-arama.ts · ilanEslesiyor). Saf; yerel
+  ayara dokunmuyor.
+*/
+export { aranabilirAdlar, sorguyuSadelestir } from '../../../src/lib/sirket-takma-adlari.mjs';
 export {
   firsatDurumu,
   firsatRozetleri,

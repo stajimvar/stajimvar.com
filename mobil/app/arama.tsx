@@ -9,7 +9,10 @@ import { bosluk, kose, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import {
   ARAMA_YER_TUTUCU,
+  ARAMA_GECIKMESI_MS,
   aramaKutusu,
+  BOSALTMA_ERTELEMESI_MS,
+  EN_AZ_HARF,
   BOLUM_SINIRI,
   etkinlikEslesmeleri,
   firsatEslesmeleri,
@@ -67,7 +70,8 @@ export default function AramaEkrani() {
     Bu yüzden kutu kontrolsüz ve × onu `anahtar` ile yeniden kuruyor.
   */
   const [kutu, setKutu] = useState<AramaKutusuDurumu>({ metin: '', sorgu: '', anahtar: 0 });
-  const denetci = useMemo(() => aramaKutusu(setKutu), []);
+  /* × anında yalnız kutu yeniden kurulur; bölümlerin boşalması ertelenir (İlanlar sekmesiyle aynı sabit). */
+  const denetci = useMemo(() => aramaKutusu(setKutu, ARAMA_GECIKMESI_MS, EN_AZ_HARF, BOSALTMA_ERTELEMESI_MS), []);
   useEffect(() => () => denetci.iptal(), [denetci]);
   const { metin, sorgu } = kutu;
 

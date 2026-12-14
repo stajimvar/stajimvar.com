@@ -42,7 +42,7 @@
  *   · Sayfa başına ayrı zaman aşımı, bir yeniden deneme, sayfalar arasında
  *     olay döngüsüne nefes ve kademeli sonuç (katalogKaynagi).
  */
-import { aramaEslesiyorMu, EN_AZ_HARF, filtreleriDogrula } from '../ortak/ortak';
+import { aranabilirAdlar, EN_AZ_HARF, sorguyuSadelestir } from '../ortak/ortak';
 import type { Etkinlik } from './etkinlik';
 import type { FirsatAramaSatiri } from './firsat';
 import {
@@ -98,14 +98,16 @@ export function aramaYeterli(metin: string): boolean {
  * hemen kalkar, eskimiş sonuç ekranda kalmaz. `hemen` klavyedeki "Ara"
  * tuşu için: bekleyen zamanlayıcıyı iptal edip anında bildirir.
  */
-export function aramaZamanlayici(bildir: (sorgu: string) => void, gecikme = ARAMA_GECIKMESI_MS) {
+export function aramaZamanlayici(bildir: (sorgu: string) => void, gecikme = ARAMA_GECIKMESI_MS, enAz = EN_AZ_HARF) {
   let zamanlayici: ReturnType<typeof setTimeout> | undefined;
   const iptal = () => clearTimeout(zamanlayici);
+  /* enAz: birleşik arama 2 (rehber kuralı); İlanlar sekmesi tek harfle de arıyor (web İlanlar araması gibi), 1 veriyor. */
+  const yeterli = (s: string) => aramaTerimi(s).length >= enAz;
   return {
     yaz(metin: string) {
       iptal();
       const s = String(metin ?? '').trim();
-      if (!aramaYeterli(s)) {
+      if (!yeterli(s)) {
         bildir('');
         return;
       }
@@ -114,13 +116,29 @@ export function aramaZamanlayici(bildir: (sorgu: string) => void, gecikme = ARAM
     hemen(metin: string) {
       iptal();
       const s = String(metin ?? '').trim();
-      bildir(aramaYeterli(s) ? s : '');
+      bildir(yeterli(s) ? s : '');
+    },
+    /** Verilen sorguyu `ms` sonra bildirir; araya giren yaz/hemen/iptal onu düşürür (aynı zamanlayıcı). */
+    ertele(sorgu: string, ms: number) {
+      iptal();
+      zamanlayici = setTimeout(() => bildir(sorgu), ms);
     },
     iptal,
   };
 }
 
 export type AramaKutusuDurumu = { metin: string; sorgu: string; anahtar: number };
+
+/*
+  × SONRASI ERTELENEN BOŞALMA (cihazda ölçüldü, 14 Aralık 2026): × anında
+  hem kutu yeniden kuruluyor hem sonuçlar boşalıp yeniden çiziliyordu; JS
+  bu çizimle meşgulken yeni kutu geç bağlandı ve ilk harfler kayboldu
+  (İlanlar: × → 1 sn → "staj" hiç düşmedi; birleşik arama: × → 1 sn →
+  "staj" yerine "aj"). İki ekran da × anında yalnız kutuyu boşaltıyor;
+  sorgunun boşalması bu kadar bekliyor ve arada yazılırsa hiç olmuyor.
+  Ölçümdeki 1 sn'lik yazmayı kapsayan, kısa bir süre.
+*/
+export const BOSALTMA_ERTELEMESI_MS = 1500;
 
 /*
   ARAMA KUTUSU (cihazda ölçüldü, 14 Aralık 2026): × sonrası "cern" yazıldı,
@@ -135,31 +153,76 @@ export type AramaKutusuDurumu = { metin: string; sorgu: string; anahtar: number 
     kurar: klavyenin "oluşturuluyor" belleği ve eski olay sayacı yeni
     kutuya taşınmaz (clear() çağrısı yok).
   · gonder(): klavyedeki "Ara"; yerelin bildirdiği metinle beklemeden arar.
+  · disaridan(): metni kod veriyor (İlanlar'a ?q= ile geliş). Kutu
+    kontrolsüz olduğu için metin ancak yeniden kurulumla (anahtar +
+    defaultValue) kutuya girer; sorgu beklemeden uygulanır.
+  İlanlar sekmesi aynı denetçiyi kendi gecikmesi (250 ms) ve en az 1
+  harfle kullanıyor (birleşik arama: 300 ms, 2 harf).
+  · bosaltmaErtelemesi (İlanlar, cihaz ölçümü 14 Aralık 2026): × anında
+    kutu hemen boşalır ve yeniden kurulur, ama sorgunun boşalması (438
+    ilanlık tam listeye dönüş) bu kadar ertelenir. Kullanıcı bu sürede
+    yazarsa ertelenen boşalma iptal olur ve tam listeye hiç dönülmez;
+    yeni sorgu doğrudan uygulanır. 0 ise (birleşik arama) hemen boşalır.
 */
-export function aramaKutusu(bildir: (d: AramaKutusuDurumu) => void, gecikme = ARAMA_GECIKMESI_MS) {
+export function aramaKutusu(
+  bildir: (d: AramaKutusuDurumu) => void,
+  gecikme = ARAMA_GECIKMESI_MS,
+  enAz = EN_AZ_HARF,
+  bosaltmaErtelemesi = 0,
+) {
   let durum: AramaKutusuDurumu = { metin: '', sorgu: '', anahtar: 0 };
+  /*
+    × sonrası ertelenen boşalma sürerken true. Birleşik arama en az 2 harf
+    istiyor: × → "s" ilk tuşu yetersiz sayılıp sorguyu HEMEN boşaltıyordu,
+    yani erteleme ilk tuşta bozuluyor ve ağır çizim tam yazarken oluyordu
+    (cihaz: "staj" yerine "aj"). Bekleyen boşalma varken yetersiz metin onu
+    öne çekmez; yeterli metin yazılınca boşalma iptal olur ve sorgu
+    doğrudan uygulanır.
+  */
+  let bosaltmaBekliyor = false;
   const yay = (degisen: Partial<AramaKutusuDurumu>) => {
     durum = { ...durum, ...degisen };
     bildir(durum);
   };
-  const zamanlayici = aramaZamanlayici((sorgu) => {
-    if (sorgu !== durum.sorgu) yay({ sorgu });
-  }, gecikme);
+  const zamanlayici = aramaZamanlayici(
+    (sorgu) => {
+      bosaltmaBekliyor = false;
+      if (sorgu !== durum.sorgu) yay({ sorgu });
+    },
+    gecikme,
+    enAz,
+  );
+  const yeterli = (metin: string) => aramaTerimi(String(metin ?? '').trim()).length >= enAz;
   return {
     durum: () => durum,
     yaz(metin: string) {
       yay({ metin });
+      if (bosaltmaBekliyor && !yeterli(metin)) return;
+      bosaltmaBekliyor = false;
       zamanlayici.yaz(metin);
     },
     gonder(metin: string) {
       yay({ metin });
+      bosaltmaBekliyor = false;
       zamanlayici.hemen(metin);
     },
     temizle() {
       zamanlayici.iptal();
-      yay({ metin: '', sorgu: '', anahtar: durum.anahtar + 1 });
+      if (bosaltmaErtelemesi > 0) {
+        yay({ metin: '', anahtar: durum.anahtar + 1 });
+        bosaltmaBekliyor = true;
+        zamanlayici.ertele('', bosaltmaErtelemesi);
+      } else yay({ metin: '', sorgu: '', anahtar: durum.anahtar + 1 });
     },
-    iptal: zamanlayici.iptal,
+    disaridan(metin: string) {
+      yay({ metin, anahtar: durum.anahtar + 1 });
+      bosaltmaBekliyor = false;
+      zamanlayici.hemen(metin);
+    },
+    iptal: () => {
+      bosaltmaBekliyor = false;
+      zamanlayici.iptal();
+    },
   };
 }
 
@@ -176,28 +239,137 @@ function sayarakSirala<T extends { ad: string }>(harita: Map<string, T & { adet:
 
 export type SirketSonucu = { ad: string; logo: string | null };
 
+/*
+  İLAN EŞLEŞMESİ — ÖNCEDEN KATLANMIŞ METİN (cihazda ölçüldü, 14 Aralık 2026)
+
+  İlanlar sekmesinde ikinci sorgu ~20 sn geç uygulandı: 250 ms'lik
+  gecikme zamanlayıcısı JS iş parçacığı meşgul olduğu için bekledi.
+  Sıcak yol web'in aramaEslesiyorMu'suydu: her sorguda her ilanın
+  başlık, şirket, şehir ve becerilerini toLocaleLowerCase('tr-TR') ile
+  yeniden katlıyor (439 ilanda sorgu başına 3.947 çağrı, ölçüldü).
+
+  Aynı kural, iki adımda:
+  · katliIlan: ilanın aranan alanları BİR KEZ katlanır (webKatla, Intl'siz)
+    ve ilan kaydına bağlı WeakMap'te tutulur. Yeni katalog anlık görüntüsü
+    yeni kayıt nesneleri getirir; eski girdiler kendiliğinden düşer.
+  · ilanEslesiyor: sorgu başına yalnız alt dize kontrolü. Dallar web'in
+    aramaEslesiyorMu `if (f.q)` bloğuyla birebir aynı sırada: başlık,
+    şirket adı ve takma adları (sirketAdiEslesiyor), şehir, beceriler,
+    kelime kelime (her anlamlı kelime yığında ya da bitişik yığında).
+  Yalnız `q` verildiğinde web'in öteki süzgeçleri (ülke, şehir, tarih,
+  ücret…) varsayılanda ve hiçbir ilanı elemiyor; bu yüzden yalnız `q`
+  dalı taşındı. Eşdeğerlik testte aramaSonuclari'ya karşı sınanıyor.
+*/
+
+/** Web kayitli-arama.mjs · katla ile aynı sonuç (trim, tr küçük harf, ç ğ ı ö ş ü â î), toLocaleLowerCase'siz. */
+export function webKatla(deger: unknown): string {
+  const s = typeof deger === 'string' ? deger.trim() : '';
+  return s
+    .replace(/İ/g, 'i')
+    .replace(/I/g, 'ı')
+    .toLowerCase()
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ş/g, 's')
+    .replace(/ü/g, 'u')
+    .replace(/â/g, 'a')
+    .replace(/î/g, 'i');
+}
+
+/*
+  Web kayitli-arama.mjs'deki DOLGU_KELIMELERI ve parcala'nın kopyası:
+  o dosya bunları dışa aktarmıyor ve web dosyası bu işin kapsamında
+  değil. Değişirse eşdeğerlik testi ("aselsan staj", "UI UX") yakalar.
+*/
+const DOLGU_KELIMELERI = new Set([
+  'staj', 'staji', 'stajlar', 'stajlari', 'stajyer', 'stajyeri', 'stajyerlik',
+  'intern', 'interns', 'internship', 'internships', 'ilan', 'ilani', 'ilanlari',
+]);
+const parcala = (katlanmis: string) => katlanmis.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+export type KatliIlan = {
+  baslik: string;
+  adlar: string[];
+  sehir: string;
+  beceriler: string[];
+  yigin: string;
+  bitisik: string;
+  /** Birleşik aramanın şirket ve şehir bölümleri için (sadelestir kuralı). */
+  sirketTerimi: string;
+  sehirTerimi: string;
+};
+
+const katliBellek = new WeakMap<object, KatliIlan>();
+
+/** İlanın aranan alanları, bir kez katlanmış (ilan kaydı başına önbellekte). */
+export function katliIlan(ilan: IlanOzeti): KatliIlan {
+  const anahtar = (ilan.aranabilir && typeof ilan.aranabilir === 'object' ? ilan.aranabilir : ilan) as object;
+  const onceki = katliBellek.get(anahtar);
+  if (onceki) return onceki;
+  const a = (ilan.aranabilir ?? {}) as { title?: unknown; companyName?: unknown; city?: unknown; requiredSkills?: unknown };
+  const baslik = webKatla(a.title);
+  const adlar = aranabilirAdlar(webKatla(a.companyName)) as string[];
+  const sehir = webKatla(a.city);
+  const beceriler = (Array.isArray(a.requiredSkills) ? a.requiredSkills : []).map(webKatla);
+  const yigin = parcala([baslik, ...adlar, sehir, ...beceriler].join(' '));
+  const k: KatliIlan = {
+    baslik,
+    adlar,
+    sehir,
+    beceriler,
+    yigin,
+    bitisik: yigin.replace(/ /g, ''),
+    sirketTerimi: aramaTerimi(ilan.sirket),
+    sehirTerimi: aramaTerimi(sehirAdi(ilan)),
+  };
+  katliBellek.set(anahtar, k);
+  return k;
+}
+
+/** Web'in sorgu hazırlığı: filtreleriDogrula (trim, 200 karakter) ve katla. */
+export function sorguKatla(sorgu: string): string {
+  return webKatla(String(sorgu ?? '').trim().slice(0, 200));
+}
+
+/** Web aramaEslesiyorMu'nun `q` dalı, önceden katlanmış ilanda. q: sorguKatla'dan geçmiş. */
+export function ilanEslesiyor(k: KatliIlan, q: string): boolean {
+  if (!q) return true;
+  if (k.baslik.includes(q)) return true;
+  const qs = sorguyuSadelestir(q) as string;
+  if (qs && k.adlar.some((a) => a.includes(qs) || a.replace(/\s*&\s*/g, '&').includes(qs))) return true;
+  if (k.sehir.includes(q)) return true;
+  if (k.beceriler.some((b) => b.includes(q))) return true;
+  const anlamli = parcala(q)
+    .split(' ')
+    .filter(Boolean)
+    .filter((w) => w.length > 1 && !DOLGU_KELIMELERI.has(w));
+  if (anlamli.length === 0) return false;
+  return anlamli.every((w) => k.yigin.includes(w) || k.bitisik.includes(w));
+}
+
 /**
- * İlan eşleştirici: web'in aramaEslesiyorMu kuralı (İlanlar sekmesindeki
- * aramaSonuclari ile aynı sonuç), ama her ilan bir sorgu için en çok bir
- * kez değerlendiriliyor. Sorgu değişince önbellek boşalır; yeni sayfa
- * gelince yalnız yeni kimlikler değerlendirilir.
+ * İlan eşleştirici: web'in aramaEslesiyorMu kuralı (aramaSonuclari ile
+ * aynı sonuç), önceden katlanmış metinle; sorgu başına yerel ayarlı
+ * çağrı yok. Sonuç ayrıca sorgu başına kimlikle tutulur: yeni sayfa
+ * gelince yalnız yeni ilanlar bakılır.
  */
 export function ilanEslestirici() {
   let sonSorgu: string | null = null;
-  let filtre: ReturnType<typeof filtreleriDogrula> | null = null;
+  let q = '';
   let sonuclar = new Map<string, boolean>();
   return (ilanlar: IlanOzeti[], sorgu: string): IlanOzeti[] => {
     if (sorgu !== sonSorgu) {
       sonSorgu = sorgu;
       sonuclar = new Map();
-      filtre = filtreleriDogrula({ q: sorgu });
+      q = sorguKatla(sorgu);
     }
-    const f = filtre;
-    if (!f?.q) return [];
+    if (!q) return [];
     return ilanlar.filter((i) => {
       let e = sonuclar.get(i.id);
       if (e === undefined) {
-        e = Boolean(aramaEslesiyorMu(i.aranabilir, f));
+        e = ilanEslesiyor(katliIlan(i), q);
         sonuclar.set(i.id, e);
       }
       return e;
@@ -213,7 +385,7 @@ export function sirketEslesmeleri(ilanlar: IlanOzeti[], sorgu: string): SirketSo
   for (const i of ilanlar) {
     const ad = i.sirket.trim();
     if (!ad || ad === BILINMEYEN_SIRKET) continue;
-    const anahtar = aramaTerimi(ad);
+    const anahtar = katliIlan(i).sirketTerimi;
     if (!anahtar.includes(terim)) continue;
     const onceki = harita.get(anahtar);
     if (onceki) {
@@ -242,7 +414,7 @@ export function sehirEslesmeleri(ilanlar: IlanOzeti[], sorgu: string): string[] 
   for (const i of ilanlar) {
     const ad = sehirAdi(i);
     if (!ad) continue;
-    const anahtar = aramaTerimi(ad);
+    const anahtar = katliIlan(i).sehirTerimi;
     if (!anahtar.includes(terim)) continue;
     const onceki = harita.get(anahtar);
     if (onceki) onceki.adet += 1;
@@ -323,6 +495,27 @@ export const SAYFA_YENIDEN_DENEME = 1;
 /** Tam okunmuş katalog bu süre bellekte kalır; ekran yeniden açılınca ikinci kez çekilmez. */
 export const KATALOG_OMRU_MS = 5 * 60 * 1000;
 
+/**
+ * Tek katalog sayfası: kendi zaman aşımıyla (zincirin tamamına değil) ve
+ * düşerse SAYFA_YENIDEN_DENEME kez daha. Birleşik aramanın katalog
+ * kaynağı ve İlanlar sekmesinin yükleyicisi aynı yardımcıyı kullanıyor.
+ */
+export async function denemeliSayfa<T>(getir: () => Promise<T>, sure = SAYFA_SURESI_MS): Promise<T> {
+  for (let deneme = 0; ; deneme++) {
+    let zamanlayici: ReturnType<typeof setTimeout> | undefined;
+    const zaman = new Promise<never>((_, reddet) => {
+      zamanlayici = setTimeout(() => reddet(new ZamanAsimi('zaman-asimi')), sure);
+    });
+    try {
+      return await Promise.race([getir(), zaman]);
+    } catch (e) {
+      if (deneme >= SAYFA_YENIDEN_DENEME) throw e;
+    } finally {
+      clearTimeout(zamanlayici);
+    }
+  }
+}
+
 export type KatalogIlerlemesi =
   | { durum: 'bekliyor'; ilanlar: IlanOzeti[] }
   | { durum: 'yukleniyor'; ilanlar: IlanOzeti[] }
@@ -374,23 +567,7 @@ export function katalogKaynagi(
     for (const dinle of dinleyiciler) dinle(d);
   };
 
-  const sureli = <T,>(is: Promise<T>): Promise<T> => {
-    let zamanlayici: ReturnType<typeof setTimeout> | undefined;
-    const zaman = new Promise<never>((_, reddet) => {
-      zamanlayici = setTimeout(() => reddet(new ZamanAsimi('zaman-asimi')), sayfaSuresi);
-    });
-    return Promise.race([is, zaman]).finally(() => clearTimeout(zamanlayici));
-  };
-
-  const sayfaAl = async (): Promise<KatalogSayfasi> => {
-    for (let deneme = 0; ; deneme++) {
-      try {
-        return await sureli(getir({ imlec, anlik, sure: sayfaSuresi }));
-      } catch (e) {
-        if (deneme >= SAYFA_YENIDEN_DENEME) throw e;
-      }
-    }
-  };
+  const sayfaAl = (): Promise<KatalogSayfasi> => denemeliSayfa(() => getir({ imlec, anlik, sure: sayfaSuresi }), sayfaSuresi);
 
   const calis = async () => {
     hata = null;

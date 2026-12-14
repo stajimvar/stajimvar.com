@@ -1,15 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BaglantiHatasi, HATA_METNI } from '../../src/bilesenler/BaglantiHatasi';
 import { IlanKarti } from '../../src/bilesenler/IlanKarti';
 import { IskeletListesi } from '../../src/bilesenler/Iskelet';
 import { KapsamSecici } from '../../src/bilesenler/KapsamSecici';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
+import { aramaKutusu, BOSALTMA_ERTELEMESI_MS, denemeliSayfa, ilanEslestirici, SAYFA_SURESI_MS, type AramaKutusuDurumu } from '../../src/veri/birlesik-arama';
 import { supabaseAl } from '../../src/veri/istemci';
 import { sayiMetni } from '../../src/veri/ilan-bicimi';
-import { aramaSonuclari, ilanListesi, kapsamMi, katalogSayfasi, type Kapsam, type ListeDurumu } from '../../src/veri/katalog';
+import { ilanListesi, kapsamMi, katalogSayfasi, type IlanOzeti, type Kapsam, type ListeDurumu } from '../../src/veri/katalog';
 
 /*
   İLANLAR (mobil B2c): canlı katalog, salt okunur.
@@ -26,8 +27,40 @@ import { aramaSonuclari, ilanListesi, kapsamMi, katalogSayfasi, type Kapsam, typ
     güncellenir. Sorgu yalnız süzmeyi değiştirir, yeni istek açmaz.
     Temizlenince normal liste (yüklenen sayfalar) geri gelir.
   · Kaydetme yok: oturum açma ekranı yok.
+  İLANLAR ARAMASI (14 Aralık 2026, birleşik aramadaki cihaz ölçümlerinden
+  sonra; ayrıntı birlesik-arama.ts başında) — aynı üç düzeltme:
+  · Eşleşme ilanEslestirici ile: web kuralı (aramaEslesiyorMu) aynı, ama
+    her ilan bir sorgu için bir kez; eskiden her sayfa gelişinde birikmiş
+    listenin tamamı baştan süzülüyordu (439 ilanda ~12 kat fazla yerel
+    ayarlı küçük harf çağrısı, ölçüldü).
+  · Her sayfa denemeliSayfa ile: kendi zaman aşımı ve bir yeniden deneme.
+    Yine düşerse ekHata; eldeki sonuçlar kalır, "Tekrar dene" kaldığı
+    imleçten sürer (ilanListesi.tumunuYukle).
+  · Kutu kontrolsüz, × onu anahtarla yeniden kurar (aramaKutusu): yalnız
+    value='' vermek Android klavyesinin yarım kelimesini silmiyordu.
+    Gecikme (250 ms) ve tek harfle arama eskisi gibi.
 */
 const ARAMA_GECIKMESI_MS = 250;
+/* İlanlar araması tek harfle de çalışıyor (eskisi gibi); birleşik arama 2 harf istiyor. */
+const EN_AZ_HARF = 1;
+/* × sonrası tam listeye dönüş ertelenir (BOSALTMA_ERTELEMESI_MS, birlesik-arama.ts; cihaz ölçümü orada). */
+
+/*
+  LİSTE ÇİZİMİ: FlatList varsayılanları (initialNumToRender 10,
+  windowSize 21) tam listeye dönüşte ekranın 10 katı aşağısına kadar kart
+  bağlıyordu. Topluluk akışındaki desen (Y6): memo'lu satır, sabit
+  renderItem/keyExtractor, küçük pencere. Bir ekranda ~4-5 ilan kartı.
+  Çizim süresi cihazda ölçülmedi.
+*/
+const anahtarCikar = (ilan: IlanOzeti) => ilan.id;
+const IlanSatiri = memo(function IlanSatiri({ ilan }: { ilan: IlanOzeti }) {
+  return (
+    <View style={s.yatay}>
+      <IlanKarti ilan={ilan} onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: ilan.id } })} />
+    </View>
+  );
+});
+const satirCiz = ({ item }: { item: IlanOzeti }) => <IlanSatiri ilan={item} />;
 const BOS_METNI: Record<Kapsam, string> = {
   all: 'Şu an yayında ilan yok.',
   TR: 'Türkiye’de şu an yayında ilan yok.',
@@ -40,7 +73,7 @@ export default function IlanlarSekmesi() {
   const baslangic: Kapsam = kapsamMi(parametre.kapsam) ? parametre.kapsam : 'all';
   const [durum, setDurum] = useState<ListeDurumu>({ durum: 'yukleniyor', kapsam: baslangic });
   const liste = useMemo(
-    () => ilanListesi((s) => katalogSayfasi(supabaseAl(), s), setDurum, baslangic),
+    () => ilanListesi((s) => denemeliSayfa(() => katalogSayfasi(supabaseAl(), s, SAYFA_SURESI_MS)), setDurum, baslangic),
     // Liste denetleyicisi bir kez kurulur; kapsam değişimi aşağıdaki etkide.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
@@ -52,17 +85,43 @@ export default function IlanlarSekmesi() {
 
   const kapsamSec = useCallback((k: Kapsam) => liste.kapsam(k), [liste]);
 
-  const [metin, setMetin] = useState('');
-  /* Yalnız yeni bir gelişte (`an`) uygulanır; sekmede elle yazılan aramayı ezmez. */
+  const [kutu, setKutu] = useState<AramaKutusuDurumu>({ metin: '', sorgu: '', anahtar: 0 });
+  const denetci = useMemo(() => aramaKutusu(setKutu, ARAMA_GECIKMESI_MS, EN_AZ_HARF, BOSALTMA_ERTELEMESI_MS), []);
+  /*
+    Yalnız × ile yeniden kurulan kutu odak alır (autoFocus: bağlanır
+    bağlanmaz, zamanlayıcı beklemeden). ?q= ile gelişte de kutu yeniden
+    kuruluyor ama orada klavye açılmamalı (ana sayfadan İlanlar kutusu).
+  */
+  const odakAnahtari = useRef(-1);
+  const temizle = useCallback(() => {
+    odakAnahtari.current = denetci.durum().anahtar + 1;
+    denetci.temizle();
+  }, [denetci]);
+  useEffect(() => () => denetci.iptal(), [denetci]);
+  const { metin, sorgu: aranan } = kutu;
+  /* ?q= yalnız yeni bir gelişte (`an`) uygulanır; sekmede elle yazılan aramayı ezmez. */
   useEffect(() => {
-    if (typeof parametre.q === 'string') setMetin(parametre.q);
-  }, [parametre.q, parametre.an]);
+    if (typeof parametre.q === 'string') denetci.disaridan(parametre.q);
+  }, [parametre.q, parametre.an, denetci]);
+  /*
+    KUTUNUN İLK METNİ (cihazda ölçüldü, 14 Aralık 2026): × sonrası yeniden
+    kurulan kutuya yazılan "cern" kutuda göründü ama aramaya ulaşmadı ve
+    kutu odak almadı; aynı senaryo birleşik aramada çalıştı. İki ekran
+    arasındaki iki fark kaldırıldı:
+    · defaultValue her tuşta `metin` oluyordu. React Native defaultValue'yu
+      da yerel `text` prop'u olarak gönderiyor (TextInput.js: text = value
+      ?? defaultValue); kutu fiilen yarı kontrollüydü. Artık yalnız
+      yeniden kurulduğu anın metni: × ile boş, ?q= ile gelen metin.
+    · Kutu FlatList başlığındaydı ve yükleme / hata / liste dalları arasında
+      farklı ağaçlarda yeniden kuruluyordu. Artık sayfanın üstünde, her
+      durumda aynı yerde (birleşik aramadaki gibi); listeyle kaymıyor.
+  */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ilkMetin = useMemo(() => metin, [kutu.anahtar]);
   /*
     Ana Sayfa'dan arama isteği: her yeni `an` değerinde kutu odaklanır.
-    Kısa gecikme: odak, sekme geçişi bitip kutu ekrana gelince istenir.
-    Aynı geliş listeyi yeniden yüklüyor ve kutu yükleme görünümünden listenin
-    başlığına taşınırken yeniden kuruluyor (odak düşüyor); istek bu yüzden
-    yükleme bitene kadar bekletilir, sonra bir kez daha odaklanıp silinir.
+    Kısa gecikme: odak, sekme geçişi bitip kutu ekrana gelince istenir;
+    yükleme bitene kadar bir kez daha istenir.
   */
   const aramaRef = useRef<ComponentRef<typeof TextInput>>(null);
   const odakBekliyor = useRef(false);
@@ -77,30 +136,37 @@ export default function IlanlarSekmesi() {
     }, 150);
     return () => clearTimeout(t);
   }, [parametre.odak, parametre.an, durum.durum]);
-  const [aranan, setAranan] = useState('');
+  /* Yedek: autoFocus bazı Android sürümlerinde tutmazsa kısa gecikmeyle bir kez daha (yalnız × sonrası). */
   useEffect(() => {
-    const t = setTimeout(() => setAranan(metin.trim()), ARAMA_GECIKMESI_MS);
+    if (kutu.anahtar !== odakAnahtari.current) return;
+    const t = setTimeout(() => aramaRef.current?.focus(), 150);
     return () => clearTimeout(t);
-  }, [metin]);
+  }, [kutu.anahtar]);
   const aramaVar = aranan.length > 0;
   const anlik = durum.durum === 'veri' ? durum.sayfa.anlik : null;
   /* Arama açıkken kalan sayfalar; kapsam değişince ya da yenilenince (yeni anlık görüntü) yeniden. */
   useEffect(() => {
     if (aramaVar && durum.durum === 'veri') liste.tumunuYukle();
   }, [aramaVar, durum.durum, durum.kapsam, anlik, liste]);
+  /* Kapsam ya da anlık görüntü değişince (yenileme) eşleştirici sıfırlanır: aynı kimlik güncel veriyle yeniden değerlendirilir. */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const eslestir = useMemo(ilanEslestirici, [durum.kapsam, anlik]);
   const gorunen = useMemo(
-    () => (durum.durum === 'veri' ? aramaSonuclari(durum.ilanlar, aranan) : []),
-    [durum, aranan],
+    () => (durum.durum !== 'veri' ? [] : aramaVar ? eslestir(durum.ilanlar, aranan) : durum.ilanlar),
+    [durum, aranan, aramaVar, eslestir],
   );
   const araniyor = aramaVar && durum.durum === 'veri' && durum.sayfa.dahaVar && !durum.ekHata;
 
-  const ust = (
-    <View style={s.ust}>
+  const aramaSatiri = (
+    <View style={s.aramaUst}>
       <View style={s.aramaKutusu}>
         <TextInput
+          key={kutu.anahtar}
           ref={aramaRef}
-          value={metin}
-          onChangeText={setMetin}
+          defaultValue={ilkMetin}
+          autoFocus={kutu.anahtar === odakAnahtari.current}
+          onChangeText={denetci.yaz}
+          onSubmitEditing={(e) => denetci.gonder(e.nativeEvent.text)}
           placeholder="Pozisyon, şirket ya da şehir ara"
           placeholderTextColor={renk.soluk}
           style={s.aramaGirdisi}
@@ -109,11 +175,16 @@ export default function IlanlarSekmesi() {
           accessibilityLabel="İlanlarda ara"
         />
         {metin ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={() => setMetin('')} hitSlop={8} style={s.temizle}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={temizle} hitSlop={8} style={s.temizle}>
             <Text style={s.temizleMetni}>✕</Text>
           </Pressable>
         ) : null}
       </View>
+    </View>
+  );
+
+  const ust = (
+    <View style={s.ust}>
       <KapsamSecici secili={durum.kapsam} onSec={kapsamSec} />
       {durum.durum === 'veri' && aramaVar ? (
         <Text style={[yazi.ikincil, s.sayac]} accessibilityRole="header" accessibilityLiveRegion="polite">
@@ -129,40 +200,40 @@ export default function IlanlarSekmesi() {
     </View>
   );
 
+  /* Arama satırı her durumda kökün ilk çocuğu: yükleme → liste geçişinde kutu yeniden kurulmaz. */
+  let govde: ReactNode;
   if (durum.durum === 'yukleniyor') {
-    return (
-      <View style={s.sayfa}>
+    govde = (
+      <>
         {ust}
         <View style={s.icerik}>
           <IskeletListesi />
         </View>
-      </View>
+      </>
     );
-  }
-  if (durum.durum === 'hata') {
-    return (
-      <View style={s.sayfa}>
+  } else if (durum.durum === 'hata') {
+    govde = (
+      <>
         {ust}
         <BaglantiHatasi tur={durum.tur} onTekrar={() => liste.kapsam(durum.kapsam)} />
-      </View>
+      </>
     );
-  }
-
-  return (
+  } else {
+    govde = (
     <FlatList
       style={s.sayfa}
       data={gorunen}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      keyExtractor={(ilan) => ilan.id}
+      keyExtractor={anahtarCikar}
       ListHeaderComponent={ust}
       contentContainerStyle={s.liste}
       ItemSeparatorComponent={Ayrac}
-      renderItem={({ item }) => (
-        <View style={s.yatay}>
-          <IlanKarti ilan={item} onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: item.id } })} />
-        </View>
-      )}
+      renderItem={satirCiz}
+      initialNumToRender={6}
+      maxToRenderPerBatch={6}
+      windowSize={5}
+      removeClippedSubviews={Platform.OS === 'android'}
       onEndReached={aramaVar ? undefined : () => liste.dahaFazla()}
       onEndReachedThreshold={0.6}
       refreshControl={
@@ -190,6 +261,14 @@ export default function IlanlarSekmesi() {
         ) : undefined
       }
     />
+    );
+  }
+
+  return (
+    <View style={s.sayfa}>
+      {aramaSatiri}
+      {govde}
+    </View>
   );
 }
 
@@ -199,6 +278,7 @@ function Ayrac() {
 
 const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin },
+  aramaUst: { paddingHorizontal: bosluk.l, paddingTop: bosluk.m },
   ust: { paddingHorizontal: bosluk.l, paddingTop: bosluk.m, paddingBottom: bosluk.m, gap: bosluk.m },
   sayac: { paddingHorizontal: 2 },
   aramaKutusu: {

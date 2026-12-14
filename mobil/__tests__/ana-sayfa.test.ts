@@ -289,13 +289,13 @@ test('Profil dosyalarına dokunulmadı: ana sayfa ve arama Profil ekranını iç
   expect(sag).toMatch(/<Ionicons name="settings-outline"/);
 });
 
-test('İlanlar: odak=arama ve q parametresi okunuyor; q yalnız yeni gelişte kutuya yazılıyor', () => {
+test('İlanlar: odak=arama ve q parametresi okunuyor; q yalnız yeni gelişte kutuya yazılıyor (İlanlar araması: denetçi ile)', () => {
   const ilanlar = kaynak('../app/(sekmeler)/ilanlar.tsx');
   expect(ilanlar).toMatch(/useLocalSearchParams<\{[^}]*odak\?: string/);
   expect(ilanlar).toMatch(/useLocalSearchParams<\{[^}]*q\?: string/);
   expect(ilanlar).toMatch(/parametre\.odak === 'arama'/);
   expect(ilanlar).toMatch(/ref=\{aramaRef\}/);
-  expect(ilanlar).toMatch(/if \(typeof parametre\.q === 'string'\) setMetin\(parametre\.q\);\s*\}, \[parametre\.q, parametre\.an\]\);/);
+  expect(ilanlar).toMatch(/if \(typeof parametre\.q === 'string'\) denetci\.disaridan\(parametre\.q\);\s*\}, \[parametre\.q, parametre\.an, denetci\]\);/);
   const git = kaynak('../src/bilesenler/yonlendirme.ts');
   expect(git).toMatch(/params: \{ kapsam: 'all', odak: secenek\.odak \?\? '', q: secenek\.q \?\? '', an: String\(Date\.now\(\)\) \}/);
 });
