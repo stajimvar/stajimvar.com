@@ -107,3 +107,12 @@ export {
 export { begeniyiTersle, etkilesimGecisi } from '../../../src/lib/sosyal-etkilesim.mjs';
 /* Paylaşım zamanı ("2 dk önce", "dün"); bir haftadan eskisi toLocale'e gitmeden yayinEtiketi'yle yazılıyor. */
 export { gecenSure } from '../../../src/lib/gecen-sure.mjs';
+/*
+  Profil v3 (mobil): "Ne arıyorsun?" kartı web'in ArayisKartlari'yla aynı
+  güncellik eşiklerini (30. gün soru, 45. gün kapanma) ve aynı tercih
+  özetini kullanıyor; katılma satırı web'in katilmaMetni'yle aynı ek
+  kuralı. Üçü de saf; Intl'e dokunmuyorlar (ay adları sabit tablo).
+*/
+export { guncellik, isOzeti, stajOzeti } from '../../../src/lib/arayis-tercihleri.mjs';
+export { AY_ADLARI } from '../../../src/lib/deneyim.mjs';
+export { yilBulunmaEki } from '../../../src/lib/tarih.mjs';

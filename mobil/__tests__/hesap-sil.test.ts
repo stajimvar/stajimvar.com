@@ -139,7 +139,8 @@ test('silinecekler listesi web penceresiyle aynı', () => {
 
 describe('kaynak denetimi', () => {
   const ekran = readFileSync(join(__dirname, '../app/hesap-sil.tsx'), 'utf8');
-  const profil = readFileSync(join(__dirname, '../app/(sekmeler)/profil.tsx'), 'utf8');
+  /* Profil v3: Çıkış ve Hesabımı Sil, Profil'den Hesap ve Ayarlar ekranına taşındı. */
+  const ayarlar = readFileSync(join(__dirname, '../app/hesap-ayarlar.tsx'), 'utf8');
 
   test('ekran: çağrı yalnız Alert onayından; düğme "SİL" + okudum kutusu olmadan kapalı', () => {
     expect(ekran.match(/hesabimiSil\(/g)).toHaveLength(1);
@@ -155,10 +156,13 @@ describe('kaynak denetimi', () => {
     Profil v2: düğme metni görseldeki gibi "Çıkış Yap" oldu; kural aynı —
     Hesabımı sil, Çıkış Yap'ın altında. Metin bulunamazsa indexOf -1 döner
     ve karşılaştırma boşa geçerdi; bu yüzden önce varlığı denetleniyor.
+    Profil v3: iki satır Hesap ve Ayarlar'ın son grubunda (görseldeki
+    "Hesabımı Sil"); kural aynı yerde değil aynı anlamda denetleniyor —
+    /hesap-sil'e gider ve Çıkış Yap'tan sonra gelir.
   */
-  test('profil sekmesi: Hesabımı sil bağlantısı /hesap-sil ekranına, Çıkış Yap\'ın altında', () => {
-    expect(profil).toMatch(/router\.push\('\/hesap-sil'\)/);
-    expect(profil.indexOf('>Çıkış Yap<')).toBeGreaterThan(-1);
-    expect(profil.indexOf('>Hesabımı sil<')).toBeGreaterThan(profil.indexOf('>Çıkış Yap<'));
+  test('Hesap ve Ayarlar: Hesabımı Sil /hesap-sil ekranına, Çıkış Yap\'ın altında', () => {
+    expect(ayarlar).toMatch(/<AyarSatiri metin="Hesabımı Sil" hedef="\/hesap-sil"/);
+    expect(ayarlar.indexOf('metin="Çıkış Yap"')).toBeGreaterThan(-1);
+    expect(ayarlar.indexOf('metin="Hesabımı Sil"')).toBeGreaterThan(ayarlar.indexOf('metin="Çıkış Yap"'));
   });
 });

@@ -1,0 +1,135 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AyarGrubu, AyarSatiri, KIRMIZI } from '../src/bilesenler/AyarSatiri';
+import { bosluk, yazi } from '../src/tema/olcu';
+import { renk } from '../src/tema/renkler';
+import { cikisYap, useOturum } from '../src/veri/hesap';
+import { SITE_ADRESI } from '../src/veri/ilan-bicimi';
+
+/*
+  HESAP VE AYARLAR (Profil v3) — Profil başlığındaki ☰ düğmesinden tam
+  ekran (modal). Profil sekmesindeki eski satır kartları (Başvurularım …
+  Çıkış Yap, Hesabımı sil) buraya taşındı; hiçbiri kaybolmadı.
+
+  HER SATIRIN HEDEFİ GERÇEK (AyarSatiri'nin dört türü):
+  · Mobilde ekranı olan → uygulama içi.
+  · Mobilde ekranı yok ama web'de düzenleme yeri var → web'e dış bağlantı.
+    Eğitim, Çalışma Tercihleri, İlgi Alanları ve Hakkımda'nın düzenleyicisi
+    web'in birleşik CV ekranında (ProfilDuzenleme, ArayisKartlari,
+    DilVeYetenek, KisiselBilgiler); /profil sahibini oraya götürüyor.
+  · İkisinde de yok → "Yakında", dokunulamaz. Tek örnek Gizlilik ve
+    Güvenlik: /gizlilik bir POLİTİKA metni, ayar sayfası değil; ona
+    bağlamak var olmayan bir ayarı varmış gibi gösterirdi.
+  /sss ve /yardim web'de YOK; Yardım ve Destek gerçek /iletisim sayfasına.
+
+  ROL: işveren/yönetici hesabında öğrenciye özgü satırlar çizilmez —
+  Profil Bilgileri (ogrenci_profilini_kaydet RPC'si), Eğitim, Çalışma
+  Tercihleri, İlgi Alanları, Hakkımda (web'de /cv öğrenci ekranı; şirketi
+  /sirket/profil'e yolluyor) ve Başvurularım (öğrenci başvuruları).
+  Rol okunamazsa (null) önceki Profil sekmesindeki gibi gösterilir:
+  işlev kaybolmasın; yetki zaten RLS'te.
+*/
+export default function HesapAyarlari() {
+  const oturum = useOturum();
+  const [cikiliyor, setCikiliyor] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
+
+  const kapat = () => (router.canGoBack() ? router.back() : router.replace('/profil'));
+
+  const baslik = (
+    <Stack.Screen
+      options={{
+        headerShown: true,
+        presentation: 'modal',
+        title: 'Hesap ve Ayarlar',
+        headerStyle: { backgroundColor: renk.yuzey },
+        headerTitleStyle: { color: renk.metin, fontWeight: '700' },
+        headerLeft: () => (
+          <Pressable accessibilityRole="button" accessibilityLabel="Kapat" onPress={kapat} hitSlop={8} style={({ pressed }) => [s.kapat, pressed && s.basili]}>
+            <Ionicons name="close" size={26} color={renk.metin} />
+          </Pressable>
+        ),
+      }}
+    />
+  );
+
+  if (oturum.durum !== 'giris') {
+    return (
+      <View style={s.sayfa}>
+        {baslik}
+        {oturum.durum === 'yukleniyor' ? (
+          <ActivityIndicator style={s.orta} color={renk.vurgu} accessibilityLabel="Yükleniyor" />
+        ) : (
+          <Text style={[yazi.govde, s.bos]}>Hesap ayarlarını görmek için giriş yap.</Text>
+        )}
+      </View>
+    );
+  }
+
+  const isveren = oturum.rol === 'company' || oturum.rol === 'admin';
+
+  const cik = async () => {
+    setHata(null);
+    setCikiliyor(true);
+    try {
+      await cikisYap();
+      router.replace('/hosgeldin');
+    } catch (e) {
+      setHata(e instanceof Error ? e.message : 'Bir sorun oluştu. Lütfen tekrar dene.');
+      setCikiliyor(false);
+    }
+  };
+
+  return (
+    <View style={s.sayfa}>
+      {baslik}
+      <ScrollView contentContainerStyle={s.icerik}>
+        {isveren ? null : (
+          <AyarGrubu etiket="Profil">
+            <AyarSatiri metin="Profil Bilgileri" hedef="/profil/temel-bilgiler" simge="person-outline" />
+            <AyarSatiri metin="Eğitim Bilgileri" webAdresi={`${SITE_ADRESI}/profil`} simge="school-outline" />
+            <AyarSatiri metin="Çalışma Tercihleri" webAdresi={`${SITE_ADRESI}/profil`} simge="briefcase-outline" aciklama="Staj ve iş tercihlerin" />
+            <AyarSatiri metin="İlgi Alanları" webAdresi={`${SITE_ADRESI}/profil`} simge="sparkles-outline" />
+            <AyarSatiri metin="Hakkımda" webAdresi={`${SITE_ADRESI}/profil`} simge="document-text-outline" />
+          </AyarGrubu>
+        )}
+
+        <AyarGrubu etiket="Kayıtlar ve başvurular">
+          <AyarSatiri metin="Kaydedilenler" hedef="/kaydedilenler-menu" simge="bookmark-outline" aciklama="İlanlar ve gönderiler" />
+          <AyarSatiri metin="Fırsatlarım" hedef="/kaydedilen-firsatlar" simge="ribbon-outline" aciklama="Kaydettiğin burs ve fırsatlar" />
+          {isveren ? null : <AyarSatiri metin="Başvurularım" hedef="/basvurularim" simge="file-tray-full-outline" />}
+          <AyarSatiri metin="Bildirim Ayarları" webAdresi={`${SITE_ADRESI}/ayarlar/bildirimler`} simge="notifications-outline" />
+        </AyarGrubu>
+
+        <AyarGrubu etiket="Gizlilik ve hesap">
+          <AyarSatiri metin="Gizlilik ve Güvenlik" yakinda simge="shield-checkmark-outline" />
+          <AyarSatiri metin="Engellediklerim" hedef="/engellediklerim" simge="ban-outline" aciklama="Engellediğin hesapları gör, engeli kaldır" />
+          <AyarSatiri metin="Hesap Ayarları" webAdresi={`${SITE_ADRESI}/profil`} simge="settings-outline" />
+          <AyarSatiri metin="Yardım ve Destek" webAdresi={`${SITE_ADRESI}/iletisim`} simge="help-circle-outline" />
+        </AyarGrubu>
+
+        {hata ? (
+          <Text style={s.hata} accessibilityLiveRegion="polite">
+            {hata}
+          </Text>
+        ) : null}
+        <AyarGrubu etiket="Oturum">
+          <AyarSatiri metin="Çıkış Yap" eylem={cik} mesgul={cikiliyor} simge="log-out-outline" tehlike />
+          <AyarSatiri metin="Hesabımı Sil" hedef="/hesap-sil" simge="trash-outline" tehlike />
+        </AyarGrubu>
+      </ScrollView>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  sayfa: { flex: 1, backgroundColor: renk.zemin },
+  orta: { marginTop: bosluk.xxl },
+  icerik: { padding: bosluk.l, paddingBottom: bosluk.xxl, gap: bosluk.l },
+  bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xxl, paddingHorizontal: bosluk.l },
+  kapat: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: bosluk.xs },
+  hata: { color: KIRMIZI, fontSize: 14 },
+  basili: { opacity: 0.6 },
+});
