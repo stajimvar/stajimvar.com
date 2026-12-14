@@ -114,6 +114,20 @@ export { gecenSure } from '../../../src/lib/gecen-sure.mjs';
   kuralı. Üçü de saf; Intl'e dokunmuyorlar (ay adları sabit tablo).
 */
 export { guncellik, isOzeti, stajOzeti } from '../../../src/lib/arayis-tercihleri.mjs';
+/*
+  Tercih ekranları (mobil, 14 Aralık 2026): web'in tercih formuyla aynı
+  sözlük — değerler veritabanı kısıtlarıyla birebir (staj_turu_gecerli,
+  staj_suresi_gecerli, *_calisma_sekli_gecerli, is_turu_gecerli,
+  is_pozisyonlari_sinirli). Kopyalansaydı web'de yeni bir süre eklenince
+  mobil ya eksik liste gösterir ya da kısıtın reddedeceği değeri yazardı.
+*/
+export {
+  CALISMA_SEKILLERI,
+  IS_POZISYON_SINIRI,
+  IS_TURLERI,
+  STAJ_SURELERI,
+  STAJ_TURLERI,
+} from '../../../src/lib/arayis-tercihleri.mjs';
 export { AY_ADLARI } from '../../../src/lib/deneyim.mjs';
 export { yilBulunmaEki } from '../../../src/lib/tarih.mjs';
 /*

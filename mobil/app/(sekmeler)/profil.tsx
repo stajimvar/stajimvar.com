@@ -1,22 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactElement } from 'react';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactElement } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ArayisKarti } from '../../src/bilesenler/ArayisKarti';
 import { WEB_NOTU } from '../../src/bilesenler/AyarSatiri';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
-import {
-  ARA,
-  BilgiSatiri,
-  GORUNURLUK_AYARI,
-  kareBoyu,
-  PaylasimKaresi,
-  ProfilFotografi,
-  SayacSatiri,
-  SUTUN,
-  useIzgaraGorunurlugu,
-} from '../../src/bilesenler/ProfilParcalari';
+import { ARA, GORUNURLUK_AYARI, kareBoyu, PaylasimKaresi, ProfilUstBlogu, SUTUN, useIzgaraGorunurlugu } from '../../src/bilesenler/ProfilParcalari';
 import { ProfilTamamlama } from '../../src/bilesenler/ProfilTamamlama';
 import { temelBilgilerEksik, type StudentProfile } from '../../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
@@ -40,11 +30,11 @@ import { ekranHataTuru, type SosyalPaylasim } from '../../src/veri/topluluk';
 type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
 
 /*
-  PROFİL (mobil, v4) — yukarıdan aşağı: kimlik bloğu (fotoğraf ya da baş
-  harf, ad, rol, @kullanıcı adı, okul, bölüm · sınıf, şehir, katılma),
-  Paylaşım | Bağlantı | Takip sayaçları, Profili Düzenle + Özgeçmiş (CV),
+  PROFİL (mobil, v5) — yukarıdan aşağı: üst blok (fotoğraf ya da baş
+  harf; yanında ad, @kullanıcı adı, Paylaşım | Bağlantı | Takip; altında
+  okul, bölüm · sınıf, şehir, katılma), Profili Düzenle + Özgeçmiş (CV),
   "Ne arıyorsun?", profil tamamlama, sonra profil içi sekmeler:
-  Paylaşımlar | Hakkında | Eğitim. Hesap satırları başlıktaki dişli ile
+  Paylaşımlar | Hakkında | Eğitim. Hesap satırları başlıktaki ☰ ile
   açılan Hesap ve Ayarlar ekranında (hesap-ayarlar.tsx); CV işlemleri
   Özgeçmiş ekranında (profil/cv.tsx).
 
@@ -59,6 +49,17 @@ type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
   Sayaç, foto, bilgi satırı ve ızgara karesi başkasının profiliyle
   (app/kisi/[kullaniciAdi].tsx) aynı bileşenler (ProfilParcalari.tsx).
   Olmayan satır çizilmez; yer tutucu ya da örnek değer yok.
+
+  v4'TEN v5'E (referans görsel, kullanıcı kararı 14 Aralık 2026: "Görseli
+  uygula, Ne arıyorsun? kalsın"):
+  · Başlık: solda "+" (yalnız paylaşabilene, aşağıdaki useLayoutEffect),
+    ortada yazı logosu, sağda ☰ → Hesap ve Ayarlar; zil yok (_layout.tsx).
+  · Üst blok: foto solda; ad, @, sayaçlar sağda; bilgi satırları altta tam
+    genişlik — başkasının profiliyle ortak ProfilUstBlogu.
+  · Rol satırı ("Yönetici hesabı" …) ve "İşveren ve yönetim paneli …"
+    kutusu kalktı; panel notu Hesap ve Ayarlar'ın en üstünde.
+  · Profili Düzenle + Özgeçmiş (CV) rolle değil veriyle: "Ne arıyorsun?"
+    gibi kendi student_profiles satırın varsa.
 
   Yetki yalnız RLS'te; bu ekran yalnız oturum sahibinin kendi satırlarını
   okuyor (veri/profil-ozeti.ts başlığı).
@@ -106,10 +107,6 @@ type OgrenciDurumu = { durum: 'yukleniyor' } | { durum: 'hata'; mesaj: string } 
 type PaylasimDurumu = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; liste: SosyalPaylasim[] };
 type Sayaclar = Awaited<ReturnType<typeof profilSayaclariGetir>>;
 
-/* Fotoğraf çapı (halka dahil); 360 dp'de metin sütununa 328 − 88 − 12 = 228 dp kalır (hesap, cihazda ölçülmedi). */
-const FOTO = 88;
-const ROL_METNI: Record<Rol, string> = { student: 'Öğrenci', company: 'İşveren hesabı', admin: 'Yönetici hesabı' };
-
 function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; rol: Rol | null; yedekAd: string }) {
   const { width } = useWindowDimensions();
   const kare = kareBoyu(width);
@@ -153,6 +150,22 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
   );
   useFocusEffect(useCallback(() => yukle(), [yukle]));
 
+  /*
+    BAŞLIKTAKİ "+" (Profil v5): boş ızgaradaki "Fotoğraf paylaş" ile AYNI
+    kapı ve aynı okuma (baslik.paylasabilir — web'in paylasabilirMi'si:
+    social_profiles yayında ve alanı bağlı). Düğme sekme düzeninde değil
+    burada konuyor: düzen ayrı bir okuma yapsaydı iki kopya ayrışabilirdi
+    (ızgara "paylaş" derken başlık demez). Okunamadıysa ya da false ise
+    çizilmez; misafirde bu bileşen hiç bağlanmıyor. Ekrandan çıkınca
+    (çıkış yapma, hesap değişimi) kaldırılır, önceki hesabınki kalmasın.
+  */
+  const navigation = useNavigation();
+  const paylasabilir = baslik?.paylasabilir === true;
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerLeft: paylasabilir ? PaylasimEkle : undefined });
+    return () => navigation.setOptions({ headerLeft: undefined });
+  }, [navigation, paylasabilir]);
+
   const profil = ogrenci.durum === 'veri' ? ogrenci.profil : null;
   /*
     "Ne arıyorsun?" VERİYE bağlı: kendi student_profiles satırın geldiyse
@@ -181,39 +194,20 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
   const ust = (
     <View>
       <View style={s.ust}>
-        <View style={s.kimlik}>
-          <ProfilFotografi ad={ad} yol={baslik?.avatarYolu ?? null} boyut={FOTO} />
-          <View style={s.kimlikMetin}>
-            <View style={s.adSatiri}>
-              <Text style={s.ad} numberOfLines={2} accessibilityRole="header">
-                {ad}
-              </Text>
-              {/* Tik yalnız sunucudaki resmi_mi true iken (web'deki kural). */}
-              {baslik?.resmiMi ? <Ionicons name="checkmark-circle" size={18} color={renk.vurgu} accessibilityLabel="Doğrulanmış hesap" /> : null}
-            </View>
-            {isveren && rol ? <Text style={s.rol}>{ROL_METNI[rol]}</Text> : null}
-            {baslik?.kullaniciAdi ? (
-              <Text style={yazi.ikincil} numberOfLines={1}>
-                @{baslik.kullaniciAdi}
-              </Text>
-            ) : null}
-            {okul ? <BilgiSatiri simge="school-outline" metin={okul} vurgu /> : null}
-            {bolumSinif ? <BilgiSatiri simge="book-outline" metin={bolumSinif} /> : null}
-            {sehir ? <BilgiSatiri simge="location-outline" metin={sehir} /> : null}
-            {katilma ? <BilgiSatiri simge="calendar-outline" metin={katilma} /> : null}
-          </View>
-        </View>
+        <ProfilUstBlogu
+          ad={ad}
+          kullaniciAdi={baslik?.kullaniciAdi ?? null}
+          resmiMi={baslik?.resmiMi === true}
+          avatarYolu={baslik?.avatarYolu ?? null}
+          sayac={sayac}
+          okul={okul}
+          bolumSinif={bolumSinif}
+          sehir={sehir}
+          katilma={katilma}
+        />
 
         {ogrenci.durum === 'hata' ? <Text style={s.hata}>{ogrenci.mesaj}</Text> : null}
 
-        <SayacSatiri sayac={sayac} />
-
-        {/* Şirket/yönetici: panel mobilde yok; bilgi kimliğin hemen altında. */}
-        {isveren ? (
-          <View style={s.bilgiKutusu}>
-            <Text style={yazi.govde}>İşveren ve yönetim paneli şu an yalnız stajimvar.com'da.</Text>
-          </View>
-        ) : null}
         {eksik ? (
           <View style={s.uyari}>
             <Text style={yazi.govde}>Başvuru yapabilmek için okulunu, bölümünü ve şehrini ekle.</Text>
@@ -221,11 +215,13 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
         ) : null}
 
         {/*
-          Öğrenci (ya da rolü okunamayan) hesapta: önceki Profil kartındaki
-          gibi düzenleme ve CV burada. İşveren/yönetici hesabının öğrenci
+          v5: rol değil VERİ — "Ne arıyorsun?" ile aynı kural. Kendi
+          student_profiles satırın geldiyse (yönetici hesabında da) iki
+          düğme var; satırı olmayan şirket hesabında düzenlenecek öğrenci
           profili ve CV'si yok (ogrenci_profilini_kaydet, cvs kovası).
+          Satır okunurken ya da okunamadıysa çizilmez.
         */}
-        {isveren ? null : (
+        {profil ? (
           <View style={s.dugmeler}>
             <Pressable
               accessibilityRole="button"
@@ -233,19 +229,19 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
               onPress={() => router.push('/profil/temel-bilgiler')}
               style={({ pressed }) => [s.dugme, s.duzenle, pressed && s.basili]}
             >
-              <Ionicons name="create-outline" size={18} color={renk.vurguMetin} />
-              <Text style={s.duzenleMetni} numberOfLines={1}>
+              <Ionicons name="pencil-outline" size={18} color={renk.vurguMetin} />
+              <Text style={s.duzenleMetni} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 Profili Düzenle
               </Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push('/profil/cv')} style={({ pressed }) => [s.dugme, s.cv, pressed && s.basili]}>
               <Ionicons name="document-text-outline" size={18} color={renk.metin} />
-              <Text style={s.cvMetni} numberOfLines={1}>
+              <Text style={s.cvMetni} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 Özgeçmiş (CV)
               </Text>
             </Pressable>
           </View>
-        )}
+        ) : null}
 
         {/* Rol değil veri: student_profiles satırı varsa (yukarıdaki arayis notu). */}
         {arayis ? <ArayisKarti kullaniciId={kullaniciId} ilk={arayis} /> : null}
@@ -370,6 +366,20 @@ function ProfilGorunumu({ kullaniciId, rol, yedekAd }: { kullaniciId: string; ro
   );
 }
 
+/* Başlığın solundaki "+" — yalnız paylasabilir iken bağlanır (yukarıdaki not). */
+function PaylasimEkle() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Paylaşım oluştur"
+      onPress={() => router.push('/paylasim-olustur')}
+      style={({ pressed }) => [s.baslikDugmesi, pressed && s.basili]}
+    >
+      <Ionicons name="add" size={28} color={renk.metin} />
+    </Pressable>
+  );
+}
+
 const BOS: SosyalPaylasim[] = [];
 const anahtar = (p: SosyalPaylasim) => p.id;
 const AraCizgi = () => <View style={{ height: ARA }} />;
@@ -387,29 +397,27 @@ const s = StyleSheet.create({
   ikinciDugme: { minHeight: 50, borderRadius: kose.m, backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar, alignItems: 'center', justifyContent: 'center' },
   ikinciDugmeMetni: { color: renk.metin, fontSize: 16, fontWeight: '700' },
 
-  /*
-    360 dp hesabı (cihazda ölçülmedi): kenar 2×16 → 328; fotoğraf 88 + ara
-    12 → metin sütununa 228 dp. Ad ve okul iki satıra kırılır, simgeyi
-    itmez (flex:1, minWidth:0).
-  */
+  /* Kimlik bloğunun ölçüleri ProfilUstBlogu'nda (başkasının profiliyle ortak). */
   ust: { backgroundColor: renk.yuzey, padding: bosluk.l, gap: bosluk.l },
-  kimlik: { flexDirection: 'row', alignItems: 'flex-start', gap: bosluk.m },
-  kimlikMetin: { flex: 1, minWidth: 0, gap: 3 },
-  adSatiri: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
-  ad: { flexShrink: 1, fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
-  rol: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: renk.vurguKoyu },
   hata: { color: KIRMIZI, fontSize: 14 },
+  /* 44 dp dokunma hedefi; öteki başlık düğmeleriyle (zil, ☰) aynı kutu. */
+  baslikDugmesi: { width: 44, height: 44, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
 
-  bilgiKutusu: { backgroundColor: renk.vurguZemin, borderRadius: kose.m, padding: bosluk.m },
   uyari: { backgroundColor: renk.uyariZemin, borderRadius: kose.m, padding: bosluk.m },
 
-  /* İki düğme eşit genişlik; büyük yazı tipinde 140 dp altına inince alt alta. */
+  /*
+    İki düğme eşit genişlik (ikisi de flexGrow 1, aynı taban). 360 dp'de
+    her biri (328 − 8) / 2 = 160 dp; "Profili Düzenle" 15 pt kalın + simge
+    bu genişliğe sınırda (hesap, cihazda ölçülmedi): metin önce %80'e
+    kadar küçülür (adjustsFontSizeToFit), büyük yazı ölçeğinde 140 dp
+    tabanın altına inince düğmeler flexWrap ile alt alta düşer.
+  */
   dugmeler: { flexDirection: 'row', flexWrap: 'wrap', gap: bosluk.s },
-  dugme: { flexGrow: 1, flexBasis: 140, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: bosluk.s, borderRadius: kose.tam, paddingHorizontal: bosluk.m },
+  dugme: { flexGrow: 1, flexBasis: 140, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: bosluk.s, borderRadius: kose.m, paddingHorizontal: bosluk.s },
   duzenle: { backgroundColor: renk.vurgu },
-  duzenleMetni: { color: renk.vurguMetin, fontSize: 15, fontWeight: '700' },
-  cv: { backgroundColor: renk.iskelet },
-  cvMetni: { color: renk.metin, fontSize: 15, fontWeight: '700' },
+  duzenleMetni: { flexShrink: 1, color: renk.vurguMetin, fontSize: 15, fontWeight: '700' },
+  cv: { backgroundColor: renk.vurguZemin },
+  cvMetni: { flexShrink: 1, color: renk.metin, fontSize: 15, fontWeight: '700' },
 
   sekmeler: { flexDirection: 'row', backgroundColor: renk.yuzey, borderBottomWidth: 1, borderBottomColor: renk.kenar, marginBottom: ARA },
   sekme: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderBottomWidth: 2, borderBottomColor: 'transparent', paddingHorizontal: bosluk.xs },

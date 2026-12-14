@@ -4,17 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../../src/bilesenler/HesapFormu';
-import {
-  ARA,
-  BilgiSatiri,
-  GORUNURLUK_AYARI,
-  kareBoyu,
-  PaylasimKaresi,
-  ProfilFotografi,
-  SayacSatiri,
-  SUTUN,
-  useIzgaraGorunurlugu,
-} from '../../src/bilesenler/ProfilParcalari';
+import { ARA, FOTO, GORUNURLUK_AYARI, kareBoyu, PaylasimKaresi, ProfilUstBlogu, SUTUN, useIzgaraGorunurlugu } from '../../src/bilesenler/ProfilParcalari';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
@@ -43,12 +33,14 @@ import { ekranHataTuru, type SosyalPaylasim } from '../../src/veri/topluluk';
   görüntülenemiyor (satır gelmedi: profil gizli, engel var ya da ad yok —
   üçü bilerek AYNI cümle, "böyle biri var mı" sızmasın), ve profil.
   Misafir: profiller yalnız giriş yapmış kullanıcıya açık (web kararı).
+
+  PROFİL v5: üst blok kendi profilindekiyle AYNI bileşen (ProfilUstBlogu:
+  foto solda; ad, @, sayaçlar sağda; bilgi satırları altta). Blok eylem
+  taşımıyor; düğme, arayış ve başlıktaki "+" yalnız Profil sekmesinde.
+  Başlık mevcut yığın başlığı (BASLIK('Profil')).
 */
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'yok' } | { durum: 'veri'; profil: KisiProfili };
 type PaylasimDurumu = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; liste: SosyalPaylasim[] };
-
-/* Kendi profilindeki çapla aynı (profil.tsx FOTO). */
-const FOTO = 88;
 
 export default function KisiProfiliEkrani() {
   const { kullaniciAdi } = useLocalSearchParams<{ kullaniciAdi: string }>();
@@ -160,28 +152,17 @@ function KisiGorunumu({ profil, yenileniyor, yenile }: { profil: KisiProfili; ye
   const ust = (
     <View>
       <View style={s.ust}>
-        <View style={s.kimlik}>
-          <ProfilFotografi ad={gorunenAd} yol={profil.avatarYolu} boyut={FOTO} />
-          <View style={s.kimlikMetin}>
-            <View style={s.adSatiri}>
-              <Text style={s.ad} numberOfLines={2} accessibilityRole="header">
-                {gorunenAd}
-              </Text>
-              {profil.resmiMi ? <Ionicons name="checkmark-circle" size={18} color={renk.vurgu} accessibilityLabel="Doğrulanmış hesap" /> : null}
-            </View>
-            {profil.gorunenAd ? (
-              <Text style={yazi.ikincil} numberOfLines={1}>
-                @{profil.kullaniciAdi}
-              </Text>
-            ) : null}
-            {ogrenciKimligi && okul ? <BilgiSatiri simge="school-outline" metin={okul} vurgu /> : null}
-            {bolumSinif ? <BilgiSatiri simge="book-outline" metin={bolumSinif} /> : null}
-            {profil.sehir ? <BilgiSatiri simge="location-outline" metin={profil.sehir} /> : null}
-            {katilma ? <BilgiSatiri simge="calendar-outline" metin={katilma} /> : null}
-          </View>
-        </View>
-
-        <SayacSatiri sayac={sayac} />
+        <ProfilUstBlogu
+          ad={gorunenAd}
+          kullaniciAdi={profil.gorunenAd ? profil.kullaniciAdi : null}
+          resmiMi={profil.resmiMi}
+          avatarYolu={profil.avatarYolu}
+          sayac={sayac}
+          okul={ogrenciKimligi && okul ? okul : ''}
+          bolumSinif={bolumSinif}
+          sehir={profil.sehir ?? ''}
+          katilma={katilma}
+        />
 
         {profil.biyografi ? (
           <View style={s.hakkinda}>
@@ -247,20 +228,23 @@ function KisiGorunumu({ profil, yenileniyor, yenile }: { profil: KisiProfili; ye
   );
 }
 
-/* Gerçek başlıkla aynı ölçü; sahte metin yok, sabit (Iskelet.tsx'teki gerekçe). */
+/* Gerçek üst blokla aynı yerleşim (v5: ad, @ ve sayaçlar fotonun yanında, satırlar altta); sahte metin yok, sabit (Iskelet.tsx'teki gerekçe). */
 function ProfilIskeleti() {
   return (
     <View style={s.ust} accessible accessibilityLabel="Yükleniyor">
       <View style={s.kimlik}>
         <View style={[s.iskelet, { width: FOTO, height: FOTO, borderRadius: FOTO / 2 }]} />
-        <View style={[s.kimlikMetin, { gap: bosluk.s, paddingTop: bosluk.xs }]}>
+        <View style={s.kimlikMetin}>
           <View style={[s.iskelet, { width: '70%', height: 18 }]} />
           <View style={[s.iskelet, { width: '45%' }]} />
-          <View style={[s.iskelet, { width: '60%' }]} />
-          <View style={[s.iskelet, { width: '50%' }]} />
+          <View style={[s.iskelet, { width: '100%', height: 40, borderRadius: kose.s }]} />
         </View>
       </View>
-      <View style={[s.iskelet, { width: '100%', height: 44, borderRadius: kose.m }]} />
+      <View style={s.kimlikMetin}>
+        <View style={[s.iskelet, { width: '75%' }]} />
+        <View style={[s.iskelet, { width: '55%' }]} />
+        <View style={[s.iskelet, { width: '40%' }]} />
+      </View>
     </View>
   );
 }
@@ -276,12 +260,11 @@ const s = StyleSheet.create({
   anaDugme: { marginTop: bosluk.s, minHeight: 48, borderRadius: kose.m, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
   anaDugmeMetni: { color: renk.vurguMetin, fontSize: 16, fontWeight: '700' },
 
-  /* Kendi profilindeki kimlik bloğuyla aynı ölçüler (profil.tsx). */
+  /* Kendi profilindeki kapla aynı (profil.tsx); bloğun iç ölçüleri ProfilUstBlogu'nda. */
   ust: { backgroundColor: renk.yuzey, padding: bosluk.l, gap: bosluk.l },
-  kimlik: { flexDirection: 'row', alignItems: 'flex-start', gap: bosluk.m },
-  kimlikMetin: { flex: 1, minWidth: 0, gap: 3 },
-  adSatiri: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
-  ad: { flexShrink: 1, fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
+  /* Yalnız iskelet için: gerçek blok ProfilParcalari'ndaki kimlik ölçüleriyle aynı. */
+  kimlik: { flexDirection: 'row', alignItems: 'center', gap: bosluk.m },
+  kimlikMetin: { flex: 1, minWidth: 0, gap: bosluk.s },
   hakkinda: { gap: bosluk.xs },
 
   bolumBasligi: {

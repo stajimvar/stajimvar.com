@@ -7,6 +7,9 @@
  * yazma çağrısı yok), dört durum ayrı, görünmez profilin tek cümlesi;
  * paylaşım kartında yazar dokunuşunun iki hedefi; "Ne arıyorsun?"
  * iki sütunun dar ekranda alt alta düşmesi; alt sekme listesi aynı.
+ *
+ * Profil v5: üst blok kendi profilindekiyle aynı bileşen (ProfilUstBlogu);
+ * foto/tik/satırlar oradan, ekran yalnız veriyi veriyor.
  */
 const { readFileSync, existsSync } = require('fs');
 const { join } = require('path');
@@ -44,8 +47,9 @@ test('dört durum: iskelet, hata + Tekrar dene, görüntülenemiyor, profil; mis
 test('gösterilenler yalnız sorgunun alanları; Hakkında yalnız biyografi varsa; tik yalnız resmiMi', () => {
   expect(KISI).toMatch(/kisiProfiliOku\(ad\)/);
   expect(KISI).toMatch(/\{profil\.biyografi \? \(/);
-  expect(KISI).toMatch(/\{profil\.resmiMi \? <Ionicons name="checkmark-circle"/);
-  expect(KISI).toMatch(/\{ogrenciKimligi && okul \? <BilgiSatiri/);
+  /* Profil v5: tik ve okul satırı ortak blokta; ekran resmiMi'yi ve (öğrenci kimliği çizilirse) okulu veriyor. */
+  expect(KISI).toMatch(/resmiMi=\{profil\.resmiMi\}/);
+  expect(KISI).toMatch(/okul=\{ogrenciKimligi && okul \? okul : ''\}/);
   expect(KISI).toMatch(/const bolumSinif = ogrenciKimligi \? bolumSinifMetni\(profil\) : '';/);
   expect(KISI).toMatch(/paylasimlariGetir\(profil\.profilId\)/);
   /* Boş ızgara "hiç paylaşımı yok" iddia etmiyor: RLS yalnız bakana açık olanları veriyor. */
@@ -64,13 +68,30 @@ test('paylaşım kartı: yazar dokunuşu kendi profilinde /profil sekmesine, ba�
   expect(KART).toMatch(/yazar: \{ flex: 1, minWidth: 0, minHeight: 44/);
 });
 
-test('Ne arıyorsun?: iki sütun yan yana, sığmazsa flexWrap ile alt alta; yazı ölçeğiyle büyüyen taban', () => {
-  expect(ARAYIS).toMatch(/sutunlar: \{ flexDirection: 'row', flexWrap: 'wrap', gap: bosluk\.s \}/);
-  expect(ARAYIS).toMatch(/const sutunTabani = Math\.ceil\(EN_AZ_SUTUN \* Math\.max\(fontScale, 1\)\);/);
-  expect(ARAYIS).toMatch(/<View style=\{\[s\.bolum, \{ flexBasis: sutunTabani \}\]\}>/);
-  expect(ARAYIS).toMatch(/<View style=\{s\.sutunlar\}>\s*\{bolum\('staj'\)\}\s*\{bolum\('is'\)\}\s*<\/View>/);
-  expect(ARAYIS).toMatch(/Staj arayan öğrenciler listesinde görünürsün\./);
-  expect(ARAYIS).toMatch(/'Staj tercihlerin' : 'İş tercihlerin'/);
+/*
+  Kompakt Ne arıyorsun? (v5, 14 Aralık 2026, "daha az yer kaplasın"): v4'ün
+  iki sütunu (EN_AZ_SUTUN tabanı, flexBasis) kalktı; arayışlar tek grupta
+  alt alta tek satır. Taşma koruması artık satırın içinde: metin alanı
+  flex: 1 + flexWrap, "Tercihler ›" sığmazsa aynı satır grubunda alta iner.
+  Açıklama cümlesi kaybolmadı, Görünürlük metninin başında (ayrıntı
+  profil-kaynak.test.js'te).
+*/
+test('Ne arıyorsun?: tek grup, satır içi kaydırma; sütun tabanı yok', () => {
+  expect(ARAYIS).not.toMatch(/EN_AZ_SUTUN|sutunTabani|sutunlar/);
+  expect(ARAYIS).toMatch(/<View style=\{s\.grup\}>\s*\{bolum\('staj'\)\}\s*\{bolum\('is'\)\}\s*<\/View>/);
+  expect(ARAYIS).toMatch(/satirMetni: \{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap'/);
+  expect(ARAYIS).toMatch(/iş arayan öğrenciler listesinde görünürsün\./);
+  expect(ARAYIS).toMatch(/'Staj tercihleri' : 'İş tercihleri'/);
+  /* Tercih bağlantısı satırın içinde, anahtardan önce. */
+  expect(ARAYIS.indexOf('<TercihBaglantisi tur')).toBeLessThan(ARAYIS.indexOf('<Anahtar acik'));
+});
+
+/* Profil v5: aynı üst blok; düğme, arayış ve başlıktaki + burada yok; başlık mevcut yığın başlığı. */
+test('Profil v5: başkasının profili aynı üst bloğu kullanıyor ve eylemsiz', () => {
+  expect(KISI).toMatch(/<ProfilUstBlogu\s+ad=\{gorunenAd\}/);
+  expect(KISI).toMatch(/kullaniciAdi=\{profil\.gorunenAd \? profil\.kullaniciAdi : null\}/);
+  expect(KISI).not.toMatch(/ProfilFotografi|SayacSatiri|PaylasimEkle|setOptions|headerLeft|paylasim-olustur|hesap-ayarlar/);
+  expect(KISI).toMatch(/<Stack\.Screen options=\{BASLIK\('Profil'\)\} \/>/);
 });
 
 test('alt sekme listesi ve sırası değişmedi', () => {

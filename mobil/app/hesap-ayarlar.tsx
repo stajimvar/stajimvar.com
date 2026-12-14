@@ -3,7 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AyarGrubu, AyarSatiri, KIRMIZI } from '../src/bilesenler/AyarSatiri';
-import { bosluk, yazi } from '../src/tema/olcu';
+import { bosluk, kose, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { cikisYap, useOturum } from '../src/veri/hesap';
 import { SITE_ADRESI } from '../src/veri/ilan-bicimi';
@@ -17,9 +17,11 @@ import { ogrenciSatiriVarMi, ogrenciSatirlariGorunur } from '../src/veri/profil-
   HER SATIRIN HEDEFİ GERÇEK (AyarSatiri'nin dört türü):
   · Mobilde ekranı olan → uygulama içi.
   · Mobilde ekranı yok ama web'de düzenleme yeri var → web'e dış bağlantı.
-    Eğitim, Çalışma Tercihleri, İlgi Alanları ve Hakkımda'nın düzenleyicisi
-    web'in birleşik CV ekranında (ProfilDuzenleme, ArayisKartlari,
-    DilVeYetenek, KisiselBilgiler); /profil sahibini oraya götürüyor.
+    Eğitim, İlgi Alanları ve Hakkımda'nın düzenleyicisi web'in birleşik CV
+    ekranında (ProfilDuzenleme, DilVeYetenek, KisiselBilgiler); /profil
+    sahibini oraya götürüyor. Çalışma Tercihleri 14 Aralık 2026'dan beri
+    uygulama içi (calisma-tercihleri.tsx → tercihler/[tur].tsx): web'le
+    aynı sütunlara yazıyor, öğrenci siteye gönderilmiyor.
   · İkisinde de yok → "Yakında", dokunulamaz. Tek örnek Gizlilik ve
     Güvenlik: /gizlilik bir POLİTİKA metni, ayar sayfası değil; ona
     bağlamak var olmayan bir ayarı varmış gibi gösterirdi.
@@ -33,6 +35,12 @@ import { ogrenciSatiriVarMi, ogrenciSatirlariGorunur } from '../src/veri/profil-
   arıyorsun?" ile aynı kural (profil-ozeti.ts, ogrenciSatirlariGorunur).
   Satır henüz okunmadıysa ya da okunamadıysa v3'ün rol kuralı geçerli:
   öğrencinin satırları açılışta kaybolup geri gelmesin; yetki zaten RLS'te.
+
+  İŞVEREN PANELİ NOTU (Profil v5): "İşveren ve yönetim paneli şu an yalnız
+  stajimvar.com'da." cümlesi Profil ekranından kalktı (referans görsel);
+  bilgi kaybolmasın diye burada, en üstte küçük not. Bu ROLE bağlı, veriye
+  değil: panelin kapısı web'de rol (company/admin) — öğrenci satırı olan
+  yöneticide de not görünür. Dokunulabilir değil: mobilde panel yok.
 */
 export default function HesapAyarlari() {
   const oturum = useOturum();
@@ -84,6 +92,7 @@ export default function HesapAyarlari() {
   }
 
   const ogrenciSatirlari = ogrenciSatirlariGorunur(ogrenciSatiri, oturum.rol);
+  const panelNotu = oturum.rol === 'company' || oturum.rol === 'admin';
 
   const cik = async () => {
     setHata(null);
@@ -101,11 +110,17 @@ export default function HesapAyarlari() {
     <View style={s.sayfa}>
       {baslik}
       <ScrollView contentContainerStyle={s.icerik}>
+        {panelNotu ? (
+          <View style={s.not}>
+            <Ionicons name="information-circle-outline" size={18} color={renk.vurgu} />
+            <Text style={s.notMetni}>İşveren ve yönetim paneli şu an yalnız stajimvar.com'da.</Text>
+          </View>
+        ) : null}
         {ogrenciSatirlari ? (
           <AyarGrubu etiket="Profil">
             <AyarSatiri metin="Profil Bilgileri" hedef="/profil/temel-bilgiler" simge="person-outline" />
             <AyarSatiri metin="Eğitim Bilgileri" webAdresi={`${SITE_ADRESI}/profil`} simge="school-outline" />
-            <AyarSatiri metin="Çalışma Tercihleri" webAdresi={`${SITE_ADRESI}/profil`} simge="briefcase-outline" aciklama="Staj ve iş tercihlerin" />
+            <AyarSatiri metin="Çalışma Tercihleri" hedef="/calisma-tercihleri" simge="briefcase-outline" aciklama="Staj ve iş tercihlerin" />
             <AyarSatiri metin="İlgi Alanları" webAdresi={`${SITE_ADRESI}/profil`} simge="sparkles-outline" />
             <AyarSatiri metin="Hakkımda" webAdresi={`${SITE_ADRESI}/profil`} simge="document-text-outline" />
           </AyarGrubu>
@@ -146,5 +161,7 @@ const s = StyleSheet.create({
   bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xxl, paddingHorizontal: bosluk.l },
   kapat: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: bosluk.xs },
   hata: { color: KIRMIZI, fontSize: 14 },
+  not: { flexDirection: 'row', alignItems: 'flex-start', gap: bosluk.s, backgroundColor: renk.vurguZemin, borderRadius: kose.m, paddingVertical: bosluk.s, paddingHorizontal: bosluk.m },
+  notMetni: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19, color: renk.metin },
   basili: { opacity: 0.6 },
 });
