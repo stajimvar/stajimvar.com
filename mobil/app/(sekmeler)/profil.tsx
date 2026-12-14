@@ -9,7 +9,7 @@ import { cikisYap, useOturum } from '../../src/veri/hesap';
 
 /*
   PROFİL (mobil B4-1/B4-2): hesap ve profil kartı (temel bilgiler, CV
-  durumu), çıkış. Şirket/yönetici hesabında işveren paneli web'de;
+  durumu), çıkış ve en altta Hesabımı sil (Y1). Şirket/yönetici hesabında işveren paneli web'de;
   yetki yalnız RLS'te, bu ekran yalnız yönlendirir.
 */
 export default function ProfilSekmesi() {
@@ -69,6 +69,10 @@ export default function ProfilSekmesi() {
       <Pressable accessibilityRole="button" onPress={cik} disabled={cikiliyor} style={({ pressed }) => [s.ikinciDugme, (pressed || cikiliyor) && s.basili]}>
         {cikiliyor ? <ActivityIndicator color={renk.vurgu} /> : <Text style={s.ikinciDugmeMetni}>Çıkış yap</Text>}
       </Pressable>
+      {/* Web'deki gibi soluk bir yazı bağlantısı: aranınca bulunur, gezinirken göze batmaz. */}
+      <Pressable accessibilityRole="link" onPress={() => router.push('/hesap-sil')} style={s.silBaglantisi}>
+        <Text style={s.silBaglantisiMetni}>Hesabımı sil</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -83,4 +87,6 @@ const s = StyleSheet.create({
   ikinciDugme: { minHeight: 50, borderRadius: kose.m, backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar, alignItems: 'center', justifyContent: 'center' },
   ikinciDugmeMetni: { color: renk.metin, fontSize: 16, fontWeight: '700' },
   basili: { opacity: 0.8 },
+  silBaglantisi: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: bosluk.l },
+  silBaglantisiMetni: { color: '#B91C1C', fontSize: 14, fontWeight: '600' },
 });
