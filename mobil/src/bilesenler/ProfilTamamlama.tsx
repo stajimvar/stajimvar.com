@@ -11,7 +11,7 @@ import { ilerlemeHedefi, profilIlerlemesi } from '../veri/profil';
 type Ilerleme = NonNullable<Awaited<ReturnType<typeof profilIlerlemesi>>>;
 
 /*
-  PROFİL TAMAMLAMA (Profil sekmesi, v2 tasarımı): ana sayfadaki
+  PROFİL TAMAMLAMA (Profil sekmesi; v3'te "Ne arıyorsun?" kartının altında): ana sayfadaki
   ProfilIlerlemesi'yle aynı kaynak ve aynı kural — profilIlerlemesi (web'in
   profilDolulugu'su) ve ilerlemeHedefi. Ana sayfa dosyasına dokunulmadığı
   için bileşen burada; mantık veri katmanında tek yerde kalıyor.
@@ -82,6 +82,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: bosluk.m,
     backgroundColor: renk.yuzey,
+    /* v3: artık beyaz profil yüzeyinde duruyor; kenar çizgisi olmadan satır zeminden ayrılmıyordu. */
+    borderWidth: 1,
+    borderColor: renk.kenar,
     borderRadius: kose.m,
     paddingHorizontal: bosluk.m,
     paddingVertical: bosluk.s,

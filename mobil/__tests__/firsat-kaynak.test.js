@@ -67,14 +67,20 @@ test('ana sayfa: Fırsatlar kartı sayı bandından sonra, "Son ilanlar"dan önc
 /*
   Profil v2: satır başlıkları görseldeki gibi büyük harfle ("Kaydedilen
   Fırsatlar") ve satıra simge ile açıklama eklendi; kalıp yalnız metin ve
-  hedefi arıyor, sıra kuralı aynı. Tam sıra profil-kaynak.test.js'te.
+  hedefi arıyor, sıra kuralı aynı.
+  Profil v3: satırlar Hesap ve Ayarlar'a taşındı. Kaydedilen ilanlar
+  "Kaydedilenler" ara ekranının içinde; fırsatlar görseldeki adıyla
+  "Fırsatlarım", hedef aynı (/kaydedilen-firsatlar). Sıra kuralı aynı
+  anlamda: kayıtlı ilanlara giden satırın hemen altında. Tam sıra
+  hesap-ayarlar-kaynak.test.js'te.
 */
-test('profilde Kaydedilen Fırsatlar bağlantısı Kaydedilen İlanların altında', () => {
-  const k = kod('app/(sekmeler)/profil.tsx');
-  const ilan = k.indexOf('<ProfilBaglantisi metin="Kaydedilen İlanlar" hedef="/kaydedilenler"');
-  const firsat = k.indexOf('<ProfilBaglantisi metin="Kaydedilen Fırsatlar" hedef="/kaydedilen-firsatlar"');
+test('Hesap ve Ayarlar\'da Fırsatlarım (kaydedilen fırsatlar) Kaydedilenler satırının altında', () => {
+  const k = kod('app/hesap-ayarlar.tsx');
+  const ilan = k.indexOf('<AyarSatiri metin="Kaydedilenler" hedef="/kaydedilenler-menu"');
+  const firsat = k.indexOf('<AyarSatiri metin="Fırsatlarım" hedef="/kaydedilen-firsatlar"');
   expect(ilan).toBeGreaterThan(-1);
   expect(firsat).toBeGreaterThan(ilan);
+  expect(kod('app/kaydedilenler-menu.tsx')).toMatch(/<AyarSatiri metin="Kaydedilen İlanlar" hedef="\/kaydedilenler"/);
 });
 
 test('fırsat ekranları sunucu hatasında kendi cümlesini gösterir', () => {
