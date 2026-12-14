@@ -7,6 +7,10 @@ name: Şirket ilanı anlık e-postası
 # Giden ilan günlük özette tekrar çıkmıyor. Gece gönderim yok: kuyruk
 # İstanbul 08:00–20:59 dışında boş dönüyor.
 
+# ZAMANLAMA SUPABASE'DE (20270315010000): pg_cron 'eslesme-epostasi' 5
+# dakikada bir anlık kuyruğu hazırlıyor ve eslesme-tetik Edge işlevini
+# çağırıyor. Bu iş akışı yalnız elle çalıştırılan yedek (varsayılan kuru).
+
 on:
   workflow_dispatch:
     inputs:
@@ -14,9 +18,6 @@ on:
         description: "Kuru çalıştırma: kimseye e-posta göndermeden yalnız sayıları yazar"
         type: boolean
         default: true
-  schedule:
-    # Her 30 dakikada bir, 05:10–17:40 UTC = 08:10–20:40 İstanbul
-    - cron: "10,40 5-17 * * *"
 
 permissions:
   contents: read
