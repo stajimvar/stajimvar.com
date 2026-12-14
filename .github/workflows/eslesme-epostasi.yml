@@ -6,6 +6,8 @@ name: Bölüme uygun ilan ve burs e-postası
 # hazırlıyor, sonrakiler yeni izin verenleri ve yarım kalan gönderimleri
 # topluyor. Aynı öğrenciye aynı gün ikinci e-posta gitmiyor
 # (eslesme_eposta_kosulari birincil anahtarı + Resend Idempotency-Key).
+# GitHub zamanlı işleri saatlerce geciktirebiliyor; betik İstanbul saatiyle
+# 08.00-21.00 dışında göndermiyor.
 
 on:
   workflow_dispatch:

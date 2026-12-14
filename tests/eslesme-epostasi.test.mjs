@@ -99,3 +99,17 @@ test('iş akışı: üretim ortamı, elle çalıştırma varsayılan kuru', () =
   assert.match(is, /node scripts\/eslesme-epostasi\.mjs --kuru/);
   assert.match(is, /default: true/);
 });
+
+test('yalnız İstanbul saatiyle 08.00-21.00 arasında gönderiliyor', async () => {
+  const { gonderimSaatiMi } = await import('../scripts/eslesme-epostasi.mjs');
+  // İstanbul UTC+3
+  assert.equal(gonderimSaatiMi(new Date('2026-12-13T21:28:00Z')), false); // 00.28
+  assert.equal(gonderimSaatiMi(new Date('2026-12-12T22:04:00Z')), false); // 01.04
+  assert.equal(gonderimSaatiMi(new Date('2026-12-12T04:59:00Z')), false); // 07.59
+  assert.equal(gonderimSaatiMi(new Date('2026-12-12T05:00:00Z')), true); // 08.00
+  assert.equal(gonderimSaatiMi(new Date('2026-12-12T05:54:00Z')), true); // 08.54
+  assert.equal(gonderimSaatiMi(new Date('2026-12-12T17:59:00Z')), true); // 20.59
+  assert.equal(gonderimSaatiMi(new Date('2026-12-12T18:00:00Z')), false); // 21.00
+  const betik = oku('scripts/eslesme-epostasi.mjs');
+  assert.ok(betik.indexOf('gonderimSaatiMi()') < betik.indexOf("rpc('eslesme_epostalarini_hazirla'"));
+});

@@ -14,6 +14,12 @@
  * List-Unsubscribe başlıkları (RFC 8058). Token durumsuz HMAC, amacı
  * `eslesme-eposta.v1`; günlük özetin token'ı burada geçmiyor (ve tersi).
  *
+ * SAAT: yalnız İstanbul saatiyle 08.00-21.00 arasında gönderiliyor. Ölçüldü
+ * (14 Aralık 2026): GitHub zamanlı işleri saatlerce geciktiriyor; e-posta
+ * 01.05 ve 00.28'de gitti. Pencere dışındaki çalışma hiçbir şey hazırlamadan
+ * çıkıyor; 72 saatlik pencere ve teslim defteri sayesinde ilan kaçmıyor,
+ * pencere içindeki ilk çalışma gönderiyor.
+ *
  * HIZ: Resend'in varsayılan sınırı saniyede 2 istek; gönderimler arasında
  * 600 ms bekleniyor.
  *
@@ -174,6 +180,17 @@ async function gonder(k) {
 
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 
+export const GONDERIM_BASLANGIC_SAATI = 8;
+export const GONDERIM_BITIS_SAATI = 21;
+
+/** İstanbul saatiyle 08.00 (dahil) ile 21.00 (hariç) arası mı? */
+export function gonderimSaatiMi(simdi = new Date()) {
+  const saat = Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(simdi),
+  );
+  return saat >= GONDERIM_BASLANGIC_SAATI && saat < GONDERIM_BITIS_SAATI;
+}
+
 async function main() {
   const eksik = [];
   if (!ADRES) eksik.push('SUPABASE_URL');
@@ -183,6 +200,11 @@ async function main() {
   if (eksik.length) {
     console.error(`::error::Ortam değişkenleri eksik: ${eksik.join(', ')}`);
     process.exit(1);
+  }
+
+  if (!kuru && !gonderimSaatiMi()) {
+    console.log('İstanbul saatiyle 08.00-21.00 dışında; gönderim yok, sonraki çalışma gönderecek.');
+    return;
   }
 
   const hazirlik = await rpc('eslesme_epostalarini_hazirla', { p_kuru: kuru });
