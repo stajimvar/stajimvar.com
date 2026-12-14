@@ -62,14 +62,14 @@ test('Profil v5 başlığı: + | logo | ☰, zil yok; öteki sekmelerde zil ayne
   /* Misafirde ☰ yok; profil başlığında zil yerine yalnız menü. */
   expect(profilEkrani).toMatch(/headerRight: kullaniciId \? ProfilMenusu : undefined/);
   expect(profilEkrani).not.toMatch(/Zil/);
-  const menu = DUZEN.slice(DUZEN.indexOf('function ProfilMenusu'), DUZEN.indexOf('function useMesajRozeti'));
+  const menu = DUZEN.slice(DUZEN.indexOf('function ProfilMenusu'), DUZEN.indexOf('function usePaylasabilir('));
   expect(menu).not.toMatch(/Zil/);
   expect(menu).toMatch(/accessibilityLabel="Hesap ve Ayarlar"/);
   expect(menu).toMatch(/router\.push\('\/hesap-ayarlar'\)/);
   expect(menu).toMatch(/<Ionicons name="menu-outline"/);
   expect(DUZEN).not.toMatch(/settings-outline|ProfilBasligiSag/);
-  /* Ana Sayfa başlığı aynen logo. */
-  expect(DUZEN).toMatch(/name="index"\s+options=\{\{ title: 'Ana Sayfa', tabBarAccessibilityLabel: 'Ana Sayfa', headerTitle: Logo, headerTitleAlign: 'center'/);
+  /* Ana Sayfa başlığı aynen logo (ana sayfa v3 başlığı ayrı: ana-sayfa.test.ts). */
+  expect(DUZEN).toMatch(/name="index"\s+options=\{\{\s*title: 'Ana Sayfa',\s*tabBarAccessibilityLabel: 'Ana Sayfa',\s*headerTitle: Logo,\s*headerTitleAlign: 'center',/);
 });
 
 /*

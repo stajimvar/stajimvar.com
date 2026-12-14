@@ -47,21 +47,35 @@ test('yatay kaydırma ya da çip satırı yok', () => {
   }
 });
 
-test('ana sayfa: Fırsatlar kartı sayı bandından sonra, "Son ilanlar"dan önce; yükleme ve hatada da var', () => {
+/*
+  ANA SAYFA v3 (14 Aralık 2026, kullanıcının yeni görseli): v2'de kalkan
+  kart "Burslar ve Diğer Fırsatlar" adıyla geri geldi ve sayfanın en
+  altında. /firsatlar kapısı hem hızlı menüdeki Burslar kutusunda hem bu
+  kartta. Kart da kutu da veriye bağlı değil: yüklenirken ve hatada da
+  çiziliyor (ana gövdede, durum dallarının dışında).
+*/
+test('ana sayfa: /firsatlar kapısı hızlı menüdeki Burslar kutusu ve en alttaki Burslar kartı', () => {
   const k = kod('app/(sekmeler)/index.tsx');
-  const icerik = k.slice(k.indexOf('function Icerik('));
-  const bant = icerik.indexOf('style={s.bant}');
-  const kart = icerik.indexOf('<FirsatlarKarti />');
-  const son = icerik.indexOf('Son ilanlar');
-  expect(bant).toBeGreaterThan(-1);
-  expect(kart).toBeGreaterThan(bant);
-  expect(son).toBeGreaterThan(kart);
-  const yukleniyor = k.slice(k.indexOf('function Yukleniyor('), k.indexOf('function Icerik('));
-  expect(yukleniyor).toMatch(/<FirsatlarKarti \/>/);
-  const hata = k.slice(k.indexOf("durum.durum === 'hata' ?"), k.indexOf('function AramaAlani('));
-  expect(hata.indexOf('<FirsatlarKarti />')).toBeGreaterThan(-1);
-  expect(hata.indexOf('<FirsatlarKarti />')).toBeLessThan(hata.indexOf('<BaglantiHatasi'));
-  expect(k).toMatch(/router\.push\('\/firsatlar'\)/);
+  const menu = k.slice(k.indexOf('const HIZLI_MENU'), k.indexOf('function HizliErisim('));
+  expect(menu).toMatch(/\{ etiket: 'Burslar', simge: '[^']+', git: \(\) => router\.push\('\/firsatlar'\) \}/);
+  const govde = k.slice(k.indexOf('<View style={s.bolumler}>'), k.indexOf('</ScrollView>'));
+  expect(govde).toMatch(/<HizliErisim \/>/);
+  expect(govde).toMatch(/<BurslarKarti \/>\s*<\/View>/);
+  expect(govde).not.toMatch(/durum\.durum === 'hata' \?/);
+  const kart = k.slice(k.indexOf('function BurslarKarti('), k.indexOf('const s = StyleSheet'));
+  expect(kart).toMatch(/router\.push\('\/firsatlar'\)/);
+  expect(kart).toContain('Burslar ve Diğer Fırsatlar');
+});
+
+test('Burslar ekranı: başlık, iki parçalı seçici ve tek parça kategorileri', () => {
+  const k = kod('app/firsatlar/index.tsx');
+  expect(k).toMatch(/BASLIK\('Burslar'\)/);
+  expect(k).toMatch(/BURS_SEKMELERI\.map/);
+  expect(k).toMatch(/sekmeKategorileri\(sekme\)\.filter\(\(k\) => sayilar\[k\.kimlik\] > 0\)/);
+  expect(k).toMatch(/useState<BursSekmesi>\('burslar'\)/);
+  expect(k).toMatch(/accessibilityRole="tab"/);
+  /* Rota ve kategori ekranına gidiş aynı. */
+  expect(k).toMatch(/router\.push\(\{ pathname: '\/firsatlar\/\[kategori\]', params: \{ kategori: k\.kimlik \} \}\)/);
 });
 
 /*

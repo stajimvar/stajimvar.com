@@ -42,6 +42,26 @@ export const FIRSAT_KATEGORILERI = [
 export type FirsatKategorisi = (typeof FIRSAT_KATEGORILERI)[number]['kimlik'];
 export type FirsatSayilari = Record<FirsatKategorisi, number>;
 
+/*
+  BURSLAR EKRANININ İKİ PARÇASI (ana sayfa v2, kullanıcı kararı 14 Aralık
+  2026): "Burslar | Diğer Fırsatlar". Kategori yeni değil, yalnız
+  gruplanıyor; her kategori tam bir parçada. Yurt Dışı "Burslar"da:
+  kullanıcı kararı; türü 'international' (değişim ve yurt dışı programları
+  dahil). Destek/gençlik programları ile yarışmalar burs değil.
+*/
+export const BURS_SEKMELERI = [
+  { kimlik: 'burslar', etiket: 'Burslar', kategoriler: ['kyk', 'diger-burslar', 'yurt-disi'] },
+  { kimlik: 'diger', etiket: 'Diğer Fırsatlar', kategoriler: ['destek-genclik', 'yarismalar'] },
+] as const satisfies ReadonlyArray<{ kimlik: string; etiket: string; kategoriler: readonly FirsatKategorisi[] }>;
+
+export type BursSekmesi = (typeof BURS_SEKMELERI)[number]['kimlik'];
+
+/** Parçanın kategorileri, FIRSAT_KATEGORILERI sırasıyla. */
+export function sekmeKategorileri(sekme: BursSekmesi) {
+  const kimlikler: readonly string[] = BURS_SEKMELERI.find((t) => t.kimlik === sekme)?.kategoriler ?? [];
+  return FIRSAT_KATEGORILERI.filter((k) => kimlikler.includes(k.kimlik));
+}
+
 export function kategoriBul(kimlik: unknown) {
   return FIRSAT_KATEGORILERI.find((k) => k.kimlik === kimlik) ?? null;
 }
@@ -152,6 +172,31 @@ export async function kategoriFirsatlari(kategori: FirsatKategorisi, istemci = s
   if (error) throw hata(error.message);
   /* OpportunitiesPage: firsatSirala(liste, { ogrenci: null, mod: '' }) — profil yokken web'in sırası. */
   return firsatSirala(((data ?? []) as unknown[]).map(firsata), { ogrenci: null, mod: '' }) as Firsat[];
+}
+
+/*
+  BİRLEŞİK ARAMA (ana sayfa v3): açık yayındaki fırsatların yalnız aranan
+  ve satırda çizilen alanları, tek istek. Süzme istemcide (birlesik-arama.ts):
+  sunucudaki ilike Türkçe katlama yapmıyor ("ogrenci" "Öğrenci"yi
+  bulmaz); web rehber aramasının sadelestir kuralı istemcide uygulanıyor.
+  Süzgeç ve sıra kategori listesiyle aynı (açık yayın, son tarih artan).
+*/
+export type FirsatAramaSatiri = { id: string; title: string; organizationName: string; organizationLogoUrl: string | null };
+
+export async function aramaIcinFirsatlar(istemci = supabaseAl(), bugun = istanbulBugun()): Promise<FirsatAramaSatiri[]> {
+  const { data, error } = await istemci
+    .from('opportunities')
+    .select('id, title, organization_name, organization_logo_url')
+    .eq('status', 'published')
+    .or(acikYayin(bugun))
+    .order('application_deadline', { ascending: true, nullsFirst: false });
+  if (error) throw hata(error.message);
+  return ((data ?? []) as any[]).map((r) => ({
+    id: String(r.id ?? ''),
+    title: r.title ?? '',
+    organizationName: r.organization_name ?? '',
+    organizationLogoUrl: logoAdresi(r.organization_logo_url),
+  }));
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
