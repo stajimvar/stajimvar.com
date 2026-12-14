@@ -132,6 +132,19 @@ test('öğrenciye özgü satırlar student_profiles satırına bağlı (rol değ
   expect(EKRAN).not.toMatch(/const isveren/);
 });
 
+/*
+  Profil v5: "İşveren ve yönetim paneli şu an yalnız stajimvar.com'da."
+  Profil ekranından kalktı; bilgi kaybolmasın diye burada en üstte,
+  şirket/yönetici rolünde (panelin kapısı web'de rol). Dokunulamaz not.
+*/
+test('Profil v5: işveren paneli notu şirket/yönetici hesabında en üstte', () => {
+  expect(EKRAN).toMatch(/const panelNotu = oturum\.rol === 'company' \|\| oturum\.rol === 'admin';/);
+  expect(EKRAN).toMatch(/<ScrollView contentContainerStyle=\{s\.icerik\}>\s*\{panelNotu \? \(/);
+  const not = EKRAN.slice(EKRAN.indexOf('{panelNotu ? ('), EKRAN.indexOf('<AyarGrubu'));
+  expect(not).toMatch(/İşveren ve yönetim paneli şu an yalnız stajimvar\.com'da\./);
+  expect(not).not.toMatch(/Pressable|onPress/);
+});
+
 test('tam ekran: modal, X ile kapanır, başlık "Hesap ve Ayarlar"', () => {
   expect(EKRAN).toMatch(/presentation: 'modal'/);
   expect(EKRAN).toMatch(/title: 'Hesap ve Ayarlar'/);

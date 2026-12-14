@@ -16,6 +16,13 @@
  * "Ne arıyorsun?" rol yerine student_profiles satırına bağlı. Sayaç,
  * foto ve ızgara karesi başkasının profiliyle ortak dosyada
  * (src/bilesenler/ProfilParcalari.tsx); ilgili denetimler oraya bakıyor.
+ *
+ * Profil v5 (14 Aralık 2026, referans görsel; kullanıcı kararı "Görseli
+ * uygula, Ne arıyorsun? kalsın"): başlık + | logo | ☰, profil başlığında
+ * zil yok; üst blok (foto solda, ad/@/sayaçlar sağda, satırlar altta)
+ * başkasının profiliyle ortak ProfilUstBlogu; rol satırı ve işveren
+ * kutusu profilden kalktı (panel notu Hesap ve Ayarlar'da); Profili
+ * Düzenle + Özgeçmiş (CV) rol yerine student_profiles satırına bağlı.
  */
 const { readFileSync } = require('fs');
 const { join } = require('path');
@@ -43,19 +50,47 @@ test('alt sekme çubuğu aynen: beş sekme, aynı sıra ve simgeler', () => {
   }
 });
 
-/* v3'te ☰ (menu-outline) idi; v4'te dişli (settings-outline), aynı hedef. */
-test('dişli yalnız profil sekmesinin başlığında; zil korunuyor, Hesap ve Ayarlar açılıyor', () => {
+/*
+  v3'te ☰ idi, v4'te zil + dişli. Profil v5 (referans görsel): solda "+",
+  ortada logo, sağda ☰; profil başlığında zil yok (öteki sekmelerde aynen).
+*/
+test('Profil v5 başlığı: + | logo | ☰, zil yok; öteki sekmelerde zil aynen', () => {
   /* Genel başlıkta zil aynen (öteki sekmeler). */
   expect(DUZEN).toMatch(/screenOptions=\{\{\s*headerRight: kullaniciId \? \(\) => <Zil kullaniciId=\{kullaniciId\} \/> : undefined,/);
-  const profilEkrani = DUZEN.slice(DUZEN.indexOf('name="profil"'));
-  expect(profilEkrani).toMatch(/headerRight: kullaniciId \? \(\) => <ProfilBasligiSag kullaniciId=\{kullaniciId\} \/> : undefined/);
-  expect(DUZEN.match(/<ProfilBasligiSag /g)).toHaveLength(1);
-  const sag = DUZEN.slice(DUZEN.indexOf('function ProfilBasligiSag'), DUZEN.indexOf('function useMesajRozeti'));
-  expect(sag).toMatch(/<Zil kullaniciId=\{kullaniciId\} \/>/);
-  expect(sag).toMatch(/accessibilityLabel="Hesap ve Ayarlar"/);
-  expect(sag).toMatch(/router\.push\('\/hesap-ayarlar'\)/);
-  expect(sag).toMatch(/<Ionicons name="settings-outline"/);
-  expect(DUZEN).not.toMatch(/menu-outline/);
+  const profilEkrani = DUZEN.slice(DUZEN.indexOf('name="profil"'), DUZEN.indexOf('</Tabs>'));
+  expect(profilEkrani).toMatch(/headerTitle: Logo,\s*headerTitleAlign: 'center',/);
+  /* Misafirde ☰ yok; profil başlığında zil yerine yalnız menü. */
+  expect(profilEkrani).toMatch(/headerRight: kullaniciId \? ProfilMenusu : undefined/);
+  expect(profilEkrani).not.toMatch(/Zil/);
+  const menu = DUZEN.slice(DUZEN.indexOf('function ProfilMenusu'), DUZEN.indexOf('function useMesajRozeti'));
+  expect(menu).not.toMatch(/Zil/);
+  expect(menu).toMatch(/accessibilityLabel="Hesap ve Ayarlar"/);
+  expect(menu).toMatch(/router\.push\('\/hesap-ayarlar'\)/);
+  expect(menu).toMatch(/<Ionicons name="menu-outline"/);
+  expect(DUZEN).not.toMatch(/settings-outline|ProfilBasligiSag/);
+  /* Ana Sayfa başlığı aynen logo. */
+  expect(DUZEN).toMatch(/name="index"\s+options=\{\{ title: 'Ana Sayfa', tabBarAccessibilityLabel: 'Ana Sayfa', headerTitle: Logo, headerTitleAlign: 'center'/);
+});
+
+/*
+  Profil v5: "+" yalnız paylaşabilene — boş ızgaradaki "Fotoğraf paylaş"
+  ile aynı kapı (baslik.paylasabilir = web'in paylasabilirMi'si) ve aynı
+  okuma; ekrandan çıkınca kaldırılır. Misafir dalı ProfilGorunumu'nu hiç
+  bağlamıyor, dolayısıyla + da yok.
+*/
+test('başlıktaki + yalnız paylaşabilene: aynı paylasabilir kapısı, /paylasim-olustur', () => {
+  expect(SEKME).toMatch(/const paylasabilir = baslik\?\.paylasabilir === true;/);
+  expect(SEKME).toMatch(/navigation\.setOptions\(\{ headerLeft: paylasabilir \? PaylasimEkle : undefined \}\);/);
+  expect(SEKME).toMatch(/return \(\) => navigation\.setOptions\(\{ headerLeft: undefined \}\);/);
+  const ekle = SEKME.slice(SEKME.indexOf('function PaylasimEkle'), SEKME.indexOf('const BOS'));
+  expect(ekle).toMatch(/accessibilityLabel="Paylaşım oluştur"/);
+  expect(ekle).toMatch(/router\.push\('\/paylasim-olustur'\)/);
+  expect(ekle).toMatch(/<Ionicons name="add"/);
+  expect(OZET).toMatch(/paylasabilir: paylasabilirMi\(/);
+  /* Misafir dalı ProfilGorunumu'ndan önce dönüyor. */
+  const misafir = SEKME.slice(SEKME.indexOf("oturum.durum === 'misafir'"), SEKME.indexOf('<ProfilGorunumu'));
+  expect(misafir).toMatch(/return \(/);
+  expect(misafir).not.toMatch(/PaylasimEkle|setOptions/);
 });
 
 /*
@@ -72,7 +107,9 @@ test('sayaçlar Paylaşım | Bağlantı | Takip, veriden; takipçi yok; iki prof
   expect(OZET).toMatch(/takip: sayi\(satir\.takip\)/);
   expect(SEKME).toMatch(/profilSayaclariGetir\(kullaniciId\)/);
   expect(KISI).toMatch(/profilSayaclariGetir\(profil\.profilId\)/);
-  for (const k of [SEKME, KISI]) expect(k).toMatch(/<SayacSatiri sayac=\{sayac\} \/>/);
+  /* v5: sayaç satırı ortak üst bloğun içinde; iki ekran ona aynı veriyi veriyor. */
+  expect(PARCA).toMatch(/<SayacSatiri sayac=\{sayac\} \/>/);
+  for (const k of [SEKME, KISI]) expect(k).toMatch(/<ProfilUstBlogu[\s\S]*?sayac=\{sayac\}/);
   expect(OZET).toMatch(/istemci\.rpc\('sosyal_sayaclar', \{ hedef: kullaniciId \}\)/);
   /* JSX metninde elle yazılmış rakam yok (ör. >17</Text>, >6 Paylaşım</Text>); "i > 0 && …" gibi ifadeler sayılmaz. */
   for (const k of [SEKME, PARCA, KISI]) expect(k).not.toMatch(/>\s*\d+[^<>{}]*<\//);
@@ -121,9 +158,12 @@ test('profil fotoğrafı: oturumla indirme, imzalı adres yok; yedek baş harf; 
   expect(PARCA).toMatch(/basHarfler\(ad\)/);
   expect(PARCA).toMatch(/onError=\{\(\) => setBozuk\(true\)\}/);
   for (const k of [SEKME, PARCA, KISI]) expect(k).not.toMatch(/createSignedUrl|getPublicUrl|ImagePicker|name="add-circle|name="camera/);
-  expect(SEKME).toMatch(/<ProfilFotografi ad=\{ad\} yol=\{baslik\?\.avatarYolu \?\? null\} boyut=\{FOTO\} \/>/);
-  expect(KISI).toMatch(/<ProfilFotografi ad=\{gorunenAd\} yol=\{profil\.avatarYolu\} boyut=\{FOTO\} \/>/);
-  expect(SEKME).toMatch(/baslik\?\.resmiMi \? <Ionicons name="checkmark-circle"/);
+  /* v5: foto ve tik ortak üst blokta; ekranlar yolu ve resmiMi'yi veriyor. */
+  expect(PARCA).toMatch(/<ProfilFotografi ad=\{ad\} yol=\{avatarYolu\} boyut=\{FOTO\} \/>/);
+  expect(PARCA).toMatch(/\{resmiMi \? <Ionicons name="checkmark-circle"/);
+  expect(SEKME).toMatch(/avatarYolu=\{baslik\?\.avatarYolu \?\? null\}/);
+  expect(SEKME).toMatch(/resmiMi=\{baslik\?\.resmiMi === true\}/);
+  expect(KISI).toMatch(/avatarYolu=\{profil\.avatarYolu\}/);
   expect(OZET).toMatch(/resmiMi: sosyal\?\.resmi_mi === true/);
 });
 
@@ -132,16 +172,64 @@ test('profil fotoğrafı: oturumla indirme, imzalı adres yok; yedek baş harf; 
   VERİ — kendi student_profiles satırı okunduysa (yönetici dahil) kart
   çizilir. arayis yalnız tamProfilOku satır döndürdüğünde dolu.
 */
-test('roller: işveren bilgisi korunuyor; arayış student_profiles satırına, tamamlama öğrenciye bağlı', () => {
-  expect(SEKME).toMatch(/const isveren = rol === 'company' \|\| rol === 'admin';/);
-  expect(SEKME).toMatch(/İşveren ve yönetim paneli şu an yalnız stajimvar\.com'da\./);
-  expect(SEKME).toMatch(/\{isveren && rol \? <Text style=\{s\.rol\}>\{ROL_METNI\[rol\]\}<\/Text> : null\}/);
+test('roller: arayış ve düğmeler student_profiles satırına, tamamlama öğrenciye bağlı', () => {
   expect(SEKME).toMatch(/const arayis = useMemo\(\(\) => \(profil \? arayisDurumu\(profil\) : null\), \[profil\]\);/);
   expect(SEKME).toMatch(/\{arayis \? <ArayisKarti kullaniciId=\{kullaniciId\} ilk=\{arayis\} \/> : null\}/);
   expect(SEKME).not.toMatch(/rol === 'student' && arayis/);
   expect(SEKME).toMatch(/rol === 'student' \? <ProfilTamamlama kullaniciId=\{kullaniciId\} \/> : null/);
   /* ProfilTamamlama "Ne arıyorsun?"un altında. */
   expect(SEKME.indexOf('<ProfilTamamlama')).toBeGreaterThan(SEKME.indexOf('<ArayisKarti'));
+});
+
+/*
+  v4'te rol satırı ("Yönetici hesabı" …) ve "İşveren ve yönetim paneli …"
+  kutusu profildeydi. Profil v5 (referans görsel): ikisi de profilden
+  kalktı; panel notu Hesap ve Ayarlar'da (hesap-ayarlar-kaynak.test.js).
+*/
+test('Profil v5: rol satırı ve işveren kutusu profil ekranında yok', () => {
+  expect(SEKME).not.toMatch(/ROL_METNI|Yönetici hesabı|İşveren hesabı|s\.rol\b/);
+  expect(SEKME).not.toMatch(/İşveren ve yönetim paneli/);
+  expect(SEKME).not.toMatch(/bilgiKutusu/);
+});
+
+/*
+  v4'te iki düğme `isveren ? null : …` ile roldeydi. Profil v5: "Ne
+  arıyorsun?" gibi VERİYE bağlı — kendi student_profiles satırı
+  (tamProfilOku) geldiyse, yönetici hesabında da; sırası: düğmeler,
+  Ne arıyorsun?, tamamlama.
+*/
+test('Profil v5: Profili Düzenle + Özgeçmiş (CV) student_profiles satırına bağlı; sıra düğmeler → arayış → tamamlama', () => {
+  expect(SEKME).toMatch(/const profil = ogrenci\.durum === 'veri' \? ogrenci\.profil : null;/);
+  expect(SEKME).toMatch(/\{profil \? \(\s*<View style=\{s\.dugmeler\}>/);
+  expect(SEKME).not.toMatch(/\{isveren \? null : \(/);
+  expect(SEKME).toMatch(/tamProfilOku\(kullaniciId\)/);
+  expect(SEKME.indexOf('<ArayisKarti')).toBeGreaterThan(SEKME.indexOf("router.push('/profil/cv')"));
+  expect(SEKME).toMatch(/<Ionicons name="pencil-outline"/);
+  expect(SEKME).toMatch(/<Ionicons name="document-text-outline"/);
+  /* Dar ekranda metin küçülür, sığmazsa düğmeler alt alta (flexWrap). */
+  expect(SEKME.match(/adjustsFontSizeToFit minimumFontScale=\{0\.8\}/g)).toHaveLength(2);
+  expect(SEKME).toMatch(/dugmeler: \{ flexDirection: 'row', flexWrap: 'wrap'/);
+});
+
+/*
+  Profil v5 üst blok: foto solda; ad, @ ve sayaçlar sağda; bilgi
+  satırları fotonun ALTINDA tam genişlikte. Blok eylemsiz (başkasının
+  profili de kullanıyor).
+*/
+test('Profil v5 üst blok: foto | ad, @, sayaçlar; satırlar altta; ad iki satır; eylem yok', () => {
+  const blok = PARCA.slice(PARCA.indexOf('export function ProfilUstBlogu'), PARCA.indexOf('export function ProfilFotografi'));
+  const kimlik = blok.slice(blok.indexOf('<View style={s.kimlik}>'), blok.indexOf('{bilgiVar ?'));
+  expect(kimlik).toMatch(/<ProfilFotografi[\s\S]*<View style=\{s\.kimlikMetin\}>[\s\S]*\{ad\}[\s\S]*@\{kullaniciAdi\}[\s\S]*<SayacSatiri/);
+  expect(kimlik).not.toMatch(/BilgiSatiri/);
+  const bilgiler = blok.slice(blok.indexOf('{bilgiVar ?'));
+  expect([...bilgiler.matchAll(/<BilgiSatiri simge="([\w-]+)"/g)].map((m) => m[1])).toEqual(['school-outline', 'book-outline', 'location-outline', 'calendar-outline']);
+  /* Olmayan satır çizilmez. */
+  for (const a of ['okul', 'bolumSinif', 'sehir', 'katilma']) expect(bilgiler).toMatch(new RegExp(`\\{${a} \\? <BilgiSatiri`));
+  expect(blok).toMatch(/<Text style=\{s\.ad\} numberOfLines=\{2\}/);
+  expect(blok).not.toMatch(/Pressable|router\.|onPress/);
+  for (const k of [SEKME, KISI]) expect(k).toMatch(/<ProfilUstBlogu/);
+  /* Sayaç: sayı üstte, etiket altta; dar sütunda etiket küçülür. */
+  expect(PARCA).toMatch(/<Text style=\{s\.sayacEtiket\} numberOfLines=\{1\} adjustsFontSizeToFit/);
 });
 
 test('eski satır kartları profilden kalktı (Hesap ve Ayarlar\'a taşındı)', () => {
