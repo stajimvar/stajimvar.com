@@ -174,6 +174,31 @@ export async function kategoriFirsatlari(kategori: FirsatKategorisi, istemci = s
   return firsatSirala(((data ?? []) as unknown[]).map(firsata), { ogrenci: null, mod: '' }) as Firsat[];
 }
 
+/*
+  BİRLEŞİK ARAMA (ana sayfa v3): açık yayındaki fırsatların yalnız aranan
+  ve satırda çizilen alanları, tek istek. Süzme istemcide (birlesik-arama.ts):
+  sunucudaki ilike Türkçe katlama yapmıyor ("ogrenci" "Öğrenci"yi
+  bulmaz); web rehber aramasının sadelestir kuralı istemcide uygulanıyor.
+  Süzgeç ve sıra kategori listesiyle aynı (açık yayın, son tarih artan).
+*/
+export type FirsatAramaSatiri = { id: string; title: string; organizationName: string; organizationLogoUrl: string | null };
+
+export async function aramaIcinFirsatlar(istemci = supabaseAl(), bugun = istanbulBugun()): Promise<FirsatAramaSatiri[]> {
+  const { data, error } = await istemci
+    .from('opportunities')
+    .select('id, title, organization_name, organization_logo_url')
+    .eq('status', 'published')
+    .or(acikYayin(bugun))
+    .order('application_deadline', { ascending: true, nullsFirst: false });
+  if (error) throw hata(error.message);
+  return ((data ?? []) as any[]).map((r) => ({
+    id: String(r.id ?? ''),
+    title: r.title ?? '',
+    organizationName: r.organization_name ?? '',
+    organizationLogoUrl: logoAdresi(r.organization_logo_url),
+  }));
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**

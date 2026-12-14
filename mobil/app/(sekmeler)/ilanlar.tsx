@@ -15,7 +15,9 @@ import { aramaSonuclari, ilanListesi, kapsamMi, katalogSayfasi, type Kapsam, typ
   İLANLAR (mobil B2c): canlı katalog, salt okunur.
   · Kapsam: Tümü / Türkiye / Uzaktan — RPC'nin sunucuda süzdüğü değerler.
     Ana Sayfa'dan ?kapsam=TR|remote ile açılabilir.
-  · ?odak=arama (B5b): Ana Sayfa'daki arama alanı; arama kutusu odaklanır.
+  · ?odak=arama (B5b): arama kutusu odaklanır.
+  · ?q= (ana sayfa v3): birleşik aramadan "Tümünü gör", şirket ya da şehir;
+    metin kutuya yazılır ve aşağıdaki aynı arama çalışır (ikinci arama yolu yok).
   · Liste sonuna gelince sunucu imleciyle sonraki sayfa; aşağı çekince yenileme.
   · Sayaç sunucunun `total` değeri; uydurma sayı yok.
   · Arama (mobil B3b): tüm katalogda. Yazmak bitince (250 ms) kalan
@@ -34,7 +36,7 @@ const BOS_METNI: Record<Kapsam, string> = {
 
 export default function IlanlarSekmesi() {
   /* `an`: Ana Sayfa her dokunuşta yeni değer gönderir; aynı kapsama ikinci geliş de uygulanır. */
-  const parametre = useLocalSearchParams<{ kapsam?: string; odak?: string; an?: string }>();
+  const parametre = useLocalSearchParams<{ kapsam?: string; odak?: string; q?: string; an?: string }>();
   const baslangic: Kapsam = kapsamMi(parametre.kapsam) ? parametre.kapsam : 'all';
   const [durum, setDurum] = useState<ListeDurumu>({ durum: 'yukleniyor', kapsam: baslangic });
   const liste = useMemo(
@@ -51,6 +53,10 @@ export default function IlanlarSekmesi() {
   const kapsamSec = useCallback((k: Kapsam) => liste.kapsam(k), [liste]);
 
   const [metin, setMetin] = useState('');
+  /* Yalnız yeni bir gelişte (`an`) uygulanır; sekmede elle yazılan aramayı ezmez. */
+  useEffect(() => {
+    if (typeof parametre.q === 'string') setMetin(parametre.q);
+  }, [parametre.q, parametre.an]);
   /*
     Ana Sayfa'dan arama isteği: her yeni `an` değerinde kutu odaklanır.
     Kısa gecikme: odak, sekme geçişi bitip kutu ekrana gelince istenir.

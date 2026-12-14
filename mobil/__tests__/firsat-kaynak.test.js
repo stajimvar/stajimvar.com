@@ -48,21 +48,23 @@ test('yatay kaydırma ya da çip satırı yok', () => {
 });
 
 /*
-  ANA SAYFA v2 (14 Aralık 2026, kullanıcı kararı): B6-2'deki "Fırsatlar ve
-  Burslar" kartı kalktı; aynı ekrana artık hızlı menüdeki "Burslar" kutusu
-  gidiyor. Eski test kartın yerini (bant ile Son ilanlar arası, yükleme ve
-  hatada da) denetliyordu; şimdi kartın yokluğunu ve kapının kutuda
-  olduğunu denetliyor. Kutu veriye bağlı değil: yüklenirken ve hatada da
-  çiziliyor (HizliErisim ana gövdede, durum dallarının dışında).
+  ANA SAYFA v3 (14 Aralık 2026, kullanıcının yeni görseli): v2'de kalkan
+  kart "Burslar ve Diğer Fırsatlar" adıyla geri geldi ve sayfanın en
+  altında. /firsatlar kapısı hem hızlı menüdeki Burslar kutusunda hem bu
+  kartta. Kart da kutu da veriye bağlı değil: yüklenirken ve hatada da
+  çiziliyor (ana gövdede, durum dallarının dışında).
 */
-test('ana sayfa: Fırsatlar kartı yok; /firsatlar kapısı hızlı menüdeki Burslar kutusu', () => {
+test('ana sayfa: /firsatlar kapısı hızlı menüdeki Burslar kutusu ve en alttaki Burslar kartı', () => {
   const k = kod('app/(sekmeler)/index.tsx');
-  expect(k).not.toMatch(/FirsatlarKarti/);
   const menu = k.slice(k.indexOf('const HIZLI_MENU'), k.indexOf('function HizliErisim('));
   expect(menu).toMatch(/\{ etiket: 'Burslar', simge: '[^']+', git: \(\) => router\.push\('\/firsatlar'\) \}/);
   const govde = k.slice(k.indexOf('<View style={s.bolumler}>'), k.indexOf('</ScrollView>'));
   expect(govde).toMatch(/<HizliErisim \/>/);
+  expect(govde).toMatch(/<BurslarKarti \/>\s*<\/View>/);
   expect(govde).not.toMatch(/durum\.durum === 'hata' \?/);
+  const kart = k.slice(k.indexOf('function BurslarKarti('), k.indexOf('const s = StyleSheet'));
+  expect(kart).toMatch(/router\.push\('\/firsatlar'\)/);
+  expect(kart).toContain('Burslar ve Diğer Fırsatlar');
 });
 
 test('Burslar ekranı: başlık, iki parçalı seçici ve tek parça kategorileri', () => {

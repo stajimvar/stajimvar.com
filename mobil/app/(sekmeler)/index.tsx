@@ -2,50 +2,41 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
-import { DuyuruKarti } from '../../src/bilesenler/DuyuruKarti';
+import { GUNDEM_KARTI_YUKSEKLIGI, GundemKarti } from '../../src/bilesenler/GundemKarti';
 import { IlanKartiIskeleti } from '../../src/bilesenler/Iskelet';
 import { Rozet } from '../../src/bilesenler/Rozet';
 import { SirketLogosu } from '../../src/bilesenler/SirketLogosu';
-import { basHarfler } from '../../src/ortak/ortak';
+import { ilanlaraGit } from '../../src/bilesenler/yonlendirme';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
-import { anaSayfaVerisi, ilkAd, selamlama, type AnaSayfaVerisi } from '../../src/veri/ana-sayfa';
-import { ANA_SAYFA_DUYURU_ADEDI, gundemOku, type Gundem } from '../../src/veri/gundem';
+import { anaSayfaVerisi, ilkAd, type AnaSayfaVerisi } from '../../src/veri/ana-sayfa';
+import { ARAMA_YER_TUTUCU } from '../../src/veri/birlesik-arama';
+import { ANA_SAYFA_DUYURU_ADEDI, gundemOku, type Duyuru, type Gundem } from '../../src/veri/gundem';
 import { useOturum, type Oturum } from '../../src/veri/hesap';
 import { supabaseAl } from '../../src/veri/istemci';
 import { sayiMetni, SITE_ADRESI } from '../../src/veri/ilan-bicimi';
 import { hataTuru, ilanYukleyici, type IlanOzeti, type KatalogHataTuru, type YuklemeSonucu } from '../../src/veri/katalog';
+import { ilaniKaydet, kaydiKaldir, kayitliKimlikler } from '../../src/veri/kayitli';
 import { ilerlemeHedefi, profilIlerlemesi } from '../../src/veri/profil';
 
 /*
-  ANA SAYFA (mobil B2c → ana sayfa v2, 14 Aralık 2026): yukarıdan aşağı
-  karşılama, arama alanı, hızlı menü (Gündem, İlanlar, Burslar,
-  Etkinlikler, Rehber), ilan bandı, profil ilerlemesi, gündemden öne
-  çıkanlar, öne çıkan ilanlar. Her sayı ve içerik sunucudan; 0 olan sayı
-  yazılmaz, veri yoksa bölüm dürüst bir cümle gösterir.
-  v2 ile kalkanlar: CV / Başvurularım / Kaydedilenler kutuları (Profil
-  sekmesinde zaten var) ve "Fırsatlar ve Burslar" kartı (Burslar kutusu
-  aynı ekrana gidiyor).
-  Tasarımdaki kapak görseli, kaydırmalı tanıtım ve "Başvurular başladı"
-  gibi kampanya metinleri yok: yerinde gerçek sayılı ilan bandı.
-  Karşılama, arama ve hızlı menü veriye bağlı değil: yüklenirken ve
-  katalog düştüğünde de çizilir, kullanıcı hata ekranında takılı kalmaz.
-  Katalog hatası yalnız ilan bölümünü etkiler; gündem kendi durumunu
+  ANA SAYFA v3 (14 Aralık 2026, kullanıcının yeni görseli): yukarıdan aşağı
+  karşılama, arama kutusu (birleşik arama ekranını açar), hızlı menü
+  (Gündem, İlanlar, Burslar, Etkinlikler, Rehber), sayı kartı, profil
+  ilerlemesi, gündemden öne çıkanlar (yatay, fotoğrafsız), son eklenen
+  ilanlar (alt alta, kaydetli), "Burslar ve Diğer Fırsatlar" kartı.
+  v3 ile kalkanlar: mavi ilan bandı (yerinde açık mavi sayı kartı),
+  avatarlı karşılama, "Öne Çıkan İlanlar" yatay şeridi.
+  Her sayı ve içerik sunucudan; 0 olan sayı yazılmaz, veri yoksa bölüm
+  dürüst bir cümle gösterir. Karşılama, arama, hızlı menü ve Burslar
+  kartı veriye bağlı değil: yüklenirken ve katalog düştüğünde de çizilir.
+  Katalog hatası yalnız ilan bölümlerini etkiler; gündem kendi durumunu
   kendisi taşır (biri düşünce öteki kilitlenmez).
 */
 type Durum = YuklemeSonucu<AnaSayfaVerisi> | { durum: 'yukleniyor' };
 type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
-
-/*
-  `an`: her dokunuşta yeni değer; İlanlar aynı parametrelerle ikinci gelişte de uygular.
-  `odak` her seferinde açık gönderilir: sekmeye dönüşte parametreler birleşirse
-  önceki 'arama' kalıp "Tümünü gör" klavyeyi açmasın.
-*/
-function ilanlaraGit(odak: 'arama' | '' = '') {
-  router.navigate({ pathname: '/ilanlar', params: { kapsam: 'all', odak, an: String(Date.now()) } });
-}
 
 export default function AnaSayfa() {
   const yukleyici = useMemo(() => ilanYukleyici(() => anaSayfaVerisi(supabaseAl())), []);
@@ -53,7 +44,7 @@ export default function AnaSayfa() {
   const [yenileniyor, setYenileniyor] = useState(false);
   /* Çekerek yenileme gündemi de yeniden okutur; sayaç değişince bölüm kendi isteğini atar. */
   const [yenilemeSayaci, setYenilemeSayaci] = useState(0);
-  /* Tek oturum aboneliği: karşılama, ilerleme ve gündem aynı değeri okur (profiles iki kez sorgulanmaz). */
+  /* Tek oturum aboneliği: karşılama, ilerleme, gündem ve kaydet aynı değeri okur (profiles iki kez sorgulanmaz). */
   const oturum = useOturum();
 
   const yukle = useCallback(
@@ -86,10 +77,11 @@ export default function AnaSayfa() {
         <Karsilama oturum={oturum} />
         <AramaAlani />
         <HizliErisim />
-        <IlanBandi durum={durum} />
+        <SayiKarti durum={durum} />
         <ProfilIlerlemesi oturum={oturum} />
         <GundemOzeti oturum={oturum} yenilemeSayaci={yenilemeSayaci} />
-        <IlanSeridi durum={durum} onTekrar={() => yukle()} />
+        <SonIlanlar durum={durum} oturum={oturum} onTekrar={() => yukle()} />
+        <BurslarKarti />
       </View>
     </ScrollView>
   );
@@ -97,60 +89,51 @@ export default function AnaSayfa() {
 
 /*
   Karşılama: yalnız giriş yapmış ve profilinde adı olan kullanıcıda.
-  Profil fotoğrafı özel kovada ve mobilde oturumla indirme yolu yok
-  (KarsiGorseli.tsx başındaki gerekçe); yerine baş harf dairesi.
-  Misafirde ve ad okunamadıysa satır hiç yer kaplamaz.
+  v3'te avatar yok (görsel). Misafirde ve ad okunamadıysa satır hiç yer
+  kaplamaz (v2 kuralı aynen): adsız bir "Merhaba!" kimseye seslenmiyor.
+  El sallama simgesi okuyucuya okunmuyor; etiket düz cümle.
 */
 function Karsilama({ oturum }: { oturum: Oturum }) {
   const ad = oturum.durum === 'giris' ? ilkAd(oturum.ad) : null;
   if (oturum.durum !== 'giris' || !ad) return null;
-  const selam = `${selamlama()}, ${ad}`;
   return (
-    <View style={s.karsilama} accessible accessibilityLabel={`${selam}. Kariyer yolculuğuna devam edelim.`}>
-      <View style={s.avatar} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Text style={s.avatarHarf}>{basHarfler(oturum.ad)}</Text>
-      </View>
-      <View style={s.karsilamaMetin}>
-        <Text style={s.selam} numberOfLines={1}>
-          {selam}
-        </Text>
-        <Text style={yazi.ikincil} numberOfLines={1}>
-          Kariyer yolculuğuna devam edelim.
-        </Text>
-      </View>
+    <View style={s.karsilama} accessible accessibilityLabel={`Merhaba ${ad}. Kariyerine değer katacak yeni fırsatları keşfet.`}>
+      <Text style={s.selam} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        Merhaba {ad}! 👋
+      </Text>
+      <Text style={yazi.ikincil}>Kariyerine değer katacak yeni fırsatları keşfet.</Text>
     </View>
   );
 }
 
 /*
-  Girdi görünümlü düğme: yazma İlanlar'daki gerçek arama kutusunda (aynı
-  arama mantığı, tek yer). Arama yalnız ilanlarda; metin de yalnız onu
-  söylüyor. Tasarımdaki süzgeç simgesi yok: arkasında bir işlev yok.
+  Girdi görünümlü düğme: yazma birleşik arama ekranında (app/arama.tsx;
+  orada giriş otomatik odaklanıyor). Metin ekranın gerçekten aradığı
+  içerikleri sayıyor: ilan, burs, etkinlik, şirket, şehir (ve rehber).
 */
 function AramaAlani() {
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Staj, şirket veya şehir ara"
-      accessibilityHint="İlanlar sekmesinde aramayı açar"
-      onPress={() => ilanlaraGit('arama')}
+      accessibilityRole="search"
+      accessibilityLabel={ARAMA_YER_TUTUCU}
+      accessibilityHint="Arama ekranını açar"
+      onPress={() => router.push('/arama')}
       style={({ pressed }) => [s.arama, pressed && s.basili]}
     >
       <Ionicons name="search" size={20} color={renk.soluk} />
       <Text style={s.aramaMetni} numberOfLines={1}>
-        Staj, şirket veya şehir ara
+        {ARAMA_YER_TUTUCU}
       </Text>
     </Pressable>
   );
 }
 
 /*
-  HIZLI MENÜ (v2, kullanıcı kararı): tek satır beş kutu, bu sırayla.
-  Hepsi misafire açık; oturum gereken yer hedef ekranın kendisi söylüyor.
-  Gündem ilk ve açık mavi zeminli (tasarımdaki vurgu). İlanlar bir sekme:
-  navigate yığına kopya eklemez; diğerleri yığın ekranı.
-  360 dp genişlikte kutu ~60 dp; en uzun etiket "Etkinlikler" gerekirse
-  küçülüyor (adjustsFontSizeToFit). Dokunma alanı kutunun kendisi, 72 yüksekliğinde.
+  HIZLI MENÜ (v2 sırası, kullanıcı kararı): tek satır beş kutu. Hepsi
+  misafire açık; oturum gereken yer hedef ekranın kendisi söylüyor.
+  v3: Gündem kutusu DOLU MAVİ zemin, beyaz simge ve yazı (görsel);
+  diğerleri beyaz kart. İlanlar bir sekme: navigate yığına kopya eklemez.
+  360 dp genişlikte kutu ~60 dp; "Etkinlikler" gerekirse küçülüyor.
 */
 const HIZLI_MENU: Array<{ etiket: string; simge: SimgeAdi; git: () => void; vurgulu?: boolean }> = [
   { etiket: 'Gündem', simge: 'newspaper-outline', git: () => router.push('/gundem'), vurgulu: true },
@@ -171,8 +154,8 @@ function HizliErisim() {
           onPress={k.git}
           style={({ pressed }) => [s.hizliKutu, k.vurgulu && s.hizliVurgulu, pressed && s.basili]}
         >
-          <Ionicons name={k.simge} size={24} color={renk.vurgu} />
-          <Text style={s.hizliMetin} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          <Ionicons name={k.simge} size={24} color={k.vurgulu ? renk.vurguMetin : renk.vurgu} />
+          <Text style={[s.hizliMetin, k.vurgulu && s.hizliVurguluMetin]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {k.etiket}
           </Text>
         </Pressable>
@@ -182,32 +165,45 @@ function HizliErisim() {
 }
 
 /*
-  İlan bandı: tasarımdaki kapak kartının yerinde, katalogdan gerçek
-  sayılarla. Yüklenirken aynı ölçüde düz kutu; katalog düşerse ya da
-  yayında ilan yoksa bant yok ("0 ilan" yazılmaz; ilan bölümü dürüst
-  cümleyi kendisi söylüyor).
+  SAYI KARTI (v3, mavi bandın yerinde): açık mavi tek kart, ince dikey
+  ayraçlı en çok üç sütun. Sayılar katalogun total / companyTotal /
+  cityTotal değerleri (anaSayfaVerisi). 0 olan sütun çizilmez; hiçbiri
+  yoksa ya da katalog düştüyse kart yok. Yüklenirken aynı ölçüde düz kutu.
+  Görseldeki "Staj İlanı" yerine "İlan": katalog toplamı staj dışı türleri
+  de (MT, erken kariyer) sayıyor (RPC p_tip = null); bu sayıya "staj"
+  demek yanlış olurdu.
 */
-function IlanBandi({ durum }: { durum: Durum }) {
-  if (durum.durum === 'yukleniyor') return <View style={[s.bant, s.bantIskelet]} importantForAccessibility="no-hide-descendants" />;
-  if (durum.durum !== 'veri' || durum.veri.toplam <= 0) return null;
-  const veri = durum.veri;
-  const alt = [
-    veri.sirketToplam > 0 ? `${sayiMetni(veri.sirketToplam)} şirket` : null,
-    veri.sehirToplam > 0 ? `${sayiMetni(veri.sehirToplam)} şehir` : null,
-  ].filter(Boolean).join(' · ');
+function SayiKarti({ durum }: { durum: Durum }) {
+  if (durum.durum === 'yukleniyor') return <View style={[s.sayiKarti, s.sayiIskelet]} importantForAccessibility="no-hide-descendants" />;
+  if (durum.durum !== 'veri') return null;
+  const v = durum.veri;
+  const sutunlar = (
+    [
+      { simge: 'briefcase-outline', sayi: v.toplam, etiket: 'İlan' },
+      { simge: 'business-outline', sayi: v.sirketToplam, etiket: 'Şirket' },
+      { simge: 'location-outline', sayi: v.sehirToplam, etiket: 'Şehir' },
+    ] as Array<{ simge: SimgeAdi; sayi: number; etiket: string }>
+  ).filter((k) => k.sayi > 0);
+  if (sutunlar.length === 0) return null;
   return (
-    <View style={s.bant}>
-      <View style={s.bantMetinler}>
-        <Text style={s.bantSayi} accessibilityRole="header">
-          {sayiMetni(veri.toplam)} <Text style={s.bantBirim}>ilan yayında</Text>
-        </Text>
-        {alt ? <Text style={s.bantAlt}>{alt}</Text> : null}
-      </View>
-      <Pressable accessibilityRole="button" onPress={() => ilanlaraGit()} style={({ pressed }) => [s.bantDugme, pressed && s.basili]}>
-        <Text style={s.bantDugmeMetni}>İlanlara göz at</Text>
-        <Ionicons name="chevron-forward" size={16} color={renk.vurguKoyu} />
-      </Pressable>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${sutunlar.map((k) => `${sayiMetni(k.sayi)} ${k.etiket}`).join(', ')}. İlanlara göz at`}
+      onPress={() => ilanlaraGit()}
+      style={({ pressed }) => [s.sayiKarti, pressed && s.basili]}
+    >
+      {sutunlar.map((k, i) => (
+        <View key={k.etiket} style={[s.sayiSutun, i > 0 && s.sayiAyrac]}>
+          <Ionicons name={k.simge} size={20} color={renk.vurgu} />
+          <Text style={s.sayiDeger} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {sayiMetni(k.sayi)}
+          </Text>
+          <Text style={s.sayiEtiket} numberOfLines={1}>
+            {k.etiket}
+          </Text>
+        </View>
+      ))}
+    </Pressable>
   );
 }
 
@@ -224,9 +220,8 @@ type Ilerleme = NonNullable<Awaited<ReturnType<typeof profilIlerlemesi>>>;
   Hedef ilk eksik adıma göre (ilerlemeHedefi): mobilde yazılabilen adım
   uygulama içinde, diğerleri web profilinde; dışarı açıldığı simgeden ve
   rolden belli. Adrese kişisel veri ya da kimlik girmez.
-  v2 görünümü: solda yüzde dairesi (paket yok; kenarlıklı daire ve
-  metin), başlık "Profilini Tamamla", altında sıradaki adım. Daire dolu
-  çizgi: kısmi yay çizmek SVG ister; yüzde metinde.
+  v3 görünümü: solda kısmi yay çizen yüzde halkası, başlık "Profilini
+  Tamamla", görseldeki alt cümle; sıradaki adım okuyucu etiketinde.
 */
 function ProfilIlerlemesi({ oturum }: { oturum: Oturum }) {
   const kullaniciId = oturum.durum === 'giris' && oturum.rol === 'student' ? oturum.kullaniciId : null;
@@ -265,21 +260,51 @@ function ProfilIlerlemesi({ oturum }: { oturum: Oturum }) {
       onPress={git}
       style={({ pressed }) => [s.ilerleme, pressed && s.basili]}
     >
-      <View style={s.halka}>
-        <Text style={s.halkaMetni} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          %{oran}
-        </Text>
-      </View>
-      <View style={s.ilerlemeMetinler}>
+      <YuzdeHalkasi oran={oran} />
+      <View style={s.metinler}>
         <Text style={yazi.kartBasligi} numberOfLines={1}>
           Profilini Tamamla
         </Text>
         <Text style={yazi.ikincil} numberOfLines={2}>
-          Sırada: {sirada}
+          Daha uygun fırsatlar için profil bilgilerini tamamla.
         </Text>
       </View>
       <Ionicons name={web ? 'open-outline' : 'chevron-forward'} size={20} color={renk.soluk} />
     </Pressable>
+  );
+}
+
+/*
+  YÜZDE HALKASI: SVG paketi yok (yeni paket eklenmiyor); yay iki yarım
+  kırpma kutusuyla çiziliyor. Her kutuda yalnız iki kenarı renkli bir
+  daire (yarım yay) döndürülüyor: sağ kutu 0–%50'yi, sol kutu %50–%100'ü
+  gösteriyor. Altta açık mavi tam halka (iz). Yüzde ortada metin olarak
+  da var: renk tek başına bilgi taşımıyor.
+*/
+const HALKA = 52;
+const KALINLIK = 5;
+
+function YuzdeHalkasi({ oran }: { oran: number }) {
+  const p = Math.max(0, Math.min(100, oran)) / 100;
+  const sag = Math.min(p, 0.5) * 360;
+  const sol = Math.max(0, p - 0.5) * 360;
+  return (
+    <View style={s.halka} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View style={[s.yay, s.iz]} />
+      {sag > 0 ? (
+        <View style={[s.halkaKirp, { left: HALKA / 2 }]}>
+          <View style={[s.yay, s.yaySol, { left: -HALKA / 2, transform: [{ rotate: `${sag + 45}deg` }] }]} />
+        </View>
+      ) : null}
+      {sol > 0 ? (
+        <View style={[s.halkaKirp, { left: 0 }]}>
+          <View style={[s.yay, s.yaySag, { left: 0, transform: [{ rotate: `${sol + 45}deg` }] }]} />
+        </View>
+      ) : null}
+      <Text style={s.halkaMetni} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        %{oran}
+      </Text>
+    </View>
   );
 }
 
@@ -309,6 +334,7 @@ type GundemSonucu = { kullaniciId: string } & ({ durum: 'veri'; gundem: Gundem }
   yoksa ya da kaynak okunamadıysa her biri kendi cümlesi; yüklenemezse
   yalnız bu bölüm "Tekrar dene" gösterir. Ekrana her dönüşte ve çekerek
   yenilemede yeniden okunur; o sırada eldeki liste ekranda kalır.
+  v3: duyurular yatay kaydırılan, fotoğrafsız kompakt kartlar (GundemKarti).
 */
 function GundemOzeti({ oturum, yenilemeSayaci }: { oturum: Oturum; yenilemeSayaci: number }) {
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
@@ -339,13 +365,7 @@ function GundemOzeti({ oturum, yenilemeSayaci }: { oturum: Oturum; yenilemeSayac
   if (oturum.durum === 'misafir') {
     govde = <Text style={yazi.ikincil}>Giriş yaptığında üniversitenin resmî duyuruları burada görünür.</Text>;
   } else if (!kullaniciId || !sonuc || sonuc.kullaniciId !== kullaniciId) {
-    govde = (
-      <View style={s.gundemIskelet} accessible accessibilityLabel="Duyurular yükleniyor">
-        {[0, 1].map((i) => (
-          <View key={i} style={s.duyuruIskelet} importantForAccessibility="no-hide-descendants" />
-        ))}
-      </View>
-    );
+    govde = <View style={s.duyuruIskelet} accessible accessibilityLabel="Duyurular yükleniyor" />;
   } else if (sonuc.durum === 'hata') {
     govde = (
       <View style={s.satirHata}>
@@ -374,11 +394,7 @@ function GundemOzeti({ oturum, yenilemeSayaci }: { oturum: Oturum; yenilemeSayac
       ) : g.duyurular.length === 0 ? (
         <Text style={yazi.ikincil}>{g.kaynakOkundu ? 'Son 30 günde duyuru yok.' : 'Duyuru kaynağı henüz okunamadı.'}</Text>
       ) : (
-        <View style={s.duyurular}>
-          {g.duyurular.slice(0, ANA_SAYFA_DUYURU_ADEDI).map((d) => (
-            <DuyuruKarti key={d.adres} duyuru={d} kaynak={g.universite} />
-          ))}
-        </View>
+        <GundemSeridi duyurular={g.duyurular.slice(0, ANA_SAYFA_DUYURU_ADEDI)} kaynak={g.universite} />
       );
   }
 
@@ -391,18 +407,110 @@ function GundemOzeti({ oturum, yenilemeSayaci }: { oturum: Oturum; yenilemeSayac
 }
 
 /*
-  ÖNE ÇIKAN İLANLAR: katalogun ilk sayfasındaki ilk 5 ilan (anaSayfaVerisi,
-  sunucunun sırası), yatay kaydırılan küçük kartlar. Bu bir içerik
-  şeridi, süzgeç satırı değil. Kartta logo, şirket, başlık (2 satır) ve
-  varsa tür rozeti; dokununca ilan ayrıntısı. Kaydet simgesi yok: kayıt
-  durumunu her kart için okumak ayrı istek ister, şeritte yarım çalışan
-  bir düğme olurdu.
+  Yatay duyuru şeridi: kart ekran genişliğinin %80'i, sonraki kartın
+  kenarı görünür (kaydırılabildiği belli) ve kaydırma kart sınırına
+  oturur (snapToInterval). Altındaki noktalar kart sayısı kadar; tek
+  kartta nokta yok. Noktalar yalnız görsel: okuyucu kartları sırayla geziyor.
 */
-function IlanSeridi({ durum, onTekrar }: { durum: Durum; onTekrar: () => void }) {
+function GundemSeridi({ duyurular, kaynak }: { duyurular: Duyuru[]; kaynak: string }) {
+  const { width } = useWindowDimensions();
+  const genislik = Math.round(width * 0.8);
+  const adim = genislik + bosluk.m;
+  const [etkin, setEtkin] = useState(0);
+  return (
+    <View style={s.gundemSerit}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={adim}
+        decelerationRate="fast"
+        style={s.serit}
+        contentContainerStyle={s.seritIcerik}
+        scrollEventThrottle={32}
+        onScroll={(e) => setEtkin(Math.max(0, Math.min(duyurular.length - 1, Math.round(e.nativeEvent.contentOffset.x / adim))))}
+      >
+        {duyurular.map((d) => (
+          <GundemKarti key={d.adres} duyuru={d} kaynak={kaynak} genislik={genislik} />
+        ))}
+      </ScrollView>
+      {duyurular.length > 1 ? (
+        <View style={s.noktalar} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {duyurular.map((d, i) => (
+            <View key={d.adres} style={[s.nokta, i === etkin && s.noktaEtkin]} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+type KayitDurumu = { kullaniciId: string; kayitli: Set<string> };
+type KayitGorunumu = 'misafir' | 'kayitli' | 'kayitsiz' | 'bilinmiyor';
+
+/*
+  SON EKLENEN İLANLAR (v3): katalogun ilk sayfasındaki ilk 5 ilan
+  (anaSayfaVerisi.yeniler; sunucunun yayın tarihine göre azalan sırası),
+  alt alta kartlar: logo, şirket, başlık, tür rozeti ve konum hapı.
+  KAYDET: web'le aynı saved_listings (kayitli.ts). Kayıt durumu beş kart
+  için TEK sorguyla (kayitliKimlikler), ekrana her dönüşte yeniden:
+  ayrıntıda kaydedilen ilan geri dönünce dolu görünür. Durum okunamazsa
+  ya da henüz gelmediyse girişli kullanıcıda simge çizilmez (bilinmeyen
+  durum "kaydedilmemiş" gibi gösterilmez). Misafirde simge giriş ekranına
+  gider (ilan ayrıntısındaki Kaydet ile aynı yol).
+*/
+function SonIlanlar({ durum, oturum, onTekrar }: { durum: Durum; oturum: Oturum; onTekrar: () => void }) {
   const ilanlar = durum.durum === 'veri' ? durum.veri.yeniler : [];
+  const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
+  const kimlikler = ilanlar.map((i) => i.id).join(',');
+  const [kayit, setKayit] = useState<KayitDurumu | null>(null);
+  const [mesgul, setMesgul] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!kullaniciId || !kimlikler) return;
+      let canli = true;
+      kayitliKimlikler(kullaniciId, kimlikler.split(',')).then(
+        (kayitli) => canli && setKayit({ kullaniciId, kayitli }),
+        () => canli && setKayit(null),
+      );
+      return () => {
+        canli = false;
+      };
+    }, [kullaniciId, kimlikler]),
+  );
+
+  const bilinen = kullaniciId && kayit?.kullaniciId === kullaniciId ? kayit.kayitli : null;
+
+  const degistir = async (ilanId: string) => {
+    if (!kullaniciId) {
+      router.push({ pathname: '/giris', params: { don: '1' } });
+      return;
+    }
+    if (!bilinen || mesgul) return;
+    const kayitliydi = bilinen.has(ilanId);
+    setMesgul(ilanId);
+    try {
+      if (kayitliydi) await kaydiKaldir(kullaniciId, ilanId);
+      else await ilaniKaydet(kullaniciId, ilanId);
+      setKayit((o) => {
+        if (!o || o.kullaniciId !== kullaniciId) return o;
+        const yeni = new Set(o.kayitli);
+        if (kayitliydi) yeni.delete(ilanId);
+        else yeni.add(ilanId);
+        return { kullaniciId, kayitli: yeni };
+      });
+    } catch {
+      /* Durum değişmedi; simge eski hâlinde kalır. */
+    } finally {
+      setMesgul(null);
+    }
+  };
+
+  const gorunum = (id: string): KayitGorunumu => (!kullaniciId ? 'misafir' : !bilinen ? 'bilinmiyor' : bilinen.has(id) ? 'kayitli' : 'kayitsiz');
+
   return (
     <View style={s.bolum}>
-      <BolumUst baslik="Öne Çıkan İlanlar" tumu={ilanlar.length > 0 ? () => ilanlaraGit() : undefined} />
+      <BolumUst baslik="Son Eklenen İlanlar" tumu={ilanlar.length > 0 ? () => ilanlaraGit() : undefined} />
       {durum.durum === 'hata' ? (
         <BaglantiHatasi tur={durum.tur} onTekrar={onTekrar} />
       ) : durum.durum === 'yukleniyor' ? (
@@ -410,36 +518,90 @@ function IlanSeridi({ durum, onTekrar }: { durum: Durum; onTekrar: () => void })
       ) : ilanlar.length === 0 ? (
         <Text style={yazi.ikincil}>Şu an yayında ilan yok.</Text>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.serit} contentContainerStyle={s.seritIcerik}>
+        <View style={s.ilanlar}>
           {ilanlar.map((ilan) => (
-            <KucukIlanKarti key={ilan.id} ilan={ilan} />
+            <SonIlanKarti key={ilan.id} ilan={ilan} kayit={gorunum(ilan.id)} mesgul={mesgul === ilan.id} onKaydet={() => degistir(ilan.id)} />
           ))}
-        </ScrollView>
+        </View>
       )}
     </View>
   );
 }
 
-function KucukIlanKarti({ ilan }: { ilan: IlanOzeti }) {
+function SonIlanKarti({ ilan, kayit, mesgul, onKaydet }: { ilan: IlanOzeti; kayit: KayitGorunumu; mesgul: boolean; onKaydet: () => void }) {
+  const kayitli = kayit === 'kayitli';
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[ilan.baslik, ilan.sirket, ilan.tip, ilan.konum].filter(Boolean).join(', ')}
+        onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: ilan.id } })}
+        style={({ pressed }) => [s.ilanKart, pressed && s.basili]}
+      >
+        <SirketLogosu ad={ilan.sirket} adres={ilan.logo} boyut={48} />
+        <View style={s.metinler}>
+          <Text style={s.ilanSirket} numberOfLines={1}>
+            {ilan.sirket}
+          </Text>
+          <Text style={s.ilanBaslik} numberOfLines={2}>
+            {ilan.baslik}
+          </Text>
+          {ilan.tip || ilan.konum ? (
+            <View style={s.ilanRozetler}>
+              {ilan.tip ? <Rozet metin={ilan.tip} tur="vurgu" /> : null}
+              {ilan.konum ? (
+                <View style={s.konumHap}>
+                  <Ionicons name="location-outline" size={12} color={renk.ikincil} />
+                  <Text style={s.konumMetni} numberOfLines={1}>
+                    {ilan.konum}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
+      {kayit === 'bilinmiyor' ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={kayit === 'misafir' ? 'Kaydetmek için giriş yap' : kayitli ? 'Kaydı kaldır' : 'Kaydet'}
+          accessibilityState={{ selected: kayitli, busy: mesgul }}
+          onPress={onKaydet}
+          disabled={mesgul}
+          style={({ pressed }) => [s.kaydet, (pressed || mesgul) && s.basili]}
+        >
+          <Ionicons name={kayitli ? 'bookmark' : 'bookmark-outline'} size={22} color={kayitli ? renk.vurgu : renk.soluk} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/*
+  BURSLAR VE DİĞER FIRSATLAR (v3, görselde geri geldi): /firsatlar
+  ekranının iki parçasını ("Burslar | Diğer Fırsatlar") anan kart. Sayı
+  yok: ekran kendi sayılarını gösteriyor; kart veriye bağlı değil.
+*/
+function BurslarKarti() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[ilan.baslik, ilan.sirket, ilan.tip].filter(Boolean).join(', ')}
-      onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: ilan.id } })}
-      style={({ pressed }) => [s.kucukKart, pressed && s.basili]}
+      accessibilityLabel="Burslar ve Diğer Fırsatlar. Burs, gençlik programı, yarışma ve destekleri keşfet."
+      onPress={() => router.push('/firsatlar')}
+      style={({ pressed }) => [s.bursKarti, pressed && s.basili]}
     >
-      <SirketLogosu ad={ilan.sirket} adres={ilan.logo} boyut={40} />
-      <Text style={s.kucukSirket} numberOfLines={1}>
-        {ilan.sirket}
-      </Text>
-      <Text style={s.kucukBaslik} numberOfLines={2}>
-        {ilan.baslik}
-      </Text>
-      {ilan.tip ? (
-        <View style={s.kucukRozet}>
-          <Rozet metin={ilan.tip} tur="vurgu" />
-        </View>
-      ) : null}
+      <View style={s.bursSimge}>
+        <Ionicons name="gift-outline" size={22} color={renk.vurguMetin} />
+      </View>
+      <View style={s.metinler}>
+        <Text style={yazi.kartBasligi} numberOfLines={1}>
+          Burslar ve Diğer Fırsatlar
+        </Text>
+        <Text style={yazi.ikincil} numberOfLines={2}>
+          Burs, gençlik programı, yarışma ve destekleri keşfet.
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={renk.vurgu} />
     </Pressable>
   );
 }
@@ -452,11 +614,9 @@ const s = StyleSheet.create({
   bolumUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: bosluk.s },
   bolumBaslik: { flexShrink: 1 },
   tumu: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
-  karsilama: { flexDirection: 'row', alignItems: 'center', gap: bosluk.m },
-  avatar: { width: 48, height: 48, borderRadius: kose.tam, backgroundColor: renk.vurguZemin, alignItems: 'center', justifyContent: 'center' },
-  avatarHarf: { fontSize: 17, fontWeight: '800', color: renk.vurguKoyu },
-  karsilamaMetin: { flex: 1, minWidth: 0, gap: 2 },
-  selam: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
+  metinler: { flex: 1, minWidth: 0, gap: 2 },
+  karsilama: { gap: 2 },
+  selam: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: renk.metin },
   arama: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -466,7 +626,7 @@ const s = StyleSheet.create({
     backgroundColor: renk.yuzey,
     borderWidth: 1,
     borderColor: renk.kenar,
-    borderRadius: kose.m,
+    borderRadius: kose.tam,
   },
   aramaMetni: { flex: 1, fontSize: 15, color: renk.soluk },
   hizli: { flexDirection: 'row', gap: 6 },
@@ -483,34 +643,16 @@ const s = StyleSheet.create({
     borderColor: renk.kenar,
     borderRadius: kose.l,
   },
-  hizliVurgulu: { backgroundColor: renk.vurguZemin, borderColor: renk.vurguZemin },
+  hizliVurgulu: { backgroundColor: renk.vurgu, borderColor: renk.vurgu },
   hizliMetin: { fontSize: 12, lineHeight: 16, fontWeight: '600', color: renk.metin },
-  bant: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: bosluk.m,
-    backgroundColor: renk.vurgu,
-    borderRadius: kose.l,
-    paddingVertical: bosluk.xl,
-    paddingHorizontal: bosluk.l,
-  },
-  bantIskelet: { height: 104, backgroundColor: renk.iskelet },
-  bantMetinler: { flexShrink: 1, gap: 2 },
-  bantSayi: { color: renk.vurguMetin, fontSize: 24, lineHeight: 30, fontWeight: '800' },
-  bantBirim: { fontSize: 16, fontWeight: '600' },
-  bantAlt: { color: '#DBE6FD', fontSize: 14, lineHeight: 19 },
-  bantDugme: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    minHeight: 44,
-    paddingHorizontal: bosluk.l,
-    borderRadius: kose.tam,
-    backgroundColor: renk.yuzey,
-  },
-  bantDugmeMetni: { color: renk.vurguKoyu, fontSize: 15, fontWeight: '700' },
+  hizliVurguluMetin: { color: renk.vurguMetin },
+  sayiKarti: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: bosluk.m, backgroundColor: renk.vurguZemin, borderRadius: kose.l },
+  sayiIskelet: { height: 84, backgroundColor: renk.iskelet },
+  sayiSutun: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: bosluk.s },
+  /* Ayraç açık mavi zeminde ince kenar rengi (yeni renk yok). */
+  sayiAyrac: { borderLeftWidth: 1, borderLeftColor: renk.kenar },
+  sayiDeger: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
+  sayiEtiket: { fontSize: 12, lineHeight: 16, fontWeight: '600', color: renk.ikincil },
   ilerleme: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -523,40 +665,77 @@ const s = StyleSheet.create({
     borderColor: renk.kenar,
     borderRadius: kose.l,
   },
-  halka: {
-    width: 52,
-    height: 52,
-    borderRadius: kose.tam,
-    borderWidth: 4,
-    borderColor: renk.vurgu,
-    backgroundColor: renk.vurguZemin,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 2,
+  halka: { width: HALKA, height: HALKA, alignItems: 'center', justifyContent: 'center' },
+  halkaKirp: { position: 'absolute', top: 0, width: HALKA / 2, height: HALKA, overflow: 'hidden' },
+  yay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: HALKA,
+    height: HALKA,
+    borderRadius: HALKA / 2,
+    borderWidth: KALINLIK,
+    borderTopColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderLeftColor: 'transparent',
   },
-  halkaMetni: { fontSize: 14, fontWeight: '800', color: renk.vurguKoyu },
-  ilerlemeMetinler: { flex: 1, minWidth: 0, gap: 2 },
-  gundemIskelet: { gap: bosluk.m },
-  duyuruIskelet: { height: 76, borderRadius: kose.l, backgroundColor: renk.iskelet },
-  duyurular: { gap: bosluk.m },
+  iz: { borderTopColor: renk.vurguZemin, borderRightColor: renk.vurguZemin, borderBottomColor: renk.vurguZemin, borderLeftColor: renk.vurguZemin },
+  /* Sol yarım yay (alt + sol kenar 135–315°, +45° ile 180–360°): sağ kırpmada dönerek 0–180°'yi doldurur. */
+  yaySol: { borderBottomColor: renk.vurgu, borderLeftColor: renk.vurgu },
+  /* Sağ yarım yay (üst + sağ kenar 315–135°, +45° ile 0–180°): sol kırpmada dönerek 180–360°'yi doldurur. */
+  yaySag: { borderTopColor: renk.vurgu, borderRightColor: renk.vurgu },
+  halkaMetni: { fontSize: 13, fontWeight: '800', color: renk.vurguKoyu, paddingHorizontal: KALINLIK + 1 },
+  duyuruIskelet: { height: GUNDEM_KARTI_YUKSEKLIGI, borderRadius: kose.l, backgroundColor: renk.iskelet },
   satirHata: { flexDirection: 'row', alignItems: 'center', gap: bosluk.s },
   esnek: { flex: 1 },
   tekrar: { minHeight: 44, justifyContent: 'center' },
+  gundemSerit: { gap: bosluk.s },
   serit: { marginHorizontal: -bosluk.l },
   seritIcerik: { paddingHorizontal: bosluk.l, gap: bosluk.m },
-  kucukKart: {
-    width: 156,
-    minHeight: 168,
+  noktalar: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  nokta: { width: 6, height: 6, borderRadius: 3, backgroundColor: renk.kenar },
+  noktaEtkin: { width: 16, backgroundColor: renk.vurgu },
+  ilanlar: { gap: bosluk.m },
+  /* Sağda kaydet simgesine yer: metin simgenin altına girmez. */
+  ilanKart: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: bosluk.m,
     padding: bosluk.m,
-    gap: bosluk.s,
+    paddingRight: 48,
     backgroundColor: renk.yuzey,
     borderWidth: 1,
     borderColor: renk.kenar,
     borderRadius: kose.l,
   },
-  kucukSirket: { fontSize: 13, lineHeight: 17, fontWeight: '700', color: renk.ikincil },
-  kucukBaslik: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: renk.metin },
-  kucukRozet: { flexDirection: 'row', marginTop: 'auto' },
+  ilanSirket: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: renk.metin },
+  ilanBaslik: { fontSize: 14, lineHeight: 19, color: renk.ikincil },
+  ilanRozetler: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: bosluk.s, marginTop: bosluk.xs },
+  konumHap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    maxWidth: '100%',
+    paddingHorizontal: bosluk.s,
+    paddingVertical: 3,
+    borderRadius: kose.tam,
+    backgroundColor: renk.zemin,
+  },
+  konumMetni: { flexShrink: 1, fontSize: 12, lineHeight: 16, fontWeight: '600', color: renk.ikincil },
+  kaydet: { position: 'absolute', top: 2, right: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bursKarti: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: bosluk.m,
+    minHeight: 76,
+    paddingVertical: bosluk.m,
+    paddingHorizontal: bosluk.l,
+    backgroundColor: renk.vurguZemin,
+    borderRadius: kose.l,
+    marginTop: bosluk.s,
+  },
+  bursSimge: { width: 44, height: 44, borderRadius: 22, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
   basili: { opacity: 0.85 },
   baglanti: { color: renk.vurgu, fontSize: 15, fontWeight: '700' },
 });

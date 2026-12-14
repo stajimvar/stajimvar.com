@@ -6,6 +6,7 @@ import { renk } from '../../src/tema/renkler';
 import { okunmamisSayisi } from '../../src/veri/bildirim';
 import { useOturum } from '../../src/veri/hesap';
 import { gelenKutusunuDinle, mesajSayaclariniGetir, rozetMetni, useOnPlanda } from '../../src/veri/mesaj';
+import { kendiSosyalProfilimiGetir, paylasabilirMi } from '../../src/veri/topluluk';
 
 /*
   Beş sekme (kullanıcı kararı). Simgeler @expo/vector-icons · Ionicons
@@ -93,6 +94,65 @@ function ProfilBasligiSag({ kullaniciId }: { kullaniciId: string }) {
 }
 
 /*
+  ANA SAYFA BAŞLIĞI (ana sayfa v3, 14 Aralık 2026): solda "+" (paylaşım
+  oluştur), sağda mevcut zil ve büyüteç (birleşik arama). Yalnız index
+  sekmesinin headerLeft/headerRight'ı; sekme listesi ve öteki başlıklar aynen.
+  "+" yalnız paylaşım yapabilen hesapta: kural paylaşım ekranının kendi
+  kapısıyla AYNI fonksiyon (kendiSosyalProfilimiGetir + paylasabilirMi;
+  Profil'deki `paylasabilir` de aynı paylasabilirMi'den). Misafirde, profil
+  okunamazsa ya da kapı kapalıysa düğme çizilmez: basınca "paylaşamazsın"
+  diyen bir düğme sahte bir giriş olurdu. Sekme düzeni odağa her döndüğünde
+  yeniden okunur (profil yayına alınınca düğme gelir).
+  Büyüteç misafirde de var: arama oturum istemiyor.
+*/
+function usePaylasabilir(kullaniciId: string | null): boolean {
+  const [sonuc, setSonuc] = useState<{ kullaniciId: string; acik: boolean } | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (!kullaniciId) return;
+      let canli = true;
+      kendiSosyalProfilimiGetir(kullaniciId).then(
+        (p) => canli && setSonuc({ kullaniciId, acik: paylasabilirMi(p) }),
+        () => canli && setSonuc({ kullaniciId, acik: false }),
+      );
+      return () => {
+        canli = false;
+      };
+    }, [kullaniciId]),
+  );
+  return Boolean(kullaniciId && sonuc?.kullaniciId === kullaniciId && sonuc.acik);
+}
+
+function PaylasimDugmesi() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Paylaşım oluştur"
+      onPress={() => router.push('/paylasim-olustur')}
+      style={({ pressed }) => [s.sol, pressed && s.basili]}
+    >
+      <Ionicons name="add" size={28} color={renk.metin} />
+    </Pressable>
+  );
+}
+
+function AnaBaslikSag({ kullaniciId }: { kullaniciId: string | null }) {
+  return (
+    <View style={s.sagGrup}>
+      {kullaniciId ? <Zil kullaniciId={kullaniciId} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Ara"
+        onPress={() => router.push('/arama')}
+        style={({ pressed }) => [s.menu, pressed && s.basili]}
+      >
+        <Ionicons name="search-outline" size={24} color={renk.metin} />
+      </Pressable>
+    </View>
+  );
+}
+
+/*
   MESAJLAR SEKMESİ ROZETİ (B6-4): okunmamisSohbet + bekleyenIstek, web'in
   üst çubuk düğmesiyle aynı toplam. Sayılar SUNUCUDAN (`mesaj_sayaclari`);
   alınamazsa null ve rozet çizilmez (0 uydurulmaz). Yenileme: sekme düzeni
@@ -135,6 +195,7 @@ export default function SekmeDuzeni() {
   const oturum = useOturum();
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
   const mesajRozeti = useMesajRozeti(kullaniciId);
+  const paylasabilir = usePaylasabilir(kullaniciId);
   return (
     <Tabs
       screenOptions={{
@@ -149,7 +210,16 @@ export default function SekmeDuzeni() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Ana Sayfa', tabBarAccessibilityLabel: 'Ana Sayfa', headerTitle: Logo, headerTitleAlign: 'center', tabBarIcon: simge('home', 'home-outline') }}
+        options={{
+          title: 'Ana Sayfa',
+          tabBarAccessibilityLabel: 'Ana Sayfa',
+          headerTitle: Logo,
+          headerTitleAlign: 'center',
+          tabBarIcon: simge('home', 'home-outline'),
+          /* Yalnız bu sekmede "+" ve büyüteç (ana sayfa v3); zil aynı bileşen. */
+          headerLeft: paylasabilir ? () => <PaylasimDugmesi /> : undefined,
+          headerRight: () => <AnaBaslikSag kullaniciId={kullaniciId} />,
+        }}
       />
       <Tabs.Screen name="ilanlar" options={{ title: 'İlanlar', tabBarAccessibilityLabel: 'İlanlar', tabBarIcon: simge('briefcase', 'briefcase-outline') }} />
       <Tabs.Screen name="topluluk" options={{ title: 'Topluluk', tabBarAccessibilityLabel: 'Topluluk', tabBarIcon: simge('people', 'people-outline') }} />
@@ -183,6 +253,7 @@ const s = StyleSheet.create({
   zil: { width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center' },
   basili: { opacity: 0.6 },
   sagGrup: { flexDirection: 'row', alignItems: 'center' },
+  sol: { width: 44, height: 44, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
   menu: { width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center' },
   rozet: {
     position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4,

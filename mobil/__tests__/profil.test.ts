@@ -175,13 +175,13 @@ test('ana sayfa: ilerleme satırı yalnız öğrencide, eksikken; odakta yeniden
     expect([parca, ana.includes(parca)]).toEqual([parca, true]);
   }
   /*
-    Ana sayfa v2 (14 Aralık 2026): satır hızlı menüden sonra, ilan bandının
-    hemen altında (tasarımdaki yer). Hızlı menü artık oturum almıyor
-    (kutuların hepsi misafire açık); eski '<HizliErisim oturum={oturum} />'
-    araması -1 döner ve denetim boşa geçerdi, bu yüzden iki komşu da açıkça aranıyor.
+    Ana sayfa v3 (14 Aralık 2026): satır hızlı menüden sonra, sayı kartının
+    hemen altında (görseldeki yer; v2'deki mavi ilan bandının yerini sayı
+    kartı aldı). İki komşu da açıkça aranıyor: biri bulunamazsa -1 döner
+    ve denetim boşa geçerdi.
   */
   const hizli = ana.indexOf('<HizliErisim />');
-  const bant = ana.indexOf('<IlanBandi durum={durum} />');
+  const bant = ana.indexOf('<SayiKarti durum={durum} />');
   const satir = ana.indexOf('<ProfilIlerlemesi oturum={oturum} />');
   expect(hizli).toBeGreaterThan(-1);
   expect(bant).toBeGreaterThan(hizli);

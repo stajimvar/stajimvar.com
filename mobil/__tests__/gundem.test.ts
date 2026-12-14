@@ -128,7 +128,7 @@ test('kaynak: universite_duyurulari tablosuna doğrudan okuma yok; ekranlar misa
 test('okul yok: şirket hesabına ayrı cümle, diğer rollerde öğrenci cümlesi korunuyor', () => {
   const SIRKET = 'Gündem, öğrenci hesaplarında üniversitenin resmî duyurularını gösterir.';
   const ana = readFileSync(join(__dirname, '../app/(sekmeler)/index.tsx'), 'utf8');
-  const ozet = ana.slice(ana.indexOf('function GundemOzeti('), ana.indexOf('function IlanSeridi('));
+  const ozet = ana.slice(ana.indexOf('function GundemOzeti('), ana.indexOf('function GundemSeridi('));
   const okulYok = ozet.slice(ozet.indexOf("g.durum === 'okul-yok' ?"), ozet.indexOf("g.durum === 'kaynak-yok' ?"));
   expect(okulYok).toMatch(/oturum\.rol === 'company' \? \(/);
   expect(okulYok.indexOf(SIRKET)).toBeGreaterThan(okulYok.indexOf("oturum.rol === 'company'"));
