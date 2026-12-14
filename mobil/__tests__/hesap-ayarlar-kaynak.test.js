@@ -117,10 +117,19 @@ test('Kaydedilenler ara ekranı: Kaydedilen İlanlar ve Kaydedilen Gönderiler e
   ]);
 });
 
-test('işveren/yönetici hesabında öğrenciye özgü satırlar çizilmiyor', () => {
-  expect(EKRAN).toMatch(/const isveren = oturum\.rol === 'company' \|\| oturum\.rol === 'admin';/);
-  expect(EKRAN).toMatch(/\{isveren \? null : \(\s*<AyarGrubu etiket="Profil">/);
-  expect(EKRAN).toMatch(/\{isveren \? null : <AyarSatiri metin="Başvurularım"/);
+/*
+  v3: işveren/yönetici rolünde öğrenciye özgü satırlar gizliydi. v4
+  (kullanıcı kararı 14 Aralık 2026): rol değil VERİ — Profil grubu ve
+  Başvurularım kendi student_profiles satırın varsa (yönetici dahil);
+  Profil sekmesindeki "Ne arıyorsun?" ile aynı kural (ogrenciSatirlariGorunur,
+  davranışı profil-ozeti.test.ts'te).
+*/
+test('öğrenciye özgü satırlar student_profiles satırına bağlı (rol değil)', () => {
+  expect(EKRAN).toMatch(/ogrenciSatiriVarMi\(kullaniciId\)\.then/);
+  expect(EKRAN).toMatch(/const ogrenciSatirlari = ogrenciSatirlariGorunur\(ogrenciSatiri, oturum\.rol\);/);
+  expect(EKRAN).toMatch(/\{ogrenciSatirlari \? \(\s*<AyarGrubu etiket="Profil">/);
+  expect(EKRAN).toMatch(/\{ogrenciSatirlari \? <AyarSatiri metin="Başvurularım"/);
+  expect(EKRAN).not.toMatch(/const isveren/);
 });
 
 test('tam ekran: modal, X ile kapanır, başlık "Hesap ve Ayarlar"', () => {

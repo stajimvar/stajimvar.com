@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { begeniyiTersle, etkilesimGecisi } from '../ortak/ortak';
 import { bosluk, kose, yazi } from '../tema/olcu';
 import { renk } from '../tema/renkler';
+import { yazarHedefi } from '../veri/kisi';
 import {
   begen,
   begendiklerimiGetir,
@@ -31,6 +33,11 @@ import { KarsiGorseli } from './KarsiGorseli';
   Akışta yalnız İLK görsel ve seri paylaşımda "1/N" rozeti: kart içi
   yatay kaydırma bilerek yok (sade tut). Ayrıntıda bütün görseller alt alta.
   Yazar fotoğrafı yerine baş harf / şirket logosu (KarsiGorseli'nin gerekçesi).
+
+  YAZARA DOKUNUŞ (Profil v4): ad ve baş harf tek bağlantı. Kendi
+  paylaşımında kendi Profil sekmesi (router.navigate: sekme yığına ikinci
+  kez eklenmesin), başkasınınkinde salt okunur /kisi/[kullaniciAdi].
+  Kullanıcı adı yoksa bağlantı çizilmez; ⋯ menüsü ayrı dokunuş alanı.
 */
 
 /**
@@ -298,6 +305,10 @@ export function PaylasimKarti({
   const adet = begeni?.adet ?? 0;
   const kapak = paylasim.gorseller[0] ?? null;
   const zaman = paylasimZamani(paylasim.olusturmaAni);
+  const hedef = yazarHedefi(benimMi, paylasim.yazar.kullaniciAdi);
+  const yazaraGit = hedef
+    ? () => (hedef.tur === 'kendi' ? router.navigate('/profil') : router.push({ pathname: '/kisi/[kullaniciAdi]', params: { kullaniciAdi: hedef.kullaniciAdi } }))
+    : undefined;
 
   const govde = (
     <>
@@ -323,26 +334,34 @@ export function PaylasimKarti({
   return (
     <View style={s.kart}>
       <View style={s.ust}>
-        <KarsiGorseli ad={ad} logo={paylasim.yazar.logoAdresi} boyut={40} />
-        <View style={s.kimlik}>
-          <View style={s.adSatiri}>
-            <Text style={s.ad} numberOfLines={1}>
-              {ad}
-            </Text>
-            {paylasim.yazar.resmiMi ? (
-              <Ionicons name="checkmark-circle" size={16} color={renk.vurgu} accessibilityLabel="Doğrulanmış hesap" />
+        <Pressable
+          disabled={!yazaraGit}
+          accessibilityRole={yazaraGit ? 'link' : undefined}
+          accessibilityLabel={yazaraGit ? `${ad}${paylasim.yazar.resmiMi ? ', doğrulanmış hesap' : ''}${hedef?.tur === 'kendi' ? ', profilin' : ', profilini aç'}` : undefined}
+          onPress={yazaraGit}
+          style={({ pressed }) => [s.yazar, pressed && yazaraGit ? s.basili : null]}
+        >
+          <KarsiGorseli ad={ad} logo={paylasim.yazar.logoAdresi} boyut={40} />
+          <View style={s.kimlik}>
+            <View style={s.adSatiri}>
+              <Text style={s.ad} numberOfLines={1}>
+                {ad}
+              </Text>
+              {paylasim.yazar.resmiMi ? (
+                <Ionicons name="checkmark-circle" size={16} color={renk.vurgu} accessibilityLabel="Doğrulanmış hesap" />
+              ) : null}
+            </View>
+            {paylasim.resmiMi ? (
+              <View style={s.resmiEtiket}>
+                <Text style={s.resmiEtiketMetni}>StajımVar'dan · Resmî içerik</Text>
+              </View>
+            ) : altSatir ? (
+              <Text style={yazi.kucuk} numberOfLines={1}>
+                {altSatir}
+              </Text>
             ) : null}
           </View>
-          {paylasim.resmiMi ? (
-            <View style={s.resmiEtiket}>
-              <Text style={s.resmiEtiketMetni}>StajımVar'dan · Resmî içerik</Text>
-            </View>
-          ) : altSatir ? (
-            <Text style={yazi.kucuk} numberOfLines={1}>
-              {altSatir}
-            </Text>
-          ) : null}
-        </View>
+        </Pressable>
         {!benimMi ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Paylaşım seçenekleri" onPress={onMenu} hitSlop={4} style={({ pressed }) => [s.ikonDugme, pressed && s.basili]}>
             <Ionicons name="ellipsis-horizontal" size={22} color={renk.ikincil} />
@@ -418,6 +437,8 @@ export function PaylasimIskeleti() {
 const s = StyleSheet.create({
   kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.kenar, overflow: 'hidden' },
   ust: { flexDirection: 'row', alignItems: 'center', gap: bosluk.m, paddingLeft: bosluk.m, paddingRight: bosluk.xs, paddingVertical: bosluk.s },
+  /* Yazar bağlantısı: baş harf + ad; ⋯ dışarıda kalsın diye esnek, 44 dp'den yüksek. */
+  yazar: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: bosluk.m },
   kimlik: { flex: 1, minWidth: 0, gap: 2 },
   adSatiri: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
   ad: { ...yazi.kartBasligi, fontSize: 15, flexShrink: 1 },

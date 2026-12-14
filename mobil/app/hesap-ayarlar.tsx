@@ -1,15 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AyarGrubu, AyarSatiri, KIRMIZI } from '../src/bilesenler/AyarSatiri';
 import { bosluk, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { cikisYap, useOturum } from '../src/veri/hesap';
 import { SITE_ADRESI } from '../src/veri/ilan-bicimi';
+import { ogrenciSatiriVarMi, ogrenciSatirlariGorunur } from '../src/veri/profil-ozeti';
 
 /*
-  HESAP VE AYARLAR (Profil v3) — Profil başlığındaki ☰ düğmesinden tam
+  HESAP VE AYARLAR (Profil v3/v4) — Profil başlığındaki dişli düğmesinden tam
   ekran (modal). Profil sekmesindeki eski satır kartları (Başvurularım …
   Çıkış Yap, Hesabımı sil) buraya taşındı; hiçbiri kaybolmadı.
 
@@ -24,17 +25,31 @@ import { SITE_ADRESI } from '../src/veri/ilan-bicimi';
     bağlamak var olmayan bir ayarı varmış gibi gösterirdi.
   /sss ve /yardim web'de YOK; Yardım ve Destek gerçek /iletisim sayfasına.
 
-  ROL: işveren/yönetici hesabında öğrenciye özgü satırlar çizilmez —
-  Profil Bilgileri (ogrenci_profilini_kaydet RPC'si), Eğitim, Çalışma
-  Tercihleri, İlgi Alanları, Hakkımda (web'de /cv öğrenci ekranı; şirketi
-  /sirket/profil'e yolluyor) ve Başvurularım (öğrenci başvuruları).
-  Rol okunamazsa (null) önceki Profil sekmesindeki gibi gösterilir:
-  işlev kaybolmasın; yetki zaten RLS'te.
+  ÖĞRENCİYE ÖZGÜ SATIRLAR VERİYE BAĞLI (v4, kullanıcı kararı 14 Aralık
+  2026): Profil grubu (Profil Bilgileri — ogrenci_profilini_kaydet RPC'si,
+  Eğitim, Çalışma Tercihleri, İlgi Alanları, Hakkımda) ve Başvurularım
+  yalnız kendi `student_profiles` satırın varsa — yönetici hesabında da;
+  satırı olmayan şirket hesabında çizilmez. Profil sekmesindeki "Ne
+  arıyorsun?" ile aynı kural (profil-ozeti.ts, ogrenciSatirlariGorunur).
+  Satır henüz okunmadıysa ya da okunamadıysa v3'ün rol kuralı geçerli:
+  öğrencinin satırları açılışta kaybolup geri gelmesin; yetki zaten RLS'te.
 */
 export default function HesapAyarlari() {
   const oturum = useOturum();
   const [cikiliyor, setCikiliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+  const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
+  /* null: bilinmiyor (yükleniyor ya da okunamadı) — "yok" ile karıştırılmaz. */
+  const [ogrenciSatiri, setOgrenciSatiri] = useState<boolean | null>(null);
+  useEffect(() => {
+    setOgrenciSatiri(null);
+    if (!kullaniciId) return;
+    let canli = true;
+    ogrenciSatiriVarMi(kullaniciId).then((x) => canli && setOgrenciSatiri(x));
+    return () => {
+      canli = false;
+    };
+  }, [kullaniciId]);
 
   const kapat = () => (router.canGoBack() ? router.back() : router.replace('/profil'));
 
@@ -68,7 +83,7 @@ export default function HesapAyarlari() {
     );
   }
 
-  const isveren = oturum.rol === 'company' || oturum.rol === 'admin';
+  const ogrenciSatirlari = ogrenciSatirlariGorunur(ogrenciSatiri, oturum.rol);
 
   const cik = async () => {
     setHata(null);
@@ -86,7 +101,7 @@ export default function HesapAyarlari() {
     <View style={s.sayfa}>
       {baslik}
       <ScrollView contentContainerStyle={s.icerik}>
-        {isveren ? null : (
+        {ogrenciSatirlari ? (
           <AyarGrubu etiket="Profil">
             <AyarSatiri metin="Profil Bilgileri" hedef="/profil/temel-bilgiler" simge="person-outline" />
             <AyarSatiri metin="Eğitim Bilgileri" webAdresi={`${SITE_ADRESI}/profil`} simge="school-outline" />
@@ -94,12 +109,12 @@ export default function HesapAyarlari() {
             <AyarSatiri metin="İlgi Alanları" webAdresi={`${SITE_ADRESI}/profil`} simge="sparkles-outline" />
             <AyarSatiri metin="Hakkımda" webAdresi={`${SITE_ADRESI}/profil`} simge="document-text-outline" />
           </AyarGrubu>
-        )}
+        ) : null}
 
         <AyarGrubu etiket="Kayıtlar ve başvurular">
           <AyarSatiri metin="Kaydedilenler" hedef="/kaydedilenler-menu" simge="bookmark-outline" aciklama="İlanlar ve gönderiler" />
           <AyarSatiri metin="Fırsatlarım" hedef="/kaydedilen-firsatlar" simge="ribbon-outline" aciklama="Kaydettiğin burs ve fırsatlar" />
-          {isveren ? null : <AyarSatiri metin="Başvurularım" hedef="/basvurularim" simge="file-tray-full-outline" />}
+          {ogrenciSatirlari ? <AyarSatiri metin="Başvurularım" hedef="/basvurularim" simge="file-tray-full-outline" /> : null}
           <AyarSatiri metin="Bildirim Ayarları" webAdresi={`${SITE_ADRESI}/ayarlar/bildirimler`} simge="notifications-outline" />
         </AyarGrubu>
 
