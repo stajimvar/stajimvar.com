@@ -70,6 +70,29 @@ function Zil({ kullaniciId }: { kullaniciId: string }) {
 }
 
 /*
+  PROFİL BAŞLIĞI SAĞ (Profil v4): mevcut zil + dişli (settings-outline,
+  14 Aralık 2026; v3'teki ☰ yerine) → "Hesap ve Ayarlar".
+  Yalnız profil sekmesinin headerRight'ı; zil öteki sekmelerdeki aynı
+  bileşen, okunmamış sayısı aynı kaynaktan. Misafirde çizilmez: hesap
+  ayarı olmayan kullanıcıya boş bir menü sahte olurdu.
+*/
+function ProfilBasligiSag({ kullaniciId }: { kullaniciId: string }) {
+  return (
+    <View style={s.sagGrup}>
+      <Zil kullaniciId={kullaniciId} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Hesap ve Ayarlar"
+        onPress={() => router.push('/hesap-ayarlar')}
+        style={({ pressed }) => [s.menu, pressed && s.basili]}
+      >
+        <Ionicons name="settings-outline" size={24} color={renk.metin} />
+      </Pressable>
+    </View>
+  );
+}
+
+/*
   MESAJLAR SEKMESİ ROZETİ (B6-4): okunmamisSohbet + bekleyenIstek, web'in
   üst çubuk düğmesiyle aynı toplam. Sayılar SUNUCUDAN (`mesaj_sayaclari`);
   alınamazsa null ve rozet çizilmez (0 uydurulmaz). Yenileme: sekme düzeni
@@ -140,7 +163,16 @@ export default function SekmeDuzeni() {
           tabBarBadgeStyle: { backgroundColor: renk.vurgu, color: renk.vurguMetin, fontSize: 11, fontWeight: '700' },
         }}
       />
-      <Tabs.Screen name="profil" options={{ title: 'Profil', tabBarAccessibilityLabel: 'Profil', tabBarIcon: simge('person', 'person-outline') }} />
+      <Tabs.Screen
+        name="profil"
+        options={{
+          title: 'Profil',
+          tabBarAccessibilityLabel: 'Profil',
+          tabBarIcon: simge('person', 'person-outline'),
+          /* Yalnız bu sekmede zilin yanına dişli (Profil v4); sekme listesi ve öteki başlıklar aynen. */
+          headerRight: kullaniciId ? () => <ProfilBasligiSag kullaniciId={kullaniciId} /> : undefined,
+        }}
+      />
     </Tabs>
   );
 }
@@ -150,6 +182,8 @@ const s = StyleSheet.create({
   logo: { width: 120, height: 41 },
   zil: { width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center' },
   basili: { opacity: 0.6 },
+  sagGrup: { flexDirection: 'row', alignItems: 'center' },
+  menu: { width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center' },
   rozet: {
     position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4,
     borderRadius: 9, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center',

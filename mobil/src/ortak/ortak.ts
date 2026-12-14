@@ -114,3 +114,20 @@ export { gecenSure } from '../../../src/lib/gecen-sure.mjs';
   içe aktardıkları zaten bu kapıdan gelen fırsat modülleri ve burs-kesif.
 */
 export { guvenliDisAdres } from '../../../src/lib/kampusum.mjs';
+/*
+  Profil v3 (mobil): "Ne arıyorsun?" kartı web'in ArayisKartlari'yla aynı
+  güncellik eşiklerini (30. gün soru, 45. gün kapanma) ve aynı tercih
+  özetini kullanıyor; katılma satırı web'in katilmaMetni'yle aynı ek
+  kuralı. Üçü de saf; Intl'e dokunmuyorlar (ay adları sabit tablo).
+*/
+export { guncellik, isOzeti, stajOzeti } from '../../../src/lib/arayis-tercihleri.mjs';
+export { AY_ADLARI } from '../../../src/lib/deneyim.mjs';
+export { yilBulunmaEki } from '../../../src/lib/tarih.mjs';
+/*
+  Başkasının profili (mobil, 14 Aralık 2026): adres girdisi web'le aynı
+  normalleştirmeden geçer (username küçük harfle saklanıyor) ve resmî
+  hesapta öğrenci kimliği (okul, bölüm, sınıf) web'deki aynı kuralla
+  gizlenir. İkisi de saf, içe aktarımı yok.
+*/
+export { kullaniciAdiNormalize } from '../../../src/lib/sosyal-kullanici-adi.mjs';
+export { ogrenciKimligiGorunurMu } from '../../../src/lib/sosyal-profil-kimligi.mjs';

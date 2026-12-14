@@ -116,10 +116,17 @@ test('⋯ menüsü seçenekleri paylasimMenusu fonksiyonundan: engel ve sessize 
   expect(kod('app/paylasim/[id].tsx')).toMatch(/onSessizeAlindi/);
 });
 
-test('Profil sekmesinde Kaydedilen gönderiler ve Engellediklerim bağlantısı', () => {
-  const k = oku('app/(sekmeler)/profil.tsx');
-  expect(k).toMatch(/metin="Kaydedilen gönderiler" hedef="\/kaydedilen-paylasimlar"/);
-  expect(k).toMatch(/metin="Engellediklerim" hedef="\/engellediklerim"/);
+/*
+  Profil v2: başlık "Kaydedilen Gönderiler" oldu (görseldeki büyük harf); hedef aynı.
+  Profil v3: iki bağlantı Profil'den Hesap ve Ayarlar'a taşındı —
+  Engellediklerim doğrudan orada, Kaydedilen Gönderiler "Kaydedilenler"
+  ara ekranında. Hedefler aynı; kaybolmadıkları burada denetleniyor.
+*/
+test('Hesap ve Ayarlar\'dan Kaydedilen Gönderiler ve Engellediklerim bağlantısı', () => {
+  const ayarlar = oku('app/hesap-ayarlar.tsx');
+  expect(ayarlar).toMatch(/metin="Kaydedilenler" hedef="\/kaydedilenler-menu"/);
+  expect(oku('app/kaydedilenler-menu.tsx')).toMatch(/metin="Kaydedilen Gönderiler" hedef="\/kaydedilen-paylasimlar"/);
+  expect(ayarlar).toMatch(/metin="Engellediklerim" hedef="\/engellediklerim"/);
 });
 
 test('bildirimden paylaşım ayrıntısına ve Topluluk sekmesine gidiliyor', () => {
