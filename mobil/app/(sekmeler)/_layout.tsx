@@ -71,25 +71,25 @@ function Zil({ kullaniciId }: { kullaniciId: string }) {
 }
 
 /*
-  PROFİL BAŞLIĞI SAĞ (Profil v4): mevcut zil + dişli (settings-outline,
-  14 Aralık 2026; v3'teki ☰ yerine) → "Hesap ve Ayarlar".
-  Yalnız profil sekmesinin headerRight'ı; zil öteki sekmelerdeki aynı
-  bileşen, okunmamış sayısı aynı kaynaktan. Misafirde çizilmez: hesap
+  PROFİL BAŞLIĞI (Profil v5, referans görsel 14 Aralık 2026): solda "+",
+  ortada yazı logosu, sağda ☰ (menu-outline; v4'teki dişlinin yerine)
+  → "Hesap ve Ayarlar". Profil başlığında ZİL YOK: görselde yok ve
+  bildirimlere öteki dört sekmenin başlığından erişiliyor (screenOptions).
+  "+" burada değil, profil.tsx'te setOptions ile: görünme koşulu
+  (paylasabilir) o ekranın zaten yaptığı okumadan geliyor; burada ikinci
+  bir okuma iki kopyayı ayrıştırabilirdi. Misafirde ☰ çizilmez: hesap
   ayarı olmayan kullanıcıya boş bir menü sahte olurdu.
 */
-function ProfilBasligiSag({ kullaniciId }: { kullaniciId: string }) {
+function ProfilMenusu() {
   return (
-    <View style={s.sagGrup}>
-      <Zil kullaniciId={kullaniciId} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Hesap ve Ayarlar"
-        onPress={() => router.push('/hesap-ayarlar')}
-        style={({ pressed }) => [s.menu, pressed && s.basili]}
-      >
-        <Ionicons name="settings-outline" size={24} color={renk.metin} />
-      </Pressable>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Hesap ve Ayarlar"
+      onPress={() => router.push('/hesap-ayarlar')}
+      style={({ pressed }) => [s.menu, pressed && s.basili]}
+    >
+      <Ionicons name="menu-outline" size={28} color={renk.metin} />
+    </Pressable>
   );
 }
 
@@ -239,8 +239,10 @@ export default function SekmeDuzeni() {
           title: 'Profil',
           tabBarAccessibilityLabel: 'Profil',
           tabBarIcon: simge('person', 'person-outline'),
-          /* Yalnız bu sekmede zilin yanına dişli (Profil v4); sekme listesi ve öteki başlıklar aynen. */
-          headerRight: kullaniciId ? () => <ProfilBasligiSag kullaniciId={kullaniciId} /> : undefined,
+          /* Yalnız bu sekmede logo + ☰, zil yok (Profil v5); sekme listesi ve öteki başlıklar aynen. */
+          headerTitle: Logo,
+          headerTitleAlign: 'center',
+          headerRight: kullaniciId ? ProfilMenusu : undefined,
         }}
       />
     </Tabs>

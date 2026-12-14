@@ -32,7 +32,8 @@ const satirlar = (k) =>
 const BEKLENEN = [
   ['Profil Bilgileri', 'mobil', '/profil/temel-bilgiler'],
   ['Eğitim Bilgileri', 'web', '/profil'],
-  ['Çalışma Tercihleri', 'web', '/profil'],
+  /* 14 Aralık 2026: web'e dış bağlantı yerine uygulama içi ara ekran (Staj / İş). */
+  ['Çalışma Tercihleri', 'mobil', '/calisma-tercihleri'],
   ['İlgi Alanları', 'web', '/profil'],
   ['Hakkımda', 'web', '/profil'],
   ['Kaydedilenler', 'mobil', '/kaydedilenler-menu'],
@@ -110,6 +111,22 @@ test('mobil hedeflerin ekranı var', () => {
   }
 });
 
+/*
+  Çalışma Tercihleri (14 Aralık 2026): tek satır iki ayrı ekrana gidiyor;
+  doğrudan staja bağlansaydı iş tercihi Ayarlar'dan ulaşılamaz kalırdı.
+  İki hedef tek dinamik rota (app/tercihler/[tur].tsx). Dış bağlantı yok.
+*/
+test('Çalışma Tercihleri ara ekranı: Staj ve İş tercihleri uygulama içi', () => {
+  const ARA = kod('app/calisma-tercihleri.tsx');
+  expect(satirlar(ARA).map((x) => [x.metin, x.tur, x.hedef])).toEqual([
+    ['Staj tercihleri', 'mobil', '/tercihler/staj'],
+    ['İş tercihleri', 'mobil', '/tercihler/is'],
+  ]);
+  expect(ARA).not.toMatch(/webAdresi|SITE_ADRESI/);
+  expect(existsSync(join(__dirname, '..', 'app', 'tercihler', '[tur].tsx'))).toBe(true);
+  expect(satirlar(EKRAN).find((x) => x.metin === 'Çalışma Tercihleri').ozellik).not.toMatch(/webAdresi/);
+});
+
 test('Kaydedilenler ara ekranı: Kaydedilen İlanlar ve Kaydedilen Gönderiler erişilebilir', () => {
   expect(satirlar(MENU).map((x) => [x.metin, x.tur, x.hedef])).toEqual([
     ['Kaydedilen İlanlar', 'mobil', '/kaydedilenler'],
@@ -130,6 +147,19 @@ test('öğrenciye özgü satırlar student_profiles satırına bağlı (rol değ
   expect(EKRAN).toMatch(/\{ogrenciSatirlari \? \(\s*<AyarGrubu etiket="Profil">/);
   expect(EKRAN).toMatch(/\{ogrenciSatirlari \? <AyarSatiri metin="Başvurularım"/);
   expect(EKRAN).not.toMatch(/const isveren/);
+});
+
+/*
+  Profil v5: "İşveren ve yönetim paneli şu an yalnız stajimvar.com'da."
+  Profil ekranından kalktı; bilgi kaybolmasın diye burada en üstte,
+  şirket/yönetici rolünde (panelin kapısı web'de rol). Dokunulamaz not.
+*/
+test('Profil v5: işveren paneli notu şirket/yönetici hesabında en üstte', () => {
+  expect(EKRAN).toMatch(/const panelNotu = oturum\.rol === 'company' \|\| oturum\.rol === 'admin';/);
+  expect(EKRAN).toMatch(/<ScrollView contentContainerStyle=\{s\.icerik\}>\s*\{panelNotu \? \(/);
+  const not = EKRAN.slice(EKRAN.indexOf('{panelNotu ? ('), EKRAN.indexOf('<AyarGrubu'));
+  expect(not).toMatch(/İşveren ve yönetim paneli şu an yalnız stajimvar\.com'da\./);
+  expect(not).not.toMatch(/Pressable|onPress/);
 });
 
 test('tam ekran: modal, X ile kapanır, başlık "Hesap ve Ayarlar"', () => {

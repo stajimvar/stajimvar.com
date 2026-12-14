@@ -274,8 +274,8 @@ test('başlık: + yalnız paylaşabilen hesapta (paylasabilirMi), büyüteç bir
   expect(sag).toMatch(/\{kullaniciId \? <Zil kullaniciId=\{kullaniciId\} \/> : null\}/);
   expect(sag).toMatch(/name="search-outline"/);
   expect(sag).toMatch(/router\.push\('\/arama'\)/);
-  /* Profil sekmesinin başlığı ve genel zil aynen (Profil v4). */
-  expect(parca(d, 'name="profil"', '</Tabs>')).toMatch(/headerRight: kullaniciId \? \(\) => <ProfilBasligiSag kullaniciId=\{kullaniciId\} \/> : undefined/);
+  /* Profil sekmesinin başlığı (Profil v5: logo + ☰) ve genel zil aynen. */
+  expect(parca(d, 'name="profil"', '</Tabs>')).toMatch(/headerRight: kullaniciId \? ProfilMenusu : undefined/);
   expect(d).toMatch(/screenOptions=\{\{\s*headerRight: kullaniciId \? \(\) => <Zil kullaniciId=\{kullaniciId\} \/> : undefined,/);
 });
 
@@ -284,9 +284,9 @@ test('Profil dosyalarına dokunulmadı: ana sayfa ve arama Profil ekranını iç
     expect([yol, /from '[^']*\(sekmeler\)\/profil'|ProfilParcalari|ProfilTamamlama/.test(kaynak(yol))]).toEqual([yol, false]);
   }
   const d = kod('../app/(sekmeler)/_layout.tsx');
-  const sag = parca(d, 'function ProfilBasligiSag', 'function usePaylasabilir(');
+  const sag = parca(d, 'function ProfilMenusu', 'function usePaylasabilir(');
   expect(sag).toMatch(/accessibilityLabel="Hesap ve Ayarlar"/);
-  expect(sag).toMatch(/<Ionicons name="settings-outline"/);
+  expect(sag).toMatch(/<Ionicons name="menu-outline"/);
 });
 
 test('İlanlar: odak=arama ve q parametresi okunuyor; q yalnız yeni gelişte kutuya yazılıyor (İlanlar araması: denetçi ile)', () => {

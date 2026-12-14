@@ -12,12 +12,81 @@ import { gorselIndir, gorselOnbellektenAl, SOSYAL_AVATAR_KOVASI, type SosyalPayl
 type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
 
 /*
-  PROFİL PARÇALARI (mobil Profil v4) — kendi profilinde (Profil sekmesi)
-  ve başkasının profilinde (/kisi/[kullaniciAdi]) AYNI bileşenler: foto,
-  sayaç satırı, bilgi satırı ve ızgara karesi. İki ekran ayrı kopya
+  PROFİL PARÇALARI (mobil Profil v4/v5) — kendi profilinde (Profil sekmesi)
+  ve başkasının profilinde (/kisi/[kullaniciAdi]) AYNI bileşenler: üst
+  blok (v5), foto, sayaç satırı, bilgi satırı ve ızgara karesi. İki ekran ayrı kopya
   tutsaydı biri değiştiğinde öteki sessizce ayrışırdı (ör. bir sayacın
   yalnız bir ekranda çizilmesi).
 */
+
+/* ------------------------------------------------------------ üst blok */
+
+/*
+  ÜST BLOK (Profil v5, referans görsel 14 Aralık 2026): solda büyük foto,
+  sağında ad, @kullanıcı adı ve sayaçlar; bilgi satırları fotonun ALTINDA
+  tam genişlikte. v4'te satırlar fotonun yanındaki dar sütundaydı; 360
+  dp'de okul adı o sütunda 228 dp'ye sıkışıyordu, şimdi 328 dp alıyor.
+  Eylem (düğme, arayış) bu bloğun içinde DEĞİL: başkasının profili aynı
+  bloğu kullanıyor, sahibe özel parça buradan oraya sızmasın.
+  Boş gelen satır çizilmez; değer üretmez, yalnız verileni dizer.
+*/
+/* Foto çapı (halka dahil). 360 dp: 328 − 92 − 12 = 224 dp sağ sütun; üç sayaç ~74 dp (hesap, cihazda ölçülmedi). */
+export const FOTO = 92;
+
+export function ProfilUstBlogu({
+  ad,
+  kullaniciAdi,
+  resmiMi,
+  avatarYolu,
+  sayac,
+  okul,
+  bolumSinif,
+  sehir,
+  katilma,
+}: {
+  ad: string;
+  /** null: @satırı çizilmez (kendi profilinde okunamadı; başkasında ad zaten @kullanıcı adı). */
+  kullaniciAdi: string | null;
+  resmiMi: boolean;
+  avatarYolu: string | null;
+  sayac: ProfilSayaclari | null;
+  okul: string;
+  bolumSinif: string;
+  sehir: string;
+  katilma: string | null;
+}) {
+  const bilgiVar = Boolean(okul || bolumSinif || sehir || katilma);
+  return (
+    <View style={s.ustBlok}>
+      <View style={s.kimlik}>
+        <ProfilFotografi ad={ad} yol={avatarYolu} boyut={FOTO} />
+        <View style={s.kimlikMetin}>
+          <View style={s.adSatiri}>
+            <Text style={s.ad} numberOfLines={2} accessibilityRole="header">
+              {ad}
+            </Text>
+            {/* Tik yalnız sunucudaki resmi_mi true iken (web'deki kural). */}
+            {resmiMi ? <Ionicons name="checkmark-circle" size={18} color={renk.vurgu} accessibilityLabel="Doğrulanmış hesap" /> : null}
+          </View>
+          {kullaniciAdi ? (
+            <Text style={yazi.ikincil} numberOfLines={1}>
+              @{kullaniciAdi}
+            </Text>
+          ) : null}
+          <SayacSatiri sayac={sayac} />
+        </View>
+      </View>
+      {bilgiVar ? (
+        <View style={s.bilgiler}>
+          {okul ? <BilgiSatiri simge="school-outline" metin={okul} vurgu /> : null}
+          {bolumSinif ? <BilgiSatiri simge="book-outline" metin={bolumSinif} /> : null}
+          {sehir ? <BilgiSatiri simge="location-outline" metin={sehir} /> : null}
+          {katilma ? <BilgiSatiri simge="calendar-outline" metin={katilma} /> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 /* ------------------------------------------------------------ fotoğraf */
 
@@ -101,8 +170,13 @@ export function SayacSatiri({ sayac }: { sayac: ProfilSayaclari | null }) {
     <View style={s.sayaclar}>
       {liste.map((x, i) => (
         <View key={x.ad} style={[s.sayac, i > 0 && s.sayacAyrac]} accessible accessibilityLabel={`${x.deger} ${x.ad}`}>
-          <Text style={s.sayacDeger}>{x.deger}</Text>
-          <Text style={yazi.ikincil}>{x.ad}</Text>
+          <Text style={s.sayacDeger} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {x.deger}
+          </Text>
+          {/* v5'te sayaçlar fotonun yanındaki ~224 dp'lik sütunda: büyük yazı ölçeğinde etiket kırılmasın, küçülsün. */}
+          <Text style={s.sayacEtiket} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {x.ad}
+          </Text>
         </View>
       ))}
     </View>
@@ -207,18 +281,27 @@ export const PaylasimKaresi = memo(function PaylasimKaresi({ paylasim, boyut, et
 });
 
 const s = StyleSheet.create({
+  ustBlok: { gap: bosluk.m },
+  /* Ad iki satırda kesilir, simgeyi itmez (flex:1, minWidth:0). */
+  kimlik: { flexDirection: 'row', alignItems: 'center', gap: bosluk.m },
+  kimlikMetin: { flex: 1, minWidth: 0, gap: 2 },
+  adSatiri: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
+  ad: { flexShrink: 1, fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
+  bilgiler: { gap: 6 },
+
   halka: { borderWidth: HALKA, borderColor: renk.vurgu, padding: ARALIK, backgroundColor: renk.yuzey, alignItems: 'center', justifyContent: 'center' },
   harfZemin: { backgroundColor: renk.vurguZemin, alignItems: 'center', justifyContent: 'center' },
   harf: { fontWeight: '800', color: renk.vurgu },
 
   /* Sayaçlar eşit esnek: biri okunamazsa ötekiler tüm genişliği alır, boşluk kalmaz. */
-  sayaclar: { flexDirection: 'row' },
-  sayac: { flex: 1, alignItems: 'center', paddingVertical: bosluk.xs },
+  sayaclar: { flexDirection: 'row', marginTop: bosluk.xs },
+  sayac: { flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: bosluk.xs, paddingHorizontal: 2 },
   sayacAyrac: { borderLeftWidth: 1, borderLeftColor: renk.kenar },
   sayacDeger: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
+  sayacEtiket: { fontSize: 14, lineHeight: 19, color: renk.metin },
 
   bilgiSatiri: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  bilgiMetni: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19, color: renk.ikincil },
+  bilgiMetni: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19, color: renk.metin },
   bilgiVurgu: { color: renk.vurgu, fontWeight: '600' },
 
   kare: { backgroundColor: renk.iskelet, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
