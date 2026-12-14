@@ -116,9 +116,10 @@ test('⋯ menüsü seçenekleri paylasimMenusu fonksiyonundan: engel ve sessize 
   expect(kod('app/paylasim/[id].tsx')).toMatch(/onSessizeAlindi/);
 });
 
-test('Profil sekmesinde Kaydedilen gönderiler ve Engellediklerim bağlantısı', () => {
+/* Profil v2: başlık "Kaydedilen Gönderiler" oldu (görseldeki büyük harf); hedef aynı. */
+test('Profil sekmesinde Kaydedilen Gönderiler ve Engellediklerim bağlantısı', () => {
   const k = oku('app/(sekmeler)/profil.tsx');
-  expect(k).toMatch(/metin="Kaydedilen gönderiler" hedef="\/kaydedilen-paylasimlar"/);
+  expect(k).toMatch(/metin="Kaydedilen Gönderiler" hedef="\/kaydedilen-paylasimlar"/);
   expect(k).toMatch(/metin="Engellediklerim" hedef="\/engellediklerim"/);
 });
 

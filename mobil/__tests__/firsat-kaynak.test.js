@@ -64,10 +64,15 @@ test('ana sayfa: Fırsatlar kartı sayı bandından sonra, "Son ilanlar"dan önc
   expect(k).toMatch(/router\.push\('\/firsatlar'\)/);
 });
 
-test('profilde Kaydedilen fırsatlar bağlantısı Kaydedilen ilanların altında', () => {
+/*
+  Profil v2: satır başlıkları görseldeki gibi büyük harfle ("Kaydedilen
+  Fırsatlar") ve satıra simge ile açıklama eklendi; kalıp yalnız metin ve
+  hedefi arıyor, sıra kuralı aynı. Tam sıra profil-kaynak.test.js'te.
+*/
+test('profilde Kaydedilen Fırsatlar bağlantısı Kaydedilen İlanların altında', () => {
   const k = kod('app/(sekmeler)/profil.tsx');
-  const ilan = k.indexOf('<ProfilBaglantisi metin="Kaydedilen ilanlar"');
-  const firsat = k.indexOf('<ProfilBaglantisi metin="Kaydedilen fırsatlar" hedef="/kaydedilen-firsatlar" />');
+  const ilan = k.indexOf('<ProfilBaglantisi metin="Kaydedilen İlanlar" hedef="/kaydedilenler"');
+  const firsat = k.indexOf('<ProfilBaglantisi metin="Kaydedilen Fırsatlar" hedef="/kaydedilen-firsatlar"');
   expect(ilan).toBeGreaterThan(-1);
   expect(firsat).toBeGreaterThan(ilan);
 });

@@ -151,8 +151,14 @@ describe('kaynak denetimi', () => {
     expect(ekran).toMatch(/'Hesabın silindi'/);
   });
 
-  test('profil sekmesi: Hesabımı sil bağlantısı /hesap-sil ekranına, Çıkış yap\'ın altında', () => {
+  /*
+    Profil v2: düğme metni görseldeki gibi "Çıkış Yap" oldu; kural aynı —
+    Hesabımı sil, Çıkış Yap'ın altında. Metin bulunamazsa indexOf -1 döner
+    ve karşılaştırma boşa geçerdi; bu yüzden önce varlığı denetleniyor.
+  */
+  test('profil sekmesi: Hesabımı sil bağlantısı /hesap-sil ekranına, Çıkış Yap\'ın altında', () => {
     expect(profil).toMatch(/router\.push\('\/hesap-sil'\)/);
-    expect(profil.indexOf('>Hesabımı sil<')).toBeGreaterThan(profil.indexOf('>Çıkış yap<'));
+    expect(profil.indexOf('>Çıkış Yap<')).toBeGreaterThan(-1);
+    expect(profil.indexOf('>Hesabımı sil<')).toBeGreaterThan(profil.indexOf('>Çıkış Yap<'));
   });
 });
