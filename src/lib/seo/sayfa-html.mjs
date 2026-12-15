@@ -99,6 +99,33 @@ export function jsonGom(veri) {
 */
 const koy = (deger) => () => deger;
 
+/*
+  ÖN RENDER ALT BİLGİSİ (15 Aralık 2026, AdSense incelemesi)
+
+  React'in alt bilgisi (components/Footer.tsx) Gizlilik, Çerez ve KVKK
+  bağlantılarını taşıyor; ama ön render edilmiş HTML'de HİÇBİR alt bilgi
+  yoktu. Ölçüldü: canlı ana sayfanın ve /firsatlar'ın ilk HTML'inde gizlilik
+  ya da çerez politikasına tek bağlantı yoktu. JavaScript çalıştırmayan bir
+  tarayıcı (ve AdSense'in site incelemesi) siteyi gizlilik politikası
+  olmayan bir site olarak görüyordu.
+
+  Buradaki bağlantılar Footer.tsx'in alt satırındakilerin aynısı: kullanıcı
+  React açılınca aynı bağlantıları görüyor, yani gizleme yok.
+*/
+export const ONRENDER_ALT_BILGI_BAGLANTILARI = [
+  ['/hakkimizda', 'Hakkımızda'],
+  ['/iletisim', 'İletişim'],
+  ['/gizlilik', 'Gizlilik Politikası'],
+  ['/cerez-politikasi', 'Çerez Politikası'],
+  ['/kvkk-aydinlatma-metni', 'KVKK Aydınlatma Metni'],
+  ['/kullanim-kosullari', 'Kullanım Koşulları'],
+];
+
+export const ONRENDER_ALT_BILGI =
+  '<footer class="sv-alt"><nav aria-label="Site bilgileri">' +
+  ONRENDER_ALT_BILGI_BAGLANTILARI.map(([yol, ad]) => `<a href="${yol}">${ad}</a>`).join(' · ') +
+  '</nav><p>© StajımVar · iletisim@stajimvar.com</p></footer>';
+
 /**
  * @param {string} kabuk   kökü boş uygulama kabuğu (dist/_onrender/kabuk.html)
  * @param {string} yol     "/ilan/x" gibi
@@ -167,9 +194,9 @@ export function sayfaHtml(kabuk, yol, s, o = {}) {
     değiştiriyor — tek H1 kalıyor.
   */
   const icerik = s.gorunurGovde
-    ? `<div data-onrender-govde>${s.gorunurGovde}</div>`
+    ? `<div data-onrender-govde>${s.gorunurGovde}${ONRENDER_ALT_BILGI}</div>`
     : s.govde
-      ? `<div data-onrender-govde><div class="sv-cubuk"></div><div class="sv-metin">${s.govde}</div></div>`
+      ? `<div data-onrender-govde><div class="sv-cubuk"></div><div class="sv-metin">${s.govde}</div>${ONRENDER_ALT_BILGI}</div>`
       : o.iskelet || '';
   html = html.replace('<div id="root"></div>', koy(`<div id="root">${icerik}</div>`));
 

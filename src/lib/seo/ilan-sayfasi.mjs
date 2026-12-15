@@ -576,7 +576,13 @@ export function ilanSayfasi(ilan, konumEtiketi, simdi = Date.now(), secenek = {}
       gorunurGovde: ilanGorunurGovde(ilan, konumEtiketi, simdi, secenek),
       /* Kırıntı yolu ilanın kendi grafiğinde; genel kırıntı üreticisi devre dışı. */
       kirintiYok: true,
-      dizinDisi: ilanInceMi(ilan),
+      /*
+        Süresi geçmiş ilan da dizin dışı (15 Aralık 2026): sayfa duruyor,
+        öğrenci bağlantıdan gelirse "kapandı" bilgisini görüyor; ama başvuru
+        almayan bir ilan arama sonucunda ve AdSense incelemesinde ince
+        içerik sayılıyor. Haritada zaten yoktu (onrender HARITADAN_DISLANAN).
+      */
+      dizinDisi: ilanInceMi(ilan) || durum.suresiGecti,
       jsonLd: { '@context': 'https://schema.org', '@graph': [...(veri ? [veri] : []), ilanKirintisi(ilan)] },
     },
   };
