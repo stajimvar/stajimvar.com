@@ -2042,4 +2042,295 @@ export const STAJ_REHBERLERI: Rehber[] = [
       aciklama: 'Bölümünden stajyer alan şirketler ve açık ilanlar.',
     },
   }),
+
+  metinRehberi({
+    slug: 'staj-programi-secim-asamalari',
+    guncelleme: '2026-12-15',
+    baslik: 'Staj programlarında seçim aşamaları: online test, video mülakat, değerlendirme günü',
+    seoBaslik: 'Yaz stajı programı başvuru aşamaları: online test, video mülakat, değerlendirme günü',
+    ozet: 'Büyük şirketlerin yaz stajı programına başvurunca seni hangi adımlar bekliyor ve her birine nasıl hazırlanırsın.',
+    konu: 'staj',
+    etiketler: ['yaz stajı', 'staj programı', 'online test', 'yetenek testi', 'video mülakat', 'değerlendirme merkezi', '2027 yaz stajı'],
+    aciklama:
+      'Büyük şirketlerin yaz stajı programında başvurudan teklife kadar hangi aşamalar var: online test, kayıtlı video ' +
+      'mülakat, değerlendirme günü. Her adıma nasıl hazırlanılır.',
+    hizliCevap:
+      'Büyük şirketlerin yaz stajı programları tek bir mülakatla bitmiyor. Süreç çoğunlukla şöyle ilerliyor: online ' +
+      'başvuru formu, sayısal-sözel-mantık testleri (bazen İngilizce testi ve kişilik envanteri), kayıtlı video mülakat, ' +
+      'değerlendirme günü (vaka çalışması, grup çalışması, sunum) ve yönetici görüşmesi. Hangi aşamaların olduğu ' +
+      'şirketten şirkete değişiyor ve aşamalar arasında haftalar geçebiliyor. Her aşamanın daveti e-postayla ve bir son ' +
+      'günle geliyor; e-postanı her gün kontrol et.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Küçük bir işyerine staj başvurusu çoğu zaman bir e-posta ve bir görüşmeyle sonuçlanıyor. Büyük şirketlerin yaz ' +
+            'stajı programları ise yüzlerce, bazen binlerce başvuru aldığı için adayları aşama aşama eliyor. Aşamaları ' +
+            'önceden bilmek, her birine ayrı hazırlanmanı sağlıyor.',
+        ],
+      },
+      {
+        baslik: 'Aşamalar bir bakışta',
+        tablo: {
+          sutunlar: ['Aşama', 'Ne bakılıyor', 'Senin hazırlığın'],
+          satirlar: [
+            ['Online başvuru formu', 'Bölüm, sınıf, dil, motivasyon cevapları', 'CV\'yi hazır tut, açık uçlu soruları şirkete göre yaz'],
+            ['Yetenek testleri', 'Sayısal, sözel ve mantık sorularında hız ve doğruluk', 'Süreli deneme testi çöz'],
+            ['İngilizce testi', 'Okuma, dinleme, bazen yazma', 'İngilizce okuma ve dinleme pratiği'],
+            ['Kişilik envanteri', 'Çalışma tarzın', 'Dürüst ve tutarlı cevap ver'],
+            ['Kayıtlı video mülakat', 'Kendini anlatma, örnek verme', 'Sorulara örnekle cevap çalış'],
+            ['Değerlendirme günü', 'Ekip çalışması, problem çözme, sunum', 'Vaka çöz, kısa sunum prova et'],
+            ['Yönetici görüşmesi', 'Ekibe uyum ve ilgi', 'Şirketi ve birimi araştır'],
+          ],
+        },
+        uyari:
+          'Bu tablo yaygın düzeni gösteriyor. Bazı programlarda testler yok, bazılarında değerlendirme günü yerine tek bir ' +
+          'mülakat var. Hangi aşamaların olduğu genellikle ilan sayfasında ya da şirketin kariyer sayfasında yazıyor.',
+      },
+      {
+        baslik: 'Online başvuru formu',
+        paragraflar: [
+          'Form çoğu zaman CV\'nin yanında ayrıca dolduruluyor: not ortalaman, dil seviyen, mezuniyet yılın ve "neden bu ' +
+            'program" gibi açık uçlu sorular. Ön elemenin bir kısmı bu alanlarla yapılabildiği için formu aceleyle doldurma.',
+          'Açık uçlu soruları her şirkete aynı metinle yapıştırmak yerine o şirketin işine ve senin bir dersine ya da ' +
+            'projene bağla. CV\'n hazır değilse önce [staj CV\'si rehberine](/rehber/staj-cv-nasil-yazilir) bak.',
+        ],
+      },
+      {
+        baslik: 'Yetenek testleri ve İngilizce testi',
+        liste: [
+          'Sayısal testlerde tablo ve grafik okuma, yüzde ve oran soruları sık çıkıyor.',
+          'Sözel testlerde bir paragraf verilip bir ifadenin doğru, yanlış ya da belirsiz olduğu soruluyor.',
+          'Mantık testlerinde şekil dizilerinde kuralı bulman isteniyor.',
+          'Testler süreli. Süre içinde bitirememek normal; takıldığın soruda çok kalma.',
+          'Testi sessiz bir yerde, sağlam bağlantıyla ve şarjlı cihazla çöz. Hesap makinesi ve kâğıt kullanılabilir mi, ' +
+            'davet e-postasında yazıyor.',
+        ],
+        uyari:
+          'Testi başkasına çözdürmek ya da birlikte çözmek, programdan çıkarılmana yol açabilir. Bazı şirketler sonraki ' +
+          'aşamada benzer bir testi gözetim altında tekrar yaptırıyor.',
+      },
+      {
+        baslik: 'Kişilik envanteri',
+        paragraflar: [
+          'Doğru ya da yanlış cevabı olmayan, çalışma tarzını anlamaya yönelik sorular. "Şirket ne duymak ister" diye ' +
+            'cevap vermek genellikle tutarsız bir sonuç çıkarıyor; kendin gibi cevap ver.',
+        ],
+      },
+      {
+        baslik: 'Kayıtlı video mülakat',
+        paragraflar: [
+          'Ekranda bir soru çıkıyor, kısa bir düşünme süresinden sonra kamera kayda başlıyor ve karşında kimse olmadan ' +
+            'cevap veriyorsun. Sorular çoğu zaman "bir projeni anlat", "bir sorunu nasıl çözdün" türünde.',
+          'Cevabı bir örnek üzerinden kur: durum, senin yaptığın, sonuç. Bu yapının ayrıntısı [staj mülakatı ' +
+            'rehberinde](/rehber/staj-mulakati), kamera ve ses hazırlığı [online mülakat rehberinde](/rehber/online-mulakat).',
+        ],
+      },
+      {
+        baslik: 'Değerlendirme günü',
+        paragraflar: [
+          'Son aşamalardan biri. Çevrim içi ya da şirkette, birkaç adayla birlikte yapılıyor. Genellikle bir vaka ' +
+            'çalışması, grup çalışması ve kısa bir sunum oluyor; gözlemciler hem sonuca hem de nasıl çalıştığına bakıyor.',
+        ],
+        karsilastirma: {
+          kotuBaslik: 'Grup çalışmasında kaçın',
+          iyiBaslik: 'Grup çalışmasında yap',
+          kotu: [
+            'Herkesin sözünü kesip tek başına çözmeye çalışmak.',
+            'Hiç konuşmadan süreyi geçirmek.',
+            'Süreyi unutup sonuca varamamak.',
+          ],
+          iyi: [
+            'Başta görevi ve süreyi herkesin anladığından emin olmak.',
+            'Sessiz kalan birine söz vermek, fikirleri toparlamak.',
+            'Bir öneriyi gerekçesiyle söylemek ve süreyi takip etmek.',
+          ],
+        },
+      },
+      {
+        baslik: 'Başvurudan önce',
+        kontrol: {
+          maddeler: [
+            'Tek sayfalık CV\'n PDF olarak hazır.',
+            'Okulunun staj tarihleri belli; programın tarihleriyle çakışmıyor ([yaz okulu ve staj](/rehber/yaz-okulu-ve-staj)).',
+            'Başvurduğun her programın son başvuru gününü ve hangi aşamada olduğunu not ettiğin bir tablo var.',
+            'Şirketlerden gelen e-postaların gereksiz klasörüne düşmediğini kontrol ediyorsun.',
+            'En az bir süreli deneme testi çözdün.',
+          ],
+        },
+      },
+      {
+        baslik: 'Elendiysen ya da ses çıkmadıysa',
+        paragraflar: [
+          'Bir programdan elenmek başka programlardaki şansını etkilemiyor. Başvuru dönemi Ocak-Nisan arasında devam ' +
+            'ediyor ([yaz stajı takvimi](/rehber/yaz-staji-ne-zaman-basvurulur)); küçük ve orta ölçekli işletmelere ' +
+            'doğrudan yazmak da hâlâ mümkün ([nasıl yazılır](/rehber/ilan-acmayan-sirkete-nasil-yazilir)). Haftalardır ' +
+            'cevap bekliyorsan [başvuruna cevap gelmezse](/rehber/basvuruya-cevap-gelmezse) rehberine bak.',
+        ],
+      },
+    ],
+    sss: [
+      {
+        soru: 'Staj programlarında hangi testler yapılıyor?',
+        cevap:
+          'En yaygın olanlar sayısal, sözel ve mantık testleri. Bazı programlar İngilizce testi ve kişilik envanteri de istiyor. Hangi testlerin olduğu şirkete göre değişiyor ve davet e-postasında yazıyor.',
+      },
+      {
+        soru: 'Kayıtlı video mülakat nedir?',
+        cevap:
+          'Karşında görüşmeci olmadan, ekrana gelen sorulara kamerayla cevap kaydettiğin mülakat. Her soru için kısa bir düşünme süresi ve sınırlı bir cevap süresi oluyor; kayıtları şirket daha sonra izliyor.',
+      },
+      {
+        soru: 'Değerlendirme gününde ne yapılıyor?',
+        cevap:
+          'Genellikle birkaç adayla birlikte bir vaka çalışması, grup çalışması ve kısa bir sunum yapılıyor. Gözlemciler sonucun yanında ekip içinde nasıl çalıştığına da bakıyor.',
+      },
+      {
+        soru: 'Staj programı süreci ne kadar sürer?',
+        cevap:
+          'Programdan programa değişiyor; başvurudan teklife kadar birkaç hafta da sürebiliyor, birkaç ay da. Bu yüzden aynı dönemde birden fazla programa başvurmak ve hepsini bir tabloda takip etmek işe yarıyor.',
+      },
+    ],
+    dayanak:
+      'Staj programlarının seçim aşamalarını düzenleyen bir mevzuat yok; bu yazı şirketlerin yaygın başvuru pratiğini ' +
+      'özetliyor. Bir programın kendi aşamaları ve tarihleri için ilan sayfası ya da şirketin resmî kaynağı önce gelir.',
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Yaz stajı ilanlarına bak',
+      yol: '/staj-ilanlari/yaz-staji',
+      aciklama: '2027 yaz stajı için açılan ilanlar ve programlar.',
+    },
+  }),
+
+  metinRehberi({
+    slug: 'staj-teklifi-kabul-ve-ret',
+    guncelleme: '2026-12-15',
+    baslik: 'Staj teklifi geldi: nasıl kabul edilir, nasıl reddedilir?',
+    seoBaslik: 'Staj teklifi nasıl kabul edilir, nasıl reddedilir? Örnek e-postalar ve birden fazla teklif',
+    ozet: 'Teklif geldiğinde ne kadar sürede cevap verilir, kabul etmeden önce neyi netleştirirsin, başka yerden cevap beklerken ne yaparsın.',
+    konu: 'staj',
+    etiketler: ['staj teklifi', 'staj kabul', 'staj reddetme', 'birden fazla teklif', 'yaz stajı', 'zorunlu staj'],
+    aciklama:
+      'Staj teklifine nasıl cevap verilir: kabul etmeden önce netleştirmen gerekenler, kopyalanabilir kabul ve ret ' +
+      'e-postaları, başka yerden cevap beklerken ne yapılır.',
+    hizliCevap:
+      'Teklif geldiğinde bir iki gün içinde teşekkür et ve cevabını ne zamana kadar vermen gerektiğini sor. Kabul ' +
+      'etmeden önce tarihleri, iş günü sayısını, birimi, ücret varsa tutarını ve sigortayı kimin yapacağını yazılı olarak ' +
+      'netleştir. Başka bir yerden cevap bekliyorsan bunu açıkça söyleyip kısa bir süre isteyebilirsin. Reddedeceksen kısa ' +
+      've kibar yaz. Kabul ettikten sonra vazgeçmek, özellikle zorunlu stajda okulun evrakını da etkilediği için son çare olmalı.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Teklif e-postası ya da telefonu geldiğinde ilk tepki hemen "evet" demek oluyor. Birkaç dakika durup neyi kabul ' +
+            'ettiğini netleştirmek, staj başladıktan sonra çıkabilecek sürprizleri önlüyor.',
+        ],
+      },
+      {
+        baslik: 'Teklif geldiğinde',
+        sirali: [
+          'Bir iki gün içinde cevap ver: teşekkür et ve teklifi aldığını yaz.',
+          'Cevabını ne zamana kadar vermen gerektiğini sor.',
+          'Teklif telefonla geldiyse ayrıntıları e-postayla istemeyi kibarca rica et.',
+          'Aşağıdaki maddeleri kontrol et, eksik olanları sor.',
+          'Kararını verdiğin gün yazılı olarak bildir.',
+        ],
+      },
+      {
+        baslik: 'Kabul etmeden önce netleştir',
+        kontrol: {
+          maddeler: [
+            'Başlangıç ve bitiş tarihi, toplam iş günü; okulunun istediği gün sayısını karşılıyor mu.',
+            'Haftada kaç gün çalışacağın ve cumartesinin sayılıp sayılmadığı.',
+            'Hangi birimde çalışacağın ve seni kimin gözeteceği.',
+            'Ücret ya da yemek, yol desteği var mı; varsa net mi brüt mü ([staj ücreti](/rehber/staj-ucreti-nasil-hesaplanir)).',
+            'Sigortayı kimin yapacağı ([staj sigortası](/rehber/staj-sigortasi-kim-yapar)).',
+            'Ofisten mi, uzaktan mı ([uzaktan staj kabul edilir mi](/rehber/uzaktan-staj-kabul-edilir-mi)).',
+            'Okulun istediği kabul yazısını ya da formu işyerinin imzalayıp imzalamayacağı.',
+          ],
+        },
+      },
+      {
+        baslik: 'Kabul e-postası örneği',
+        paragraflar: [
+          '"Merhaba [Ad Soyad], [şirket adı] yaz stajı teklifiniz için çok teşekkür ederim. Teklifi memnuniyetle kabul ' +
+            'ediyorum. [Başlangıç tarihi] - [bitiş tarihi] tarihleri arasında, toplam [gün sayısı] iş günü [birim adı] ' +
+            'biriminde staj yapacağımı teyit etmek isterim. Okulum zorunlu staj için kabul yazısı / staj formu istiyor; ' +
+            'ekte gönderiyorum, imzalayıp kaşeleyebilirseniz sevinirim. İyi çalışmalar, [Ad Soyad], [üniversite, bölüm, sınıf], ' +
+            '[telefon]"',
+          'Kabul yazısında nelerin olması gerektiği ve hazır bir taslak [staj kabul yazısı rehberinde](/rehber/staj-kabul-yazisi).',
+        ],
+      },
+      {
+        baslik: 'Başka bir yerden cevap bekliyorsan',
+        paragraflar: [
+          'Sık yaşanan durum: daha çok istediğin şirketin süreci devam ederken başka bir yerden teklif geliyor. Teklifi ' +
+            'cevapsız bırakmak ya da kabul edip sonra vazgeçmek yerine durumu dürüstçe söyleyip kısa bir süre isteyebilirsin. ' +
+            'İşyeri süre vermeyebilir; o zaman eldeki teklifle beklediğin süreç arasında karar vermen gerekir.',
+        ],
+        karsilastirma: {
+          kotuBaslik: 'Belirsiz',
+          iyiBaslik: 'Net',
+          kotu: [
+            'Biraz düşüneyim, size dönerim.',
+            '(Hiç cevap vermeden bir hafta beklemek.)',
+          ],
+          iyi: [
+            'Teklifiniz için teşekkür ederim. Devam eden bir başvuru sürecim var ve [tarih] tarihine kadar sonuçlanacak. O güne kadar cevap vermem mümkün olur mu?',
+            'Kararımı en geç [tarih] tarihinde size yazılı olarak bildireceğim.',
+          ],
+        },
+      },
+      {
+        baslik: 'Ret e-postası örneği',
+        paragraflar: [
+          '"Merhaba [Ad Soyad], [şirket adı] yaz stajı teklifiniz ve ayırdığınız zaman için çok teşekkür ederim. Uzun ' +
+            'düşündükten sonra bu yaz başka bir staj teklifini kabul etmeye karar verdim, bu yüzden teklifinizi ' +
+            'kabul edemiyorum. Süreç boyunca gösterdiğiniz ilgi için teşekkür eder, ileride birlikte çalışma fırsatı ' +
+            'olmasını umarım. İyi çalışmalar, [Ad Soyad]"',
+          'Gerekçeyi uzun uzun anlatmak zorunda değilsin. Kısa ve kibar bir ret, aynı şirkete ileride başvurmanın önünü açık bırakır.',
+        ],
+      },
+      {
+        baslik: 'Kabul ettikten sonra vazgeçmek',
+        paragraflar: [
+          'Mümkünse kaçın. İşyeri senin için yer ayırmış ve başka adaylara ret yazmış olabilir. Vazgeçmen gerekiyorsa ' +
+            'bunu öğrendiğin gün, telefonla ya da e-postayla, özür dileyerek bildir.',
+        ],
+        uyari:
+          'Zorunlu stajda kabul yazısını ve formu okula teslim ettiysen okul sigorta girişini bu belgelere göre yapıyor. ' +
+          'Vazgeçersen okulunun staj birimine de hemen haber ver ([staj birimiyle çalışmak](/rehber/universite-staj-birimi)); ' +
+          'ne yapılacağı okulunun yönergesine göre değişiyor.',
+      },
+    ],
+    sss: [
+      {
+        soru: 'Staj teklifine kaç gün içinde cevap verilmeli?',
+        cevap:
+          'Teklifi aldığını bir iki gün içinde bildirmen iyi olur. Kesin cevap için işyerinin verdiği süre geçerli; süre söylenmediyse ne zamana kadar cevap vermen gerektiğini sor.',
+      },
+      {
+        soru: 'Staj teklifini nasıl reddederim?',
+        cevap:
+          'Kısa ve kibar bir e-postayla: teklif için teşekkür et, kabul edemeyeceğini söyle, ilgileri için tekrar teşekkür et. Uzun bir gerekçe yazmak zorunda değilsin.',
+      },
+      {
+        soru: 'Başka bir yerden cevap beklerken teklif gelirse ne yapmalıyım?',
+        cevap:
+          'Durumu dürüstçe söyleyip diğer sürecin sonuçlanacağı tarihe kadar süre isteyebilirsin. İşyeri süre vermezse eldeki teklifle beklediğin süreç arasında karar vermen gerekir.',
+      },
+      {
+        soru: 'Kabul ettiğim stajdan vazgeçebilir miyim?',
+        cevap:
+          'Vazgeçebilirsin ama işyerine ve okul evrakı verdiysen okulunun staj birimine hemen haber vermelisin. Okul sigorta girişini teslim ettiğin belgelere göre yaptığı için ne yapılacağı okulunun yönergesine göre değişiyor.',
+      },
+    ],
+    dayanak:
+      'Staj teklifinin kabulünü ya da reddini düzenleyen bir mevzuat yok; bu yazı başvuru ve işe alım pratiğini ' +
+      'özetliyor. Zorunlu stajda belge ve tarihler için kendi okulunun staj yönergesi, ücret ve sigorta için resmî kaynak önce gelir.',
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Staj kabul yazısını hazırla',
+      yol: '/rehber/staj-kabul-yazisi',
+      aciklama: 'Teklifi kabul ettikten sonra okulun istediği belge ve örnek metin.',
+    },
+  }),
 ];
