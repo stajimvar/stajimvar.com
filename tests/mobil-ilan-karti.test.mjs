@@ -264,9 +264,15 @@ test('konum ve çalışma biçimi bir satırda, etiketler altında, eylem sağ a
   assert.equal((kod.match(/\{tipEtiketi\}/g) || []).length, 1);
   const etiketSatiri = kod.slice(kod.indexOf('{(yurtdisi || turkiyeEtiketi || tipEtiketi) && ('));
   assert.match(etiketSatiri.slice(0, etiketSatiri.indexOf('</p>')), /\{tipEtiketi\}/);
-  assert.match(kod, /\{sonBasvuru && \(\s*<p className="mt-2 flex items-center gap-1\.5 text-xs leading-4 text-gray-600">\s*<Calendar/);
-  const orta = kod.slice(kod.indexOf('<div className="min-w-0 flex-1">'), kod.indexOf('<div className="absolute right-2 top-2 z-10">'));
-  assert.match(orta, /<div className="mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">\s*<div className="min-w-0 flex-1 basis-28">/);
+  /*
+    16 Aralık 2026: geniş ekranın kompakt satırı (`satir`) yalnız `xl:`
+    sınıfları ekliyor (`S(...)`); telefondaki sınıflar aynen duruyor.
+  */
+  assert.match(kod, /\{sonBasvuru && \(\s*<p className=\{?[`"]mt-2 flex items-center gap-1\.5 text-xs leading-4 text-gray-600[`"$]/);
+  const ortaBasi = kod.search(/className=\{?[`"]min-w-0 flex-1[`"$]/);
+  assert.ok(ortaBasi > 0, 'orta sütun bulunamadı');
+  const orta = kod.slice(ortaBasi, kod.indexOf('<div className="absolute right-2 top-2 z-10">'));
+  assert.match(orta, /<div className=\{?[`"]mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2[`"$][^>]*>\s*<div className=\{?[`"]min-w-0 flex-1 basis-28[`"$]/);
   /* Sıra: konum → etiketler → son başvuru → eylem. */
   const sira = ['{(konumMetni || calismaMetni) && (', '{(yurtdisi || turkiyeEtiketi || tipEtiketi) && (', '{sonBasvuru && (', 'ilanını incele'].map((x) => orta.indexOf(x));
   assert.ok(sira.every((x, i) => x > 0 && (i === 0 || x > sira[i - 1])), `sıra: ${sira}`);
@@ -274,7 +280,7 @@ test('konum ve çalışma biçimi bir satırda, etiketler altında, eylem sağ a
   assert.match(orta, /aria-label=\{`\$\{listing\.title\} ilanını incele`\}/);
   assert.doesNotMatch(kod, /pl-\[68px\]/);
   /* Kaydet köşede; başlık ve şirket onun altına girmesin diye pr-10. */
-  assert.match(kod, /text-slate-900 pr-10">/);
+  assert.match(kod, /text-slate-900 pr-10["$]/);
   assert.match(kod, /break-words pr-10 text-sm leading-5 text-gray-700/);
   assert.equal((kod.match(/onClick=\{ilanaGit\}/g) || []).length, 2);
 });
