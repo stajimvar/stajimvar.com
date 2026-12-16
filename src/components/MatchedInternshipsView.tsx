@@ -32,6 +32,9 @@ import {
   Info,
   Briefcase,
   GraduationCap,
+  Rocket,
+  Clock,
+  Layers,
 } from 'lucide-react';
 import { InternshipListing, StudentProfile, MatchBreakdown, ApplicationRecord } from '../types';
 import { calculateInternshipMatch } from '../utils/matchingEngine';
@@ -39,6 +42,15 @@ import { InternshipCard } from './InternshipCard';
 import { ANASAYFA_ILK_KART } from '../lib/anasayfa-baglantilari.mjs';
 import { ANASAYFA_LISTE_KART, ANASAYFA_LISTE_ADIMI } from '../lib/anasayfa-baglantilari.mjs';
 import { seninIcinSec } from '../lib/senin-icin.mjs';
+
+/** Ana sayfa kartındaki tür hapları (yalnız ilanı olanlar çiziliyor). */
+const HERO_TURLERI = [
+  { id: 'staj', etiket: 'Staj', cumlede: 'staj', ikon: GraduationCap },
+  { id: 'uzun_donem', etiket: 'Uzun dönem', cumlede: 'uzun dönem staj', ikon: Clock },
+  { id: 'trainee', etiket: 'Trainee', cumlede: 'trainee', ikon: Layers },
+  { id: 'mt', etiket: 'MT', cumlede: 'MT', ikon: Rocket },
+  { id: 'erken_kariyer', etiket: 'Erken kariyer', cumlede: 'erken kariyer', ikon: TrendingUp },
+] as const;
 import { fetchOpportunities, fetchSavedListingIds, toggleSavedListing } from '../lib/opportunities';
 import { SonucYok, type AktifSuzgec } from './SonucYok';
 import { SonrakiAdim } from './SonrakiAdim';
@@ -1575,6 +1587,37 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       - aksi hâlde (ya da dağılım yoksa) sayı "toplam" diye sunulmuyor:
         "N ilan gösteriliyor · devamı var". Ayrı sayaç ya da telafi yok.
   */
+  /*
+    ANA SAYFA KARTI (16 Aralık 2026, kullanıcının gönderdiği tasarım)
+
+    Yalnız ana sayfada (`giris` yok); /staj-ilanlari kendi iki satırlık
+    girişini koruyor. h1 yerinde ve aynı metinle duruyor ("Staj İlanları",
+    12 Aralık SEO kararı); kartta küçük üst etiket gibi görünüyor, büyük
+    satır "Kariyerine ilk adımı at".
+
+    Tür hapları sitedeki GERÇEK türlerden: tasarımdaki "Part-time" ve "Tam
+    zamanlı" sitede yok, boş liste açmasınlar diye çizilmiyor. Yalnız ilanı
+    olan tür görünüyor; sayı sunucunun tür dağılımından (`tipFacets`),
+    yoksa yüklenen sayfadan.
+  */
+  const anaGiris = !giris;
+  const heroTurleri = React.useMemo(() => {
+    const sayim: Record<string, number> = {};
+    if (tipFacets && tipFacets.length > 0) {
+      for (const satir of tipFacets) sayim[satir.tip] = (sayim[satir.tip] ?? 0) + satir.count;
+    } else {
+      Object.assign(sayim, ilanTipiSayimlari);
+    }
+    return HERO_TURLERI.filter((t) => (sayim[t.id] ?? 0) > 0 || ilanTipleri.includes(t.id));
+  }, [tipFacets, ilanTipiSayimlari, ilanTipleri]);
+  const heroAltSatir = React.useMemo(() => {
+    const adlar = heroTurleri.slice(0, 3).map((t) => t.cumlede);
+    if (adlar.length === 0) return 'Staj ilanlarını tek yerde keşfet.';
+    if (adlar.length === 1) return `${adlar[0][0].toLocaleUpperCase('tr')}${adlar[0].slice(1)} ilanlarını keşfet.`;
+    const metin = `${adlar.slice(0, -1).join(', ')} ve ${adlar[adlar.length - 1]} programlarını keşfet.`;
+    return metin[0].toLocaleUpperCase('tr') + metin.slice(1);
+  }, [heroTurleri]);
+
   const turToplami = React.useMemo(() => {
     if (!tipFacets) return null;
     return tipFacets
@@ -2635,20 +2678,117 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             eskisi gibi iki satır — yeni sınıfların hepsi `lg:` önekli.
             Simge süs: `aria-hidden`, metin onsuz da eksiksiz.
           */}
-          <div className="pb-2 pt-3 sm:pb-0 sm:pt-0 lg:relative lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:py-5 lg:px-6 lg:shadow-xs xl:pr-44">
+          <div
+            data-ana-kart={anaGiris ? '' : undefined}
+            className={
+              anaGiris
+                ? 'relative mt-3 overflow-hidden rounded-3xl border border-blue-100 bg-[#eef4fc] shadow-xs sm:mt-0'
+                : 'pb-2 pt-3 sm:pb-0 sm:pt-0 lg:relative lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:py-5 lg:px-6 lg:shadow-xs xl:pr-44'
+            }
+          >
+            {anaGiris && (
+              /*
+                Fotoğraf kullanıcının gönderdiği görselden (public/anasayfa-gorselleri,
+                kaynak.json). Görseldeki yazılar kırpıldı; metin aşağıda gerçek
+                HTML. Sol kenar maskeyle arka plana karışıyor, telefonda metin
+                fotoğrafın üstüne binebiliyor.
+              */
+              <picture>
+                <source
+                  type="image/avif"
+                  srcSet="/anasayfa-gorselleri/ogrenciler-340.avif 340w, /anasayfa-gorselleri/ogrenciler-664.avif 664w"
+                  sizes="(min-width: 640px) 300px, 55vw"
+                />
+                <img
+                  src="/anasayfa-gorselleri/ogrenciler-340.webp"
+                  srcSet="/anasayfa-gorselleri/ogrenciler-340.webp 340w, /anasayfa-gorselleri/ogrenciler-664.webp 664w"
+                  sizes="(min-width: 640px) 300px, 55vw"
+                  width={664}
+                  height={670}
+                  alt=""
+                  aria-hidden
+                  fetchPriority="high"
+                  decoding="async"
+                  className="pointer-events-none absolute bottom-0 right-0 h-full w-auto max-w-[58%] object-cover object-left-bottom [mask-image:linear-gradient(to_right,transparent,black_28%)] sm:max-w-[48%] lg:max-w-[42%]"
+                />
+              </picture>
+            )}
+            <div
+              className={
+                anaGiris
+                  ? 'relative max-w-[64%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[58%] [&>h1]:text-[11px] [&>h1]:font-bold [&>h1]:uppercase [&>h1]:leading-4 [&>h1]:tracking-[0.14em] [&>h1]:text-blue-700'
+                  : 'contents'
+              }
+            >
             <h1 className="text-lg font-extrabold leading-6 tracking-tight text-slate-900 sm:text-xl sm:leading-7 lg:text-[28px] lg:leading-9">
             {giris?.baslik ?? ANA_SAYFA_H1}
             </h1>
-            <p className="mt-0.5 text-sm leading-5 text-gray-600 lg:mt-1.5">
+            {anaGiris && (
+              <>
+                <p className="mt-1.5 text-[27px] font-black leading-[1.08] tracking-tight text-slate-900 sm:text-4xl lg:text-[44px]">
+                  Kariyerine ilk adımı at
+                </p>
+                <p className="mt-2 text-sm leading-5 text-slate-600 sm:text-base sm:leading-6">{heroAltSatir}</p>
+              </>
+            )}
+            <p className={anaGiris ? 'sr-only' : 'mt-0.5 text-sm leading-5 text-gray-600 lg:mt-1.5'}>
             {giris?.aciklama ?? 'Şirketlerin kariyer sayfalarından derlenen ve StajımVar’da yayımlanan staj ilanlarını keşfet.'}
             </p>
+            </div>
+            {anaGiris && heroTurleri.length > 0 && (
+              <ul aria-label="İlan türü" className="relative flex gap-2 overflow-x-auto px-4 pb-4 pt-1 [scrollbar-width:none] sm:px-7 sm:pb-6">
+                {heroTurleri.map((t) => {
+                  const secili = ilanTipleri.length === 1 && ilanTipleri[0] === t.id;
+                  return (
+                    <li key={t.id} className="shrink-0">
+                      <button
+                        type="button"
+                        aria-pressed={secili}
+                        onClick={() => setIlanTipleri(secili ? [] : [t.id])}
+                        className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-xs transition-colors ${
+                          secili
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white/95 text-slate-800 ring-1 ring-blue-100 hover:bg-white'
+                        }`}
+                      >
+                        <t.ikon aria-hidden className={`h-4 w-4 ${secili ? 'text-white' : 'text-blue-600'}`} />
+                        {t.etiket}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {!anaGiris && (
             <div aria-hidden className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 xl:block">
               <span className="absolute -left-6 top-6 h-12 w-10 -rotate-12 rounded-lg border border-blue-100 bg-white shadow-sm" />
               <span className="relative flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-600/30">
                 <Briefcase className="h-10 w-10 text-white" strokeWidth={1.75} />
               </span>
             </div>
+            )}
           </div>
+          {anaGiris && (
+            /*
+              Tasarımdaki arama kutusu: üst çubuktaki aramayla aynı durum
+              (`searchQuery`), ikinci bir arama yok.
+            */
+            <div role="search" className="relative mt-3 sm:mt-0">
+              <label htmlFor="ana-sayfa-arama" className="sr-only">
+                Staj veya şirket ara
+              </label>
+              <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
+              <input
+                id="ana-sayfa-arama"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Staj veya şirket ara…"
+                autoComplete="off"
+                className="h-12 w-full rounded-2xl border border-gray-200 bg-white pl-12 pr-4 text-base text-slate-900 shadow-xs placeholder:text-slate-500 focus:border-blue-600 focus:outline-none"
+              />
+            </div>
+          )}
           <h2 className={`${LISTE_BASLIGI_YAZISI} sr-only`}>
             İlanları keşfet ({gosterilecekToplam})
           </h2>
