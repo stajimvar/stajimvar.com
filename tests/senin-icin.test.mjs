@@ -68,9 +68,9 @@ test('en fazla 6 kart, şirket başına en fazla 2', () => {
   assert.equal(sonuc.kayitlar.filter((x) => x.companyName === 'Bosch').length, 2);
 });
 
-test('ana sayfa listesi: 12 kart, 12şer açılıyor; ön render 6 kartta kalıyor', () => {
-  assert.equal(ANASAYFA_LISTE_KART, 12);
-  assert.equal(ANASAYFA_LISTE_ADIMI, 12);
+test('ana sayfa listesi: sayfa 10 kart, 10ar açılıyor; ön render 6 kartta kalıyor', () => {
+  assert.equal(ANASAYFA_LISTE_KART, 10);
+  assert.equal(ANASAYFA_LISTE_ADIMI, 10);
   assert.equal(ANASAYFA_ILK_KART, 6);
   const mv = oku('src/components/MatchedInternshipsView.tsx');
   assert.match(mv, /gosterilenIlanlar\.length < Math\.max\(ANASAYFA_ILK_KART, listeSiniri\)/);

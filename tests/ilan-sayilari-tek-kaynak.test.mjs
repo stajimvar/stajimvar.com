@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { sayaclariDuzenle, sayacSatiri, rehberSayilari, ilSayisi } from '../src/lib/site-sayaclari.mjs';
-import { sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
+import { sirketBasinaSinirla, sirketBasinaYay } from '../src/lib/anasayfa-arama.mjs';
 import { kararSeridi, KAYNAKTA_YOK } from '../src/lib/karar-seridi.mjs';
 import { kaynaktakiDonem, acikDonem, donemBitisi, DONEM_YOK } from '../src/lib/staj-turu.mjs';
 import { resolveListingCountry } from '../src/lib/global-preferences.mjs';
@@ -63,15 +63,19 @@ test('varsayılan liste Türkiye; yurt dışı ayrı görünüm; başlık yıls�
   assert.equal(stajIlanlariBasligi(), 'Güncel staj ilanları — Stajyer iş ilanları | StajımVar');
 });
 
-test('bir şirketin 3. ilanı ana sayfada yok; sıra değişmiyor', () => {
+test('ana sayfa: her şirketin ilk 2 ilanı önce, kalanlar sonraki turda; hiçbir ilan atılmıyor', () => {
   const ilanlar = [
     { id: 1, company_id: 'a' }, { id: 2, company_id: 'a' }, { id: 3, company_id: 'b' },
     { id: 4, company_id: 'a' }, { id: 5, companyName: 'C' }, { id: 6, companyName: 'c' }, { id: 7, companyName: 'C' },
   ];
   assert.deepEqual(sirketBasinaSinirla(ilanlar).map((x) => x.id), [1, 2, 3, 5, 6]);
-  /* Ön render ve React aynı işlev. */
+  const yayilmis = sirketBasinaYay(ilanlar).map((x) => x.id);
+  assert.deepEqual(yayilmis, [1, 2, 3, 5, 6, 4, 7]);
+  /* İlk tur ön render'ın kartlarıyla aynı. */
+  assert.deepEqual(yayilmis.slice(0, 5), sirketBasinaSinirla(ilanlar).map((x) => x.id));
+  /* Ön render ilk kartları, React bütün listeyi aynı kurala göre diziyor. */
   assert.match(ON, /sirketBasinaSinirla\(tohumIlanlari\.length \? tohumIlanlari : ilanlar\)/);
-  assert.match(oku('src/components/MatchedInternshipsView.tsx'), /sirketBasinaSinirla\(filteredListings, sirketBasinaEnFazla/);
+  assert.match(oku('src/components/MatchedInternshipsView.tsx'), /sirketBasinaYay\(filteredListings, sirketBasinaEnFazla/);
   assert.match(oku('src/App.tsx'), /sirketBasinaEnFazla=\{stajIlanlariAdresi \? undefined : ANASAYFA_SIRKET_BASINA_KART\}/);
 });
 

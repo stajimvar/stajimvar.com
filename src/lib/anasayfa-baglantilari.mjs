@@ -120,8 +120,9 @@ export const ANASAYFA_ILK_KART = 6;
  * varken şirket sınırı 9 kart bırakıyordu.
  * "Daha fazla ilan göster" her basışta ANASAYFA_LISTE_ADIMI kart açıyor.
  */
-export const ANASAYFA_LISTE_KART = 12;
-export const ANASAYFA_LISTE_ADIMI = 12;
+/* 16 Aralık 2026 akşam (kullanıcı isteği): sayfa başına 10 ilan; telefonda "Daha fazla" da 10'ar açıyor. */
+export const ANASAYFA_LISTE_KART = 10;
+export const ANASAYFA_LISTE_ADIMI = 10;
 
 /* ------------------------------------------------- tanıtım metni */
 

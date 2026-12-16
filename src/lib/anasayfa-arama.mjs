@@ -49,6 +49,45 @@ export function sirketBasinaSinirla(kayitlar, enFazla = ANASAYFA_SIRKET_BASINA_K
   return sonuc;
 }
 
+/**
+ * TÜM İLANLAR, ŞİRKETLER YAYILARAK (16 Aralık 2026)
+ *
+ * Kullanıcı isteği: ana sayfadaki ilanlar sayfası 278 açık ilandan
+ * yalnız şirket sınırına takılmayanları (7 sayfa) gösteriyordu; artık
+ * hepsi görünüyor. Çeşitlilik korunuyor: önce her şirketin ilk `enFazla`
+ * kaydı katalog sırasıyla geliyor (bu tur `sirketBasinaSinirla` ile
+ * birebir aynı, ön render'ın ilk kartları değişmiyor), ardından kalanlar
+ * aynı kuralla ikinci turda, sonra üçüncü... Hiçbir ilan atılmıyor, hiçbir
+ * şirket öne alınmıyor; bir turun içinde sıra katalogun sırası.
+ * @template T
+ * @param {T[]} kayitlar
+ * @param {number} enFazla
+ * @param {(k: T) => unknown} [ilanOf]
+ * @returns {T[]}
+ */
+export function sirketBasinaYay(kayitlar, enFazla = ANASAYFA_SIRKET_BASINA_KART, ilanOf = (k) => k) {
+  let kalan = Array.isArray(kayitlar) ? kayitlar : [];
+  const sonuc = [];
+  while (kalan.length) {
+    const sayac = new Map();
+    const sonraki = [];
+    for (const k of kalan) {
+      const anahtar = sirketAnahtari(ilanOf(k));
+      if (anahtar) {
+        const n = sayac.get(anahtar) ?? 0;
+        if (n >= enFazla) {
+          sonraki.push(k);
+          continue;
+        }
+        sayac.set(anahtar, n + 1);
+      }
+      sonuc.push(k);
+    }
+    kalan = sonraki;
+  }
+  return sonuc;
+}
+
 /*
   81 İL (30 Kasım 2026): şehir kutusu yalnız ilanı olan illeri gösteriyordu;
   Konya seçilemiyordu. Artık hepsi duruyor: ilanı olanlar sayısıyla önce,

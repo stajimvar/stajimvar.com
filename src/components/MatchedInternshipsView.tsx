@@ -89,7 +89,7 @@ import { BOLUM_ADLARI } from '../data/bolum-adlari.mjs';
 import { SirketSonuclari } from './SirketSonuclari';
 /* Bölüm seçicisi (panel): hafif liste, alfabetik. */
 const BOLUM_SECENEKLERI = [...(BOLUM_ADLARI as Array<[string, string]>)].sort((a, b) => a[1].localeCompare(b[1], 'tr'));
-import { ilSecenekleri, sirketBasinaSinirla } from '../lib/anasayfa-arama.mjs';
+import { ilSecenekleri, sirketBasinaYay } from '../lib/anasayfa-arama.mjs';
 import { BOLUM_YOK, bolumEslesmesi, bolumeGoreAyir } from '../lib/ilan-bolumu.mjs';
 import { KARIYER_MERKEZLERI } from '../data/kariyerMerkezleri';
 import { COGRAFYA, ilanCografyasi } from '../lib/ilan-cografyasi.mjs';
@@ -1047,14 +1047,16 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   }, [filteredListings, acikBolumler]);
 
   /*
-    ANA SAYFADA ŞİRKET ÇEŞİTLİLİĞİ (30 Kasım 2026): aynı şirketin üçüncü
-    kartı gösterilmiyor; sayılar (`filteredListings`) değişmiyor, ilanlar
-    /staj-ilanlari'de ve şirket sayfasında. Ön render aynı işlevi çağırıyor.
+    ANA SAYFADA ŞİRKET ÇEŞİTLİLİĞİ (30 Kasım 2026, 16 Aralık'ta değişti):
+    artık hiçbir ilan çıkmıyor (kullanıcı isteği: 278 ilanın 7 sayfası
+    görünüyordu). Her şirketin ilk iki kartı önce, kalanlar sonraki
+    turlarda geliyor (`sirketBasinaYay`). İlk tur ön render'ın kullandığı
+    `sirketBasinaSinirla` ile aynı, ilk kartlar değişmiyor.
   */
   const gosterilenIlanlar = useMemo(
     () =>
       sirketBasinaEnFazla && selectedCompanies.length === 0
-        ? sirketBasinaSinirla(filteredListings, sirketBasinaEnFazla, (x: { listing: InternshipListing }) => x.listing)
+        ? sirketBasinaYay(filteredListings, sirketBasinaEnFazla, (x: { listing: InternshipListing }) => x.listing)
         : filteredListings,
     [filteredListings, sirketBasinaEnFazla, selectedCompanies.length],
   );
@@ -1066,7 +1068,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     gösteriyordu: 24'lük ilk sayfada 17 Bosch ilanı varken 9 kart
     (ölçüldü, canlı). Artık sınır ANASAYFA_LISTE_KART; eksikse sonraki
     sayfalar isteniyor (aşağıdaki yükleme efekti). "Daha fazla ilan
-    göster" sayfayı başa atmadan 12 kart daha açıyor; gerekirse arkadan
+    göster" sayfayı başa atmadan 10 kart daha açıyor; gerekirse arkadan
     yeni sayfa istiyor. /staj-ilanlari'de (şirket sınırı yok) eskisi gibi.
   */
   const anaSayfaListesi = Boolean(sirketBasinaEnFazla);
@@ -1613,7 +1615,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     onLoadMoreCountriesPage?.();
   }, [yurtdisiSecili, sayiIcinYukle, subTab, seciliAlanlar.length, countrySelection, hasMoreCountriesPage, allListings, onLoadMoreCountriesPage, daraltmaVar, sortBy, panelGorunur, sirketBasinaEnFazla, gosterilenIlanlar.length, listeSiniri]);
 
-  /* Süzgeç, arama, sıralama ya da bölge değişince liste yeniden 12 kartla başlıyor. */
+  /* Süzgeç, arama, sıralama ya da bölge değişince liste yeniden 10 kartla başlıyor. */
   const listeSifirlamaAnahtari = `${sortBy}|${searchQuery}|${subTab}|${countrySelection}|${acikSuzgecSayisi}`;
   const oncekiSifirlamaAnahtari = useRef(listeSifirlamaAnahtari);
   useEffect(() => {
@@ -3514,13 +3516,13 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               {/*
                 İNCE GEÇİŞ (16 Aralık 2026): sayfa numarası yok, sayfa başa
                 atlamıyor. Ana sayfada kaç ilanın gösterildiği ince bir çubukla
-                yazıyor; düğme aynı yerde 12 kart daha açıyor.
+                yazıyor; düğme aynı yerde 10 kart daha açıyor.
               */}
               {sayfali && (sonrakiSayfaVar || masaustuSayfa > 0) && (
                 /*
                   SAYFA NUMARALARI — YALNIZ GENİŞ EKRANDA (16 Aralık 2026,
                   bilgisayar tasarımı). Telefonda ince ilerleme çizgisi ve
-                  "Daha fazla" düğmesi duruyor. Sayfa 12 ilan. Katalog parça
+                  "Daha fazla" düğmesi duruyor. Sayfa 10 ilan. Katalog parça
                   parça geliyor: son sayfa ancak hepsi gelince biliniyor,
                   o zamana kadar sonda "…" duruyor; uydurma bir son sayı yok.
                 */
