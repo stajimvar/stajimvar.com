@@ -2716,7 +2716,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             <div
               className={
                 anaGiris
-                  ? 'relative max-w-[64%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[58%] [&>h1]:text-sm [&>h1]:font-bold [&>h1]:leading-5 [&>h1]:tracking-normal [&>h1]:text-blue-700'
+                  ? 'relative max-w-[54%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[58%] [&>h1]:text-sm [&>h1]:font-bold [&>h1]:leading-5 [&>h1]:tracking-normal [&>h1]:text-blue-700'
                   : 'contents'
               }
             >
@@ -2726,7 +2726,9 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             {anaGiris && (
               <>
                 <p className="mt-1.5 text-[27px] font-black leading-[1.08] tracking-tight text-slate-900 sm:text-4xl lg:text-[44px]">
-                  Kariyerine ilk adımı at
+                  Kariyerine
+                  <br />
+                  ilk adımı at
                 </p>
                 <p className="mt-2 text-sm leading-5 text-slate-600 sm:text-base sm:leading-6">{heroAltSatir}</p>
               </>
@@ -2772,8 +2774,10 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             /*
               Tasarımdaki arama kutusu: üst çubuktaki aramayla aynı durum
               (`searchQuery`), ikinci bir arama yok.
+              Geniş ekranda üst çubukta zaten açık bir arama kutusu var;
+              orada ikincisi çizilmiyor.
             */
-            <div role="search" className="relative mt-3 sm:mt-0">
+            <div role="search" className="relative mt-3 sm:mt-0 lg:hidden">
               <label htmlFor="ana-sayfa-arama" className="sr-only">
                 Staj veya şirket ara
               </label>
