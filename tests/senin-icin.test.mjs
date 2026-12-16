@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { seninIcinSec, SENIN_ICIN_ADET } from '../src/lib/senin-icin.mjs';
+import { ANASAYFA_LISTE_KART, ANASAYFA_LISTE_ADIMI, ANASAYFA_ILK_KART } from '../src/lib/anasayfa-baglantilari.mjs';
+
+const KOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const oku = (y) => fs.readFileSync(path.join(KOK, y), 'utf8');
+
+const bugun = new Date('2026-12-16T12:00:00Z');
+let sayac = 0;
+const ilan = (x) => ({
+  id: `i${++sayac}`,
+  companyId: x.sirket ?? `s${sayac}`,
+  companyName: x.sirket ?? `Şirket ${sayac}`,
+  title: x.baslik ?? 'Stajyer',
+  description: '',
+  department: x.bolum ?? '',
+  city: x.sehir ?? 'Ankara',
+  applicationDeadline: x.bitis ?? '',
+});
+
+const ogrenci = (x = {}) => ({ id: 'o1', department: 'Bilgisayar Mühendisliği', city: '', preferences: { cities: [] }, ...x });
+
+test('ziyaretçi ya da boş profil: bölüm çizilmiyor', () => {
+  const liste = [ilan({}), ilan({}), ilan({})];
+  assert.equal(seninIcinSec(liste, null, { bugun }), null);
+  assert.equal(seninIcinSec(liste, { id: 'o', department: '', preferences: { cities: [] } }, { bugun }), null);
+});
+
+test('önce bölüm, sonra şehir, sonra en yeniler; tekrar yok', () => {
+  const yeni = ilan({ baslik: 'Pazarlama Stajyeri', sehir: 'Bursa' });
+  const sehirli = ilan({ baslik: 'İK Stajyeri', sehir: 'İstanbul' });
+  const yazilim = ilan({ baslik: 'Yazılım Geliştirme Stajyeri', sehir: 'Ankara' });
+  const yazilimIst = ilan({ baslik: 'Backend Yazılım Stajyeri', sehir: 'İstanbul' });
+  const gosterilen = ilan({ baslik: 'Yazılım Stajyeri', sehir: 'İstanbul' });
+  const sonuc = seninIcinSec([yeni, sehirli, yazilim, yazilimIst, gosterilen], ogrenci({ preferences: { cities: ['İstanbul'] } }), {
+    bugun,
+    haric: new Set([gosterilen.id]),
+  });
+  assert.ok(sonuc);
+  assert.deepEqual(sonuc.kayitlar.map((x) => x.id), [yazilimIst.id, yazilim.id, sehirli.id, yeni.id]);
+  assert.equal(sonuc.bolumVar, true);
+  assert.equal(sonuc.sehirVar, true);
+});
+
+test('süresi geçmiş ilan seçilmiyor; aynı kademede son başvurusu yakın olan önce', () => {
+  const gecmis = ilan({ baslik: 'Yazılım Stajyeri', bitis: '2026-12-01' });
+  const uzak = ilan({ baslik: 'Yazılım Stajyeri', bitis: '2027-03-01' });
+  const yakin = ilan({ baslik: 'Yazılım Stajyeri', bitis: '2026-12-20' });
+  const tarihsiz = ilan({ baslik: 'Yazılım Stajyeri' });
+  const sonuc = seninIcinSec([gecmis, uzak, yakin, tarihsiz], ogrenci(), { bugun });
+  assert.deepEqual(sonuc.kayitlar.map((x) => x.id), [yakin.id, uzak.id, tarihsiz.id]);
+});
+
+test('hiç eşleşme yoksa ya da 3 ilandan azsa bölüm çizilmiyor (boş liste yok)', () => {
+  assert.equal(seninIcinSec([ilan({}), ilan({}), ilan({})], ogrenci(), { bugun }), null);
+  assert.equal(seninIcinSec([ilan({ baslik: 'Yazılım Stajyeri' }), ilan({})], ogrenci(), { bugun }), null);
+});
+
+test('en fazla 6 kart, şirket başına en fazla 2', () => {
+  const liste = Array.from({ length: 10 }, () => ilan({ baslik: 'Yazılım Stajyeri', sirket: 'Bosch' }))
+    .concat(Array.from({ length: 10 }, () => ilan({ baslik: 'Yazılım Stajyeri' })));
+  const sonuc = seninIcinSec(liste, ogrenci(), { bugun });
+  assert.equal(sonuc.kayitlar.length, SENIN_ICIN_ADET);
+  assert.equal(sonuc.kayitlar.filter((x) => x.companyName === 'Bosch').length, 2);
+});
+
+test('ana sayfa listesi: 12 kart, 12şer açılıyor; ön render 6 kartta kalıyor', () => {
+  assert.equal(ANASAYFA_LISTE_KART, 12);
+  assert.equal(ANASAYFA_LISTE_ADIMI, 12);
+  assert.equal(ANASAYFA_ILK_KART, 6);
+  const mv = oku('src/components/MatchedInternshipsView.tsx');
+  assert.match(mv, /gosterilenIlanlar\.length < Math\.max\(ANASAYFA_ILK_KART, listeSiniri\)/);
+  assert.match(mv, /gosterilenIlanlar\.slice\(0, listeSiniri\)/);
+  assert.match(mv, /Senin için seçtiklerimiz/);
+  assert.match(mv, /Yeni eklenenler/);
+});

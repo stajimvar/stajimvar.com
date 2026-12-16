@@ -110,6 +110,19 @@ export function anaSayfaSehirBaglantisi() {
  */
 export const ANASAYFA_ILK_KART = 6;
 
+/**
+ * UYGULAMADA YENİ EKLENENLER LİSTESİ (16 Aralık 2026)
+ *
+ * Ön render ilk HTML'de 6 kart yazmaya devam ediyor (ana sayfa
+ * /staj-ilanlari'nin alt kümesi olmasın diye). Uygulama açıldığında ise
+ * liste şirket sınırından SONRA en az bu kadar kart gösteriyor; eksikse
+ * sonraki sayfalar isteniyor. Ölçüldü: 24'lük ilk sayfada 17 Bosch ilanı
+ * varken şirket sınırı 9 kart bırakıyordu.
+ * "Daha fazla ilan göster" her basışta ANASAYFA_LISTE_ADIMI kart açıyor.
+ */
+export const ANASAYFA_LISTE_KART = 12;
+export const ANASAYFA_LISTE_ADIMI = 12;
+
 /* ------------------------------------------------- tanıtım metni */
 
 /**
