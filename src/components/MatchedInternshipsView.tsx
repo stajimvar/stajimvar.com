@@ -44,7 +44,7 @@ import { calculateInternshipMatch } from '../utils/matchingEngine';
 import { InternshipCard } from './InternshipCard';
 import { ANASAYFA_ILK_KART } from '../lib/anasayfa-baglantilari.mjs';
 import { ANASAYFA_LISTE_KART, ANASAYFA_LISTE_ADIMI } from '../lib/anasayfa-baglantilari.mjs';
-import { seninIcinSec } from '../lib/senin-icin.mjs';
+import { seninIcinSec, SENIN_ICIN_ADET, SENIN_ICIN_ADIMI } from '../lib/senin-icin.mjs';
 
 /** Ana sayfa kartındaki tür hapları (yalnız ilanı olanlar çiziliyor). */
 /*
@@ -89,7 +89,7 @@ import { BOLUM_ADLARI } from '../data/bolum-adlari.mjs';
 import { SirketSonuclari } from './SirketSonuclari';
 /* Bölüm seçicisi (panel): hafif liste, alfabetik. */
 const BOLUM_SECENEKLERI = [...(BOLUM_ADLARI as Array<[string, string]>)].sort((a, b) => a[1].localeCompare(b[1], 'tr'));
-import { ilSecenekleri, sirketBasinaSinirla } from '../lib/anasayfa-arama.mjs';
+import { ilSecenekleri } from '../lib/anasayfa-arama.mjs';
 import { BOLUM_YOK, bolumEslesmesi, bolumeGoreAyir } from '../lib/ilan-bolumu.mjs';
 import { KARIYER_MERKEZLERI } from '../data/kariyerMerkezleri';
 import { COGRAFYA, ilanCografyasi } from '../lib/ilan-cografyasi.mjs';
@@ -1047,17 +1047,12 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   }, [filteredListings, acikBolumler]);
 
   /*
-    ANA SAYFADA ŞİRKET ÇEŞİTLİLİĞİ (30 Kasım 2026): aynı şirketin üçüncü
-    kartı gösterilmiyor; sayılar (`filteredListings`) değişmiyor, ilanlar
-    /staj-ilanlari'de ve şirket sayfasında. Ön render aynı işlevi çağırıyor.
+    TEK LİSTE, YENİDEN ESKİYE (16 Aralık 2026, kullanıcı kararı): yeni
+    eklenenler tüm ilan listesiyle birleşti; şirket sınırı kalktı, hiçbir
+    ilan ana sayfadan çıkmıyor, sıra katalogun sırası. `sirketBasinaEnFazla`
+    artık yalnız "ana sayfa listesi" işareti.
   */
-  const gosterilenIlanlar = useMemo(
-    () =>
-      sirketBasinaEnFazla && selectedCompanies.length === 0
-        ? sirketBasinaSinirla(filteredListings, sirketBasinaEnFazla, (x: { listing: InternshipListing }) => x.listing)
-        : filteredListings,
-    [filteredListings, sirketBasinaEnFazla, selectedCompanies.length],
-  );
+  const gosterilenIlanlar = filteredListings;
 
   /*
     YENİ EKLENENLER 12 KART, "DAHA FAZLA" 12'ŞER (16 Aralık 2026)
@@ -1676,6 +1671,12 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       ilanOf: (x: { listing: InternshipListing }) => x.listing,
     });
   }, [anaSayfaListesi, daraltmaVar, sortBy, gosterilenIlanlar, filteredListings, student]);
+  /* "Senin için" sayfada 6 ilan; "Devamını gör" 6'şar açıyor. Liste değişince başa dönüyor. */
+  const [seninIcinSiniri, setSeninIcinSiniri] = useState(SENIN_ICIN_ADET);
+  useEffect(() => {
+    setSeninIcinSiniri(SENIN_ICIN_ADET);
+  }, [listeSifirlamaAnahtari]);
+  const seninIcinKalan = seninIcin ? Math.max(0, seninIcin.kayitlar.length - seninIcinSiniri) : 0;
 
   const gosterilecekToplam = gosterilecekIlanSayisi({
     catalogTotal,
@@ -3480,7 +3481,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     </p>
                   </div>
                   <div className={`grid gap-1.5 sm:gap-3 ${izgaraGorunumu ? 'lg:grid-cols-2' : ''}`}>
-                    {seninIcin.kayitlar.map(({ listing, match, hasApplied }: { listing: InternshipListing; match: MatchBreakdown; hasApplied: boolean }) => (
+                    {seninIcin.kayitlar.slice(0, seninIcinSiniri).map(({ listing, match, hasApplied }: { listing: InternshipListing; match: MatchBreakdown; hasApplied: boolean }) => (
                       <InternshipCard
                         key={`senin-icin-${listing.id}`}
                         listing={listing}
@@ -3499,6 +3500,16 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                       />
                     ))}
                   </div>
+                  {seninIcinKalan > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSeninIcinSiniri((sinir) => sinir + SENIN_ICIN_ADIMI)}
+                      className="min-h-11 w-full cursor-pointer rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-bold text-blue-700 hover:bg-blue-50"
+                      data-senin-icin-devami
+                    >
+                      Devamını gör ({seninIcinKalan} ilan daha)
+                    </button>
+                  )}
                 </section>
               )}
               {anaSayfaListesi && !daraltmaVar && sortBy === VARSAYILAN_SIRALAMA && (

@@ -119,9 +119,14 @@ export const ANASAYFA_ILK_KART = 6;
  * sonraki sayfalar isteniyor. Ölçüldü: 24'lük ilk sayfada 17 Bosch ilanı
  * varken şirket sınırı 9 kart bırakıyordu.
  * "Daha fazla ilan göster" her basışta ANASAYFA_LISTE_ADIMI kart açıyor.
+ *
+ * 18 İLAN, TEK LİSTE (16 Aralık 2026, kullanıcı kararı): yeni eklenenler
+ * tüm ilan listesiyle birleşti, şirket sınırı yok, sıra hep yeniden
+ * eskiye (katalog sırası). Sayfada 18 ilan; giriş yapan öğrencide üstteki
+ * 6 "Senin için" ilanıyla birlikte 24.
  */
-export const ANASAYFA_LISTE_KART = 12;
-export const ANASAYFA_LISTE_ADIMI = 12;
+export const ANASAYFA_LISTE_KART = 18;
+export const ANASAYFA_LISTE_ADIMI = 18;
 
 /* ------------------------------------------------- tanıtım metni */
 

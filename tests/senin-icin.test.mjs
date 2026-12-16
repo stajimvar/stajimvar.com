@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { seninIcinSec, SENIN_ICIN_ADET } from '../src/lib/senin-icin.mjs';
+import { seninIcinSec, SENIN_ICIN_ADET, SENIN_ICIN_ADIMI } from '../src/lib/senin-icin.mjs';
+import { sirketBasinaYay } from '../src/lib/anasayfa-arama.mjs';
 import { ANASAYFA_LISTE_KART, ANASAYFA_LISTE_ADIMI, ANASAYFA_ILK_KART } from '../src/lib/anasayfa-baglantilari.mjs';
 
 const KOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -60,23 +61,40 @@ test('hiç eşleşme yoksa ya da 3 ilandan azsa bölüm çizilmiyor (boş liste 
   assert.equal(seninIcinSec([ilan({ baslik: 'Yazılım Stajyeri' }), ilan({})], ogrenci(), { bugun }), null);
 });
 
-test('en fazla 6 kart, şirket başına en fazla 2', () => {
+test('tüm uygun ilanlar seçiliyor, hiçbiri atılmıyor; şirketler turlarla yayılıyor', () => {
   const liste = Array.from({ length: 10 }, () => ilan({ baslik: 'Yazılım Stajyeri', sirket: 'Bosch' }))
     .concat(Array.from({ length: 10 }, () => ilan({ baslik: 'Yazılım Stajyeri' })));
   const sonuc = seninIcinSec(liste, ogrenci(), { bugun });
-  assert.equal(sonuc.kayitlar.length, SENIN_ICIN_ADET);
-  assert.equal(sonuc.kayitlar.filter((x) => x.companyName === 'Bosch').length, 2);
+  assert.equal(sonuc.kayitlar.length, 20);
+  /* İlk 6'da Bosch en fazla 2 kez; kalan Bosch ilanları sonra geliyor. */
+  assert.equal(sonuc.kayitlar.slice(0, SENIN_ICIN_ADET).filter((x) => x.companyName === 'Bosch').length, 2);
+  assert.equal(SENIN_ICIN_ADET, 6);
+  assert.equal(SENIN_ICIN_ADIMI, 6);
+  /* İstenirse sınır hâlâ verilebiliyor. */
+  assert.equal(seninIcinSec(liste, ogrenci(), { bugun, adet: 6 }).kayitlar.length, 6);
 });
 
-test('ana sayfa listesi: 12 kart, 12şer açılıyor; ön render 6 kartta kalıyor', () => {
-  assert.equal(ANASAYFA_LISTE_KART, 12);
-  assert.equal(ANASAYFA_LISTE_ADIMI, 12);
+test('sirketBasinaYay: hiçbir kaydı atmıyor, tur içinde sıra korunuyor', () => {
+  const k = [
+    { id: 1, company_id: 'a' }, { id: 2, company_id: 'a' }, { id: 3, company_id: 'a' },
+    { id: 4, company_id: 'b' }, { id: 5, company_id: 'a' }, { id: 6 },
+  ];
+  assert.deepEqual(sirketBasinaYay(k).map((x) => x.id), [1, 2, 4, 6, 3, 5]);
+});
+
+test('ilanlar sayfası: "Senin için" 6 ilan ve "Devamını gör"; liste 18 ilan, 18er açılıyor', () => {
+  assert.equal(ANASAYFA_LISTE_KART, 18);
+  assert.equal(ANASAYFA_LISTE_ADIMI, 18);
   assert.equal(ANASAYFA_ILK_KART, 6);
   const mv = oku('src/components/MatchedInternshipsView.tsx');
   assert.match(mv, /gosterilenIlanlar\.length < Math\.max\(ANASAYFA_ILK_KART, listeSiniri\)/);
   assert.match(mv, /gosterilenIlanlar\.slice\(0, listeSiniri\)/);
+  assert.match(mv, /seninIcin\.kayitlar\.slice\(0, seninIcinSiniri\)/);
+  assert.match(mv, /Devamını gör/);
   assert.match(mv, /Senin için seçtiklerimiz/);
   assert.match(mv, /Yeni eklenenler/);
+  /* Tek liste: şirket sınırı yok, katalog sırası (yeniden eskiye). */
+  assert.match(mv, /const gosterilenIlanlar = filteredListings;/);
 });
 
 test('giriş yapan öğrencide "Senin için" yeni eklenenlerin üstünde, bilgisayarda yalnız ilk sayfada', () => {

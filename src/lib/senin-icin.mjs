@@ -1,6 +1,6 @@
 import { bolumSkoru, bolumunAlani } from './bolum-eslestirme.mjs';
 import { bolumSlugu } from './ilan-bolumu.mjs';
-import { sirketBasinaSinirla, ANASAYFA_SIRKET_BASINA_KART } from './anasayfa-arama.mjs';
+import { sirketBasinaYay, ANASAYFA_SIRKET_BASINA_KART } from './anasayfa-arama.mjs';
 
 /**
  * "SENİN İÇİN SEÇTİKLERİMİZ" (16 Aralık 2026)
@@ -24,7 +24,15 @@ import { sirketBasinaSinirla, ANASAYFA_SIRKET_BASINA_KART } from './anasayfa-ara
  * `null` döner, bölüm çizilmez. Ziyaretçide de aynı.
  */
 
+/*
+ * TÜM UYGUN İLANLAR, SAYFADA 6 (16 Aralık 2026, kullanıcı kararı): seçim
+ * önerilebilecek bütün ilanları sıralıyor; ilanlar sayfası ilk
+ * SENIN_ICIN_ADET tanesini gösteriyor, "Devamını gör" her basışta
+ * SENIN_ICIN_ADIMI kadar daha açıyor. Şirket sınırı yok, şirketler
+ * turlarla yayılıyor (sirketBasinaYay): hiçbir uygun ilan atılmıyor.
+ */
 export const SENIN_ICIN_ADET = 6;
+export const SENIN_ICIN_ADIMI = 6;
 export const SENIN_ICIN_EN_AZ = 3;
 
 function katla(metin) {
@@ -68,7 +76,7 @@ function sonBasvuruZamani(ilan, bugun) {
  * @param {object|null} ogrenci StudentProfile
  * @param {object} [secenek]
  * @param {Set<string>} [secenek.haric] zaten gösterilen ilan kimlikleri
- * @param {number} [secenek.adet]
+ * @param {number} [secenek.adet] en fazla kaç kayıt (varsayılan: hepsi)
  * @param {number} [secenek.enAz]
  * @param {Date} [secenek.bugun]
  * @param {(k: any) => any} [secenek.ilanOf]
@@ -77,7 +85,7 @@ function sonBasvuruZamani(ilan, bugun) {
 export function seninIcinSec(kayitlar, ogrenci, secenek = {}) {
   const {
     haric = new Set(),
-    adet = SENIN_ICIN_ADET,
+    adet = Infinity,
     enAz = SENIN_ICIN_EN_AZ,
     bugun = new Date(),
     ilanOf = (k) => k,
@@ -123,7 +131,7 @@ export function seninIcinSec(kayitlar, ogrenci, secenek = {}) {
     return a.id.localeCompare(b.id);
   });
 
-  const secilen = sirketBasinaSinirla(adaylar, ANASAYFA_SIRKET_BASINA_KART, (x) => ilanOf(x.k)).slice(0, adet);
+  const secilen = sirketBasinaYay(adaylar, ANASAYFA_SIRKET_BASINA_KART, (x) => ilanOf(x.k)).slice(0, adet);
   if (secilen.length < enAz) return null;
   /* En az bir gerçek eşleşme yoksa "senin için" demek yanlış olur. */
   if (!secilen.some((x) => kademe(x) < 3)) return null;
