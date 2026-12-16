@@ -32,11 +32,25 @@ import {
   Info,
   Briefcase,
   GraduationCap,
+  Rocket,
+  Clock,
+  Layers,
 } from 'lucide-react';
 import { InternshipListing, StudentProfile, MatchBreakdown, ApplicationRecord } from '../types';
 import { calculateInternshipMatch } from '../utils/matchingEngine';
 import { InternshipCard } from './InternshipCard';
 import { ANASAYFA_ILK_KART } from '../lib/anasayfa-baglantilari.mjs';
+import { ANASAYFA_LISTE_KART, ANASAYFA_LISTE_ADIMI } from '../lib/anasayfa-baglantilari.mjs';
+import { seninIcinSec } from '../lib/senin-icin.mjs';
+
+/** Ana sayfa kartındaki tür hapları (yalnız ilanı olanlar çiziliyor). */
+const HERO_TURLERI = [
+  { id: 'staj', etiket: 'Staj', cumlede: 'staj', ikon: GraduationCap },
+  { id: 'uzun_donem', etiket: 'Uzun dönem', cumlede: 'uzun dönem staj', ikon: Clock },
+  { id: 'trainee', etiket: 'Trainee', cumlede: 'trainee', ikon: Layers },
+  { id: 'mt', etiket: 'MT', cumlede: 'MT', ikon: Rocket },
+  { id: 'erken_kariyer', etiket: 'Erken kariyer', cumlede: 'erken kariyer', ikon: TrendingUp },
+] as const;
 import { fetchOpportunities, fetchSavedListingIds, toggleSavedListing } from '../lib/opportunities';
 import { SonucYok, type AktifSuzgec } from './SonucYok';
 import { SonrakiAdim } from './SonrakiAdim';
@@ -1004,6 +1018,23 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     [filteredListings, sirketBasinaEnFazla, selectedCompanies.length],
   );
 
+  /*
+    YENİ EKLENENLER 12 KART, "DAHA FAZLA" 12'ŞER (16 Aralık 2026)
+
+    Ana sayfada liste şirket sınırından sonra kaç kart kalıyorsa onu
+    gösteriyordu: 24'lük ilk sayfada 17 Bosch ilanı varken 9 kart
+    (ölçüldü, canlı). Artık sınır ANASAYFA_LISTE_KART; eksikse sonraki
+    sayfalar isteniyor (aşağıdaki yükleme efekti). "Daha fazla ilan
+    göster" sayfayı başa atmadan 12 kart daha açıyor; gerekirse arkadan
+    yeni sayfa istiyor. /staj-ilanlari'de (şirket sınırı yok) eskisi gibi.
+  */
+  const anaSayfaListesi = Boolean(sirketBasinaEnFazla);
+  const [listeSiniri, setListeSiniri] = useState(ANASAYFA_LISTE_KART);
+  const gorunenIlanlar = useMemo(
+    () => (anaSayfaListesi ? gosterilenIlanlar.slice(0, listeSiniri) : gosterilenIlanlar),
+    [anaSayfaListesi, gosterilenIlanlar, listeSiniri],
+  );
+
   const topMatch = matchedData.sort((a, b) => b.match.overallScore - a.match.overallScore)[0];
 
   /**
@@ -1492,12 +1523,49 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       kaldı) sonraki sayfa isteniyor. Ön render tohumu da aynı kuralla
       birkaç sayfa taşıyor (scripts/onrender.mjs katalogTohumuGetir).
     */
-    const kartlarEksik = Boolean(sirketBasinaEnFazla) && gosterilenIlanlar.length < ANASAYFA_ILK_KART;
+    const kartlarEksik = Boolean(sirketBasinaEnFazla) && gosterilenIlanlar.length < Math.max(ANASAYFA_ILK_KART, listeSiniri);
     if (!sayiIcinYukle && !kayitlilarAcik && !alanAcik && !daraltmaVar && !siralamaTumu && !panelGorunur && !kartlarEksik && (!yurtdisiSecili || countrySelection !== 'all')) return;
     if (yurtdisiIstenenListe.current === allListings) return;
     yurtdisiIstenenListe.current = allListings;
     onLoadMoreCountriesPage?.();
-  }, [yurtdisiSecili, sayiIcinYukle, subTab, seciliAlanlar.length, countrySelection, hasMoreCountriesPage, allListings, onLoadMoreCountriesPage, daraltmaVar, sortBy, panelGorunur, sirketBasinaEnFazla, gosterilenIlanlar.length]);
+  }, [yurtdisiSecili, sayiIcinYukle, subTab, seciliAlanlar.length, countrySelection, hasMoreCountriesPage, allListings, onLoadMoreCountriesPage, daraltmaVar, sortBy, panelGorunur, sirketBasinaEnFazla, gosterilenIlanlar.length, listeSiniri]);
+
+  /* Süzgeç, arama, sıralama ya da bölge değişince liste yeniden 12 kartla başlıyor. */
+  const listeSifirlamaAnahtari = `${sortBy}|${searchQuery}|${subTab}|${countrySelection}|${acikSuzgecSayisi}`;
+  const oncekiSifirlamaAnahtari = useRef(listeSifirlamaAnahtari);
+  useEffect(() => {
+    if (oncekiSifirlamaAnahtari.current === listeSifirlamaAnahtari) return;
+    oncekiSifirlamaAnahtari.current = listeSifirlamaAnahtari;
+    setListeSiniri(ANASAYFA_LISTE_KART);
+  }, [listeSifirlamaAnahtari]);
+
+  /* Gösterilecek kart kalmadıysa ve sunucuda da devamı yoksa düğme yok. */
+  const dahaFazlaVar = anaSayfaListesi
+    ? gosterilenIlanlar.length > listeSiniri || Boolean(hasMoreCountriesPage)
+    : Boolean(hasMoreCountriesPage);
+  const dahaFazlaGoster = () => {
+    if (!anaSayfaListesi) {
+      onLoadMoreCountriesPage?.();
+      return;
+    }
+    setListeSiniri((sinir) => sinir + ANASAYFA_LISTE_ADIMI);
+  };
+
+  /*
+    SENİN İÇİN SEÇTİKLERİMİZ (16 Aralık 2026) — kurallar lib/senin-icin.mjs.
+    Yalnız ana sayfada, süzgeçsiz ve varsayılan sırada; giriş yapmış ve
+    profilinde bölüm ya da şehir olan öğrenciye. Yeni eklenenlerde zaten
+    görünen ilanlar tekrar edilmiyor. Yeterli ilan yoksa bölüm hiç
+    çizilmiyor (boş liste gösterilmiyor).
+  */
+  const seninIcin = useMemo(() => {
+    if (!anaSayfaListesi || daraltmaVar || sortBy !== VARSAYILAN_SIRALAMA) return null;
+    const haric = new Set(gorunenIlanlar.map((x) => String(x.listing.id)));
+    return seninIcinSec(filteredListings, student, {
+      haric,
+      ilanOf: (x: { listing: InternshipListing }) => x.listing,
+    });
+  }, [anaSayfaListesi, daraltmaVar, sortBy, gorunenIlanlar, filteredListings, student]);
 
   const gosterilecekToplam = gosterilecekIlanSayisi({
     catalogTotal,
@@ -1519,6 +1587,37 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       - aksi hâlde (ya da dağılım yoksa) sayı "toplam" diye sunulmuyor:
         "N ilan gösteriliyor · devamı var". Ayrı sayaç ya da telafi yok.
   */
+  /*
+    ANA SAYFA KARTI (16 Aralık 2026, kullanıcının gönderdiği tasarım)
+
+    Yalnız ana sayfada (`giris` yok); /staj-ilanlari kendi iki satırlık
+    girişini koruyor. h1 yerinde ve aynı metinle duruyor ("Staj İlanları",
+    12 Aralık SEO kararı); kartta küçük üst etiket gibi görünüyor, büyük
+    satır "Kariyerine ilk adımı at".
+
+    Tür hapları sitedeki GERÇEK türlerden: tasarımdaki "Part-time" ve "Tam
+    zamanlı" sitede yok, boş liste açmasınlar diye çizilmiyor. Yalnız ilanı
+    olan tür görünüyor; sayı sunucunun tür dağılımından (`tipFacets`),
+    yoksa yüklenen sayfadan.
+  */
+  const anaGiris = !giris;
+  const heroTurleri = React.useMemo(() => {
+    const sayim: Record<string, number> = {};
+    if (tipFacets && tipFacets.length > 0) {
+      for (const satir of tipFacets) sayim[satir.tip] = (sayim[satir.tip] ?? 0) + satir.count;
+    } else {
+      Object.assign(sayim, ilanTipiSayimlari);
+    }
+    return HERO_TURLERI.filter((t) => (sayim[t.id] ?? 0) > 0 || ilanTipleri.includes(t.id));
+  }, [tipFacets, ilanTipiSayimlari, ilanTipleri]);
+  const heroAltSatir = React.useMemo(() => {
+    const adlar = heroTurleri.slice(0, 3).map((t) => t.cumlede);
+    if (adlar.length === 0) return 'Staj ilanlarını tek yerde keşfet.';
+    if (adlar.length === 1) return `${adlar[0][0].toLocaleUpperCase('tr')}${adlar[0].slice(1)} ilanlarını keşfet.`;
+    const metin = `${adlar.slice(0, -1).join(', ')} ve ${adlar[adlar.length - 1]} programlarını keşfet.`;
+    return metin[0].toLocaleUpperCase('tr') + metin.slice(1);
+  }, [heroTurleri]);
+
   const turToplami = React.useMemo(() => {
     if (!tipFacets) return null;
     return tipFacets
@@ -2579,20 +2678,117 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             eskisi gibi iki satır — yeni sınıfların hepsi `lg:` önekli.
             Simge süs: `aria-hidden`, metin onsuz da eksiksiz.
           */}
-          <div className="pb-2 pt-3 sm:pb-0 sm:pt-0 lg:relative lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:py-5 lg:px-6 lg:shadow-xs xl:pr-44">
+          <div
+            data-ana-kart={anaGiris ? '' : undefined}
+            className={
+              anaGiris
+                ? 'relative mt-3 overflow-hidden rounded-3xl border border-blue-100 bg-[#eef4fc] shadow-xs sm:mt-0'
+                : 'pb-2 pt-3 sm:pb-0 sm:pt-0 lg:relative lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:py-5 lg:px-6 lg:shadow-xs xl:pr-44'
+            }
+          >
+            {anaGiris && (
+              /*
+                Fotoğraf kullanıcının gönderdiği görselden (public/anasayfa-gorselleri,
+                kaynak.json). Görseldeki yazılar kırpıldı; metin aşağıda gerçek
+                HTML. Sol kenar maskeyle arka plana karışıyor, telefonda metin
+                fotoğrafın üstüne binebiliyor.
+              */
+              <picture>
+                <source
+                  type="image/avif"
+                  srcSet="/anasayfa-gorselleri/ogrenciler-340.avif 340w, /anasayfa-gorselleri/ogrenciler-664.avif 664w"
+                  sizes="(min-width: 640px) 300px, 55vw"
+                />
+                <img
+                  src="/anasayfa-gorselleri/ogrenciler-340.webp"
+                  srcSet="/anasayfa-gorselleri/ogrenciler-340.webp 340w, /anasayfa-gorselleri/ogrenciler-664.webp 664w"
+                  sizes="(min-width: 640px) 300px, 55vw"
+                  width={664}
+                  height={670}
+                  alt=""
+                  aria-hidden
+                  fetchPriority="high"
+                  decoding="async"
+                  className="pointer-events-none absolute bottom-0 right-0 h-full w-auto max-w-[58%] object-cover object-left-bottom [mask-image:linear-gradient(to_right,transparent,black_28%)] sm:max-w-[48%] lg:max-w-[42%]"
+                />
+              </picture>
+            )}
+            <div
+              className={
+                anaGiris
+                  ? 'relative max-w-[64%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[58%] [&>h1]:text-sm [&>h1]:font-bold [&>h1]:leading-5 [&>h1]:tracking-normal [&>h1]:text-blue-700'
+                  : 'contents'
+              }
+            >
             <h1 className="text-lg font-extrabold leading-6 tracking-tight text-slate-900 sm:text-xl sm:leading-7 lg:text-[28px] lg:leading-9">
             {giris?.baslik ?? ANA_SAYFA_H1}
             </h1>
-            <p className="mt-0.5 text-sm leading-5 text-gray-600 lg:mt-1.5">
+            {anaGiris && (
+              <>
+                <p className="mt-1.5 text-[27px] font-black leading-[1.08] tracking-tight text-slate-900 sm:text-4xl lg:text-[44px]">
+                  Kariyerine ilk adımı at
+                </p>
+                <p className="mt-2 text-sm leading-5 text-slate-600 sm:text-base sm:leading-6">{heroAltSatir}</p>
+              </>
+            )}
+            <p className={anaGiris ? 'sr-only' : 'mt-0.5 text-sm leading-5 text-gray-600 lg:mt-1.5'}>
             {giris?.aciklama ?? 'Şirketlerin kariyer sayfalarından derlenen ve StajımVar’da yayımlanan staj ilanlarını keşfet.'}
             </p>
+            </div>
+            {anaGiris && heroTurleri.length > 0 && (
+              <ul aria-label="İlan türü" className="relative flex gap-2 overflow-x-auto px-4 pb-4 pt-1 [scrollbar-width:none] sm:px-7 sm:pb-6">
+                {heroTurleri.map((t) => {
+                  const secili = ilanTipleri.length === 1 && ilanTipleri[0] === t.id;
+                  return (
+                    <li key={t.id} className="shrink-0">
+                      <button
+                        type="button"
+                        aria-pressed={secili}
+                        onClick={() => setIlanTipleri(secili ? [] : [t.id])}
+                        className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-xs transition-colors ${
+                          secili
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white/95 text-slate-800 ring-1 ring-blue-100 hover:bg-white'
+                        }`}
+                      >
+                        <t.ikon aria-hidden className={`h-4 w-4 ${secili ? 'text-white' : 'text-blue-600'}`} />
+                        {t.etiket}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {!anaGiris && (
             <div aria-hidden className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 xl:block">
               <span className="absolute -left-6 top-6 h-12 w-10 -rotate-12 rounded-lg border border-blue-100 bg-white shadow-sm" />
               <span className="relative flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-600/30">
                 <Briefcase className="h-10 w-10 text-white" strokeWidth={1.75} />
               </span>
             </div>
+            )}
           </div>
+          {anaGiris && (
+            /*
+              Tasarımdaki arama kutusu: üst çubuktaki aramayla aynı durum
+              (`searchQuery`), ikinci bir arama yok.
+            */
+            <div role="search" className="relative mt-3 sm:mt-0">
+              <label htmlFor="ana-sayfa-arama" className="sr-only">
+                Staj veya şirket ara
+              </label>
+              <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" />
+              <input
+                id="ana-sayfa-arama"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Staj veya şirket ara…"
+                autoComplete="off"
+                className="h-12 w-full rounded-2xl border border-gray-200 bg-white pl-12 pr-4 text-base text-slate-900 shadow-xs placeholder:text-slate-500 focus:border-blue-600 focus:outline-none"
+              />
+            </div>
+          )}
           <h2 className={`${LISTE_BASLIGI_YAZISI} sr-only`}>
             İlanları keşfet ({gosterilecekToplam})
           </h2>
@@ -2870,8 +3066,13 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 şeridiyle hizalı. Kart tasarımı değişmedi; aralarında
                 küçük boşluk kaldı.
               */}
+              {anaSayfaListesi && !daraltmaVar && sortBy === VARSAYILAN_SIRALAMA && (
+                <h2 className="-mb-2 px-1 text-base font-extrabold tracking-tight text-slate-900 sm:text-lg" data-yeni-eklenenler>
+                  Yeni eklenenler
+                </h2>
+              )}
               <div className="flex flex-col gap-1.5 sm:gap-3">
-                {gosterilenIlanlar.map(({ listing, match, hasApplied }, index) => (
+                {gorunenIlanlar.map(({ listing, match, hasApplied }, index) => (
                 <React.Fragment key={listing.id}>
                   {/*
                     Bölüm seçiliyken bölümü yazmayan ilanların başladığı yer
@@ -2914,7 +3115,61 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 </React.Fragment>
                 ))}
               </div>
-              {hasMoreCountriesPage && <button type="button" onClick={onLoadMoreCountriesPage} className="min-h-11 w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-bold text-blue-700">Daha fazla ilan göster</button>}
+              {/*
+                İNCE GEÇİŞ (16 Aralık 2026): sayfa numarası yok, sayfa başa
+                atlamıyor. Ana sayfada kaç ilanın gösterildiği ince bir çubukla
+                yazıyor; düğme aynı yerde 12 kart daha açıyor.
+              */}
+              {anaSayfaListesi && dahaFazlaVar && gosterilecekToplam > 0 && (
+                <div className="px-1" data-liste-ilerleme>
+                  <p className="text-center text-xs font-medium text-gray-500">
+                    {gosterilecekToplam} ilandan {gorunenIlanlar.length} tanesini gördün
+                  </p>
+                  <div aria-hidden className="mx-auto mt-1.5 h-1 w-40 overflow-hidden rounded-full bg-gray-200">
+                    <div
+                      className="h-full rounded-full bg-blue-600 transition-[width] duration-500"
+                      style={{ width: `${Math.min(100, Math.round((gorunenIlanlar.length / gosterilecekToplam) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {dahaFazlaVar && <button type="button" onClick={dahaFazlaGoster} className="min-h-11 w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-bold text-blue-700">Daha fazla ilan göster</button>}
+
+              {seninIcin && (
+                <section aria-labelledby="senin-icin-baslik" className="mt-2 flex flex-col gap-2" data-senin-icin>
+                  <div className="px-1">
+                    <h2 id="senin-icin-baslik" className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+                      Senin için seçtiklerimiz
+                    </h2>
+                    <p className="mt-0.5 text-sm text-gray-600">
+                      {seninIcin.bolumVar && seninIcin.sehirVar
+                        ? 'Bölümüne ve şehrine göre seçtik.'
+                        : seninIcin.bolumVar
+                          ? 'Bölümüne göre seçtik.'
+                          : 'Şehrine göre seçtik.'}
+                    </p>
+                  </div>
+                  <div className="grid gap-1.5 sm:gap-3">
+                    {seninIcin.kayitlar.map(({ listing, match, hasApplied }: { listing: InternshipListing; match: MatchBreakdown; hasApplied: boolean }) => (
+                      <InternshipCard
+                        key={`senin-icin-${listing.id}`}
+                        listing={listing}
+                        match={match}
+                        hasApplied={hasApplied}
+                        onViewDetails={() => onViewDetails(listing, match)}
+                        onQuickApply={() => onQuickApply(listing, match)}
+                        kayitli={kayitliIlanlar.has(listing.id)}
+                        onToggleKayit={student?.id ? () => kaydiDegistir(listing.id) : onRequireLogin}
+                        girisGerekli={!student?.id}
+                        onGirisGerekli={onRequireLogin}
+                        kendiIlanim={Boolean(kendiSirketId && listing.companyId === kendiSirketId)}
+                        yuzey
+                        cografyaEtiketi={seciliBolge === 'tumu'}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {/*
                 CV REHBERİ KUTUSU — ONAYLANAN TASARIM

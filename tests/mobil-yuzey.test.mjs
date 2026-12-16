@@ -122,7 +122,7 @@ test('ilan ve fırsat kart listeleri kenara yaslı değil', () => {
     assert.equal(kaplar.length, 1, `${ad}: kart listesi kabı bulunamadı`);
     assert.doesNotMatch(kaplar[0], /YUZEY\.kap|-mx-4/, `${ad}: kart listesi kabı kenara yaslanıyor`);
   }
-  assert.match(ilanlar, /hasMoreCountriesPage && <button/);
+  assert.match(ilanlar, /dahaFazlaVar && <button/);
 });
 
 test('akışta ayırıcı kartta duruyor, listede ikinci kez çizilmiyor', () => {
