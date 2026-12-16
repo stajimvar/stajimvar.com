@@ -188,13 +188,14 @@ test('masaüstü düzeni korunuyor: her yüzey değeri sm ile geri dönüyor', (
     örtünün üstünde). Bilgi logonun altına, "İncele" ayrı satıra inmiyor.
   */
   assert.match(ilan, /<div className="shrink-0" title=\{listing\.companyName\}>/);
-  assert.match(ilan, /<div className="min-w-0 flex-1">/);
+  /* Geniş ekranın kompakt satırı yalnız `xl:` sınıfı ekliyor (`S(...)`, 16 Aralık 2026). */
+  assert.match(ilan, /className=\{?[`"]min-w-0 flex-1[`"$]/);
   /*
     Kaydet sağ üst köşede; eylem orta sütunun son satırında sağda (26
     Eylül 2026). İkisi de örtünün üstünde.
   */
   assert.match(ilan, /<div className="absolute right-2 top-2 z-10">/);
-  assert.match(ilan, /<div className="relative z-10 ml-auto shrink-0">/);
+  assert.match(ilan, /className=\{?[`"]relative z-10 ml-auto shrink-0[`"$]/);
 });
 
 test('marka telefonda 28 piksel (önce 23)', () => {

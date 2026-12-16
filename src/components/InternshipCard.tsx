@@ -122,6 +122,13 @@ interface InternshipCardProps {
    * etiket konmuyor.
    */
   cografyaEtiketi?: boolean;
+  /**
+   * Geniş ekranda (`xl:`) tek satırlık kompakt kart (16 Aralık 2026,
+   * kullanıcının bilgisayar tasarımı): logo · pozisyon ve şirket · konum
+   * ve etiketler · son başvuru ve "İlanı İncele". Telefon ve tablette
+   * kart değişmiyor. Yalnız ana sayfanın liste görünümünde veriliyor.
+   */
+  satir?: boolean;
 }
 
 export const InternshipCard: React.FC<InternshipCardProps> = ({
@@ -137,7 +144,10 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
   kendiIlanim = false,
   yuzey = false,
   cografyaEtiketi = false,
+  satir = false,
 }) => {
+  /* Kompakt satırın sınıfları yalnız `satir` verilince; hepsi `xl:` önekli. */
+  const S = (sinif: string) => (satir ? ` ${sinif}` : '');
   /*
     UYUM PUANI LOGONUN ETRAFINDA HALKA OLARAK
 
@@ -256,21 +266,25 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
       id={`internship-card-${listing.id}`}
       className={`group relative flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300 focus-within:ring-2 focus-within:ring-blue-600 ${
         yuzey ? '' : 'sm:hover:border-blue-400'
-      }`}
+      }${S('xl:px-4 xl:py-3')}`}
     >
-      <div className="flex min-w-0 items-start gap-3">
+      <div className={`flex min-w-0 items-start gap-3${S('xl:items-center xl:gap-4')}`}>
         {/* ---- SOL: logo ---- */}
         <div className="shrink-0" title={listing.companyName}>
           <ListingLogo
             name={listing.companyName}
             logoUrl={listing.companyLogo || undefined}
-            className="!h-20 !w-20 !rounded-xl !p-2 !text-2xl"
+            className={`!h-20 !w-20 !rounded-xl !p-2 !text-2xl${S('xl:!h-16 xl:!w-16 xl:!text-xl')}`}
           />
         </div>
 
         {/* ---- ORTA: bilgiler ---- */}
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words text-base font-semibold leading-[22px] text-slate-900 pr-10">
+        <div
+          className={`min-w-0 flex-1${S(
+            'xl:grid xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] xl:items-center xl:gap-x-5 xl:gap-y-1 xl:pr-10',
+          )}`}
+        >
+          <h3 className={`break-words text-base font-semibold leading-[22px] text-slate-900 pr-10${S('xl:col-start-1 xl:row-start-1 xl:pr-0')}`}>
             <a
               href={ilanAdresi}
               onClick={ilanaGit}
@@ -279,14 +293,14 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
               {listing.title}
             </a>
           </h3>
-          <p className="mt-0.5 break-words pr-10 text-sm leading-5 text-gray-700">
+          <p className={`mt-0.5 break-words pr-10 text-sm leading-5 text-gray-700${S('xl:col-start-1 xl:row-start-2 xl:mt-0 xl:pr-0')}`}>
             {listing.companyName}
             {listing.department && <span className="text-gray-500"> · {listing.department}</span>}
           </p>
 
           {/* ---- ALT BLOK: solda konum/tür ve kaynak, sağ altta eylem ---- */}
-          <div className="mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
-            <div className="min-w-0 flex-1 basis-28">
+          <div className={`mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2${S('xl:contents')}`}>
+            <div className={`min-w-0 flex-1 basis-28${S('xl:contents')}`}>
               {/*
                 KART TASARIMI (16 Aralık 2026, kullanıcının gönderdiği tasarım):
                 konum ve çalışma biçimi bir satırda; altında coğrafya ve tür
@@ -295,7 +309,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 (`title` olarak kartta da var).
               */}
               {(konumMetni || calismaMetni) && (
-                <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-gray-600">
+                <p className={`flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-gray-600${S('xl:col-start-2 xl:row-start-1')}`}>
                   {konumMetni && (
                     <span className="inline-flex min-w-0 items-start gap-1.5">
                       <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
@@ -312,7 +326,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 </p>
               )}
               {(yurtdisi || turkiyeEtiketi || tipEtiketi) && (
-                <p className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
+                <p className={`mt-2 flex min-w-0 flex-wrap items-center gap-1.5${S('xl:col-start-2 xl:row-start-2 xl:mt-0')}`}>
                   {turkiyeEtiketi && (
                     <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold leading-5 text-blue-700">
                       Türkiye
@@ -331,7 +345,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 </p>
               )}
               {sonBasvuru && (
-                <p className="mt-2 flex items-center gap-1.5 text-xs leading-4 text-gray-600">
+                <p className={`mt-2 flex items-center gap-1.5 text-xs leading-4 text-gray-600${S('xl:col-start-3 xl:row-start-1 xl:mt-0 xl:justify-self-end xl:whitespace-nowrap')}`}>
                   <Calendar aria-hidden className="h-4 w-4 shrink-0 text-gray-500" />
                   <span>
                     Son başvuru: <strong className="font-semibold text-gray-800">{sonBasvuru}</strong>
@@ -339,7 +353,13 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 </p>
               )}
             </div>
-            <div className="relative z-10 ml-auto shrink-0">
+            <div
+              className={`relative z-10 ml-auto shrink-0${S(
+                sonBasvuru
+                  ? 'xl:col-start-3 xl:row-start-2 xl:ml-0 xl:justify-self-end'
+                  : 'xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:ml-0 xl:self-center xl:justify-self-end',
+              )}`}
+            >
               <a
                 href={ilanAdresi}
                 onClick={ilanaGit}
