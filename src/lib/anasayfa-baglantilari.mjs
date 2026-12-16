@@ -109,3 +109,37 @@ export function anaSayfaSehirBaglantisi() {
  * `ilkKartlarSonrasi`). İki yer aynı sayıyı buradan okuyor.
  */
 export const ANASAYFA_ILK_KART = 6;
+
+/* ------------------------------------------------- tanıtım metni */
+
+/**
+ * ANA SAYFA TANITIMI (16 Aralık 2026)
+ *
+ * Ana sayfanın ilk HTML'inde ilan kartları dışında okunacak özgün metin
+ * yok denecek kadar azdı. Kısa bir "nasıl çalışır" bölümü: ön render ve
+ * uygulama (AnaSayfaTanitim) aynı metni buradan alıyor, iki yerde aynı
+ * içerik görünsün diye. Her iddia sitenin bugünkü işleyişine dayanıyor
+ * (ilan bildirme formu, süresi geçen ilanların listelerden çıkması,
+ * işveren ilanlarının ücretsiz olması); işleyiş değişirse metin de değişir.
+ */
+export const ANASAYFA_TANITIM = {
+  baslik: 'StajımVar nasıl çalışır?',
+  paragraflar: [
+    "StajımVar, Türkiye'deki üniversite öğrencileri ve yeni mezunlar için staj ilanlarını tek yerde toplayan ücretsiz bir platform. İlanların çoğunu şirketlerin kendi kariyer sayfalarından buluyoruz; her ilanın altında asıl kaynağın bağlantısı duruyor, böylece başvuruyu doğrudan şirkete yapıyorsun. Bazı şirketler ilanlarını doğrudan StajımVar'da açıyor; bu ilanlara buradan başvurabiliyorsun.",
+    'Son başvuru tarihi geçen ilanları listelerden çıkarıyoruz. Bir ilanda yanlışlık görürsen ilan sayfasından bize bildirebilirsin.',
+    "Staj aramak ilan bulmaktan ibaret değil. Bu yüzden zorunlu staj formundan staj sigortasına, CV'den mülakata kadar öğrencilerin en çok takıldığı konuları rehber yazılarımızda adım adım anlatıyoruz. İlk kez başvuracaksan şuradan başla:",
+  ],
+  baglantilar: [
+    ['/rehber/staj-nasil-bulunur', 'Staj nasıl bulunur'],
+    ['/rehber/zorunlu-staj-rehberi', 'Zorunlu staj rehberi'],
+    ['/rehber/staj-cv-nasil-yazilir', "Deneyimin yokken staj CV'si"],
+    ['/rehber/staj-mulakati', 'Staj mülakatına hazırlık'],
+    ['/rehber/sahte-staj-ilanlari', 'Sahte staj ilanları nasıl anlaşılır'],
+    ['/rehber', 'Tüm rehberler'],
+  ],
+  isveren: {
+    metin: 'Stajyer aramak isteyen şirketler ilanını ücretsiz açabilir; ayrıntılar',
+    yol: '/stajyer-nasil-alinir',
+    baglanti: 'işveren rehberinde',
+  },
+};

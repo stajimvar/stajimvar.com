@@ -54,7 +54,7 @@ import { kunye, YAZAR } from '../src/lib/rehber-kunye.mjs';
 import { kacir, duzMetin, ozetle, ilanYolu as ortakIlanYolu } from '../src/lib/seo/metin.mjs';
 import { STAJ_ILANLARI_METNI } from '../src/lib/staj-ilanlari-metni.mjs';
 import { aciklamaYapili, aciklamaHtml } from '../src/lib/firsat-aciklama.mjs';
-import { firsatInceMi, seritFirsatlari as seritFirsatlariSec, ANASAYFA_BOLUMLERI, ANASAYFA_ILK_KART, anaSayfaSehirBaglantisi } from '../src/lib/anasayfa-baglantilari.mjs';
+import { firsatInceMi, seritFirsatlari as seritFirsatlariSec, ANASAYFA_BOLUMLERI, ANASAYFA_ILK_KART, ANASAYFA_TANITIM, anaSayfaSehirBaglantisi } from '../src/lib/anasayfa-baglantilari.mjs';
 import { ilanSayfasi, ILAN_SECIMI, istanbulBugun, benzerIlanlariSec, sonBasvuruDurumu } from '../src/lib/seo/ilan-sayfasi.mjs';
 import { sayfaHtml } from '../src/lib/seo/sayfa-html.mjs';
 import { ARSIV_SAYFA_BOYU, acikIlanMi, arsivSirasi, arsivYolu, arsivSayfaBasligi, arsivSayfaNumaralari } from '../src/lib/seo/ilan-arsivi.mjs';
@@ -2711,6 +2711,21 @@ async function main() {
     '<li><a href="/bolumler">Tüm bölümler →</a></li>' +
     '</ul></nav>';
 
+  /*
+    TANITIM (16 Aralık 2026): "StajımVar nasıl çalışır?" metni. Uygulamayla
+    ortak (AnaSayfaTanitim, lib/anasayfa-baglantilari): ilk HTML'deki metin
+    ekranda da aynen duruyor.
+  */
+  const anaSayfaTanitim =
+    '<section class="sv-tanitim" aria-labelledby="anasayfa-tanitim">' +
+    `<h2 id="anasayfa-tanitim">${kacir(ANASAYFA_TANITIM.baslik)}</h2>` +
+    ANASAYFA_TANITIM.paragraflar.map((p) => `<p>${kacir(p)}</p>`).join('') +
+    '<ul>' +
+    ANASAYFA_TANITIM.baglantilar.map(([y, e]) => `<li><a href="${y}">${kacir(e)}</a></li>`).join('') +
+    '</ul>' +
+    `<p>${kacir(ANASAYFA_TANITIM.isveren.metin)} <a href="${ANASAYFA_TANITIM.isveren.yol}">${kacir(ANASAYFA_TANITIM.isveren.baglanti)}</a>.</p>` +
+    '</section>';
+
   const anaSayfaNav =
     '<nav class="sv-nav"><ul>' +
     anaSayfaBaglantilari
@@ -2753,6 +2768,7 @@ async function main() {
       firsatSeridi +
       bolumBaglantilari +
       anaSayfaNav +
+      anaSayfaTanitim +
       '</main>' +
       '<div class="sv-kutu sv-yan"></div>' +
       '</div>',

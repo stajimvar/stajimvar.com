@@ -106,7 +106,7 @@ const FIRSAT_LISTE_YOLLARI = new Set([
   '/kaydedilen-firsatlar',
 ]);
 import { OpportunitiesHomeSection } from './components/OpportunitiesHomeSection';
-import { AnaSayfaBolumleri, AnaSayfaIlanBaglantilari } from './components/AnaSayfaBolumleri';
+import { AnaSayfaBolumleri, AnaSayfaIlanBaglantilari, AnaSayfaTanitim } from './components/AnaSayfaBolumleri';
 import { AnaSayfaAramaKutusu } from './components/AnaSayfaArama';
 import { ANASAYFA_SIRKET_BASINA_KART } from './lib/anasayfa-arama.mjs';
 import { basvuruSonucMesaji, basvuruYolu } from './lib/basvuru-yolu.mjs';
@@ -4769,6 +4769,7 @@ export default function App() {
                 yok: orada bilgi bölümü 42 bölümün tamamına bağlanıyor.
               */}
               {!stajIlanlariAdresi && <AnaSayfaBolumleri onNavigate={navigate} />}
+              {!stajIlanlariAdresi && <AnaSayfaTanitim onNavigate={navigate} />}
               </>
             )}
 
