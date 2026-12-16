@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Star,
   ArrowUpRight,
+  Briefcase,
   FileText, AlertTriangle} from 'lucide-react';
 import { InternshipListing, MatchBreakdown } from '../types';
 import { ListingLogo } from './ListingLogo';
@@ -19,7 +20,8 @@ import { listingSlug } from '../lib/slug';
 import { SIRKET_KENAR_GUCLU, SIRKET_ROZET, SIRKET_VURGU_KOYU } from '../sirket/renk';
 import { calismaEtiketi, ilanKonumEtiketi } from '../lib/sehir';
 import { aciklanmisCalisma } from '../lib/karar-seridi.mjs';
-import { UlkeRozeti } from './UlkeRozeti';
+import { ulkeAdi } from '../lib/ulke-adi';
+import { ulkeRozetiGerekli } from '../lib/ulke-rozeti.mjs';
 import { COGRAFYA, ilanCografyasi } from '../lib/ilan-cografyasi.mjs';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
 import { ILAN_TIPI_ETIKETI } from '../lib/ilan-hedefi.mjs';
@@ -235,8 +237,13 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
   const tipEtiketi = listing.ilanTipi ? ILAN_TIPI_ETIKETI[listing.ilanTipi] : null;
   /* Konum önce normalize il/ilçeden; ülke adı şehir gibi basılmıyor (lib/sehir). */
   /* Çalışma biçimi yalnız açıkça beyan edildiyse (lib/karar-seridi, 30 Kasım 2026). */
-  const konum = [ilanKonumEtiketi(listing), calismaEtiketi(aciklanmisCalisma(listing))].filter(Boolean).join(' · ');
   const yurtdisi = ilanCografyasi(listing) === COGRAFYA.YURTDISI;
+  const ulkeKodu = yurtdisi ? ulkeRozetiGerekli(listing.countryCode) : null;
+  const konumMetni = [ilanKonumEtiketi(listing), ulkeKodu ? ulkeAdi(ulkeKodu) : null]
+    .filter(Boolean)
+    .filter((x, i, a) => a.indexOf(x) === i)
+    .join(', ');
+  const calismaMetni = calismaEtiketi(aciklanmisCalisma(listing));
   const turkiyeEtiketi = cografyaEtiketi && ilanCografyasi(listing) === COGRAFYA.TURKIYE;
   const kayitMetni = girisGerekli
     ? 'Kaydetmek için giriş yap'
@@ -280,62 +287,72 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
           {/* ---- ALT BLOK: solda konum/tür ve kaynak, sağ altta eylem ---- */}
           <div className="mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
             <div className="min-w-0 flex-1 basis-28">
-              {(konum || yurtdisi || turkiyeEtiketi || tipEtiketi) && (
+              {/*
+                KART TASARIMI (16 Aralık 2026, kullanıcının gönderdiği tasarım):
+                konum ve çalışma biçimi bir satırda; altında coğrafya ve tür
+                etiketleri; varsa son başvuru takvim simgesiyle; sağda dolu
+                mavi "İlanı İncele →". Kaynak bilgisi ilan sayfasında duruyor
+                (`title` olarak kartta da var).
+              */}
+              {(konumMetni || calismaMetni) && (
                 <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-gray-600">
-                  {/*
-                    Simge konum metnine bağlı: metin sarınca simge satırda
-                    yalnız kalmıyor (360 px'te ölçüldü, 26 Eylül 2026).
-                    Çalışma biçimi bilinmiyorsa yazılmıyor — varsayılan
-                    uydurulmuyor.
-                  */}
-                  {(konum || yurtdisi || turkiyeEtiketi) && (
+                  {konumMetni && (
                     <span className="inline-flex min-w-0 items-start gap-1.5">
-                      <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
-                      {konum && <span className="min-w-0 break-words">{konum}</span>}
+                      <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
+                      <span className="min-w-0 break-words">{konumMetni}</span>
                     </span>
                   )}
-                  {yurtdisi && <UlkeRozeti countryCode={listing.countryCode} />}
+                  {konumMetni && calismaMetni && <span aria-hidden className="text-gray-400">·</span>}
+                  {calismaMetni && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Briefcase aria-hidden className="h-4 w-4 shrink-0 text-gray-500" />
+                      {calismaMetni}
+                    </span>
+                  )}
+                </p>
+              )}
+              {(yurtdisi || turkiyeEtiketi || tipEtiketi) && (
+                <p className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
                   {turkiyeEtiketi && (
-                    <span className="inline-flex items-center rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-800">
+                    <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold leading-5 text-blue-700">
                       Türkiye
                     </span>
                   )}
+                  {yurtdisi && (
+                    <span className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold leading-5 text-violet-700">
+                      Yurtdışı
+                    </span>
+                  )}
                   {tipEtiketi && (
-                    <span className="inline-flex items-center break-words rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold leading-4 text-gray-700">
+                    <span className="inline-flex items-center break-words rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold leading-5 text-violet-700">
                       {tipEtiketi}
                     </span>
                   )}
                 </p>
               )}
-
-              <p
-                className="mt-1 flex min-w-0 items-center gap-1.5 text-xs leading-4 text-gray-600"
-                title={
-                  kariyerSayfasindanIlan
-                    ? 'Bu ilan şirketin kendi kariyer sayfasından alındı'
-                    : "Bu ilanı şirket doğrudan StajımVar'da yayımladı; başvuru burada tamamlanıyor"
-                }
-              >
-                <FileText aria-hidden className="h-4 w-4 shrink-0 text-gray-400" />
-                <span>{kariyerSayfasindanIlan ? ILAN_KAYNAGI.dis.etiket : ILAN_KAYNAGI.ic.etiket}</span>
-              </p>
-
               {sonBasvuru && (
-                <p className="mt-1.5 text-xs leading-4 text-gray-600">
-                  Son başvuru: <strong className="font-semibold text-gray-800">{sonBasvuru}</strong>
+                <p className="mt-2 flex items-center gap-1.5 text-xs leading-4 text-gray-600">
+                  <Calendar aria-hidden className="h-4 w-4 shrink-0 text-gray-500" />
+                  <span>
+                    Son başvuru: <strong className="font-semibold text-gray-800">{sonBasvuru}</strong>
+                  </span>
                 </p>
               )}
-
             </div>
-
             <div className="relative z-10 ml-auto shrink-0">
               <a
                 href={ilanAdresi}
                 onClick={ilanaGit}
                 aria-label={`${listing.title} ilanını incele`}
-                className={KART_EYLEMI.kenar}
+                title={
+                  kariyerSayfasindanIlan
+                    ? `${ILAN_KAYNAGI.dis.etiket}: bu ilan şirketin kendi kariyer sayfasından alındı`
+                    : `${ILAN_KAYNAGI.ic.etiket}: bu ilanı şirket doğrudan StajımVar'da yayımladı`
+                }
+                className={KART_EYLEMI.dolu}
               >
-                İlanı incele
+                İlanı İncele
+                <ArrowRight aria-hidden className="h-4 w-4" />
               </a>
             </div>
           </div>

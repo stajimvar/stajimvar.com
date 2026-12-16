@@ -247,30 +247,30 @@ test('mobilde ikincil takip işlemi var ve iOS güvenli alanı korunuyor', () =>
   assert.match(cubuk.slice(0, 2600), /min-h-12/);
 });
 
-test('tür etiketi konum satırında, kaynak başlıkla aynı sol hizada', () => {
-  /* Kullanıcı kararı (26 Eylül 2026): "İstanbul · Ofisten [Staj]". */
+test('konum ve çalışma biçimi bir satırda, etiketler altında, eylem sağ altta', () => {
+  /*
+    Kullanıcının tasarımı (16 Aralık 2026): "İstanbul · Ofisten", altında
+    "Türkiye / Yurtdışı" ve tür etiketi, sonra takvimli son başvuru; sağda
+    dolu mavi "İlanı İncele →". Kaynak bilgisi düğmenin `title`'ında.
+  */
   const kod = yorumsuz(KART);
-  const konumSatiri = kod.slice(kod.indexOf('{(konum || yurtdisi || turkiyeEtiketi || tipEtiketi) && ('));
+  const konumSatiri = kod.slice(kod.indexOf('{(konumMetni || calismaMetni) && ('));
   const satirSonu = konumSatiri.indexOf('</p>');
   assert.ok(satirSonu > 0, 'konum satırı bulunamadı');
   const satir = konumSatiri.slice(0, satirSonu);
-  assert.match(satir, /flex-wrap/, 'dar ekranda etiket alt satıra geçebilmeli');
-  assert.match(satir, /\{tipEtiketi\}/, 'tür etiketi konum satırında');
+  assert.match(satir, /flex-wrap/, 'dar ekranda alt satıra geçebilmeli');
   assert.doesNotMatch(satir, /truncate/, 'yazı kesilmiyor');
-  /* Tür için ayrı satır yok; son başvuru yalnız varsa kendi satırında. */
+  /* Tür etiketi tek yerde, etiket satırında. */
   assert.equal((kod.match(/\{tipEtiketi\}/g) || []).length, 1);
-  assert.match(kod, /\{sonBasvuru && \(\s*<p className="mt-1\.5 text-xs leading-4 text-gray-600">/);
-  /*
-    Boşluk kalktı (26 Eylül 2026): kaynak konumun hemen altında, eylem
-    bu iki satırın sağında ve alta hizalı — ayrı alt sıra yok. Kaynak
-    başlıkla aynı sütunda, kaynak yazısı kesilmiyor.
-  */
+  const etiketSatiri = kod.slice(kod.indexOf('{(yurtdisi || turkiyeEtiketi || tipEtiketi) && ('));
+  assert.match(etiketSatiri.slice(0, etiketSatiri.indexOf('</p>')), /\{tipEtiketi\}/);
+  assert.match(kod, /\{sonBasvuru && \(\s*<p className="mt-2 flex items-center gap-1\.5 text-xs leading-4 text-gray-600">\s*<Calendar/);
   const orta = kod.slice(kod.indexOf('<div className="min-w-0 flex-1">'), kod.indexOf('<div className="absolute right-2 top-2 z-10">'));
   assert.match(orta, /<div className="mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">\s*<div className="min-w-0 flex-1 basis-28">/);
-  /* Sıra: konum/tür → kaynak → son başvuru → eylem (durum etiketi 2 Kasım 2026'da kalktı). */
-  const sira = ['{(konum || yurtdisi || turkiyeEtiketi || tipEtiketi) && (', 'ILAN_KAYNAGI.dis.etiket', '{sonBasvuru && (', 'ilanını incele'].map((x) => orta.indexOf(x));
+  /* Sıra: konum → etiketler → son başvuru → eylem. */
+  const sira = ['{(konumMetni || calismaMetni) && (', '{(yurtdisi || turkiyeEtiketi || tipEtiketi) && (', '{sonBasvuru && (', 'ilanını incele'].map((x) => orta.indexOf(x));
   assert.ok(sira.every((x, i) => x > 0 && (i === 0 || x > sira[i - 1])), `sıra: ${sira}`);
-  assert.match(orta, /<span>\{kariyerSayfasindanIlan \? ILAN_KAYNAGI\.dis\.etiket : ILAN_KAYNAGI\.ic\.etiket\}<\/span>/);
+  assert.match(orta, /ILAN_KAYNAGI\.dis\.etiket/);
   assert.match(orta, /aria-label=\{`\$\{listing\.title\} ilanını incele`\}/);
   assert.doesNotMatch(kod, /pl-\[68px\]/);
   /* Kaydet köşede; başlık ve şirket onun altına girmesin diye pr-10. */
