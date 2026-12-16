@@ -4739,6 +4739,7 @@ export default function App() {
                   JavaScript'siz arama formu (ön render'la aynı alanlar) ve
                   şirket başına en fazla 2 kart (lib/anasayfa-arama).
                 */
+                sonKontrolTarihi={stajIlanlariAdresi ? null : globalListings.page.lastVerifiedAt ?? null}
                 ilkKartlarOncesi={
                   stajIlanlariAdresi ? undefined : (
                     <AnaSayfaAramaKutusu
