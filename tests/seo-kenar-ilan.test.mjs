@@ -161,3 +161,10 @@ test('ilan haritası: yalnız açık ilanlar, lastmod kaynaktan; okuma düşerse
   assert.doesNotMatch(xml, /kapanmis/);
   assert.equal(await ilanHaritasiUret({ ayar: AYAR, getir: sahteFetch(jsonCevap({}, 503)).getir }), null);
 });
+
+test('ilan haritası: lastmod içerik tarihinden (content_updated_at), günlük kontrol tarihinden değil', async () => {
+  const satir = { ...ILAN, updated_at: '2026-12-16T03:00:00Z', content_updated_at: '2026-10-08T10:00:00Z' };
+  const xml = await ilanHaritasiUret({ ayar: AYAR, getir: sahteFetch(jsonCevap([satir])).getir, simdi: Date.parse('2026-12-16T12:00:00Z') });
+  assert.match(xml, /<lastmod>2026-10-08<\/lastmod>/);
+  assert.doesNotMatch(xml, /2026-12-16/);
+});

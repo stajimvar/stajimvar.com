@@ -2121,7 +2121,7 @@ async function main() {
     });
 
     if (suresiGecti || s.dizinDisi) HARITADAN_DISLANAN.add(yol);
-    sayfaYaz(yol, { ...s, lastmod: String(i.updated_at || i.posted_at || i.created_at || '').slice(0, 10) || null });
+    sayfaYaz(yol, { ...s, lastmod: String(i.content_updated_at || i.updated_at || i.posted_at || i.created_at || '').slice(0, 10) || null });
     sayac++;
   }
   /*
