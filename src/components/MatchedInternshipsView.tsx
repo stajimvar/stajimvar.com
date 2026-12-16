@@ -2716,7 +2716,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             <div
               className={
                 anaGiris
-                  ? 'relative max-w-[64%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[58%] [&>h1]:text-[11px] [&>h1]:font-bold [&>h1]:uppercase [&>h1]:leading-4 [&>h1]:tracking-[0.14em] [&>h1]:text-blue-700'
+                  ? 'relative max-w-[64%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[58%] [&>h1]:text-sm [&>h1]:font-bold [&>h1]:leading-5 [&>h1]:tracking-normal [&>h1]:text-blue-700'
                   : 'contents'
               }
             >
