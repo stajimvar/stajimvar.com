@@ -2929,7 +2929,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               ikinci bir süzgeç yok. Diğer sayfalar şeridi kullanmaya devam
               ediyor.
             */
-            <div className="space-y-3 sm:space-y-4">
+            <div className="mt-4 space-y-3 sm:space-y-4 lg:mt-0">
               <ul aria-label="Bölge" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
                 {BOLGE_HAPLARI.map((b) => {
                   const aktif = seciliBolge === b.id && (b.id !== 'tumu' || selectedCompanies.length === 0);
