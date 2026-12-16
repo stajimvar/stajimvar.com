@@ -78,3 +78,10 @@ test('ana sayfa listesi: 12 kart, 12şer açılıyor; ön render 6 kartta kalıy
   assert.match(mv, /Senin için seçtiklerimiz/);
   assert.match(mv, /Yeni eklenenler/);
 });
+
+test('giriş yapan öğrencide "Senin için" yeni eklenenlerin üstünde, bilgisayarda yalnız ilk sayfada', () => {
+  const mv = oku('src/components/MatchedInternshipsView.tsx');
+  assert.ok(mv.indexOf('data-senin-icin') < mv.indexOf('data-yeni-eklenenler'));
+  assert.match(mv, /\{seninIcin && \(!sayfali \|\| masaustuSayfa === 0\) && \(/);
+  assert.match(mv, /gosterilenIlanlar\.slice\(0, ANASAYFA_LISTE_KART\)/);
+});
