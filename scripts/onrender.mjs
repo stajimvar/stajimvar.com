@@ -36,7 +36,6 @@
 import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
 import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
 import { konumCoz } from '../src/lib/konum-coz.mjs';
-import { sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -754,7 +753,7 @@ async function katalogTohumuGetir(ulke) {
       sayfanınki, istemci kalan sayfaları oradan istiyor.
     */
     for (let sayfa = 1; sayfa < 10 && veri.hasMore && veri.nextCursor
-      && sirketBasinaSinirla(veri.listings).length < ANASAYFA_ILK_KART; sayfa++) {
+      && veri.listings.length < ANASAYFA_ILK_KART; sayfa++) {
       const devam = await fetch(`${urlAdres}/rest/v1/rpc/get_published_listings_catalog_v3`, {
         method: 'POST',
         headers: { apikey: anahtar, Authorization: `Bearer ${anahtar}`, 'Content-Type': 'application/json' },
@@ -2641,12 +2640,10 @@ async function main() {
     ama o durumda istemci zaten ağdan yükleyecek.
   */
   /*
-    ŞİRKET BAŞINA EN FAZLA 2 KART (30 Kasım 2026): sıra katalogun sırası,
-    yalnız aynı şirketin üçüncü kartı ana sayfadan çıkıyor (lib/anasayfa-
-    arama.mjs; React aynı işlevi çağırıyor). Çıkan ilan /staj-ilanlari'de
-    ve şirket sayfasında.
+    TEK LİSTE (16 Aralık 2026): şirket sınırı kalktı; ilk kartlar katalogun
+    ilk kartları, React de aynısını çiziyor (MatchedInternshipsView).
   */
-  const gorunurIlanlar = sirketBasinaSinirla(tohumIlanlari.length ? tohumIlanlari : ilanlar).slice(0, GORUNUR_KART);
+  const gorunurIlanlar = (tohumIlanlari.length ? tohumIlanlari : ilanlar).slice(0, GORUNUR_KART);
   const gorunurKimlikler = new Set(gorunurIlanlar.map((i) => String(i.id)));
   const gizliIlanlar = ilanlar.filter((i) => !gorunurKimlikler.has(String(i.id)));
 
