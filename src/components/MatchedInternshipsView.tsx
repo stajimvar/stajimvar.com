@@ -1663,18 +1663,19 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   /*
     SENİN İÇİN SEÇTİKLERİMİZ (16 Aralık 2026) — kurallar lib/senin-icin.mjs.
     Yalnız ana sayfada, süzgeçsiz ve varsayılan sırada; giriş yapmış ve
-    profilinde bölüm ya da şehir olan öğrenciye. Yeni eklenenlerde zaten
-    görünen ilanlar tekrar edilmiyor. Yeterli ilan yoksa bölüm hiç
+    profilinde bölüm ya da şehir olan öğrenciye. Yeni eklenenlerin ilk
+    sayfasındaki ilanlar tekrar edilmiyor. Yeterli ilan yoksa bölüm hiç
     çizilmiyor (boş liste gösterilmiyor).
   */
   const seninIcin = useMemo(() => {
     if (!anaSayfaListesi || daraltmaVar || sortBy !== VARSAYILAN_SIRALAMA) return null;
-    const haric = new Set(gorunenIlanlar.map((x) => String(x.listing.id)));
+    /* Yeni eklenenlerin ilk sayfasıyla çakışmasın; sayfa değişince seçim değişmesin. */
+    const haric = new Set(gosterilenIlanlar.slice(0, ANASAYFA_LISTE_KART).map((x) => String(x.listing.id)));
     return seninIcinSec(filteredListings, student, {
       haric,
       ilanOf: (x: { listing: InternshipListing }) => x.listing,
     });
-  }, [anaSayfaListesi, daraltmaVar, sortBy, gorunenIlanlar, filteredListings, student]);
+  }, [anaSayfaListesi, daraltmaVar, sortBy, gosterilenIlanlar, filteredListings, student]);
 
   const gosterilecekToplam = gosterilecekIlanSayisi({
     catalogTotal,
@@ -3458,6 +3459,48 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 şeridiyle hizalı. Kart tasarımı değişmedi; aralarında
                 küçük boşluk kaldı.
               */}
+              {/*
+                SENİN İÇİN ÜSTTE (16 Aralık 2026, kullanıcı kararı): giriş
+                yapan öğrenci önce kendine uygun ilanları görüyor; uygun ilan
+                3'ten azsa bölüm çizilmiyor ve "Yeni eklenenler" en üstte
+                kalıyor. Bilgisayarda yalnız ilk sayfada.
+              */}
+              {seninIcin && (!sayfali || masaustuSayfa === 0) && (
+                <section aria-labelledby="senin-icin-baslik" className="flex flex-col gap-2" data-senin-icin>
+                  <div className="px-1">
+                    <h2 id="senin-icin-baslik" className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+                      Senin için seçtiklerimiz
+                    </h2>
+                    <p className="mt-0.5 text-sm text-gray-600">
+                      {seninIcin.bolumVar && seninIcin.sehirVar
+                        ? 'Bölümüne ve şehrine göre seçtik.'
+                        : seninIcin.bolumVar
+                          ? 'Bölümüne göre seçtik.'
+                          : 'Şehrine göre seçtik.'}
+                    </p>
+                  </div>
+                  <div className={`grid gap-1.5 sm:gap-3 ${izgaraGorunumu ? 'lg:grid-cols-2' : ''}`}>
+                    {seninIcin.kayitlar.map(({ listing, match, hasApplied }: { listing: InternshipListing; match: MatchBreakdown; hasApplied: boolean }) => (
+                      <InternshipCard
+                        key={`senin-icin-${listing.id}`}
+                        listing={listing}
+                        match={match}
+                        hasApplied={hasApplied}
+                        onViewDetails={() => onViewDetails(listing, match)}
+                        onQuickApply={() => onQuickApply(listing, match)}
+                        kayitli={kayitliIlanlar.has(listing.id)}
+                        onToggleKayit={student?.id ? () => kaydiDegistir(listing.id) : onRequireLogin}
+                        girisGerekli={!student?.id}
+                        onGirisGerekli={onRequireLogin}
+                        kendiIlanim={Boolean(kendiSirketId && listing.companyId === kendiSirketId)}
+                        yuzey
+                        cografyaEtiketi={seciliBolge === 'tumu'}
+                        satir={satirGorunumu}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
               {anaSayfaListesi && !daraltmaVar && sortBy === VARSAYILAN_SIRALAMA && (
                 <h2 className="-mb-2 px-1 text-base font-extrabold tracking-tight text-slate-900 sm:text-lg" data-yeni-eklenenler>
                   Yeni eklenenler
@@ -3581,43 +3624,6 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 </div>
               )}
               {!sayfali && dahaFazlaVar && <button type="button" onClick={dahaFazlaGoster} className="min-h-11 w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-bold text-blue-700">Daha fazla ilan göster</button>}
-
-              {seninIcin && (
-                <section aria-labelledby="senin-icin-baslik" className="mt-2 flex flex-col gap-2" data-senin-icin>
-                  <div className="px-1">
-                    <h2 id="senin-icin-baslik" className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
-                      Senin için seçtiklerimiz
-                    </h2>
-                    <p className="mt-0.5 text-sm text-gray-600">
-                      {seninIcin.bolumVar && seninIcin.sehirVar
-                        ? 'Bölümüne ve şehrine göre seçtik.'
-                        : seninIcin.bolumVar
-                          ? 'Bölümüne göre seçtik.'
-                          : 'Şehrine göre seçtik.'}
-                    </p>
-                  </div>
-                  <div className={`grid gap-1.5 sm:gap-3 ${izgaraGorunumu ? 'lg:grid-cols-2' : ''}`}>
-                    {seninIcin.kayitlar.map(({ listing, match, hasApplied }: { listing: InternshipListing; match: MatchBreakdown; hasApplied: boolean }) => (
-                      <InternshipCard
-                        key={`senin-icin-${listing.id}`}
-                        listing={listing}
-                        match={match}
-                        hasApplied={hasApplied}
-                        onViewDetails={() => onViewDetails(listing, match)}
-                        onQuickApply={() => onQuickApply(listing, match)}
-                        kayitli={kayitliIlanlar.has(listing.id)}
-                        onToggleKayit={student?.id ? () => kaydiDegistir(listing.id) : onRequireLogin}
-                        girisGerekli={!student?.id}
-                        onGirisGerekli={onRequireLogin}
-                        kendiIlanim={Boolean(kendiSirketId && listing.companyId === kendiSirketId)}
-                        yuzey
-                        cografyaEtiketi={seciliBolge === 'tumu'}
-                        satir={satirGorunumu}
-                      />
-                    ))}
-                  </div>
-                </section>
-              )}
 
               {/*
                 CV REHBERİ KUTUSU — ONAYLANAN TASARIM
