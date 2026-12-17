@@ -23,7 +23,7 @@ export type CorporateSlug =
   | 'ilan-bildir'
   | 'kariyer-merkezleri-icin';
 
-export type YasalSlug = 'gizlilik' | 'cerez-politikasi' | 'kvkk-aydinlatma-metni' | 'guvenlik';
+export type YasalSlug = 'gizlilik' | 'cerez-politikasi' | 'kvkk-aydinlatma-metni' | 'guvenlik' | 'hesap-silme';
 
 /** Yasal ve kurumsal sayfalar aynı kabuğu paylaşıyor. */
 export type LegalSlug = YasalSlug | CorporateSlug;
@@ -51,5 +51,11 @@ export const LEGAL_ROUTES: Record<string, LegalSlug> = {
   '/cerez-politikasi': 'cerez-politikasi',
   '/kvkk-aydinlatma-metni': 'kvkk-aydinlatma-metni',
   '/guvenlik': 'guvenlik',
+  /*
+    Google Play, hesap oluşturulan uygulamalarda giriş yapmadan açılabilen
+    bir "hesap silme isteği" adresi istiyor. Silme yolu web'de zaten var;
+    bu sayfa yalnız onu anlatıyor ve oturum gerektirmiyor.
+  */
+  '/hesap-silme': 'hesap-silme',
   ...CORPORATE_ROUTES,
 };
