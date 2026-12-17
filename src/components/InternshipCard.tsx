@@ -267,7 +267,10 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
       id={`internship-card-${listing.id}`}
       className={`group relative flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300 focus-within:ring-2 focus-within:ring-blue-600 ${
         yuzey ? '' : 'sm:hover:border-blue-400'
-      }${S('xl:px-4 xl:py-3')}`}
+      }${S('xl:px-4 xl:py-2.5')}${
+        /* Son masaüstü tasarımı (17 Aralık 2026): öne çıkarılan ilan vurgulu. Yalnız `featured` ilanda. */
+        satir && listing.featured ? ' xl:border-blue-300 xl:bg-blue-50/40 xl:ring-1 xl:ring-blue-100' : ''
+      }`}
     >
       <div className={`flex min-w-0 items-start gap-3${S('xl:items-center xl:gap-4')}`}>
         {/* ---- SOL: logo ---- */}
@@ -275,7 +278,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
           <ListingLogo
             name={listing.companyName}
             logoUrl={listing.companyLogo || undefined}
-            className={`!h-20 !w-20 !rounded-xl !p-2 !text-2xl${S('xl:!h-16 xl:!w-16 xl:!text-xl')}`}
+            className={`!h-20 !w-20 !rounded-xl !p-2 !text-2xl${S('xl:!h-14 xl:!w-14 xl:!text-lg')}`}
           />
         </div>
 
@@ -286,6 +289,12 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
           )}`}
         >
           <h3 className={`break-words text-base font-semibold leading-[22px] text-slate-900 pr-10${S('xl:col-start-1 xl:row-start-1 xl:pr-0')}`}>
+            {satir && listing.featured && (
+              <span className="mr-2 hidden items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 align-middle text-[11px] font-bold text-white xl:inline-flex">
+                <Star aria-hidden className="h-3 w-3 fill-white" />
+                Öne Çıkan
+              </span>
+            )}
             <a
               href={ilanAdresi}
               onClick={ilanaGit}
