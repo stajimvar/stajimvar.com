@@ -174,7 +174,7 @@ class KaynakKaydi(unittest.TestCase):
                        if k.get("country") == "DE" and not k.get("aciklik_dogrulanmadi")
               and not k["id"].startswith("dogrudan-")]  # 29 Kasım 2026: kendi testinde (test_dogrudan_sirketler)
         # 24 Kasım 2026: kapanan Mercedes-Benz 243767 çıktı, 21 Almanya teslimi +13.
-        self.assertEqual(sum(len(k.get("dogrulanmis_ilanlar") or k.get("urls") or []) for k in dogrulanmis), 71)  # 25 Kasım 2026: ikinci parti +17
+        self.assertEqual(sum(len(k.get("dogrulanmis_ilanlar") or k.get("urls") or []) for k in dogrulanmis), 70)  # 25 Kasım 2026: ikinci parti +17; 17 Aralık 2026: kapanan Mercedes-Benz 244546 çıktı
 
     def test_kapanma_isaretli_ve_verisiz_sayfalar_yok(self):
         """UBS sayfasında "expired"/"no longer" geçiyor; Audi ve EF
