@@ -491,10 +491,30 @@ def _sayfa_metni(response: Any) -> str:
 
 def official_jsonld(config: dict[str, Any]) -> Iterable[Job]:
     """İzinli resmî kariyer sayfalarındaki schema.org JobPosting verisini okur."""
-    for requested_url in config.get("urls", []):
+    # Kalkan ilan (404/410) bütün kaynağı düşürmesin. Önce tek bir ölü
+    # adres raise_for_status ile turu bitiriyordu: P&G'nin ilk adresi 410
+    # dönünce kalan 8 ilan da okunmadı, kaynak "Hatalı" göründü (ölçüldü,
+    # 16–17 Aralık 2026). Ölü adres atlanıyor; adreslerin HEPSİ ölüyse tur
+    # yine hata veriyor, çünkü o durumda kaynağın kendisi değişmiş olabilir.
+    # 404/410 dışındaki hatalar (429, 5xx) eskisi gibi yükseliyor.
+    adresler = list(config.get("urls", []))
+    olu_hata: requests.HTTPError | None = None
+    olu_sayisi = 0
+    for requested_url in adresler:
         response = requests.get(
             requested_url, timeout=25, headers={"User-Agent": "StajimVarJobs/1.0"}
         )
+        if getattr(response, "status_code", None) in {404, 410}:
+            try:
+                response.raise_for_status()
+            except requests.HTTPError as hata:
+                olu_hata = hata
+            olu_sayisi += 1
+            if olu_sayisi == len(adresler):
+                raise olu_hata or requests.HTTPError(
+                    f"{response.status_code} {requested_url}", response=response
+                )
+            continue
         response.raise_for_status()
         sayfa = _sayfa_metni(response)
         parser = _JsonLdScripts()
