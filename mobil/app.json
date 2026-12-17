@@ -9,6 +9,12 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.stajimvar.app",
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#015AFC",
         "foregroundImage": "./assets/android-icon-foreground.png",

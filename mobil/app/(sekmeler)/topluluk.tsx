@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { KapsamSecici } from '../../src/bilesenler/KapsamSecici';
 import { usePaylasimEylemleri } from '../../src/bilesenler/PaylasimEylemleri';
 import { PaylasimIskeleti, PaylasimKarti, useEtkilesim } from '../../src/bilesenler/PaylasimKarti';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
+import { istenecekKimlikler } from '../../src/veri/akis-yukleme';
 import { useOturum } from '../../src/veri/hesap';
 import type { KatalogHataTuru } from '../../src/veri/katalog';
 import {
@@ -21,6 +22,7 @@ import {
   topluluktanAyril,
   type AkisPaylasimi,
   type AlanToplulugu,
+  type BegeniDurumu,
 } from '../../src/veri/topluluk';
 
 /*
@@ -92,6 +94,61 @@ export default function ToplulukSekmesi() {
 
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri' };
 
+/*
+  AKIŞ PERFORMANSI (Y6). Emülatörde ilk açılış 10 saniyeyi aştı; FlatList
+  varsayılanları (initialNumToRender 10, windowSize 21) ilk sayfanın 20
+  kartının hepsini bağlıyor, her kart görselini ve beğeni sayısını aynı
+  anda istiyordu. Şimdi:
+  · Görsel ve beğeni toplamı yalnız görünen kart + öndeki ONDEN_ISTENEN
+    kart için istenir (onViewableItemsChanged). Bir kez istenen kart
+    "istenebilir" kalır; geri kaydırmada görsel önbellekten gelir.
+  · Telefonda bir ekranda ~2 kart (4:5 görsel + başlık) görünüyor:
+    initialNumToRender 3, pencere 5 ekran (2 yukarı, 2 aşağı).
+  · Kart memo'lu, eylemler kimlik alan sabit işlevler: bir beğeni yalnız
+    o kartı yeniden çizer.
+*/
+const ONDEN_ISTENEN = 2;
+const anahtar = (p: AkisPaylasimi) => p.id;
+const GORUNURLUK_AYARI = { itemVisiblePercentThreshold: 10, minimumViewTime: 100 };
+const AyiriciCizgi = () => <View style={{ height: bosluk.l }} />;
+
+const AkisSatiri = memo(function AkisSatiri({
+  paylasim,
+  begeni,
+  kayitli,
+  hata,
+  benimMi,
+  gorselEtkin,
+  onBegen,
+  onKaydet,
+  onMenu,
+}: {
+  paylasim: AkisPaylasimi;
+  begeni: BegeniDurumu | undefined;
+  kayitli: boolean;
+  hata: string | undefined;
+  benimMi: boolean;
+  gorselEtkin: boolean;
+  onBegen: (id: string) => void;
+  onKaydet: (id: string) => void;
+  onMenu: (p: AkisPaylasimi) => void;
+}) {
+  return (
+    <PaylasimKarti
+      paylasim={paylasim}
+      begeni={begeni}
+      kayitli={kayitli}
+      hata={hata}
+      benimMi={benimMi}
+      gorselEtkin={gorselEtkin}
+      onBegen={() => onBegen(paylasim.id)}
+      onKaydet={() => onKaydet(paylasim.id)}
+      onMenu={() => onMenu(paylasim)}
+      onAc={() => router.push({ pathname: '/paylasim/[id]', params: { id: paylasim.id } })}
+    />
+  );
+});
+
 function Akis({ kullaniciId }: { kullaniciId: string }) {
   const [durum, setDurum] = useState<Durum>({ durum: 'yukleniyor' });
   const [liste, setListe] = useState<AkisPaylasimi[]>([]);
@@ -103,8 +160,9 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
   const [dahaHatasi, setDahaHatasi] = useState(false);
   const [gizliler, setGizliler] = useState<Set<string>>(new Set());
   const [sesHatasi, setSesHatasi] = useState<string | null>(null);
-  const etk = useEtkilesim(kullaniciId);
-  const { durumuOku } = etk;
+  const etk = useEtkilesim(kullaniciId, { sayilarGorunurlukle: true });
+  const { durumuOku, sayilariIste, begeniDegistir, kayitDegistir } = etk;
+  const [istenebilir, setIstenebilir] = useState<Set<string>>(new Set());
   /* Üst üste okumalarda yalnız en son isteğin sonucu yazılır (mesajlar.tsx kalıbı). */
   const sira = useRef(0);
 
@@ -192,6 +250,45 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
     },
   });
 
+  /* Her çizimde yeni dizi FlatList'in görünürlük kaydını sıfırlıyordu; yalnız liste ya da gizliler değişince. */
+  const gorunen = useMemo(() => liste.filter((p) => !gizliler.has(p.id)), [liste, gizliler]);
+  const gorunenRef = useRef(gorunen);
+  gorunenRef.current = gorunen;
+  const sayilariIsteRef = useRef(sayilariIste);
+  sayilariIsteRef.current = sayilariIste;
+  const eylemRef = useRef(eylemler);
+  eylemRef.current = eylemler;
+  const menuyuAc = useCallback((p: AkisPaylasimi) => eylemRef.current.menuyuAc(p), []);
+
+  /* FlatList bu işlevin değişmesini desteklemiyor: ref'lerle sabit. */
+  const gorunurlukDegisti = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
+    const idler = istenecekKimlikler(
+      viewableItems.map((v) => v.index),
+      gorunenRef.current.map((p) => p.id),
+      ONDEN_ISTENEN,
+    );
+    if (!idler.length) return;
+    setIstenebilir((k) => (idler.every((id) => k.has(id)) ? k : new Set([...k, ...idler])));
+    sayilariIsteRef.current(idler);
+  }).current;
+
+  const renderItem = useCallback(
+    ({ item }: { item: AkisPaylasimi }) => (
+      <AkisSatiri
+        paylasim={item}
+        begeni={etk.begeniler.get(item.id)}
+        kayitli={etk.kayitlilar.has(item.id)}
+        hata={etk.hatalar.get(item.id)}
+        benimMi={item.yazarId === kullaniciId}
+        gorselEtkin={istenebilir.has(item.id)}
+        onBegen={begeniDegistir}
+        onKaydet={kayitDegistir}
+        onMenu={menuyuAc}
+      />
+    ),
+    [etk.begeniler, etk.kayitlilar, etk.hatalar, istenebilir, kullaniciId, begeniDegistir, kayitDegistir, menuyuAc],
+  );
+
   const sesiAc = () => {
     setSesHatasi(null);
     resmiSesiAc(kullaniciId).then(
@@ -211,28 +308,21 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
     return <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle('ilk')} sunucuMetni="Akış şu an yüklenemedi." />;
   }
 
-  const gorunen = liste.filter((p) => !gizliler.has(p.id));
 
   return (
     <>
       <FlatList
         data={gorunen}
-        keyExtractor={(p) => p.id}
+        keyExtractor={anahtar}
         contentContainerStyle={s.icerik}
-        ItemSeparatorComponent={() => <View style={{ height: bosluk.l }} />}
-        renderItem={({ item }) => (
-          <PaylasimKarti
-            paylasim={item}
-            begeni={etk.begeniler.get(item.id)}
-            kayitli={etk.kayitlilar.has(item.id)}
-            hata={etk.hatalar.get(item.id)}
-            benimMi={item.yazarId === kullaniciId}
-            onBegen={() => etk.begeniDegistir(item.id)}
-            onKaydet={() => etk.kayitDegistir(item.id)}
-            onMenu={() => eylemler.menuyuAc(item)}
-            onAc={() => router.push({ pathname: '/paylasim/[id]', params: { id: item.id } })}
-          />
-        )}
+        ItemSeparatorComponent={AyiriciCizgi}
+        renderItem={renderItem}
+        onViewableItemsChanged={gorunurlukDegisti}
+        viewabilityConfig={GORUNURLUK_AYARI}
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
         onEndReached={dahaYukle}
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle('cekme')} colors={[renk.vurgu]} tintColor={renk.vurgu} />}

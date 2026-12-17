@@ -313,3 +313,44 @@ test('dist: kapanmış ilan görünür metinde kapalı, JobPosting yok, ilan har
     assert.ok(!xml.includes(`/ilan/${ad.replace(/\.html$/, '')}<`), `${ad}: kapanmış ama haritada`);
   }
 });
+
+/*
+  16 Aralık 2026: Search Console uyarıları (addressRegion, baseSalary). Yalnız
+  veride olan yazılıyor; streetAddress, postalCode ve bilinmeyen ücret yok.
+*/
+test('Türkiye ilanında il addressRegion olarak yazılıyor; yurt dışında ve ilsiz ilanda yazılmıyor', () => {
+  const tr = ilanJobPosting({ ...TEMEL, il: 'İstanbul' }, etiket, SIMDI).veri;
+  assert.deepEqual(tr.jobLocation.address, {
+    '@type': 'PostalAddress', addressLocality: 'İstanbul', addressRegion: 'İstanbul', addressCountry: 'TR',
+  });
+  const ilsiz = ilanJobPosting({ ...TEMEL, il: null }, etiket, SIMDI).veri;
+  assert.equal(ilsiz.jobLocation.address.addressRegion, undefined);
+  const paris = ilanJobPosting({ ...TEMEL, city: 'Paris', country_code: 'FR', il: 'İstanbul' }, etiket, SIMDI).veri;
+  assert.equal(paris.jobLocation.address.addressRegion, undefined);
+  for (const a of [tr, ilsiz, paris]) {
+    assert.equal(a.jobLocation.address.streetAddress, undefined);
+    assert.equal(a.jobLocation.address.postalCode, undefined);
+  }
+});
+
+test('baseSalary yalnız açık tutar, para birimi ve dönem varsa; bilinmeyen ücret 0 yazılmıyor', () => {
+  const chf = ilanJobPosting({ ...TEMEL, is_paid: true, stipend_text: 'Günlük 94 CHF ödenek' }, etiket, SIMDI).veri;
+  assert.deepEqual(chf.baseSalary, {
+    '@type': 'MonetaryAmount', currency: 'CHF', value: { '@type': 'QuantitativeValue', value: 94, unitText: 'DAY' },
+  });
+  const tl = ilanJobPosting({ ...TEMEL, is_paid: true, stipend_text: 'Aylık 25.000 TL' }, etiket, SIMDI).veri;
+  assert.equal(tl.baseSalary.currency, 'TRY');
+  assert.equal(tl.baseSalary.value.value, 25000);
+  assert.equal(tl.baseSalary.value.unitText, 'MONTH');
+  for (const [is_paid, stipend_text] of [
+    [true, 'Asgari staj ücreti'],
+    [true, '25.000 TL'],
+    [true, '20.000 - 25.000 TL aylık'],
+    [true, null],
+    [false, 'Aylık 25.000 TL'],
+    [null, 'Aylık 25.000 TL'],
+  ]) {
+    const v = ilanJobPosting({ ...TEMEL, is_paid, stipend_text }, etiket, SIMDI).veri;
+    assert.equal(v.baseSalary, undefined, `${is_paid} ${stipend_text}`);
+  }
+});

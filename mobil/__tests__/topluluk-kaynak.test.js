@@ -116,14 +116,33 @@ test('⋯ menüsü seçenekleri paylasimMenusu fonksiyonundan: engel ve sessize 
   expect(kod('app/paylasim/[id].tsx')).toMatch(/onSessizeAlindi/);
 });
 
-test('Profil sekmesinde Kaydedilen gönderiler ve Engellediklerim bağlantısı', () => {
-  const k = oku('app/(sekmeler)/profil.tsx');
-  expect(k).toMatch(/metin="Kaydedilen gönderiler" hedef="\/kaydedilen-paylasimlar"/);
-  expect(k).toMatch(/metin="Engellediklerim" hedef="\/engellediklerim"/);
+/*
+  Profil v2: başlık "Kaydedilen Gönderiler" oldu (görseldeki büyük harf); hedef aynı.
+  Profil v3: iki bağlantı Profil'den Hesap ve Ayarlar'a taşındı —
+  Engellediklerim doğrudan orada, Kaydedilen Gönderiler "Kaydedilenler"
+  ara ekranında. Hedefler aynı; kaybolmadıkları burada denetleniyor.
+*/
+test('Hesap ve Ayarlar\'dan Kaydedilen Gönderiler ve Engellediklerim bağlantısı', () => {
+  const ayarlar = oku('app/hesap-ayarlar.tsx');
+  expect(ayarlar).toMatch(/metin="Kaydedilenler" hedef="\/kaydedilenler-menu"/);
+  expect(oku('app/kaydedilenler-menu.tsx')).toMatch(/metin="Kaydedilen Gönderiler" hedef="\/kaydedilen-paylasimlar"/);
+  expect(ayarlar).toMatch(/metin="Engellediklerim" hedef="\/engellediklerim"/);
 });
 
 test('bildirimden paylaşım ayrıntısına ve Topluluk sekmesine gidiliyor', () => {
   const k = oku('app/bildirimler.tsx');
   expect(k).toMatch(/router\.push\(\{ pathname: '\/paylasim\/\[id\]', params: \{ id: hedef\.id \} \}\)/);
   expect(k).toMatch(/router\.navigate\('\/topluluk'\)/);
+});
+
+/* Y6: ekran dışındaki kart görsel indirmez; akış görsel ve beğeni toplamını görünürlükle ister. */
+test('akış: etkin değilken indirme başlamaz; görünürlük bağlı', () => {
+  const kart = kod('src/bilesenler/PaylasimKarti.tsx');
+  const etkinSiniri = kart.indexOf('if (!etkin) return;');
+  expect(etkinSiniri).toBeGreaterThan(0);
+  expect(kart.indexOf('gorselIndir(gorsel.storageYolu)')).toBeGreaterThan(etkinSiniri);
+  const akis = kod('app/(sekmeler)/topluluk.tsx');
+  expect(akis).toMatch(/onViewableItemsChanged=\{gorunurlukDegisti\}/);
+  expect(akis).toMatch(/useEtkilesim\(kullaniciId, \{ sayilarGorunurlukle: true \}\)/);
+  expect(akis).toMatch(/gorselEtkin=\{istenebilir\.has\(item\.id\)\}/);
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ANASAYFA_BOLUMLERI, anaSayfaSehirBaglantisi } from '../lib/anasayfa-baglantilari.mjs';
+import { ANASAYFA_BOLUMLERI, ANASAYFA_TANITIM, anaSayfaSehirBaglantisi } from '../lib/anasayfa-baglantilari.mjs';
 
 /**
  * ANA SAYFA: TÜM İLANLAR VE ŞEHİR SAYFASI (15 Ekim 2026)
@@ -64,5 +64,50 @@ export const AnaSayfaBolumleri: React.FC<{ onNavigate: (yol: string) => void }> 
         </li>
       </ul>
     </nav>
+  );
+};
+
+/**
+ * ANA SAYFA TANITIMI (16 Aralık 2026)
+ *
+ * "StajımVar nasıl çalışır?" bölümü. Metin ön render ile ortak
+ * (lib/anasayfa-baglantilari, ANASAYFA_TANITIM): ilk HTML'de ne yazıyorsa
+ * uygulamada da o görünüyor.
+ */
+export const AnaSayfaTanitim: React.FC<{ onNavigate: (yol: string) => void }> = ({ onNavigate }) => {
+  const git = (yol: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigate(yol);
+  };
+  const sinif = 'inline-flex min-h-6 items-center text-blue-700 hover:underline';
+  const { baslik, paragraflar, baglantilar, isveren } = ANASAYFA_TANITIM;
+  return (
+    <section aria-labelledby="anasayfa-tanitim" className="mt-6 max-w-3xl">
+      <h2 id="anasayfa-tanitim" className="text-base font-extrabold text-gray-950">
+        {baslik}
+      </h2>
+      <div className="mt-2 space-y-2 text-sm leading-6 text-gray-700">
+        {paragraflar.map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-semibold leading-6">
+        {baglantilar.map(([yol, ad]) => (
+          <li key={yol}>
+            <a href={yol} onClick={git(yol)} className={sinif}>
+              {ad}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-sm leading-6 text-gray-700">
+        {isveren.metin}{' '}
+        <a href={isveren.yol} onClick={git(isveren.yol)} className="text-blue-700 hover:underline">
+          {isveren.baglanti}
+        </a>
+        .
+      </p>
+    </section>
   );
 };

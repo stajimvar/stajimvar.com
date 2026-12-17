@@ -3,7 +3,7 @@
  * ağ yok, yazma yok. Kural: web'le aynı meta veri, aynı şifre kuralı, aynı
  * Türkçe hata metni.
  */
-import { cikisYap, girisYap, kayitOl, sifreSifirlamaIste } from '../src/veri/hesap';
+import { cikisYap, epostaTemizle, girisYap, kayitOl, sifreSifirlamaIste } from '../src/veri/hesap';
 
 jest.mock('expo-secure-store', () => ({}));
 
@@ -20,6 +20,25 @@ test('giriş: e-posta kırpılır, rol ve ad profiles satırından okunur', asyn
   const sonuc = await girisYap('  ada@test.local ', 'gizli123', istemci({ signInWithPassword }));
   expect(signInWithPassword).toHaveBeenCalledWith({ email: 'ada@test.local', password: 'gizli123' });
   expect(sonuc).toEqual({ durum: 'giris', kullaniciId: 'u1', eposta: 'ada@test.local', ad: 'Ada Yılmaz', rol: 'student' });
+});
+
+test('e-postadaki görünmez karakterler (NUL, denetim, sıfır genişlik) istekten önce ayıklanır; şifreye dokunulmaz', async () => {
+  /* Emülatörde ölçülen: e-postada NUL vardı, Auth 500 "Database error querying schema" döndü. */
+  const kirli = 'ada\u0000@test.local​﻿\t ';
+  const signInWithPassword = jest.fn().mockResolvedValue({ data: { session: oturum }, error: null });
+  await girisYap(kirli, 'gizli\u0000123', istemci({ signInWithPassword }));
+  expect(signInWithPassword).toHaveBeenCalledWith({ email: 'ada@test.local', password: 'gizli\u0000123' });
+
+  const signUp = jest.fn().mockResolvedValue({ data: { user: { id: 'u2', identities: [{}] }, session: null }, error: null });
+  await kayitOl({ ad: 'Ada', eposta: kirli, sifre: 'Guclu-Sifre-42', pazarlamaIzni: false }, istemci({ signUp }));
+  expect(signUp.mock.calls[0][0].email).toBe('ada@test.local');
+
+  const resetPasswordForEmail = jest.fn().mockResolvedValue({ error: null });
+  await sifreSifirlamaIste(kirli, istemci({ resetPasswordForEmail }));
+  expect(resetPasswordForEmail.mock.calls[0][0]).toBe('ada@test.local');
+
+  expect(epostaTemizle('  ad\u0000a@test.local ')).toBe('ada@test.local');
+  expect(epostaTemizle('ada.yilmaz+staj@test.local')).toBe('ada.yilmaz+staj@test.local');
 });
 
 test('giriş: şirket hesabı rolüyle döner; tanınmayan rol null', async () => {

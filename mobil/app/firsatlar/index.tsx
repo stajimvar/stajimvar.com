@@ -5,31 +5,36 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../../src/bilesenler/HesapFormu';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
-import { logoPaleti, renk } from '../../src/tema/renkler';
-import { FIRSAT_KATEGORILERI, firsatSayilari, type FirsatKategorisi, type FirsatSayilari } from '../../src/veri/firsat';
+import { renk } from '../../src/tema/renkler';
+import { BURS_SEKMELERI, firsatSayilari, sekmeKategorileri, type BursSekmesi, type FirsatSayilari } from '../../src/veri/firsat';
 import { hataTuru, type KatalogHataTuru } from '../../src/veri/katalog';
 import { sayiMetni } from '../../src/veri/ilan-bicimi';
 
 /*
-  FIRSATLAR VE BURSLAR (mobil B6-2): beş kategori, alt alta. Sayılar tek
-  sorgudan (firsatSayilari); sıfır olan kategori çizilmez — "0 fırsat"
-  yazan bir kart, açılınca boş liste gösterecek bir kapı olurdu.
-  Yatay çip satırı yok (kullanıcı kuralı); kategori seçimi bu ekranın kendisi.
+  BURSLAR (mobil B6-2; ana sayfa v2 ile yeniden düzenlendi): üstte iki
+  parçalı seçici "Burslar | Diğer Fırsatlar" (BURS_SEKMELERI), altında o
+  parçanın kategorileri alt alta. Rota (/firsatlar) ve kategori ekranları
+  aynı; yalnız gruplama yeni. Seçici iki sabit parçalı bir segment
+  denetimi, kaydırılan süzgeç satırı değil (kullanıcı kuralı yalnız
+  ikincisini yasaklıyor; bu seçici açıkça istendi).
+  Sayılar tek sorgudan (firsatSayilari); sıfır olan kategori çizilmez —
+  "0 fırsat" yazan bir kart, açılınca boş liste gösterecek bir kapı olurdu.
+  Tasarımdaki "Üniversite / Vakıf / Şirket" alt başlıkları veride yok,
+  çizilmiyor. Simge dairesi tek ton (vurguZemin): tasarımın açık mavisi.
 */
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; sayilar: FirsatSayilari };
 
-/* Simge dairesinin tonu: logo yedeği paletinden (yeni renk yok), kart zemini beyaz kalıyor. */
-const TON: Record<FirsatKategorisi, (typeof logoPaleti)[number]> = {
-  kyk: logoPaleti[0],
-  'diger-burslar': logoPaleti[3],
-  'destek-genclik': logoPaleti[1],
-  'yurt-disi': logoPaleti[5],
-  yarismalar: logoPaleti[2],
+/* Parçada açık kayıt yoksa: "0" yazılmıyor, parçanın adıyla tek cümle. */
+const BOS_METNI: Record<BursSekmesi, string> = {
+  burslar: 'Şu an başvurusu açık burs yok.',
+  diger: 'Şu an başvurusu açık başka fırsat yok.',
 };
 
 export default function Firsatlar() {
   const [durum, setDurum] = useState<Durum>({ durum: 'yukleniyor' });
   const [yenileniyor, setYenileniyor] = useState(false);
+  /* Varsayılan "Burslar"; seçim ekran açıkken korunur, yenileme sıfırlamaz. */
+  const [sekme, setSekme] = useState<BursSekmesi>('burslar');
 
   const yukle = useCallback((yenileme = false) => {
     if (yenileme) setYenileniyor(true);
@@ -49,7 +54,8 @@ export default function Firsatlar() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Fırsatlar ve Burslar')} />
+      <Stack.Screen options={BASLIK('Burslar')} />
+      <Secici sekme={sekme} sec={setSekme} />
       {durum.durum === 'hata' ? (
         <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} sunucuMetni="Fırsatlar şu an yüklenemedi." />
       ) : (
@@ -57,23 +63,50 @@ export default function Firsatlar() {
           contentContainerStyle={s.icerik}
           refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
         >
-          {durum.durum === 'yukleniyor' ? <Iskelet /> : <Kategoriler sayilar={durum.sayilar} />}
+          {durum.durum === 'yukleniyor' ? <Iskelet /> : <Kategoriler sekme={sekme} sayilar={durum.sayilar} />}
         </ScrollView>
       )}
     </View>
   );
 }
 
-function Kategoriler({ sayilar }: { sayilar: FirsatSayilari }) {
-  const dolu = FIRSAT_KATEGORILERI.filter((k) => sayilar[k.kimlik] > 0);
+/*
+  İki parçalı seçici: dolu mavi seçili, beyaz seçili olmayan. Her parça
+  en az 44 yüksekliğinde; ekran okuyucuya sekme olarak ve seçili hâliyle
+  bildiriliyor.
+*/
+function Secici({ sekme, sec }: { sekme: BursSekmesi; sec: (s: BursSekmesi) => void }) {
+  return (
+    <View style={s.secici} accessibilityRole="tablist">
+      {BURS_SEKMELERI.map((t) => {
+        const secili = t.kimlik === sekme;
+        return (
+          <Pressable
+            key={t.kimlik}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: secili }}
+            onPress={() => sec(t.kimlik)}
+            style={({ pressed }) => [s.parca, secili && s.parcaSecili, pressed && s.basili]}
+          >
+            <Text style={[s.parcaMetni, secili && s.parcaMetniSecili]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+              {t.etiket}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Kategoriler({ sekme, sayilar }: { sekme: BursSekmesi; sayilar: FirsatSayilari }) {
+  const dolu = sekmeKategorileri(sekme).filter((k) => sayilar[k.kimlik] > 0);
   if (dolu.length === 0) {
-    return <Text style={[yazi.govde, s.bos]}>Şu an başvurusu açık fırsat yok.</Text>;
+    return <Text style={[yazi.govde, s.bos]}>{BOS_METNI[sekme]}</Text>;
   }
   return (
     <>
       {dolu.map((k) => {
         const adet = `${sayiMetni(sayilar[k.kimlik])} fırsat`;
-        const ton = TON[k.kimlik];
         return (
           <Pressable
             key={k.kimlik}
@@ -82,8 +115,8 @@ function Kategoriler({ sayilar }: { sayilar: FirsatSayilari }) {
             onPress={() => router.push({ pathname: '/firsatlar/[kategori]', params: { kategori: k.kimlik } })}
             style={({ pressed }) => [s.kart, pressed && s.basili]}
           >
-            <View style={[s.simge, { backgroundColor: ton.zemin }]}>
-              <Ionicons name={k.ikon} size={24} color={ton.metin} />
+            <View style={s.simge}>
+              <Ionicons name={k.ikon} size={24} color={renk.vurgu} />
             </View>
             <View style={s.metinler}>
               <Text style={yazi.kartBasligi}>{k.etiket}</Text>
@@ -111,6 +144,21 @@ function Iskelet() {
 const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin },
   icerik: { padding: bosluk.l, gap: bosluk.m, paddingBottom: bosluk.xxl },
+  secici: { flexDirection: 'row', gap: bosluk.s, paddingHorizontal: bosluk.l, paddingTop: bosluk.l },
+  parca: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: bosluk.s,
+    borderRadius: kose.tam,
+    backgroundColor: renk.yuzey,
+    borderWidth: 1,
+    borderColor: renk.kenar,
+  },
+  parcaSecili: { backgroundColor: renk.vurgu, borderColor: renk.vurgu },
+  parcaMetni: { fontSize: 15, fontWeight: '700', color: renk.metin },
+  parcaMetniSecili: { color: renk.vurguMetin },
   kart: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -123,7 +171,7 @@ const s = StyleSheet.create({
     borderColor: renk.kenar,
     borderRadius: kose.l,
   },
-  simge: { width: 48, height: 48, borderRadius: kose.tam, alignItems: 'center', justifyContent: 'center' },
+  simge: { width: 48, height: 48, borderRadius: kose.m, backgroundColor: renk.vurguZemin, alignItems: 'center', justifyContent: 'center' },
   metinler: { flex: 1, gap: 2 },
   iskeletler: { gap: bosluk.m },
   iskelet: { height: 76, borderRadius: kose.l, backgroundColor: renk.iskelet },

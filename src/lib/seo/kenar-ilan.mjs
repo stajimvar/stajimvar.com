@@ -129,7 +129,9 @@ export async function ilanIsteginiCoz({ yol, ayar, getir, kabukGetir, gorselVarM
  * İLAN SİTE HARİTASI — CANLI
  *
  * Yalnız yayındaki ve son başvurusu geçmemiş ilanlar; `lastmod` ilanın
- * kendi `updated_at` tarihi. Okuma başarısızsa `null` döner ve çağıran
+ * içeriğinin son değiştiği gün (`content_updated_at`; yoksa `updated_at`).
+ * `updated_at` her gün kaynak kontrolüyle ilerliyor, 16 Aralık 2026'da 431
+ * ilanın 418'inde bugündü: Google güvenilmeyen `lastmod`u yok sayıyor. Okuma başarısızsa `null` döner ve çağıran
  * derlemedeki yedek dosyayı sunar — boş bir harita ASLA sunulmuyor
  * (boş harita "hiç ilan yok" demek olurdu).
  */
@@ -140,7 +142,7 @@ export async function ilanHaritasiUret({ ayar, getir, site = 'https://stajimvar.
       kaynak: 'ilan haritası',
       taban: ayar.taban,
       anahtar: ayar.anahtar,
-      yol: '/rest/v1/listings?status=eq.published&select=id,title,updated_at,application_deadline,description,responsibilities,required_skills&order=id.asc',
+      yol: '/rest/v1/listings?status=eq.published&select=id,title,updated_at,content_updated_at,application_deadline,description,responsibilities,required_skills&order=id.asc',
       zamanAsimiMs: 5000,
       deneme: 2,
       getir,
@@ -152,7 +154,7 @@ export async function ilanHaritasiUret({ ayar, getir, site = 'https://stajimvar.
     /* İnce ilan (lib/seo/ilan-sayfasi → ilanInceMi) noindex; haritaya da girmiyor. */
     .filter((i) => !sonBasvuruDurumu(i, simdi).suresiGecti && !ilanInceMi(i))
     .map((i) => {
-      const lastmod = String(i.updated_at || '').slice(0, 10);
+      const lastmod = String(i.content_updated_at || i.updated_at || '').slice(0, 10);
       return `  <url><loc>${kacir(site + ilanYolu(i))}</loc>${/^\d{4}-\d{2}-\d{2}$/.test(lastmod) ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`;
     })
     .sort()

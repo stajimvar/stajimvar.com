@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
   Silinmedi: sources.json'da `enabled: false`, geçmiş tarama kayıtları duruyor.
   Aynı gün sonradan "hatalı" eşiğini geçen Atrya ve Lidl (Almanya) da
   yönetici onayıyla kapatıldı (46).
+  17 Aralık 2026: ilanı kaynakta kalmayan P&G, Fugo Games, ALPLA, KLUUU ve
+  WongDoody (Greenhouse panosu 404) yönetici onayıyla kapatıldı (51).
 */
 const KAPALI = `dogrudan-airbus-fr adi-tr-official-jsonld astrazeneca-workday astrazeneca-tr-jsonld bayer-tr-jsonld dogrudan-dbs-bank-sg
 diageo-workday hellmann-workday mastercard-tr-official-jsonld medtronic-tr-official-jsonld organon-global-official-jsonld
@@ -16,12 +18,13 @@ dogrudan-unilever-uk-ireland-nl 2zero-join-de bat-official-jsonld dhl-official-j
 goodjobgames-greenhouse gsk-official-jsonld hilti-official-jsonld hopneu-join-de hugoboss-jsonld-de get-incacom-join-de
 inception-media-join-de klarablau-join-de lilly-official-jsonld melagence-join-de neckar-hub-join-de redbull-jsonld-de
 roche-official-jsonld sanction-scanner-workable sap-jsonld-de sonypictures-jsonld-de ups-tr-official-jsonld veralto-official-jsonld
-wegain-join-de atryaio-join-de lidl-jsonld-de`.split(/\s+/);
+wegain-join-de atryaio-join-de lidl-jsonld-de
+pg-official-jsonld fugo-games-official-jsonld alpla-tr-microdata kluuucom-join-de wongdoody-greenhouse-de`.split(/\s+/);
 
 const kaynaklar = JSON.parse(readFileSync(new URL('../automation/sources.json', import.meta.url), 'utf8')).sources;
 
-test('46 ölü kaynak kapalı ve silinmedi', () => {
-  assert.equal(KAPALI.length, 46);
+test('51 ölü kaynak kapalı ve silinmedi', () => {
+  assert.equal(KAPALI.length, 51);
   const harita = new Map(kaynaklar.map((k) => [k.id, k]));
   for (const id of KAPALI) {
     assert.ok(harita.has(id), `${id} silinmemeli`);
@@ -29,7 +32,7 @@ test('46 ölü kaynak kapalı ve silinmedi', () => {
   }
 });
 
-test('kapatma yalnız bu 46 kaynakla sınırlı; kurucu şirket kaynağı yok', () => {
+test('kapatma yalnız bu 51 kaynakla sınırlı; kurucu şirket kaynağı yok', () => {
   const kapali = kaynaklar.filter((k) => k.enabled === false).map((k) => k.id).sort();
   assert.deepEqual(kapali, [...KAPALI].sort());
   for (const k of kaynaklar.filter((x) => x.enabled === false)) {
