@@ -37,8 +37,22 @@ async function profilBilgisi(istemci: SupabaseClient, oturum: Session): Promise<
   };
 }
 
+/*
+  E-POSTADAKİ GÖRÜNMEZ KARAKTERLER (14 Aralık 2026)
+
+  Android emülatöründe yapılan girişte e-posta değerinde görünmez bir NUL
+  (\u0000) vardı (Postgres günlüğü: "invalid byte sequence 0x00",
+  e-posta parametresi). Supabase Auth bunu veritabanına sorunca 500
+  "Database error querying schema" dönüyor; çeviride karşılığı olmadığı
+  için ekran "Bir sorun oluştu" diyordu ve doğru şifre de girmiyordu.
+  Denetim karakterleri ve sıfır genişlikli boşluklar e-posta adresinde
+  geçerli olamaz; istekten önce ayıklanıyor. Şifreye dokunulmuyor.
+*/
+const GORUNMEZ = /[\u0000-\u001F\u007F​-‍⁠﻿]/g;
+export const epostaTemizle = (eposta: string): string => eposta.replace(GORUNMEZ, '').trim();
+
 export async function girisYap(eposta: string, sifre: string, istemci = supabaseAl()): Promise<Oturum> {
-  const { data, error } = await istemci.auth.signInWithPassword({ email: eposta.trim(), password: sifre });
+  const { data, error } = await istemci.auth.signInWithPassword({ email: epostaTemizle(eposta), password: sifre });
   if (error || !data.session) throw hata(error?.message ?? '');
   return profilBilgisi(istemci, data.session);
 }
@@ -53,7 +67,7 @@ export async function kayitOl(
   const sorun = sifreSorunu(girdi.sifre);
   if (sorun) throw new Error(sorun);
   const { data, error } = await istemci.auth.signUp({
-    email: girdi.eposta.trim(),
+    email: epostaTemizle(girdi.eposta),
     password: girdi.sifre,
     options: { data: ogrenciKayitMetaVerisi({ fullName: girdi.ad, marketingConsent: girdi.pazarlamaIzni }) },
   });
@@ -68,7 +82,7 @@ export async function kayitOl(
 
 /** Yeni şifre bağlantısı web'deki sayfaya gider (web'deki sendPasswordReset ile aynı adres). */
 export async function sifreSifirlamaIste(eposta: string, istemci = supabaseAl()): Promise<void> {
-  const { error } = await istemci.auth.resetPasswordForEmail(eposta.trim(), { redirectTo: `${SITE_ADRESI}/sifre-yenile` });
+  const { error } = await istemci.auth.resetPasswordForEmail(epostaTemizle(eposta),{ redirectTo: `${SITE_ADRESI}/sifre-yenile` });
   if (error) throw hata(error.message);
 }
 

@@ -597,14 +597,15 @@
       "id": "wongdoody-greenhouse-de",
       "name": "WongDoody (Almanya)",
       "type": "greenhouse",
-      "enabled": true,
+      "enabled": false,
       "country": "DE",
       "company_name": "WongDoody",
       "careers_url": "https://job-boards.greenhouse.io/wongdoody",
       "board_token": "wongdoody",
       "dogrulanmis_ilanlar": [
         "7988851003"
-      ]
+      ],
+      "_not": "17 Aralık 2026: Greenhouse panosu 'wongdoody' 404 dönüyor (pano kaldırılmış ya da adı değişmiş); duraklatıldı."
     },
     {
       "id": "picnic-greenhouse-de",
@@ -863,13 +864,14 @@
       "id": "kluuucom-join-de",
       "name": "KLUUU (Almanya)",
       "type": "official_jsonld",
-      "enabled": true,
+      "enabled": false,
       "country": "DE",
       "company_name": "KLUUU",
       "careers_url": "https://join.com/companies/kluuucom",
       "urls": [
         "https://join.com/companies/kluuucom/16697598-praktikum-marketing-und-growth-m-w-d"
-      ]
+      ],
+      "_not": "17 Aralık 2026: tek ilan adresi 410 (ilan kalkmış); yeni ilan eklenene kadar duraklatıldı."
     },
     {
       "id": "get-incacom-join-de",
@@ -1130,7 +1132,7 @@
       "id": "pg-official-jsonld",
       "name": "Procter & Gamble Kariyer",
       "type": "official_jsonld",
-      "enabled": true,
+      "enabled": false,
       "country": "TR",
       "company_name": "Procter & Gamble",
       "careers_url": "https://www.pgcareers.com/global/en",
@@ -1145,7 +1147,8 @@
         "https://www.pgcareers.com/global/en/job/R000160877",
         "https://www.pgcareers.com/global/en/job/R000160888",
         "https://www.pgcareers.com/global/en/job/R000160926"
-      ]
+      ],
+      "_not": "17 Aralık 2026: 9 ilanın hepsi kaynakta 'pozisyon doldu' gösteriyor; yeni ilan eklenene kadar duraklatıldı."
     },
     {
       "id": "astrazeneca-tr-jsonld",
@@ -1315,7 +1318,7 @@
       "id": "alpla-tr-microdata",
       "name": "ALPLA Kariyer",
       "type": "official_jsonld",
-      "enabled": true,
+      "enabled": false,
       "country": "TR",
       "company_name": "ALPLA",
       "careers_url": "https://career.alpla.com/en/jobs",
@@ -1323,7 +1326,7 @@
       "urls": [
         "https://career.alpla.com/en/jobs/turkey/gebze/long-term-intern-human-resources"
       ],
-      "_not": "JSON-LD yok; schema.org JobPosting microdata okunuyor. İlan resmî Türkiye listesinde."
+      "_not": "JSON-LD yok; schema.org JobPosting microdata okunuyor. İlan resmî Türkiye listesinde. 17 Aralık 2026: tek ilan adresi 404 (ilan kalkmış); yeni ilan eklenene kadar duraklatıldı."
     },
     {
       "id": "otis-tr-official-jsonld",
@@ -1471,14 +1474,14 @@
       "id": "fugo-games-official-jsonld",
       "name": "Fugo Games Kariyer",
       "type": "official_jsonld",
-      "enabled": true,
+      "enabled": false,
       "country": "TR",
       "company_name": "Fugo Games",
       "careers_url": "https://fugo-games.breezy.hr",
       "urls": [
         "https://fugo-games.breezy.hr/p/1e904966dba9-marketing-artist-motion-designer-intern"
       ],
-      "_not": "25 Ekim 2026 kullanıcı CSV teslimi; resmî sayfada JobPosting (JSON-LD/microdata) kuru çalıştırmada doğrulandı."
+      "_not": "25 Ekim 2026 kullanıcı CSV teslimi; resmî sayfada JobPosting (JSON-LD/microdata) kuru çalıştırmada doğrulandı. 17 Aralık 2026: tek ilan adresi 404 (ilan kalkmış); yeni ilan eklenene kadar duraklatıldı."
     },
     {
       "id": "pladis-tr-official-jsonld",
@@ -1701,13 +1704,12 @@
       "company_name": "Mercedes-Benz Group AG",
       "careers_url": "https://jobs.mercedes-benz.com",
       "urls": [
-        "https://jobs.mercedes-benz.com/intern-project-management-customer-experience-digital-solutions-mandatory-internship--244546-MER00049ZR",
         "https://jobs.mercedes-benz.com/en/praktikantin-direktmarketing-pflicht-praktikum-247803-mer0004apb",
         "https://jobs.mercedes-benz.com/praktikant-in-international-sales-financial-services-mercedes-benz-cars-pflicht-praktikum--247415-MER0004AOO",
         "https://jobs.mercedes-benz.com/praktikant-in-e-learning-training-pflicht-praktikum--247394-MER0004AND",
         "https://jobs.mercedes-benz.com/en/praktikantin-ideation-247976-mer00049qe"
       ],
-      "_not": "24 Kasım 2026: 243767 nicht-mehr-verfuegbar sayfasına (403) yönleniyordu ve tüm kaynağı düşürüyordu, çıkarıldı."
+      "_not": "24 Kasım 2026: 243767 nicht-mehr-verfuegbar sayfasına (403) yönleniyordu ve tüm kaynağı düşürüyordu, çıkarıldı. 17 Aralık 2026: 244546 'ilan bulunamadı' sayfasına yönleniyor, listeden çıkarıldı."
     },
     {
       "id": "baykar-tr-ilan-sayfasi",

@@ -49,12 +49,13 @@ test('geometri ve punto tek yerde tanımlı', () => {
 
 test('ilan kartında tam genişlikte düğme kalmadı', () => {
   /*
-    Kart tek eylem taşıyor: sağ altta "İlanı incele", mavi kenarlı ve 44
-    px (`KART_EYLEMI`, mobil sadeleştirme 25 Eylül 2026). Dış başvuru
-    ilan sayfasında, şartların yanında.
+    Kart tek eylem taşıyor: sağ altta "İlanı İncele →", 44 px
+    (`KART_EYLEMI`, mobil sadeleştirme 25 Eylül 2026). 16 Aralık 2026'dan
+    beri kullanıcının tasarımındaki gibi dolu mavi (`KART_EYLEMI.dolu`).
+    Dış başvuru ilan sayfasında, şartların yanında.
   */
   assert.match(ILAN, /from '\.\.\/lib\/kart-cta'/);
-  assert.match(ILAN, /className=\{KART_EYLEMI\.kenar\}\s*>\s*İlanı incele\s*</);
+  assert.match(ILAN, /className=\{KART_EYLEMI\.dolu\}\s*>\s*İlanı İncele\s*<ArrowRight/);
   assert.doesNotMatch(ILAN, /target="_blank"/, 'kart dış siteye çıkmamalı');
   assert.doesNotMatch(ILAN, /CTA_BIRINCIL|CTA_IKINCIL/, 'tam genişlikte eski düğme geometrisi geri gelmiş');
   const cta = oku('src/lib/kart-cta.ts');

@@ -229,6 +229,57 @@ class ScraperFixtureTests(unittest.TestCase):
         self.assertEqual(jobs[0].source_url, "https://careers.dhl.com/global/en/job/DPDHGLOBALAV373558ENGLOBALEXTERNAL/Uzun-D%C3%B6nem-Stajyer")
 
     @patch("scraper.requests.get")
+    def test_official_jsonld_skips_gone_url_and_reads_the_rest(self, get):
+        """Kalkan tek ilan (410) kaynağın diğer ilanlarını düşürmemeli (P&G, Aralık 2026)."""
+        olu = Mock()
+        olu.status_code = 410
+        olu.raise_for_status.side_effect = scraper.requests.HTTPError("410 Gone")
+        canli = Mock()
+        canli.status_code = 200
+        canli.text = '''<script type="application/ld+json">
+          {"@type": "JobPosting", "title": "Stajyer",
+           "description": "Istanbul ofisinde staj.",
+           "hiringOrganization": {"name": "Ornek A.S."},
+           "jobLocation": {"address": {"addressLocality": "Istanbul", "addressCountry": "TR"}}}
+          </script>'''
+        canli.raise_for_status.return_value = None
+        get.side_effect = [olu, canli]
+
+        jobs = list(scraper.official_jsonld({
+            "name": "Ornek",
+            "urls": ["https://example.com/job/1", "https://example.com/job/2"],
+            "company_name": "Ornek",
+        }))
+
+        self.assertEqual([j.title for j in jobs], ["Stajyer"])
+
+    @patch("scraper.requests.get")
+    def test_official_jsonld_fails_when_every_url_is_gone(self, get):
+        """Adreslerin hepsi ölüyse tur sessizce boş dönmemeli; hata görünmeli."""
+        olu = Mock()
+        olu.status_code = 404
+        olu.raise_for_status.side_effect = scraper.requests.HTTPError("404 Not Found")
+        get.return_value = olu
+
+        with self.assertRaises(scraper.requests.HTTPError):
+            list(scraper.official_jsonld({
+                "name": "Ornek",
+                "urls": ["https://example.com/job/1", "https://example.com/job/2"],
+                "company_name": "Ornek",
+            }))
+
+    @patch("scraper.requests.get")
+    def test_official_jsonld_still_raises_on_rate_limit(self, get):
+        """429 kaynak arızası: atlanmamalı, eskisi gibi yükselmeli."""
+        yavas = Mock()
+        yavas.status_code = 429
+        yavas.raise_for_status.side_effect = scraper.requests.HTTPError("429")
+        get.return_value = yavas
+
+        with self.assertRaises(scraper.requests.HTTPError):
+            list(scraper.official_jsonld({"name": "Ornek", "urls": ["https://example.com/job/1"]}))
+
+    @patch("scraper.requests.get")
     def test_official_jsonld_reads_address_given_as_list(self, get):
         """Adres liste olarak verilince (Hilti) ilan Türkiye dışı sanılıp elenmemeli."""
         response = Mock()

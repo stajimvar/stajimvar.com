@@ -47,29 +47,54 @@ test('yatay kaydırma ya da çip satırı yok', () => {
   }
 });
 
-test('ana sayfa: Fırsatlar kartı sayı bandından sonra, "Son ilanlar"dan önce; yükleme ve hatada da var', () => {
+/*
+  ANA SAYFA v3 (14 Aralık 2026, kullanıcının yeni görseli): v2'de kalkan
+  kart "Burslar ve Diğer Fırsatlar" adıyla geri geldi ve sayfanın en
+  altında. /firsatlar kapısı hem hızlı menüdeki Burslar kutusunda hem bu
+  kartta. Kart da kutu da veriye bağlı değil: yüklenirken ve hatada da
+  çiziliyor (ana gövdede, durum dallarının dışında).
+*/
+test('ana sayfa: /firsatlar kapısı hızlı menüdeki Burslar kutusu ve en alttaki Burslar kartı', () => {
   const k = kod('app/(sekmeler)/index.tsx');
-  const icerik = k.slice(k.indexOf('function Icerik('));
-  const bant = icerik.indexOf('style={s.bant}');
-  const kart = icerik.indexOf('<FirsatlarKarti />');
-  const son = icerik.indexOf('Son ilanlar');
-  expect(bant).toBeGreaterThan(-1);
-  expect(kart).toBeGreaterThan(bant);
-  expect(son).toBeGreaterThan(kart);
-  const yukleniyor = k.slice(k.indexOf('function Yukleniyor('), k.indexOf('function Icerik('));
-  expect(yukleniyor).toMatch(/<FirsatlarKarti \/>/);
-  const hata = k.slice(k.indexOf("durum.durum === 'hata' ?"), k.indexOf('function AramaAlani('));
-  expect(hata.indexOf('<FirsatlarKarti />')).toBeGreaterThan(-1);
-  expect(hata.indexOf('<FirsatlarKarti />')).toBeLessThan(hata.indexOf('<BaglantiHatasi'));
-  expect(k).toMatch(/router\.push\('\/firsatlar'\)/);
+  const menu = k.slice(k.indexOf('const HIZLI_MENU'), k.indexOf('function HizliErisim('));
+  expect(menu).toMatch(/\{ etiket: 'Burslar', simge: '[^']+', git: \(\) => router\.push\('\/firsatlar'\) \}/);
+  const govde = k.slice(k.indexOf('<View style={s.bolumler}>'), k.indexOf('</ScrollView>'));
+  expect(govde).toMatch(/<HizliErisim \/>/);
+  expect(govde).toMatch(/<BurslarKarti \/>\s*<\/View>/);
+  expect(govde).not.toMatch(/durum\.durum === 'hata' \?/);
+  const kart = k.slice(k.indexOf('function BurslarKarti('), k.indexOf('const s = StyleSheet'));
+  expect(kart).toMatch(/router\.push\('\/firsatlar'\)/);
+  expect(kart).toContain('Burslar ve Diğer Fırsatlar');
 });
 
-test('profilde Kaydedilen fırsatlar bağlantısı Kaydedilen ilanların altında', () => {
-  const k = kod('app/(sekmeler)/profil.tsx');
-  const ilan = k.indexOf('<ProfilBaglantisi metin="Kaydedilen ilanlar"');
-  const firsat = k.indexOf('<ProfilBaglantisi metin="Kaydedilen fırsatlar" hedef="/kaydedilen-firsatlar" />');
+test('Burslar ekranı: başlık, iki parçalı seçici ve tek parça kategorileri', () => {
+  const k = kod('app/firsatlar/index.tsx');
+  expect(k).toMatch(/BASLIK\('Burslar'\)/);
+  expect(k).toMatch(/BURS_SEKMELERI\.map/);
+  expect(k).toMatch(/sekmeKategorileri\(sekme\)\.filter\(\(k\) => sayilar\[k\.kimlik\] > 0\)/);
+  expect(k).toMatch(/useState<BursSekmesi>\('burslar'\)/);
+  expect(k).toMatch(/accessibilityRole="tab"/);
+  /* Rota ve kategori ekranına gidiş aynı. */
+  expect(k).toMatch(/router\.push\(\{ pathname: '\/firsatlar\/\[kategori\]', params: \{ kategori: k\.kimlik \} \}\)/);
+});
+
+/*
+  Profil v2: satır başlıkları görseldeki gibi büyük harfle ("Kaydedilen
+  Fırsatlar") ve satıra simge ile açıklama eklendi; kalıp yalnız metin ve
+  hedefi arıyor, sıra kuralı aynı.
+  Profil v3: satırlar Hesap ve Ayarlar'a taşındı. Kaydedilen ilanlar
+  "Kaydedilenler" ara ekranının içinde; fırsatlar görseldeki adıyla
+  "Fırsatlarım", hedef aynı (/kaydedilen-firsatlar). Sıra kuralı aynı
+  anlamda: kayıtlı ilanlara giden satırın hemen altında. Tam sıra
+  hesap-ayarlar-kaynak.test.js'te.
+*/
+test('Hesap ve Ayarlar\'da Fırsatlarım (kaydedilen fırsatlar) Kaydedilenler satırının altında', () => {
+  const k = kod('app/hesap-ayarlar.tsx');
+  const ilan = k.indexOf('<AyarSatiri metin="Kaydedilenler" hedef="/kaydedilenler-menu"');
+  const firsat = k.indexOf('<AyarSatiri metin="Fırsatlarım" hedef="/kaydedilen-firsatlar"');
   expect(ilan).toBeGreaterThan(-1);
   expect(firsat).toBeGreaterThan(ilan);
+  expect(kod('app/kaydedilenler-menu.tsx')).toMatch(/<AyarSatiri metin="Kaydedilen İlanlar" hedef="\/kaydedilenler"/);
 });
 
 test('fırsat ekranları sunucu hatasında kendi cümlesini gösterir', () => {

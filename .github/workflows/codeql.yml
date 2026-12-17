@@ -1,0 +1,39 @@
+# Kod güvenliği taraması (13 Aralık 2026, Google Play hazırlığı Y6).
+# Depo herkese açık olduğu için CodeQL ücretsiz. Web (src/, functions/),
+# Supabase Edge Functions ve mobil (mobil/) aynı JavaScript/TypeScript
+# analizinde; iş akışı dosyaları ayrı "actions" analizinde taranıyor.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  analiz:
+    name: CodeQL (${{ matrix.dil }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        dil: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.dil }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.dil }}

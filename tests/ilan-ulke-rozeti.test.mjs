@@ -77,7 +77,10 @@ test('rozet ekran okuyucuda konumdan ayrı okunuyor', () => {
   assert.match(rozet, /sr-only[^>]*>Ülke:/);
 });
 
-test('kart ve ilan detayı aynı rozeti ilanın ülke koduyla çiziyor', () => {
-  assert.match(kart, /<UlkeRozeti countryCode=\{listing\.countryCode\}/);
+test('kart ülkeyi konumda adıyla, ilan detayı rozetle gösteriyor', () => {
+  /* Kart, kullanıcının tasarımında (16 Aralık 2026) "Berlin, Almanya" ve "Yurtdışı" etiketi. */
+  assert.match(kart, /ulkeRozetiGerekli\(listing\.countryCode\)/);
+  assert.match(kart, /ulkeAdi\(ulkeKodu\)/);
+  assert.match(kart, />\s*Yurtdışı\s*</);
   assert.match(detay, /<UlkeRozeti countryCode=\{listing\.countryCode\}/);
 });

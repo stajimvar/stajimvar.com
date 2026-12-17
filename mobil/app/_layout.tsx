@@ -3,6 +3,14 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
 import { ayarOku } from '../src/veri/istemci';
 import { renk } from '../src/tema/renkler';
+import { HataEkrani } from '../src/bilesenler/HataEkrani';
+
+/*
+  Uygulama geneli hata sınırı (mobil Y6): expo-router kök düzenden export
+  edilen ErrorBoundary'yi tüm rotaların çevresine sarıyor; tek sınır
+  sekmeleri de kapsadığı için (sekmeler)/_layout ayrıca export etmiyor.
+*/
+export const ErrorBoundary = HataEkrani;
 
 /*
   AYAR KAPISI (mobil B2b): bağlantı ayarı onaylı değilse (yabancı adres,

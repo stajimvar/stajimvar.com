@@ -106,7 +106,7 @@ const FIRSAT_LISTE_YOLLARI = new Set([
   '/kaydedilen-firsatlar',
 ]);
 import { OpportunitiesHomeSection } from './components/OpportunitiesHomeSection';
-import { AnaSayfaBolumleri, AnaSayfaIlanBaglantilari } from './components/AnaSayfaBolumleri';
+import { AnaSayfaBolumleri, AnaSayfaIlanBaglantilari, AnaSayfaTanitim } from './components/AnaSayfaBolumleri';
 import { AnaSayfaAramaKutusu } from './components/AnaSayfaArama';
 import { ANASAYFA_SIRKET_BASINA_KART } from './lib/anasayfa-arama.mjs';
 import { basvuruSonucMesaji, basvuruYolu } from './lib/basvuru-yolu.mjs';
@@ -3050,7 +3050,16 @@ export default function App() {
     telefonda `sr-only` olunca o boşluk boşa çıktı ve üst çubukla liste
     arasında bant olarak kaldı. `sm:` üstünde eskisi gibi.
   */
-  const anaAlanSinifi = `flex-1 ${SAYFA_GENISLIGI} w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-0 sm:pt-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-8`;
+  /*
+    ALT BOŞLUK TELEFONDA DA `pb-8` (16 Aralık 2026).
+
+    `main` telefonda 120 px + güvenli alan alt dolgu taşıyordu: sabit alt
+    menü son kartı örtmesin diye. Ama her kabukta `main`in ardından alt
+    bilgi (`altBilgi`) geliyor ve menü payını o zaten kendi koyu zemininde
+    bırakıyor. İki pay üst üste binince ana sayfanın sonunda, alt bilgiden
+    önce boş bir bant kalıyordu (kullanıcı ekran görüntüsüyle bildirdi).
+  */
+  const anaAlanSinifi = `flex-1 ${SAYFA_GENISLIGI} w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-0 sm:pt-3 pb-8`;
 
 
   /**
@@ -4731,6 +4740,7 @@ export default function App() {
                   JavaScript'siz arama formu (ön render'la aynı alanlar) ve
                   şirket başına en fazla 2 kart (lib/anasayfa-arama).
                 */
+                sonKontrolTarihi={stajIlanlariAdresi ? null : globalListings.page.lastVerifiedAt ?? null}
                 ilkKartlarOncesi={
                   stajIlanlariAdresi ? undefined : (
                     <AnaSayfaAramaKutusu
@@ -4770,6 +4780,7 @@ export default function App() {
                 yok: orada bilgi bölümü 42 bölümün tamamına bağlanıyor.
               */}
               {!stajIlanlariAdresi && <AnaSayfaBolumleri onNavigate={navigate} />}
+              {!stajIlanlariAdresi && <AnaSayfaTanitim onNavigate={navigate} />}
               </>
             )}
 

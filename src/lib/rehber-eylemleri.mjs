@@ -103,6 +103,7 @@ const ESLEME = {
 
   // --- staj bulma
   'staj-nasil-bulunur': ['ilanlar', 'isverenler', 'bolumler'],
+  'sahte-staj-ilanlari': ['ilanlar', 'kariyerMerkezleri'],
   'staj-basvurusu-gerekli-belgeler': ['kariyerMerkezleri', 'ilanlar'],
   'uzaktan-staj-kabul-edilir-mi': ['kariyerMerkezleri', 'ilanlar'],
   'yeni-mezun-programlari': ['isverenler', 'ilanlar'],
@@ -115,6 +116,7 @@ const ESLEME = {
   'stajda-izin-ve-devamsizlik': ['kariyerMerkezleri'],
   'stajyerin-gorev-ve-sorumluluklari': ['bolumler'],
   'kotu-gecen-stajda-ne-yapilir': ['kariyerMerkezleri'],
+  'stajin-ilk-haftasi': ['kariyerMerkezleri'],
   'universite-kariyer-merkezi': ['kariyerMerkezleri', 'ilanlar'],
   'ogrenci-isleri-hangi-islemler': ['kariyerMerkezleri'],
   'yaz-okulu-ve-staj': ['kariyerMerkezleri', 'ilanlar'],

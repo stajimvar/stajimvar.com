@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { katalogYanitiniDogrula } from '../src/lib/global-listings-api.mjs';
-import { sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
 
 /**
  * AÇILIŞ TOHUMU HTML'DE, DOĞRU BİÇİMDE VE OKUNABİLİR DURUMDA.
@@ -69,12 +68,11 @@ test('görünür kartlar tohumun ilk ilanlarıyla aynı', () => {
       .replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'");
   /*
-    Ana sayfa şirket başına en fazla 2 kart gösteriyor (30 Kasım 2026,
-    lib/anasayfa-arama); React de aynı işlevi çağırıyor. Karşılaştırma bu
-    yüzden sınırlanmış tohumla: bir şirket aynı gün beş ilan açınca (STEMXR,
-    5 Aralık 2026) ham tohumun 3. ilanı ekranda yok, sıradaki şirketinki var.
+    Ana sayfa artık şirket sınırı uygulamıyor (16 Aralık 2026, tek liste);
+    kartlar tohumun ilk kartlarıyla birebir aynı.
   */
-  const beklenen = sirketBasinaSinirla(tohum.page.listings);
+  /* 16 Aralık 2026: şirket sınırı kalktı, kartlar tohumun ilk kartları. */
+  const beklenen = tohum.page.listings;
   kartBasliklari.forEach((baslik, i) => {
     assert.equal(cozumle(baslik), beklenen[i].title, `${i}. kart tohumla eşleşmiyor`);
   });

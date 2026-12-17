@@ -36,7 +36,6 @@
 import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
 import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
 import { konumCoz } from '../src/lib/konum-coz.mjs';
-import { sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -54,7 +53,7 @@ import { kunye, YAZAR } from '../src/lib/rehber-kunye.mjs';
 import { kacir, duzMetin, ozetle, ilanYolu as ortakIlanYolu } from '../src/lib/seo/metin.mjs';
 import { STAJ_ILANLARI_METNI } from '../src/lib/staj-ilanlari-metni.mjs';
 import { aciklamaYapili, aciklamaHtml } from '../src/lib/firsat-aciklama.mjs';
-import { firsatInceMi, seritFirsatlari as seritFirsatlariSec, ANASAYFA_BOLUMLERI, ANASAYFA_ILK_KART, anaSayfaSehirBaglantisi } from '../src/lib/anasayfa-baglantilari.mjs';
+import { firsatInceMi, seritFirsatlari as seritFirsatlariSec, ANASAYFA_BOLUMLERI, ANASAYFA_ILK_KART, ANASAYFA_TANITIM, anaSayfaSehirBaglantisi } from '../src/lib/anasayfa-baglantilari.mjs';
 import { ilanSayfasi, ILAN_SECIMI, istanbulBugun, benzerIlanlariSec, sonBasvuruDurumu } from '../src/lib/seo/ilan-sayfasi.mjs';
 import { sayfaHtml } from '../src/lib/seo/sayfa-html.mjs';
 import { ARSIV_SAYFA_BOYU, acikIlanMi, arsivSirasi, arsivYolu, arsivSayfaBasligi, arsivSayfaNumaralari } from '../src/lib/seo/ilan-arsivi.mjs';
@@ -754,7 +753,7 @@ async function katalogTohumuGetir(ulke) {
       sayfanınki, istemci kalan sayfaları oradan istiyor.
     */
     for (let sayfa = 1; sayfa < 10 && veri.hasMore && veri.nextCursor
-      && sirketBasinaSinirla(veri.listings).length < ANASAYFA_ILK_KART; sayfa++) {
+      && veri.listings.length < ANASAYFA_ILK_KART; sayfa++) {
       const devam = await fetch(`${urlAdres}/rest/v1/rpc/get_published_listings_catalog_v3`, {
         method: 'POST',
         headers: { apikey: anahtar, Authorization: `Bearer ${anahtar}`, 'Content-Type': 'application/json' },
@@ -2122,7 +2121,7 @@ async function main() {
     });
 
     if (suresiGecti || s.dizinDisi) HARITADAN_DISLANAN.add(yol);
-    sayfaYaz(yol, { ...s, lastmod: String(i.updated_at || i.posted_at || i.created_at || '').slice(0, 10) || null });
+    sayfaYaz(yol, { ...s, lastmod: String(i.content_updated_at || i.updated_at || i.posted_at || i.created_at || '').slice(0, 10) || null });
     sayac++;
   }
   /*
@@ -2641,12 +2640,10 @@ async function main() {
     ama o durumda istemci zaten ağdan yükleyecek.
   */
   /*
-    ŞİRKET BAŞINA EN FAZLA 2 KART (30 Kasım 2026): sıra katalogun sırası,
-    yalnız aynı şirketin üçüncü kartı ana sayfadan çıkıyor (lib/anasayfa-
-    arama.mjs; React aynı işlevi çağırıyor). Çıkan ilan /staj-ilanlari'de
-    ve şirket sayfasında.
+    TEK LİSTE (16 Aralık 2026): şirket sınırı kalktı; ilk kartlar katalogun
+    ilk kartları, React de aynısını çiziyor (MatchedInternshipsView).
   */
-  const gorunurIlanlar = sirketBasinaSinirla(tohumIlanlari.length ? tohumIlanlari : ilanlar).slice(0, GORUNUR_KART);
+  const gorunurIlanlar = (tohumIlanlari.length ? tohumIlanlari : ilanlar).slice(0, GORUNUR_KART);
   const gorunurKimlikler = new Set(gorunurIlanlar.map((i) => String(i.id)));
   const gizliIlanlar = ilanlar.filter((i) => !gorunurKimlikler.has(String(i.id)));
 
@@ -2711,6 +2708,21 @@ async function main() {
     '<li><a href="/bolumler">Tüm bölümler →</a></li>' +
     '</ul></nav>';
 
+  /*
+    TANITIM (16 Aralık 2026): "StajımVar nasıl çalışır?" metni. Uygulamayla
+    ortak (AnaSayfaTanitim, lib/anasayfa-baglantilari): ilk HTML'deki metin
+    ekranda da aynen duruyor.
+  */
+  const anaSayfaTanitim =
+    '<section class="sv-tanitim" aria-labelledby="anasayfa-tanitim">' +
+    `<h2 id="anasayfa-tanitim">${kacir(ANASAYFA_TANITIM.baslik)}</h2>` +
+    ANASAYFA_TANITIM.paragraflar.map((p) => `<p>${kacir(p)}</p>`).join('') +
+    '<ul>' +
+    ANASAYFA_TANITIM.baglantilar.map(([y, e]) => `<li><a href="${y}">${kacir(e)}</a></li>`).join('') +
+    '</ul>' +
+    `<p>${kacir(ANASAYFA_TANITIM.isveren.metin)} <a href="${ANASAYFA_TANITIM.isveren.yol}">${kacir(ANASAYFA_TANITIM.isveren.baglanti)}</a>.</p>` +
+    '</section>';
+
   const anaSayfaNav =
     '<nav class="sv-nav"><ul>' +
     anaSayfaBaglantilari
@@ -2753,6 +2765,7 @@ async function main() {
       firsatSeridi +
       bolumBaglantilari +
       anaSayfaNav +
+      anaSayfaTanitim +
       '</main>' +
       '<div class="sv-kutu sv-yan"></div>' +
       '</div>',
