@@ -21,7 +21,7 @@ import { HAP, HAP_BIRINCIL } from '../sosyal/ProfilKimlikKalibi';
  * fazlasını vaat etmiyor.
  */
 
-const SEBEPLER: { deger: string; etiket: string }[] = [
+export const SEBEPLER: { deger: string; etiket: string }[] = [
   { deger: 'taciz', etiket: 'Taciz' },
   { deger: 'spam', etiket: 'Spam' },
   { deger: 'uygunsuz', etiket: 'Uygunsuz içerik' },

@@ -1,0 +1,63 @@
+name: Arama motoru bildirimi
+
+# İLAN AÇILINCA, GÜNCELLENİNCE, KAPANINCA GOOGLE'A HABER (17 Aralık 2026)
+#
+# 28 Kasım'dan beri bu adım günlük "İlan bağlantı kontrolü" işinin
+# sonundaydı: GitHub zamanlayıcısı kaydığı için bazı günler akşam
+# çalışıyor, yeni ilan Google'a ertesi güne kalıyordu. Artık ayrı iş,
+# günde 8 kez. Kota betikte: son 24 saatte gönderilen sayılıp Google'ın
+# günlük 200 sınırının altında kalınıyor; bir şey değişmediyse koşu
+# Google'a hiç istek göndermeden bitiyor.
+#
+# Google hizmet hesabı anahtarı yalnız bildirim
+# adımının ortamında.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kuru:
+        description: "Hiçbir şey gönderme, sadece say"
+        type: boolean
+        default: false
+  schedule:
+    # Her 3 saatte, 25. dakika (saatlik taramanın 17. dakikasından sonra).
+    - cron: "25 */3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arama-motoru-bildirimi
+  cancel-in-progress: false
+
+jobs:
+  bildir:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+
+      - name: Sırları doğrula
+        run: |
+          eksik=""
+          [ -z "$SUPABASE_URL" ] && eksik="$eksik SUPABASE_URL"
+          [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] && eksik="$eksik SUPABASE_SERVICE_ROLE_KEY"
+          if [ -n "$eksik" ]; then
+            echo "::error::Depo sırları eksik:$eksik"
+            exit 1
+          fi
+          echo "Sırlar tanımlı."
+
+      - name: Arama motorlarına ilan bildirimi
+        env:
+          GOOGLE_INDEXING_SA_JSON: ${{ secrets.GOOGLE_INDEXING_SA_JSON }}
+        run: node scripts/arama-motoru-bildirimi.mjs ${{ inputs.kuru && '--kuru' || '' }}

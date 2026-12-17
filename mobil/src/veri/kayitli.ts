@@ -24,6 +24,23 @@ export async function kayitliMi(kullaniciId: string, ilanId: string, istemci = s
   return Boolean(data);
 }
 
+/*
+  TOPLU KAYIT DURUMU (ana sayfa v3): "Son Eklenen İlanlar" kartlarının
+  kaydet simgesi. İlan başına kayitliMi çağırmak 5 kart için 5 istek
+  olurdu; tek sorgu verilen kimliklerden kayıtlı olanları döndürür.
+  Boş listede sunucuya gidilmez.
+*/
+export async function kayitliKimlikler(kullaniciId: string, ilanIdler: string[], istemci = supabaseAl()): Promise<Set<string>> {
+  if (ilanIdler.length === 0) return new Set();
+  const { data, error } = await istemci
+    .from('saved_listings')
+    .select('listing_id')
+    .eq('user_id', kullaniciId)
+    .in('listing_id', ilanIdler);
+  if (error) throw hata(error.message);
+  return new Set(((data ?? []) as { listing_id: string }[]).map((k) => k.listing_id));
+}
+
 export async function ilaniKaydet(kullaniciId: string, ilanId: string, istemci = supabaseAl()): Promise<void> {
   const { error } = await istemci.from('saved_listings').insert({ user_id: kullaniciId, listing_id: ilanId });
   if (error && error.code !== '23505') throw hata(error.message);

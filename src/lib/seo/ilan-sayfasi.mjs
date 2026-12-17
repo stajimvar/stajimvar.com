@@ -39,6 +39,8 @@ export const ILAN_SECIMI =
   'id,title,description,responsibilities,required_skills,duration,min_grade_level,' +
   /* `il`: şehir sayfası bağlantısı ön render ve kenarda aynı ile baksın. */
   'city,il,country_code,work_type,apply_url,application_method,posted_at,created_at,updated_at,' +
+  /* Site haritası `lastmod`: yalnız ziyaretçinin gördüğü içerik değişince ilerliyor (20261025010000). */
+  'content_updated_at,' +
   'application_deadline,is_paid,stipend_text,basvuru_ulkeleri,origin,' +
   /* Karar şeridi (dil, dönem) ve ana sayfanın şirket sınırı (30 Kasım 2026). */
   'term,original_language,company_id,' +
@@ -248,6 +250,13 @@ export function ilanJobPosting(ilan, konumEtiketi, simdi = Date.now()) {
       address: {
         '@type': 'PostalAddress',
         ...(yerellik ? { addressLocality: yerellik } : {}),
+        /*
+          addressRegion (16 Aralık 2026): Türkiye ilanında il, `il` sütunundan
+          (konum_coz tetikleyicisi; ilçe asla il değil, çok illi metinde boş).
+          Yurt dışı ilanda bölge kaynakta yok, yazılmıyor. streetAddress ve
+          postalCode veride yok: uydurulmuyor (Search Console'da yalnız uyarı).
+        */
+        ...(ulke === 'TR' && String(ilan.il ?? '').trim() ? { addressRegion: String(ilan.il).trim() } : {}),
         addressCountry: ulke,
       },
     };
@@ -306,6 +315,7 @@ export function ilanJobPosting(ilan, konumEtiketi, simdi = Date.now()) {
       ...(guvenliDisAdres(sirket.logo_url) ? { logo: guvenliDisAdres(sirket.logo_url) } : {}),
     },
     ...(jobLocation ? { jobLocation } : {}),
+    ...(ilanUcreti(ilan) ? { baseSalary: ilanUcreti(ilan) } : {}),
     ...(basvuruUlkeleri.length
       ? {
           jobLocationType: 'TELECOMMUTE',
@@ -314,6 +324,58 @@ export function ilanJobPosting(ilan, konumEtiketi, simdi = Date.now()) {
       : {}),
   };
   return { veri, eksik: [] };
+}
+
+/*
+  ÜCRET (baseSalary, 16 Aralık 2026)
+
+  Yalnız ilan ücretli (`is_paid = true`) VE `stipend_text` tek bir tutar, tek
+  bir para birimi ve tek bir dönem (saat, gün, hafta, ay, yıl) söylüyorsa
+  yazılıyor: "Günlük 94 CHF ödenek", "Aylık 25.000 TL". "Asgari staj ücreti"
+  gibi tutarsız metin, aralık ya da dönemi belli olmayan tutar yazılmıyor.
+  Bilinmeyen ücret 0 yazılmıyor (kullanıcının kararı): yanlış ücret Google'da
+  yanıltıcı sayılıyor, alan boş kalıyor.
+*/
+const PARA_BIRIMLERI = [
+  [/(₺|\bTL\b|\bTRY\b|türk lirası)/iu, 'TRY'],
+  [/(€|\bEUR\b|\beuro\b)/iu, 'EUR'],
+  [/(\$|\bUSD\b|dolar)/iu, 'USD'],
+  [/\bCHF\b/iu, 'CHF'],
+  [/(£|\bGBP\b|sterlin)/iu, 'GBP'],
+];
+const DONEMLER = [
+  [/(saatlik|saat başı|\/\s*saat\b|per hour|hourly)/iu, 'HOUR'],
+  [/(günlük|\/\s*gün\b|per day|daily)/iu, 'DAY'],
+  [/(haftalık|\/\s*hafta\b|per week|weekly)/iu, 'WEEK'],
+  [/(aylık|\/\s*ay\b|per month|monthly)/iu, 'MONTH'],
+  [/(yıllık|\/\s*yıl\b|per year|yearly|annual)/iu, 'YEAR'],
+];
+
+function tutarOku(ham) {
+  let t = ham;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
+  else t = t.replace(',', '.');
+  const n = Number(t);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export function ilanUcreti(ilan) {
+  if (ilan.is_paid !== true) return null;
+  const metin = String(ilan.stipend_text ?? '').trim();
+  if (!metin || metin.length > 80) return null;
+  const sayilar = metin.match(/\d[\d.,]*\d|\d/g) || [];
+  if (sayilar.length !== 1 || /\d\s*[-–]\s*\d/.test(metin)) return null;
+  const birimler = PARA_BIRIMLERI.filter(([d]) => d.test(metin));
+  const donemler = DONEMLER.filter(([d]) => d.test(metin));
+  if (birimler.length !== 1 || donemler.length !== 1) return null;
+  const deger = tutarOku(sayilar[0]);
+  if (deger == null) return null;
+  return {
+    '@type': 'MonetaryAmount',
+    currency: birimler[0][1],
+    value: { '@type': 'QuantitativeValue', value: deger, unitText: donemler[0][1] },
+  };
 }
 
 /** Kırıntı yolu: ilanın üst sayfası gerçek merkez `/staj-ilanlari` (eski `/ilan` 404 dönüyordu). */
@@ -576,7 +638,13 @@ export function ilanSayfasi(ilan, konumEtiketi, simdi = Date.now(), secenek = {}
       gorunurGovde: ilanGorunurGovde(ilan, konumEtiketi, simdi, secenek),
       /* Kırıntı yolu ilanın kendi grafiğinde; genel kırıntı üreticisi devre dışı. */
       kirintiYok: true,
-      dizinDisi: ilanInceMi(ilan),
+      /*
+        Süresi geçmiş ilan da dizin dışı (15 Aralık 2026): sayfa duruyor,
+        öğrenci bağlantıdan gelirse "kapandı" bilgisini görüyor; ama başvuru
+        almayan bir ilan arama sonucunda ve AdSense incelemesinde ince
+        içerik sayılıyor. Haritada zaten yoktu (onrender HARITADAN_DISLANAN).
+      */
+      dizinDisi: ilanInceMi(ilan) || durum.suresiGecti,
       jsonLd: { '@context': 'https://schema.org', '@graph': [...(veri ? [veri] : []), ilanKirintisi(ilan)] },
     },
   };

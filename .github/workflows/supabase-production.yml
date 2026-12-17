@@ -64,7 +64,7 @@ jobs:
           # sig klonda ata commit yok ve test ortam yuzunden dusuyordu.
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -82,7 +82,7 @@ jobs:
       # burs kisit semantigi, aday karti rizasi) bu paketin icinde.
       - name: JS testleri
         run: npm test
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Python testleri (crawler guvenligi)
@@ -111,7 +111,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - uses: supabase/setup-cli@v1
@@ -166,6 +166,9 @@ jobs:
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       RESEND_FROM: ${{ secrets.RESEND_FROM }}
       ILAN_BILDIRIM_ALICI: ${{ secrets.ILAN_BILDIRIM_ALICI }}
+      # Eşleşme tetik işlevinin sırları (20270315010000).
+      OZET_ABONELIK_SIRRI: ${{ secrets.OZET_ABONELIK_SIRRI }}
+      ESLESME_FROM: ${{ secrets.ESLESME_FROM }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -289,6 +292,21 @@ jobs:
           fi
       - name: E-posta tetik işlevini dağıt
         run: supabase functions deploy eposta-tetik --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
+      # Öğrenci eşleşme e-postaları (20270315010000): pg_cron çağırıyor; JWT
+      # yerine eposta-tetik ile aynı Vault anahtarı. RESEND_API_KEY/RESEND_FROM
+      # yukarıdaki adımda ayarlanıyor; burada çıkış bağlantısı sırrı ve
+      # (varsa) öğrenci e-postalarının ayrı göndereni.
+      - name: Eşleşme tetik işlevinin sırlarını ayarla
+        run: |
+          if [ -z "$OZET_ABONELIK_SIRRI" ]; then
+            echo "::warning::OZET_ABONELIK_SIRRI yok; eslesme-tetik e-posta gönderemez."
+          else
+            set -- OZET_ABONELIK_SIRRI="$OZET_ABONELIK_SIRRI"
+            if [ -n "$ESLESME_FROM" ]; then set -- "$@" ESLESME_FROM="$ESLESME_FROM"; fi
+            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" "$@"
+          fi
+      - name: Eşleşme tetik işlevini dağıt
+        run: supabase functions deploy eslesme-tetik --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
       # Telefon bildirimi (mobil A4): tetikleyici + pg_cron çağırıyor, sır gerekmiyor.
       - name: Push tetik işlevini dağıt
         run: supabase functions deploy push-tetik --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
@@ -401,7 +419,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm

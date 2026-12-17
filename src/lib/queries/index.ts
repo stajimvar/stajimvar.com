@@ -226,6 +226,23 @@ export async function fetchBugunDogrulananIlanSayisi(): Promise<number | null> {
   return nabizAdedi(count);
 }
 
+/**
+ * Bugün (Europe/Istanbul) siteye eklenen ve yayındaki ilan sayısı —
+ * `created_at` ile tek `count` sorgusu (17 Aralık 2026, masaüstü İlanlar
+ * tasarımındaki "Bugün N yeni ilan eklendi" satırı). İlanın kendi yayın
+ * tarihi (`posted_at`) değil: kaynağı günler önce yayımlamış olabilir.
+ * Alınamazsa ya da sıfırsa `null`: arayüz sayaç uydurmuyor.
+ */
+export async function fetchBugunEklenenIlanSayisi(): Promise<number | null> {
+  const { count, error } = await supabase
+    .from('listings')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'published')
+    .gte('created_at', istanbulGunBaslangici());
+  if (error) return null;
+  return nabizAdedi(count);
+}
+
 export async function fetchPublishedListingsCatalog(
   country: string,
   cursor: PublishedListingsCursor | null = null,

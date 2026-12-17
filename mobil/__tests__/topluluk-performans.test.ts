@@ -146,6 +146,69 @@ describe('gorselIndir önbelleği', () => {
   });
 });
 
+/* ------------------------------------------------- kova parametresi (v4) */
+
+/*
+  Profil fotoğrafı için gorselIndir yalnız kova parametresiyle genelleşti
+  (14 Aralık 2026). Varsayılan çağrı eskisi gibi sosyal-paylasim; kova
+  önbellek ve uçuş anahtarına giriyor; indirme yine oturumla (download),
+  imzalı adres hiç istenmiyor.
+*/
+describe('gorselIndir kova parametresi', () => {
+  function kovali(download: jest.Mock) {
+    const createSignedUrl = jest.fn();
+    const getPublicUrl = jest.fn();
+    const from = jest.fn(() => ({ download, createSignedUrl, getPublicUrl }));
+    const istemci = { storage: { from }, auth: { onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })) } };
+    return { istemci: istemci as never, from, createSignedUrl, getPublicUrl };
+  }
+
+  test('varsayılan kova aynı: sosyal-paylasim', async () => {
+    const m = taze();
+    const download = jest.fn(indirildi);
+    const k = kovali(download);
+    await m.gorselIndir('u/p/a.jpg', k.istemci);
+    expect(k.from).toHaveBeenCalledWith('sosyal-paylasim');
+    expect(m.SOSYAL_PAYLASIM_KOVASI).toBe('sosyal-paylasim');
+  });
+
+  test('avatar: sosyal-avatar kovasından oturumla download; createSignedUrl / getPublicUrl yok', async () => {
+    const m = taze();
+    const download = jest.fn(indirildi);
+    const k = kovali(download);
+    expect(m.SOSYAL_AVATAR_KOVASI).toBe('sosyal-avatar');
+    expect(await m.gorselIndir('u1/avatar.jpg', k.istemci, m.SOSYAL_AVATAR_KOVASI)).toBe('data:image/jpeg;base64,QUJD');
+    expect(k.from).toHaveBeenCalledWith('sosyal-avatar');
+    expect(download).toHaveBeenCalledWith('u1/avatar.jpg');
+    expect(k.createSignedUrl).not.toHaveBeenCalled();
+    expect(k.getPublicUrl).not.toHaveBeenCalled();
+  });
+
+  test('kova anahtarda: aynı yol iki kovada ayrı indirilir ve ayrı saklanır', async () => {
+    const m = taze();
+    const download = jest.fn(indirildi);
+    const k = kovali(download);
+    await m.gorselIndir('ortak/yol.jpg', k.istemci);
+    expect(m.gorselOnbellektenAl('ortak/yol.jpg')).toBeDefined();
+    expect(m.gorselOnbellektenAl('ortak/yol.jpg', m.SOSYAL_AVATAR_KOVASI)).toBeUndefined();
+    await m.gorselIndir('ortak/yol.jpg', k.istemci, m.SOSYAL_AVATAR_KOVASI);
+    expect(download).toHaveBeenCalledTimes(2);
+    expect(m.gorselOnbellektenAl('ortak/yol.jpg', m.SOSYAL_AVATAR_KOVASI)).toBeDefined();
+    /* İkinci istek her iki kovada da önbellekten. */
+    await m.gorselIndir('ortak/yol.jpg', k.istemci);
+    await m.gorselIndir('ortak/yol.jpg', k.istemci, m.SOSYAL_AVATAR_KOVASI);
+    expect(download).toHaveBeenCalledTimes(2);
+  });
+
+  test('uçuştaki paylaşım da kovaya göre: aynı yol iki kovada aynı anda iki indirme', async () => {
+    const m = taze();
+    const download = jest.fn(indirildi);
+    const k = kovali(download);
+    await Promise.all([m.gorselIndir('x.jpg', k.istemci), m.gorselIndir('x.jpg', k.istemci, m.SOSYAL_AVATAR_KOVASI), m.gorselIndir('x.jpg', k.istemci)]);
+    expect(download).toHaveBeenCalledTimes(2);
+  });
+});
+
 /* ------------------------------------------------------------- oturum */
 
 describe('oturum değişince temizlik', () => {

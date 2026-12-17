@@ -57,14 +57,14 @@ test('BELİRSİZ KAYNAKLAR AYRI İŞARETLİ VE DOĞRULANMIŞLARLA KARIŞMIYOR', 
     for (const u of k.urls) assert.match(u, /^https:\/\//, `${k.id} resmî bağlantı`);
   }
 
-  /* Doğrulanmış 71 ilan bu işaretten etkilenmiyor (25 Kasım 2026: ikinci parti +17; 24 Kasım 2026: kapanan Mercedes-Benz 243767 çıktı; +13 — Mercedes-Benz x3, Bosch x2, Allianz GI, DHL, Doctolib, Langdock, Prophet, CRA, Enter, Mercanis). */
+  /* Doğrulanmış 70 ilan bu işaretten etkilenmiyor (17 Aralık 2026: kapanan Mercedes-Benz 244546 çıktı; 25 Kasım 2026: ikinci parti +17; 24 Kasım 2026: kapanan Mercedes-Benz 243767 çıktı; +13 — Mercedes-Benz x3, Bosch x2, Allianz GI, DHL, Doctolib, Langdock, Prophet, CRA, Enter, Mercanis). */
   /* 29 Kasım 2026: doğrudan şirket kaynakları (dogrudan-*) her keşifte değişiyor; kendi testinde. */
   const dogrulanmis = liste.filter((k) => k.country === 'DE' && !k.aciklik_dogrulanmadi && !k.id.startsWith('dogrudan-'));
   const dogrulanmisAdet = dogrulanmis.reduce(
     (a, k) => a + (k.dogrulanmis_ilanlar ?? k.urls ?? []).length,
     0
   );
-  assert.equal(dogrulanmisAdet, 71);
+  assert.equal(dogrulanmisAdet, 70);
 });
 
 /*

@@ -35,7 +35,7 @@ jobs:
           mkdir -p catalog-evidence
           supabase db query --linked --agent yes --output-format json -f scripts/sql/production-catalog-evidence.sql > catalog-evidence/report.json
           test -s catalog-evidence/report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: production-catalog-evidence-${{ github.run_id }}
           path: catalog-evidence/

@@ -84,6 +84,13 @@ export const KonuSeridi: React.FC<{
    * az olabiliyor.
    */
   donukSayi?: number;
+  /**
+   * HAPTA İKON (17 Aralık 2026, Fırsatlar tasarımı). Varsayılan kapalı:
+   * Rehber ve öteki çağıranlar ikonsuz hapta kalıyor. Açıkken `ikonlar`
+   * haritası ve "Tümü" için `tumuIkonu` hapın solunda çiziliyor.
+   */
+  ikonGoster?: boolean;
+  tumuIkonu?: SimgeBileseni;
 }> = ({
   konular,
   secili,
@@ -98,6 +105,8 @@ export const KonuSeridi: React.FC<{
   donuk = null,
   onCevir,
   donukSayi,
+  ikonGoster = false,
+  tumuIkonu: TumuIkonu,
 }) => {
   /* Konu yoksa şerit çizilmiyor — SehirSeridi ve SirketSeridi kalıbı. */
   if (konular.length === 0) return null;
@@ -107,10 +116,14 @@ export const KonuSeridi: React.FC<{
     yatay haplara döndü (`ui/HapFiltre`). Sayı erişilebilir adda; seçili
     hapa tekrar dokununca (eski "dönen daire") hapın yazısında görünüyor.
     `ikonlar` / `varsayilanIkon` props'u çağıranlar değişmesin diye
-    duruyor; hapta ikon çizilmiyor.
+    duruyor; hapta ikon yalnız `ikonGoster` açıkken çiziliyor (Fırsatlar).
   */
-  void ikonlar;
-  void VarsayilanIkon;
+  const ikonCiz = (Ikon?: SimgeBileseni) =>
+    ikonGoster && Ikon ? (
+      <span aria-hidden className="ml-1 inline-flex shrink-0">
+        <Ikon className="h-4 w-4" />
+      </span>
+    ) : undefined;
   const sayiliEtiket = (etiket: string, sayi: number) => `${etiket} · ${sayi.toLocaleString('tr-TR')}`;
 
   return (
@@ -128,6 +141,7 @@ export const KonuSeridi: React.FC<{
             ariaLabel={`${tumuEtiketi}, ${toplam} ${birim}`}
             title={`Tümü — ${toplam} ${birim}`}
             onClick={() => (secili === '' && onCevir ? onCevir('') : onTumu())}
+            onEk={ikonCiz(TumuIkonu)}
           >
             {secili === '' && donuk === '' ? sayiliEtiket('Tümü', donukSayi ?? toplam) : 'Tümü'}
           </HapFiltre>
@@ -141,6 +155,7 @@ export const KonuSeridi: React.FC<{
                 ariaLabel={`${konu.etiket}, ${konu.adet} ${birim}`}
                 title={`${konu.etiket} — ${konu.adet} ${birim}`}
                 onClick={() => (secili === konu.id && onCevir ? onCevir(konu.id) : onSec(konu.id))}
+                onEk={ikonCiz(ikonlar[konu.id] ?? VarsayilanIkon)}
               >
                 {donukMu ? sayiliEtiket(etiket, donukSayi ?? konu.adet) : etiket}
               </HapFiltre>
