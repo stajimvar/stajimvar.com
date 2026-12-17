@@ -99,6 +99,8 @@ interface HeaderProps {
   onOpenOpportunities?: () => void;
   /** Masaüstü "Staj İlanları" sekmesi: /staj-ilanlari'na gider (ana sayfa artık vitrin). */
   onOpenStajIlanlari?: () => void;
+  /** Masaüstü "Ana Sayfa" sekmesi: adresi / yapar. Yalnız sekme durumunu değiştirmek /staj-ilanlari'nda hiçbir şey yapmıyordu. */
+  onOpenAnaSayfa?: () => void;
   /** İşveren kapısı: şirket sayfasını sahiplenme akışı. */
   onOpenEmployer?: () => void;
   /** İşveren metinleriyle açılan giriş penceresi. */
@@ -255,6 +257,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenGuides,
   onOpenOpportunities,
   onOpenStajIlanlari,
+  onOpenAnaSayfa,
   onOpenEmployer,
   onOpenEmployerLogin,
   bulunulanYol = '/',
@@ -1079,6 +1082,10 @@ export const Header: React.FC<HeaderProps> = ({
                   href="/"
                   aria-current={anaSayfadaMi ? 'page' : undefined}
                   onClick={baglantiTiklamasi(() => {
+                    if (onOpenAnaSayfa) {
+                      onOpenAnaSayfa();
+                      return;
+                    }
                     setActiveTab('internships');
                     setActiveSubTab('all');
                   })}

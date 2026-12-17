@@ -2658,6 +2658,15 @@ export default function App() {
         handleTabChange('internships');
       }}
       /*
+        Masaüstü "Ana Sayfa" sekmesi (17 Aralık 2026 hata): yalnız sekme
+        durumunu 'internships' yapıyordu; /staj-ilanlari'ndayken durum zaten
+        oydu, adres değişmiyordu ve tıklama hiçbir şey yapmıyordu.
+      */
+      onOpenAnaSayfa={() => {
+        if (temizYol !== '/') navigate('/');
+        handleTabChange('internships');
+      }}
+      /*
         "Ücretsiz İlan Ver" ilan verme sayfasına götürüyor. Zaten oradaysa
         götürecek yer yok: kayıt penceresini açıyor, yoksa düğme hiçbir şey
         yapmıyormuş gibi görünüyordu.
