@@ -243,6 +243,36 @@ export async function fetchBugunEklenenIlanSayisi(): Promise<number | null> {
   return nabizAdedi(count);
 }
 
+/**
+ * Yayındaki ilanlara yapılan başvuruların toplamı (17 Aralık 2026, son
+ * masaüstü İlanlar tasarımındaki sayı şeridi). Her ilanın herkese açık
+ * `applicants_count` sütunu toplanıyor; yalnız başvurusu olan ilanlar
+ * indiriliyor. Alınamazsa ya da sıfırsa `null`: kutu çizilmiyor.
+ */
+export async function fetchYayindakiBasvuruSayisi(): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('listings')
+    .select('applicants_count')
+    .eq('status', 'published')
+    .gt('applicants_count', 0);
+  if (error || !data) return null;
+  const toplam = data.reduce(
+    (t: number, satir: { applicants_count: number | null }) => t + (Number(satir.applicants_count) || 0),
+    0,
+  );
+  return toplam > 0 ? toplam : null;
+}
+
+/** Öğrencinin kendi başvuru sayısı (tek `count` sorgusu). Alınamazsa `null`. */
+export async function fetchOgrenciBasvuruSayisi(userId: string): Promise<number | null> {
+  const { count, error } = await supabase
+    .from('applications')
+    .select('id', { count: 'exact', head: true })
+    .eq('student_id', userId);
+  if (error) return null;
+  return count ?? 0;
+}
+
 export async function fetchPublishedListingsCatalog(
   country: string,
   cursor: PublishedListingsCursor | null = null,
