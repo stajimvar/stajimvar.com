@@ -1,12 +1,10 @@
 import React from 'react';
-import { Bell, Building2, ArrowRight, Zap } from 'lucide-react';
+import { Bell, Building2, ArrowRight, ChevronRight, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { ESLESME_RIZA_METNI, ESLESME_RIZA_METNI_SURUMU } from '../lib/eslesme-riza.mjs';
 import { takipEttiklerimiGetir, type TakipKisisi } from '../lib/queries/sosyal';
 import { profilYolu } from '../lib/sosyal-kullanici-adi.mjs';
-import { gecenSure } from '../lib/gecen-sure.mjs';
 import { ListingLogo } from './ListingLogo';
-import type { InternshipListing } from '../types';
 
 /*
   MASAÜSTÜ İLANLAR SAĞ SÜTUNU (17 Aralık 2026, kullanıcının bilgisayar tasarımı)
@@ -16,7 +14,8 @@ import type { InternshipListing } from '../types';
   - "Takip Ettiğin Şirketler": girişli kullanıcının takip ettiği şirket
     sayfaları (takip_ettiklerim). Ziyaretçide ya da hiç şirket takip
     etmeyende kart çizilmiyor; tasarımdaki logolar örnekti.
-  - "Yeni İlanlar": yüklü katalogdaki en yeni üç ilan (yayın tarihine göre).
+  - "Sana Özel Öneriler" (son tasarımda "Yeni İlanlar" kartının yerine):
+    listenin üstündeki kişiye özel bölüme götüren kart.
   - "Yeni İlanlardan Haberdar Ol": var olan bölüme uygun ilan e-postası
     tercihi (eslesme_epostasi_*). Ayarlar'daki anahtarla AYNI kayıt ve AYNI
     rıza metni (lib/eslesme-riza.mjs, KVKK ispatı): metin değiştirilmeden
@@ -123,54 +122,28 @@ export const TakipEdilenSirketlerKarti: React.FC<{ kullaniciId: string; onNaviga
   );
 };
 
-export const YeniIlanlarKarti: React.FC<{
-  ilanlar: InternshipListing[];
-  ilanAdresi: (ilan: InternshipListing) => string;
-  onAc: (ilan: InternshipListing) => void;
-  onTumunuGor: () => void;
-}> = ({ ilanlar, ilanAdresi, onAc, onTumunuGor }) => {
-  if (ilanlar.length === 0) return null;
-  return (
-    <section aria-labelledby="yeni-ilanlar-karti" className={KART}>
-      <Baslik
-        id="yeni-ilanlar-karti"
-        ikon={<Zap />}
-        sag={<TumunuGor onClick={onTumunuGor} etiket="Tüm ilanları en yeniye göre gör" />}
-      >
-        Yeni İlanlar
-      </Baslik>
-      <ul className="mt-2 space-y-1">
-        {ilanlar.map((ilan) => {
-          const zaman = ilan.postedAt ? gecenSure(ilan.postedAt) : '';
-          return (
-            <li key={ilan.id}>
-              <a
-                href={ilanAdresi(ilan)}
-                onClick={(olay) => {
-                  if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
-                  olay.preventDefault();
-                  onAc(ilan);
-                }}
-                className="flex min-h-12 items-center gap-3 rounded-xl px-1 py-1.5 hover:bg-gray-50"
-              >
-                <ListingLogo
-                  name={ilan.companyName}
-                  logoUrl={ilan.companyLogo || undefined}
-                  className="!h-10 !w-10 shrink-0 !rounded-lg !p-1 !text-sm"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-bold text-gray-900">{ilan.companyName}</span>
-                  <span className="block truncate text-xs text-gray-600">{ilan.title}</span>
-                </span>
-                {zaman && <span className="shrink-0 text-[11px] text-gray-500">{zaman}</span>}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-};
+/*
+  "Sana Özel Öneriler" (son masaüstü tasarımı, 17 Aralık 2026): listenin
+  üstündeki "Senin için seçtiklerimiz" bölümüne götüren kart. Öneriler
+  sitenin var olan kuralıyla seçiliyor (lib/senin-icin.mjs); ziyaretçide
+  kart giriş penceresini açıyor.
+*/
+export const SanaOzelOnerilerKarti: React.FC<{ onAc: () => void }> = ({ onAc }) => (
+  <button
+    type="button"
+    onClick={onAc}
+    className={`${KART} flex w-full cursor-pointer items-center gap-3 text-left hover:border-blue-200 hover:bg-blue-50/40`}
+  >
+    <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+      <Sparkles className="h-5 w-5" />
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-[15px] font-extrabold tracking-tight text-gray-900">Sana Özel Öneriler</span>
+      <span className="mt-0.5 block text-xs leading-4 text-gray-600">Profiline ve ilgi alanlarına göre seçilen ilanlar.</span>
+    </span>
+    <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-gray-400" />
+  </button>
+);
 
 export const HaberdarOlKarti: React.FC<{ girisli: boolean; onGirisGerekli?: () => void }> = ({ girisli, onGirisGerekli }) => {
   const [acik, setAcik] = React.useState<boolean | null>(girisli ? null : false);
