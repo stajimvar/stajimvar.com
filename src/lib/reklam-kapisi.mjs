@@ -45,6 +45,7 @@ export const REKLAM_KAPALI_AILELER = [
   '/kvkk-aydinlatma-metni',
   '/cerez-politikasi',
   '/guvenlik',
+  '/hesap-silme',
   '/kullanim-kosullari',
   '/hakkimizda',
   '/iletisim',
