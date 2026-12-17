@@ -12,6 +12,10 @@ verify_jwt = false
 [functions.push-tetik]
 verify_jwt = false
 
+# Öğrenci eşleşme e-postaları (20270315010000): pg_cron çağırıyor; yetki Vault anahtarıyla.
+[functions.eslesme-tetik]
+verify_jwt = false
+
 # Kullanıcının kendi hesabını silmesi (20270114010000): yalnız oturumlu çağrı.
 [functions.hesap-sil]
 verify_jwt = true

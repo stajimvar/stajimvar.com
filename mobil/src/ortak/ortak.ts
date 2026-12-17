@@ -12,6 +12,13 @@ export { toApplicationRecord } from '../../../src/lib/queries/mappers.ts';
 export { DURUM_ADI, OGRENCI_CUMLESI, ogrenciGeriCekebilir } from '../../../src/lib/basvuru-durumu.mjs';
 /* Arama (mobil B3b): web'in arama kuralları tek kaynak. */
 export { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../../../src/lib/kayitli-arama.mjs';
+/*
+  Mobil ilan araması (14 Aralık 2026): web'in şirket takma adı kuralı
+  (aranabilirAdlar, sorguyuSadelestir) ilan başına bir kez katlanmış
+  metne uygulanıyor (birlesik-arama.ts · ilanEslesiyor). Saf; yerel
+  ayara dokunmuyor.
+*/
+export { aranabilirAdlar, sorguyuSadelestir } from '../../../src/lib/sirket-takma-adlari.mjs';
 export {
   firsatDurumu,
   firsatRozetleri,
@@ -107,3 +114,41 @@ export {
 export { begeniyiTersle, etkilesimGecisi } from '../../../src/lib/sosyal-etkilesim.mjs';
 /* Paylaşım zamanı ("2 dk önce", "dün"); bir haftadan eskisi toLocale'e gitmeden yayinEtiketi'yle yazılıyor. */
 export { gecenSure } from '../../../src/lib/gecen-sure.mjs';
+/*
+  Gündem (ana sayfa v2): Kampüsüm panelinin dış bağlantı süzgeci. Duyuru
+  adresleri zamanlanmış işin resmî sitelerden okuduğu metin; mobil de web
+  panelinin çizdiği ölçüde (yalnız http/https) açıyor. kampusum.mjs saf:
+  içe aktardıkları zaten bu kapıdan gelen fırsat modülleri ve burs-kesif.
+*/
+export { guvenliDisAdres } from '../../../src/lib/kampusum.mjs';
+/*
+  Profil v3 (mobil): "Ne arıyorsun?" kartı web'in ArayisKartlari'yla aynı
+  güncellik eşiklerini (30. gün soru, 45. gün kapanma) ve aynı tercih
+  özetini kullanıyor; katılma satırı web'in katilmaMetni'yle aynı ek
+  kuralı. Üçü de saf; Intl'e dokunmuyorlar (ay adları sabit tablo).
+*/
+export { guncellik, isOzeti, stajOzeti } from '../../../src/lib/arayis-tercihleri.mjs';
+/*
+  Tercih ekranları (mobil, 14 Aralık 2026): web'in tercih formuyla aynı
+  sözlük — değerler veritabanı kısıtlarıyla birebir (staj_turu_gecerli,
+  staj_suresi_gecerli, *_calisma_sekli_gecerli, is_turu_gecerli,
+  is_pozisyonlari_sinirli). Kopyalansaydı web'de yeni bir süre eklenince
+  mobil ya eksik liste gösterir ya da kısıtın reddedeceği değeri yazardı.
+*/
+export {
+  CALISMA_SEKILLERI,
+  IS_POZISYON_SINIRI,
+  IS_TURLERI,
+  STAJ_SURELERI,
+  STAJ_TURLERI,
+} from '../../../src/lib/arayis-tercihleri.mjs';
+export { AY_ADLARI } from '../../../src/lib/deneyim.mjs';
+export { yilBulunmaEki } from '../../../src/lib/tarih.mjs';
+/*
+  Başkasının profili (mobil, 14 Aralık 2026): adres girdisi web'le aynı
+  normalleştirmeden geçer (username küçük harfle saklanıyor) ve resmî
+  hesapta öğrenci kimliği (okul, bölüm, sınıf) web'deki aynı kuralla
+  gizlenir. İkisi de saf, içe aktarımı yok.
+*/
+export { kullaniciAdiNormalize } from '../../../src/lib/sosyal-kullanici-adi.mjs';
+export { ogrenciKimligiGorunurMu } from '../../../src/lib/sosyal-profil-kimligi.mjs';

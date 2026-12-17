@@ -63,16 +63,15 @@ test('varsayılan liste Türkiye; yurt dışı ayrı görünüm; başlık yıls�
   assert.equal(stajIlanlariBasligi(), 'Güncel staj ilanları — Stajyer iş ilanları | StajımVar');
 });
 
-test('bir şirketin 3. ilanı ana sayfada yok; sıra değişmiyor', () => {
+test('sirketBasinaSinirla sırayı bozmuyor; ana sayfa artık sınırlamıyor', () => {
   const ilanlar = [
     { id: 1, company_id: 'a' }, { id: 2, company_id: 'a' }, { id: 3, company_id: 'b' },
     { id: 4, company_id: 'a' }, { id: 5, companyName: 'C' }, { id: 6, companyName: 'c' }, { id: 7, companyName: 'C' },
   ];
   assert.deepEqual(sirketBasinaSinirla(ilanlar).map((x) => x.id), [1, 2, 3, 5, 6]);
-  /* Ön render ve React aynı işlev. */
-  assert.match(ON, /sirketBasinaSinirla\(tohumIlanlari\.length \? tohumIlanlari : ilanlar\)/);
-  assert.match(oku('src/components/MatchedInternshipsView.tsx'), /sirketBasinaSinirla\(filteredListings, sirketBasinaEnFazla/);
-  assert.match(oku('src/App.tsx'), /sirketBasinaEnFazla=\{stajIlanlariAdresi \? undefined : ANASAYFA_SIRKET_BASINA_KART\}/);
+  /* 16 Aralık 2026: ana sayfa tek liste, şirket sınırı yok; ön render ve React aynı ilk kartlar. */
+  assert.match(ON, /\(tohumIlanlari\.length \? tohumIlanlari : ilanlar\)\.slice\(0, GORUNUR_KART\)/);
+  assert.match(oku('src/components/MatchedInternshipsView.tsx'), /const gosterilenIlanlar = filteredListings;/);
 });
 
 test('karar şeridi: yalnız ilanda açık yazan; boş alan "kaynakta yok", varsayılan doldurulmuyor', () => {

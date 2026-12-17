@@ -96,7 +96,7 @@ export interface AkisPaylasimi extends SosyalPaylasim {
     gorunenAd: string | null;
     sektorAdi: string | null;
     bolumAdi: string | null;
-    /** Depolama yolu; mobilde çizilmiyor (KarsiGorseli.tsx başlığındaki gerekçe). */
+    /** Depolama yolu; akış kartında çizilmiyor (KarsiGorseli.tsx başlığındaki gerekçe), profilde ProfilFotografi indiriyor. */
     avatarYolu: string | null;
     resmiMi: boolean;
     sirketId: string | null;
@@ -300,6 +300,16 @@ export async function paylasimiGetir(postId: string, istemci: SupabaseClient = s
 /* ------------------------------------------------------------ görsel */
 
 export const SOSYAL_PAYLASIM_KOVASI = 'sosyal-paylasim';
+/*
+  Profil fotoğrafı kovası (web SOSYAL_AVATAR_KOVASI, 20260924020000):
+  `public = false`. Paylaşım görseliyle aynı indirme yolundan, aynı
+  önbellekten iner; kova önbellek anahtarına girer, iki kovada aynı yol
+  birbirinin yerine geçmesin.
+*/
+export const SOSYAL_AVATAR_KOVASI = 'sosyal-avatar';
+
+/* Kova adlarında '/' yok: "kova/yol" anahtarı iki kova arasında çakışamaz. */
+const onbellekAnahtari = (kova: string, yol: string) => `${kova}/${yol}`;
 
 /*
   ÖNBELLEK (Y6): akışın ilk açılışı emülatörde 10 saniyeyi aştı; her kart
@@ -357,8 +367,8 @@ function oturumaBagla(istemci: SupabaseClient): void {
 }
 
 /** Önbellekte varsa eşzamanlı döner: geri kaydırılan kart yer tutucuyu hiç göstermez. */
-export function gorselOnbellektenAl(yol: string): string | undefined {
-  return onbellek.al(yol);
+export function gorselOnbellektenAl(yol: string, kova: string = SOSYAL_PAYLASIM_KOVASI): string | undefined {
+  return onbellek.al(onbellekAnahtari(kova, yol));
 }
 
 /** Sınamalar için: önbelleğin anlık durumu. */
@@ -377,18 +387,21 @@ export function blobVeriAdresi(blob: Blob): Promise<string | null> {
 }
 
 /**
- * Paylaşım görselini OTURUMLA indirir ve data: adresi döndürür.
+ * Özel kovadaki görseli OTURUMLA indirir ve data: adresi döndürür.
+ * Varsayılan kova paylaşım görselleri; profil fotoğrafı için
+ * SOSYAL_AVATAR_KOVASI (web'in gorselIndir(kova, yol)'u gibi kova parametre).
  *
  * İMZALI ADRES YOK (web gorselIndir'in ölçümü): imza ömrü boyunca RLS'i
  * yeniden sormuyor; arşiv, bağlantı kaldırma ve engel sonrası eski imza
  * 200 döndü. `download()` her çağrıda okuma politikasından geçiyor.
  * Hata ya da yetki yoksa null: o kare "Görsel açılamadı" yazar, ötekiler düşmez.
  */
-export function gorselIndir(yol: string, istemci: SupabaseClient = supabaseAl()): Promise<string | null> {
+export function gorselIndir(yol: string, istemci: SupabaseClient = supabaseAl(), kova: string = SOSYAL_PAYLASIM_KOVASI): Promise<string | null> {
   oturumaBagla(istemci);
-  const hazir = onbellek.al(yol);
+  const anahtar = onbellekAnahtari(kova, yol);
+  const hazir = onbellek.al(anahtar);
   if (hazir !== undefined) return Promise.resolve(hazir);
-  const var_ = ucusta.get(yol);
+  const var_ = ucusta.get(anahtar);
   if (var_) return var_;
   const benimNesil = nesil;
   const soz: Promise<string | null> = indirmeSiniri
@@ -396,19 +409,19 @@ export function gorselIndir(yol: string, istemci: SupabaseClient = supabaseAl())
       /* Sırada beklerken oturum değiştiyse eski oturumun isteği yeni oturumla atılmaz. */
       if (benimNesil !== nesil) return null;
       try {
-        const { data, error } = await istemci.storage.from(SOSYAL_PAYLASIM_KOVASI).download(yol);
+        const { data, error } = await istemci.storage.from(kova).download(yol);
         if (error || !data) return null;
         const adres = await blobVeriAdresi(data as Blob);
-        if (adres && benimNesil === nesil) onbellek.koy(yol, adres);
+        if (adres && benimNesil === nesil) onbellek.koy(anahtar, adres);
         return adres;
       } catch {
         return null;
       }
     })
     .finally(() => {
-      if (ucusta.get(yol) === soz) ucusta.delete(yol);
+      if (ucusta.get(anahtar) === soz) ucusta.delete(anahtar);
     });
-  ucusta.set(yol, soz);
+  ucusta.set(anahtar, soz);
   return soz;
 }
 
