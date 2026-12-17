@@ -12,14 +12,17 @@
  *   · burs       "Burs ve Destek Programlarını Keşfet!" — sitede açık burs
  *     kaydı varken. Burs dönemi (eylül-kasım) içinde öne geçer; dışında
  *     boş yer kalırsa doldurur.
- *   · erasmus    "Erasmus+ ile Yurt Dışında Deneyim Kazan!" — yalnız adı ya
- *     da açıklaması Erasmus geçen ve son başvuru tarihi BİLİNEN ve henüz
- *     geçmemiş bir fırsat varken. (Kullanıcı kararı: veri gelince görünsün.)
+ *   · erasmus    "Erasmus+ ile Yurt Dışında Deneyim Kazan!" — adı ya da
+ *     açıklaması Erasmus geçen AÇIK bir fırsat varken: son başvurusu
+ *     gelecekte ya da henüz girilmemiş (yayındaki liste zaten açık
+ *     kayıtlar). Tarihi geçmiş kayıt saymaz. 18 Aralık 2026: canlıda 4 açık
+ *     Erasmus kaydı var, tarihleri girilmemiş; site sahibinin istediği
+ *     görünümde banner yer alıyor (görseldeki cümle zamana bağlı değil).
  *   · yarisma    "Üniversiteler Arası Kariyer Yarışması" — yalnız son
  *     başvuru tarihi bilinen ve geçmemiş bir yarışma kaydı varken.
  *
- * Görseller ~790 px genişlikte; ana sütunda yan yana ikişer çiziliyor
- * (her biri ~450 px), tam genişlikte büyütülüp bulanıklaşmasın diye.
+ * Görseller ~790 px genişlikte; ana sütunda yan yana üçer çiziliyor
+ * (18 Aralık 2026, site sahibinin istediği görünüm: ilk ekranda çok şey).
  *
  * Saf modül: React yok (tests/anasayfa-bannerlari.test.mjs).
  */
@@ -86,12 +89,12 @@ export function erasmusFirsatiMi(firsat) {
  * Bu an gösterilecek bannerlar, sırayla (en çok `enFazla` tane).
  * `firsatlar` null ise (henüz yüklenmedi) veriye bağlı bannerlar çizilmez.
  */
-export function anaSayfaBannerlari({ simdi = new Date(), firsatlar = null, enFazla = 2 } = {}) {
+export function anaSayfaBannerlari({ simdi = new Date(), firsatlar = null, enFazla = 3 } = {}) {
   const donemler = new Set(gecerliDonemler(simdi).map((d) => d.id));
   const liste = Array.isArray(firsatlar) ? firsatlar : [];
 
   const bursVar = liste.some((f) => BURS_TURLERI.has(f.opportunityType));
-  const erasmusVar = liste.some((f) => erasmusFirsatiMi(f) && sonTarihiGelecekte(f, simdi));
+  const erasmusVar = liste.some((f) => erasmusFirsatiMi(f) && (!f.applicationDeadline || sonTarihiGelecekte(f, simdi)));
   const yarismaVar = liste.some((f) => YARISMA_TURLERI.has(f.opportunityType) && sonTarihiGelecekte(f, simdi));
   const yazStajiZamani =
     donemler.has('yaz-staji-basvurulari') && yazStajiYili(simdi) === YAZ_STAJI_BANNER_YILI;
