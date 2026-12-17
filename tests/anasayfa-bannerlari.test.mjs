@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  ANASAYFA_BANNERLARI,
+  anaSayfaBannerlari,
+  erasmusFirsatiMi,
+  sonTarihiGelecekte,
+} from '../src/lib/anasayfa-bannerlari.mjs';
+
+/*
+  ANA SAYFA BANNERLARI (17 Aralık 2026, site sahibinin gönderdiği görseller)
+
+  Yazı görselin içinde olduğu için her banner yalnız söylediği şey doğruyken
+  görünmeli: Erasmus+ ve yarışma bannerı veri gelene kadar gizli, yaz stajı
+  bannerı yalnız 2027 başvuru döneminde.
+*/
+
+const ARALIK = new Date('2026-12-17T10:00:00+03:00');
+const burs = { opportunityType: 'scholarship', title: 'Örnek Burs' };
+const erasmusTarihsiz = { opportunityType: 'international', title: 'Erasmus+ Gençlik Değişimi' };
+const erasmusGelecek = { ...erasmusTarihsiz, applicationDeadline: '2027-02-10' };
+const erasmusGecmis = { ...erasmusTarihsiz, applicationDeadline: '2026-11-01' };
+const yarismaTarihsiz = { opportunityType: 'competition', title: 'Kod Yarışması' };
+const yarismaGelecek = { ...yarismaTarihsiz, applicationDeadline: '2027-01-20' };
+
+const idler = (liste) => liste.map((b) => b.id);
+
+test('Aralık 2026: yaz stajı ve burs görünür, Erasmus ve yarışma tarihsizken gizli', () => {
+  const sonuc = anaSayfaBannerlari({
+    simdi: ARALIK,
+    firsatlar: [burs, erasmusTarihsiz, yarismaTarihsiz],
+  });
+  assert.deepEqual(idler(sonuc), ['yaz-staji', 'burs']);
+});
+
+test('fırsatlar yüklenmeden yalnız takvime bağlı banner çizilir', () => {
+  assert.deepEqual(idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: null })), ['yaz-staji']);
+});
+
+test('Erasmus bannerı yalnız gelecek tarihli Erasmus kaydı varken görünür', () => {
+  assert.ok(!idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [erasmusGecmis], enFazla: 4 })).includes('erasmus'));
+  assert.ok(idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [erasmusGelecek], enFazla: 4 })).includes('erasmus'));
+});
+
+test('yarışma bannerı yalnız gelecek tarihli yarışma kaydı varken görünür', () => {
+  assert.ok(!idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [yarismaTarihsiz], enFazla: 4 })).includes('yarisma'));
+  assert.ok(idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [yarismaGelecek], enFazla: 4 })).includes('yarisma'));
+});
+
+test('gerçek veri gelince Erasmus, dönem dışı burs dolgusunun önüne geçer', () => {
+  const sonuc = anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [burs, erasmusGelecek] });
+  assert.deepEqual(idler(sonuc), ['yaz-staji', 'erasmus']);
+});
+
+test('yaz stajı bannerı 2027 yazına aittir: Ekim 2027 sonrası ve Nisan-Eylül gizli', () => {
+  assert.ok(!idler(anaSayfaBannerlari({ simdi: new Date('2027-10-05T10:00:00+03:00') })).includes('yaz-staji'));
+  assert.ok(!idler(anaSayfaBannerlari({ simdi: new Date('2027-05-05T10:00:00+03:00') })).includes('yaz-staji'));
+  assert.ok(idler(anaSayfaBannerlari({ simdi: new Date('2027-03-20T10:00:00+03:00') })).includes('yaz-staji'));
+});
+
+test('burs döneminde (eylül-kasım) burs bannerı başa geçer', () => {
+  const sonuc = anaSayfaBannerlari({ simdi: new Date('2026-10-05T10:00:00+03:00'), firsatlar: [burs] });
+  assert.deepEqual(idler(sonuc), ['burs', 'yaz-staji']);
+});
+
+test('burs kaydı yoksa burs bannerı yok', () => {
+  assert.ok(!idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [] })).includes('burs'));
+});
+
+test('son tarih yardımcıları', () => {
+  assert.equal(sonTarihiGelecekte({}, ARALIK), false);
+  assert.equal(sonTarihiGelecekte({ applicationDeadline: '2026-12-17' }, ARALIK), true);
+  assert.equal(sonTarihiGelecekte({ applicationDeadline: '2026-12-16' }, ARALIK), false);
+  assert.equal(erasmusFirsatiMi({ description: 'Erasmus+ kapsamında' }), true);
+  assert.equal(erasmusFirsatiMi({ title: 'Burs' }), false);
+});
+
+test('her bannerın avif ve webp dosyaları depoda ve kaynak.json kaydında', () => {
+  const dizin = path.resolve('public/anasayfa-gorselleri');
+  const kaynak = JSON.parse(fs.readFileSync(path.join(dizin, 'kaynak.json'), 'utf8'));
+  const kayitli = new Set(Object.values(kaynak).flatMap((k) => k.dosyalar));
+  for (const b of Object.values(ANASAYFA_BANNERLARI)) {
+    assert.ok(b.alt.length > 20, `${b.id}: görseldeki yazı alt metinde yok`);
+    for (const ad of [`${b.dosya}-400`, `${b.dosya}-${b.genislik}`]) {
+      for (const uzanti of ['avif', 'webp']) {
+        const dosya = `${ad}.${uzanti}`;
+        assert.ok(fs.existsSync(path.join(dizin, dosya)), `${dosya} yok`);
+        assert.ok(kayitli.has(dosya), `${dosya} kaynak.json'da yok`);
+      }
+    }
+  }
+  for (const uzanti of ['avif', 'webp']) {
+    assert.ok(kayitli.has(`vitrin-ogrenciler-512.${uzanti}`));
+  }
+});
+
+test('vitrin bannerları sahte sayı göstermez: hero sayıları HTML, görselde yalnız fotoğraf', () => {
+  const kaynak = fs.readFileSync('src/components/anasayfa/AnaSayfaVitrini.tsx', 'utf8');
+  assert.match(kaynak, /anaSayfaBannerlari\(/);
+  assert.match(kaynak, /vitrin-ogrenciler-512/);
+  assert.doesNotMatch(kaynak, /402|\b120 yurt/);
+});

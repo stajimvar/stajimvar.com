@@ -23,6 +23,7 @@ import { fetchPopulerIlanlar, fetchSonBasvuruIlanlari } from '../../lib/queries/
 import { fetchOpportunities, type Opportunity } from '../../lib/opportunities';
 import { firsatKategorisi, yurtDisiFirsatMi } from '../../lib/firsat-kategori.mjs';
 import { anaSayfaDuyurulari, donemSlaytlari } from '../../lib/anasayfa-takvimi.mjs';
+import { anaSayfaBannerlari } from '../../lib/anasayfa-bannerlari.mjs';
 import { profilDolulugu } from '../../lib/cv-hazirlik.mjs';
 import { seninIcinSec } from '../../lib/senin-icin.mjs';
 import { kisaTarihMetni, tarihMetni } from '../../lib/tarih.mjs';
@@ -47,7 +48,13 @@ import { EslesmeEpostasiAnahtari } from '../EslesmeEpostasiAnahtari';
  *     yüzden yok (veride bu türde ilan yok).
  *   · Yaklaşan Etkinlikler → başlangıcı gelecekte olan fırsat varsa.
  *
- * Uydurma yok: kişi fotoğrafı, sahte sayı, "Erasmus+ semineri" gibi
+ * Bannerlar (17 Aralık 2026, site sahibinin gönderdiği görseller) →
+ *     lib/anasayfa-bannerlari.mjs: her banner yalnız görseldeki yazı
+ *     doğruyken çiziliyor (Erasmus+ ve yarışma veri gelene kadar gizli).
+ *     Hero'daki öğrenci fotoğrafı ana bannerdan kırpıldı; o görseldeki
+ *     sayı kutuları kullanılmıyor, sayılar canlı veriden HTML.
+ *
+ * Uydurma yok: sahte sayı, "Erasmus+ semineri" gibi
  * verisi olmayan öğe çizilmiyor.
  */
 
@@ -138,6 +145,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   const simdi = React.useMemo(() => new Date(), []);
   const ks = katalogSayilari(katalog);
   const fs = firsatSayilari(firsatlar ?? []);
+  const bannerlar = React.useMemo(() => anaSayfaBannerlari({ simdi, firsatlar }), [simdi, firsatlar]);
 
   /* En yakın gerçek son başvuru: ilan ya da fırsat, hangisi önceyse. */
   const enYakinSonTarih = React.useMemo(() => {
@@ -185,6 +193,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         <div className="min-w-0 space-y-6">
           <Kaydirici simdi={simdi} sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
           <KategoriKartlari sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
+          <BannerSirasi bannerlar={bannerlar} tik={tik} />
         </div>
         <aside className="space-y-6" aria-label="Sana özel">
           <KarsilamaKutusu
@@ -283,14 +292,35 @@ const Kaydirici: React.FC<{ simdi: Date; sayilar: Sayilar; firsatlarHazir: boole
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-white/10" />
       <div aria-hidden className="pointer-events-none absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-white/10" />
 
-      <div className="relative grid min-h-[300px] grid-cols-[minmax(0,1fr)_auto] gap-8 px-8 py-8 xl:px-10">
-        <div className="flex min-w-0 flex-col justify-center" aria-live={duraklat ? 'polite' : 'off'}>
+      {aktif === 0 && (
+        /*
+          Site sahibinin ana bannerından kırpılan öğrenci fotoğrafı. Yalnız
+          fotoğraf: görseldeki yazılar ve sayı kutuları kullanılmıyor.
+          Yalnız xl'de ve yalnız marka slaytında: fotoğraf sağda, sayı
+          sütununun yerinde; canlı sayılar bu slaytta düğmelerin altına
+          iniyor. Sol kenarı maskeyle mavi zemine eriyor, yazı üstte (z-10).
+        */
+        <picture aria-hidden className="pointer-events-none absolute bottom-0 right-0 hidden h-[92%] xl:block">
+          <source type="image/avif" srcSet="/anasayfa-gorselleri/vitrin-ogrenciler-512.avif" />
+          <img
+            src="/anasayfa-gorselleri/vitrin-ogrenciler-512.webp"
+            alt=""
+            width={512}
+            height={386}
+            decoding="async"
+            className="h-full w-auto object-contain [mask-image:linear-gradient(to_right,transparent,black_35%)]"
+          />
+        </picture>
+      )}
+
+      <div className="relative grid min-h-[300px] grid-cols-[minmax(0,1fr)_auto] gap-8 px-8 py-8 xl:min-h-[336px] xl:px-10">
+        <div className="relative z-10 flex min-w-0 flex-col justify-center" aria-live={duraklat ? 'polite' : 'off'}>
           {aktif === 0 ? (
             <div key="marka" role="group" aria-roledescription="slide" aria-label={`1 / ${slaytSayisi}`}>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden /> Türkiye'nin Öğrenci Kariyer Platformu
               </span>
-              <h2 className="mt-4 text-3xl font-extrabold leading-tight xl:text-4xl">
+              <h2 className="mt-4 text-3xl font-extrabold leading-tight drop-shadow-sm xl:text-4xl">
                 Öğrencilikten kariyerine,
                 <br />
                 hep seninle.
@@ -315,6 +345,16 @@ const Kaydirici: React.FC<{ simdi: Date; sayilar: Sayilar; firsatlarHazir: boole
                   StajımVar'ı Tanı
                 </a>
               </div>
+              {istatistikler.length > 0 && (
+                <ul className="mt-5 hidden flex-wrap gap-2 xl:flex" aria-label="Bugün sitede">
+                  {istatistikler.map(({ etiket, deger, ikon: Ikon }) => (
+                    <li key={etiket} className="inline-flex items-center gap-1.5 rounded-full bg-blue-950/35 px-3 py-1.5 text-xs text-blue-50 backdrop-blur-sm">
+                      <Ikon className="h-3.5 w-3.5" aria-hidden />
+                      <span className="font-extrabold text-white">{sayi(deger)}</span> {etiket.toLocaleLowerCase('tr')}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           ) : (
             (() => {
@@ -351,8 +391,8 @@ const Kaydirici: React.FC<{ simdi: Date; sayilar: Sayilar; firsatlarHazir: boole
           )}
         </div>
 
-        {istatistikler.length > 0 && (
-          <ul className="hidden w-56 flex-col justify-center gap-2.5 xl:flex" aria-label="Bugün sitede">
+        {aktif !== 0 && istatistikler.length > 0 && (
+          <ul className="relative z-10 hidden w-56 flex-col justify-center gap-2.5 xl:flex" aria-label="Bugün sitede">
             {istatistikler.map(({ etiket, deger, ikon: Ikon }) => (
               <li key={etiket} className="flex items-center gap-3 rounded-xl bg-white/10 px-3.5 py-2.5">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/15">
@@ -403,6 +443,51 @@ const Kaydirici: React.FC<{ simdi: Date; sayilar: Sayilar; firsatlarHazir: boole
           </div>
         </div>
       )}
+    </section>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Bannerlar                                                           */
+/* ------------------------------------------------------------------ */
+
+type Banner = ReturnType<typeof anaSayfaBannerlari>[number];
+
+/**
+ * İkişer yan yana: görseller ~790 px, tam genişlikte (~900 px) büyütülürse
+ * bulanıklaşır. Tek banner kalsa da yarım genişlikte durur.
+ */
+const BannerSirasi: React.FC<{ bannerlar: Banner[]; tik: Tik }> = ({ bannerlar, tik }) => {
+  if (bannerlar.length === 0) return null;
+  return (
+    <section aria-label="Dönemin fırsatları" data-testid="anasayfa-bannerlari" className="grid grid-cols-2 gap-4">
+      {bannerlar.map((b) => {
+        const kok = `/anasayfa-gorselleri/${b.dosya}`;
+        const boyutlar = '(min-width: 1280px) 460px, 360px';
+        return (
+          <a
+            key={b.id}
+            href={b.href}
+            onClick={tik(b.href)}
+            data-banner={b.id}
+            className={`block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-shadow hover:shadow-md ${ODAK_HALKASI}`}
+          >
+            <picture>
+              <source type="image/avif" srcSet={`${kok}-400.avif 400w, ${kok}-${b.genislik}.avif ${b.genislik}w`} sizes={boyutlar} />
+              <source type="image/webp" srcSet={`${kok}-400.webp 400w, ${kok}-${b.genislik}.webp ${b.genislik}w`} sizes={boyutlar} />
+              <img
+                src={`${kok}-${b.genislik}.webp`}
+                alt={b.alt}
+                width={b.genislik}
+                height={b.yukseklik}
+                loading="lazy"
+                decoding="async"
+                className="block h-auto w-full"
+              />
+            </picture>
+          </a>
+        );
+      })}
     </section>
   );
 };

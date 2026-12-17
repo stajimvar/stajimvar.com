@@ -1,0 +1,108 @@
+/**
+ * ANA SAYFA BANNERLARI (17 Aralık 2026, site sahibinin gönderdiği görseller)
+ *
+ * Site sahibi masaüstü ana sayfada kullanılmak üzere dört banner gönderdi.
+ * Yazılar görselin içinde; bu yüzden her banner'ın NE ZAMAN görüneceği
+ * görseldeki iddianın doğru olduğu zamana bağlı:
+ *
+ *   · yaz-staji  "2027 Yaz Stajı Başvuruları Başladı!" — yalnız yaz stajı
+ *     başvuru döneminde (anasayfa-takvimi: ekim-mart) VE o dönemin yılı
+ *     2027 iken. Ertesi yıl görsel yanlış yıl söyleyeceği için kendiliğinden
+ *     kalkar; yeni görsel gelince yıl buraya eklenir.
+ *   · burs       "Burs ve Destek Programlarını Keşfet!" — sitede açık burs
+ *     kaydı varken. Burs dönemi (eylül-kasım) içinde öne geçer; dışında
+ *     boş yer kalırsa doldurur.
+ *   · erasmus    "Erasmus+ ile Yurt Dışında Deneyim Kazan!" — yalnız adı ya
+ *     da açıklaması Erasmus geçen ve son başvuru tarihi BİLİNEN ve henüz
+ *     geçmemiş bir fırsat varken. (Kullanıcı kararı: veri gelince görünsün.)
+ *   · yarisma    "Üniversiteler Arası Kariyer Yarışması" — yalnız son
+ *     başvuru tarihi bilinen ve geçmemiş bir yarışma kaydı varken.
+ *
+ * Görseller ~790 px genişlikte; ana sütunda yan yana ikişer çiziliyor
+ * (her biri ~450 px), tam genişlikte büyütülüp bulanıklaşmasın diye.
+ *
+ * Saf modül: React yok (tests/anasayfa-bannerlari.test.mjs).
+ */
+
+import { gecerliDonemler, yazStajiYili } from './anasayfa-takvimi.mjs';
+
+/** Görseldeki yıl. Yeni yılın görseli gelince burası değişir. */
+export const YAZ_STAJI_BANNER_YILI = 2027;
+
+export const ANASAYFA_BANNERLARI = {
+  'yaz-staji': {
+    id: 'yaz-staji',
+    dosya: 'banner-yaz-staji',
+    genislik: 786,
+    yukseklik: 229,
+    alt: "2027 Yaz Stajı Başvuruları Başladı! Türkiye'nin önde gelen şirketlerinin yaz stajı programlarını incele. Staj İlanlarını Gör",
+    href: '/staj-ilanlari/yaz-staji',
+  },
+  burs: {
+    id: 'burs',
+    dosya: 'banner-burs',
+    genislik: 790,
+    yukseklik: 232,
+    alt: 'Burs ve Destek Programlarını Keşfet! Eğitim hayatına katkı sağlayacak burs, hibe ve destek fırsatları burada. Bursları İncele',
+    href: '/firsatlar?kategori=burslar',
+  },
+  erasmus: {
+    id: 'erasmus',
+    dosya: 'banner-erasmus',
+    genislik: 790,
+    yukseklik: 229,
+    alt: 'Erasmus+ ile Yurt Dışında Deneyim Kazan! Staj, eğitim ve gönüllülük programlarıyla uluslararası deneyim edin. Detayları Gör',
+    href: '/firsatlar?kategori=programlar',
+  },
+  yarisma: {
+    id: 'yarisma',
+    dosya: 'banner-yarisma',
+    genislik: 786,
+    yukseklik: 232,
+    alt: 'Üniversiteler Arası Kariyer Yarışması. Yeteneğini göster, büyük ödüller ve kariyer fırsatları kazan! Yarışmaya Katıl',
+    href: '/firsatlar?kategori=yarismalar',
+  },
+};
+
+const BURS_TURLERI = new Set(['scholarship', 'kyk', 'student_support']);
+const YARISMA_TURLERI = new Set(['competition', 'hackathon', 'teknofest']);
+
+/** Son başvuru tarihi bilinen ve `simdi`den sonra olan kayıt mı. */
+export function sonTarihiGelecekte(firsat, simdi = new Date()) {
+  const t = firsat?.applicationDeadline;
+  if (!t) return false;
+  const zaman = Date.parse(t.length === 10 ? `${t}T23:59:59+03:00` : t);
+  return Number.isFinite(zaman) && zaman > simdi.getTime();
+}
+
+export function erasmusFirsatiMi(firsat) {
+  const metin = [firsat?.title, firsat?.organizationName, firsat?.shortDescription, firsat?.description]
+    .filter(Boolean)
+    .join(' ');
+  return /erasmus/i.test(metin);
+}
+
+/**
+ * Bu an gösterilecek bannerlar, sırayla (en çok `enFazla` tane).
+ * `firsatlar` null ise (henüz yüklenmedi) veriye bağlı bannerlar çizilmez.
+ */
+export function anaSayfaBannerlari({ simdi = new Date(), firsatlar = null, enFazla = 2 } = {}) {
+  const donemler = new Set(gecerliDonemler(simdi).map((d) => d.id));
+  const liste = Array.isArray(firsatlar) ? firsatlar : [];
+
+  const bursVar = liste.some((f) => BURS_TURLERI.has(f.opportunityType));
+  const erasmusVar = liste.some((f) => erasmusFirsatiMi(f) && sonTarihiGelecekte(f, simdi));
+  const yarismaVar = liste.some((f) => YARISMA_TURLERI.has(f.opportunityType) && sonTarihiGelecekte(f, simdi));
+  const yazStajiZamani =
+    donemler.has('yaz-staji-basvurulari') && yazStajiYili(simdi) === YAZ_STAJI_BANNER_YILI;
+  const bursDonemi = donemler.has('burs-donemi');
+
+  const sira = [];
+  if (bursDonemi && bursVar) sira.push('burs');
+  if (yazStajiZamani) sira.push('yaz-staji');
+  if (erasmusVar) sira.push('erasmus');
+  if (yarismaVar) sira.push('yarisma');
+  if (!bursDonemi && bursVar) sira.push('burs');
+
+  return sira.slice(0, enFazla).map((id) => ANASAYFA_BANNERLARI[id]);
+}

@@ -10,5 +10,63 @@
       "ogrenciler-664.avif",
       "ogrenciler-664.webp"
     ]
+  },
+  "vitrin-ogrenciler": {
+    "alt": "",
+    "etiket": "Masaüstü ana sayfa hero fotoğrafı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 17 Aralık 2026'da gönderdiği ana hero bannerından yalnız öğrenci fotoğrafı kırpıldı; görseldeki yazılar ve sayı kutuları kullanılmıyor, metin ve sayılar HTML olarak canlı veriden çiziliyor.",
+    "dosyalar": [
+      "vitrin-ogrenciler-512.avif",
+      "vitrin-ogrenciler-512.webp"
+    ]
+  },
+  "banner-yaz-staji": {
+    "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
+    "etiket": "Yaz stajı bannerı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 17 Aralık 2026'da gönderdiği banner; yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "dosyalar": [
+      "banner-yaz-staji-400.avif",
+      "banner-yaz-staji-400.webp",
+      "banner-yaz-staji-786.avif",
+      "banner-yaz-staji-786.webp"
+    ]
+  },
+  "banner-burs": {
+    "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
+    "etiket": "Burs bannerı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 17 Aralık 2026'da gönderdiği banner; yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "dosyalar": [
+      "banner-burs-400.avif",
+      "banner-burs-400.webp",
+      "banner-burs-790.avif",
+      "banner-burs-790.webp"
+    ]
+  },
+  "banner-erasmus": {
+    "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
+    "etiket": "Erasmus+ bannerı (veri gelene kadar gizli)",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 17 Aralık 2026'da gönderdiği banner; yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "dosyalar": [
+      "banner-erasmus-400.avif",
+      "banner-erasmus-400.webp",
+      "banner-erasmus-790.avif",
+      "banner-erasmus-790.webp"
+    ]
+  },
+  "banner-yarisma": {
+    "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
+    "etiket": "Kariyer yarışması bannerı (veri gelene kadar gizli)",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 17 Aralık 2026'da gönderdiği banner; yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "dosyalar": [
+      "banner-yarisma-400.avif",
+      "banner-yarisma-400.webp",
+      "banner-yarisma-786.avif",
+      "banner-yarisma-786.webp"
+    ]
   }
 }
