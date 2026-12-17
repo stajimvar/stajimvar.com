@@ -48,9 +48,14 @@ test("alt çubuk sırası İlanlar · Fırsatlar · Ağım · Rehber · Profil; 
   for (const iz of ['/kesfet', 'kesfetteMi', 'onOpenDiscover', 'Etkinlikler', 'Compass']) {
     assert.ok(!kod.includes(iz), `${iz} hâlâ Header'da`);
   }
-  /* Masaüstünde de aynı sıra. */
+  /*
+    Masaüstü üst menü (18 Aralık 2026, kullanıcı kararı): Ana Sayfa · İlanlar ·
+    Topluluk · Rehber. Fırsatlar üst menüden kalktı; ana sayfadaki kartlar ve
+    bannerlardan, telefonda bu alt çubuktan ulaşılıyor.
+  */
   const ust = source.slice(source.indexOf('id="nav-tab-internships"'), source.indexOf('id="nav-tab-guides"'));
-  assert.match(ust, /id="nav-tab-opportunities"[\s\S]+id="nav-tab-network"\s+href="\/baglantilar"/);
+  assert.doesNotMatch(ust, /id="nav-tab-opportunities"/);
+  assert.match(ust, /id="nav-tab-internships"[\s\S]+id="nav-tab-network"\s+href="\/baglantilar"/);
 });
 
 test("Ağım /agim ve /baglantilar'ta yanıyor; /profil/* ve Profil ayrı, her an tek sekme", () => {
