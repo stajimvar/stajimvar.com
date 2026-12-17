@@ -1112,8 +1112,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <Briefcase
                     className={masaustuSekmeIkonu(masaustuIlanlardaMi)}
                   />
-                  <span className="hidden xl:inline">Staj İlanları</span>
-                  <span className="inline xl:hidden">İlanlar</span>
+                  <span>İlanlar</span>
                 </a>
 
                 {/*
@@ -1144,27 +1143,10 @@ export const Header: React.FC<HeaderProps> = ({
                 */}
 
                 {/*
-                  Burs ilanları sekmesi. Rehberden ÖNCE geliyor: burs ve kredi
-                  başvurusu takvime bağlı, kaçırılınca bir yıl bekleniyor.
-                  Rehber ise her zaman orada duruyor.
-
-                  Ad bir süre "Burs İlanları"ydı: o sırada on bir kaydın
-                  dokuzu burs ve krediydi, ad kapsamı doğru anlatıyordu.
-                  Şimdi listede 68 kayıt var ve içinde KYK, yarışma, eğitim
-                  programı, yurt dışı hareketliliği ve öğrenci desteği de
-                  bulunuyor — "burs" artık sayfanın yaptığı işi küçültüyor.
-                  Ad "Fırsatlar"a döndü; sayfanın başlığı da öyle.
+                  Fırsatlar sekmesi üst menüden kalktı (18 Aralık 2026, kullanıcı kararı):
+                  fırsatlara ana sayfadaki kategori kartları ve bannerlardan ulaşılıyor;
+                  /firsatlar sayfası ve alt bilgideki bağlantılar yerinde (arama motoru için).
                 */}
-                <a
-                  id="nav-tab-opportunities"
-                  href="/firsatlar"
-                  aria-current={firsatlardaMi ? 'page' : undefined}
-                  onClick={baglantiTiklamasi(() => onOpenOpportunities?.())}
-                  className={masaustuSekme(firsatlardaMi)}
-                >
-                  <Sparkles className={masaustuSekmeIkonu(firsatlardaMi)} />
-                  <span>Fırsatlar</span>
-                </a>
 
                 {/*
                   3. Ağım — sosyal ağın girişi.

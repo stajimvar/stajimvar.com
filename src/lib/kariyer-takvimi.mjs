@@ -1,0 +1,89 @@
+/**
+ * KARİYER TAKVİMİ — ANA SAYFA SAĞ SÜTUNU (18 Aralık 2026, kullanıcı kararı)
+ *
+ * Kullanıcının sözü: "Etkinlik bulunmadığı için boş bırakmayalım. Şimdilik:
+ * son başvurusu yaklaşan staj ilanları, burslar, yarışma başvuru tarihleri,
+ * uluslararası programların son başvuru tarihleri. Etkinlik verileri
+ * geldikçe etkinlikler de takvime eklensin."
+ *
+ * Yalnız gerçek tarihler: ilanın ya da fırsatın kendi son başvuru günü,
+ * kariyer etkinliğinin başlangıç günü. Tarihi geçen satır girmiyor; tarih
+ * yoksa satır yok. Her türün en yakın kaydı yer alıyor, kalan yer tarih
+ * sırasıyla doluyor; gösterim sırası tarih (en yakın önce).
+ *
+ * Gün karşılaştırması Europe/Istanbul gününe göre (YYYY-AA-GG): son gün de
+ * açık sayılıyor, sunucudaki ilan kuralıyla aynı.
+ */
+import { firsatKategorisi } from './firsat-kategori.mjs';
+
+/** Fırsat kategorisi → takvimdeki tür etiketi. */
+export const TAKVIM_TURU = {
+  burslar: 'Burs',
+  programlar: 'Program',
+  yarismalar: 'Yarışma',
+  'kariyer-etkinlikleri': 'Etkinlik',
+};
+
+const gunu = (deger) => (typeof deger === 'string' ? deger.slice(0, 10) : '');
+
+/**
+ * @param {{
+ *   ilanlar?: Array<{ id: string, title: string, companyName?: string, applicationDeadline?: string | null, href: string }>,
+ *   firsatlar?: Array<{ id: string, slug: string, title: string, organizationName?: string, opportunityType: string, applicationDeadline?: string | null, startsAt?: string | null }>,
+ *   bugun: string,
+ *   enFazla?: number,
+ * }} girdi
+ * @returns {Array<{ anahtar: string, tarih: string, baslik: string, alt: string, tur: string, href: string }>}
+ */
+export function kariyerTakvimi({ ilanlar = [], firsatlar = [], bugun, enFazla = 6 }) {
+  const satirlar = [];
+
+  for (const ilan of ilanlar) {
+    const tarih = gunu(ilan.applicationDeadline);
+    if (!tarih || tarih < bugun) continue;
+    satirlar.push({
+      anahtar: `ilan-${ilan.id}`,
+      tarih,
+      baslik: ilan.title,
+      alt: ilan.companyName ?? '',
+      tur: 'Staj',
+      href: ilan.href,
+    });
+  }
+
+  for (const f of firsatlar) {
+    const kategori = firsatKategorisi(f.opportunityType);
+    const tur = TAKVIM_TURU[kategori];
+    if (!tur) continue;
+    /* Etkinlikte takvime giren gün başlangıç; diğerlerinde son başvuru. */
+    const tarih = kategori === 'kariyer-etkinlikleri' ? gunu(f.startsAt) : gunu(f.applicationDeadline);
+    if (!tarih || tarih < bugun) continue;
+    satirlar.push({
+      anahtar: `firsat-${f.id}`,
+      tarih,
+      baslik: f.title,
+      alt: f.organizationName ?? '',
+      tur,
+      href: `/firsatlar/${f.slug}`,
+    });
+  }
+
+  const sira = (a, b) => a.tarih.localeCompare(b.tarih) || a.baslik.localeCompare(b.baslik, 'tr');
+  satirlar.sort(sira);
+
+  /*
+    Her tür en az bir kez: önce her türün en yakın tarihli kaydı, kalan yer
+    tarih sırasıyla. Yalnız tarihe göre kesince (18 Aralık'ta ölçüldü) en
+    yakın altı tarihin altısı da staj ilanıydı ve burs, yarışma, program
+    takvime hiç giremiyordu. Liste yine tarihe göre diziliyor.
+  */
+  const ilkler = [];
+  const gorulen = new Set();
+  for (const s of satirlar) {
+    if (gorulen.has(s.tur)) continue;
+    gorulen.add(s.tur);
+    ilkler.push(s);
+  }
+  const kalan = satirlar.filter((s) => !ilkler.includes(s));
+  return [...ilkler.slice(0, enFazla), ...kalan].slice(0, enFazla).sort(sira);
+}

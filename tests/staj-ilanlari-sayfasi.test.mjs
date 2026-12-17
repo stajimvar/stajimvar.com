@@ -146,7 +146,8 @@ test('site haritasında var, kanonik adresle', () => {
 test('menü ve içerik sayfaları buraya bağlanıyor', () => {
   const header = oku('src/components/Header.tsx');
   assert.match(header, /id="nav-tab-internships"\s*\n\s*href="\/staj-ilanlari"/);
-  assert.match(header, /<span className="hidden xl:inline">Staj İlanları<\/span>/);
+  /* Sekme adı her genişlikte "İlanlar" (18 Aralık 2026, kullanıcı kararı). */
+  assert.match(header, /id="nav-tab-internships"[\s\S]{0,900}<span>İlanlar<\/span>/);
 
   /* Bölüm ve rehber sayfalarının sonundaki ilan bağlantısı. */
   const blok = oku('src/components/RehberdeIlanlar.tsx');

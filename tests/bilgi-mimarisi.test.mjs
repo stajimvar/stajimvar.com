@@ -34,7 +34,8 @@ test('DÖRT ANA ALAN DURUYOR — hiçbiri diğerinin altına gömülmedi', () =>
   for (const yol of ['/', '/firsatlar', '/baglantilar', '/rehber']) {
     assert.ok(header.includes(`href="${yol}"`), `${yol} gezintide yok`);
   }
-  for (const kimlik of ['nav-tab-opportunities', 'nav-tab-network', 'nav-tab-guides']) {
+  /* Masaüstünde Fırsatlar sekmesi yok (18 Aralık 2026): /firsatlar telefonun alt çubuğunda ve ana sayfada. */
+  for (const kimlik of ['nav-tab-network', 'nav-tab-guides']) {
     assert.ok(header.includes(kimlik), kimlik);
   }
   assert.ok(!header.includes('href="/kesfet"'), 'Keşfet gezintiden kalktı');

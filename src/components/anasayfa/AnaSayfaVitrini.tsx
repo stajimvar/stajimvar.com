@@ -8,20 +8,26 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  FileText,
   Globe2,
   GraduationCap,
+  Layers,
   MapPin,
   Megaphone,
   Plane,
+  Send,
   Sparkles,
   Trophy,
   Users,
+  Wallet,
 } from 'lucide-react';
 import type { InternshipListing, StudentProfile } from '../../types';
 import type { PublishedListingsCatalogPage } from '../../lib/queries';
 import { fetchPopulerIlanlar, fetchSonBasvuruIlanlari } from '../../lib/queries/anasayfa';
 import { fetchOpportunities, type Opportunity } from '../../lib/opportunities';
-import { firsatKategorisi, yurtDisiFirsatMi } from '../../lib/firsat-kategori.mjs';
+import { firsatKategorisi } from '../../lib/firsat-kategori.mjs';
+import { kariyerTakvimi } from '../../lib/kariyer-takvimi.mjs';
+import { istanbulBugun } from '../../lib/istanbul-bugun.mjs';
 import { anaSayfaDuyurulari, donemSlaytlari } from '../../lib/anasayfa-takvimi.mjs';
 import { anaSayfaBannerlari } from '../../lib/anasayfa-bannerlari.mjs';
 import { profilDolulugu } from '../../lib/cv-hazirlik.mjs';
@@ -46,7 +52,10 @@ import { EslesmeEpostasiAnahtari } from '../EslesmeEpostasiAnahtari';
  *   · Sayılar → katalog (ilanlar) ve fırsatlar tablosu. Sıfır olan kart
  *     çizilmiyor; tasarımdaki Part-time / MT / Tam zamanlı kartları bu
  *     yüzden yok (veride bu türde ilan yok).
- *   · Yaklaşan Etkinlikler → başlangıcı gelecekte olan fırsat varsa.
+ *   · Kariyer Takvimi (18 Aralık 2026) → lib/kariyer-takvimi.mjs: son
+ *     başvurusu yaklaşan staj ilanları, burslar, yarışmalar, programlar;
+ *     kariyer etkinliği kaydı gelince başlangıç günüyle o da giriyor.
+ *   · Kariyerini Geliştir → sitedeki dört rehber (sabit bağlantılar).
  *
  * Bannerlar (17 Aralık 2026, site sahibinin gönderdiği görseller) →
  *     lib/anasayfa-bannerlari.mjs: her banner yalnız görseldeki yazı
@@ -101,16 +110,14 @@ function katalogSayilari(katalog: PublishedListingsCatalogPage) {
 function firsatSayilari(firsatlar: Opportunity[]) {
   let burslar = 0;
   let programlar = 0;
-  let yurtDisiProgram = 0;
   let yarismalar = 0;
   for (const f of firsatlar) {
     const k = firsatKategorisi(f.opportunityType);
     if (k === 'burslar') burslar += 1;
     if (k === 'programlar') programlar += 1;
     if (k === 'yarismalar') yarismalar += 1;
-    if (f.opportunityType === 'international' && yurtDisiFirsatMi(f)) yurtDisiProgram += 1;
   }
-  return { burslar, programlar, yurtDisiProgram, yarismalar };
+  return { burslar, programlar, yarismalar };
 }
 
 /* ------------------------------------------------------------------ */
@@ -172,13 +179,21 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
     [simdi, enYakinSonTarih],
   );
 
-  const etkinlikler = React.useMemo(
+  const takvim = React.useMemo(
     () =>
-      (firsatlar ?? [])
-        .filter((f) => f.startsAt && Date.parse(f.startsAt) >= simdi.getTime())
-        .sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!))
-        .slice(0, 3),
-    [firsatlar, simdi],
+      kariyerTakvimi({
+        ilanlar: (sonBasvuru ?? []).map((ilan) => ({
+          id: String(ilan.id),
+          title: ilan.title,
+          companyName: ilan.companyName,
+          applicationDeadline: ilan.applicationDeadline,
+          href: `/ilan/${listingSlug(ilan)}`,
+        })),
+        firsatlar: firsatlar ?? [],
+        bugun: istanbulBugun(simdi),
+        enFazla: 6,
+      }),
+    [sonBasvuru, firsatlar, simdi],
   );
 
   return (
@@ -216,13 +231,10 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             sonBasvuru={sonBasvuru}
             tik={tik}
           />
-          <div className={`grid gap-6 ${etkinlikler.length ? 'grid-cols-2' : 'grid-cols-1'}`}>
-            <SonBasvurular ilanlar={sonBasvuru} tik={tik} />
-            {etkinlikler.length > 0 && <YaklasanEtkinlikler etkinlikler={etkinlikler} tik={tik} />}
-          </div>
+          <KariyeriniGelistir tik={tik} />
         </div>
-        <aside className="space-y-6" aria-label="Keşfet">
-          <YurtDisiKarti yurtDisiIlan={ks.yurtDisi} yurtDisiProgram={fs.yurtDisiProgram} tik={tik} />
+        <aside className="space-y-6" aria-label="Takvim">
+          <KariyerTakvimi satirlar={takvim} tik={tik} />
           <BultenKutusu girisli={Boolean(ogrenci)} onKayitOl={onKayitOl} />
         </aside>
       </div>
@@ -241,7 +253,6 @@ interface Sayilar {
   yurtDisi: number;
   burslar: number;
   programlar: number;
-  yurtDisiProgram: number;
   yarismalar: number;
 }
 
@@ -274,7 +285,8 @@ const Kaydirici: React.FC<{ simdi: Date; sayilar: Sayilar; firsatlarHazir: boole
     ...(firsatlarHazir
       ? [
           { etiket: 'Burs ve destek', deger: sayilar.burslar, ikon: GraduationCap },
-          { etiket: 'Yurt dışı program', deger: sayilar.yurtDisiProgram, ikon: Plane },
+          { etiket: 'Program', deger: sayilar.programlar, ikon: Layers },
+          { etiket: 'Yarışma', deger: sayilar.yarismalar, ikon: Trophy },
         ]
       : []),
   ].filter((s) => s.deger > 0);
@@ -335,14 +347,14 @@ const Kaydirici: React.FC<{ simdi: Date; sayilar: Sayilar; firsatlarHazir: boole
                   onClick={tik('/staj-ilanlari')}
                   className={`inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-blue-800 hover:bg-blue-50 ${ODAK_HALKASI}`}
                 >
-                  Fırsatları Keşfet <ArrowRight className="h-4 w-4" aria-hidden />
+                  Staj İlanlarını Gör <ArrowRight className="h-4 w-4" aria-hidden />
                 </a>
                 <a
                   href="/hakkimizda"
                   onClick={tik('/hakkimizda')}
-                  className={`inline-flex min-h-11 items-center rounded-xl border border-white/40 px-5 text-sm font-bold text-white hover:bg-white/10 ${ODAK_HALKASI}`}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/40 px-5 text-sm font-bold text-white hover:bg-white/10 ${ODAK_HALKASI}`}
                 >
-                  StajımVar'ı Tanı
+                  StajımVar Nasıl Çalışır? <ArrowRight className="h-4 w-4" aria-hidden />
                 </a>
               </div>
               {istatistikler.length > 0 && (
@@ -788,7 +800,7 @@ const OneCikanIlanlar: React.FC<{
 };
 
 /* ------------------------------------------------------------------ */
-/* Son başvurular ve etkinlikler                                       */
+/* Kariyer takvimi                                                     */
 /* ------------------------------------------------------------------ */
 
 function tarihParcalari(deger: string) {
@@ -800,29 +812,53 @@ function tarihParcalari(deger: string) {
   };
 }
 
-const SonBasvurular: React.FC<{ ilanlar: InternshipListing[] | null; tik: Tik }> = ({ ilanlar, tik }) => {
-  if (!ilanlar || ilanlar.length === 0) return null;
+const TUR_RENGI: Record<string, string> = {
+  Staj: 'bg-blue-50 text-blue-700',
+  Burs: 'bg-emerald-50 text-emerald-700',
+  Program: 'bg-violet-50 text-violet-700',
+  Yarışma: 'bg-amber-50 text-amber-800',
+  Etkinlik: 'bg-sky-50 text-sky-700',
+};
+
+/*
+  KARİYER TAKVİMİ: son başvurusu yaklaşan ilan, burs, yarışma ve program;
+  kariyer etkinliği varsa başlangıç günüyle. Satır yoksa bölüm çizilmiyor.
+*/
+const KariyerTakvimi: React.FC<{
+  satirlar: Array<{ anahtar: string; tarih: string; baslik: string; alt: string; tur: string; href: string }>;
+  tik: Tik;
+}> = ({ satirlar, tik }) => {
+  if (satirlar.length === 0) return null;
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-        <Clock className="h-4.5 w-4.5 text-rose-600" aria-hidden /> Son Başvurular
-      </h2>
-      <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1">
-        {ilanlar.slice(0, 6).map((ilan) => {
-          const p = ilan.applicationDeadline ? tarihParcalari(ilan.applicationDeadline) : null;
-          const href = `/ilan/${listingSlug(ilan)}`;
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+          <CalendarClock className="h-4.5 w-4.5 text-rose-600" aria-hidden /> Kariyer Takvimi
+        </h2>
+        <a href="/firsatlar" onClick={tik('/firsatlar')} className={`text-xs font-bold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}>
+          Tümünü Gör
+        </a>
+      </div>
+      <ul className="mt-3 space-y-1">
+        {satirlar.map((s) => {
+          const p = tarihParcalari(s.tarih);
           return (
-            <li key={ilan.id}>
-              <a href={href} onClick={tik(href)} className={`flex items-center gap-3 rounded-lg py-2 hover:bg-slate-50 ${ODAK_HALKASI}`}>
+            <li key={s.anahtar}>
+              <a href={s.href} onClick={tik(s.href)} className={`flex items-center gap-3 rounded-lg py-2 hover:bg-slate-50 ${ODAK_HALKASI}`}>
                 {p && (
                   <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-rose-50 text-rose-700">
                     <span className="text-base font-extrabold leading-none">{p.gun}</span>
                     <span className="mt-0.5 text-[10px] font-semibold uppercase">{p.ay}</span>
                   </span>
                 )}
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-slate-900">{ilan.title}</span>
-                  <span className="block truncate text-xs text-slate-500">{ilan.companyName}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-slate-900">{s.baslik}</span>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                    <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${TUR_RENGI[s.tur] ?? 'bg-slate-100 text-slate-700'}`}>
+                      {s.tur}
+                    </span>
+                    {s.alt && <span className="truncate">{s.alt}</span>}
+                  </span>
                 </span>
               </a>
             </li>
@@ -833,73 +869,50 @@ const SonBasvurular: React.FC<{ ilanlar: InternshipListing[] | null; tik: Tik }>
   );
 };
 
-const YaklasanEtkinlikler: React.FC<{ etkinlikler: Opportunity[]; tik: Tik }> = ({ etkinlikler, tik }) => (
+/* ------------------------------------------------------------------ */
+/* Kariyerini Geliştir ve bülten                                       */
+/* ------------------------------------------------------------------ */
+
+/* Sitede yayında olan dört rehber; başlıklar rehberlerin kendi konusu. */
+const GELISIM_REHBERLERI = [
+  { baslik: 'CV Hazırlama', aciklama: "Staj CV'si nasıl yazılır?", href: '/rehber/staj-cv-nasil-yazilir', ikon: FileText },
+  { baslik: 'Mülakat Rehberi', aciklama: 'Staj mülakatına hazırlan.', href: '/rehber/staj-mulakati', ikon: Users },
+  { baslik: 'Staj Başvuru Rehberi', aciklama: 'Staj nasıl bulunur, adım adım.', href: '/rehber/staj-nasil-bulunur', ikon: Send },
+  { baslik: 'Maaş Beklentisi', aciklama: 'Maaş beklentisi nasıl söylenir?', href: '/rehber/maas-beklentisi-nasil-soylenir', ikon: Wallet },
+] as const;
+
+const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
   <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-    <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-      <Users className="h-4.5 w-4.5 text-blue-600" aria-hidden /> Yaklaşan Etkinlikler
-    </h2>
-    <ul className="mt-3 space-y-1">
-      {etkinlikler.map((f) => {
-        const href = `/firsatlar/${f.slug}`;
-        return (
-          <li key={f.id}>
-            <a href={href} onClick={tik(href)} className={`block rounded-lg py-2 hover:bg-slate-50 ${ODAK_HALKASI}`}>
-              <span className="block truncate text-sm font-semibold text-slate-900">{f.title}</span>
-              <span className="block text-xs text-slate-500">
-                {tarihMetni(f.startsAt!, { yil: false })} · {f.organizationName}
-              </span>
-            </a>
-          </li>
-        );
-      })}
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+          <BookOpen className="h-4.5 w-4.5 text-blue-600" aria-hidden /> Kariyerini Geliştir
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">Staj, CV, mülakat ve kariyer planlaması için rehber içerikler.</p>
+      </div>
+      <a href="/rehber" onClick={tik('/rehber')} className={`shrink-0 text-xs font-bold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}>
+        Tüm Rehberleri Gör
+      </a>
+    </div>
+    <ul className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      {GELISIM_REHBERLERI.map(({ baslik, aciklama, href, ikon: Ikon }) => (
+        <li key={href}>
+          <a
+            href={href}
+            onClick={tik(href)}
+            className={`flex h-full items-start gap-3 rounded-xl border border-slate-200 p-3 hover:border-blue-200 hover:bg-blue-50/40 ${ODAK_HALKASI}`}
+          >
+            <Ikon className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden />
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-slate-900">{baslik}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-slate-500">{aciklama}</span>
+            </span>
+          </a>
+        </li>
+      ))}
     </ul>
   </section>
 );
-
-/* ------------------------------------------------------------------ */
-/* Yurt dışı kartı ve bülten                                           */
-/* ------------------------------------------------------------------ */
-
-const YurtDisiKarti: React.FC<{ yurtDisiIlan: number; yurtDisiProgram: number; tik: Tik }> = ({
-  yurtDisiIlan,
-  yurtDisiProgram,
-  tik,
-}) => {
-  if (yurtDisiIlan === 0 && yurtDisiProgram === 0) return null;
-  return (
-    <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-700 to-sky-500 p-5 text-white shadow-sm">
-      <Globe2 aria-hidden className="pointer-events-none absolute -bottom-6 -right-6 h-32 w-32 text-white/15" />
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
-        <Plane className="h-3 w-3" aria-hidden /> Yurt dışı
-      </span>
-      <h2 className="mt-3 text-lg font-extrabold leading-snug">Yurt dışında staj ve program</h2>
-      <ul className="relative mt-3 space-y-1.5 text-sm">
-        {yurtDisiIlan > 0 && (
-          <li>
-            <a href="/staj-ilanlari?bolge=yurtdisi" onClick={tik('/staj-ilanlari?bolge=yurtdisi')} className={`flex items-center justify-between rounded-lg bg-white/15 px-3 py-2 hover:bg-white/25 ${ODAK_HALKASI}`}>
-              <span>{sayi(yurtDisiIlan)} yurt dışı ilan</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-          </li>
-        )}
-        {yurtDisiProgram > 0 && (
-          <li>
-            <a href="/firsatlar?kategori=programlar" onClick={tik('/firsatlar?kategori=programlar')} className={`flex items-center justify-between rounded-lg bg-white/15 px-3 py-2 hover:bg-white/25 ${ODAK_HALKASI}`}>
-              <span>{sayi(yurtDisiProgram)} yurt dışı program</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-          </li>
-        )}
-        <li>
-          <a href="/rehber/erasmus-staj-hareketliligi" onClick={tik('/rehber/erasmus-staj-hareketliligi')} className={`flex items-center justify-between rounded-lg bg-white/15 px-3 py-2 hover:bg-white/25 ${ODAK_HALKASI}`}>
-            <span>Erasmus stajı rehberi</span>
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </a>
-        </li>
-      </ul>
-    </section>
-  );
-};
 
 const BultenKutusu: React.FC<{ girisli: boolean; onKayitOl: () => void }> = ({ girisli, onKayitOl }) => (
   <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
