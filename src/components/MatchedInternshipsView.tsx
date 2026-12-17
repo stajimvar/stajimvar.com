@@ -3012,7 +3012,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             telefonda gizli ve ritim `sm:` üstünde başlıyor. Ekran okuyucu
             için liste başlığı satırın DIŞINDA, her genişlikte erişilebilir.
           */}
-          <div className="space-y-0 sm:space-y-4">
+          <div className="space-y-0 sm:space-y-4 lg:space-y-3">
           {/*
             KISA GİRİŞ (A paketi, 26 Eylül 2026) — hero değil, iki satır.
 
@@ -3031,7 +3031,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             data-ana-kart={anaGiris ? '' : undefined}
             className={
               anaGiris
-                ? 'relative mt-3 overflow-hidden rounded-3xl border border-blue-100 bg-[#eef4fc] shadow-xs sm:mt-0 lg:min-h-[15rem] lg:border-0 lg:bg-gradient-to-r lg:from-[#0b3fb8] lg:via-blue-600 lg:to-blue-500 lg:shadow-sm'
+                ? 'relative mt-3 overflow-hidden rounded-3xl border border-blue-100 bg-[#eef4fc] shadow-xs sm:mt-0 lg:min-h-[12rem] lg:border-0 lg:bg-gradient-to-r lg:from-[#0b3fb8] lg:via-blue-600 lg:to-blue-500 lg:shadow-sm'
                 : 'pb-2 pt-3 sm:pb-0 sm:pt-0 lg:relative lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:py-5 lg:px-6 lg:shadow-xs xl:pr-44'
             }
           >
@@ -3065,7 +3065,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             <div
               className={
                 anaGiris
-                  ? 'relative max-w-[54%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[50%] lg:pb-7 xl:pt-7 [&>h1]:sr-only'
+                  ? 'relative max-w-[54%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[50%] lg:pb-6 lg:pt-6 [&>h1]:sr-only'
                   : 'contents'
               }
             >
@@ -3096,7 +3096,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => siralamaCubuguRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-                  className="mt-5 hidden min-h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-blue-800 shadow-sm hover:bg-blue-50 lg:inline-flex"
+                  className="mt-4 hidden min-h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-blue-800 shadow-sm hover:bg-blue-50 lg:inline-flex"
                 >
                   İlanları Keşfet
                   <ArrowRight aria-hidden className="h-4 w-4" />
@@ -3159,7 +3159,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             */
             <>
               <div
-                className={`hidden divide-x divide-gray-100 rounded-2xl border border-gray-200 bg-white py-3 shadow-xs lg:grid ${
+                className={`hidden divide-x divide-gray-100 rounded-2xl border border-gray-200 bg-white py-2.5 shadow-xs lg:grid ${
                   yayindakiBasvuru ? 'grid-cols-4' : 'grid-cols-3'
                 }`}
               >
@@ -3280,7 +3280,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               haplar alt satıra iniyor, yatay taşma yok.
             */
             <div className="hidden items-center gap-2.5 lg:flex">
-              <div role="search" className="flex h-12 min-w-0 flex-1 items-center rounded-2xl border border-gray-200 bg-white shadow-xs focus-within:border-blue-600">
+              <div role="search" className="flex h-11 min-w-0 flex-1 items-center rounded-2xl border border-gray-200 bg-white shadow-xs focus-within:border-blue-600">
                 <label htmlFor="ana-sayfa-arama-genis" className="sr-only">
                   Staj veya şirket ara
                 </label>
@@ -3299,7 +3299,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 type="button"
                 onClick={suzgecPaneliniGoster}
                 aria-label="Filtrelere git"
-                className="relative flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 text-sm font-semibold text-slate-800 shadow-xs hover:bg-gray-50"
+                className="relative flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 text-sm font-semibold text-slate-800 shadow-xs hover:bg-gray-50"
               >
                 <SlidersHorizontal aria-hidden className="h-5 w-5" />
                 <span aria-hidden>Filtreler</span>
@@ -3319,7 +3319,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   value={sortBy}
                   onChange={(e) => siralamaDegistir(e.target.value)}
                   title={SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.etiket}
-                  className="h-12 w-[10.5rem] cursor-pointer appearance-none truncate rounded-2xl border border-gray-200 bg-white pl-10 pr-8 text-sm font-semibold text-slate-900 shadow-xs focus:border-blue-600 focus:outline-none xl:w-[11.5rem]"
+                  className="h-11 w-[10.5rem] cursor-pointer appearance-none truncate rounded-2xl border border-gray-200 bg-white pl-10 pr-8 text-sm font-semibold text-slate-900 shadow-xs focus:border-blue-600 focus:outline-none xl:w-[11.5rem]"
                 >
                   {SIRALAMA_SECENEKLERI.map((x) => (
                     <option key={x.deger} value={x.deger}>
@@ -3334,7 +3334,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 geniş ekranda. Liste: her ilan tek satırlık kompakt kart.
                 Izgara: aynı kartlar iki sütunda. Seçim tarayıcıda saklanıyor.
               */}
-              <div role="group" aria-label="Görünüm" className="flex h-12 shrink-0 items-center gap-1 rounded-2xl border border-gray-200 bg-white p-1 shadow-xs">
+              <div role="group" aria-label="Görünüm" className="flex h-11 shrink-0 items-center gap-1 rounded-2xl border border-gray-200 bg-white p-1 shadow-xs">
                 {(
                   [
                     { id: 'izgara', etiket: 'Izgara görünümü', Ikon: LayoutGrid },
@@ -3460,7 +3460,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               ikinci bir süzgeç yok. Diğer sayfalar şeridi kullanmaya devam
               ediyor.
             */
-            <div className="mt-4 space-y-3 sm:space-y-4 lg:mt-0">
+            <div className="mt-4 space-y-3 sm:space-y-4 lg:mt-0 lg:space-y-3">
               {bolgeHaplari('-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:hidden [&::-webkit-scrollbar]:hidden', false)}
 
               {seritSirketleri.length > 0 && (
@@ -3858,14 +3858,14 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 </section>
               )}
               {anaSayfaListesi && !daraltmaVar && sortBy === VARSAYILAN_SIRALAMA && (
-                <h2 className="-mb-2 px-1 text-base font-extrabold tracking-tight text-slate-900 sm:text-lg" data-yeni-eklenenler>
+                <h2 className="-mb-2 px-1 text-base font-extrabold tracking-tight text-slate-900 sm:text-lg lg:sr-only" data-yeni-eklenenler>
                   Yeni eklenenler
                 </h2>
               )}
               {sayfali && gorunenIlanlar.length === 0 && (
                 <p className="py-6 text-center text-sm text-gray-500">İlanlar yükleniyor…</p>
               )}
-              <div className={`flex flex-col gap-1.5 sm:gap-3 ${izgaraGorunumu ? IZGARA_LISTESI : ''}`}>
+              <div className={`flex flex-col gap-1.5 sm:gap-3 lg:gap-2.5 ${izgaraGorunumu ? IZGARA_LISTESI : ''}`}>
                 {gorunenIlanlar.map(({ listing, match, hasApplied }, index) => (
                 <React.Fragment key={listing.id}>
                   {/*
