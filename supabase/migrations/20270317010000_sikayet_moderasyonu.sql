@@ -1,7 +1,7 @@
 -- Y2a — ŞİKÂYET MODERASYONU (veri katmanı)
 --
 -- Yalnız EKLEYİCİ: tablo, sütun ya da satır silinmiyor. Geri alma
--- dosyası supabase/geri-al/20270313010000_sikayet_moderasyonu.sql
+-- dosyası supabase/geri-al/20270317010000_sikayet_moderasyonu.sql
 -- (CI çalıştırmaz).
 --
 -- 1) reports: inceleme durumu, inceleyen, tarih, yönetici notu.

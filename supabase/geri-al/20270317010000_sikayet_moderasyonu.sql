@@ -1,4 +1,4 @@
--- GERİ ALMA: 20270313010000_sikayet_moderasyonu.sql
+-- GERİ ALMA: 20270317010000_sikayet_moderasyonu.sql
 -- Göç klasöründe DEĞİL: CI çalıştırmaz. Yönetici elle, tek işlem içinde çalıştırır.
 -- Eski tanımlar depodaki göçlerden BAYT BAYT alındı:
 --   sosyal_gizli.paylasim_gorunur        ← 20270227010000_b1_mesleki_alan_akis.sql

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 /*
-  Y2a — ŞİKÂYET MODERASYONU (20270313010000)
+  Y2a — ŞİKÂYET MODERASYONU (20270317010000)
 
   Yönetici şikâyet kuyruğunu görür, durumu günceller, paylaşımı kaldırır
   ve geri alır. Kaldırılan paylaşım yazar dahil herkese kapanır. Yönetici
@@ -15,8 +15,8 @@ import { PGlite } from '@electric-sql/pglite';
 */
 
 const B1 = new URL('../supabase/migrations/20270227010000_b1_mesleki_alan_akis.sql', import.meta.url);
-const GOC = new URL('../supabase/migrations/20270313010000_sikayet_moderasyonu.sql', import.meta.url);
-const GERI = new URL('../supabase/geri-al/20270313010000_sikayet_moderasyonu.sql', import.meta.url);
+const GOC = new URL('../supabase/migrations/20270317010000_sikayet_moderasyonu.sql', import.meta.url);
+const GERI = new URL('../supabase/geri-al/20270317010000_sikayet_moderasyonu.sql', import.meta.url);
 const BASVURU = new URL('../supabase/migrations/20261121010000_basvuru_aday_incelemesi.sql', import.meta.url);
 
 const AYSE = '11111111-1111-4111-8111-111111111111'; // Tekstil, şikâyet edilen paylaşımın yazarı
