@@ -812,6 +812,15 @@ export const Header: React.FC<HeaderProps> = ({
     Masaüstünde düğme zaten `lg:hidden`.
   */
   const zilVarMi = Boolean(isLoggedIn && onBildirimAc);
+  /*
+    ANA SAYFADA ÜST ARAMA SİMGESİ YOK (kullanıcı isteği, 16 Aralık 2026)
+
+    İlanlar ana sayfası (/) telefonda üst kartın hemen altında kendi geniş
+    arama kutusunu çiziyor; sağ köşedeki simge aynı aramayı ikinci kez
+    sunuyordu. Orada simge çizilmiyor; süzgeç simgesi solda kalıyor.
+    Diğer sayfalarda (/staj-ilanlari dahil) simge yerinde.
+  */
+  const anaSayfaKendiAramasiVar = bulunulanYol === '/' && activeTab === 'internships' && !profilKisiAramasi;
   const aramaDugmesi = sayfaAramasi || profilKisiAramasi ? (
     <button
       type="button"
@@ -1760,7 +1769,7 @@ export const Header: React.FC<HeaderProps> = ({
               ARAMA TELEFONDA EN SAĞDA (kullanıcı isteği, 17 Eylül 2026) —
               zilin, ☰'ın ya da giriş simgesinin sağında, her sekmede aynı yer.
             */}
-            {aramaDugmesi}
+            {!anaSayfaKendiAramasiVar && aramaDugmesi}
           </div>
         </div>
 

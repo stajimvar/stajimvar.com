@@ -27,6 +27,20 @@ const MOBIL_MODULLER = [
   /* Profil ilerlemesi (mobil B5c). */
   'cv-hazirlik',
 ];
+/*
+  MOBİLİN WEB'E AÇILAN KAPISI (13 Aralık 2026)
+
+  Mobil, web modüllerini yalnız mobil/src/ortak/ortak.ts üzerinden alıyor.
+  Liste elle tutulunca B6 aşamalarında eklenen modüller (slug.ts,
+  bildirim-grubu, firsat-*, rehber-arama, mesaj-ekrani, sosyal-etkilesim,
+  gecen-sure…) denetimin dışında kalmıştı. Kapının içe aktardığı her
+  modül artık buradan okunup denetime giriyor; yeni eklenen de kendiliğinden.
+*/
+const ORTAK_KAPI = [
+  ...readFileSync('mobil/src/ortak/ortak.ts', 'utf8').matchAll(/from\s+['"]\.\.\/\.\.\/\.\.\/src\/lib\/([^'"]+)['"]/g),
+].map((m) => m[1]);
+const kapiYolu = (ad) => resolve('src/lib', /\.(ts|mjs)$/.test(ad) ? ad : `${ad}.mjs`);
+
 const TARAYICI = /\b(window|document|localStorage|sessionStorage|navigator)\.|import\.meta/;
 
 test('mobilin kullandığı ortak modüller ve bağımlılıkları tarayıcı API kullanmıyor', () => {
@@ -41,8 +55,9 @@ test('mobilin kullandığı ortak modüller ve bağımlılıkları tarayıcı AP
     const calisan = kaynak.replace(/import\s+type\s[^;]*;/g, '');
     for (const m of calisan.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) dolas(resolve(dirname(dosya), m[1]));
   };
-  for (const ad of MOBIL_MODULLER) dolas(resolve('src/lib', /\.ts$/.test(ad) ? ad : `${ad}.mjs`));
+  for (const ad of [...MOBIL_MODULLER, ...ORTAK_KAPI]) dolas(kapiYolu(ad));
   assert.ok(gorulen.size >= MOBIL_MODULLER.length);
+  assert.ok(ORTAK_KAPI.length >= 20, 'ortak.ts içe aktarımları okunamadı');
   assert.deepEqual(sorunlu, []);
 });
 
@@ -67,7 +82,7 @@ test('mobil modül ağacında doğrudan new Intl.DisplayNames yok (Hermes)', () 
     const calisan = kaynak.replace(/import\s+type\s[^;]*;/g, '');
     for (const m of calisan.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) dolas(resolve(dirname(dosya), m[1]));
   };
-  for (const ad of [...MOBIL_MODULLER, 'queries/mappers.ts']) dolas(resolve('src/lib', /\.ts$/.test(ad) ? ad : `${ad}.mjs`));
+  for (const ad of [...MOBIL_MODULLER, 'queries/mappers.ts', ...ORTAK_KAPI]) dolas(kapiYolu(ad));
   for (const gerekli of ['kayitli-arama.mjs', 'mappers.ts', 'basvuru-gonder.ts', 'global-preferences.mjs']) {
     assert.ok([...gorulen].some((d) => d.endsWith(gerekli)), `${gerekli} denetimin kapsamında olmalı`);
   }

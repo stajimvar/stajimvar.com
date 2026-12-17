@@ -54,4 +54,6 @@ const KART_EYLEMI_ORTAK =
 
 export const KART_EYLEMI = {
   kenar: `${KART_EYLEMI_ORTAK} cursor-pointer border border-blue-600 bg-white text-blue-700 hover:bg-blue-50`,
+  /* İlan kartı (16 Aralık 2026 tasarımı): dolu mavi, okla. */
+  dolu: `${KART_EYLEMI_ORTAK} cursor-pointer bg-blue-600 text-white shadow-xs hover:bg-blue-700`,
 } as const;

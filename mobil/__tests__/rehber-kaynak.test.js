@@ -46,12 +46,18 @@ test('WebView, svg ya da HTML çizim paketi yok; yeni paket eklenmedi', () => {
   }
 });
 
-test('ana sayfa: hızlı erişimde dördüncü kutu Rehber, misafire açık, /rehber', () => {
+/*
+  ANA SAYFA v2 (14 Aralık 2026): hızlı menü beş kutu, Rehber beşinci ve
+  son. v2'de kutuların hepsi misafire açık; ayrı bir misafireAcik bayrağı
+  kalmadı, hedef doğrudan /rehber. Sıranın tamamı ana-sayfa.test.ts'te.
+*/
+test('ana sayfa: hızlı menüde son kutu Rehber, /rehber', () => {
   const k = kod('app/(sekmeler)/index.tsx');
-  const hizli = k.slice(k.indexOf('function HizliErisim('), k.indexOf('function ProfilIlerlemesi('));
-  expect(hizli).toMatch(/\{ etiket: 'Rehber', simge: 'book-outline', hedef: '\/rehber', misafireAcik: true \}/);
+  const hizli = k.slice(k.indexOf('const HIZLI_MENU'), k.indexOf('function HizliErisim('));
+  expect(hizli).toMatch(/\{ etiket: 'Rehber', simge: 'book-outline', git: \(\) => router\.push\('\/rehber'\) \}/);
   const etiketler = [...hizli.matchAll(/\{ etiket: '([^']+)'/g)].map((m) => m[1]);
-  expect(etiketler).toEqual(['Başvurularım', 'Kaydedilenler', 'CV', 'Rehber']);
+  expect(etiketler[etiketler.length - 1]).toBe('Rehber');
+  expect(etiketler).toHaveLength(5);
 });
 
 test('yatay kaydırma ya da çip satırı yok', () => {

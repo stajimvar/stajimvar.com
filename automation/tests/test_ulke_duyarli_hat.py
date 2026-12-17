@@ -300,7 +300,8 @@ class KaynakKaydi(unittest.TestCase):
         # 14 Kasım 2026: +8 (Databricks, PUMA x2, HUGO BOSS x3, Mercedes-Benz x2).
         # 24 Kasım 2026: kapanan Mercedes-Benz 243767 çıktı, 21 Almanya teslimi +13.
         # 25 Kasım 2026: ikinci Almanya partisi +17.
-        self.assertEqual(adet, 71)
+        # 17 Aralık 2026: kapanan Mercedes-Benz 244546 çıktı.
+        self.assertEqual(adet, 70)
 
     def test_kanitsiz_ya_da_ulkesi_belirsiz_kaynak_yok(self):
         """Hiçbir hatta girmeyenler: ülkesi kanıtlanamayan (Trade Republic,
