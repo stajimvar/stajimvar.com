@@ -98,4 +98,7 @@ test('masaüstü vitrin yalnız geniş ekranda ve "/" adresinde', () => {
   /* Telefonun alt menüsünde "İlanlar" hâlâ ana sayfa ve `ilanlardaMi`. */
   assert.match(header, /altMenuOgesi\(ilanlardaMi\)/);
   assert.match(header, /id="nav-tab-home"\s*\n\s*href="\/"/);
+  /* "Ana Sayfa" adresi / yapmalı; yalnız sekme durumu /staj-ilanlari'nda bir şey değiştirmiyordu. */
+  assert.match(header, /if \(onOpenAnaSayfa\) \{\s*onOpenAnaSayfa\(\);/);
+  assert.match(app, /onOpenAnaSayfa=\{\(\) => \{\s*if \(temizYol !== '\/'\) navigate\('\/'\);/);
 });

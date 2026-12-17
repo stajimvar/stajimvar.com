@@ -27,6 +27,12 @@ test('masaüstü: vitrin, Ana Sayfa sekmesi ve tıklanınca /staj-ilanlari', asy
   await page.locator('#nav-tab-internships').click();
   await expect(page).toHaveURL(/\/staj-ilanlari$/);
   await expect(page.getByTestId('anasayfa-vitrini')).toHaveCount(0);
+
+  /* Geri dönüş (17 Aralık 2026 hata): /staj-ilanlari'ndan "Ana Sayfa" tıklanınca adres / olmalı. */
+  await page.locator('#nav-tab-home').click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId('anasayfa-vitrini')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#nav-tab-home')).toHaveAttribute('aria-current', 'page');
 });
 
 test('telefon: ana sayfa ilan akışı, vitrin yok', async ({ page }) => {
