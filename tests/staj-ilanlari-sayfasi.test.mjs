@@ -89,7 +89,9 @@ test('/staj-ilanlari ANA LİSTE KABUĞUNDA: erken dönüş ve metin sayfası yok
   assert.match(app, /if \(!ilanListesiAdresi\) \{\s*return <BulunamadiSayfasi/);
   /* Bu adreste içerik hep ilan listesi; üst çubukta arama yapmak sayfadan atmıyor. */
   assert.match(app, /const icerikSekmesi = stajIlanlariAdresi \? 'internships' : safeTab;/);
-  assert.match(app, /\{icerikSekmesi === 'internships' && globalListings\.phase === 'ready' && globalListings\.page && \(/);
+  /* Masaüstü "/" vitrini (17 Aralık 2026) ayrı dal; /staj-ilanlari hep listede (anaSayfaVitriniGoster onu dışlıyor). */
+  assert.match(app, /\{icerikSekmesi === 'internships' && globalListings\.phase === 'ready' && globalListings\.page && !anaSayfaVitriniGoster && \(/);
+  assert.match(app, /anaSayfaVitriniGoster = [^;]*&& !stajIlanlariAdresi;/);
   assert.match(app, /if \(q && !ilanListesiAdresi\) navigate\('\/'\);/);
 });
 

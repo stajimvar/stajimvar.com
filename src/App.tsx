@@ -106,6 +106,7 @@ const FIRSAT_LISTE_YOLLARI = new Set([
   '/kaydedilen-firsatlar',
 ]);
 import { OpportunitiesHomeSection } from './components/OpportunitiesHomeSection';
+import { useGenisEkran } from './components/sosyal/useGenisEkran';
 import { AnaSayfaBolumleri, AnaSayfaIlanBaglantilari, AnaSayfaTanitim } from './components/AnaSayfaBolumleri';
 import { AnaSayfaAramaKutusu } from './components/AnaSayfaArama';
 import { ANASAYFA_SIRKET_BASINA_KART } from './lib/anasayfa-arama.mjs';
@@ -157,6 +158,10 @@ import { listeTanimi } from './lib/seo/sehir-sayfalari.mjs';
   metnini HER ziyaretçinin ana paketine sokuyordu. Sayfa yalnız şirket
   hesabında açılıyor.
 */
+/* Masaüstü ana sayfa vitrini (17 Aralık 2026): yalnız lg+ ve "/" — telefon paketine girmesin. */
+const AnaSayfaVitrini = React.lazy(() =>
+  import('./components/anasayfa/AnaSayfaVitrini').then((m) => ({ default: m.AnaSayfaVitrini })),
+);
 const SirketAgim = React.lazy(() =>
   import('./sirket/SirketAgim').then((m) => ({ default: m.SirketAgim }))
 );
@@ -697,6 +702,8 @@ export default function App() {
     PortfolyoSatiri | null | undefined
   >(undefined);
   const globalListings = useGlobalListingPreferences(student?.preferredJobCountries ?? []);
+  /* Geniş ekranda "/" dinamik vitrin; telefonda ilan akışı (bkz. AnaSayfaVitrini). */
+  const genisEkran = useGenisEkran();
   /*
     BÜTÜN İLANLARIN LİSTESİ — YALNIZ OTURUM VARKEN
 
@@ -2172,6 +2179,7 @@ export default function App() {
     burası küçük tutuldu.
   */
   const kabukRolu: 'student' | 'company' = session?.role === 'company' ? 'company' : 'student';
+  const anaSayfaVitriniGoster = genisEkran && kabukRolu === 'student' && temizYol === '/' && !stajIlanlariAdresi;
 
   /*
     ONAY BEKLEYEN İŞVEREN (7 Kasım 2026, kullanıcı kararı)
@@ -2645,6 +2653,10 @@ export default function App() {
       sosyalAvatarYolu={sosyalAvatarYolu}
       onOpenGuides={() => navigate('/rehber')}
       onOpenOpportunities={() => navigate('/firsatlar')}
+      onOpenStajIlanlari={() => {
+        if (!stajIlanlariAdresi) navigate('/staj-ilanlari');
+        handleTabChange('internships');
+      }}
       /*
         "Ücretsiz İlan Ver" ilan verme sayfasına götürüyor. Zaten oradaysa
         götürecek yer yok: kayıt penceresini açıyor, yoksa düğme hiçbir şey
@@ -4681,7 +4693,28 @@ export default function App() {
               </div>
             )}
 
-            {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && (
+            {/*
+              MASAÜSTÜ ANA SAYFA VİTRİNİ (17 Aralık 2026, kullanıcı kararı)
+
+              "/" geniş ekranda mevsime ve akademik takvime göre değişen
+              vitrin. Telefon ve /staj-ilanlari aşağıdaki ilan akışında
+              kaldı. Ön render HTML'i (scripts/onrender.mjs) değişmedi:
+              arama motoru ana sayfada yine ilan listesini okuyor.
+            */}
+            {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && anaSayfaVitriniGoster && (
+              <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+                <AnaSayfaVitrini
+                  ogrenci={isLoggedIn ? activeStudent : null}
+                  fotografVar={Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}
+                  katalog={globalListings.page}
+                  onNavigate={navigate}
+                  onGirisYap={() => handleOpenLogin()}
+                  onKayitOl={handleOpenRegister}
+                />
+              </Suspense>
+            )}
+
+            {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && !anaSayfaVitriniGoster && (
               <>
               {/*
                 FIRSAT ŞERİDİ İLANLARIN ALTINDA

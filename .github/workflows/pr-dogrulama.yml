@@ -78,6 +78,16 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Derlenmiş site E2E (parça hatası kurtarması)
         run: npx playwright test -c playwright.dist.config.ts
+      # Tasarım önizlemesi (17 Aralık 2026): e2e-dist testlerinin yazdığı
+      # ekran görüntüleri; yayından önce kullanıcıya gösterilmek için.
+      - name: Önizleme ekran görüntüleri
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: onizleme-ekran-goruntuleri
+          path: test-results/dist/onizleme
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Derlenmiş site E2E raporu
         if: failure()
         uses: actions/upload-artifact@v7

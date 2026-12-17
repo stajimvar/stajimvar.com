@@ -18,6 +18,7 @@ import {
   X,
   UserRound,
   Heart,
+  House,
 } from 'lucide-react';
 import { StudentProfile, CompanyAccount } from '../types';
 import { SIRKET_KENAR_GUCLU, SIRKET_ROZET, SIRKET_VURGU_KOYU } from '../sirket/renk';
@@ -96,6 +97,8 @@ interface HeaderProps {
   onOpenGuides?: () => void;
   /** Öğrenci fırsatları merkezi. */
   onOpenOpportunities?: () => void;
+  /** Masaüstü "Staj İlanları" sekmesi: /staj-ilanlari'na gider (ana sayfa artık vitrin). */
+  onOpenStajIlanlari?: () => void;
   /** İşveren kapısı: şirket sayfasını sahiplenme akışı. */
   onOpenEmployer?: () => void;
   /** İşveren metinleriyle açılan giriş penceresi. */
@@ -251,6 +254,7 @@ export const Header: React.FC<HeaderProps> = ({
   sosyalAvatarYolu = null,
   onOpenGuides,
   onOpenOpportunities,
+  onOpenStajIlanlari,
   onOpenEmployer,
   onOpenEmployerLogin,
   bulunulanYol = '/',
@@ -681,6 +685,16 @@ export const Header: React.FC<HeaderProps> = ({
     stajIlanlarindaMi ||
     (!rehberdeMi && !firsatlardaMi && !kurumsalSayfada && !sosyaldeMi && !kampustaMi && activeTab === 'internships');
   /*
+    MASAÜSTÜ "ANA SAYFA" SEKMESİ (17 Aralık 2026, kullanıcı kararı)
+
+    Geniş ekranda ana sayfa artık ilan listesi değil, dinamik vitrin
+    (components/anasayfa/AnaSayfaVitrini). Masaüstünde "/" kendi
+    sekmesinde yanıyor; "Staj İlanları" yalnız ilan listesinde. Telefonun
+    alt menüsü değişmedi: orada "İlanlar" hâlâ "/" ve `ilanlardaMi`.
+  */
+  const anaSayfadaMi = bulunulanYol === '/' && ilanlardaMi && !stajIlanlarindaMi;
+  const masaustuIlanlardaMi = ilanlardaMi && !anaSayfadaMi;
+  /*
     Birleşik profil ekranının KENDİ ADRESİ var (/cv, /cv/yazdir). Alt
     menüdeki Profil oraya gidiyor ama seçili vurgusu yalnızca
     `activeTab === 'profile'`e bakıyordu: kullanıcı Profil'e basıp /cv'ye
@@ -1059,18 +1073,37 @@ export const Header: React.FC<HeaderProps> = ({
                   o uygulamanın kabuğu, arama motorundan gelen
                   ziyaretçinin menüsü değil.
                 */}
+                {/* 0. Ana Sayfa — yalnız masaüstü (bkz. anaSayfadaMi). */}
                 <a
-                  id="nav-tab-internships"
-                  href="/staj-ilanlari"
-                  aria-current={ilanlardaMi ? 'page' : undefined}
+                  id="nav-tab-home"
+                  href="/"
+                  aria-current={anaSayfadaMi ? 'page' : undefined}
                   onClick={baglantiTiklamasi(() => {
                     setActiveTab('internships');
                     setActiveSubTab('all');
                   })}
-                  className={masaustuSekme(ilanlardaMi)}
+                  className={masaustuSekme(anaSayfadaMi)}
+                >
+                  <House className={masaustuSekmeIkonu(anaSayfadaMi)} />
+                  <span>Ana Sayfa</span>
+                </a>
+
+                <a
+                  id="nav-tab-internships"
+                  href="/staj-ilanlari"
+                  aria-current={masaustuIlanlardaMi ? 'page' : undefined}
+                  onClick={baglantiTiklamasi(() => {
+                    if (onOpenStajIlanlari) {
+                      onOpenStajIlanlari();
+                      return;
+                    }
+                    setActiveTab('internships');
+                    setActiveSubTab('all');
+                  })}
+                  className={masaustuSekme(masaustuIlanlardaMi)}
                 >
                   <Briefcase
-                    className={masaustuSekmeIkonu(ilanlardaMi)}
+                    className={masaustuSekmeIkonu(masaustuIlanlardaMi)}
                   />
                   <span className="hidden xl:inline">Staj İlanları</span>
                   <span className="inline xl:hidden">İlanlar</span>
