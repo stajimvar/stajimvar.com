@@ -13,8 +13,9 @@ import {
   ANA SAYFA BANNERLARI (17 Aralık 2026, site sahibinin gönderdiği görseller)
 
   Yazı görselin içinde olduğu için her banner yalnız söylediği şey doğruyken
-  görünmeli: Erasmus+ ve yarışma bannerı veri gelene kadar gizli, yaz stajı
-  bannerı yalnız 2027 başvuru döneminde.
+  görünmeli: yarışma bannerı tarihli kayıt gelene kadar gizli, Erasmus+
+  bannerı açık bir Erasmus kaydı varken (tarihi geçmiş kayıt saymaz), yaz
+  stajı bannerı yalnız 2027 başvuru döneminde. Üçü yan yana (18 Aralık 2026).
 */
 
 const ARALIK = new Date('2026-12-17T10:00:00+03:00');
@@ -27,21 +28,23 @@ const yarismaGelecek = { ...yarismaTarihsiz, applicationDeadline: '2027-01-20' }
 
 const idler = (liste) => liste.map((b) => b.id);
 
-test('Aralık 2026: yaz stajı ve burs görünür, Erasmus ve yarışma tarihsizken gizli', () => {
+test('Aralık 2026: yaz stajı, açık Erasmus ve burs yan yana; tarihsiz yarışma gizli', () => {
   const sonuc = anaSayfaBannerlari({
     simdi: ARALIK,
     firsatlar: [burs, erasmusTarihsiz, yarismaTarihsiz],
   });
-  assert.deepEqual(idler(sonuc), ['yaz-staji', 'burs']);
+  assert.deepEqual(idler(sonuc), ['yaz-staji', 'erasmus', 'burs']);
 });
 
 test('fırsatlar yüklenmeden yalnız takvime bağlı banner çizilir', () => {
   assert.deepEqual(idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: null })), ['yaz-staji']);
 });
 
-test('Erasmus bannerı yalnız gelecek tarihli Erasmus kaydı varken görünür', () => {
+test('Erasmus bannerı açık Erasmus kaydı varken görünür; tarihi geçmiş kayıt saymaz', () => {
   assert.ok(!idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [erasmusGecmis], enFazla: 4 })).includes('erasmus'));
   assert.ok(idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [erasmusGelecek], enFazla: 4 })).includes('erasmus'));
+  assert.ok(idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [erasmusTarihsiz], enFazla: 4 })).includes('erasmus'));
+  assert.ok(!idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [burs], enFazla: 4 })).includes('erasmus'));
 });
 
 test('yarışma bannerı yalnız gelecek tarihli yarışma kaydı varken görünür', () => {
@@ -49,8 +52,8 @@ test('yarışma bannerı yalnız gelecek tarihli yarışma kaydı varken görün
   assert.ok(idler(anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [yarismaGelecek], enFazla: 4 })).includes('yarisma'));
 });
 
-test('gerçek veri gelince Erasmus, dönem dışı burs dolgusunun önüne geçer', () => {
-  const sonuc = anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [burs, erasmusGelecek] });
+test('Erasmus, dönem dışı burs dolgusunun önüne geçer; iki banner sınırında burs düşer', () => {
+  const sonuc = anaSayfaBannerlari({ simdi: ARALIK, firsatlar: [burs, erasmusGelecek], enFazla: 2 });
   assert.deepEqual(idler(sonuc), ['yaz-staji', 'erasmus']);
 });
 
