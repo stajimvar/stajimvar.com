@@ -3012,7 +3012,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             telefonda gizli ve ritim `sm:` üstünde başlıyor. Ekran okuyucu
             için liste başlığı satırın DIŞINDA, her genişlikte erişilebilir.
           */}
-          <div className="space-y-0 sm:space-y-4 lg:space-y-3">
+          <div className="space-y-0 sm:space-y-4 lg:space-y-2.5">
           {/*
             KISA GİRİŞ (A paketi, 26 Eylül 2026) — hero değil, iki satır.
 
@@ -3031,7 +3031,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             data-ana-kart={anaGiris ? '' : undefined}
             className={
               anaGiris
-                ? 'relative mt-3 overflow-hidden rounded-3xl border border-blue-100 bg-[#eef4fc] shadow-xs sm:mt-0 lg:min-h-[12rem] lg:border-0 lg:bg-gradient-to-r lg:from-[#0b3fb8] lg:via-blue-600 lg:to-blue-500 lg:shadow-sm'
+                ? 'relative mt-3 overflow-hidden rounded-3xl border border-blue-100 bg-[#eef4fc] shadow-xs sm:mt-0 lg:min-h-[10rem] lg:border-0 lg:bg-gradient-to-r lg:from-[#0b3fb8] lg:via-blue-600 lg:to-blue-500 lg:shadow-sm'
                 : 'pb-2 pt-3 sm:pb-0 sm:pt-0 lg:relative lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:py-5 lg:px-6 lg:shadow-xs xl:pr-44'
             }
           >
@@ -3065,7 +3065,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             <div
               className={
                 anaGiris
-                  ? 'relative max-w-[54%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[50%] lg:pb-6 lg:pt-6 [&>h1]:sr-only'
+                  ? 'relative max-w-[54%] px-4 pb-3 pt-5 sm:max-w-[56%] sm:px-7 sm:pt-8 lg:max-w-[50%] lg:pb-5 lg:pt-5 [&>h1]:sr-only'
                   : 'contents'
               }
             >
@@ -3096,7 +3096,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => siralamaCubuguRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-                  className="mt-4 hidden min-h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-blue-800 shadow-sm hover:bg-blue-50 lg:inline-flex"
+                  className="mt-3 hidden min-h-10 cursor-pointer items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-blue-800 shadow-sm hover:bg-blue-50 lg:inline-flex"
                 >
                   İlanları Keşfet
                   <ArrowRight aria-hidden className="h-4 w-4" />
@@ -3460,7 +3460,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               ikinci bir süzgeç yok. Diğer sayfalar şeridi kullanmaya devam
               ediyor.
             */
-            <div className="mt-4 space-y-3 sm:space-y-4 lg:mt-0 lg:space-y-3">
+            <div className="mt-4 space-y-3 sm:space-y-4 lg:mt-0 lg:space-y-2.5">
               {bolgeHaplari('-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:hidden [&::-webkit-scrollbar]:hidden', false)}
 
               {seritSirketleri.length > 0 && (
@@ -3556,10 +3556,10 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 "N ilan" başlığına dönüşüyor; sıralama ve görünüm yukarıdaki
                 arama satırında. Telefonda kart olduğu gibi.
               */}
-              <div ref={siralamaCubuguRef} className="flex scroll-mt-24 items-center gap-3 rounded-3xl bg-blue-50/70 px-4 py-3 ring-1 ring-blue-100 lg:scroll-mt-28 lg:items-center lg:rounded-none lg:bg-transparent lg:px-1 lg:pb-0 lg:pt-1 lg:ring-0">
+              <div ref={siralamaCubuguRef} className="flex scroll-mt-24 items-center gap-3 rounded-3xl bg-blue-50/70 px-4 py-3 ring-1 ring-blue-100 lg:scroll-mt-28 lg:items-center lg:rounded-none lg:bg-transparent lg:px-1 lg:py-0 lg:ring-0">
                 <Briefcase aria-hidden className="h-7 w-7 shrink-0 text-blue-600 lg:hidden" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1 lg:flex lg:items-baseline lg:gap-3">
-                  <p className="text-base font-extrabold leading-6 text-slate-900 sm:text-lg lg:text-2xl lg:leading-8" data-sayac>
+                  <p className="text-base font-extrabold leading-6 text-slate-900 sm:text-lg lg:text-xl lg:leading-7" data-sayac>
                     {gosterilecekToplam.toLocaleString('tr-TR')} <span className="lg:hidden">açık </span>ilan
                     <span className="hidden lg:inline"> bulundu</span>
                   </p>
