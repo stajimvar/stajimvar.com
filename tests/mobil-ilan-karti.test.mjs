@@ -260,8 +260,15 @@ test('konum ve çalışma biçimi bir satırda, etiketler altında, eylem sağ a
   const satir = konumSatiri.slice(0, satirSonu);
   assert.match(satir, /flex-wrap/, 'dar ekranda alt satıra geçebilmeli');
   assert.doesNotMatch(satir, /truncate/, 'yazı kesilmiyor');
-  /* Tür etiketi tek yerde, etiket satırında. */
-  assert.equal((kod.match(/\{tipEtiketi\}/g) || []).length, 1);
+  /*
+    Tür etiketi telefonda tek yerde, etiket satırında. 17 Aralık 2026
+    masaüstü tasarımı: geniş ekranın kompakt satırında tür şirketin
+    yanına geçiyor ("Şirket • Staj") ve etiket satırı orada gizli — yine
+    tek yerde görünüyor.
+  */
+  assert.equal((kod.match(/\{tipEtiketi\}/g) || []).length, 2);
+  assert.match(kod, /\{satir && tipEtiketi && <span className="hidden text-gray-500 xl:inline"> • \{tipEtiketi\}<\/span>\}/);
+  assert.match(kod, /\{\(yurtdisi \|\| turkiyeEtiketi \|\| tipEtiketi\) && \(\s*<p className=\{`mt-2 flex min-w-0 flex-wrap items-center gap-1\.5\$\{S\('xl:hidden'\)\}`\}>/);
   const etiketSatiri = kod.slice(kod.indexOf('{(yurtdisi || turkiyeEtiketi || tipEtiketi) && ('));
   assert.match(etiketSatiri.slice(0, etiketSatiri.indexOf('</p>')), /\{tipEtiketi\}/);
   /*

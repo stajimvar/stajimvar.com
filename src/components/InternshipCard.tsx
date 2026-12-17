@@ -123,10 +123,11 @@ interface InternshipCardProps {
    */
   cografyaEtiketi?: boolean;
   /**
-   * Geniş ekranda (`xl:`) tek satırlık kompakt kart (16 Aralık 2026,
-   * kullanıcının bilgisayar tasarımı): logo · pozisyon ve şirket · konum
-   * ve etiketler · son başvuru ve "İlanı İncele". Telefon ve tablette
-   * kart değişmiyor. Yalnız ana sayfanın liste görünümünde veriliyor.
+   * Geniş ekranda (`xl:`) kompakt kart (16 Aralık 2026; 17 Aralık 2026
+   * masaüstü İlanlar tasarımıyla yeniden dizildi): solda logo; ortada
+   * pozisyon, "Şirket • Tür" ve tek satırda konum, çalışma biçimi, son
+   * başvuru; sağ altta "İlanı İncele". Telefon ve tablette kart
+   * değişmiyor. Yalnız ana sayfanın liste görünümünde veriliyor.
    */
   satir?: boolean;
 }
@@ -281,7 +282,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
         {/* ---- ORTA: bilgiler ---- */}
         <div
           className={`min-w-0 flex-1${S(
-            'xl:grid xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] xl:items-center xl:gap-x-5 xl:gap-y-1 xl:pr-10',
+            'xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end xl:gap-x-5 xl:gap-y-1 xl:pr-10',
           )}`}
         >
           <h3 className={`break-words text-base font-semibold leading-[22px] text-slate-900 pr-10${S('xl:col-start-1 xl:row-start-1 xl:pr-0')}`}>
@@ -296,11 +297,13 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
           <p className={`mt-0.5 break-words pr-10 text-sm leading-5 text-gray-700${S('xl:col-start-1 xl:row-start-2 xl:mt-0 xl:pr-0')}`}>
             {listing.companyName}
             {listing.department && <span className="text-gray-500"> · {listing.department}</span>}
+            {/* 17 Aralık 2026 masaüstü tasarımı: kompakt satırda tür şirketin yanında ("Şirket • Staj"). */}
+            {satir && tipEtiketi && <span className="hidden text-gray-500 xl:inline"> • {tipEtiketi}</span>}
           </p>
 
           {/* ---- ALT BLOK: solda konum/tür ve kaynak, sağ altta eylem ---- */}
           <div className={`mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2${S('xl:contents')}`}>
-            <div className={`min-w-0 flex-1 basis-28${S('xl:contents')}`}>
+            <div className={`min-w-0 flex-1 basis-28${S('xl:col-start-1 xl:row-start-3 xl:mt-1 xl:flex xl:flex-wrap xl:items-center xl:gap-x-6 xl:gap-y-1')}`}>
               {/*
                 KART TASARIMI (16 Aralık 2026, kullanıcının gönderdiği tasarım):
                 konum ve çalışma biçimi bir satırda; altında coğrafya ve tür
@@ -309,7 +312,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 (`title` olarak kartta da var).
               */}
               {(konumMetni || calismaMetni) && (
-                <p className={`flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-gray-600${S('xl:col-start-2 xl:row-start-1')}`}>
+                <p className={`flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-gray-600${S('xl:flex-nowrap')}`}>
                   {konumMetni && (
                     <span className="inline-flex min-w-0 items-start gap-1.5">
                       <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
@@ -326,7 +329,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 </p>
               )}
               {(yurtdisi || turkiyeEtiketi || tipEtiketi) && (
-                <p className={`mt-2 flex min-w-0 flex-wrap items-center gap-1.5${S('xl:col-start-2 xl:row-start-2 xl:mt-0')}`}>
+                <p className={`mt-2 flex min-w-0 flex-wrap items-center gap-1.5${S('xl:hidden')}`}>
                   {turkiyeEtiketi && (
                     <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold leading-5 text-blue-700">
                       Türkiye
@@ -345,7 +348,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 </p>
               )}
               {sonBasvuru && (
-                <p className={`mt-2 flex items-center gap-1.5 text-xs leading-4 text-gray-600${S('xl:col-start-3 xl:row-start-1 xl:mt-0 xl:justify-self-end xl:whitespace-nowrap')}`}>
+                <p className={`mt-2 flex items-center gap-1.5 text-xs leading-4 text-gray-600${S('xl:mt-0 xl:whitespace-nowrap xl:text-sm xl:leading-5')}`}>
                   <Calendar aria-hidden className="h-4 w-4 shrink-0 text-gray-500" />
                   <span>
                     Son başvuru: <strong className="font-semibold text-gray-800">{sonBasvuru}</strong>
@@ -355,9 +358,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
             </div>
             <div
               className={`relative z-10 ml-auto shrink-0${S(
-                sonBasvuru
-                  ? 'xl:col-start-3 xl:row-start-2 xl:ml-0 xl:justify-self-end'
-                  : 'xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:ml-0 xl:self-center xl:justify-self-end',
+                'xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:ml-0 xl:self-end xl:justify-self-end',
               )}`}
             >
               <a
