@@ -14,6 +14,8 @@ import { aramaMotoruMu } from '../src/lib/arama-motoru.mjs';
 const GOC = new URL('../supabase/migrations/20270215010000_kontrol_merkezi_sistem.sql', import.meta.url);
 /* 20270318010000: eşleşme özeti izi yeni tablolardan, yeniden deneme beklentisi 4 saat. */
 const IZLER = new URL('../supabase/migrations/20270318010000_otomasyon_izleri.sql', import.meta.url);
+/* 20270319010000: Brave işi kapandı, Keşif radarı satırı panelden kalktı. */
+const RADARSIZ = new URL('../supabase/migrations/20270319010000_kesif_radari_panelden.sql', import.meta.url);
 const YONETICI = '11111111-1111-4111-8111-111111111111';
 const OGRENCI = '22222222-2222-4222-8222-222222222222';
 let db;
@@ -81,6 +83,7 @@ before(async () => {
   `);
   await db.exec(await readFile(GOC, 'utf8'));
   await db.exec(await readFile(IZLER, 'utf8'));
+  await db.exec(await readFile(RADARSIZ, 'utf8'));
 });
 
 test('arama motoru tanımı SQL ve istemcide aynı; Gmail ve hesap sayfası arama değil', async () => {
@@ -117,6 +120,15 @@ test('otomasyon izleri (20270318010000): eşleşme özeti yeni kayıttan, yenide
   /* 5 saat önceki koşu: 15 dakikalık beklentide gecikmişti, 4 saatlikte (eşik 7 sa) zamanında. */
   assert.equal(l.ilan_kontrol_yeniden_dene.aralikSaat, 4);
   assert.equal(l.ilan_kontrol_yeniden_dene.durum, 'zamaninda');
+});
+
+test('Keşif radarı (Brave) panelden kalktı; diğer işler yerinde', async () => {
+  const kimlikler = (await yonetici('yonetim_otomasyonlar()')).map((x) => x.kimlik);
+  assert.ok(!kimlikler.includes('kesif_radari'));
+  for (const k of ['kaynak_taramasi', 'eslesme_ozeti', 'ilan_kontrol_yeniden_dene', 'firsat_kaynak_kontrolu']) assert.ok(kimlikler.includes(k), k);
+  const radar = readFileSync(new URL('../.github/workflows/kesif-radari.yml', import.meta.url), 'utf8');
+  assert.doesNotMatch(radar, /^\s*schedule:/m, 'radar zamanlayıcısı kapalı');
+  assert.doesNotMatch(radar, /secrets\.BRAVE_SEARCH_API_KEY/, 'Brave anahtarı verilmiyor');
 });
 
 test('SEO: Gmail oturumu organik sayılmıyor; giriş sayfası ve rehber', async () => {
