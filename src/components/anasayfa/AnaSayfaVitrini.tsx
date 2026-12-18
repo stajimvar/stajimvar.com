@@ -200,7 +200,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   );
 
   return (
-    <div className="w-full pb-10" data-testid="anasayfa-vitrini">
+    <div className="w-full" data-testid="anasayfa-vitrini">
       {/*
         H1 ön render'la AYNI ("Staj İlanları", ekran okuyucuda): arama
         motorunun gördüğü başlık ile tarayıcıdaki başlık ayrışmasın.
