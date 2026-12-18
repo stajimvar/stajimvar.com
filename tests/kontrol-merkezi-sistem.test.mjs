@@ -12,6 +12,8 @@ import { aramaMotoruMu } from '../src/lib/arama-motoru.mjs';
 */
 
 const GOC = new URL('../supabase/migrations/20270215010000_kontrol_merkezi_sistem.sql', import.meta.url);
+/* 20270318010000: eşleşme özeti izi yeni tablolardan, yeniden deneme beklentisi 4 saat. */
+const IZLER = new URL('../supabase/migrations/20270318010000_otomasyon_izleri.sql', import.meta.url);
 const YONETICI = '11111111-1111-4111-8111-111111111111';
 const OGRENCI = '22222222-2222-4222-8222-222222222222';
 let db;
@@ -52,6 +54,7 @@ before(async () => {
     create table public.arama_motoru_bildirimleri (url text, durum text, son_hata text, guncellendi_at timestamptz);
     create table public.zamanlanmis_is_kayitlari (id serial, is_adi text, calisti_at timestamptz, islenen int);
     create table public.digest_runs (id serial, sent_at timestamptz, created_at timestamptz, last_error text);
+    create table public.eslesme_eposta_kosulari (student_id uuid, gun date, sent_at timestamptz, last_error text, created_at timestamptz default now());
     create table public.universite_duyurulari (id serial, cekildi_at timestamptz);
     create table public.kampus_menuleri (id serial, cekildi_at timestamptz);
     create table public.job_discovery_signals (id serial, last_seen_at timestamptz);
@@ -63,7 +66,10 @@ before(async () => {
 
     insert into public.import_runs (started_at, status, created_count) values (now() - interval '20 minutes', 'ok', 2), (now() - interval '2 hours', 'failed', 0);
     insert into public.listings (source_checked_at) values (now() - interval '3 days');
-    insert into public.zamanlanmis_is_kayitlari (is_adi, calisti_at, islenen) values ('ogrenci_ilan_bildirimleri', now() - interval '5 hours', 7);
+    insert into public.zamanlanmis_is_kayitlari (is_adi, calisti_at, islenen) values ('ogrenci_ilan_bildirimleri', now() - interval '5 hours', 7),
+      ('eslesme_epostasi', now() - interval '3 hours', 0), ('ilan_kontrollerini_yeniden_dene', now() - interval '5 hours', 0);
+    insert into public.eslesme_eposta_kosulari (student_id, gun, sent_at, last_error) values
+      ('${OGRENCI}', current_date, now() - interval '2 hours', null), ('${YONETICI}', current_date, null, 'x');
     insert into public.arama_motoru_bildirimleri values ('/ilan/a', 'acik', null, now()), ('/ilan/b', 'kapali', 'x', now());
     insert into public.site_olaylari (oturum, tur, yol, kaynak, olustu_at) values
       ('o1', 'girdi', '/rehber/staj-sigortasi', 'google.com', now() - interval '1 hour'),
@@ -74,6 +80,7 @@ before(async () => {
     insert into public.yonetim_islem_kayitlari (yonetici_id, islem, hedef_tur, notu) values ('${YONETICI}', 'kaynak_duraklat', 'kaynak', 'ölü adres');
   `);
   await db.exec(await readFile(GOC, 'utf8'));
+  await db.exec(await readFile(IZLER, 'utf8'));
 });
 
 test('arama motoru tanımı SQL ve istemcide aynı; Gmail ve hesap sayfası arama değil', async () => {
@@ -98,6 +105,18 @@ test('otomasyon: son iz, gecikme ve izi olmayan iş', async () => {
   assert.equal(l.ilan_baglanti_kontrolu.durum, 'gecikmis', '3 gün önce = günlük iş gecikmiş');
   assert.equal(l.ogrenci_ilan_bildirimleri.durum, 'zamaninda');
   assert.equal(l.kampus_verisi.durum, 'iz_yok');
+});
+
+test('otomasyon izleri (20270318010000): eşleşme özeti yeni kayıttan, yeniden deneme 4 saat beklentisiyle', async () => {
+  const l = Object.fromEntries((await yonetici('yonetim_otomasyonlar()')).map((x) => [x.kimlik, x]));
+  /* Eski digest_runs boş; iz zamanlanmis_is_kayitlari'ndan geliyor. */
+  assert.equal(l.eslesme_ozeti.durum, 'zamaninda');
+  assert.equal(l.eslesme_ozeti.kosu24s, 1);
+  assert.equal(l.eslesme_ozeti.islenen24s, 1, 'son 24 saatte gönderilen e-posta');
+  assert.equal(l.eslesme_ozeti.basarisiz24s, 1, 'son 24 saatte hatalı e-posta');
+  /* 5 saat önceki koşu: 15 dakikalık beklentide gecikmişti, 4 saatlikte (eşik 7 sa) zamanında. */
+  assert.equal(l.ilan_kontrol_yeniden_dene.aralikSaat, 4);
+  assert.equal(l.ilan_kontrol_yeniden_dene.durum, 'zamaninda');
 });
 
 test('SEO: Gmail oturumu organik sayılmıyor; giriş sayfası ve rehber', async () => {
