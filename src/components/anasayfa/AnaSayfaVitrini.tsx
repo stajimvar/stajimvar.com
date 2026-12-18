@@ -7,20 +7,14 @@ import {
   Briefcase,
   CalendarClock,
   Clock,
-  FileText,
   Globe2,
   GraduationCap,
   Layers,
   MapPin,
   Megaphone,
-  NotebookPen,
   Plane,
-  Send,
-  ShieldCheck,
   Sparkles,
   Trophy,
-  Users,
-  Wallet,
 } from 'lucide-react';
 import type { InternshipListing, StudentProfile } from '../../types';
 import type { PublishedListingsCatalogPage } from '../../lib/queries';
@@ -628,7 +622,7 @@ const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik; kayitli: boolean;
             <p className="mt-0.5 truncate text-xs text-slate-500">{ilan.companyName}</p>
           </div>
         </div>
-        <div className="mt-auto flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-600">
+        <div className="flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-600">
           {ilan.city && (
             <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5">
               <MapPin className="h-3 w-3" aria-hidden /> {ilan.city}
@@ -753,7 +747,7 @@ const OneCikanIlanlar: React.FC<{
         id="one-cikan-panel"
         role="tabpanel"
         aria-labelledby={`sekme-${aktif.id}`}
-        className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5"
+        className="mt-3 grid content-start grid-cols-2 gap-2.5"
       >
         {aktif.ilanlar!.slice(0, ONE_CIKAN_ADEDI).map((ilan) => (
           <IlanKarti
@@ -849,12 +843,12 @@ const KariyerTakvimi: React.FC<{
   (public/anasayfa-gorselleri/kaynak.json); süs, alt metni boş.
 */
 const GELISIM_REHBERLERI = [
-  { baslik: 'CV Hazırlama', aciklama: "Staj CV'si nasıl yazılır?", href: '/rehber/staj-cv-nasil-yazilir', ikon: FileText, gorsel: 'rehber-cv' },
-  { baslik: 'Mülakat Rehberi', aciklama: 'Staj mülakatına hazırlan.', href: '/rehber/staj-mulakati', ikon: Users, gorsel: 'rehber-mulakat' },
-  { baslik: 'Staj Başvuru Rehberi', aciklama: 'Staj nasıl bulunur, adım adım.', href: '/rehber/staj-nasil-bulunur', ikon: Send, gorsel: 'rehber-basvuru' },
-  { baslik: 'Maaş Beklentisi', aciklama: 'Maaş beklentisi nasıl söylenir?', href: '/rehber/maas-beklentisi-nasil-soylenir', ikon: Wallet, gorsel: 'rehber-maas' },
-  { baslik: 'Staj Defteri', aciklama: 'Staj defteri nasıl doldurulur?', href: '/rehber/staj-defteri-nasil-doldurulur', ikon: NotebookPen, gorsel: 'rehber-staj-defteri' },
-  { baslik: 'Staj Sigortası', aciklama: 'Staj sigortasını kim yapar?', href: '/rehber/staj-sigortasi-kim-yapar', ikon: ShieldCheck, gorsel: 'rehber-sigorta' },
+  { baslik: 'CV Hazırlama', aciklama: "Staj CV'si nasıl yazılır?", href: '/rehber/staj-cv-nasil-yazilir', gorsel: 'rehber-cv' },
+  { baslik: 'Mülakat Rehberi', aciklama: 'Staj mülakatına hazırlan.', href: '/rehber/staj-mulakati', gorsel: 'rehber-mulakat' },
+  { baslik: 'Staj Başvuru Rehberi', aciklama: 'Staj nasıl bulunur, adım adım.', href: '/rehber/staj-nasil-bulunur', gorsel: 'rehber-basvuru' },
+  { baslik: 'Maaş Beklentisi', aciklama: 'Maaş beklentisi nasıl söylenir?', href: '/rehber/maas-beklentisi-nasil-soylenir', gorsel: 'rehber-maas' },
+  { baslik: 'Staj Defteri', aciklama: 'Staj defteri nasıl doldurulur?', href: '/rehber/staj-defteri-nasil-doldurulur', gorsel: 'rehber-staj-defteri' },
+  { baslik: 'Staj Sigortası', aciklama: 'Staj sigortasını kim yapar?', href: '/rehber/staj-sigortasi-kim-yapar', gorsel: 'rehber-sigorta' },
 ] as const;
 
 const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
@@ -871,7 +865,7 @@ const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
       </a>
     </div>
     <ul className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5">
-      {GELISIM_REHBERLERI.map(({ baslik, aciklama, href, ikon: Ikon, gorsel }) => {
+      {GELISIM_REHBERLERI.map(({ baslik, aciklama, href, gorsel }) => {
         const kok = `/anasayfa-gorselleri/${gorsel}`;
         return (
           <li key={href}>
@@ -881,10 +875,7 @@ const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
               className={`relative flex h-full min-h-[104px] overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-3.5 transition hover:border-blue-300 hover:shadow-md ${ODAK_HALKASI}`}
             >
               <span className="relative z-10 flex min-w-0 flex-col pr-16">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-white text-blue-600 shadow-sm">
-                  <Ikon className="h-4.5 w-4.5" aria-hidden />
-                </span>
-                <span className="mt-2 block text-sm font-bold text-slate-900">{baslik}</span>
+                <span className="block text-sm font-bold text-slate-900">{baslik}</span>
                 <span className="mt-0.5 block text-xs leading-snug text-slate-500">{aciklama}</span>
               </span>
               <picture aria-hidden className="pointer-events-none absolute bottom-1.5 right-1.5">
