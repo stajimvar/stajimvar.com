@@ -1154,7 +1154,7 @@
       "id": "astrazeneca-tr-jsonld",
       "name": "AstraZeneca Türkiye (ilan sayfası)",
       "type": "official_jsonld",
-      "enabled": false,
+      "enabled": true,
       "country": "TR",
       "company_name": "AstraZeneca",
       "careers_url": "https://astrazeneca.wd3.myworkdayjobs.com/en-US/Careers",
@@ -1164,7 +1164,8 @@
         "https://astrazeneca.wd3.myworkdayjobs.com/Careers/job/Turkey---Istanbul/AZ201-AstraZeneca-Internship-Program---Regulatory-Intern_R-264679",
         "https://astrazeneca.wd3.myworkdayjobs.com/Careers/job/Turkey---Istanbul/AZ201-AstraZeneca-Internship-Program---Market-Access-Intern_R-264681",
         "https://astrazeneca.wd3.myworkdayjobs.com/Careers/job/Turkey---Istanbul/AZ201---AstraZeneca-Internship-Program---Marketing-Intern--CVRM-_R-264690"
-      ]
+      ],
+      "_not": "6 Aralık 2026 (#541) Workday'in GitHub koşucusuna verdiği 429 yüzünden kapatılmıştı. 19 Aralık 2026 kullanıcı teslimi: üç ilan da açık (yerelden 200, JobPosting okunuyor); Workday istekleri artık site vekilinden gittiği için yeniden açıldı. İK stajı (R-265214) canlıda elle girilmiş, mükerrer olmasın diye buraya eklenmedi."
     },
     {
       "id": "bayer-tr-jsonld",

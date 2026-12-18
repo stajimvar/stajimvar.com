@@ -10,8 +10,10 @@ import { readFileSync } from 'node:fs';
   yönetici onayıyla kapatıldı (46).
   17 Aralık 2026: ilanı kaynakta kalmayan P&G, Fugo Games, ALPLA, KLUUU ve
   WongDoody (Greenhouse panosu 404) yönetici onayıyla kapatıldı (51).
+  19 Aralık 2026: astrazeneca-tr-jsonld yeniden açıldı — Workday 429'u
+  yüzündendi, istekler artık site vekilinden gidiyor; üç ilan açık (50).
 */
-const KAPALI = `dogrudan-airbus-fr adi-tr-official-jsonld astrazeneca-workday astrazeneca-tr-jsonld bayer-tr-jsonld dogrudan-dbs-bank-sg
+const KAPALI = `dogrudan-airbus-fr adi-tr-official-jsonld astrazeneca-workday bayer-tr-jsonld dogrudan-dbs-bank-sg
 diageo-workday hellmann-workday mastercard-tr-official-jsonld medtronic-tr-official-jsonld organon-global-official-jsonld
 dogrudan-philips-nl puma-workday-de pwc-workday-tr dogrudan-roche-ch dogrudan-shell-nl signify-workday-tr dogrudan-thales-france-fr
 dogrudan-unilever-uk-ireland-nl 2zero-join-de bat-official-jsonld dhl-official-jsonld dhl-jsonld-de ebay-jsonld-de fixfirst-join-de
@@ -23,8 +25,8 @@ pg-official-jsonld fugo-games-official-jsonld alpla-tr-microdata kluuucom-join-d
 
 const kaynaklar = JSON.parse(readFileSync(new URL('../automation/sources.json', import.meta.url), 'utf8')).sources;
 
-test('51 ölü kaynak kapalı ve silinmedi', () => {
-  assert.equal(KAPALI.length, 51);
+test('50 ölü kaynak kapalı ve silinmedi', () => {
+  assert.equal(KAPALI.length, 50);
   const harita = new Map(kaynaklar.map((k) => [k.id, k]));
   for (const id of KAPALI) {
     assert.ok(harita.has(id), `${id} silinmemeli`);
@@ -32,7 +34,7 @@ test('51 ölü kaynak kapalı ve silinmedi', () => {
   }
 });
 
-test('kapatma yalnız bu 51 kaynakla sınırlı; kurucu şirket kaynağı yok', () => {
+test('kapatma yalnız bu 50 kaynakla sınırlı; kurucu şirket kaynağı yok', () => {
   const kapali = kaynaklar.filter((k) => k.enabled === false).map((k) => k.id).sort();
   assert.deepEqual(kapali, [...KAPALI].sort());
   for (const k of kaynaklar.filter((x) => x.enabled === false)) {
