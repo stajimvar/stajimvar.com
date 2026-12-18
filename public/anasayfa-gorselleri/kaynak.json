@@ -68,5 +68,77 @@
       "banner-yarisma-786.avif",
       "banner-yarisma-786.webp"
     ]
+  },
+  "rehber-cv": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: CV Hazırlama",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-cv-128.avif",
+      "rehber-cv-128.webp",
+      "rehber-cv-256.avif",
+      "rehber-cv-256.webp"
+    ]
+  },
+  "rehber-mulakat": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Mülakat Rehberi",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-mulakat-128.avif",
+      "rehber-mulakat-128.webp",
+      "rehber-mulakat-256.avif",
+      "rehber-mulakat-256.webp"
+    ]
+  },
+  "rehber-basvuru": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Staj Başvuru Rehberi",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-basvuru-128.avif",
+      "rehber-basvuru-128.webp",
+      "rehber-basvuru-256.avif",
+      "rehber-basvuru-256.webp"
+    ]
+  },
+  "rehber-maas": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Maaş Beklentisi",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-maas-128.avif",
+      "rehber-maas-128.webp",
+      "rehber-maas-256.avif",
+      "rehber-maas-256.webp"
+    ]
+  },
+  "rehber-staj-defteri": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Staj Defteri",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-staj-defteri-128.avif",
+      "rehber-staj-defteri-128.webp",
+      "rehber-staj-defteri-256.avif",
+      "rehber-staj-defteri-256.webp"
+    ]
+  },
+  "rehber-sigorta": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Staj Sigortası",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-sigorta-128.avif",
+      "rehber-sigorta-128.webp",
+      "rehber-sigorta-256.avif",
+      "rehber-sigorta-256.webp"
+    ]
   }
 }

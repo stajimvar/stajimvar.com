@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Bell,
   BookOpen,
+  Bookmark,
   Briefcase,
   CalendarClock,
   Clock,
@@ -24,7 +25,7 @@ import {
 import type { InternshipListing, StudentProfile } from '../../types';
 import type { PublishedListingsCatalogPage } from '../../lib/queries';
 import { fetchPopulerIlanlar, fetchSonBasvuruIlanlari } from '../../lib/queries/anasayfa';
-import { fetchOpportunities, type Opportunity } from '../../lib/opportunities';
+import { fetchOpportunities, fetchSavedListingIds, toggleSavedListing, type Opportunity } from '../../lib/opportunities';
 import { firsatKategorisi } from '../../lib/firsat-kategori.mjs';
 import { kariyerTakvimi } from '../../lib/kariyer-takvimi.mjs';
 import { istanbulBugun } from '../../lib/istanbul-bugun.mjs';
@@ -232,6 +233,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
               populer={populer}
               sonBasvuru={sonBasvuru}
               tik={tik}
+              onGirisYap={onGirisYap}
             />
             <KariyeriniGelistir tik={tik} />
           </div>
@@ -600,38 +602,58 @@ const Duyurular: React.FC<{
 
 const CALISMA_SEKLI: Record<string, string> = { Remote: 'Uzaktan', Hybrid: 'Hibrit', 'On-site': 'Ofiste' };
 
-const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik }> = ({ ilan, tik }) => {
+/*
+  İlan kartı: sağ üstte kaydet. Düğme bağlantının İÇİNDE değil yanında
+  (iç içe etkileşimli öğe olmasın); sitenin saved_listings kaydını kullanır.
+*/
+const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik; kayitli: boolean; onKaydet: () => void }> = ({
+  ilan,
+  tik,
+  kayitli,
+  onKaydet,
+}) => {
   const href = `/ilan/${listingSlug(ilan)}`;
   const son = ilan.applicationDeadline ? kisaTarihMetni(ilan.applicationDeadline, { yil: false }) : null;
   return (
-    <a
-      href={href}
-      onClick={tik(href)}
-      className={`flex h-full flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:shadow-md ${ODAK_HALKASI}`}
-    >
-      <div className="flex items-start gap-3">
-        <ListingLogo name={ilan.companyName} logoUrl={ilan.companyLogo} className="!h-11 !w-11" />
-        <div className="min-w-0">
-          <p className="line-clamp-2 text-sm font-bold leading-snug text-slate-900">{ilan.title}</p>
-          <p className="mt-0.5 truncate text-xs text-slate-500">{ilan.companyName}</p>
+    <div className="relative h-full">
+      <a
+        href={href}
+        onClick={tik(href)}
+        className={`flex h-full flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 pr-10 transition hover:border-blue-200 hover:shadow-md ${ODAK_HALKASI}`}
+      >
+        <div className="flex items-start gap-3">
+          <ListingLogo name={ilan.companyName} logoUrl={ilan.companyLogo} className="!h-11 !w-11" />
+          <div className="min-w-0">
+            <p className="line-clamp-2 text-sm font-bold leading-snug text-slate-900">{ilan.title}</p>
+            <p className="mt-0.5 truncate text-xs text-slate-500">{ilan.companyName}</p>
+          </div>
         </div>
-      </div>
-      <div className="mt-auto flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-600">
-        {ilan.city && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5">
-            <MapPin className="h-3 w-3" aria-hidden /> {ilan.city}
-          </span>
-        )}
-        {CALISMA_SEKLI[ilan.workType] && (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5">{CALISMA_SEKLI[ilan.workType]}</span>
-        )}
-        {son && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">
-            <Clock className="h-3 w-3" aria-hidden /> {son}
-          </span>
-        )}
-      </div>
-    </a>
+        <div className="mt-auto flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-600">
+          {ilan.city && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5">
+              <MapPin className="h-3 w-3" aria-hidden /> {ilan.city}
+            </span>
+          )}
+          {CALISMA_SEKLI[ilan.workType] && (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5">{CALISMA_SEKLI[ilan.workType]}</span>
+          )}
+          {son && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">
+              <Clock className="h-3 w-3" aria-hidden /> {son}
+            </span>
+          )}
+        </div>
+      </a>
+      <button
+        type="button"
+        onClick={onKaydet}
+        aria-pressed={kayitli}
+        aria-label={kayitli ? `${ilan.title}: kaydedildi, kayıttan çıkar` : `${ilan.title}: ilanı kaydet`}
+        className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-blue-700 ${ODAK_HALKASI}`}
+      >
+        <Bookmark className={`h-4.5 w-4.5 ${kayitli ? 'fill-blue-600 text-blue-600' : ''}`} aria-hidden />
+      </button>
+    </div>
   );
 };
 
@@ -641,7 +663,41 @@ const OneCikanIlanlar: React.FC<{
   populer: InternshipListing[] | null;
   sonBasvuru: InternshipListing[] | null;
   tik: Tik;
-}> = ({ ogrenci, katalog, populer, sonBasvuru, tik }) => {
+  onGirisYap: () => void;
+}> = ({ ogrenci, katalog, populer, sonBasvuru, tik, onGirisYap }) => {
+  /* Kaydedilen ilanlar (saved_listings, yalnız kendi satırları). Misafir kaydet'e basınca giriş açılır. */
+  const kullaniciId = ogrenci?.id ?? null;
+  const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(() => new Set());
+  React.useEffect(() => {
+    if (!kullaniciId) {
+      setKayitlilar(new Set());
+      return;
+    }
+    let iptal = false;
+    fetchSavedListingIds(kullaniciId)
+      .then((idler) => !iptal && setKayitlilar(new Set(idler.map(String))))
+      .catch(() => undefined);
+    return () => {
+      iptal = true;
+    };
+  }, [kullaniciId]);
+  const kaydet = (ilanId: string) => {
+    if (!kullaniciId) {
+      onGirisYap();
+      return;
+    }
+    const kayitli = kayitlilar.has(ilanId);
+    const degistir = (ekle: boolean) =>
+      setKayitlilar((onceki) => {
+        const yeni = new Set(onceki);
+        if (ekle) yeni.add(ilanId);
+        else yeni.delete(ilanId);
+        return yeni;
+      });
+    degistir(!kayitli);
+    /* Kayıt düşerse görünüm geri alınır. */
+    toggleSavedListing(kullaniciId, ilanId, kayitli).catch(() => degistir(kayitli));
+  };
   const seninIcin = React.useMemo(() => {
     if (!ogrenci) return null;
     const secim = seninIcinSec(katalog.listings, ogrenci, { adet: ONE_CIKAN_ADEDI });
@@ -700,7 +756,13 @@ const OneCikanIlanlar: React.FC<{
         className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5"
       >
         {aktif.ilanlar!.slice(0, ONE_CIKAN_ADEDI).map((ilan) => (
-          <IlanKarti key={ilan.id} ilan={ilan} tik={tik} />
+          <IlanKarti
+            key={ilan.id}
+            ilan={ilan}
+            tik={tik}
+            kayitli={kayitlilar.has(String(ilan.id))}
+            onKaydet={() => kaydet(String(ilan.id))}
+          />
         ))}
       </div>
     </section>
@@ -781,14 +843,18 @@ const KariyerTakvimi: React.FC<{
 /* Kariyerini Geliştir ve bülten                                       */
 /* ------------------------------------------------------------------ */
 
-/* Sitede yayında olan altı rehber; başlıklar rehberlerin kendi konusu. */
+/*
+  Sitede yayında olan altı rehber; başlıklar rehberlerin kendi konusu.
+  Çizimler site sahibinin 18 Aralık 2026'da gönderdiği şeffaf görseller
+  (public/anasayfa-gorselleri/kaynak.json); süs, alt metni boş.
+*/
 const GELISIM_REHBERLERI = [
-  { baslik: 'CV Hazırlama', aciklama: "Staj CV'si nasıl yazılır?", href: '/rehber/staj-cv-nasil-yazilir', ikon: FileText },
-  { baslik: 'Mülakat Rehberi', aciklama: 'Staj mülakatına hazırlan.', href: '/rehber/staj-mulakati', ikon: Users },
-  { baslik: 'Staj Başvuru Rehberi', aciklama: 'Staj nasıl bulunur, adım adım.', href: '/rehber/staj-nasil-bulunur', ikon: Send },
-  { baslik: 'Maaş Beklentisi', aciklama: 'Maaş beklentisi nasıl söylenir?', href: '/rehber/maas-beklentisi-nasil-soylenir', ikon: Wallet },
-  { baslik: 'Staj Defteri', aciklama: 'Staj defteri nasıl doldurulur?', href: '/rehber/staj-defteri-nasil-doldurulur', ikon: NotebookPen },
-  { baslik: 'Staj Sigortası', aciklama: 'Staj sigortasını kim yapar?', href: '/rehber/staj-sigortasi-kim-yapar', ikon: ShieldCheck },
+  { baslik: 'CV Hazırlama', aciklama: "Staj CV'si nasıl yazılır?", href: '/rehber/staj-cv-nasil-yazilir', ikon: FileText, gorsel: 'rehber-cv' },
+  { baslik: 'Mülakat Rehberi', aciklama: 'Staj mülakatına hazırlan.', href: '/rehber/staj-mulakati', ikon: Users, gorsel: 'rehber-mulakat' },
+  { baslik: 'Staj Başvuru Rehberi', aciklama: 'Staj nasıl bulunur, adım adım.', href: '/rehber/staj-nasil-bulunur', ikon: Send, gorsel: 'rehber-basvuru' },
+  { baslik: 'Maaş Beklentisi', aciklama: 'Maaş beklentisi nasıl söylenir?', href: '/rehber/maas-beklentisi-nasil-soylenir', ikon: Wallet, gorsel: 'rehber-maas' },
+  { baslik: 'Staj Defteri', aciklama: 'Staj defteri nasıl doldurulur?', href: '/rehber/staj-defteri-nasil-doldurulur', ikon: NotebookPen, gorsel: 'rehber-staj-defteri' },
+  { baslik: 'Staj Sigortası', aciklama: 'Staj sigortasını kim yapar?', href: '/rehber/staj-sigortasi-kim-yapar', ikon: ShieldCheck, gorsel: 'rehber-sigorta' },
 ] as const;
 
 const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
@@ -805,21 +871,39 @@ const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
       </a>
     </div>
     <ul className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5">
-      {GELISIM_REHBERLERI.map(({ baslik, aciklama, href, ikon: Ikon }) => (
-        <li key={href}>
-          <a
-            href={href}
-            onClick={tik(href)}
-            className={`flex h-full items-start gap-3 rounded-xl border border-slate-200 p-3 hover:border-blue-200 hover:bg-blue-50/40 ${ODAK_HALKASI}`}
-          >
-            <Ikon className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden />
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-slate-900">{baslik}</span>
-              <span className="mt-0.5 block text-xs leading-snug text-slate-500">{aciklama}</span>
-            </span>
-          </a>
-        </li>
-      ))}
+      {GELISIM_REHBERLERI.map(({ baslik, aciklama, href, ikon: Ikon, gorsel }) => {
+        const kok = `/anasayfa-gorselleri/${gorsel}`;
+        return (
+          <li key={href}>
+            <a
+              href={href}
+              onClick={tik(href)}
+              className={`relative flex h-full min-h-[104px] overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-3.5 transition hover:border-blue-300 hover:shadow-md ${ODAK_HALKASI}`}
+            >
+              <span className="relative z-10 flex min-w-0 flex-col pr-16">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-white text-blue-600 shadow-sm">
+                  <Ikon className="h-4.5 w-4.5" aria-hidden />
+                </span>
+                <span className="mt-2 block text-sm font-bold text-slate-900">{baslik}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-slate-500">{aciklama}</span>
+              </span>
+              <picture aria-hidden className="pointer-events-none absolute bottom-1.5 right-1.5">
+                <source type="image/avif" srcSet={`${kok}-128.avif 1x, ${kok}-256.avif 2x`} />
+                <img
+                  src={`${kok}-128.webp`}
+                  srcSet={`${kok}-256.webp 2x`}
+                  alt=""
+                  width={72}
+                  height={72}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-[72px] w-[72px] object-contain"
+                />
+              </picture>
+            </a>
+          </li>
+        );
+      })}
     </ul>
   </section>
 );
