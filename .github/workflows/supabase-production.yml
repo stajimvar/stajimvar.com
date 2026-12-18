@@ -415,6 +415,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      # Kaynak vekilinin (functions/api/kaynak-vekili.ts) anahtarı; Pages sırrı olarak aşağıda aktarılıyor.
+      KAYNAK_VEKIL_ANAHTARI: ${{ secrets.KAYNAK_VEKIL_ANAHTARI }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -451,4 +453,11 @@ jobs:
       # Hepsi `npm run build` zincirinde; biri düşerse dağıtım yapılmıyor.
       # Servis anahtarı bu işte artık hiç kullanılmıyor.
       - run: npm run build
+      # KAYNAK VEKİLİ ANAHTARI (19 Aralık 2026): tarayıcının Workday/Workable/
+      # Novartis isteklerini Cloudflare'den çıkaran uç noktanın gizli anahtarı.
+      # Değer yalnız GitHub sırrında; her yayında Pages sırrına aktarılıyor
+      # (değer yazdırılmıyor). Sır yoksa adım atlanır, uç nokta 503 döner.
+      - name: Kaynak vekili anahtarı (Pages sırrı)
+        if: env.KAYNAK_VEKIL_ANAHTARI != ''
+        run: printf '%s' "$KAYNAK_VEKIL_ANAHTARI" | npx wrangler pages secret put KAYNAK_VEKIL_ANAHTARI --project-name stajimvar
       - run: npx wrangler pages deploy dist --project-name stajimvar --branch main --commit-dirty=true
