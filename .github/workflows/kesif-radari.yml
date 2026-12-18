@@ -28,10 +28,11 @@ on:
         default: "resmi"
         type: choice
         options: ["kariyer-html", "kariyer-html-yayinla", "envanter", "cozum", "resmi", "linkedin", "linkedin-kesif-yaz", "linkedin-teshis", "kesif"]
-  schedule:
-    # Günde bir. Keşif kaynakları saatlik değişmiyor; saatlik çekmek
-    # kaynağa gereksiz yük bindirmek olurdu.
-    - cron: "35 5 * * *"
+  # ZAMANLAYICI KAPALI (19 Aralık 2026, site sahibinin kararı): günlük koşu
+  # Brave aramasıyla çalışıyordu; Brave 1 Eylül'den beri HTTP 402 (kota
+  # bitti) dönüyor ve radar sessizce boş "başarılı" koşuyordu. Brave işi
+  # kapatıldı. Brave kullanmayan kipler (kariyer-html, envanter, kesif…)
+  # elle çalıştırılabilir.
 
 # KEŞİF ≠ KEŞFET — ZAMANLAYICI BİR KEZ YANLIŞLIKLA KAPATILDI
 #
@@ -66,9 +67,8 @@ jobs:
       RADAR_AUTO_PUBLISH: "false"
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      # Şirket alan adı KEŞFİ için. Değeri hiçbir adımda yazdırılmıyor;
-      # yokluğunda radar düşmüyor, arama katmanı kapalı raporlanıyor.
-      BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+      # BRAVE KAPALI (19 Aralık 2026): anahtar artık verilmiyor. Yokluğunda
+      # radar düşmüyor, arama katmanı kapalı raporlanıyor; Brave'e istek gitmiyor.
       # Kaçak döngüye karşı sert tavan.
       MAX_SEARCH_QUERIES_PER_RUN: "100"
     steps:
