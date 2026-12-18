@@ -17,3 +17,6 @@ def workday_beklemesiz(monkeypatch):
     monkeypatch.setattr(scraper, "WORKDAY_ARALIK", 0)
     monkeypatch.setattr(scraper, "WORKDAY_429_BEKLEME", 0)
     monkeypatch.setattr(scraper, "_workday_kesici", set())
+    # Koşu ortamında vekil tanımlı olsa da testler dışarı istek atmasın.
+    monkeypatch.delenv("KAYNAK_VEKILI_URL", raising=False)
+    monkeypatch.delenv("KAYNAK_VEKIL_ANAHTARI", raising=False)

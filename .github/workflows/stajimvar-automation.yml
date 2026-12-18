@@ -39,6 +39,11 @@ jobs:
       # Çıktı tamponlanınca kayıt kesilme anında boş kalıyordu (bütün tablo
       # tek seferde basıldı); hangi kaynağın uzun sürdüğü görünmüyordu.
       PYTHONUNBUFFERED: "1"
+      # Workday, Workable ve Novartis koşucu adresine 429/403 veriyor; bu
+      # alan adlarına istek sitenin vekilinden gidiyor (bkz. scraper.py
+      # kaynak_istegi). Sır yoksa istek eskisi gibi doğrudan gider.
+      KAYNAK_VEKILI_URL: https://stajimvar.com/api/kaynak-vekili
+      KAYNAK_VEKIL_ANAHTARI: ${{ secrets.KAYNAK_VEKIL_ANAHTARI }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       # İki isim de kabul ediliyor, önce yenisi.
       #

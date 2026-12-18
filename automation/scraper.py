@@ -452,6 +452,67 @@ class _MikroVeriIlani(HTMLParser):
         }
 
 
+# KAYNAK VEKİLİ (19 Aralık 2026)
+#
+# Workday (*.myworkdayjobs.com), Workable (jobs/apply.workable.com) ve
+# Novartis, GitHub Actions koşucusunun adresinden gelen isteğe 429/403
+# veriyor; aynı sayfalar başka adresten 200 dönüyor (18 Aralık'ta ölçüldü).
+# Bu alan adlarına giden istek sitenin vekilinden (functions/api/
+# kaynak-vekili.ts) çıkıyor. İzin listesi src/lib/kaynak-vekili.mjs ile
+# aynı; vekil de listeyi kendisi denetliyor.
+#
+#   · Ortamda KAYNAK_VEKILI_URL ve KAYNAK_VEKIL_ANAHTARI yoksa (testler,
+#     yerel koşu) istek eskisi gibi doğrudan gider.
+#   · Kimlik değişmiyor: hedefe aynı User-Agent gider (x-vekil-ua).
+#   · Hız sınırı ve 429/403'te kaynağı bırakma kuralları aynen geçerli;
+#     vekilden de 429 gelirse kaynak yine bırakılır.
+#   · Vekil kendisi yanıt veremezse (yapılandırma, ağ) istek doğrudan
+#     denenir; hedefin yanıtı `x-vekil-hedef-durum` başlığından tanınır.
+_VEKIL_IZINLI = (
+    re.compile(r"^[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com$"),
+    re.compile(r"^jobs\.workable\.com$"),
+    re.compile(r"^apply\.workable\.com$"),
+    re.compile(r"^www\.novartis\.com$"),
+    re.compile(r"^www\.novartis\.com\.tr$"),
+)
+
+
+def vekil_hedefi_izinli(adres: str) -> bool:
+    try:
+        u = urlsplit(adres)
+        port = u.port
+    except ValueError:
+        return False
+    if u.scheme != "https" or (port and port != 443) or u.username or u.password:
+        return False
+    ana = (u.hostname or "").lower()
+    return any(k.match(ana) for k in _VEKIL_IZINLI)
+
+
+def kaynak_istegi(yontem: str, adres: str, **kw: Any) -> Any:
+    """`requests.<yontem>(adres, **kw)`; izinli alan adında vekil üzerinden."""
+    vekil = os.environ.get("KAYNAK_VEKILI_URL", "").strip()
+    anahtar = os.environ.get("KAYNAK_VEKIL_ANAHTARI", "").strip()
+    if not vekil or not anahtar or not vekil_hedefi_izinli(adres):
+        return getattr(requests, yontem)(adres, **kw)
+    basliklar = dict(kw.pop("headers", None) or {})
+    vekil_basliklari = {"x-vekil-anahtar": anahtar}
+    for ad, deger in basliklar.items():
+        if ad.lower() == "user-agent":
+            vekil_basliklari["x-vekil-ua"] = deger
+        elif ad.lower() in {"accept", "accept-language", "content-type"}:
+            vekil_basliklari[ad] = deger
+    try:
+        yanit = getattr(requests, yontem)(
+            vekil, params={"u": adres}, headers=vekil_basliklari, **kw
+        )
+    except requests.RequestException:
+        yanit = None
+    if yanit is not None and "x-vekil-hedef-durum" in yanit.headers:
+        return yanit
+    return getattr(requests, yontem)(adres, headers=basliklar, **kw)
+
+
 def _jsonld_items(value: Any) -> Iterable[dict[str, Any]]:
     if isinstance(value, list):
         for item in value:
@@ -501,8 +562,8 @@ def official_jsonld(config: dict[str, Any]) -> Iterable[Job]:
     olu_hata: requests.HTTPError | None = None
     olu_sayisi = 0
     for requested_url in adresler:
-        response = requests.get(
-            requested_url, timeout=25, headers={"User-Agent": "StajimVarJobs/1.0"}
+        response = kaynak_istegi(
+            "get", requested_url, timeout=25, headers={"User-Agent": "StajimVarJobs/1.0"}
         )
         if getattr(response, "status_code", None) in {404, 410}:
             try:
@@ -681,7 +742,7 @@ def kurumsal_html(config: dict[str, Any]) -> Iterable[Job]:
     kalip = re.compile(kalip_metni)
     basliklar = {"User-Agent": "StajimVarJobs/1.0 (+https://stajimvar.com/bot)"}
 
-    yanit = requests.get(liste_adresi, timeout=25, headers=basliklar)
+    yanit = kaynak_istegi("get", liste_adresi, timeout=25, headers=basliklar)
     if yanit.status_code in {401, 403, 429}:
         # Engeli asmak bu projenin isi degil: kaynak sessizce birakiliyor.
         return
@@ -704,7 +765,7 @@ def kurumsal_html(config: dict[str, Any]) -> Iterable[Job]:
     ust_sinir = int(config.get("max_jobs") or 40)
     for adres in adresler[:ust_sinir]:
         try:
-            sayfa = requests.get(adres, timeout=25, headers=basliklar)
+            sayfa = kaynak_istegi("get", adres, timeout=25, headers=basliklar)
             if sayfa.status_code in {401, 403, 429}:
                 return
             sayfa.raise_for_status()
@@ -866,6 +927,9 @@ WORKDAY_DETAY_UST_SINIRI = 25
 # değişiyor (51.x koşucusu 200, 52.x koşucusu ilk istekten 429). Bot
 # doğrulaması AŞILMAZ. Cloudflare arkasında olmayan küme (OCBC, wd102)
 # etkilenmiyor; kesici bu yüzden küme başına.
+#
+# 19 Aralık 2026: istekler artık sitenin vekilinden çıkıyor (bkz.
+# kaynak_istegi). Vekilden de 429 gelirse kesici aynen çalışır.
 WORKDAY_ARALIK = 1.5
 WORKDAY_429_BEKLEME = 15
 _workday_son_istek = 0.0
@@ -891,7 +955,7 @@ def workday_istegi(yontem: str, adres: str, **kw: Any) -> Any:
         fark = time.monotonic() - _workday_son_istek
         if fark < WORKDAY_ARALIK:
             time.sleep(WORKDAY_ARALIK - fark)
-        yanit = getattr(requests, yontem)(adres, timeout=25, headers={"User-Agent": "StajimVarJobs/1.0"}, **kw)
+        yanit = kaynak_istegi(yontem, adres, timeout=25, headers={"User-Agent": "StajimVarJobs/1.0"}, **kw)
         _workday_son_istek = time.monotonic()
         if yanit.status_code != 429:
             return yanit
@@ -1110,8 +1174,8 @@ def workable_search(config: dict[str, Any]) -> Iterable[Job]:
                 f"?query={requests.utils.quote(query)}"
                 f"&location={requests.utils.quote(location)}&page={page}"
             )
-            response = requests.get(
-                url, timeout=25,
+            response = kaynak_istegi(
+                "get", url, timeout=25,
                 headers={"User-Agent": "StajimVarJobs/1.0", "Accept": "application/json"},
             )
             # 4xx/5xx (429 dahil) yükseltiliyor: tur FAILED olur ve hiçbir
@@ -1462,7 +1526,7 @@ def resmi_ilan_sayfasi(config: dict[str, Any]) -> Iterable[Job]:
     basliklar = {"User-Agent": "StajimVarJobs/1.0 (+https://stajimvar.com/bot)"}
     for adres in config.get("urls", []):
         try:
-            yanit = requests.get(adres, timeout=25, headers=basliklar)
+            yanit = kaynak_istegi("get", adres, timeout=25, headers=basliklar)
         except requests.RequestException:
             # Tek sayfanın okunamaması kaynağı düşürmemeli.
             continue
