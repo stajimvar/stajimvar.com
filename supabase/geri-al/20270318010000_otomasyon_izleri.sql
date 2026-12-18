@@ -1,0 +1,7 @@
+-- GERİ ALMA: 20270318010000_otomasyon_izleri.sql
+-- Göç klasöründe DEĞİL: CI çalıştırmaz. Yönetici elle, tek işlem içinde çalıştırır
+-- ya da içeriği yeni bir göç olarak yayına alınır.
+-- Yalnız yonetim_otomasyonlar() fonksiyonu değişmişti; tablo ve veri değişikliği yok.
+-- Geri almak için 20270215010000_kontrol_merkezi_sistem.sql içindeki
+-- `create or replace function public.yonetim_otomasyonlar()` bloğunu
+-- (eşleşme özeti digest_runs'tan, yeniden deneme 0,25 saat) aynen çalıştır.
