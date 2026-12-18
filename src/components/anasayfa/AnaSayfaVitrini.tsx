@@ -12,8 +12,10 @@ import {
   Layers,
   MapPin,
   Megaphone,
+  NotebookPen,
   Plane,
   Send,
+  ShieldCheck,
   Sparkles,
   Trophy,
   Users,
@@ -77,6 +79,10 @@ type SekmeId = 'senin-icin' | 'yeni' | 'populer' | 'son-basvuru';
 
 const SLAYT_SURESI_MS = 7000;
 
+/* Öne Çıkan İlanlar her sekmede 6 kart: iki sütun, üç satır (18 Aralık 2026,
+   site sahibinin isteği — alt satırdaki boşluk dolsun). */
+const ONE_CIKAN_ADEDI = 6;
+
 /* Sol tık uygulama içinde, orta tık / Ctrl+tık yeni sekmede (gerçek <a>). */
 function useBaglanti(onNavigate: (to: string) => void) {
   return React.useCallback(
@@ -139,7 +145,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
     fetchOpportunities()
       .then((v) => !iptal && setFirsatlar(v))
       .catch(() => !iptal && setFirsatlar([]));
-    fetchPopulerIlanlar(4).then((v) => !iptal && setPopuler(v));
+    fetchPopulerIlanlar(ONE_CIKAN_ADEDI).then((v) => !iptal && setPopuler(v));
     fetchSonBasvuruIlanlari(6).then((v) => !iptal && setSonBasvuru(v));
     return () => {
       iptal = true;
@@ -214,11 +220,12 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         artınca orta içerik ile sağ sütunun oranı korunuyor.
       */}
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] gap-4">
-        <div className="min-w-0 space-y-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <MarkaVitrini sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
           <KategoriKartlari sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
           <BannerSirasi bannerlar={bannerlar} tik={tik} />
-          <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-3">
+          {/* Alt satır sütunun kalanını doldurur: iki kart sağ sütunla aynı çizgide biter. */}
+          <div className="grid flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3">
             <OneCikanIlanlar
               ogrenci={ogrenci}
               katalog={katalog}
@@ -229,7 +236,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             <KariyeriniGelistir tik={tik} />
           </div>
         </div>
-        <aside className="space-y-3" aria-label="Sana özel">
+        <aside className="flex flex-col gap-3" aria-label="Sana özel">
           <KarsilamaKutusu
             ogrenci={ogrenci}
             fotografVar={fotografVar}
@@ -238,7 +245,10 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             onKayitOl={onKayitOl}
           />
           <Duyurular satirlar={duyurular} tik={tik} />
-          <KariyerTakvimi satirlar={takvim} tik={tik} />
+          {/* Takvim sütunun kalanını doldurur. */}
+          <div className="flex flex-1 flex-col [&>section]:flex-1">
+            <KariyerTakvimi satirlar={takvim} tik={tik} />
+          </div>
         </aside>
       </div>
     </div>
@@ -634,16 +644,16 @@ const OneCikanIlanlar: React.FC<{
 }> = ({ ogrenci, katalog, populer, sonBasvuru, tik }) => {
   const seninIcin = React.useMemo(() => {
     if (!ogrenci) return null;
-    const secim = seninIcinSec(katalog.listings, ogrenci, { adet: 4 });
+    const secim = seninIcinSec(katalog.listings, ogrenci, { adet: ONE_CIKAN_ADEDI });
     return secim ? (secim.kayitlar as InternshipListing[]) : null;
   }, [ogrenci, katalog.listings]);
 
   const sekmeler = (
     [
       { id: 'senin-icin', etiket: 'Senin İçin', ilanlar: seninIcin },
-      { id: 'yeni', etiket: 'Yeni İlanlar', ilanlar: katalog.listings.slice(0, 4) },
+      { id: 'yeni', etiket: 'Yeni İlanlar', ilanlar: katalog.listings.slice(0, ONE_CIKAN_ADEDI) },
       { id: 'populer', etiket: 'Popüler', ilanlar: populer },
-      { id: 'son-basvuru', etiket: 'Son Başvurusu Yaklaşan', ilanlar: sonBasvuru?.slice(0, 4) ?? null },
+      { id: 'son-basvuru', etiket: 'Son Başvurusu Yaklaşan', ilanlar: sonBasvuru?.slice(0, ONE_CIKAN_ADEDI) ?? null },
     ] as Array<{ id: SekmeId; etiket: string; ilanlar: InternshipListing[] | null }>
   ).filter((s) => s.ilanlar && s.ilanlar.length >= 2);
 
@@ -652,7 +662,7 @@ const OneCikanIlanlar: React.FC<{
   if (!aktif) return null;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="one-cikan-baslik">
+    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="one-cikan-baslik">
       <div className="flex items-center justify-between gap-4">
         <h2 id="one-cikan-baslik" className="text-lg font-bold text-slate-900">
           Öne Çıkan İlanlar
@@ -687,9 +697,9 @@ const OneCikanIlanlar: React.FC<{
         id="one-cikan-panel"
         role="tabpanel"
         aria-labelledby={`sekme-${aktif.id}`}
-        className="mt-3 grid grid-cols-2 gap-2.5"
+        className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5"
       >
-        {aktif.ilanlar!.slice(0, 4).map((ilan) => (
+        {aktif.ilanlar!.slice(0, ONE_CIKAN_ADEDI).map((ilan) => (
           <IlanKarti key={ilan.id} ilan={ilan} tik={tik} />
         ))}
       </div>
@@ -771,16 +781,18 @@ const KariyerTakvimi: React.FC<{
 /* Kariyerini Geliştir ve bülten                                       */
 /* ------------------------------------------------------------------ */
 
-/* Sitede yayında olan dört rehber; başlıklar rehberlerin kendi konusu. */
+/* Sitede yayında olan altı rehber; başlıklar rehberlerin kendi konusu. */
 const GELISIM_REHBERLERI = [
   { baslik: 'CV Hazırlama', aciklama: "Staj CV'si nasıl yazılır?", href: '/rehber/staj-cv-nasil-yazilir', ikon: FileText },
   { baslik: 'Mülakat Rehberi', aciklama: 'Staj mülakatına hazırlan.', href: '/rehber/staj-mulakati', ikon: Users },
   { baslik: 'Staj Başvuru Rehberi', aciklama: 'Staj nasıl bulunur, adım adım.', href: '/rehber/staj-nasil-bulunur', ikon: Send },
   { baslik: 'Maaş Beklentisi', aciklama: 'Maaş beklentisi nasıl söylenir?', href: '/rehber/maas-beklentisi-nasil-soylenir', ikon: Wallet },
+  { baslik: 'Staj Defteri', aciklama: 'Staj defteri nasıl doldurulur?', href: '/rehber/staj-defteri-nasil-doldurulur', ikon: NotebookPen },
+  { baslik: 'Staj Sigortası', aciklama: 'Staj sigortasını kim yapar?', href: '/rehber/staj-sigortasi-kim-yapar', ikon: ShieldCheck },
 ] as const;
 
 const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
-  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+  <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
     <div className="flex items-start justify-between gap-3">
       <div>
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
@@ -792,7 +804,7 @@ const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
         Tüm Rehberleri Gör
       </a>
     </div>
-    <ul className="mt-3 grid grid-cols-2 gap-2.5">
+    <ul className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5">
       {GELISIM_REHBERLERI.map(({ baslik, aciklama, href, ikon: Ikon }) => (
         <li key={href}>
           <a
