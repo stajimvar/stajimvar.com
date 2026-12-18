@@ -140,5 +140,17 @@
       "rehber-sigorta-256.avif",
       "rehber-sigorta-256.webp"
     ]
+  },
+  "profil-tamam": {
+    "alt": "",
+    "etiket": "Ana sayfa sağ sütun: Profilini Tamamla kutusu",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); yazı ve yüzde HTML.",
+    "dosyalar": [
+      "profil-tamam-160.avif",
+      "profil-tamam-160.webp",
+      "profil-tamam-320.avif",
+      "profil-tamam-320.webp"
+    ]
   }
 }
