@@ -194,7 +194,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   );
 
   return (
-    <div className="mx-auto w-full max-w-7xl pb-10" data-testid="anasayfa-vitrini">
+    <div className="w-full pb-10" data-testid="anasayfa-vitrini">
       {/*
         H1 ön render'la AYNI ("Staj İlanları", ekran okuyucuda): arama
         motorunun gördüğü başlık ile tarayıcıdaki başlık ayrışmasın.
@@ -206,8 +206,14 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         kompakt vitrin, kategoriler, üç banner, altta Öne Çıkan İlanlar ile
         Kariyerini Geliştir yan yana; sağ sütunda karşılama, Duyurular ve
         Kariyer Takvimi alt alta.
+
+        GENİŞLİK (18 Aralık 2026, site sahibinin isteği): içerik kendi
+        max-w-7xl sınırını taşımıyor; ana alanla (SAYFA_GENISLIGI + aynı yatay
+        boşluk) birlikte üst çubuktaki logo ve profil alanıyla aynı hizada.
+        Sağ sütun sabit piksel değil orantılı (3:1, en az 300 px): genişlik
+        artınca orta içerik ile sağ sütunun oranı korunuyor.
       */}
-      <div className="grid grid-cols-[minmax(0,1fr)_300px] gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] gap-4">
         <div className="min-w-0 space-y-3">
           <MarkaVitrini sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
           <KategoriKartlari sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
@@ -430,7 +436,7 @@ const KategoriKartlari: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-bold leading-snug text-slate-900">{etiket}</span>
-            <span className="flex items-center gap-1 text-xs text-slate-500">
+            <span className="flex items-center gap-1 text-[11px] text-slate-500 2xl:text-xs">
               <span className="truncate">
                 {sayi(deger)} {birim}
               </span>
