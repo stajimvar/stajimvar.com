@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ArrowRight,
+  CheckCircle2,
   Bell,
   BookOpen,
   Bookmark,
@@ -493,48 +494,57 @@ const KarsilamaKutusu: React.FC<{
     );
   }
 
+  /* Yüzde gerçek profil doluluğundan; onay işareti yalnız %100'de. Çizim
+     süs (alt boş), yazı ve sayı HTML. */
   const { oran } = profilDolulugu(ogrenci, { fotografVar });
-  const ad = (ogrenci.fullName ?? '').trim().split(/\s+/)[0];
-  const r = 26;
+  const tamam = oran >= 100;
+  const r = 22;
   const cevre = 2 * Math.PI * r;
+  const kok = '/anasayfa-gorselleri/profil-tamam';
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-base font-bold text-slate-900">{ad ? `Merhaba ${ad}` : 'Merhaba'}</h2>
-      <div className="mt-4 flex items-center gap-4">
-        <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label={`Profilin yüzde ${oran} dolu`}>
-          <circle cx="32" cy="32" r={r} fill="none" stroke="#e2e8f0" strokeWidth="7" />
+    <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="relative z-10 pr-24">
+        <h2 className="flex items-center gap-1.5 text-base font-bold text-slate-900">
+          Profilini Tamamla
+          {tamam && <CheckCircle2 className="h-4.5 w-4.5 text-green-600" aria-label="tamamlandı" />}
+        </h2>
+        <p className="mt-1 text-xs leading-snug text-slate-500">
+          Şirketler seni %100 tamamlanmış profilde daha kolay keşfeder.
+        </p>
+      </div>
+      <div className="relative z-10 mt-3 flex items-center gap-3">
+        <svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label={`Profilin yüzde ${oran} dolu`} className="shrink-0">
+          <circle cx="28" cy="28" r={r} fill="#eff6ff" stroke="#dbeafe" strokeWidth="6" />
           <circle
-            cx="32"
-            cy="32"
+            cx="28"
+            cy="28"
             r={r}
             fill="none"
             stroke="#2563eb"
-            strokeWidth="7"
+            strokeWidth="6"
             strokeLinecap="round"
             strokeDasharray={cevre}
             strokeDashoffset={cevre * (1 - oran / 100)}
-            transform="rotate(-90 32 32)"
+            transform="rotate(-90 28 28)"
           />
-          <text x="32" y="36" textAnchor="middle" className="fill-slate-900 text-[13px] font-bold">
+          <text x="28" y="32" textAnchor="middle" className="fill-slate-900 text-[12px] font-bold">
             %{oran}
           </text>
         </svg>
-        <p className="text-sm leading-relaxed text-slate-600">
-          {oran >= 100
-            ? 'Profilin tamam. Şirketler seni bölümünle birlikte görüyor.'
-            : 'Profilin doldukça sana uyan ilanlar daha isabetli sıralanıyor.'}
-        </p>
-      </div>
-      {oran < 100 && (
         <a
           href="/cv"
           onClick={tik('/cv')}
-          className={`mt-4 flex min-h-11 items-center justify-center rounded-xl bg-blue-600 px-3 text-sm font-bold text-white hover:bg-blue-700 ${ODAK_HALKASI}`}
+          className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 ${ODAK_HALKASI}`}
         >
-          Profilini Tamamla
+          {tamam ? 'Profilini Gör' : 'Profilini Tamamla'} <ArrowRight className="h-4 w-4" aria-hidden />
         </a>
-      )}
+      </div>
+      <picture aria-hidden className="pointer-events-none absolute bottom-2 right-2">
+        <source type="image/avif" srcSet={`${kok}-160.avif 1x, ${kok}-320.avif 2x`} />
+        <source type="image/webp" srcSet={`${kok}-160.webp 1x, ${kok}-320.webp 2x`} />
+        <img src={`${kok}-160.webp`} alt="" width={104} height={98} loading="lazy" decoding="async" className="h-auto w-[104px]" />
+      </picture>
     </section>
   );
 };
