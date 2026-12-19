@@ -232,6 +232,8 @@ interface OlusturProps {
    * yok) ve gönderim bu değeri yolluyor.
    */
   sabitKitle?: SirketKitlesi;
+  /** Önceden seçili tür ("Soru Sor" gibi kısayoldan gelince); kullanıcı değiştirebilir. */
+  baslangicTuru?: PaylasimTuru | null;
 }
 
 /** Üyelik ekranının adresi; iki yerde (metin ve gezinme) tek dizeden. */
@@ -244,12 +246,13 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
   baslangicDosyalari,
   onMesgulDegisti,
   sabitKitle,
+  baslangicTuru = null,
 }) => {
   const [secilenler, setSecilenler] = React.useState<HazirGorsel[]>([]);
   const [aciklama, setAciklama] = React.useState('');
   const [kitle, setKitle] = React.useState<PaylasimKitlesi>('baglantilarim');
   /* Tür isteğe bağlı (20270320010000); seçilmezse paylaşım türsüz kalır. */
-  const [tur, setTur] = React.useState<PaylasimTuru | null>(null);
+  const [tur, setTur] = React.useState<PaylasimTuru | null>(baslangicTuru);
   /*
     ÜYELİK OKUNUYOR — "ALAN TOPLULUĞUM" SEÇENEĞİNİN ÖNKOŞULU
 

@@ -8,6 +8,8 @@ import {
   sosyalTopluluklariGetir,
   sosyalTopluluktanAyril,
   type AlanToplulugu,
+  kurucuDurumumuGetir,
+  type KurucuDurumu,
 } from '../../lib/queries/sosyal';
 
 /**
@@ -103,6 +105,19 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
     */
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [oturumHazir, kullaniciId]);
+
+  /* Kurucu rozeti durumu (20270321010000); alınamazsa yalnız rozet satırı çıkmıyor. */
+  const [kurucu, setKurucu] = React.useState<Map<string, KurucuDurumu>>(new Map());
+  React.useEffect(() => {
+    if (!kullaniciId) return;
+    let iptal = false;
+    kurucuDurumumuGetir()
+      .then((l) => !iptal && setKurucu(new Map(l.map((d) => [d.sektorId, d]))))
+      .catch(() => undefined);
+    return () => {
+      iptal = true;
+    };
+  }, [kullaniciId, deneme, liste]);
 
   React.useEffect(() => {
     if (!kullaniciId) return;
@@ -257,6 +272,19 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
             Bu grubun üyesisin. Paylaşırken kitle olarak "Alan grubum" seçebilirsin.
           </p>
         )}
+        {/*
+          KURUCU ÜYE (20270321010000): gerçek durum. Kurucuysan rozet; uygun
+          ama üye değilsen ve ilk 50 kontenjanı açıksa davet cümlesi.
+        */}
+        {kurucu.get(topluluk.sektorId)?.kurucuMuyum ? (
+          <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm font-bold text-amber-900">
+            Kurucu Üyesin: bu grubun ilk 50 üyesindensin. Rozet kalıcı.
+          </p>
+        ) : !topluluk.uyeMiyim && topluluk.uygunMu && kurucu.get(topluluk.sektorId)?.kontenjanAcik ? (
+          <p className="rounded-2xl border border-blue-200 bg-blue-50 p-3 text-sm leading-relaxed text-blue-900">
+            İlk 50 öğrenci üyeye kalıcı <b>Kurucu Üye</b> rozeti veriliyor; bu grupta yer hâlâ açık.
+          </p>
+        ) : null}
 
         {islemHatasi && (
           <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">

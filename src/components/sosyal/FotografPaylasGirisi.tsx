@@ -1,7 +1,7 @@
 import React from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
-import type { SirketKitlesi } from '../../lib/queries/sosyal';
+import type { PaylasimTuru, SirketKitlesi } from '../../lib/queries/sosyal';
 /*
   BESTECİ GECİKMELİ YÜKLENİYOR
 
@@ -79,6 +79,10 @@ interface GirisProps {
   erisilebilirAd?: string;
   /** Şirket sayfası: besteciye sabit kitle geçiyor, seçici çizilmiyor (bkz. PaylasimOlustur). */
   sabitKitle?: SirketKitlesi;
+  /** Besteci bu türle açılıyor (Deneyim / Soru / Proje kısayolları). */
+  varsayilanTur?: PaylasimTuru | null;
+  /** Varsayılan fotoğraf simgesi yerine başka simge (kısayol düğmeleri). */
+  ikon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 }
 
 /**
@@ -105,6 +109,8 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
   ikonSinifi = 'h-6 w-6',
   erisilebilirAd = 'Fotoğraf paylaş',
   sabitKitle,
+  varsayilanTur = null,
+  ikon: Ikon = ImagePlus,
 }, kol) => {
   const dosyaGirdisi = React.useRef<HTMLInputElement>(null);
   /* `null` = besteci kapalı. Boş dizi diye bir durum yok: seçim olmadan açılmıyor. */
@@ -156,7 +162,7 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
         disabled={!hazirMi}
         className={`${dugmeSinifi} disabled:cursor-default disabled:opacity-40`}
       >
-        <ImagePlus aria-hidden className={ikonSinifi} />
+        <Ikon aria-hidden className={ikonSinifi} />
         {etiket && <span>{etiket}</span>}
       </button>
 
@@ -211,6 +217,7 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
             <PaylasimOlustur
               baslangicDosyalari={olusturDosyalari}
               sabitKitle={sabitKitle}
+              baslangicTuru={varsayilanTur}
               onMesgulDegisti={setBesteciMesgul}
               onNavigate={onNavigate}
               onVazgec={() => setOlusturDosyalari(null)}
