@@ -1815,12 +1815,16 @@ export interface PanelOgrencisi {
   basvuru: number;
   sonGorulme: string | null;
   guncellendi: string | null;
+  /** Adı, görünen adı ya da kullanıcı adı ad süzgecine takılıyor (20270329060000). */
+  uygunsuzAd?: boolean;
 }
 
 export interface PanelOgrenciListesi {
   toplam: number;
   /** E-postasını onaylamamış hesaplar (20270329020000): siteyi kullanamıyor, listede yok. */
   onaysiz?: number;
+  /** Uygunsuz adlı öğrenci sayısı; bu satırlar listenin başında. */
+  uygunsuzAd?: number;
   satirlar: PanelOgrencisi[];
 }
 
@@ -1836,6 +1840,15 @@ export async function fetchPanelOgrencileri(secenek: {
   } as never);
   if (error) fail('Öğrenci listesi alınamadı', error);
   return data as unknown as PanelOgrenciListesi;
+}
+
+/** Yönetici: uygunsuz adı düzelt (küfürlü kullanıcı adı nötr biçime döner). */
+export async function panelAdDuzelt(kisiId: string, ad: string): Promise<void> {
+  const { error } = await supabase.rpc('yonetim_ad_duzelt' as never, { p_kisi: kisiId, p_ad: ad } as never);
+  if (!error) return;
+  if ((error.message ?? '').includes('uygunsuz_ad')) throw new Error('Bu ad da uygunsuz; başka bir ad yaz.');
+  if ((error.message ?? '').includes('ad-uzunlugu')) throw new Error('Ad 2–80 karakter olmalı.');
+  throw new Error('Ad düzeltilemedi.');
 }
 
 /* ------------------------------------------------------------------ */

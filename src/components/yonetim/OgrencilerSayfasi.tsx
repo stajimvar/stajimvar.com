@@ -1,5 +1,5 @@
 import React from 'react';
-import { fetchPanelOgrencileri, type PanelOgrencisi, type PanelOgrenciListesi } from '../../lib/queries';
+import { fetchPanelOgrencileri, panelAdDuzelt, type PanelOgrencisi, type PanelOgrenciListesi } from '../../lib/queries';
 import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum, Iskelet } from './Grafikler';
 import { KM_GIRDI, KmBant, KmDugme, KmKart, KmRozet, KmSayfaBasligi, KmTablo, type KmSutun } from './km';
@@ -43,6 +43,7 @@ export const OgrencilerSayfasi: React.FC = () => {
   const [ofset, setOfset] = React.useState(0);
   const [veri, setVeri] = React.useState<PanelOgrenciListesi | null>(null);
   const [asama, setAsama] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
+  const [tazele, setTazele] = React.useState(0);
 
   React.useEffect(() => {
     const z = window.setTimeout(() => {
@@ -67,11 +68,22 @@ export const OgrencilerSayfasi: React.FC = () => {
     return () => {
       iptal = true;
     };
-  }, [sorgu, ofset]);
+  }, [sorgu, ofset, tazele]);
 
   const satirlar = veri?.satirlar ?? [];
   const toplam = veri?.toplam ?? 0;
   const onaysiz = veri?.onaysiz ?? 0;
+  const uygunsuzSayisi = veri?.uygunsuzAd ?? 0;
+  const adDuzelt = async (o: PanelOgrencisi) => {
+    const yeni = window.prompt(`${o.ad ?? 'Bu hesap'} için yeni ad (ör. Ad Soyad):`, '');
+    if (!yeni || !yeni.trim()) return;
+    try {
+      await panelAdDuzelt(o.id, yeni.trim());
+      setTazele((n) => n + 1);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : 'Ad düzeltilemedi.');
+    }
+  };
   const teklifeAcik = satirlar.filter((o) => o.teklifeAcik).length;
   const hepsiAcik = satirlar.length > 0 && teklifeAcik === satirlar.length;
 
@@ -82,6 +94,12 @@ export const OgrencilerSayfasi: React.FC = () => {
         <span className="block min-w-0">
           <span className="block font-semibold text-[var(--km-metin)]">{o.ad ?? 'ad girilmemiş'}</span>
           {o.eposta && <span className="block truncate text-xs font-normal text-[var(--km-ikincil)]">{o.eposta}</span>}
+          {o.uygunsuzAd && (
+            <span className="mt-1 flex flex-wrap items-center gap-2">
+              <KmRozet ton="kritik">Uygunsuz ad</KmRozet>
+              <KmDugme varyant="ikincil" kucuk onClick={() => void adDuzelt(o)}>Adı düzelt</KmDugme>
+            </span>
+          )}
         </span>
       ),
     },
@@ -99,7 +117,7 @@ export const OgrencilerSayfasi: React.FC = () => {
     <div className="space-y-5">
       <KmSayfaBasligi
         baslik="Öğrenciler"
-        aciklama={asama === 'hazir' ? `${sayi(toplam)} öğrenci${toplam > SAYFA ? ` · ${sayi(ofset + 1)}–${sayi(Math.min(ofset + SAYFA, toplam))} arası` : ''}${onaysiz > 0 ? ` · ${sayi(onaysiz)} hesap e-postasını onaylamadı (listede yok)` : ''}` : 'Kayıtlı öğrenciler'}
+        aciklama={asama === 'hazir' ? `${sayi(toplam)} öğrenci${toplam > SAYFA ? ` · ${sayi(ofset + 1)}–${sayi(Math.min(ofset + SAYFA, toplam))} arası` : ''}${onaysiz > 0 ? ` · ${sayi(onaysiz)} hesap e-postasını onaylamadı (listede yok)` : ''}${uygunsuzSayisi > 0 ? ` · ${sayi(uygunsuzSayisi)} uygunsuz ad (listenin başında)` : ''}` : 'Kayıtlı öğrenciler'}
       />
 
       <KmKart govdeSinifi="">
