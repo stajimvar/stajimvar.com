@@ -527,38 +527,48 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
 };
 
 /** Sağ sütun: aynı alandan ve ilişkili alanlardan istek atılabilen kişiler. */
-export const AlanOnerileri: React.FC<{ veri: MeslekiAlanVerisi; onNavigate: (yol: string) => void }> = ({
+/**
+ * TANIYOR OLABİLECEĞİN KİŞİLER (19 Aralık 2026, kullanıcı isteği: "Keşfet
+ * kısmı için tanıyor olabileceklerin kısmı yap"). Geniş ekranda sağ sütunda
+ * tek kart: önce alanından, sonra ilişkili alanlardan bağlantı isteği
+ * atılabilecek kişiler (aynı sunucu kuralı, `oneriAyni` / `oneriIliskili`).
+ * "Tümünü gör" Keşfet görünümüne gidiyor. Öneri yoksa kart çizilmiyor.
+ */
+export const TANIYOR_OLABILECEGIN_SINIRI = 5;
+
+export const TaniyorOlabilecegin: React.FC<{ veri: MeslekiAlanVerisi; onNavigate: (yol: string) => void }> = ({
   veri,
   onNavigate,
 }) => {
   if (veri.durum !== 'hazir' || !veri.alan) return null;
+  const alanAdi = veri.alan.ad;
+  const kisiler = [
+    ...veri.oneriAyni.map((k) => ({ ...k, bolumEtiketi: k.bolumEtiketi || alanAdi })),
+    ...veri.oneriIliskili.map((k) => ({ ...k, bolumEtiketi: k.alanAdi || k.bolumEtiketi })),
+  ].slice(0, TANIYOR_OLABILECEGIN_SINIRI);
+  if (kisiler.length === 0) return null;
   return (
-    <>
-      {veri.oneriAyni.length > 0 && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="oneri-ayni">
-          <h2 id="oneri-ayni" className="text-sm font-extrabold text-gray-900">
-            Alanından kişiler
-          </h2>
-          <p className="mt-0.5 text-xs text-gray-500">{veri.alan.ad}</p>
-          <div className="-mx-2 mt-2">
-            <KisiListesi kisiler={veri.oneriAyni} onNavigate={onNavigate} />
-          </div>
-        </section>
-      )}
-      {veri.oneriIliskili.length > 0 && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="oneri-iliskili">
-          <h2 id="oneri-iliskili" className="text-sm font-extrabold text-gray-900">
-            İlişkili alanlardan
-          </h2>
-          <p className="mt-0.5 text-xs text-gray-500">Bağlantı isteği gönderebileceğin kişiler</p>
-          <div className="-mx-2 mt-2">
-            <KisiListesi
-              kisiler={veri.oneriIliskili.map((k) => ({ ...k, bolumEtiketi: k.alanAdi || k.bolumEtiketi }))}
-              onNavigate={onNavigate}
-            />
-          </div>
-        </section>
-      )}
-    </>
+    <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="taniyor-olabilecegin">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="taniyor-olabilecegin" className="text-sm font-extrabold text-gray-900">
+          Tanıyor olabileceğin kişiler
+        </h2>
+        <a
+          href="/agim/kesfet"
+          onClick={(olay) => {
+            if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+            olay.preventDefault();
+            onNavigate('/agim/kesfet');
+          }}
+          className="inline-flex min-h-9 items-center text-xs font-bold text-blue-700 hover:text-blue-800"
+        >
+          Tümünü gör
+        </a>
+      </div>
+      <div className="-mx-2 mt-2">
+        <KisiListesi kisiler={kisiler} onNavigate={onNavigate} />
+      </div>
+    </section>
   );
 };
+
