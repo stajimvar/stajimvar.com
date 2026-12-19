@@ -126,6 +126,54 @@ const STAJ_TURU_REHBERLERI: ReadonlyArray<readonly [string, string]> = [
   ['/araclar/staj-ucreti-hesaplama', 'Staj ücreti hesaplama'],
 ];
 
+/* İstanbul ve yaz stajı ayrı satırda; bunlar lib/seo/sehir-sayfalari.mjs'teki diğer şehirler. */
+const DIGER_SEHIRLER: ReadonlyArray<readonly [string, string]> = [
+  ['ankara', 'Ankara'],
+  ['izmir', 'İzmir'],
+  ['kocaeli', 'Kocaeli'],
+  ['bursa', 'Bursa'],
+];
+
+type Baglanti = readonly [string, string];
+const SIK_SORULANLAR: ReadonlyArray<readonly [string, string, ReadonlyArray<Baglanti>]> = [
+  [
+    'Staj ilanlarına nasıl başvurulur?',
+    'İlan sayfasındaki başvuru bağlantısı çoğu ilanda şirketin kendi kariyer sayfasına gider; başvuruyu orada tamamlarsın. ' +
+      'Başvurmadan önce CV’ni ilana göre güncellemek ve kısa bir başvuru metni hazırlamak işini kolaylaştırır.',
+    [
+      ['/rehber/staj-cv-nasil-yazilir', 'Staj CV’si nasıl yazılır?'],
+      ['/rehber/staj-basvuru-epostasi', 'Staj başvuru e-postası'],
+    ],
+  ],
+  [
+    'Yaz stajı için ne zaman başvurmalıyım?',
+    'Büyük şirketlerin yaz stajı ilanları çoğu zaman yazdan aylar önce, sonbahar ve kış aylarında açılır ve kontenjan dolunca kapanır. ' +
+      'Beklemek yerine ilanları erkenden takip etmek daha güvenli.',
+    [
+      ['/staj-ilanlari/yaz-staji', 'Açık yaz stajı ilanları'],
+      ['/rehber/yaz-staji-ne-zaman-basvurulur', 'Yaz stajına ne zaman başvurulur?'],
+    ],
+  ],
+  [
+    'Bir ilanın zorunlu stajı kabul edip etmediğini nasıl anlarım?',
+    'İlanların çoğu zorunlu staj kabul edip etmediğini yazmıyor. Başvururken ya da mülakatta şirkete sormak, ' +
+      'çoğu okulda staj yerini okulun staj birimine de onaylatmak gerekiyor.',
+    [
+      ['/rehber/zorunlu-staj-rehberi', 'Zorunlu staj rehberi'],
+      ['/rehber/universite-staj-birimi', 'Üniversitenin staj birimi'],
+    ],
+  ],
+  [
+    'Staj ücretli mi?',
+    'Zorunlu stajda öğrenciye ödenecek en düşük ücret kanunla belirleniyor; gönüllü stajda ücret şirketin kararı. ' +
+      'İlanda ücret yazmıyorsa bu, stajın ücretsiz olduğu anlamına gelmez.',
+    [
+      ['/rehber/staj-ucreti-nasil-hesaplanir', 'Staj ücreti nasıl hesaplanır?'],
+      ['/araclar/staj-ucreti-hesaplama', 'Staj ücreti hesaplama'],
+    ],
+  ],
+];
+
 /**
  * LİSTENİN ALTINDAKİ BİLGİ BÖLÜMÜ — canlı rota ve ön render aynı bileşeni
  * çiziyor (scripts/onrender.mjs).
@@ -214,6 +262,23 @@ export const StajIlanlariIcerik: React.FC<
               Yaz stajı ilanları
             </Bag>
           </p>
+          {/*
+            DİĞER ŞEHİR SAYFALARI (19 Aralık 2026): Ankara, İzmir, Kocaeli ve
+            Bursa sayfaları 23 Kasım'dan beri var ama bu sayfadan bağlantı
+            almıyordu. Eşik altındaki şehir sayfası noindex kalıyor; bağlantı
+            yine ziyaretçiye o şehrin ilanlarını gösteriyor.
+          */}
+          <p className="mt-1.5 text-sm text-gray-700">
+            Diğer şehirler:{' '}
+            {DIGER_SEHIRLER.map(([slug, ad], i) => (
+              <React.Fragment key={slug}>
+                {i > 0 ? ' · ' : ''}
+                <Bag href={`/staj-ilanlari/${slug}`} onNavigate={onNavigate} className={BAG}>
+                  {ad}
+                </Bag>
+              </React.Fragment>
+            ))}
+          </p>
         </div>
 
         {/*
@@ -272,6 +337,38 @@ export const StajIlanlariIcerik: React.FC<
               </li>
             ))}
           </ul>
+        </div>
+
+        {/*
+          SIK SORULAN SORULAR (19 Aralık 2026)
+
+          "staj ilanları" arayan kişinin ilandan sonraki soruları: nasıl
+          başvurulur, yaz stajına ne zaman, zorunlu staj ilanı nasıl
+          anlaşılır, ücret. Cevaplar kısa; ayrıntı her birinin kendi
+          rehberinde. Tarih ya da tutar YAZILMIYOR: eskiyen sayı bu sayfada
+          kalmasın, güncel bilgi rehberde. Yapısal veri (FAQPage) eklenmiyor:
+          Google bu zengin sonucu yalnız resmî ve sağlık sitelerine gösteriyor.
+        */}
+        <div className={`${KART} lg:col-span-2`}>
+          <h3 className={BASLIK3}>Staj ilanları hakkında sık sorulanlar</h3>
+          <dl className="mt-3 space-y-4">
+            {SIK_SORULANLAR.map(([soru, cevap, baglantilar]) => (
+              <div key={soru}>
+                <dt className="text-[15px] font-bold text-gray-900">{soru}</dt>
+                <dd className={`mt-1 ${METIN}`}>
+                  {cevap}{' '}
+                  {baglantilar.map(([yol, ad], i) => (
+                    <React.Fragment key={yol}>
+                      {i > 0 ? ' · ' : ''}
+                      <Bag href={yol} onNavigate={onNavigate} className={BAG}>
+                        {ad}
+                      </Bag>
+                    </React.Fragment>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         {/* -------------------------------------------------------- bölüm */}
