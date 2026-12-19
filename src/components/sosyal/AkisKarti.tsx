@@ -102,7 +102,10 @@ export const AkisKarti: React.FC<Props> = ({
   const [islemde, setIslemde] = React.useState(false);
 
   const ad = paylasim.yazar.gorunenAd ?? (paylasim.yazar.kullaniciAdi ? `@${paylasim.yazar.kullaniciAdi}` : 'Kişi');
-  const altSatir = [paylasim.yazar.bolumAdi, paylasim.yazar.sektorAdi].filter(Boolean).join(' · ');
+  /* 20 Aralık 2026 (kullanıcı tasarımı): ad altında kulüp (sektör) · geçen süre. */
+  const altSatir = [paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi, gecenSure(paylasim.olusturmaAni)]
+    .filter(Boolean)
+    .join(' · ');
 
   const profilAc = () => {
     if (paylasim.yazar.kullaniciAdi) onProfilAc(paylasim.yazar.kullaniciAdi);
@@ -244,13 +247,26 @@ export const AkisKarti: React.FC<Props> = ({
       </header>
 
       {/* ------------------------------------------------------- görseller */}
-      {/* Yazı paylaşımı (19 Aralık 2026): görsel yoksa metin kartın gövdesi. */}
-      {paylasim.gorselSayisi === 0 ? (
-        <p className="whitespace-pre-line break-words px-4 pb-1 text-[17px] leading-relaxed text-gray-900">
-          {paylasim.aciklama}
-        </p>
-      ) : (
-      <div className="relative">
+      {/*
+        METİN GÖRSELİN ÜSTÜNDE (20 Aralık 2026, kullanıcı tasarımı; 26 Eylül
+        kararının yerini aldı). Tür etiketi metnin başında. Yazı paylaşımında
+        metin kartın gövdesi; fotoğraflıda uzun açıklama "daha fazla" ile açılıyor.
+      */}
+      {(paylasim.tur || paylasim.aciklama) && (
+        <div className="space-y-1.5 px-4 pb-3">
+          {paylasim.tur && (
+            <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
+              {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
+            </span>
+          )}
+          {paylasim.aciklama && paylasim.gorselSayisi === 0 && (
+            <p className="whitespace-pre-line break-words text-[17px] leading-relaxed text-gray-900">{paylasim.aciklama}</p>
+          )}
+          {paylasim.aciklama && paylasim.gorselSayisi > 0 && <PaylasimAciklamasi metin={paylasim.aciklama} />}
+        </div>
+      )}
+      {paylasim.gorselSayisi > 0 && (
+      <div className="relative overflow-hidden sm:mx-4 sm:rounded-xl">
         {/*
           Yatay kaydırma ile geziniyor — telefonda parmak zaten bunu
           bekliyor. `snap` sıraya oturtuyor ki iki fotoğrafın arasında
@@ -314,12 +330,14 @@ export const AkisKarti: React.FC<Props> = ({
           onClick={begeniDegistir}
           aria-pressed={begeni?.begendimMi ?? false}
           aria-label={begeni?.begendimMi ? 'Beğeniyi kaldır' : 'Beğen'}
-          className={EYLEM}
+          className={`${EYLEM} w-auto gap-1.5 px-2.5`}
         >
           <Heart
             aria-hidden
             className={`h-6 w-6 ${begeni?.begendimMi ? 'fill-rose-600 text-rose-600' : ''}`}
           />
+          {/* Sıfır beğeni yazılmıyor: sayı görünürlük kapısından geliyor (bkz. `BegeniDurumu.adet`). */}
+          {(begeni?.adet ?? 0) > 0 && <span className="text-sm font-bold">{begeni!.adet}</span>}
         </button>
         <button
           type="button"
@@ -347,47 +365,13 @@ export const AkisKarti: React.FC<Props> = ({
         </button>
       </div>
 
-      {/* ----------------------------------------------------- sayı, zaman */}
-      <div className="space-y-1 px-4 pb-4">
-        {/*
-          Sıfır beğeni YAZILMIYOR. Sayı görünürlük kapısından geçiyor ve
-          yetkisi olmayan çağırana sıfır satır dönüyor; "0 beğeni" yazmak
-          o iki durumu tek cümleye indirir ve olmayan bir bilgiyi iddia
-          ederdi (bkz. `BegeniDurumu.adet`).
-        */}
-        {(begeni?.adet ?? 0) > 0 && (
-          <p className="text-sm font-bold text-gray-900">{begeni!.adet} beğeni</p>
-        )}
-
-        {/*
-          AÇIKLAMA GÖRSELİN ALTINDA (kullanıcı kararı, 26 Eylül 2026):
-          sıra kişi → görsel → etkileşimler → @ad + açıklama. 25 Eylül'de
-          metin görselin üstüne alınmıştı; akışta görsel önce okunuyor.
-          Uzun metin kısa önizlemeyle başlıyor, "daha fazla" ile açılıyor
-          (PaylasimAciklamasi).
-        */}
-        {/* Tür etiketi (20270320010000); türsüz paylaşımda çizilmiyor. */}
-        {paylasim.tur && (
-          <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-            {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
-          </span>
-        )}
-        {paylasim.aciklama && paylasim.gorselSayisi > 0 && (
-          <PaylasimAciklamasi
-            metin={paylasim.aciklama}
-            yazar={paylasim.yazar.kullaniciAdi ? `@${paylasim.yazar.kullaniciAdi}` : ad}
-            onYazarAc={profilAc}
-          />
-        )}
-
-        <p className="text-xs text-gray-500">{gecenSure(paylasim.olusturmaAni)}</p>
-      </div>
+      <div className="h-2" aria-hidden />
       {/* YORUMLAR (19 Aralık 2026): yorum + tek seviye yanıt + yorumda kalp. */}
       {!yorumlarAcik && yorumSayisi > 0 && (
         <button
           type="button"
           onClick={() => setYorumlarAcik(true)}
-          className={`-mt-3 mb-3 ml-4 cursor-pointer text-sm font-semibold text-gray-500 hover:text-gray-800 ${ODAK_HALKASI}`}
+          className={`mb-3 ml-4 cursor-pointer text-sm font-semibold text-gray-500 hover:text-gray-800 ${ODAK_HALKASI}`}
         >
           {yorumSayisi} yorumun tümünü gör
         </button>

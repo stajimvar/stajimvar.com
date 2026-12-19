@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, FolderKanban, MessageCircleQuestion, Search, Sparkles, X } from 'lucide-react';
+import { Bell, Search, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   akisiGetir,
@@ -21,10 +21,10 @@ import {
 import { AkisKarti } from './AkisKarti';
 import { AgimYanSutun } from './AgimYanSutun';
 import { SektorKulupleri } from './SektorKulupleri';
+import { ToplulukMenusu } from './ToplulukMenusu';
 import { MesajKutusuDugmesi } from '../mesaj/MesajKutusuDugmesi';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { BaglantiSeridi } from './BaglantiSeridi';
-import { FotografPaylasGirisi } from './FotografPaylasGirisi';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilFotografi } from './ProfilFotografi';
 import { KisiListesi, KullaniciAramaSonuclari } from './KullaniciArama';
@@ -709,8 +709,12 @@ export const AgimSayfasi: React.FC<Props> = ({
           "Tanıyor olabileceğin kişiler" kartında, Profilim üst çubukta.
           Telefonda alt menü ve alan kartı aynen duruyor.
         */}
-        <aside aria-label="Sektör kulüpleri" className="hidden w-[240px] shrink-0 space-y-4 lg:block xl:w-[260px]">
-          <SektorKulupleri onNavigate={onNavigate} />
+        {/*
+          20 Aralık 2026 (kullanıcı tasarımı): solda Topluluk menüsü ve kurallar;
+          Sektör Kulüpleri sağ sütunun başına taşındı.
+        */}
+        <aside aria-label="Topluluk menüsü" className="hidden w-[260px] shrink-0 space-y-4 lg:block xl:w-[280px]">
+          <ToplulukMenusu bolum={bolum} onNavigate={onNavigate} />
         </aside>
 
         <main className="min-w-0 flex-1">
@@ -793,41 +797,9 @@ export const AgimSayfasi: React.FC<Props> = ({
                   onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
                   onNavigate={onNavigate}
                   onTamamlandi={() => setTazeleme((n) => n + 1)}
-                  yerTutucu={alanVerisi.alan ? `${alanVerisi.alan.ad} alanınla ilgili ne düşünüyorsun?` : 'Ne düşünüyorsun?'}
+                  yerTutucu="Toplulukta bir paylaşım yap…"
                 />
               </div>
-              {/*
-                TÜR KISAYOLLARI (19 Aralık 2026, kullanıcı tasarımı): aynı
-                besteci, tür önceden seçili açılıyor. Fotoğraf yine zorunlu
-                (kullanıcı kararı); seçici fotoğrafla başlıyor.
-              */}
-              <div className="mt-3 flex flex-wrap gap-1 border-t border-gray-100 pt-3 pl-12">
-                {(
-                  [
-                    { tur: 'deneyim', etiket: 'Deneyim Paylaş', ikon: Sparkles },
-                    { tur: 'soru', etiket: 'Soru Sor', ikon: MessageCircleQuestion },
-                    { tur: 'proje', etiket: 'Proje Paylaş', ikon: FolderKanban },
-                  ] as const
-                ).map((k) => (
-                  <FotografPaylasGirisi
-                    key={k.tur}
-                    hazirMi={durum !== 'yukleniyor'}
-                    paylasabilirMi={paylasabilirMi}
-                    onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
-                    onNavigate={onNavigate}
-                    onTamamlandi={() => setTazeleme((n) => n + 1)}
-                    varsayilanTur={k.tur}
-                    ikon={k.ikon}
-                    dugmeSinifi={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 ${RENK_GECISI} ${ODAK_HALKASI}`}
-                    ikonSinifi="h-5 w-5 text-blue-600"
-                    etiket={k.etiket}
-                    erisilebilirAd={`${k.etiket}: fotoğraf seç`}
-                  />
-                ))}
-              </div>
-              <p className="mt-1 pl-14 text-xs text-gray-500">
-                En çok 280 karakter yaz ya da fotoğraf seç; kimin göreceğini sen seçersin.
-              </p>
             </div>
           )}
           {bolum === 'kesfet' ? (
@@ -864,7 +836,7 @@ export const AgimSayfasi: React.FC<Props> = ({
                             : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:text-blue-700'
                         }`}
                       >
-                        {t.cogul}
+                        {t.deger === 'soru' ? 'Soru & Cevap' : t.cogul}
                       </button>
                     );
                   })}
@@ -878,50 +850,8 @@ export const AgimSayfasi: React.FC<Props> = ({
 
         <aside className="hidden w-[320px] shrink-0 lg:block xl:w-[360px]">
           <div className="space-y-4">
-            <div className="rounded-2xl border border-gray-200 bg-white p-4">
-              <div className="flex items-center gap-3">
-                <ProfilFotografi
-                  ad={benimAd}
-                  yol={benim?.avatarYolu ?? null}
-                  yedekAdres={ogrenciAvatarAdresi}
-                  className="h-12 w-12 shrink-0 rounded-full"
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-gray-900">{benimAd}</p>
-                  {/* Mesleki alan (45 alan); eski 24 ilan alanı burada artık yazılmıyor. */}
-                  {alanVerisi.alan && (
-                    <a
-                      href="/agim/alanim"
-                      onClick={(olay) => {
-                        if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
-                        olay.preventDefault();
-                        onNavigate('/agim/alanim');
-                      }}
-                      className="block truncate text-xs font-semibold text-blue-700 hover:underline"
-                    >
-                      {alanVerisi.alan.ad}
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              {/* Alanın gerçek sayıları (eski orta kart), tek satır; veri yoksa satır yok. */}
-              {alanVerisi.alan && (
-                <p className="mt-3 text-xs text-gray-600">
-                  <b className="text-gray-900">{(alanVerisi.uyeler.get(alanVerisi.alan.id) ?? []).length}</b> öğrenci
-                  {alanVerisi.paylasim && (
-                    <>
-                      {' · '}
-                      <b className="text-gray-900">{alanVerisi.paylasim.son30}</b> paylaşım (30 gün)
-                    </>
-                  )}
-                  {' · '}
-                  <b className="text-gray-900">{alanVerisi.iliskiler.length}</b> ilişkili alan
-                </p>
-              )}
-
-              {/* 19 Aralık 2026: "Bağlantılar" düğmesi kalktı (kullanıcı işareti); istekler bildirimlerden açılıyor. */}
-            </div>
+            {/* 20 Aralık 2026: profil kartı kalktı (tasarım); kulüpler sağ sütunun başında. */}
+            <SektorKulupleri onNavigate={onNavigate} />
 
             {/* 19 Aralık 2026 (kullanıcı isteği): kişi önerileri şirketlerin ÜSTÜNDE. */}
             {kullaniciId && <TaniyorOlabilecegin veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}

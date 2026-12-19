@@ -927,7 +927,9 @@ test('fotoğraf simgesi telefonun seçicisini doğrudan açıyor', () => {
     seçicisini taşıyor.
   */
   const akisKaynagi = oku('src/components/sosyal/AgimSayfasi.tsx');
-  assert.match(akisKaynagi, /<FotografPaylasGirisi/, 'Ağım: ortak giriş çizilmiyor');
+  /* 20 Aralık 2026: Ağım'ın girişi yazı kutusu; fotoğraf düğmesi onun içinde, ortak bileşen. */
+  assert.match(akisKaynagi, /<YaziPaylasimKutusu/, 'Ağım: paylaşım kutusu çizilmiyor');
+  assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/, 'kutu: ortak giriş yok');
   assert.doesNotMatch(akisKaynagi, /accept="image\/jpeg,image\/png,image\/webp"/, 'Ağım: kendi seçicisini kurmuş');
   const ustCubukKaynagi = oku('src/components/Header.tsx');
   assert.doesNotMatch(ustCubukKaynagi, /FotografPaylasGirisi/);
@@ -1061,7 +1063,7 @@ test('paylaşım girişi TEK bileşen; besteci ana pakete binmiyor', () => {
     yazılsaydı biri seçiciyi dokunmadan açar öteki açmaz, biri ön
     koşulu sorar öteki sormazdı.
   */
-  for (const ekran of ['src/components/sosyal/AgimSayfasi.tsx', 'src/sirket/SirketProfilGorunumu.tsx']) {
+  for (const ekran of ['src/components/sosyal/YaziPaylasimKutusu.tsx', 'src/sirket/SirketProfilGorunumu.tsx']) {
     assert.match(oku(ekran), /<FotografPaylasGirisi/, `${ekran}: ortak giriş yok`);
   }
 

@@ -18,7 +18,8 @@ const sorgu = oku('src/lib/queries/mesleki-alan.ts');
 test('sol menü kalktı (19 Aralık 2026); Alanım, Keşfet ve Bağlantılar başka kartlardan gerçek adresle açılıyor', () => {
   /* Kullanıcı işaretli ekranla menüyü kaldırdı; adresler ve görünümler duruyor. */
   assert.doesNotMatch(agim, /\{ ad: 'Akış', yol: '\/agim'/);
-  assert.match(agim, /href="\/agim\/alanim"/);
+  /* 20 Aralık 2026: Alanım ve Keşfet soldaki Topluluk menüsünden. */
+  assert.match(oku('src/components/sosyal/ToplulukMenusu.tsx'), /yol: '\/agim\/alanim'/);
   assert.match(agim, /onNavigate\('\/agim\/baglantilar'\)/);
   assert.match(parca, /href="\/agim\/kesfet"/);
   const app = oku('src/App.tsx');
@@ -72,7 +73,7 @@ test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, p
   assert.match(agim, /useTakipListesi\(takipEttiklerimiGetir/);
   assert.match(agim, /<BaglantiSeridi/);
   assert.ok((agim.match(/<YaziPaylasimKutusu/g) ?? []).length >= 2, 'geniş ve telefon girişleri');
-  assert.match(agim, /<FotografPaylasGirisi/);
+  assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/);
 });
 
 test('Keşfet UX: öğrencili alanlar önce, iki sütun, bağlantı durumu sunucudan, boş alanlar sade', () => {

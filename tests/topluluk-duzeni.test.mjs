@@ -21,12 +21,14 @@ const TOPLULUK = oku('src/components/sosyal/TopluluklarSayfasi.tsx');
 test('kulüp kartı: üye sayısı ve uydurma "en aktif" etiketi yok', () => {
   assert.doesNotMatch(KULUP, /uyeSayisi/);
   assert.doesNotMatch(KULUP, /En Aktif|en aktif'/i);
-  assert.match(KULUP, /export const GOSTERILEN_KULUP = 6;/);
-  assert.match(KULUP, /Tüm kulüpleri gör \(\{kulupler\.length\}\)/);
+  /* 20 Aralık 2026 (kullanıcı tasarımı): sağ sütunda 4 görselli satır, başlıkta "Tümünü Gör". */
+  assert.match(KULUP, /export const GOSTERILEN_KULUP = 4;/);
+  assert.match(KULUP, /Tümünü Gör <ChevronRight/);
+  assert.match(KULUP, /src=\{`\/kulup-gorselleri\/kart-\$\{k\.slug\}\.webp`\}/);
+  assert.match(KULUP, /\{!k\.uyeMiyim && k\.uygunMu \? \(/);
 });
 
-test('seçili kulübün solunda 3 px mavi çizgi; her kulübün ikonu var', () => {
-  assert.match(KULUP, /absolute inset-y-1\.5 left-0 w-\[3px\] rounded-full bg-blue-600/);
+test('her kulübün ikonu var (görseli olmayanda ikon)', () => {
   const slugSayisi = (KULUP.match(/^\s+'[a-z-]+': [A-Za-z0-9]+,$/gm) ?? []).length;
   assert.equal(slugSayisi, 24, 'canlıdaki 24 aktif sektörün her birine ikon');
 });
@@ -51,23 +53,27 @@ test('kurucu kutusu yalnız gerçek durumda: rozet ya da açık kontenjan daveti
   assert.match(TOPLULUK, /kontenjanAcik=\{kd \? kd\.kontenjanAcik : null\}/);
 });
 
-test('Topluluk sol sütunu yalnız kulüpler; menü bağlantıları ve Fotoğraf paylaş kalktı', () => {
-  assert.match(AGIM, /<aside aria-label="Sektör kulüpleri"[^>]*>\s*<SektorKulupleri onNavigate=\{onNavigate\} \/>\s*<\/aside>/);
-  assert.doesNotMatch(AGIM, /<nav aria-label="Topluluk"/);
+test('Topluluk düzeni (20 Aralık 2026): solda menü ve kurallar, sağın başında kulüpler', () => {
+  assert.match(AGIM, /<aside aria-label="Topluluk menüsü"[^>]*>\s*<ToplulukMenusu bolum=\{bolum\} onNavigate=\{onNavigate\} \/>\s*<\/aside>/);
+  assert.match(AGIM, /<SektorKulupleri onNavigate=\{onNavigate\} \/>/);
+  const menu = oku('src/components/sosyal/ToplulukMenusu.tsx').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const yol of ["'/agim'", "'/topluluklar'", "'/agim/alanim'", "'/agim/kesfet'"]) assert.ok(menu.includes(yol), yol);
+  assert.match(menu, /Topluluk Kuralları/);
+  /* Tür süzgeci menüde tekrarlanmıyor (bir süzgeç, tek kontrol). */
+  assert.doesNotMatch(menu, /Soru & Cevap|Projeler|Etkinlikler/);
   assert.doesNotMatch(AGIM, /etiket="Fotoğraf paylaş"/);
 });
 
-test('geniş ekranda alan kartı yalnız alan yokken; bilgisi profil kartında; Keşfet öneri kartında', () => {
+test('geniş ekranda alan kartı yalnız alan yokken; Keşfet öneri kartında', () => {
   assert.match(AGIM, /\$\{alanVerisi\.alan \? 'lg:hidden' : ''\}/);
-  assert.match(AGIM, /\(alanVerisi\.uyeler\.get\(alanVerisi\.alan\.id\) \?\? \[\]\)\.length\}<\/b> öğrenci/);
   assert.match(AGIM, /<TaniyorOlabilecegin veri=\{alanVerisi\} benId=\{kullaniciId\} onNavigate=\{onNavigate\} \/>/);
 });
 
-test('paylaşım kutusu tür kısayolları besteciyi türle açıyor (fotoğraf yine zorunlu)', () => {
-  for (const [tur, etiket] of [['deneyim', 'Deneyim Paylaş'], ['soru', 'Soru Sor'], ['proje', 'Proje Paylaş']]) {
-    assert.match(AGIM, new RegExp(`\\{ tur: '${tur}', etiket: '${etiket}'`));
-  }
-  assert.match(AGIM, /varsayilanTur=\{k\.tur\}/);
+test('paylaşım kutusunda tür seçimi; fotoğraflı besteci türü taşıyor', () => {
+  const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
+  assert.match(kutu, /<option value="">Tür: Genel<\/option>/);
+  assert.match(kutu, /tur: tur \|\| null/);
+  assert.match(AGIM, /yerTutucu="Toplulukta bir paylaşım yap…"/);
   assert.match(GIRIS, /baslangicTuru=\{varsayilanTur\}/);
   assert.match(OLUSTUR, /React\.useState<PaylasimTuru \| null>\(baslangicTuru\)/);
   assert.match(OLUSTUR, /Paylaşım için en az bir fotoğraf seçmen gerekiyor\./);
