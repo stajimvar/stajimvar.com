@@ -81,8 +81,13 @@ values ('c0a0beef-0000-4000-8000-000000000001', 'c0a00001-0000-4000-8000-0000000
 
 -- B yorum yapar.
 select pyt.kimlik('c0a00002-0000-4000-8000-000000000002');
-insert into public.post_comments (id, post_id, metin)
-values ('c0a0c001-0000-4000-8000-000000000001', 'c0a0beef-0000-4000-8000-000000000001', '  Harika  ');
+insert into public.post_comments (post_id, metin)
+values ('c0a0beef-0000-4000-8000-000000000001', '  Harika  ');
+-- Kimlik sunucuda üretiliyor (istemciye `id` yazma izni yok); testte sabite çevriliyor.
+select pyt.yonetici();
+update public.post_comments set id = 'c0a0c001-0000-4000-8000-000000000001'
+ where post_id = 'c0a0beef-0000-4000-8000-000000000001' and metin = 'Harika';
+select pyt.kimlik('c0a00002-0000-4000-8000-000000000002');
 select pyt.ok((select metin from public.post_comments where id = 'c0a0c001-0000-4000-8000-000000000001') = 'Harika',
               'baglanti yorum yapti, metin kirpildi');
 
@@ -102,9 +107,12 @@ delete from public.post_comments where id = 'c0a0c001-0000-4000-8000-00000000000
 
 -- A yanıt verir; yanıtın yanıtı yok.
 select pyt.kimlik('c0a00001-0000-4000-8000-000000000001');
-insert into public.post_comments (id, post_id, parent_id, metin)
-values ('c0a0c002-0000-4000-8000-000000000002', 'c0a0beef-0000-4000-8000-000000000001',
-        'c0a0c001-0000-4000-8000-000000000001', 'Tesekkurler');
+insert into public.post_comments (post_id, parent_id, metin)
+values ('c0a0beef-0000-4000-8000-000000000001', 'c0a0c001-0000-4000-8000-000000000001', 'Tesekkurler');
+select pyt.yonetici();
+update public.post_comments set id = 'c0a0c002-0000-4000-8000-000000000002'
+ where post_id = 'c0a0beef-0000-4000-8000-000000000001' and metin = 'Tesekkurler';
+select pyt.kimlik('c0a00001-0000-4000-8000-000000000001');
 do $$
 begin
   insert into public.post_comments (post_id, parent_id, metin)
