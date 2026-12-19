@@ -91,7 +91,8 @@ begin
     insert into public.social_profiles (profile_id, username, gorunen_ad, department_id, sector_id, yayinda_mi)
     values (kisi.id, kisi.ad, kisi.ad, kisi.dep, kisi.sek, true)
     on conflict (profile_id) do update
-      set username = excluded.username, gorunen_ad = excluded.gorunen_ad,
+      -- Kullanıcı adı kilitli (kimlik_kilidi); satır kendiliğinden açıldıysa adı kalır.
+      set gorunen_ad = excluded.gorunen_ad,
           department_id = excluded.department_id, sector_id = excluded.sector_id, yayinda_mi = true;
   end loop;
 end $$;
