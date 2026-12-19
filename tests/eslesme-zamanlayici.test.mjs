@@ -40,7 +40,8 @@ test('Resend gövdesi ve anahtar: iki gönderici aynı', () => {
   const g = ortak.resendGovdesi(ortak.TURLER.anlik, k, 'tok', '');
   assert.equal(g.from, ortak.VARSAYILAN_GONDEREN);
   assert.deepEqual(g.to, ['a@b.c']);
-  assert.equal(g.subject, 'Aselsan stajyer arıyor: Yazılım stajyeri');
+  assert.equal(g.subject, 'Ada, Aselsan stajyer arıyor: Yazılım stajyeri');
+  assert.ok(g.text.startsWith('Merhaba Ada,'));
   assert.equal(g.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
   assert.ok(g.headers['List-Unsubscribe'].includes('/api/eslesme-aboneligi?t=tok'));
 });

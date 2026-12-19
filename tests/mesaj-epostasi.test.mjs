@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { MESAJ_KONUSU, govdeKur, konuKur, mesajHtml } from '../scripts/bildirim-epostasi.mjs';
+import { govdeKur, konuKur, mesajHtml, mesajMetni } from '../scripts/bildirim-epostasi.mjs';
 
 const oku = (yol) => readFileSync(new URL(`../${yol}`, import.meta.url), 'utf8');
 const goc = oku('supabase/migrations/20270308010000_mesaj_epostasi.sql');
@@ -18,26 +18,31 @@ const edge = oku('supabase/functions/eposta-tetik/index.ts');
 
 const satir = { id: 'n1', alici: 'a@ornek.test', tur: 'yeni_mesaj', baslik: 'Ayşe sana mesaj gönderdi.', govde: 'GIZLI-METIN', hedef: '/mesajlar' };
 
-test('mesaj e-postası metinsiz: gövde alanı hiç kullanılmıyor', () => {
-  const html = govdeKur(satir);
-  assert.equal(konuKur(satir), 'Okunmamış bir mesajın var');
-  assert.match(html, /Ayşe sana mesaj gönderdi\./);
+test('mesaj e-postası metinsiz: gövde alanı hiç kullanılmıyor, gönderen ve alıcı adı var', () => {
+  const b = { ...satir, ad: 'Mehmet' };
+  const html = govdeKur(b);
+  assert.equal(konuKur(b), 'Ayşe sana mesaj gönderdi');
+  assert.equal(konuKur({ ...b, baslik: 'Garip' }), 'Okunmamış bir mesajın var');
+  assert.match(html, /Merhaba Mehmet,/);
   assert.match(html, /mesajın içeriği e-postada yer almaz/);
   assert.match(html, /https:\/\/stajimvar\.com\/ayarlar\/bildirimler/);
+  assert.match(html, /https:\/\/stajimvar\.com\/mesajlar/);
   assert.doesNotMatch(html, /GIZLI-METIN/);
-  assert.doesNotMatch(mesajHtml.toString(), /govde/);
+  assert.doesNotMatch(html, /<img|gradient/i);
+  assert.doesNotMatch(mesajHtml.toString(), /b\??\.govde/);
+  assert.doesNotMatch(mesajMetni.toString(), /b\??\.govde/);
+  const metin = mesajMetni(b);
+  assert.ok(metin.startsWith('Merhaba Mehmet,'));
+  assert.doesNotMatch(metin, /GIZLI-METIN/);
+  assert.match(govdeKur(satir), /Merhaba,/);
 });
 
-test('iki gönderici (anında tetik ve GitHub yedeği) aynı metni kullanıyor', () => {
-  assert.ok(edge.includes(`const MESAJ_KONUSU = '${MESAJ_KONUSU}';`));
-  const satirlar = (kaynak, ad) => {
-    const bas = kaynak.indexOf(ad);
-    return kaynak.slice(bas, kaynak.indexOf("].join('\\n')", bas)).split('\n').map((s) => s.trim()).filter((s) => s.startsWith("'") || s.startsWith('`'));
-  };
-  const betik = satirlar(oku('scripts/bildirim-epostasi.mjs'), 'export function mesajHtml(b)').map((s) => s.replace('kacir(b.baslik)', 'kacir(baslik)'));
-  assert.deepEqual(satirlar(edge, 'function mesajHtml(baslik'), betik);
-  assert.match(edge, /const html = mesaj \? mesajHtml\(b\.baslik\)/);
-  assert.match(edge, /mesaj \? MESAJ_KONUSU : tekSatir\(b\.baslik/);
+test('iki gönderici (anında tetik ve GitHub yedeği) aynı ortak şablonu kullanıyor', () => {
+  assert.match(edge, /import \{[^}]*mesajHtml, mesajKonusu, mesajMetni \} from '\.\.\/_shared\/ogrenci-sablon\.mjs';/);
+  assert.match(oku('scripts/bildirim-epostasi.mjs'), /import \{ mesajHtml, mesajKonusu, mesajMetni \} from '\.\.\/supabase\/functions\/_shared\/ogrenci-sablon\.mjs';/);
+  assert.match(edge, /mesajKonusu\(m\), mesajHtml\(m\), mesajMetni\(m\)/);
+  assert.match(edge, /rpc\('bildirim_eposta_alici_adi', \{ p_id: b\.id \}\)/);
+  assert.doesNotMatch(edge, /function mesajHtml/);
 });
 
 test('beş eski türün e-postası birebir aynı (A6 öncesi parmak izleri)', () => {

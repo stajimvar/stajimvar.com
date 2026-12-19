@@ -80,11 +80,14 @@ test('konu satırı şirket adıyla başlıyor', () => {
   assert.equal(konuKur({ ilanlar: [{ baslik: 'A' }, {}], ilan_toplam: 2 }), 'Bölümüne uygun 2 yeni ilan');
 });
 
-test('özet gövdesi: logo, düğme, iletişim satırı', async () => {
+test('özet gövdesi: ortak öğrenci çerçevesi, görselsiz, düğme, iletişim satırı', async () => {
   const token = await abonelikTokeni('00000000-0000-0000-0000-000000000001', 'sir', 0);
   const g = govdeKur({ ilanlar: [{ baslik: 'A', yol: '/ilan/a', sirket: 'Aselsan' }], ilan_toplam: 1 }, token);
-  assert.ok(g.includes('https://stajimvar.com/logo.png'));
+  assert.ok(!/<img/i.test(g), 'görsel yok (Birincil sekmesi için)');
+  assert.ok(!/gradient/i.test(g), 'gradyan yok');
+  assert.ok(g.includes('bgcolor="#eef3fb"'));
   assert.ok(g.includes('Tüm ilanları gör'));
+  assert.ok(g.includes('https://stajimvar.com/ayarlar/bildirimler'));
   assert.ok(g.includes('iletisim@stajimvar.com'));
   assert.ok(g.includes(cikisAdresi(token)));
 });
@@ -104,10 +107,12 @@ test('anlık e-posta: konu, gövde, düz metin', async () => {
       staj: true,
     },
   };
-  assert.equal(anlikKonuKur(k), 'Aselsan stajyer arıyor: <img src=x>');
+  assert.equal(anlikKonuKur(k), '<b>Ayşe</b>, Aselsan stajyer arıyor: <img src=x>');
+  assert.equal(anlikKonuKur({ ...k, ad: 'Ayşe' }), 'Ayşe, Aselsan stajyer arıyor: <img src=x>');
+  assert.equal(konuKur({ ad: 'Ayşe', ilanlar: [{ baslik: 'A' }, {}], ilan_toplam: 2 }), 'Ayşe, bölümüne uygun 2 yeni ilan');
   assert.equal(anlikKonuKur({ ilan: { baslik: 'Stajyer' } }), 'Bölümüne uygun yeni ilan: Stajyer');
   const g = anlikGovdeKur(k, token);
-  assert.ok(g.includes('&lt;b&gt;Ayşe&lt;/b&gt;'));
+  assert.ok(g.includes('Merhaba &lt;b&gt;Ayşe&lt;/b&gt;,'));
   assert.ok(g.includes('&lt;img src=x&gt;'));
   assert.ok(!g.includes('kotu.example'));
   assert.ok(g.includes('Aselsan, StajımVar&#39;da yeni bir staj ilanı açtı ve ilan Bilgisayar Mühendisliği bölümüyle eşleşiyor.'));
@@ -118,6 +123,8 @@ test('anlık e-posta: konu, gövde, düz metin', async () => {
   const d = anlikDuzMetinKur(k, token);
   assert.ok(d.includes('Bu e-postaları kapatmak için: ' + cikisAdresi(token)));
   assert.ok(d.includes('İlanı incele ve başvur: https://stajimvar.com/'));
+  assert.ok(d.startsWith('Merhaba <b>Ayşe</b>,'));
+  assert.ok(d.includes('Ankara · Ücretli · Son başvuru 20 Ocak 2027'));
   assert.equal(tarihYaz('kötü'), '');
 });
 
