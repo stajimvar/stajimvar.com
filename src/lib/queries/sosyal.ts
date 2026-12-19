@@ -25,6 +25,7 @@
  * çevriliyor. Şema uygulandığında yapılacak tek iş bu daraltmayı silmek.
  */
 
+import { UYGUNSUZ_GORSEL_MESAJI, gorselUygunsuzMu } from '../gorsel-suzgeci';
 import { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../uygunsuz-ad.mjs';
 import { supabase } from '../supabase';
 import {
@@ -1133,6 +1134,9 @@ export async function paylasimOlustur(girdi: PaylasimGirdisi): Promise<string> {
     throw new SosyalHata(PAYLASIM_CUMLELERI['paylasim-uygunsuz'], 'paylasim-uygunsuz');
   }
 
+  /* Uygunsuz görsel süzgeci (20 Aralık 2026): taslak açılmadan, hiçbir dosya yüklenmeden. */
+  await gorselleriDenetle(girdi.dosyalar.map((d) => d.veri));
+
   const { data: taslak, error: baslatHatasi } = await db.rpc('sosyal_paylasim_baslat', {
     p_istemci_anahtari: girdi.istemciAnahtari,
     p_aciklama: bosNull(girdi.aciklama),
@@ -1213,6 +1217,16 @@ export async function paylasimOlustur(girdi: PaylasimGirdisi): Promise<string> {
   } catch (sorun) {
     await paylasimTemizle(yuklenenler, postId);
     throw sorun;
+  }
+}
+
+/**
+ * Uygunsuz görsel süzgeci (src/lib/gorsel-suzgeci.ts): tarayıcıdaki model
+ * açık cinsel içerik görürse yükleme hiç başlamıyor.
+ */
+async function gorselleriDenetle(gorseller: Blob[]): Promise<void> {
+  for (const g of gorseller) {
+    if (await gorselUygunsuzMu(g)) throw new SosyalHata(UYGUNSUZ_GORSEL_MESAJI, 'gorsel-uygunsuz');
   }
 }
 
@@ -1604,6 +1618,7 @@ export async function kaydedilenleriGetir(): Promise<SosyalPaylasim[]> {
  * duruyor — arayüz gevşek davransa da veri sızmıyor.
  */
 export async function profilFotografiYukle(kullaniciId: string, gorsel: YuklenecekGorsel): Promise<string> {
+  await gorselleriDenetle([gorsel.veri]);
   /* Eski yol ÖNCE okunuyor: yenisi yazıldıktan sonra silinecek olan bu. */
   const { data: mevcut, error: okumaHatasi } = await db
     .from('social_profiles')
@@ -1720,6 +1735,7 @@ export async function profilFotografiKaldir(kullaniciId: string): Promise<void> 
  * için yazmak, çalışan yolu yeniden açmaktan daha az risk.
  */
 export async function profilKapagiYukle(kullaniciId: string, gorsel: YuklenecekGorsel): Promise<string> {
+  await gorselleriDenetle([gorsel.veri]);
   const { data: mevcut, error: okumaHatasi } = await db
     .from('social_profiles')
     .select('kapak_path')
