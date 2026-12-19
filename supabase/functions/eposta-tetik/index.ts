@@ -26,24 +26,18 @@
  * dışarıdan çağrılsa da yeni bir e-posta üretemez.
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { hosgeldinHtml as ogrenciHosgeldinHtml, hosgeldinKonusu, hosgeldinMetni, mesajHtml, mesajKonusu, mesajMetni } from '../_shared/ogrenci-sablon.mjs';
 
 const SITE = 'https://stajimvar.com';
 
 /* HOŞ GELDİN E-POSTASI (20270110010000): şirket onaylanınca; metin iki göndericide aynı. */
 const HOSGELDIN_TURLERI = new Set(['sirket_onaylandi', 'sahiplenme_onaylandi']);
 
-/* BİR SAAT OKUNMAMIŞ MESAJ (20270308010000): metinsiz; scripts/bildirim-epostasi.mjs ile aynı. */
-const MESAJ_KONUSU = 'Okunmamış bir mesajın var';
-function mesajHtml(baslik: unknown) {
-  return [
-    '<div style="font:15px/1.5 system-ui;color:#111827;max-width:520px">',
-    `<p style="font-weight:700;margin:0 0 8px">${kacir(baslik)}</p>`,
-    '<p style="margin:0 0 16px">Mesajı okumak için StajımVar\'a giriş yap. Güvenliğin için mesajın içeriği e-postada yer almaz.</p>',
-    `<p style="margin:0 0 20px"><a href="${SITE}/mesajlar" style="display:inline-block;background:#2563EB;color:#fff;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:10px">Mesajı oku</a></p>`,
-    `<p style="font-size:12px;color:#6B7280;margin:0">Mesaj bir saat okunmadığı için gönderildi; <a href="${SITE}/ayarlar/bildirimler" style="color:#6B7280">Bildirim ayarları</a>ndan kapatabilirsin.</p>`,
-    '</div>',
-  ].join('\n');
-}
+/*
+  BİR SAAT OKUNMAMIŞ MESAJ (20270308010000): metinsiz. Şablon 19 Aralık 2026'dan
+  beri ortak öğrenci çerçevesinde (_shared/ogrenci-sablon.mjs); scripts/bildirim-epostasi.mjs
+  aynı modülü kullanıyor. Alıcının adı bildirim_eposta_alici_adi'ndan (20270324010000).
+*/
 const HOSGELDIN_ADIMLARI = [
   ['İlk staj ilanını oluştur', 'Pozisyonu, çalışma biçimini ve son başvuru tarihini gir; ilan kontrolden sonra yayınlanır.', '/sirket/ilan/yeni'],
   ['Şirket sayfanı tamamla', 'Logo, kısa tanıtım ve yan haklar öğrencinin seni tanımasını sağlar.', '/sirket/profil'],
@@ -81,7 +75,7 @@ const tekSatir = (d: unknown, n: number) => String(d ?? '').replace(/[\r\n\t]+/g
 
 type Rpc = (ad: string, args?: Record<string, unknown>) => Promise<unknown[]>;
 
-async function gonder(anahtar: string, idem: string, to: string, subject: string, html: string) {
+async function gonder(anahtar: string, idem: string, to: string, subject: string, html: string, text?: string) {
   const y = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${anahtar}`, 'content-type': 'application/json', 'Idempotency-Key': idem },
@@ -90,6 +84,7 @@ async function gonder(anahtar: string, idem: string, to: string, subject: string
       to: [to],
       subject,
       html,
+      ...(text ? { text } : {}),
     }),
   });
   if (!y.ok) {
@@ -184,7 +179,14 @@ Deno.serve(async (request) => {
     const haftalikOzet = b.tur === 'haftalik_ozet';
     const mesaj = b.tur === 'yeni_mesaj';
     const arayisOnay = b.tur === 'arayis_onay';
-    const html = mesaj ? mesajHtml(b.baslik) : HOSGELDIN_TURLERI.has(String(b.tur)) ? hosgeldinHtml(b.baslik, b.govde) : [
+    if (mesaj) {
+      /* Ad bulunamazsa "Merhaba," ile gider; e-posta yine gider. */
+      const ad = await rpc('bildirim_eposta_alici_adi', { p_id: b.id }).then((r) => r[0] ?? null).catch(() => null);
+      const m = { baslik: b.baslik, ad };
+      await gonder(resend, `bildirim-${b.id}`, String(b.alici), mesajKonusu(m), mesajHtml(m), mesajMetni(m));
+      return;
+    }
+    const html = HOSGELDIN_TURLERI.has(String(b.tur)) ? hosgeldinHtml(b.baslik, b.govde) : [
       '<div style="font:15px/1.5 system-ui;color:#111827;max-width:520px">',
       `<p style="font-weight:700;margin:0 0 8px">${kacir(b.baslik)}</p>`,
       b.govde ? `<p style="margin:0 0 16px">${kacir(b.govde)}</p>` : '',
@@ -199,8 +201,15 @@ Deno.serve(async (request) => {
             : 'Aday bilgileri yalnız şirket panelinde görünür.</p>',
       '</div>',
     ].filter(Boolean).join('\n');
-    await gonder(resend, `bildirim-${b.id}`, String(b.alici), mesaj ? MESAJ_KONUSU : tekSatir(b.baslik ?? 'StajımVar bildirimi', 120), html);
+    await gonder(resend, `bildirim-${b.id}`, String(b.alici), tekSatir(b.baslik ?? 'StajımVar bildirimi', 120), html);
   });
+
+  /* 4) Öğrenci hoş geldin (20270325010000): e-postası doğrulanan yeni öğrenciye bir kez. */
+  /* Bu kuyruk hata verse de öteki üç kuyruğun sonucu döner. */
+  sonuc.ogrenci_hosgeldin = await kuyruk(rpc, 'ogrenci_hosgeldin_kuyruktan_al', 'ogrenci_hosgeldin_isaretle', async (h) => {
+    const k = { ad: h.ad };
+    await gonder(resend, `ogrenci-hosgeldin-${h.id}`, String(h.alici), hosgeldinKonusu(k), ogrenciHosgeldinHtml(k), hosgeldinMetni(k));
+  }).catch((h) => `hata: ${h instanceof Error ? h.message : String(h)}`.slice(0, 200));
 
   return Response.json(sonuc);
 });

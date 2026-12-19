@@ -12,9 +12,10 @@
  * btoa, TextEncoder, Intl). Node'a özgü Buffer ya da Deno'ya özgü API yok.
  */
 
-export const SITE = 'https://stajimvar.com';
+import { SITE, ILETISIM, kacir, tekSatir, merhaba, adliKonu, basHarfler, dugme, kutu, rozet, cerceve, duzAltbilgi } from './ogrenci-sablon.mjs';
+
+export { SITE, ILETISIM, kacir };
 export const AMAC = 'eslesme-eposta.v1';
-export const ILETISIM = 'iletisim@stajimvar.com';
 export const VARSAYILAN_GONDEREN = 'StajımVar <basvuru@stajimvar.com>';
 
 /** Bayt dizisi → base64url (dolgusuz). Node 22 ve Deno'da aynı sonuç. */
@@ -23,17 +24,6 @@ export function base64url(baytlar) {
   for (const b of baytlar) ikili += String.fromCharCode(b);
   return btoa(ikili).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-
-export function kacir(deger) {
-  return String(deger ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-const tekSatir = (d, n) => String(d ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, n);
 
 /** Yalnız site içi yol bağlantıya dönüşüyor; dış adres ya da şema yok. */
 export function guvenliBaglanti(hedef) {
@@ -48,7 +38,7 @@ function sirketliKonu(ilan) {
   return ilan?.staj === true ? `${sirket} stajyer arıyor: ${baslik}` : `${sirket} yeni bir ilan açtı: ${baslik}`;
 }
 
-export function konuKur({ ilanlar = [], burslar = [], ilan_toplam = 0, burs_toplam = 0 }) {
+function ozetKonusu({ ilanlar = [], burslar = [], ilan_toplam = 0, burs_toplam = 0 }) {
   const i = ilan_toplam || ilanlar.length;
   const b = burs_toplam || burslar.length;
   const uygunBurs = burslar.some((x) => x?.uygun === true);
@@ -80,46 +70,17 @@ export async function abonelikTokeni(studentId, sir, simdi = Date.now()) {
 export const cikisAdresi = (token) => `${SITE}/api/eslesme-aboneligi?t=${encodeURIComponent(token)}`;
 
 const UYGUN_ROZET =
-  '<span style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9px;background:#DCFCE7;color:#166534;font:600 11px system-ui;vertical-align:middle">Sana uygun</span>';
+  '<span style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9px;background-color:#DCFCE7;color:#166534;font-weight:600;font-size:11px;vertical-align:middle">Sana uygun</span>';
 
-function dugme(href, metin) {
-  return `<p style="margin:24px 0 0"><a href="${kacir(href)}" style="display:inline-block;padding:12px 22px;border-radius:8px;background:#2563EB;color:#FFFFFF;font:600 15px system-ui;text-decoration:none">${kacir(metin)}</a></p>`;
-}
-
-/** Görünmeyen önizleme satırı: gelen kutusunda konunun altında görünür. */
-function onBaslik(metin) {
-  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${kacir(tekSatir(metin, 140))}</div>`;
-}
-
-/** Ortak çerçeve: logo, beyaz kart, altbilgi (izin nedeni, ayarlar, çıkış, iletişim). */
-function cerceve({ onizleme, icerik, neden, token }) {
-  return [
-    '<div style="background:#F3F4F6;padding:24px 12px">',
-    onBaslik(onizleme),
-    '<div style="max-width:560px;margin:0 auto">',
-    `<p style="margin:0 0 16px;text-align:center"><a href="${SITE}/" style="text-decoration:none;font:800 22px system-ui;color:#111827">`,
-    `<img src="${SITE}/logo.png" alt="" width="28" height="28" style="vertical-align:middle;margin-right:6px;border:0">`,
-    'Stajım<span style="color:#2563EB">Var</span></a></p>',
-    '<div style="background:#FFFFFF;border-radius:12px;padding:24px;font:15px/1.5 system-ui;color:#111827">',
-    icerik,
-    '</div>',
-    '<p style="margin:16px 8px 0;font:12px/1.6 system-ui;color:#6B7280;text-align:center">',
-    `${neden}<br>`,
-    `<a href="${SITE}/ayarlar/bildirimler" style="color:#6B7280">Bildirim ayarları</a> · `,
-    `<a href="${kacir(cikisAdresi(token))}" style="color:#6B7280">Bu e-postaları kapat</a><br>`,
-    `StajımVar · <a href="${SITE}/" style="color:#6B7280">stajimvar.com</a> · <a href="mailto:${ILETISIM}" style="color:#6B7280">${ILETISIM}</a>`,
-    '</p>',
-    '</div>',
-    '</div>',
-  ].join('\n');
-}
+/* Görünüm 19 Aralık 2026'dan beri ortak öğrenci çerçevesinde (_shared/ogrenci-sablon.mjs). */
+const cikisBaglantisi = (token) => [['Bu e-postaları kapat', cikisAdresi(token)]];
 
 function kalemSatiri(k, burs) {
   return [
-    '<tr><td style="padding:10px 0;border-bottom:1px solid #E5E7EB">',
-    `<a href="${kacir(guvenliBaglanti(k.yol))}" style="font:600 15px system-ui;color:#1D4ED8;text-decoration:none">${kacir(tekSatir(k.baslik, 160))}</a>`,
+    '<tr><td style="padding:10px 0;border-bottom:1px solid #dfe7f5">',
+    `<a href="${kacir(guvenliBaglanti(k.yol))}" style="font-weight:700;font-size:15px;color:#0b1b3f;text-decoration:none">${kacir(tekSatir(k.baslik, 160))}</a>`,
     burs && k.uygun === true ? UYGUN_ROZET : '',
-    k.alt ? `<div style="font:13px system-ui;color:#4B5563;margin-top:2px">${kacir(tekSatir(k.alt, 160))}</div>` : '',
+    k.alt ? `<div style="font-size:13px;color:#4a5878;margin-top:2px">${kacir(tekSatir(k.alt, 160))}</div>` : '',
     '</td></tr>',
   ].join('');
 }
@@ -127,36 +88,42 @@ function kalemSatiri(k, burs) {
 function bolum({ baslik, kalemler, toplam, burs, tumuYol, tumuMetin }) {
   if (!kalemler.length) return '';
   const kalan = Math.max(0, toplam - kalemler.length);
-  return [
-    `<p style="margin:24px 0 4px;font:700 16px system-ui;color:#111827">${baslik}</p>`,
-    '<table role="presentation" style="border-collapse:collapse;width:100%">',
+  const liste = [
+    `<div style="font-weight:800;font-size:16px;color:#0b1b3f;margin:0 0 2px">${baslik}</div>`,
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">',
     kalemler.map((k) => kalemSatiri(k, burs)).join(''),
     '</table>',
     kalan > 0
-      ? `<p style="margin:10px 0 0;font:14px system-ui"><a href="${SITE}${tumuYol}" style="color:#1D4ED8">Ve ${kalan} ${tumuMetin} daha</a></p>`
+      ? `<div style="margin:10px 0 0;font-size:14px"><a href="${SITE}${tumuYol}" style="color:#1f5bff">Ve ${kalan} ${tumuMetin} daha</a></div>`
       : '',
-  ].join('\n');
+  ].join('');
+  return kutu(liste);
+}
+
+export function konuKur(k) {
+  return adliKonu(k?.ad, ozetKonusu(k ?? {}));
 }
 
 export function govdeKur(k, token) {
   const ilanlar = Array.isArray(k.ilanlar) ? k.ilanlar : [];
   const burslar = Array.isArray(k.burslar) ? k.burslar : [];
-  const merhaba = k.ad ? `Merhaba ${kacir(tekSatir(k.ad, 40))},` : 'Merhaba,';
-  const icerik = [
-    `<p style="margin:0 0 4px">${merhaba}</p>`,
-    '<p style="margin:0">Son günlerde StajımVar\'a eklenenler:</p>',
+  const govde = [
     bolum({ baslik: 'Bölümüne uygun yeni ilanlar', kalemler: ilanlar, toplam: k.ilan_toplam ?? ilanlar.length, burs: false, tumuYol: '/staj-ilanlari', tumuMetin: 'ilan' }),
     bolum({ baslik: 'Yeni burslar', kalemler: burslar, toplam: k.burs_toplam ?? burslar.length, burs: true, tumuYol: '/burslar', tumuMetin: 'burs' }),
     burslar.length && !burslar.every((b) => b.uygun === true)
-      ? '<p style="margin:10px 0 0;font:12px system-ui;color:#6B7280">Şartlarını henüz doğrulamadığımız burslarda "Sana uygun" yazmıyor; başvurmadan önce burs sayfasındaki şartlara bak.</p>'
+      ? '<tr><td style="padding:4px 28px 0;font-size:12px;line-height:1.5;color:#4a5878">Şartlarını henüz doğrulamadığımız burslarda "Sana uygun" yazmıyor; başvurmadan önce burs sayfasındaki şartlara bak.</td></tr>'
       : '',
     ilanlar.length ? dugme(`${SITE}/staj-ilanlari`, 'Tüm ilanları gör') : dugme(`${SITE}/burslar`, 'Tüm bursları gör'),
   ].filter(Boolean).join('\n');
   return cerceve({
-    onizleme: konuKur(k),
-    icerik,
-    neden: 'Bu e-postayı, StajımVar\'dan ilan ve burs e-postası almayı seçtiğin için alıyorsun. Günde en çok bir özet gönderiyoruz.',
-    token,
+    onizleme: ozetKonusu(k),
+    ad: k.ad,
+    baslik: 'Sana uygun',
+    vurgu: ilanlar.length ? 'yeni ilanlar var' : 'yeni burslar var',
+    giris: "Son günlerde StajımVar'a eklenenler:",
+    govde,
+    neden: "Bu e-postayı, StajımVar'dan ilan ve burs e-postası almayı seçtiğin için alıyorsun. Günde en çok bir özet gönderiyoruz.",
+    ekBaglantilar: cikisBaglantisi(token),
   });
 }
 
@@ -165,11 +132,10 @@ export function duzMetinKur(k, token) {
     `- ${tekSatir(x.baslik, 160)}${x.uygun === true ? ' (Sana uygun)' : ''}${x.alt ? ` · ${tekSatir(x.alt, 120)}` : ''}\n  ${guvenliBaglanti(x.yol)}`;
   const ilanlar = Array.isArray(k.ilanlar) ? k.ilanlar : [];
   const burslar = Array.isArray(k.burslar) ? k.burslar : [];
-  const parcalar = [k.ad ? `Merhaba ${tekSatir(k.ad, 40)},` : 'Merhaba,'];
+  const parcalar = [merhaba(k.ad), "Son günlerde StajımVar'a eklenenler:"];
   if (ilanlar.length) parcalar.push(`Bölümüne uygun yeni ilanlar:\n${ilanlar.map(satir).join('\n')}`);
   if (burslar.length) parcalar.push(`Yeni burslar:\n${burslar.map(satir).join('\n')}`);
-  parcalar.push(`Bu e-postaları kapatmak için: ${cikisAdresi(token)}`);
-  parcalar.push(`StajımVar · ${SITE} · ${ILETISIM}`);
+  parcalar.push(duzAltbilgi([`Bu e-postaları kapatmak için: ${cikisAdresi(token)}`]));
   return parcalar.join('\n\n');
 }
 
@@ -185,7 +151,7 @@ export function tarihYaz(gun) {
 
 export function anlikKonuKur(k) {
   const ilan = k?.ilan ?? {};
-  return sirketliKonu(ilan) ?? `Bölümüne uygun yeni ilan: ${tekSatir(ilan.baslik, 80)}`;
+  return adliKonu(k?.ad, sirketliKonu(ilan) ?? `Bölümüne uygun yeni ilan: ${tekSatir(ilan.baslik, 80)}`);
 }
 
 function anlikGiris(k) {
@@ -196,52 +162,54 @@ function anlikGiris(k) {
   return `${sirket || 'Bir şirket'}, StajımVar'da ${ne} açtı ve ilan ${kiminle} eşleşiyor.`;
 }
 
+/** "İstanbul · Ücretli · Son başvuru 27 Aralık 2026" parçaları. */
 function anlikAyrintilar(ilan) {
-  const satirlar = [];
-  if (ilan.sehir) satirlar.push(['Konum', tekSatir(ilan.sehir, 60)]);
+  const parcalar = [];
+  if (ilan.sehir) parcalar.push(tekSatir(ilan.sehir, 60));
+  if (ilan.ucretli === true) parcalar.push('Ücretli');
+  else if (ilan.ucretli === false) parcalar.push('Ücretsiz');
   const son = tarihYaz(ilan.son_basvuru);
-  if (son) satirlar.push(['Son başvuru', son]);
-  if (ilan.ucretli === true) satirlar.push(['Ücret', 'Ücretli']);
-  else if (ilan.ucretli === false) satirlar.push(['Ücret', 'Ücretsiz']);
-  return satirlar;
+  if (son) parcalar.push(`Son başvuru ${son}`);
+  return parcalar;
 }
 
 export function anlikGovdeKur(k, token) {
   const ilan = k?.ilan ?? {};
-  const merhaba = k?.ad ? `Merhaba ${kacir(tekSatir(k.ad, 40))},` : 'Merhaba,';
   const sirket = tekSatir(ilan.sirket, 60);
-  const icerik = [
-    `<p style="margin:0 0 4px">${merhaba}</p>`,
-    `<p style="margin:0">${kacir(anlikGiris(k))}</p>`,
-    '<div style="margin:20px 0 0;padding:16px;border:1px solid #E5E7EB;border-radius:10px">',
-    `<a href="${kacir(guvenliBaglanti(ilan.yol))}" style="font:700 17px system-ui;color:#111827;text-decoration:none">${kacir(tekSatir(ilan.baslik, 160))}</a>`,
-    sirket ? `<div style="font:14px system-ui;color:#4B5563;margin-top:2px">${kacir(sirket)}</div>` : '',
-    anlikAyrintilar(ilan)
-      .map(([a, d]) => `<div style="font:13px system-ui;color:#4B5563;margin-top:6px"><b style="color:#111827">${kacir(a)}:</b> ${kacir(d)}</div>`)
-      .join(''),
-    '</div>',
-    dugme(guvenliBaglanti(ilan.yol), 'İlanı incele ve başvur'),
-    '<p style="margin:16px 0 0;font:13px system-ui;color:#6B7280">Bu ilanı şirket StajımVar\'da kendisi açtı.</p>',
-  ].filter(Boolean).join('\n');
+  const ayrinti = anlikAyrintilar(ilan);
+  const kart = kutu(
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
+      `<td width="52" valign="top">${rozet(basHarfler(sirket || ilan.baslik))}</td>` +
+      `<td style="padding-left:12px"><a href="${kacir(guvenliBaglanti(ilan.yol))}" style="font-weight:800;font-size:16px;color:#0b1b3f;text-decoration:none">${kacir(tekSatir(ilan.baslik, 160))}</a>` +
+      (sirket ? `<div style="font-size:14px;color:#4a5878;margin-top:2px">${kacir(sirket)}</div>` : '') +
+      '</td></tr>' +
+      (ayrinti.length ? `<tr><td colspan="2" style="padding-top:10px;font-size:13px;color:#33415f">${kacir(ayrinti.join(' · '))}</td></tr>` : '') +
+      '</table>',
+  );
   return cerceve({
     onizleme: anlikGiris(k),
-    icerik,
-    neden: 'Bu e-postayı, StajımVar\'dan ilan ve burs e-postası almayı seçtiğin için alıyorsun. Bölümüne uygun bir şirket ilan açtığında günde en çok bir kez yazıyoruz.',
-    token,
+    ad: k?.ad,
+    baslik: 'Sana uygun',
+    vurgu: 'yeni bir ilan var',
+    giris: anlikGiris(k),
+    govde: [
+      kart,
+      dugme(guvenliBaglanti(ilan.yol), 'İlanı incele ve başvur'),
+      `<tr><td style="padding:4px 28px 0;font-size:14px;line-height:1.55;color:#4a5878">Bu ilanı şirket StajımVar'da kendisi açtı. Tüm staj ve iş ilanlarına <a href="${SITE}/staj-ilanlari" style="color:#1f5bff">StajımVar'dan</a> bakabilirsin.</td></tr>`,
+    ].join('\n'),
+    neden: "Bu e-postayı, StajımVar'dan ilan ve burs e-postası almayı seçtiğin için alıyorsun. Bölümüne uygun bir şirket ilan açtığında günde en çok bir kez yazıyoruz.",
+    ekBaglantilar: cikisBaglantisi(token),
   });
 }
 
 export function anlikDuzMetinKur(k, token) {
   const ilan = k?.ilan ?? {};
   const parcalar = [
-    k?.ad ? `Merhaba ${tekSatir(k.ad, 40)},` : 'Merhaba,',
+    merhaba(k?.ad),
     anlikGiris(k),
-    [tekSatir(ilan.baslik, 160), tekSatir(ilan.sirket, 60), ...anlikAyrintilar(ilan).map(([a, d]) => `${a}: ${d}`)]
-      .filter(Boolean)
-      .join('\n'),
+    [tekSatir(ilan.baslik, 160), tekSatir(ilan.sirket, 60), anlikAyrintilar(ilan).join(' · ')].filter(Boolean).join('\n'),
     `İlanı incele ve başvur: ${guvenliBaglanti(ilan.yol)}`,
-    `Bu e-postaları kapatmak için: ${cikisAdresi(token)}`,
-    `StajımVar · ${SITE} · ${ILETISIM}`,
+    duzAltbilgi([`Bu e-postaları kapatmak için: ${cikisAdresi(token)}`]),
   ];
   return parcalar.join('\n\n');
 }

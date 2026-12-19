@@ -25,6 +25,8 @@ const SITE = 'https://stajimvar.com';
 
 const kuru = process.argv.includes('--kuru');
 
+import { mesajHtml, mesajKonusu, mesajMetni } from '../supabase/functions/_shared/ogrenci-sablon.mjs';
+
 export function kacir(deger) {
   return String(deger ?? '')
     .replace(/&/g, '&amp;')
@@ -40,27 +42,17 @@ export function guvenliBaglanti(hedef) {
 }
 
 export function konuKur(b) {
-  if (mesajMi(b)) return MESAJ_KONUSU;
+  if (mesajMi(b)) return mesajKonusu(b);
   return String(b.baslik ?? 'StajımVar bildirimi').replace(/[\r\n\t]+/g, ' ').slice(0, 120);
 }
 
 /*
-  BİR SAAT OKUNMAMIŞ MESAJ (20270308010000, mobil A6): METİNSİZ. Satırda
-  mesaj metni yok, şablon govde alanını hiç kullanmıyor. Metinler
-  supabase/functions/eposta-tetik/index.ts ile AYNI (tests/mesaj-epostasi).
+  BİR SAAT OKUNMAMIŞ MESAJ (20270308010000, mobil A6): METİNSİZ. Şablon 19 Aralık
+  2026'dan beri supabase/functions/_shared/ogrenci-sablon.mjs'de; eposta-tetik
+  aynı modülü kullanıyor (iki gönderici aynı metni üretir). b.ad: alıcının adı.
 */
 const mesajMi = (b) => b.tur === 'yeni_mesaj';
-export const MESAJ_KONUSU = 'Okunmamış bir mesajın var';
-export function mesajHtml(b) {
-  return [
-    '<div style="font:15px/1.5 system-ui;color:#111827;max-width:520px">',
-    `<p style="font-weight:700;margin:0 0 8px">${kacir(b.baslik)}</p>`,
-    '<p style="margin:0 0 16px">Mesajı okumak için StajımVar\'a giriş yap. Güvenliğin için mesajın içeriği e-postada yer almaz.</p>',
-    `<p style="margin:0 0 20px"><a href="${SITE}/mesajlar" style="display:inline-block;background:#2563EB;color:#fff;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:10px">Mesajı oku</a></p>`,
-    `<p style="font-size:12px;color:#6B7280;margin:0">Mesaj bir saat okunmadığı için gönderildi; <a href="${SITE}/ayarlar/bildirimler" style="color:#6B7280">Bildirim ayarları</a>ndan kapatabilirsin.</p>`,
-    '</div>',
-  ].join('\n');
-}
+export { mesajHtml, mesajMetni };
 
 /* HOŞ GELDİN E-POSTASI (20270110010000): şirket onaylanınca; metin iki göndericide aynı. */
 const HOSGELDIN_TURLERI = new Set(['sirket_onaylandi', 'sahiplenme_onaylandi']);
@@ -144,7 +136,7 @@ async function gonder(b) {
       'content-type': 'application/json',
       'Idempotency-Key': `bildirim-${b.id}`,
     },
-    body: JSON.stringify({ from: GONDEREN, to: [b.alici], subject: konuKur(b), html: govdeKur(b) }),
+    body: JSON.stringify({ from: GONDEREN, to: [b.alici], subject: konuKur(b), html: govdeKur(b), ...(mesajMi(b) ? { text: mesajMetni(b) } : {}) }),
   });
   if (!y.ok) {
     const ham = (await y.text()).slice(0, 200).replace(/Bearer\s+\S+/gi, 'Bearer ***');
@@ -177,6 +169,10 @@ async function main() {
       continue;
     }
     try {
+      if (mesajMi(b)) {
+        /* Ad bulunamazsa "Merhaba," ile gider. */
+        b.ad = await rpc('bildirim_eposta_alici_adi', { p_id: b.id }).catch(() => null);
+      }
       await gonder(b);
       await rpc('bildirim_eposta_isaretle', { p_id: b.id, p_basarili: true });
       basarili += 1;
