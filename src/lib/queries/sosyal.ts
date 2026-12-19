@@ -2855,6 +2855,15 @@ export async function akisiGetir(
     : tumSatirlar;
   if (!satirlar.length) return [];
 
+  return satirlariYazarlaEsle(satirlar);
+}
+
+/**
+ * Ham `posts` satırları → `AkisPaylasimi` (yazar profilleri tek çağrıda).
+ * Akış ve kulüp akışı aynı eşlemeyi kullanıyor; iki kopya ayrışmasın.
+ */
+async function satirlariYazarlaEsle(satirlar: any[]): Promise<AkisPaylasimi[]> {
+  if (!satirlar.length) return [];
   /* Yazar profilleri tek çağrıda; her satır için ayrı istek atmıyoruz. */
   const yazarIdler = [...new Set(satirlar.map((s: any) => String(s.author_id)))];
   const { data: profiller, error: profilHatasi } = await db
@@ -2891,6 +2900,78 @@ export async function akisiGetir(
       };
     })
     .filter((x): x is AkisPaylasimi => x !== null);
+}
+
+/** Kulüp üyesi (19 Aralık 2026, kulüp sayfası "Üyeler" sekmesi). */
+export interface KulupUyesi {
+  profilId: string;
+  kullaniciAdi: string | null;
+  gorunenAd: string | null;
+  avatarYolu: string | null;
+  bolumEtiketi: string | null;
+  kurucuMu: boolean;
+}
+
+/**
+ * KULÜP ÜYELERİ. `community_members` okuması "uyelik okunur" politikasından
+ * geçiyor: yalnız kulübün üyesi (ve kişi kendisi) görüyor; üye olmayana boş
+ * liste. Kurucu bayrağı `kurucu_uyeler`den (aynı görünürlük). Üye sayısı
+ * ekranda yazılmıyor (kullanıcı kararı); liste yalnız kişileri gösteriyor.
+ */
+export async function kulupUyeleriGetir(sektorId: string): Promise<KulupUyesi[]> {
+  const { data: uyeler, error } = await db
+    .from('community_members')
+    .select('profile_id, katilma_ani')
+    .eq('sector_id', sektorId)
+    .order('katilma_ani', { ascending: true })
+    .limit(200);
+  if (error) hata('Kulüp üyeleri alınamadı', error);
+  const idler = (uyeler ?? []).map((u: any) => String(u.profile_id));
+  if (!idler.length) return [];
+  const [{ data: profiller, error: pHata }, { data: kurucular }] = await Promise.all([
+    db
+      .from('social_profiles')
+      .select('profile_id, username, gorunen_ad, avatar_path, bolum_etiketi, yayinda_mi')
+      .in('profile_id', idler),
+    db.from('kurucu_uyeler').select('profile_id').eq('sector_id', sektorId),
+  ]);
+  if (pHata) hata('Kulüp üyeleri alınamadı', pHata);
+  const kurucuSeti = new Set((kurucular ?? []).map((k: any) => String(k.profile_id)));
+  const profilHaritasi = new Map((profiller ?? []).map((p: any) => [String(p.profile_id), p]));
+  return idler
+    .map((id) => {
+      const p: any = profilHaritasi.get(id);
+      if (!p || !p.username) return null;
+      return {
+        profilId: id,
+        kullaniciAdi: p.username ?? null,
+        gorunenAd: p.gorunen_ad ?? null,
+        avatarYolu: p.avatar_path ?? null,
+        bolumEtiketi: p.bolum_etiketi ?? null,
+        kurucuMu: kurucuSeti.has(id),
+      };
+    })
+    .filter((x): x is KulupUyesi => x !== null);
+}
+
+/**
+ * KULÜP AKIŞI: kulüp üyelerinin yayındaki paylaşımları, en yeni önce.
+ * Hangi satırın geleceğine yine `posts` okuma politikası karar veriyor;
+ * burada ikinci bir görünürlük kuralı yok. Resmî ve şirket kitlesi dışarıda.
+ */
+export async function kulupAkisiGetir(uyeIdleri: string[], limit = 20): Promise<AkisPaylasimi[]> {
+  if (!uyeIdleri.length) return [];
+  const { data, error } = await db
+    .from('posts')
+    .select(`author_id, ${PAYLASIM_ALANLARI}`)
+    .in('author_id', uyeIdleri)
+    .eq('durum', 'hazir')
+    .is('archived_at', null)
+    .in('kitle', ['baglantilarim', 'alan-toplulugum'])
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) hata('Kulüp akışı alınamadı', error);
+  return satirlariYazarlaEsle(data ?? []);
 }
 
 /**

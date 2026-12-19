@@ -16,7 +16,10 @@ const ARA = oku('functions/_middleware.ts');
 
 test('kulüp kartı ve sayfasında Ayrıl yok; üyede Üye / Kurucu Üye etiketi', () => {
   assert.doesNotMatch(SAYFA, /'Ayrılıyor…' : 'Ayrıl'/);
-  assert.match(SAYFA, /\{!topluluk\.uyeMiyim && topluluk\.uygunMu && \(/);
+  /* Kulüp sayfası (KulupSayfasi.tsx): üyeye düğme yok, uygun üye olmayana Katıl. */
+  const DETAY = readFileSync(new URL('../src/components/sosyal/KulupSayfasi.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(DETAY, /'Ayrıl|>\s*Ayrıl|Kulüpten Ayrıl/);
+  assert.match(DETAY, /\) : topluluk\.uygunMu \? \(\s*<button[^>]*onClick=\{onKatil\}/);
   assert.match(SAYFA, /\{kurucuMu \? 'Kurucu Üye' : 'Üye'\}/);
 });
 
