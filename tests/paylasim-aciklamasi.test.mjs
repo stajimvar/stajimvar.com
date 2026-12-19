@@ -24,7 +24,8 @@ test('akış kartında açıklama görselin ve beğeni sayısının altında, te
   const begeni = KART.indexOf('beğeni</p>');
   const aciklama = KART.indexOf('<PaylasimAciklamasi');
   assert.ok(gorsel > 0 && begeni > gorsel && aciklama > begeni, `${gorsel} < ${begeni} < ${aciklama}`);
-  assert.equal((KART.match(/paylasim\.aciklama\}/g) || []).length, 1, 'açıklama ikinci kez çizilmiyor');
+  /* Yazı paylaşımında (görselsiz) metin gövdede; alt açıklama yalnız görselli paylaşımda. */
+  assert.match(KART, /\{paylasim\.aciklama && paylasim\.gorselSayisi > 0 && \(/);
   assert.match(KART, /yazar=\{paylasim\.yazar\.kullaniciAdi \? `@\$\{paylasim\.yazar\.kullaniciAdi\}` : ad\}/);
 });
 

@@ -71,7 +71,8 @@ test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, p
   assert.match(agim, /<MesajKutusuDugmesi onNavigate=\{onNavigate\}/);
   assert.match(agim, /useTakipListesi\(takipEttiklerimiGetir/);
   assert.match(agim, /<BaglantiSeridi/);
-  assert.ok((agim.match(/<FotografPaylasGirisi/g) ?? []).length >= 3, 'sol, orta (geniş) ve telefon girişleri');
+  assert.ok((agim.match(/<YaziPaylasimKutusu/g) ?? []).length >= 2, 'geniş ve telefon girişleri');
+  assert.match(agim, /<FotografPaylasGirisi/);
 });
 
 test('Keşfet UX: öğrencili alanlar önce, iki sütun, bağlantı durumu sunucudan, boş alanlar sade', () => {

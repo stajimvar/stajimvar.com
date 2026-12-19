@@ -234,6 +234,12 @@ export const AkisKarti: React.FC<Props> = ({
       </header>
 
       {/* ------------------------------------------------------- görseller */}
+      {/* Yazı paylaşımı (19 Aralık 2026): görsel yoksa metin kartın gövdesi. */}
+      {paylasim.gorselSayisi === 0 ? (
+        <p className="whitespace-pre-line break-words px-4 pb-1 text-[17px] leading-relaxed text-gray-900">
+          {paylasim.aciklama}
+        </p>
+      ) : (
       <div className="relative">
         {/*
           Yatay kaydırma ile geziniyor — telefonda parmak zaten bunu
@@ -286,6 +292,7 @@ export const AkisKarti: React.FC<Props> = ({
           </>
         )}
       </div>
+      )}
 
       {/* --------------------------------------------------- eylem satırı */}
       {/* `px-2.5`: düğmenin kendi 44 piksellik kutusu 6 piksel iç boşluk
@@ -345,7 +352,7 @@ export const AkisKarti: React.FC<Props> = ({
             {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
           </span>
         )}
-        {paylasim.aciklama && (
+        {paylasim.aciklama && paylasim.gorselSayisi > 0 && (
           <PaylasimAciklamasi
             metin={paylasim.aciklama}
             yazar={paylasim.yazar.kullaniciAdi ? `@${paylasim.yazar.kullaniciAdi}` : ad}

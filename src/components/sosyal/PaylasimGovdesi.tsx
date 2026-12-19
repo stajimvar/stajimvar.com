@@ -580,8 +580,9 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
         )}
 
         {gorselDurumu === 'hazir' && toplam === 0 && (
-          <p className="flex h-full w-full items-center justify-center px-6 text-center text-sm text-slate-200">
-            Bu paylaşımda görsel yok.
+          /* Yazı paylaşımı (19 Aralık 2026): görsel alanında metnin kendisi. */
+          <p className="flex h-full w-full items-center justify-center whitespace-pre-line break-words px-8 text-center text-xl font-semibold leading-relaxed text-white">
+            {paylasim.aciklama ?? 'Bu paylaşımda görsel yok.'}
           </p>
         )}
 
