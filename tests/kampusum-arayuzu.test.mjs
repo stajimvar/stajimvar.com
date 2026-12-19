@@ -280,9 +280,9 @@ test('yerleşim: sol 330 yapışkan, orta 600 ve sağ 350 değişmedi; 1024–14
   const panelYeri = GORUNUM.indexOf('{kampusPaneli}');
   const paylasimlar = GORUNUM.indexOf('id="ziyaretci-paylasimlar"');
   assert.ok(baslikSonu > 0 && panelYeri > baslikSonu && paylasimlar > panelYeri);
-  /* /cv: arayış kartlarından sonra, portfolyodan (paylaşımlar) önce. */
+  /* /cv (19 Aralık 2026): profil ile paylaşımların arasına bir şey girmiyor; panel portfolyodan SONRA. */
   const cvPanel = CV.indexOf("kampusPaneli('akis') && (");
-  assert.ok(cvPanel > CV.indexOf('<ArayisKartlari') && cvPanel < CV.indexOf('{sosyalPortfolyo && ('));
+  assert.ok(cvPanel > CV.indexOf('{sosyalPortfolyo && ('));
   /* Şirket sayfası ve düzenleme kipi değişmedi. */
   assert.match(SAYFA, /<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>\s*<React\.Suspense/);
   /* Düzenleme kipi kabın DIŞINDA kendi tek sütununda (ProfilDuzenleme, 6 Ekim 2026). */
@@ -340,4 +340,14 @@ test('yaz dönemi: 7 günden uzun süre menü yoksa bölüm tek satır ve resmî
   assert.match(goc, /'son_menu_tarihi', \(select max\(m\.tarih\)/);
   assert.match(goc, /m\.tarih <= bugun\.g/);
   assert.match(goc, /revoke all on function sosyal_gizli\.kampus_paneli\(text\) from public, anon, authenticated;/);
+});
+
+test('arayış anahtarları profil kartının içinde; ayrı bölüm profil ile paylaşımlar arasında değil (19 Aralık 2026)', () => {
+  assert.match(CV, /arayisAlani=\{\s*<ArayisKartlari\s+kompakt/);
+  assert.doesNotMatch(CV, /<div className="order-0 min-w-0 lg:order-none">\s*<ArayisKartlari/);
+  const KART = readFileSync(new URL('../src/components/ProfilBasligi.tsx', import.meta.url), 'utf8');
+  assert.match(KART, /\{arayisAlani && <div className="mt-3">\{arayisAlani\}<\/div>\}/);
+  const ARAYIS = readFileSync(new URL('../src/components/ArayisKartlari.tsx', import.meta.url), 'utf8');
+  /* Rızanın özü kompakt görünümde de her zaman yazıyor. */
+  assert.match(ARAYIS, /yalnız StajımVar’ın doğruladığı şirketler seni ilgili listede görür/);
 });

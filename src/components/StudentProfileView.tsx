@@ -690,6 +690,22 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
             mulakatSayisi={mulakatSayisi}
 
             onDuzenle={kisiselAc}
+            /*
+              ARAYIŞ PROFİL KARTININ İÇİNDE (19 Aralık 2026, kullanıcı isteği):
+              ayrı "Ne arıyorsun?" bölümü profil ile paylaşımların arasına
+              giriyordu. Anahtarlar kartta tek satır; ayrıntı açılır.
+            */
+            arayisAlani={
+              <ArayisKartlari
+                kompakt
+                ogrenciId={student.id}
+                isArayan={arayis.isArayan}
+                stajArayan={arayis.stajArayan}
+                onDegisti={setArayis}
+                tercihler={arayisTercihleri}
+                guncellikDamgalari={arayisDamgalari}
+              />
+            }
             onCv={
               onOpenCv
                 ? () => {
@@ -848,18 +864,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         açılır açılmaz görünmesi gereken ve tek dokunuşla değişen bir
         tercih.
       */}
-      {(
-        <div className="order-0 min-w-0 lg:order-none">
-          <ArayisKartlari
-            ogrenciId={student.id}
-            isArayan={arayis.isArayan}
-            stajArayan={arayis.stajArayan}
-            onDegisti={setArayis}
-            tercihler={arayisTercihleri}
-            guncellikDamgalari={arayisDamgalari}
-          />
-        </div>
-      )}
+      {/* Arayış anahtarları profil kartının içine taşındı (arayisAlani, 19 Aralık 2026). */}
 
       {/*
         KAMPÜSÜM — 1024–1439'DA PROFİLİN ALTINDA, PAYLAŞIMLARDAN ÖNCE
@@ -872,14 +877,15 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         `lg` üstünde çiziliyor, orada ızgara `contents` değil ve DOM sırası
         geçerli — arayış kartlarının altında, paylaşımların üstünde.
       */}
-      {kampusYerlesimi === 'akis' && kampusPaneli('akis') && (
-        <div className="min-w-0">{kampusPaneli('akis')}</div>
-      )}
-
       {sosyalPortfolyo && (
         <div className="order-1 -mx-4 min-w-0 sm:mx-0 lg:order-none">
           {sosyalPortfolyo}
         </div>
+      )}
+
+      {/* 19 Aralık 2026: Kampüsüm (1024–1439) paylaşımların ALTINDA; profil ile paylaşımlar arasına girmesin. */}
+      {kampusYerlesimi === 'akis' && kampusPaneli('akis') && (
+        <div className="min-w-0">{kampusPaneli('akis')}</div>
       )}
 
         </div>
