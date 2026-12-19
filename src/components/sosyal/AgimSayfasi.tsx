@@ -923,6 +923,9 @@ export const AgimSayfasi: React.FC<Props> = ({
               {/* 19 Aralık 2026: "Bağlantılar" düğmesi kalktı (kullanıcı işareti); istekler bildirimlerden açılıyor. */}
             </div>
 
+            {/* 19 Aralık 2026 (kullanıcı isteği): kişi önerileri şirketlerin ÜSTÜNDE. */}
+            {kullaniciId && <TaniyorOlabilecegin veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
+
             <section aria-labelledby="agim-takip" className="rounded-2xl border border-gray-200 bg-white p-4">
               <h2 id="agim-takip" className="mb-3 text-sm font-extrabold text-gray-900">
                 Takip ettiğin şirketler
@@ -936,7 +939,6 @@ export const AgimSayfasi: React.FC<Props> = ({
               sütunun "aynı alandaki kişiler" kartı (24 ilan alanına bakıyordu)
               kapalı: `sektorId={null}`; ilan ve rehber kartları aynen duruyor.
             */}
-            <TaniyorOlabilecegin veri={alanVerisi} onNavigate={onNavigate} />
             {kullaniciId && <AgimYanSutun kullaniciId={kullaniciId} sektorId={null} onNavigate={onNavigate} />}
           </div>
         </aside>
