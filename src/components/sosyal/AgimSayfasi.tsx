@@ -24,6 +24,7 @@ import { MesajKutusuDugmesi } from '../mesaj/MesajKutusuDugmesi';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { BaglantiSeridi } from './BaglantiSeridi';
 import { FotografPaylasGirisi } from './FotografPaylasGirisi';
+import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilFotografi } from './ProfilFotografi';
 import { KisiListesi, KullaniciAramaSonuclari } from './KullaniciArama';
 import { TakipListesi, useTakipListesi } from './TakipListesi';
@@ -750,24 +751,21 @@ export const AgimSayfasi: React.FC<Props> = ({
             Paylaşım akışı fotoğrafla başlıyor; ikon bunu söylüyor. Geniş
             ekranda sol sütundaki düğme duruyor; ikinci bir FAB yok.
           */}
-          <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 lg:hidden">
+          <div className="flex items-start gap-3 border-b border-gray-200 bg-white px-4 py-3 lg:hidden">
             <ProfilFotografi
               ad={benimAd}
               yol={benim?.avatarYolu ?? null}
               yedekAdres={ogrenciAvatarAdresi}
               className="h-10 w-10 shrink-0 rounded-full text-sm"
             />
-            <FotografPaylasGirisi
+            {/* 19 Aralık 2026: yazı paylaşımı (X gibi); fotoğraf düğmesi kutunun içinde. */}
+            <YaziPaylasimKutusu
               hazirMi={durum !== 'yukleniyor'}
               paylasabilirMi={paylasabilirMi}
               onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
               onNavigate={onNavigate}
               /* Paylaşım bitince akış sunucudan yeniden okunuyor. */
               onTamamlandi={() => setTazeleme((n) => n + 1)}
-              dugmeSinifi={`flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-4 text-left text-sm text-gray-600 transition-colors hover:bg-gray-100 ${ODAK_HALKASI}`}
-              ikonSinifi="h-5 w-5 shrink-0 text-gray-500"
-              etiket="Bir şey paylaş…"
-              erisilebilirAd="Bir şey paylaş: fotoğraf seç"
             />
           </div>
           {/*
@@ -777,23 +775,20 @@ export const AgimSayfasi: React.FC<Props> = ({
           */}
           {bolum === 'akis' && (
             <div className="mb-4 hidden rounded-2xl border border-gray-200 bg-white p-4 lg:block">
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-3">
                 <ProfilFotografi
                   ad={benimAd}
                   yol={benim?.avatarYolu ?? null}
                   yedekAdres={ogrenciAvatarAdresi}
                   className="h-11 w-11 shrink-0 rounded-full text-sm"
                 />
-                <FotografPaylasGirisi
+                <YaziPaylasimKutusu
                   hazirMi={durum !== 'yukleniyor'}
                   paylasabilirMi={paylasabilirMi}
                   onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
                   onNavigate={onNavigate}
                   onTamamlandi={() => setTazeleme((n) => n + 1)}
-                  dugmeSinifi={`flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-5 text-left text-sm text-gray-600 transition-colors hover:border-blue-200 hover:bg-blue-50/50 ${ODAK_HALKASI}`}
-                  ikonSinifi="h-5 w-5 shrink-0 text-blue-600"
-                  etiket={alanVerisi.alan ? `${alanVerisi.alan.ad} alanınla bir şey paylaş…` : 'Bir şey paylaş…'}
-                  erisilebilirAd="Bir şey paylaş: fotoğraf seç"
+                  yerTutucu={alanVerisi.alan ? `${alanVerisi.alan.ad} alanınla ilgili ne düşünüyorsun?` : 'Ne düşünüyorsun?'}
                 />
               </div>
               {/*
@@ -826,7 +821,7 @@ export const AgimSayfasi: React.FC<Props> = ({
                 ))}
               </div>
               <p className="mt-1 pl-14 text-xs text-gray-500">
-                Fotoğrafını seç, açıklamanı yaz; kimin göreceğini paylaşırken seçersin.
+                En çok 280 karakter yaz ya da fotoğraf seç; kimin göreceğini sen seçersin.
               </p>
             </div>
           )}

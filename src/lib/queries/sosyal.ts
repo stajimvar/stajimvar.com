@@ -1023,6 +1023,8 @@ const PAYLASIM_CUMLELERI: Record<string, string> = {
   'zaten-tamamlanmis': 'Bu paylaşım zaten tamamlanmış.',
   'yayimlanmis-paylasim-iptal-edilemez':
     'Tamamlanmış paylaşım iptal edilemiyor; onun yolu arşivlemek.',
+  'yazi-bos': 'Paylaşmak için bir şey yaz.',
+  'yazi-280': 'Yazı paylaşımı en çok 280 karakter olabilir.',
 };
 
 function paylasimHatasi(
@@ -1203,6 +1205,54 @@ export async function paylasimOlustur(girdi: PaylasimGirdisi): Promise<string> {
     return postId;
   } catch (sorun) {
     await paylasimTemizle(yuklenenler, postId);
+    throw sorun;
+  }
+}
+
+/** Yazı paylaşımının üst sınırı (sunucuda `yazi-280`). */
+export const YAZI_EN_FAZLA = 280;
+
+/**
+ * YAZI PAYLAŞIMI (19 Aralık 2026, "X gibi"): fotoğrafsız, en çok 280
+ * karakter. Aynı üç adımlı yol; yalnız medya listesi boş. Görünürlük
+ * kapısı fotoğraflı paylaşımla aynı (kitle + durum).
+ */
+export async function yaziPaylas(girdi: {
+  istemciAnahtari: string;
+  metin: string;
+  kitle: PaylasimKitlesi;
+  tur?: PaylasimTuru | null;
+}): Promise<string> {
+  const metin = girdi.metin.trim();
+  if (!metin) throw new SosyalHata(PAYLASIM_CUMLELERI['yazi-bos'], 'yazi-bos');
+  if (metin.length > YAZI_EN_FAZLA) throw new SosyalHata(PAYLASIM_CUMLELERI['yazi-280'], 'yazi-280');
+
+  const { data: taslak, error: baslatHatasi } = await db.rpc('sosyal_paylasim_baslat', {
+    p_istemci_anahtari: girdi.istemciAnahtari,
+    p_aciklama: metin,
+    p_kitle: girdi.kitle,
+  });
+  if (baslatHatasi) throw paylasimHatasi('Paylaşım başlatılamadı', baslatHatasi);
+  const satir = Array.isArray(taslak) ? taslak[0] : taslak;
+  if (!satir?.id) throw new SosyalHata('Paylaşım başlatılamadı; sunucu taslağı döndürmedi.', 'taslak-yok');
+  const postId: string = satir.id;
+
+  try {
+    if (girdi.tur) {
+      const { data: turSatiri, error: turHatasi } = await db
+        .from('posts')
+        .update({ tur: girdi.tur })
+        .eq('id', postId)
+        .select('id');
+      if (turHatasi || !turSatiri?.length) {
+        throw paylasimHatasi('Paylaşım türü kaydedilemedi', turHatasi ?? { message: 'satır güncellenmedi' });
+      }
+    }
+    const { error } = await db.rpc('sosyal_paylasim_tamamla', { p_post_id: postId, p_medya: [] });
+    if (error) throw paylasimHatasi('Paylaşım tamamlanamadı', error);
+    return postId;
+  } catch (sorun) {
+    await paylasimTemizle([], postId);
     throw sorun;
   }
 }

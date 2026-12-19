@@ -1076,7 +1076,9 @@ test('paylaşım girişi TEK bileşen; besteci ana pakete binmiyor', () => {
     profilindeki düğme için duruyor.
   */
   const akis = oku('src/components/sosyal/AgimSayfasi.tsx');
-  assert.match(akis, /etiket="Bir şey paylaş…"/);
+  /* 19 Aralık 2026: giriş yazı paylaşım kutusu; fotoğraf düğmesi kutunun içinde. */
+  assert.match(akis, /<YaziPaylasimKutusu/);
+  assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/);
   assert.doesNotMatch(akis, /İlk paylaşımını oluştur\n/);
   assert.match(oku('src/sirket/SirketProfilGorunumu.tsx'), /onClick=\{\(\) => paylasKolu\.current\?\.sec\(\)\}/);
   assert.match(giris, /React\.useImperativeHandle\(kol, \(\) => \(\{ sec: fotografSec \}\)\);/);

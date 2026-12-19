@@ -16,7 +16,7 @@ test('kulüp sayfası: geri bağlantısı, afiş, Akış/Üyeler sekmeleri, Kul�
   assert.match(kod, /<h1[^>]*>\{topluluk\.ad\}<\/h1>/);
   assert.match(kod, /etiket: 'Akış'/);
   assert.match(kod, /etiket: 'Üyeler'/);
-  assert.match(kod, /etiket="Kulüpte bir paylaşım yap…"/);
+  assert.match(kod, /yerTutucu="Kulüpte bir paylaşım yap…"/);
   assert.match(kod, /Kulüp Hakkında/);
   assert.match(TOPLULUK, /<KulupSayfasi\b/);
 });

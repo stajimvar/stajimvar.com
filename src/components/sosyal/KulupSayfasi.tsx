@@ -15,7 +15,7 @@ import { KULUP_GORSELI_OLANLAR } from '../../lib/kulup-kategorileri.mjs';
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import { KULUP_IKONLARI } from './SektorKulupleri';
 import { AkisKarti } from './AkisKarti';
-import { FotografPaylasGirisi } from './FotografPaylasGirisi';
+import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilFotografi } from './ProfilFotografi';
 
 /**
@@ -196,17 +196,14 @@ export const KulupSayfasi: React.FC<{
             </div>
           ) : sekme === 'akis' ? (
             <>
-              <div className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4">
-                <FotografPaylasGirisi
+              <div className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+                <YaziPaylasimKutusu
                   hazirMi
                   paylasabilirMi={paylasabilirMi}
                   onOnKosulEksik={() => onNavigate('/cv')}
                   onNavigate={onNavigate}
                   onTamamlandi={() => setTazele((n) => n + 1)}
-                  dugmeSinifi={`flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-gray-50 px-5 text-left text-sm text-gray-600 hover:border-blue-200 hover:bg-blue-50/50 ${ODAK_HALKASI}`}
-                  ikonSinifi="h-5 w-5 shrink-0 text-blue-600"
-                  etiket="Kulüpte bir paylaşım yap…"
-                  erisilebilirAd="Kulüpte paylaşım yap: fotoğraf seç"
+                  yerTutucu="Kulüpte bir paylaşım yap…"
                 />
               </div>
               {akis === null ? (

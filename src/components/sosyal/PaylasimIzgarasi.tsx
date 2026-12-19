@@ -297,7 +297,15 @@ const PaylasimKarti: React.FC<KartProps> = ({
           </span>
         )}
 
-        {!paylasim.kapakYolu && (
+        {/* Yazı paylaşımı (19 Aralık 2026): kapakta metnin kendisi. */}
+        {!paylasim.kapakYolu && paylasim.aciklama && (
+          <span className="flex h-full w-full items-center justify-center bg-blue-50 p-3 text-center">
+            <span className="line-clamp-6 break-words text-xs font-semibold leading-snug text-gray-900 sm:text-sm">
+              {paylasim.aciklama}
+            </span>
+          </span>
+        )}
+        {!paylasim.kapakYolu && !paylasim.aciklama && (
           <span className="flex h-full w-full items-center justify-center px-2 text-center text-[11px] text-gray-600">
             Görsel yok
           </span>
