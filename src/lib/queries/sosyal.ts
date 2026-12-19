@@ -2597,7 +2597,7 @@ export async function kurucuDurumumuGetir(): Promise<KurucuDurumu[]> {
 export async function kurucuRozetleriGetir(profilId: string): Promise<{ sektorAdi: string; sira: number }[]> {
   const { data, error } = await db
     .from('kurucu_uyeler')
-    .select('sira, sectors ( ad )')
+    .select('sira, sectors!kurucu_uyeler_sector_id_fkey ( ad )')
     .eq('profile_id', profilId)
     .order('verildi_at', { ascending: true });
   if (error) hata('Kurucu rozetleri alınamadı', error);

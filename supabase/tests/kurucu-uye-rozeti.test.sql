@@ -70,7 +70,8 @@ begin
     values (k, k::text || '@ornek.test', 'Kurucu ' || i)
     on conflict (id) do nothing;
     insert into public.social_profiles (profile_id, username, sirket_id)
-    values (k, 'kurucu_test_' || i,
+    -- Kullanıcı adı yalnız a-z (social_profiles_username_harf).
+    values (k, 'kurucutest' || chr(97 + i / 26) || chr(97 + i % 26),
             case when i = 53 then 'c00000cc-0000-4000-8000-0000000000cc'::uuid else null end)
     on conflict (profile_id) do nothing;
   end loop;
