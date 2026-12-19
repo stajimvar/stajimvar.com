@@ -2565,6 +2565,48 @@ export async function sosyalTopluluklariGetir(): Promise<AlanToplulugu[]> {
   }));
 }
 
+/** Kulüp başına kurucu rozeti durumu (20270321010000). */
+export interface KurucuDurumu {
+  sektorId: string;
+  /** Çağıran bu kulübün kurucu üyesi mi (kalıcı rozet). */
+  kurucuMuyum: boolean;
+  /** İlk 50 kontenjanı hâlâ açık mı. Sayı bilerek verilmiyor (üye sayısı üye olmayana kapalı). */
+  kontenjanAcik: boolean;
+}
+
+/**
+ * KURUCU ÜYE ROZETİ — çağıranın kulüp bazında durumu.
+ *
+ * Rozeti tetikleyici yazıyor (katılma anında, ilk 50 öğrenci); istemci
+ * yalnız okuyor. Oturum yoksa sunucu boş liste dönüyor.
+ */
+export async function kurucuDurumumuGetir(): Promise<KurucuDurumu[]> {
+  const { data, error } = await db.rpc('kurucu_durumum', {});
+  if (error) hata('Kurucu üye durumu alınamadı', error);
+  return (data ?? []).map((satir: any) => ({
+    sektorId: String(satir.sector_id),
+    kurucuMuyum: Boolean(satir.kurucu_miyim),
+    kontenjanAcik: Boolean(satir.kontenjan_acik),
+  }));
+}
+
+/**
+ * Bir profilin kurucu rozetleri (kulüp adıyla). Görünürlük RLS'te:
+ * kişinin kendisi ve o kulübün üyeleri görür; başkası boş liste alır.
+ */
+export async function kurucuRozetleriGetir(profilId: string): Promise<{ sektorAdi: string; sira: number }[]> {
+  const { data, error } = await db
+    .from('kurucu_uyeler')
+    .select('sira, sectors ( ad )')
+    .eq('profile_id', profilId)
+    .order('verildi_at', { ascending: true });
+  if (error) hata('Kurucu rozetleri alınamadı', error);
+  return (data ?? []).map((satir: any) => ({
+    sektorAdi: String(satir.sectors?.ad ?? ''),
+    sira: Number(satir.sira),
+  }));
+}
+
 /**
  * Topluluk katıl/ayrıl hatasını cümleye çeviriyor.
  *
