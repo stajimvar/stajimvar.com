@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Compass, Layers, Newspaper, Search, UserRound, Users, X } from 'lucide-react';
+import { Bell, Compass, FolderKanban, Layers, MessageCircleQuestion, Newspaper, Search, Sparkles, UserRound, Users, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   akisiGetir,
@@ -19,6 +19,7 @@ import {
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
 import { AgimYanSutun } from './AgimYanSutun';
+import { SektorKulupleri } from './SektorKulupleri';
 import { MesajKutusuDugmesi } from '../mesaj/MesajKutusuDugmesi';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { BaglantiSeridi } from './BaglantiSeridi';
@@ -706,7 +707,7 @@ export const AgimSayfasi: React.FC<Props> = ({
           ikinci bir paylaşım yolu değil, aynı kolun ikinci tutamağı.
         */}
         <nav aria-label="Topluluk" className="hidden w-[240px] shrink-0 lg:block xl:w-[260px]">
-          <div className="sticky top-6 space-y-1">
+          <div className="space-y-1">
             {/*
               BEŞ BAĞLANTI (Faz C, 8 Aralık 2026): Akış, Alanım, Keşfet,
               Bağlantılar, Profilim. Hepsi gerçek adres; seçili olan bulunulan
@@ -756,6 +757,15 @@ export const AgimSayfasi: React.FC<Props> = ({
                 dugmeSinifi="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700"
                 etiket="Fotoğraf paylaş"
               />
+            </div>
+
+            {/*
+              SEKTÖR KULÜPLERİ VE KURUCU ÜYE KUTUSU (19 Aralık 2026, kullanıcı
+              tasarımı). Menü artık yapışkan değil: altındaki kartlarla
+              birlikte sayfayla kayıyor, uzun sütun ekrandan taşmıyor.
+            */}
+            <div className="space-y-4 pt-5">
+              <SektorKulupleri onNavigate={onNavigate} />
             </div>
           </div>
         </nav>
@@ -843,7 +853,36 @@ export const AgimSayfasi: React.FC<Props> = ({
                   erisilebilirAd="Bir şey paylaş: fotoğraf seç"
                 />
               </div>
-              <p className="mt-2 pl-14 text-xs text-gray-500">
+              {/*
+                TÜR KISAYOLLARI (19 Aralık 2026, kullanıcı tasarımı): aynı
+                besteci, tür önceden seçili açılıyor. Fotoğraf yine zorunlu
+                (kullanıcı kararı); seçici fotoğrafla başlıyor.
+              */}
+              <div className="mt-3 flex flex-wrap gap-1 border-t border-gray-100 pt-3 pl-12">
+                {(
+                  [
+                    { tur: 'deneyim', etiket: 'Deneyim Paylaş', ikon: Sparkles },
+                    { tur: 'soru', etiket: 'Soru Sor', ikon: MessageCircleQuestion },
+                    { tur: 'proje', etiket: 'Proje Paylaş', ikon: FolderKanban },
+                  ] as const
+                ).map((k) => (
+                  <FotografPaylasGirisi
+                    key={k.tur}
+                    hazirMi={durum !== 'yukleniyor'}
+                    paylasabilirMi={paylasabilirMi}
+                    onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
+                    onNavigate={onNavigate}
+                    onTamamlandi={() => setTazeleme((n) => n + 1)}
+                    varsayilanTur={k.tur}
+                    ikon={k.ikon}
+                    dugmeSinifi={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 ${RENK_GECISI} ${ODAK_HALKASI}`}
+                    ikonSinifi="h-5 w-5 text-blue-600"
+                    etiket={k.etiket}
+                    erisilebilirAd={`${k.etiket}: fotoğraf seç`}
+                  />
+                ))}
+              </div>
+              <p className="mt-1 pl-14 text-xs text-gray-500">
                 Fotoğrafını seç, açıklamanı yaz; kimin göreceğini paylaşırken seçersin.
               </p>
             </div>
@@ -866,7 +905,7 @@ export const AgimSayfasi: React.FC<Props> = ({
                 <div
                   role="group"
                   aria-label="Paylaşım türü"
-                  className="-mx-0 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:px-0"
+                  className="mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:px-0"
                 >
                   {[{ deger: null, cogul: 'Tümü' }, ...PAYLASIM_TURLERI].map((t) => {
                     const secili = turSuzgeci === t.deger;

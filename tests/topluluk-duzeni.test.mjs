@@ -1,0 +1,71 @@
+/**
+ * TOPLULUK YENİ DÜZENİ (19 Aralık 2026, kullanıcı tasarımı + kararları):
+ * sektör kulüpleri sol sütunda (üye sayısı yok), kurucu üye kutusu gerçek
+ * duruma göre, paylaşım kutusunda tür kısayolları, belirgin "Kaydet".
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { kulupSirala } from '../src/lib/kulup-siralama.mjs';
+
+const oku = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+/* Yorumlar ayıklanıyor: açıklamalar "en aktif yok" gibi cümleler içeriyor. */
+const yorumsuz = (k) => k.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const KULUP = yorumsuz(oku('src/components/sosyal/SektorKulupleri.tsx'));
+const AGIM = oku('src/components/sosyal/AgimSayfasi.tsx');
+const KART = oku('src/components/sosyal/AkisKarti.tsx');
+const GIRIS = oku('src/components/sosyal/FotografPaylasGirisi.tsx');
+const OLUSTUR = oku('src/components/sosyal/PaylasimOlustur.tsx');
+const TOPLULUK = oku('src/components/sosyal/TopluluklarSayfasi.tsx');
+
+test('kulüp kartı: üye sayısı ve uydurma "en aktif" etiketi yok', () => {
+  assert.doesNotMatch(KULUP, /uyeSayisi/);
+  assert.doesNotMatch(KULUP, /En Aktif|en aktif'/i);
+  assert.match(KULUP, /export const GOSTERILEN_KULUP = 6;/);
+  assert.match(KULUP, /Tüm kulüpleri gör \(\{kulupler\.length\}\)/);
+});
+
+test('seçili kulübün solunda 3 px mavi çizgi; her kulübün ikonu var', () => {
+  assert.match(KULUP, /absolute inset-y-1\.5 left-0 w-\[3px\] rounded-full bg-blue-600/);
+  const slugSayisi = (KULUP.match(/^\s+'[a-z-]+': [A-Za-z0-9]+,$/gm) ?? []).length;
+  assert.equal(slugSayisi, 24, 'canlıdaki 24 aktif sektörün her birine ikon');
+});
+
+test('kulüp sırası: üye, sonra bölüme açık, sonra katalog sırası', () => {
+  const liste = [
+    { slug: 'a', uyeMiyim: false, uygunMu: false },
+    { slug: 'b', uyeMiyim: false, uygunMu: true },
+    { slug: 'c', uyeMiyim: true, uygunMu: false },
+    { slug: 'd', uyeMiyim: false, uygunMu: false },
+  ];
+  assert.deepEqual(kulupSirala(liste).map((k) => k.slug), ['c', 'b', 'a', 'd']);
+});
+
+test('kurucu kutusu yalnız gerçek durumda: rozet ya da açık kontenjan daveti', () => {
+  assert.match(KULUP, /benimKulubum && benimDurum\?\.kurucuMuyum \?/);
+  assert.match(KULUP, /benimKulubum && !benimKulubum\.uyeMiyim && benimDurum\?\.kontenjanAcik \?/);
+  assert.match(KULUP, /: null\}/);
+  /* Kalan kontenjan sayısı yazılmıyor. */
+  assert.doesNotMatch(KULUP, /kalan|\d+ kişi kaldı/i);
+  assert.match(TOPLULUK, /kurucu\.get\(topluluk\.sektorId\)\?\.kurucuMuyum \?/);
+});
+
+test('Topluluk sol sütununda kulüpler; menü yapışkan değil', () => {
+  assert.match(AGIM, /<SektorKulupleri onNavigate=\{onNavigate\} \/>/);
+  assert.doesNotMatch(AGIM, /sticky top-6 space-y-1/);
+});
+
+test('paylaşım kutusu tür kısayolları besteciyi türle açıyor (fotoğraf yine zorunlu)', () => {
+  for (const [tur, etiket] of [['deneyim', 'Deneyim Paylaş'], ['soru', 'Soru Sor'], ['proje', 'Proje Paylaş']]) {
+    assert.match(AGIM, new RegExp(`\\{ tur: '${tur}', etiket: '${etiket}'`));
+  }
+  assert.match(AGIM, /varsayilanTur=\{k\.tur\}/);
+  assert.match(GIRIS, /baslangicTuru=\{varsayilanTur\}/);
+  assert.match(OLUSTUR, /React\.useState<PaylasimTuru \| null>\(baslangicTuru\)/);
+  assert.match(OLUSTUR, /Paylaşım için en az bir fotoğraf seçmen gerekiyor\./);
+});
+
+test('kaydet belirgin; süzgeç ile ilk paylaşım arası açıldı', () => {
+  assert.match(KART, /fill-blue-600 text-blue-600/);
+  assert.match(AGIM, /className="mb-5 flex gap-2 overflow-x-auto/);
+});

@@ -312,9 +312,11 @@ export const AkisKarti: React.FC<Props> = ({
           onClick={kayitDegistir}
           aria-pressed={kayitliMi}
           aria-label={kayitliMi ? 'Kaydı kaldır' : 'Kaydet'}
-          className={`${EYLEM} ml-auto`}
+          /* Kaydet daha belirgin (19 Aralık 2026, öneri 4): kayıtlıyken dolu mavi,
+             üstüne gelince mavi. */
+          className={`${EYLEM} ml-auto ${kayitliMi ? 'text-blue-600' : 'hover:text-blue-600'}`}
         >
-          <Bookmark aria-hidden className={`h-6 w-6 ${kayitliMi ? 'fill-gray-900' : ''}`} />
+          <Bookmark aria-hidden className={`h-6 w-6 ${kayitliMi ? 'fill-blue-600 text-blue-600' : ''}`} />
         </button>
       </div>
 
