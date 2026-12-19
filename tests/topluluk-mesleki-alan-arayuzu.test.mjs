@@ -15,9 +15,12 @@ const agim = oku('src/components/sosyal/AgimSayfasi.tsx');
 const parca = oku('src/components/sosyal/MeslekiAlanParcalari.tsx');
 const sorgu = oku('src/lib/queries/mesleki-alan.ts');
 
-test('sol menü: Akış, Alanım, Keşfet, Bağlantılar, Profilim — hepsi gerçek adres', () => {
-  const sira = [...agim.matchAll(/\{ ad: '([^']+)', yol: '([^']+)'/g)].map((m) => `${m[1]}:${m[2]}`);
-  assert.deepEqual(sira, ['Akış:/agim', 'Alanım:/agim/alanim', 'Keşfet:/agim/kesfet', 'Bağlantılar:/agim/baglantilar', 'Profilim:/cv']);
+test('sol menü kalktı (19 Aralık 2026); Alanım, Keşfet ve Bağlantılar başka kartlardan gerçek adresle açılıyor', () => {
+  /* Kullanıcı işaretli ekranla menüyü kaldırdı; adresler ve görünümler duruyor. */
+  assert.doesNotMatch(agim, /\{ ad: 'Akış', yol: '\/agim'/);
+  assert.match(agim, /href="\/agim\/alanim"/);
+  assert.match(agim, /onNavigate\('\/agim\/baglantilar'\)/);
+  assert.match(parca, /href="\/agim\/kesfet"/);
   const app = oku('src/App.tsx');
   assert.match(app, /temizYol === '\/agim\/alanim' \? 'alanim' : temizYol === '\/agim\/kesfet' \? 'kesfet' : 'akis'/);
   const ara = oku('functions/_middleware.ts');

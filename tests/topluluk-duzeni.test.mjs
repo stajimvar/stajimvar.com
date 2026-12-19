@@ -50,9 +50,16 @@ test('kurucu kutusu yalnız gerçek durumda: rozet ya da açık kontenjan daveti
   assert.match(TOPLULUK, /kurucu\.get\(topluluk\.sektorId\)\?\.kurucuMuyum \?/);
 });
 
-test('Topluluk sol sütununda kulüpler; menü yapışkan değil', () => {
-  assert.match(AGIM, /<SektorKulupleri onNavigate=\{onNavigate\} \/>/);
-  assert.doesNotMatch(AGIM, /sticky top-6 space-y-1/);
+test('Topluluk sol sütunu yalnız kulüpler; menü bağlantıları ve Fotoğraf paylaş kalktı', () => {
+  assert.match(AGIM, /<aside aria-label="Sektör kulüpleri"[^>]*>\s*<SektorKulupleri onNavigate=\{onNavigate\} \/>\s*<\/aside>/);
+  assert.doesNotMatch(AGIM, /<nav aria-label="Topluluk"/);
+  assert.doesNotMatch(AGIM, /etiket="Fotoğraf paylaş"/);
+});
+
+test('geniş ekranda alan kartı yalnız alan yokken; bilgisi profil kartında; Keşfet öneri kartında', () => {
+  assert.match(AGIM, /\$\{alanVerisi\.alan \? 'lg:hidden' : ''\}/);
+  assert.match(AGIM, /\(alanVerisi\.uyeler\.get\(alanVerisi\.alan\.id\) \?\? \[\]\)\.length\}<\/b> öğrenci/);
+  assert.match(AGIM, /<TaniyorOlabilecegin veri=\{alanVerisi\} onNavigate=\{onNavigate\} \/>/);
 });
 
 test('paylaşım kutusu tür kısayolları besteciyi türle açıyor (fotoğraf yine zorunlu)', () => {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Compass, FolderKanban, Layers, MessageCircleQuestion, Newspaper, Search, Sparkles, UserRound, Users, X } from 'lucide-react';
+import { Bell, FolderKanban, MessageCircleQuestion, Search, Sparkles, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   akisiGetir,
@@ -28,7 +28,7 @@ import { ProfilFotografi } from './ProfilFotografi';
 import { KisiListesi, KullaniciAramaSonuclari } from './KullaniciArama';
 import { TakipListesi, useTakipListesi } from './TakipListesi';
 import {
-  AlanOnerileri,
+  TaniyorOlabilecegin,
   AlanimUyeleri,
   IliskiliAlanlarKesfi,
   MeslekiAlanKarti,
@@ -694,81 +694,18 @@ export const AgimSayfasi: React.FC<Props> = ({
       */}
       <div className={`mx-auto w-full ${SAYFA_GENISLIGI} gap-6 px-0 lg:flex lg:items-start lg:px-8 lg:pt-6 xl:gap-8 xl:px-10`}>
         {/*
-          SOL NAVİGASYON — YALNIZ GENİŞ EKRAN (onaylanan tasarım)
+          SOL SÜTUN — YALNIZ GENİŞ EKRAN: SEKTÖR KULÜPLERİ
 
-          Telefonda alt menü zaten bu işi yapıyor; orada ikinci bir menü
-          çizmek aynı bağlantıları iki kez göstermek olurdu. Geniş
-          ekranda akışın solu boştu ve akış 600 piksele kadar
-          genişliyordu: fotoğraf kartı gereğinden büyük, göz satır başını
-          kaybediyordu. Akış 500 piksele indi, sol sütun gezinmeyi aldı.
-
-          Üç bağlantı da GERÇEK adres: `/agim`, `/agim/baglantilar`,
-          `/cv`. "Fotoğraf paylaş" üst çubuktaki ile AYNI bileşen —
-          ikinci bir paylaşım yolu değil, aynı kolun ikinci tutamağı.
+          19 Aralık 2026 (kullanıcı isteği, işaretli ekran görüntüsü): Akış /
+          Alanım / Keşfet / Bağlantılar / Profilim bağlantıları ve "Fotoğraf
+          paylaş" düğmesi kalktı. Yerleri: paylaşım akışın başındaki kutuda,
+          Bağlantılar ve alanın sağdaki profil kartında, Keşfet sağdaki
+          "Tanıyor olabileceğin kişiler" kartında, Profilim üst çubukta.
+          Telefonda alt menü ve alan kartı aynen duruyor.
         */}
-        <nav aria-label="Topluluk" className="hidden w-[240px] shrink-0 lg:block xl:w-[260px]">
-          <div className="space-y-1">
-            {/*
-              BEŞ BAĞLANTI (Faz C, 8 Aralık 2026): Akış, Alanım, Keşfet,
-              Bağlantılar, Profilim. Hepsi gerçek adres; seçili olan bulunulan
-              görünüm.
-            */}
-            {[
-              { ad: 'Akış', yol: '/agim', ikon: Newspaper, gorunum: 'akis' },
-              { ad: 'Alanım', yol: '/agim/alanim', ikon: Layers, gorunum: 'alanim' },
-              { ad: 'Keşfet', yol: '/agim/kesfet', ikon: Compass, gorunum: 'kesfet' },
-              { ad: 'Bağlantılar', yol: '/agim/baglantilar', ikon: Users, gorunum: null },
-              { ad: 'Profilim', yol: '/cv', ikon: UserRound, gorunum: null },
-            ].map((oge) => {
-              const secili = oge.gorunum === bolum;
-              const Ikon = oge.ikon;
-              return (
-                <a
-                  key={oge.yol}
-                  href={oge.yol}
-                  onClick={(olay) => {
-                    if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.button !== 0) return;
-                    olay.preventDefault();
-                    onNavigate(oge.yol);
-                  }}
-                  aria-current={secili ? 'page' : undefined}
-                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold transition-colors ${ODAK_HALKASI} ${
-                    secili ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
-                  }`}
-                >
-                  <Ikon aria-hidden className={`h-5 w-5 ${secili ? 'text-blue-600' : 'text-gray-500'}`} />
-                  {oge.ad}
-                  {oge.ad === 'Bağlantılar' && bekleyenIstek > 0 && (
-                    <span className="ml-auto rounded-full bg-rose-600 px-1.5 text-[11px] font-bold leading-5 text-white">
-                      {bekleyenIstek}
-                    </span>
-                  )}
-                </a>
-              );
-            })}
-
-            <div className="pt-3">
-              <FotografPaylasGirisi
-                hazirMi={durum !== 'yukleniyor'}
-                paylasabilirMi={paylasabilirMi}
-                onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
-                onNavigate={onNavigate}
-                onTamamlandi={() => setTazeleme((n) => n + 1)}
-                dugmeSinifi="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-                etiket="Fotoğraf paylaş"
-              />
-            </div>
-
-            {/*
-              SEKTÖR KULÜPLERİ VE KURUCU ÜYE KUTUSU (19 Aralık 2026, kullanıcı
-              tasarımı). Menü artık yapışkan değil: altındaki kartlarla
-              birlikte sayfayla kayıyor, uzun sütun ekrandan taşmıyor.
-            */}
-            <div className="space-y-4 pt-5">
-              <SektorKulupleri onNavigate={onNavigate} />
-            </div>
-          </div>
-        </nav>
+        <aside aria-label="Sektör kulüpleri" className="hidden w-[240px] shrink-0 space-y-4 lg:block xl:w-[260px]">
+          <SektorKulupleri onNavigate={onNavigate} />
+        </aside>
 
         <main className="min-w-0 flex-1">
           {/*
@@ -778,7 +715,12 @@ export const AgimSayfasi: React.FC<Props> = ({
             Faz A tablolarından. Telefonda da görünüyor: Alanım ve Keşfet'e
             giden tek yol orada (sol menü yalnız geniş ekranda).
           */}
-          <div className="px-4 pt-3 sm:px-0 sm:pt-0 sm:mb-4">
+          {/*
+            19 Aralık 2026: geniş ekranda alan kartı kalktı (bilgisi sağdaki
+            profil kartında). Alan henüz yoksa tamamlama kartı yine görünüyor;
+            telefonda kart aynen duruyor (Alanım ve Keşfet'e giden yol orada).
+          */}
+          <div className={`px-4 pt-3 sm:px-0 sm:pt-0 sm:mb-4 ${alanVerisi.alan ? 'lg:hidden' : ''}`}>
             <MeslekiAlanKarti
               veri={alanVerisi}
               bolumVar={Boolean(benim?.bolumId)}
@@ -947,10 +889,35 @@ export const AgimSayfasi: React.FC<Props> = ({
                   <p className="truncate text-sm font-bold text-gray-900">{benimAd}</p>
                   {/* Mesleki alan (45 alan); eski 24 ilan alanı burada artık yazılmıyor. */}
                   {alanVerisi.alan && (
-                    <p className="truncate text-xs text-gray-600">{alanVerisi.alan.ad}</p>
+                    <a
+                      href="/agim/alanim"
+                      onClick={(olay) => {
+                        if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+                        olay.preventDefault();
+                        onNavigate('/agim/alanim');
+                      }}
+                      className="block truncate text-xs font-semibold text-blue-700 hover:underline"
+                    >
+                      {alanVerisi.alan.ad}
+                    </a>
                   )}
                 </div>
               </div>
+
+              {/* Alanın gerçek sayıları (eski orta kart), tek satır; veri yoksa satır yok. */}
+              {alanVerisi.alan && (
+                <p className="mt-3 text-xs text-gray-600">
+                  <b className="text-gray-900">{(alanVerisi.uyeler.get(alanVerisi.alan.id) ?? []).length}</b> öğrenci
+                  {alanVerisi.paylasim && (
+                    <>
+                      {' · '}
+                      <b className="text-gray-900">{alanVerisi.paylasim.son30}</b> paylaşım (30 gün)
+                    </>
+                  )}
+                  {' · '}
+                  <b className="text-gray-900">{alanVerisi.iliskiler.length}</b> ilişkili alan
+                </p>
+              )}
 
               <button
                 type="button"
@@ -975,7 +942,7 @@ export const AgimSayfasi: React.FC<Props> = ({
               sütunun "aynı alandaki kişiler" kartı (24 ilan alanına bakıyordu)
               kapalı: `sektorId={null}`; ilan ve rehber kartları aynen duruyor.
             */}
-            <AlanOnerileri veri={alanVerisi} onNavigate={onNavigate} />
+            <TaniyorOlabilecegin veri={alanVerisi} onNavigate={onNavigate} />
             {kullaniciId && <AgimYanSutun kullaniciId={kullaniciId} sektorId={null} onNavigate={onNavigate} />}
           </div>
         </aside>
