@@ -1,7 +1,14 @@
 import React from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
-import { SosyalHata, YAZI_EN_FAZLA, yaziPaylas, type PaylasimKitlesi } from '../../lib/queries/sosyal';
+import {
+  PAYLASIM_TURLERI,
+  SosyalHata,
+  YAZI_EN_FAZLA,
+  yaziPaylas,
+  type PaylasimKitlesi,
+  type PaylasimTuru,
+} from '../../lib/queries/sosyal';
 import { FotografPaylasGirisi } from './FotografPaylasGirisi';
 
 /**
@@ -21,6 +28,8 @@ export const YaziPaylasimKutusu: React.FC<{
 }> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onNavigate, onTamamlandi, yerTutucu = 'Ne düşünüyorsun?' }) => {
   const [metin, setMetin] = React.useState('');
   const [kitle, setKitle] = React.useState<PaylasimKitlesi>('baglantilarim');
+  /* 20 Aralık 2026: tür etiketi yazı paylaşımında da seçilebiliyor (Etkinlik, Soru …). */
+  const [tur, setTur] = React.useState<PaylasimTuru | ''>('');
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
   const [hata, setHata] = React.useState<string | null>(null);
   /* Bir deneme = bir anahtar: çift tıklama iki paylaşım bırakmasın. */
@@ -40,9 +49,10 @@ export const YaziPaylasimKutusu: React.FC<{
     setGonderiliyor(true);
     setHata(null);
     try {
-      await yaziPaylas({ istemciAnahtari: anahtar.current, metin, kitle });
+      await yaziPaylas({ istemciAnahtari: anahtar.current, metin, kitle, tur: tur || null });
       anahtar.current = crypto.randomUUID();
       setMetin('');
+      setTur('');
       onTamamlandi();
     } catch (sorun) {
       setHata(sorun instanceof SosyalHata ? sorun.message : 'Paylaşılamadı. Bağlantını kontrol edip yeniden dene.');
@@ -75,6 +85,18 @@ export const YaziPaylasimKutusu: React.FC<{
           etiket="Fotoğraf"
           erisilebilirAd="Fotoğraflı paylaşım: fotoğraf seç"
         />
+        <label className="sr-only" htmlFor={`${kimlik}-tur`}>Paylaşım türü</label>
+        <select
+          id={`${kimlik}-tur`}
+          value={tur}
+          onChange={(e) => setTur(e.target.value as PaylasimTuru | '')}
+          className={`min-h-10 cursor-pointer rounded-xl border border-gray-200 bg-white px-2 text-sm font-semibold text-gray-700 ${ODAK_HALKASI}`}
+        >
+          <option value="">Tür: Genel</option>
+          {PAYLASIM_TURLERI.map((t) => (
+            <option key={t.deger} value={t.deger}>{t.etiket}</option>
+          ))}
+        </select>
         <label className="sr-only" htmlFor={`${kimlik}-kitle`}>Kimler görsün</label>
         <select
           id={`${kimlik}-kitle`}

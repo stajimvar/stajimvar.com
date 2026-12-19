@@ -24,7 +24,7 @@ test('istemci: yaziPaylas aynı üç adımlı yolu boş medyayla kullanıyor', (
 });
 
 test('akış, profil ızgarası ve paylaşım ayrıntısı metni gösteriyor', () => {
-  assert.match(oku('src/components/sosyal/AkisKarti.tsx'), /paylasim\.gorselSayisi === 0 \?/);
+  assert.match(oku('src/components/sosyal/AkisKarti.tsx'), /paylasim\.aciklama && paylasim\.gorselSayisi === 0 &&/);
   assert.match(oku('src/components/sosyal/PaylasimIzgarasi.tsx'), /!paylasim\.kapakYolu && paylasim\.aciklama &&/);
   assert.match(oku('src/components/sosyal/PaylasimGovdesi.tsx'), /\{paylasim\.aciklama \?\? 'Bu paylaşımda görsel yok\.'\}/);
   for (const p of ['src/components/sosyal/AgimSayfasi.tsx', 'src/components/sosyal/KulupSayfasi.tsx']) {
