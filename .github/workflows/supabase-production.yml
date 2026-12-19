@@ -51,7 +51,12 @@ jobs:
     # YALNIZ MOBİL DEĞİŞİKLİK WEB HATTINI ÇALIŞTIRMAZ (B0): commit'teki
     # her yol mobil/ altındaysa bu iş ve ona bağlı Cloudflare yayını atlanır.
     # Zamanlanmış ve elle tetiklenen koşularda yalniz_mobil hep false.
-    if: github.repository == 'stajimvar/stajimvar.com' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && needs.changes.outputs.yalniz_mobil != 'true'
+    # BİRLEŞTİRMEDE TEKRAR YOK (19 Aralık 2026, kullanıcı kararı): main'e
+    # her şey PR'dan geliyor ve PR'daki zorunlu `dogrulama` /
+    # `guvenlik_regresyonu` aynı testleri koşuyor. Push'ta bu iş atlanıyor
+    # (yayın 15-20 dk'dan kısalıyor); zamanlanmış ve elle tetiklenen koşuda
+    # tam paket yine çalışıyor. Cloudflare işi kendi lint + derlemesini yapıyor.
+    if: github.repository == 'stajimvar/stajimvar.com' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && needs.changes.outputs.yalniz_mobil != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -104,7 +109,12 @@ jobs:
     # YALNIZ MOBİL DEĞİŞİKLİK WEB HATTINI ÇALIŞTIRMAZ (B0): commit'teki
     # her yol mobil/ altındaysa bu iş ve ona bağlı Cloudflare yayını atlanır.
     # Zamanlanmış ve elle tetiklenen koşularda yalniz_mobil hep false.
-    if: github.repository == 'stajimvar/stajimvar.com' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && needs.changes.outputs.yalniz_mobil != 'true'
+    # BİRLEŞTİRMEDE TEKRAR YOK (19 Aralık 2026, kullanıcı kararı): main'e
+    # her şey PR'dan geliyor ve PR'daki zorunlu `dogrulama` /
+    # `guvenlik_regresyonu` aynı testleri koşuyor. Push'ta bu iş atlanıyor
+    # (yayın 15-20 dk'dan kısalıyor); zamanlanmış ve elle tetiklenen koşuda
+    # tam paket yine çalışıyor. Cloudflare işi kendi lint + derlemesini yapıyor.
+    if: github.repository == 'stajimvar/stajimvar.com' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && needs.changes.outputs.yalniz_mobil != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -154,7 +164,17 @@ jobs:
     needs: [changes, validate_app, security_regression]
     # Yalnız main: elle tetikleme başka bir dalda da başlatılabiliyor; o
     # dalın göçü üretime uygulanmamalı.
-    if: github.repository == 'stajimvar/stajimvar.com' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.supabase_changed == 'true'
+    # Doğrulama işleri push'ta atlanıyor (yukarı); atlanmış iş engel değil,
+    # düşmüş iş engel.
+    if: >-
+      ${{
+        !cancelled() &&
+        github.repository == 'stajimvar/stajimvar.com' && github.ref == 'refs/heads/main' &&
+        (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+        needs.changes.outputs.supabase_changed == 'true' &&
+        (needs.validate_app.result == 'success' || needs.validate_app.result == 'skipped') &&
+        (needs.security_regression.result == 'success' || needs.security_regression.result == 'skipped')
+      }}
     runs-on: ubuntu-latest
     # Üretim anahtarları yalnız `production` ortamında (yalnız main dalı).
     # Ayrıntı: docs/seo/dagitim-akisi.md
@@ -357,8 +377,8 @@ jobs:
         github.repository == 'stajimvar/stajimvar.com' &&
         github.ref == 'refs/heads/main' &&
         (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
-        needs.validate_app.result == 'success' &&
-        needs.security_regression.result == 'success' &&
+        (needs.validate_app.result == 'success' || needs.validate_app.result == 'skipped') &&
+        (needs.security_regression.result == 'success' || needs.security_regression.result == 'skipped') &&
         (needs.migrate_and_functions.result == 'success' ||
          needs.migrate_and_functions.result == 'skipped')
       }}
@@ -400,8 +420,8 @@ jobs:
         github.ref == 'refs/heads/main' &&
         (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
         needs.changes.outputs.yalniz_mobil != 'true' &&
-        needs.validate_app.result == 'success' &&
-        needs.security_regression.result == 'success' &&
+        (needs.validate_app.result == 'success' || needs.validate_app.result == 'skipped') &&
+        (needs.security_regression.result == 'success' || needs.security_regression.result == 'skipped') &&
         (needs.migrate_and_functions.result == 'success' ||
          needs.migrate_and_functions.result == 'skipped') &&
         needs.goc_durumu.result == 'success'
