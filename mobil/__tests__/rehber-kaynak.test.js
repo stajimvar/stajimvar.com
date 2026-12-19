@@ -24,11 +24,17 @@ test('konu etiketleri web src/data/rehberler.tsx KONULAR ile birebir aynı; işv
   expect(REHBER_KONULARI.map((k) => k.id).sort()).toEqual(ogrenciKonulari.sort());
 });
 
-test('konu sırası web rehber merkezinin bölüm sırası', () => {
+/*
+  19 Aralık 2026: web rehber merkezindeki konu bölümleri (KONU_BOLUMU_SIRASI)
+  kalktı; konular artık KATEGORI_MENUSU'nde. Uygulamanın kendi sırası
+  değişmedi; sınanan, iki tarafın AYNI konuları sunması.
+*/
+test('konular web rehber merkezinin kategori menüsüyle aynı', () => {
   const web = readFileSync(join(__dirname, '../../src/components/RehberMerkezi.tsx'), 'utf8');
-  const sira = /KONU_BOLUMU_SIRASI = \[([^\]]+)\]/.exec(web)[1].match(/'([^']+)'/g).map((s) => s.slice(1, -1));
+  const blok = web.slice(web.indexOf('const KATEGORI_MENUSU'), web.indexOf('] as const;', web.indexOf('const KATEGORI_MENUSU')));
+  const webKonulari = [...blok.matchAll(/id: '([a-z]+)'/g)].map((m) => m[1]);
   const { REHBER_KONULARI } = require('../src/veri/rehber');
-  expect(REHBER_KONULARI.map((k) => k.id)).toEqual(sira);
+  expect(REHBER_KONULARI.map((k) => k.id).sort()).toEqual(webKonulari.sort());
 });
 
 test('işveren rehberi gösterilmiyor: süzgeç web fonksiyonu, veri katmanında uygulanıyor', () => {

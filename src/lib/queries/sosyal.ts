@@ -777,8 +777,27 @@ export interface PaylasimGorseli {
   yukseklik: number | null;
 }
 
+/**
+ * Paylaşım türü etiketi (20270320010000). Fotoğraf zorunluluğu değişmiyor;
+ * tür yalnız etiket ve topluluk akışındaki süzgeç. Boş = türsüz (eski
+ * paylaşımlar); veri tahmin edilip doldurulmuyor.
+ */
+export const PAYLASIM_TURLERI = [
+  { deger: 'deneyim', etiket: 'Deneyim', cogul: 'Deneyimler' },
+  { deger: 'soru', etiket: 'Soru', cogul: 'Sorular' },
+  { deger: 'proje', etiket: 'Proje', cogul: 'Projeler' },
+  { deger: 'etkinlik', etiket: 'Etkinlik', cogul: 'Etkinlikler' },
+] as const;
+export type PaylasimTuru = (typeof PAYLASIM_TURLERI)[number]['deger'];
+
+export function paylasimTuruOku(deger: unknown): PaylasimTuru | null {
+  return PAYLASIM_TURLERI.some((t) => t.deger === deger) ? (deger as PaylasimTuru) : null;
+}
+
 export interface SosyalPaylasim {
   id: string;
+  /** Tür etiketi; boş olabilir. */
+  tur: PaylasimTuru | null;
   aciklama: string | null;
   olusturmaAni: string;
   arsivAni: string | null;
@@ -852,7 +871,7 @@ export async function paylasimlariGetir(
  * bir şey iddia etmek.
  */
 const PAYLASIM_ALANLARI =
-  'id, aciklama, kitle, created_at, archived_at, post_media ( sira, storage_path, alt, genislik, yukseklik )';
+  'id, aciklama, tur, kitle, created_at, archived_at, post_media ( sira, storage_path, alt, genislik, yukseklik )';
 
 /** Ham satır → `SosyalPaylasim`. Çeviri TEK yerde; bkz. `PAYLASIM_ALANLARI`. */
 function paylasimSatiriCevir(satir: any): SosyalPaylasim {
@@ -868,6 +887,7 @@ function paylasimSatiriCevir(satir: any): SosyalPaylasim {
   const kapak = gorseller[0] ?? null;
   return {
     id: satir.id,
+    tur: paylasimTuruOku(satir.tur),
     aciklama: satir.aciklama ?? null,
     olusturmaAni: satir.created_at,
     arsivAni: satir.archived_at ?? null,
@@ -1049,6 +1069,8 @@ export interface PaylasimGirdisi {
    */
   istemciAnahtari: string;
   aciklama: string;
+  /** İsteğe bağlı tür etiketi; boşsa yazılmıyor. */
+  tur?: PaylasimTuru | null;
   kitle: PaylasimKitlesi | SirketKitlesi;
   dosyalar: YuklenecekGorsel[];
   /** Yüklenen dosya sayısı; ekrandaki ilerleme satırı bunu yazıyor. */
@@ -1119,6 +1141,23 @@ export async function paylasimOlustur(girdi: PaylasimGirdisi): Promise<string> {
   const yuklenenler: string[] = [];
 
   try {
+    /*
+      TÜR TASLAĞA, YAYINDAN ÖNCE. `sosyal_paylasim_baslat` imzası
+      değişmedi (20270320010000); tür, yazarın kendi satırına açık kolon
+      izniyle yazılıyor. Taslak henüz kimseye görünmüyor, yani türsüz bir
+      an yaşanmıyor. Hata olursa aşağıdaki temizlik taslağı kapatıyor.
+    */
+    if (girdi.tur) {
+      const { data: turSatiri, error: turHatasi } = await db
+        .from('posts')
+        .update({ tur: girdi.tur })
+        .eq('id', postId)
+        .select('id');
+      if (turHatasi || !turSatiri?.length) {
+        throw paylasimHatasi('Paylaşım türü kaydedilemedi', turHatasi ?? { message: 'satır güncellenmedi' });
+      }
+    }
+
     const medya: Array<Record<string, unknown>> = [];
 
     for (let sira = 0; sira < toplam; sira += 1) {
