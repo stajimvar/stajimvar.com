@@ -24,6 +24,9 @@ begin
   raise notice 'GECTI  %', ad;
 end $$;
 
+/* Fikstür servis rolüyle: yayında ilan eklemek için (kapali-ilana-basvuru.test.sql ile aynı). */
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
 insert into public.companies (id, name, slug, verified, origin, website_url) values
   ('9e100000-0000-4000-8000-000000000001', 'Hedef Test', 'hedef-test-sirket', true, 'manual', 'https://hedef.test');
 
