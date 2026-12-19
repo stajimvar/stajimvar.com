@@ -14,6 +14,8 @@ import {
   type BaglantiKisisi,
   type BegeniDurumu,
   type SosyalProfil,
+  PAYLASIM_TURLERI,
+  type PaylasimTuru,
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
 import { AgimYanSutun } from './AgimYanSutun';
@@ -271,7 +273,15 @@ export const AgimSayfasi: React.FC<Props> = ({
   const alanPaylasimlari = alanHazir
     ? akis.filter((p) => !p.resmiMi && !p.yazar.sirketId && (p.yazarId === kullaniciId || alanUyeSeti.has(p.yazarId)))
     : [];
-  const gosterilenAkis = bolum === 'alanim' ? alanPaylasimlari : akistakiler;
+  const tabanAkis = bolum === 'alanim' ? alanPaylasimlari : akistakiler;
+  /*
+    TÜR SÜZGECİ (19 Aralık 2026): Tümü / Deneyimler / Sorular / Projeler /
+    Etkinlikler. Süzme istemcide, yüklenmiş akış üzerinde; görünürlük
+    kuralı yine sunucuda (bkz. yukarı). Türsüz eski paylaşımlar yalnız
+    "Tümü"nde.
+  */
+  const [turSuzgeci, setTurSuzgeci] = React.useState<PaylasimTuru | null>(null);
+  const gosterilenAkis = turSuzgeci ? tabanAkis.filter((p) => p.tur === turSuzgeci) : tabanAkis;
   /* --------------------------------------------------------- yetki kapısı */
 
   if (!oturumHazir) {
@@ -609,6 +619,19 @@ export const AgimSayfasi: React.FC<Props> = ({
           Bağlantı ya da sunucu kaynaklı olabilir. İçeriğinde bir değişiklik olmadı.
         </p>
       </div>
+    ) : gosterilenAkis.length === 0 && turSuzgeci && tabanAkis.length > 0 ? (
+      <div className="space-y-2 px-4 py-8 text-center">
+        <p className="text-sm font-bold text-gray-900">
+          Bu türde henüz paylaşım yok.
+        </p>
+        <button
+          type="button"
+          onClick={() => setTurSuzgeci(null)}
+          className={`min-h-11 cursor-pointer rounded-xl px-3 text-sm font-bold text-blue-700 hover:bg-blue-50 ${ODAK_HALKASI}`}
+        >
+          Tüm paylaşımlara dön
+        </button>
+      </div>
     ) : gosterilenAkis.length === 0 ? (
       <>
         {/*
@@ -837,6 +860,32 @@ export const AgimSayfasi: React.FC<Props> = ({
                   {alanVerisi.alan && (
                     <h2 className="mt-5 text-base font-extrabold text-slate-900">Alanının paylaşımları</h2>
                   )}
+                </div>
+              )}
+              {durum === 'hazir' && tabanAkis.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="Paylaşım türü"
+                  className="-mx-0 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:px-0"
+                >
+                  {[{ deger: null, cogul: 'Tümü' }, ...PAYLASIM_TURLERI].map((t) => {
+                    const secili = turSuzgeci === t.deger;
+                    return (
+                      <button
+                        key={t.cogul}
+                        type="button"
+                        aria-pressed={secili}
+                        onClick={() => setTurSuzgeci(t.deger as PaylasimTuru | null)}
+                        className={`min-h-10 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-semibold ${RENK_GECISI} ${ODAK_HALKASI} ${
+                          secili
+                            ? 'border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-600/25'
+                            : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:text-blue-700'
+                        }`}
+                      >
+                        {t.cogul}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
               {akisGovdesi}

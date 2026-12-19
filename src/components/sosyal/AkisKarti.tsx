@@ -8,6 +8,7 @@ import {
   begeniyiKaldir,
   kaydet,
   kaydiKaldir,
+  PAYLASIM_TURLERI,
   type AkisPaylasimi,
   type BegeniDurumu,
 } from '../../lib/queries/sosyal';
@@ -336,6 +337,12 @@ export const AkisKarti: React.FC<Props> = ({
           Uzun metin kısa önizlemeyle başlıyor, "daha fazla" ile açılıyor
           (PaylasimAciklamasi).
         */}
+        {/* Tür etiketi (20270320010000); türsüz paylaşımda çizilmiyor. */}
+        {paylasim.tur && (
+          <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
+            {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
+          </span>
+        )}
         {paylasim.aciklama && (
           <PaylasimAciklamasi
             metin={paylasim.aciklama}
