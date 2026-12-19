@@ -69,6 +69,12 @@ begin
     insert into public.profiles (id, email, full_name)
     values (k, k::text || '@ornek.test', 'Kurucu ' || i)
     on conflict (id) do nothing;
+    -- Şirket sayfasını yalnız şirket sahibi açabilir (sosyal_gizli.sirket_sayfasi_kilidi).
+    if i = 53 then
+      insert into public.company_members (company_id, user_id, is_owner, recruiter_role)
+      values ('c00000cc-0000-4000-8000-0000000000cc', k, true, 'Owner')
+      on conflict do nothing;
+    end if;
     insert into public.social_profiles (profile_id, username, sirket_id)
     -- Kullanıcı adı yalnız a-z (social_profiles_username_harf).
     values (k, 'kurucutest' || chr(97 + i / 26) || chr(97 + i % 26),
