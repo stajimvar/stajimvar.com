@@ -2581,10 +2581,8 @@ test('üye sayısı NULL iken hiçbir sayı çizilmiyor', () => {
     sayı uydurmak olurdu. Veri katmanı da `Number(null)`ı sıfıra
     çevirmiyor.
   */
-  assert.equal(
-    (topluluklar.match(/topluluk\.uyeMiyim && topluluk\.uyeSayisi !== null &&/g) ?? []).length,
-    2,
-  );
+  /* 19 Aralık 2026 (kullanıcı kararı): kulüplerde üye sayısı hiç çizilmiyor. */
+  assert.doesNotMatch(yorumsuz(topluluklar), /\{topluluk\.uyeSayisi\}/);
   assert.match(sorgular, /satir\.uye_sayisi === null \|\| satir\.uye_sayisi === undefined\n?\s*\? null/);
   /* Üye olmayana boş liste + "içerik yok" DEĞİL, sebep yazılıyor. */
   assert.match(topluluklar, /Grup paylaşımları üye olunca görünür/);
