@@ -1,6 +1,7 @@
 import { useSayfaAramasiKaydet } from '../lib/sayfa-aramasi';
 import React from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, FileText, GraduationCap, Landmark, LayoutGrid, Layers, Plane } from 'lucide-react';
+import { RehberBannerPanosu } from './RehberBannerPanosu';
 import { SayfaKabugu } from './SayfaKabugu';
 import { RehberYolKarti, YolHaritasiKarti, YolculukBasligi, YolculukIzgarasi } from './RehberYolculugu';
 import { YolHaritasi } from './YolHaritasi';
@@ -107,6 +108,23 @@ const Bolum: React.FC<{
   defter yürümüyor; sıra bilginin kendisi (tests/rehber-yolculugu).
 */
 const YOL_HARITASI_SLUG = 'zorunlu-staj-rehberi';
+
+/*
+  KATEGORİ MENÜSÜ (19 Aralık 2026, kullanıcı tasarımı)
+
+  Bannerın altında altı kategori. Her biri mevcut `?konu=` seçimini yapan
+  gerçek bir bağlantı; "Tümü" varsayılan ekrana dönüyor. Etiketler
+  kullanıcının istediği adlar, konu kimlikleri `KONULAR`'daki gibi. Yazısı
+  olmayan konu çizilmiyor.
+*/
+const KATEGORI_MENUSU = [
+  { id: 'tumu', etiket: 'Tümü', ikon: LayoutGrid },
+  { id: 'staj', etiket: 'Staj', ikon: GraduationCap },
+  { id: 'cv', etiket: 'CV ve Mülakat', ikon: FileText },
+  { id: 'burs', etiket: 'Burs ve KYK', ikon: Layers },
+  { id: 'yurtdisi', etiket: 'Yurt Dışı', ikon: Plane },
+  { id: 'universite', etiket: 'Üniversite Hayatı', ikon: Landmark },
+] as const;
 
 const STAJ_ADIMLARI: {
   ad: string;
@@ -648,13 +666,47 @@ export const RehberMerkezi: React.FC<{
       <section aria-label="Rehberler" className="min-w-0 space-y-8">
         {sirketHesabi && sirketRehberKarti}
 
-        <div ref={sekmelerRef} className="scroll-mt-20 pt-4 sm:pt-0">
-          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-            Öğrenci rehberleri, tek listede.
-          </h1>
-          <p className="mt-1 text-sm text-gray-600">
-            Stajdan bursa, KYK'dan yurda; öğrencilikte ihtiyaç duyacağın bilgiler resmî kaynağıyla, adım adım.
-          </p>
+        {/*
+          Başlık ve açıklama görünür alandan kalktı (19 Aralık 2026,
+          kullanıcı tasarımı): yerini dönüşümlü pano aldı. h1 ekran okuyucu
+          ve arama motoru için yerinde, ön render edilen cümleyle aynı.
+          Arama üst çubukta ("Rehberlerde ara").
+        */}
+        <h1 className="sr-only">Öğrenci rehberleri, tek listede.</h1>
+        <div className="space-y-4 pt-4 sm:pt-0">
+          <RehberBannerPanosu onNavigate={onNavigate} />
+          <nav ref={sekmelerRef} aria-label="Rehber kategorileri" className="scroll-mt-20">
+            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
+              {KATEGORI_MENUSU.filter((k) => k.id === 'tumu' || doluKonular.some((d) => d.id === k.id)).map(
+                ({ id, etiket, ikon: Ikon }) => {
+                  const aktif = id === 'tumu' ? !seciliKonu && !terim : seciliKonu === id;
+                  const adres = id === 'tumu' ? '/rehber' : `/rehber?${KONU_PARAMETRESI}=${id}`;
+                  return (
+                    <li key={id} className="shrink-0">
+                      <a
+                        href={adres}
+                        aria-current={aktif ? 'page' : undefined}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          if (id === 'tumu') tumRehbereDon();
+                          else tumunuGor(id as Sekme);
+                        }}
+                        className={`flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 text-sm font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                          aktif
+                            ? 'border-blue-200 bg-blue-50 text-blue-700'
+                            : 'border-gray-200 bg-white text-gray-700 hover:border-blue-200 hover:text-blue-700'
+                        }`}
+                      >
+                        <Ikon aria-hidden className="h-4.5 w-4.5 text-blue-600" />
+                        {etiket}
+                      </a>
+                    </li>
+                  );
+                },
+              )}
+            </ul>
+          </nav>
         </div>
 
         {veriDurumu === 'hata' && (
