@@ -61,4 +61,21 @@ select ykf.ok(
        or (tgname = 'paylasim_metin_kontrol_tg' and tgrelid = 'public.posts'::regclass)) = 2,
   'mesaj ve paylasim tetikleyicileri kurulu');
 
+select ykf.ok(
+  exists (select 1 from pg_trigger
+           where tgname = 'deneyim_metin_kontrol_tg' and tgrelid = 'public.sirket_deneyimleri'::regclass),
+  'sirket deneyimi tetikleyicisi kurulu');
+
+-- Yönetici olmayan ad düzeltemez.
+do $$
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000aa","role":"authenticated"}', true);
+  perform public.yonetim_ad_duzelt('00000000-0000-4000-8000-0000000000aa', 'Ali Veli');
+  raise exception 'DUSTU  yonetici olmayan ad duzeltti';
+exception when insufficient_privilege then
+  raise notice 'GECTI  yonetici olmayan ad duzeltemedi';
+end $$;
+reset role;
+
 drop schema ykf cascade;
