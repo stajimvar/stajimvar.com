@@ -40,7 +40,12 @@ export function arsivSirasi(a, b) {
 }
 
 export function arsivSayfaBasligi(n, toplam) {
-  return `Tüm staj ilanları — sayfa ${n}/${toplam} | StajımVar`;
+  /*
+    19 Aralık 2026: başlık "Tüm staj ilanları" idi ve /staj-ilanlari ile aynı
+    aramaya aday oluyordu. Bu sayfalar tüm ülkelerin arşivi; başlık bunu
+    söylüyor, "staj ilanları" aramasının sayfası /staj-ilanlari kalıyor.
+  */
+  return `Tüm ülkelerden açık staj ilanları — sayfa ${n}/${toplam} | StajımVar`;
 }
 
 /*
