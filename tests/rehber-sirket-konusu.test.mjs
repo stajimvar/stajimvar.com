@@ -79,7 +79,9 @@ test('seçili konu adreste duruyor: yenileme ve yeni sekme aynı listeyi açıyo
   */
   const donus = kod.slice(kod.indexOf('const tumRehbereDon'));
   assert.match(donus.slice(0, donus.indexOf('};')), /konuyuAdreseYaz\('tumu'\)/);
-  assert.equal((kod.match(/onClick=\{tumRehbereDon\}/g) ?? []).length, 2);
+  /* 19 Aralık 2026: "← Tüm rehberler" kalktı (dönüş menünün "Tümü"sünde); boş sonuçtaki düğme kaldı. */
+  assert.equal((kod.match(/onClick=\{tumRehbereDon\}/g) ?? []).length, 1);
+  assert.match(kod, /if \(id === 'tumu'\) tumRehbereDon\(\);/);
   /*
     `replaceState`: şeritteki dairelere dokunmak sık; her dokunuş geçmişe
     kayıt düşseydi geri tuşu sayfadan çıkamazdı (?q= ile aynı gerekçe).
