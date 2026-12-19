@@ -19,13 +19,14 @@
  *   · Bilinen masum başlangıçlar dışarıda: "sikke" (→ "sike"), "Sikandar".
  *
  * Canlıdaki bütün adlarla denendi (19 Aralık 2026): yalnız küfürlü test
- * hesabı yakalandı, gerçek kullanıcıda eşleşme yok.
+ * hesabı yakalandı, gerçek kullanıcıda eşleşme yok. Liste 19 Aralık akşamı
+ * genişledi ("Pala BABA Domal" geçmişti); yine canlıdaki adlarla denendi.
  */
 
 export const UYGUNSUZ_AD_MESAJI = 'Bu ad kullanılamıyor. Lütfen gerçek adını yaz.';
 
-const ONEK = /^(sik|amcık|amcik|aminak|amınak|orospu|orosbu|oruspu|yarak|dalyarak|yavsak|tasak|kahpe|kaltak|pezevenk|gavat|ibne|gotver|gotlek|surtuk|fahise|fuck|bitch|whore|fagot|porno)/;
-const TAM = new Set(['amk', 'amq', 'pust', 'pic', 'got', 'cunt', 'niga', 'niger', 'nigers']);
+const ONEK = /^(sik|amcık|amcik|aminak|amınak|orospu|orosbu|oruspu|yarak|dalyarak|yavsak|tasak|kahpe|kaltak|pezevenk|gavat|ibne|gotver|gotlek|surtuk|fahise|fuck|bitch|whore|fagot|porno|domal|kancık|kancik|serefsiz|dangalak|gerizekal|amını|ananı|bacını|kerhane|sapık|yarram|pezeveng|kaltag|gotos|godos|osur)/;
+const TAM = new Set(['amk', 'amq', 'pust', 'pic', 'got', 'cunt', 'niga', 'niger', 'nigers', 'oc', 'aq', 'mk', 'sg', 'skm', 'am', 'bok', 'boktan', 'salak', 'aptal', 'ezik', 'sex', 'seks']);
 const ICINDE = /(orospu|orosbu|siktir|amcık|amcik|pezevenk|aminakoy|amınakoy|fuck|dalyarak|yavsak)/;
 const MASUM = /^(sike|sikand)/;
 
