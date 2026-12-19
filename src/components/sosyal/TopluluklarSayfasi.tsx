@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronRight, Crown, Search, Users } from 'lucide-react';
 import { KULUP_IKONLARI } from './SektorKulupleri';
-import { KULUP_KATEGORILERI, kulupAramaEslesir, kulupKategorisi } from '../../lib/kulup-kategorileri.mjs';
+import { KULUP_GORSELI_OLANLAR, KULUP_KATEGORILERI, kulupAramaEslesir, kulupKategorisi } from '../../lib/kulup-kategorileri.mjs';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
@@ -442,13 +442,37 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
                   className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md"
                 >
                   <a href={yol} onClick={git(yol)} className={`group block flex-1 ${ODAK_HALKASI}`}>
-                    <span aria-hidden className="relative block h-16 bg-gradient-to-br from-blue-100 via-indigo-50 to-sky-100">
-                      <span className="absolute -bottom-5 left-4 grid h-11 w-11 place-items-center rounded-xl bg-white text-blue-600 shadow-md">
-                        <Ikon className="h-5 w-5" />
-                      </span>
+                    {/*
+                      KART YÜZÜ (19 Aralık 2026): kullanıcının görseli (ad ve ikon
+                      içinde). Görseli olmayan kulüpte aynı tarzda koyu zemin, ikon
+                      ve beyaz ad. Resmî kulüp adı her iki durumda da altta yazıyor.
+                    */}
+                    <span aria-hidden className="relative block aspect-[32/17] overflow-hidden bg-slate-800">
+                      {KULUP_GORSELI_OLANLAR.has(topluluk.slug) ? (
+                        <picture>
+                          <source type="image/avif" srcSet={`/kulup-gorselleri/kart-${topluluk.slug}.avif`} />
+                          <img
+                            src={`/kulup-gorselleri/kart-${topluluk.slug}.webp`}
+                            alt=""
+                            width={320}
+                            height={170}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                        </picture>
+                      ) : (
+                        <span className="flex h-full w-full flex-col justify-center gap-2 bg-gradient-to-br from-slate-800 via-blue-900 to-indigo-800 p-4 text-white">
+                          <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25">
+                            <Ikon className="h-5 w-5" />
+                          </span>
+                          <span className="text-base font-extrabold leading-tight">{topluluk.ad}</span>
+                          <span className="block h-1 w-16 rounded-full bg-blue-500" />
+                        </span>
+                      )}
                     </span>
-                    <span className="block px-4 pb-2 pt-7">
-                      <span className="block text-[15px] font-extrabold leading-snug text-gray-900 group-hover:text-blue-700">
+                    <span className="block px-4 pb-1 pt-3">
+                      <span className="block text-sm font-bold leading-snug text-gray-900 group-hover:text-blue-700">
                         {topluluk.ad}
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-gray-500">

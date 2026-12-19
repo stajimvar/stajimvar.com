@@ -57,3 +57,18 @@ export function kulupAramaEslesir(ad, sorgu) {
   const q = sade(sorgu).trim();
   return q === '' || sade(ad).includes(q);
 }
+
+/**
+ * KULÜP KART GÖRSELLERİ (19 Aralık 2026): site sahibinin gönderdiği 5×5
+ * ızgaradan kesilen karolar (public/kulup-gorselleri/kart-<slug>.{avif,webp},
+ * 320×170). Ad ve ikon görselin içinde. Karşılığı olmayan karolar (Tasarım ve
+ * Sanat, Pazarlama ve İletişim, Mühendislik, Girişimcilik, İş Dünyası)
+ * kullanılmadı; görseli olmayan kulüp aynı tarzda HTML kart çiziyor.
+ */
+export const KULUP_GORSELI_OLANLAR = new Set([
+  'bilisim-yazilim', 'finans-bankacilik-sigorta', 'tekstil-moda-hazir-giyim',
+  'hukuk-adalet', 'saglik-ilac', 'insaat-mimarlik-yapi',
+  'gida-tarim-hayvancilik', 'kimya-malzeme-maden', 'lojistik-havacilik-denizcilik', 'ticaret-pazarlama-eticaret',
+  'medya-iletisim-yaratici', 'turizm-konaklama', 'cevre-surdurulebilirlik', 'endustri-operasyon-yonetimi', 'mekatronik-otomasyon',
+  'ekonomi-isletme-yonetim', 'is-sagligi-guvenligi-kalite', 'kamu-siyaset-uluslararasi-iliskiler', 'psikoloji-sosyal-bilimler', 'egitim-cocuk-gelisimi',
+]);
