@@ -60,14 +60,9 @@ test('seçili konu adreste duruyor: yenileme ve yeni sekme aynı listeyi açıyo
   assert.match(kod, /if \(typeof window === 'undefined'\) return null;/);
   assert.match(kod, /KONULAR\.some\(\(k\) => k\.id === deger\) \? \(deger as KonuId\) : null/);
 
-  /* Başlangıç sekmesi adresten; adresten gelen konu elle seçim sayılıyor
-     ki profil çözülünce "sana uygun" üstüne yazmasın. */
+  /* Başlangıç sekmesi adresten; yoksa varsayılan konu (19 Aralık 2026: "Tümü" kalktı). */
   assert.match(kod, /const \[baslangicKonusu\] = React\.useState\(adrestenKonu\);/);
-  assert.match(
-    kod,
-    /React\.useState<Sekme>\(baslangicKonusu \?\? \(kisisel \? 'uygun' : 'tumu'\)\)/,
-  );
-  assert.match(kod, /React\.useState\(Boolean\(baslangicKonusu\)\)/);
+  assert.match(kod, /React\.useState<Sekme>\(baslangicKonusu \?\? VARSAYILAN_KONU\)/);
 
   /* Yazma: her konu seçiminde, "tümü"de parametre siliniyor. */
   assert.match(kod, /const sekmeSec = \(id: Sekme\) => \{[\s\S]*?konuyuAdreseYaz\(id\);/);
@@ -79,9 +74,11 @@ test('seçili konu adreste duruyor: yenileme ve yeni sekme aynı listeyi açıyo
   */
   const donus = kod.slice(kod.indexOf('const tumRehbereDon'));
   assert.match(donus.slice(0, donus.indexOf('};')), /konuyuAdreseYaz\('tumu'\)/);
-  /* 19 Aralık 2026: "← Tüm rehberler" kalktı (dönüş menünün "Tümü"sünde); boş sonuçtaki düğme kaldı. */
+  /* 19 Aralık 2026: "← Tüm rehberler" ve "Tümü" kalktı; menüdeki varsayılan konu
+     (Staj) parametreyi düşürüyor, boş sonuçtaki düğme de aynı işi yapıyor. */
   assert.equal((kod.match(/onClick=\{tumRehbereDon\}/g) ?? []).length, 1);
-  assert.match(kod, /if \(id === 'tumu'\) tumRehbereDon\(\);/);
+  assert.match(kod, /if \(id === VARSAYILAN_KONU\) tumRehbereDon\(\);/);
+  assert.match(donus.slice(0, donus.indexOf('};')), /setSekme\(VARSAYILAN_KONU\)/);
   /*
     `replaceState`: şeritteki dairelere dokunmak sık; her dokunuş geçmişe
     kayıt düşseydi geri tuşu sayfadan çıkamazdı (?q= ile aynı gerekçe).
@@ -98,9 +95,9 @@ test('işveren konusu her hesapta seçilebilir, öğrencide en sonda', () => {
   );
   assert.doesNotMatch(kod, /sirketHesabi \? \[\.\.\.ogrenciRehberleri/);
 
-  /* Şerit: öğrencide sıralamaya girmeden sona sabit, şirkette sayıya göre. */
-  assert.match(kod, /const sonaSabit = \(id: string\) => \(!sirketHesabi && id === 'isveren' \? 1 : 0\);/);
-  assert.match(kod, /sonaSabit\(a\.id\) - sonaSabit\(b\.id\) \|\|\s*b\.adet - a\.adet/);
+  /* Öğrenci menüsünde işveren konusu yok; ona "Şirketler için rehber" kartından gidiliyor. */
+  const menu = kod.slice(kod.indexOf('const KATEGORI_MENUSU'), kod.indexOf('] as const;', kod.indexOf('const KATEGORI_MENUSU')));
+  assert.doesNotMatch(menu, /'isveren'/);
 
   /* "Şirketler için" KONULAR dizisinin sonunda. */
   const idler = [...KONULAR_KAYDI.matchAll(/\{ id: '([a-z]+)', etiket:/g)].map((e) => e[1]);
@@ -127,18 +124,12 @@ test('arama işveren yazılarını buluyor ama öğrenci sonuçlarından SONRA',
   assert.match(alan, /toplam: ogrenciSonucu\.toplam \+ isverenSonucu\.rehberler\.length/);
 });
 
-test('öne çıkan rehber ve "sana uygun" hâlâ yalnız öğrenci yazılarını görüyor', () => {
-  /*
-    Ayrımın gerekçesi değişmedi: bir şirket yazısı öğrencinin öne çıkan
-    kartına ya da kişiselleştirilmiş sıralamasına girerse yanlış
-    kişiselleştirme olur — hiç kişiselleştirmemekten kötü.
-  */
-  const oneCikan = kod.slice(kod.indexOf('const seciliOlanlar'), kod.indexOf('const devamEdilecekler'));
-  assert.doesNotMatch(oneCikan, /isverenRehberleri/);
-  assert.match(oneCikan, /kisiyeGoreSirala\(ogrenciRehberleri, ogrenci\)/);
-
-  /* Konu bölümleri de öğrenci yolculuğuna göre; işveren bölümü boş kalıp düşüyor. */
-  const bolumler = kod.slice(kod.indexOf('const konuBolumleri'), kod.indexOf('const sekmelerRef'));
-  assert.match(bolumler, /ogrenciRehberleri\.filter\(\(r\) => r\.konu === k\.id/);
-  assert.doesNotMatch(bolumler, /isverenRehberleri/);
+/*
+  "Öne çıkan rehber", "sana uygun" ve konu bölümleri 19 Aralık 2026'da
+  "Tümü" ekranıyla birlikte kalktı; öğrenci/işveren ayrımı artık konu
+  seçiminde (`sonuclar`) ve aramada sınanıyor.
+*/
+test('seçili konu listesi işveren yazısını yalnız işveren konusunda alıyor', () => {
+  const alan = kod.slice(kod.indexOf('const sonuclar'), kod.indexOf('const sekmelerRef'));
+  assert.match(alan, /sekme === 'isveren' && isverenKonusuAcik \? isverenRehberleri : ogrenciRehberleri/);
 });
