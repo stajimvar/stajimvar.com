@@ -36,3 +36,29 @@ export function okulaGoreBolumler(veri, okul, genel) {
   const gorulen = new Set(okulun);
   return [...okulun, ...genel.filter((b) => !gorulen.has(b))];
 }
+
+/**
+ * OKUL–BÖLÜM UYUMU (20 Aralık 2026)
+ *
+ * "ODTÜ – Tıp" gibi olmayan bir eşleşmeyle kayıt yapıldı. Kesin engel
+ * KONMADI: canlıdaki 129 eşleşmenin 14'ü kılavuzda yoktu ve çoğu gerçek
+ * öğrenciydi (açıköğretim, özel yetenek, farklı yazılan program adı).
+ * Bu yüzden: formda uyarı, yönetim panelinde işaret.
+ *
+ * @returns {'uyumlu' | 'bilinmiyor' | 'uyumsuz'}
+ *   bilinmiyor: veri yok, okul kılavuzda yok (yurt dışı vb.) ya da alan boş.
+ */
+export function okulBolumUyumu(veri, okul, bolum) {
+  if (!veri || !String(okul ?? '').trim() || !String(bolum ?? '').trim()) return 'bilinmiyor';
+  const sira = veri.okullar?.[okulAnahtari(okul)];
+  if (!sira || sira.length === 0) return 'bilinmiyor';
+  const aranan = okulAnahtari(bolum);
+  return sira.some((i) => okulAnahtari(veri.programlar[i]) === aranan) ? 'uyumlu' : 'uyumsuz';
+}
+
+/** Formdaki uyarı cümlesi; uyumsuz değilse null. */
+export function okulBolumUyarisi(veri, okul, bolum) {
+  return okulBolumUyumu(veri, okul, bolum) === 'uyumsuz'
+    ? `“${String(bolum).trim()}” bölümü ${String(okul).trim()} programları arasında görünmüyor (YÖK Atlas). Doğru yazdığından emin ol.`
+    : null;
+}

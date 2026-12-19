@@ -2,7 +2,7 @@ import React from 'react';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { AutocompleteField } from '../AutocompleteField';
 import { TR_UNIVERSITIES } from '../../data/turkeyData';
-import { useOkulBolumleri } from '../../lib/useOkulBolumleri';
+import { useOkulBolumUyarisi, useOkulBolumleri } from '../../lib/useOkulBolumleri';
 import { ACIKLAMA_UZUNLUGU, AY_ADLARI, DENEYIM_SINIRI, ayAnahtari, tarihAraligi } from '../../lib/deneyim.mjs';
 import { yeniKimlik } from '../../lib/profil-taslagi.mjs';
 import { ODAK_HALKASI } from '../../lib/renk-token';
@@ -312,6 +312,7 @@ const SINIFLAR = ['1. Sınıf', '2. Sınıf', '3. Sınıf', '4. Sınıf', 'Yüks
 export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar }) => {
   /* Okul seçilince önce o okulun programları (YÖK Atlas). */
   const bolumSecenekleri = useOkulBolumleri();
+  const okulBolumUyarisi = useOkulBolumUyarisi();
   const yaz = (id: string, yama: Partial<EgitimFormu>) =>
     degistir((o) => ({ ...o, egitimler: o.egitimler.map((e) => (e.id === id ? { ...e, ...yama } : e)) }));
   /* Ana okul alan kimlikleri değişmedi: Kampüsüm'ün "Üniversiteni ekle"si `universite`e odaklanıyor. */
@@ -379,6 +380,11 @@ export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar
               className={ALAN}
               klavyeDuzeni
             />
+            {okulBolumUyarisi(e.okul, e.bolum) && (
+              <p role="status" className="mt-1 text-xs leading-relaxed text-amber-800">
+                {okulBolumUyarisi(e.okul, e.bolum)}
+              </p>
+            )}
           </Alan>
           <div className="grid grid-cols-2 gap-4">
             <Alan id={kimlik(e, 'duzey')} etiket="Eğitim düzeyi">
