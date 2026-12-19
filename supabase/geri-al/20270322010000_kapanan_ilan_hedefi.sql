@@ -1,4 +1,4 @@
--- GERİ ALMA: 20270320010000_kapanan_ilan_hedefi.sql
+-- GERİ ALMA: 20270322010000_kapanan_ilan_hedefi.sql
 -- Göç klasöründe DEĞİL: CI çalıştırmaz. Yönetici elle, tek işlem içinde çalıştırır
 -- ya da içeriği yeni bir göç olarak yayına alınır.
 -- Yalnız yeni bir fonksiyon eklenmişti; tablo ve veri değişikliği yok.

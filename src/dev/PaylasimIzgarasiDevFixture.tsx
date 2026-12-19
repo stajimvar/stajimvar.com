@@ -31,6 +31,7 @@ import type { SosyalPaylasim } from '../lib/queries/sosyal';
 /* Kapak yolu gerçek bir dosyaya işaret etmiyor: kutunun ölçüsü ölçülüyor. */
 const paylasim = (id: string, gorselSayisi: number): SosyalPaylasim => ({
   id,
+  tur: null,
   aciklama: null,
   olusturmaAni: '2026-09-20T10:00:00Z',
   arsivAni: null,

@@ -149,7 +149,7 @@ export async function ilanIsteginiCoz({ yol, ayar, getir, kabukGetir, gorselVarM
     3. ikisi de yok → /staj-ilanlari
 
   Hedef verisi `kapanan_ilan_hedefi` fonksiyonundan geliyor (göç
-  20270320010000): anonim okuma kapanan ilanı görmüyor; fonksiyon yalnız
+  20270322010000): anonim okuma kapanan ilanı görmüyor; fonksiyon yalnız
   hedef seçmeye yeten alanları veriyor. Taslak, hiç olmamış kayıt ya da
   belirsiz önek boş döner ve adres eskisi gibi 410 alıyor (var-yok bilgisi
   sızmıyor). Okuma düşerse de 410: geçici bir hata kalıcı bir 301'e

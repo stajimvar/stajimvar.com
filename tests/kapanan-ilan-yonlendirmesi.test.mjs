@@ -106,7 +106,7 @@ test('harita: yalnız yayındaki ilanları okuyor (yönlenen adres haritaya girm
 });
 
 test('göç: fonksiyon taslağı vermiyor, yalnız kapanan/arşiv; anonim yürütebiliyor', () => {
-  const sql = fs.readFileSync(path.join(KOK, 'supabase/migrations/20270320010000_kapanan_ilan_hedefi.sql'), 'utf8');
+  const sql = fs.readFileSync(path.join(KOK, 'supabase/migrations/20270322010000_kapanan_ilan_hedefi.sql'), 'utf8');
   assert.match(sql, /status in \('closed', 'archived'\)/);
   assert.doesNotMatch(sql.replace(/\/\*[\s\S]*?\*\//g, ''), /'draft'/);
   assert.match(sql, /grant execute on function public\.kapanan_ilan_hedefi\(text\) to anon/);
