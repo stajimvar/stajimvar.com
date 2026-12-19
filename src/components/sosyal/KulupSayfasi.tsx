@@ -6,6 +6,7 @@ import {
   kaydetmeDurumuGetir,
   kulupAkisiGetir,
   kulupUyeleriGetir,
+  yorumSayilariGetir,
   type AkisPaylasimi,
   type AlanToplulugu,
   type BegeniDurumu,
@@ -49,6 +50,7 @@ export const KulupSayfasi: React.FC<{
   const [hata, setHata] = React.useState(false);
   const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(new Set());
+  const [yorumSayilari, setYorumSayilari] = React.useState<Map<string, number>>(new Map());
   const [tazele, setTazele] = React.useState(0);
 
   React.useEffect(() => {
@@ -63,13 +65,15 @@ export const KulupSayfasi: React.FC<{
         if (iptal) return;
         setAkis(p);
         const idler = p.map((x) => x.id);
-        const [b, k] = await Promise.all([
+        const [b, k, y] = await Promise.all([
           begeniDurumuGetir(idler).catch(() => new Map<string, BegeniDurumu>()),
           kaydetmeDurumuGetir(idler).catch(() => new Set<string>()),
+          yorumSayilariGetir(idler).catch(() => new Map<string, number>()),
         ]);
         if (!iptal) {
           setBegeniler(b);
           setKayitlilar(k);
+          setYorumSayilari(y);
         }
       } catch {
         if (!iptal) setHata(true);
@@ -220,6 +224,7 @@ export const KulupSayfasi: React.FC<{
                       paylasim={p}
                       begeni={begeniler.get(p.id)}
                       kayitliMi={kayitlilar.has(p.id)}
+                      yorumAdedi={yorumSayilari.get(p.id) ?? 0}
                       onProfilAc={(ad) => onNavigate(profilYolu(ad))}
                       onBegeniDegisti={(id, yeni) => setBegeniler((o) => new Map(o).set(id, yeni))}
                       onKayitDegisti={(id, k) =>

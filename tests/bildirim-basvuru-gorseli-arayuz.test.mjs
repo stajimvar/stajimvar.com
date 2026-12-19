@@ -154,7 +154,8 @@ test('öteki türler aynen: kişi fotoğrafı, simge eşlemesi ve kırpma', () =
     ["tur === 'teklif' || tur === 'teklif_kabul'", 'CheckCircle2'],
     ["tur === 'yeni_basvuru'", 'Briefcase'],
     ["tur === 'baglanti_istegi' || tur === 'baglanti_kabul' || tur === 'takip'", 'UserPlus'],
-    ["tur === 'paylasim_begeni'", 'Heart'],
+    ["tur === 'paylasim_begeni' || tur === 'yorum_begeni'", 'Heart'],
+    ["tur === 'paylasim_yorum' || tur === 'yorum_yanit'", 'MessageCircle'],
   ]) {
     assert.ok(esleme.includes(`${tur} ? ${simge}`), `simge eşlemesi değişmiş: ${simge}`);
   }

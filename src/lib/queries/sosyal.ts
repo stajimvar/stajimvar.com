@@ -3177,3 +3177,87 @@ export async function bildirimKisileriniGetir(
   }
   return sonuc;
 }
+
+/* ===================================================================
+ * YORUMLAR (20270328010000, 19 Aralık 2026 — "Facebook gibi")
+ * Yorum + tek seviye yanıt + yorumda kalp. Görünürlük sunucuda:
+ * paylaşımı göremeyen boş liste alır, engelli kişinin yorumu gelmez.
+ * =================================================================== */
+
+export const YORUM_EN_FAZLA = 500;
+
+export interface PaylasimYorumu {
+  id: string;
+  ustId: string | null;
+  yazarId: string;
+  metin: string;
+  olusturmaAni: string;
+  kullaniciAdi: string | null;
+  gorunenAd: string | null;
+  avatarYolu: string | null;
+  begeniAdedi: number;
+  begendim: boolean;
+  silebilir: boolean;
+}
+
+const YORUM_CUMLELERI: Record<string, string> = {
+  'yanit-tek-seviye': 'Yanıta yanıt verilemiyor; üstteki yoruma yaz.',
+  'yanit-gecersiz': 'Bu yoruma yanıt verilemiyor.',
+};
+
+function yorumHatasi(baglam: string, error: { code?: string; message?: string } | null): SosyalHata {
+  const anahtar = (error?.message ?? '').trim();
+  if (YORUM_CUMLELERI[anahtar]) return new SosyalHata(YORUM_CUMLELERI[anahtar], anahtar);
+  if (error?.code === '42501') return new SosyalHata('Bu paylaşıma yorum yapılamıyor.', 'yetki');
+  return new SosyalHata(`${baglam}. Bağlantını kontrol edip yeniden dene.`, 'sunucu');
+}
+
+export async function paylasimYorumlariGetir(postId: string): Promise<PaylasimYorumu[]> {
+  const { data, error } = await db.rpc('paylasim_yorumlari', { p_post: postId });
+  if (error) throw yorumHatasi('Yorumlar alınamadı', error);
+  return ((data ?? []) as any[]).map((r) => ({
+    id: String(r.id),
+    ustId: r.parent_id ? String(r.parent_id) : null,
+    yazarId: String(r.author_id),
+    metin: String(r.metin ?? ''),
+    olusturmaAni: String(r.created_at),
+    kullaniciAdi: r.kullanici_adi ?? null,
+    gorunenAd: r.gorunen_ad ?? null,
+    avatarYolu: r.avatar_path ?? null,
+    begeniAdedi: Number(r.begeni_adedi ?? 0),
+    begendim: r.begendim === true,
+    silebilir: r.silebilir === true,
+  }));
+}
+
+export async function yorumSayilariGetir(postIdler: string[]): Promise<Map<string, number>> {
+  const harita = new Map<string, number>();
+  if (!postIdler.length) return harita;
+  const { data, error } = await db.rpc('paylasim_yorum_sayilari', { p_postlar: postIdler.slice(0, 100) });
+  if (error) throw yorumHatasi('Yorum sayıları alınamadı', error);
+  for (const r of (data ?? []) as any[]) harita.set(String(r.post_id), Number(r.adet ?? 0));
+  return harita;
+}
+
+export async function yorumYaz(postId: string, metin: string, ustId: string | null = null): Promise<void> {
+  const temiz = metin.trim();
+  if (!temiz) throw new SosyalHata('Yorum boş olamaz.', 'yorum-bos');
+  if (temiz.length > YORUM_EN_FAZLA) {
+    throw new SosyalHata(`Yorum en çok ${YORUM_EN_FAZLA} karakter olabilir.`, 'yorum-uzun');
+  }
+  const { error } = await db.from('post_comments').insert({ post_id: postId, parent_id: ustId, metin: temiz });
+  if (error) throw yorumHatasi('Yorum gönderilemedi', error);
+}
+
+export async function yorumSil(yorumId: string): Promise<void> {
+  const { error } = await db.from('post_comments').delete().eq('id', yorumId);
+  if (error) throw yorumHatasi('Yorum silinemedi', error);
+}
+
+export async function yorumBegeniDegistir(yorumId: string, begen: boolean): Promise<void> {
+  const { error } = begen
+    ? await db.from('comment_likes').insert({ comment_id: yorumId })
+    : await db.from('comment_likes').delete().eq('comment_id', yorumId);
+  /* Aynı beğeni ikinci kez gelirse (çift tıklama) zaten beğenilmiş demek. */
+  if (error && error.code !== '23505') throw yorumHatasi('Beğeni kaydedilemedi', error);
+}

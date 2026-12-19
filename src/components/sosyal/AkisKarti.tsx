@@ -1,5 +1,5 @@
 import React from 'react';
-import { BadgeCheck, Bookmark, Heart, Send } from 'lucide-react';
+import { BadgeCheck, Bookmark, Heart, MessageCircle, Send } from 'lucide-react';
 import { YUZEY } from '../../ui/tokens';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
@@ -17,6 +17,7 @@ import { ProfilFotografi } from './ProfilFotografi';
 import { ResmiTik } from './ResmiTik';
 import { PaylasimAciklamasi } from './PaylasimAciklamasi';
 import { gecenSure } from '../../lib/gecen-sure.mjs';
+import { YorumBolumu } from './YorumBolumu';
 
 /**
  * Akıştaki tek paylaşım.
@@ -70,6 +71,10 @@ interface Props {
   /** Beğeni/kayıt değişince üst bileşen kendi haritasını güncelliyor. */
   onBegeniDegisti: (postId: string, yeni: BegeniDurumu) => void;
   onKayitDegisti: (postId: string, kayitli: boolean) => void;
+  /** Yorum sayısı akıştan toplu geliyor (20270328010000); bilinmiyorsa yazılmıyor. */
+  yorumAdedi?: number;
+  /** Paylaşım sayfasında (bildirimden gelinen) yorumlar açık başlıyor. */
+  yorumlarAcikBaslar?: boolean;
 }
 
 const EYLEM = `inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
@@ -83,7 +88,12 @@ export const AkisKarti: React.FC<Props> = ({
   onSessizeAl,
   onBegeniDegisti,
   onKayitDegisti,
+  yorumAdedi = 0,
+  yorumlarAcikBaslar = false,
 }) => {
+  const [yorumlarAcik, setYorumlarAcik] = React.useState(yorumlarAcikBaslar);
+  const [yorumSayisi, setYorumSayisi] = React.useState(yorumAdedi);
+  React.useEffect(() => setYorumSayisi(yorumAdedi), [yorumAdedi]);
   const { adresler } = useGorselAdresleri(
     SOSYAL_PAYLASIM_KOVASI,
     paylasim.gorseller.map((g) => g.storageYolu),
@@ -311,6 +321,16 @@ export const AkisKarti: React.FC<Props> = ({
             className={`h-6 w-6 ${begeni?.begendimMi ? 'fill-rose-600 text-rose-600' : ''}`}
           />
         </button>
+        <button
+          type="button"
+          onClick={() => setYorumlarAcik((a) => !a)}
+          aria-expanded={yorumlarAcik}
+          aria-label="Yorumlar"
+          className={`${EYLEM} w-auto gap-1 px-2.5`}
+        >
+          <MessageCircle aria-hidden className="h-6 w-6" />
+          {yorumSayisi > 0 && <span className="text-sm font-bold">{yorumSayisi}</span>}
+        </button>
         <button type="button" onClick={paylas} aria-label="Paylaş" className={EYLEM}>
           <Send aria-hidden className="h-6 w-6" />
         </button>
@@ -362,6 +382,19 @@ export const AkisKarti: React.FC<Props> = ({
 
         <p className="text-xs text-gray-500">{gecenSure(paylasim.olusturmaAni)}</p>
       </div>
+      {/* YORUMLAR (19 Aralık 2026): yorum + tek seviye yanıt + yorumda kalp. */}
+      {!yorumlarAcik && yorumSayisi > 0 && (
+        <button
+          type="button"
+          onClick={() => setYorumlarAcik(true)}
+          className={`-mt-3 mb-3 ml-4 cursor-pointer text-sm font-semibold text-gray-500 hover:text-gray-800 ${ODAK_HALKASI}`}
+        >
+          {yorumSayisi} yorumun tümünü gör
+        </button>
+      )}
+      {yorumlarAcik && (
+        <YorumBolumu postId={paylasim.id} onProfilAc={onProfilAc} onSayiDegisti={setYorumSayisi} />
+      )}
     </article>
   );
 };
