@@ -101,5 +101,5 @@ test('Ağım değişmedi: kendi yan sütununu kendi iskeletinde çiziyor', () =>
   /* Faz C: eski alan önerisi kapalı (sektorId null), öneriler mesleki alandan. */
   assert.match(agim, /<AgimYanSutun kullaniciId=\{kullaniciId\} sektorId=\{null\} onNavigate=\{onNavigate\} \/>/);
   /* 19 Aralık 2026: iki öneri kartı tek "Tanıyor olabileceğin kişiler" kartında (Keşfet'e gider). */
-  assert.match(agim, /<TaniyorOlabilecegin veri=\{alanVerisi\} onNavigate=\{onNavigate\} \/>/);
+  assert.match(agim, /<TaniyorOlabilecegin veri=\{alanVerisi\} benId=\{kullaniciId\} onNavigate=\{onNavigate\} \/>/);
 });

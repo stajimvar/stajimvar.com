@@ -59,7 +59,7 @@ test('Topluluk sol sütunu yalnız kulüpler; menü bağlantıları ve Fotoğraf
 test('geniş ekranda alan kartı yalnız alan yokken; bilgisi profil kartında; Keşfet öneri kartında', () => {
   assert.match(AGIM, /\$\{alanVerisi\.alan \? 'lg:hidden' : ''\}/);
   assert.match(AGIM, /\(alanVerisi\.uyeler\.get\(alanVerisi\.alan\.id\) \?\? \[\]\)\.length\}<\/b> öğrenci/);
-  assert.match(AGIM, /<TaniyorOlabilecegin veri=\{alanVerisi\} onNavigate=\{onNavigate\} \/>/);
+  assert.match(AGIM, /<TaniyorOlabilecegin veri=\{alanVerisi\} benId=\{kullaniciId\} onNavigate=\{onNavigate\} \/>/);
 });
 
 test('paylaşım kutusu tür kısayolları besteciyi türle açıyor (fotoğraf yine zorunlu)', () => {
@@ -83,4 +83,13 @@ test('geniş ekranda bağlantı şeridi ve Bağlantılar düğmesi yok; öneri k
   const PARCA = readFileSync(new URL('../src/components/sosyal/MeslekiAlanParcalari.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(PARCA, /if \(kisiler\.length === 0\) return null;/);
   assert.match(PARCA, /Şu an bağlantı isteği gönderebileceğin yeni kişi yok\./);
+});
+
+test('öneri kartı: "Tanışabileceğin kişiler", şirketlerin üstünde, her satırda Bağlantı kur', () => {
+  const PARCA = readFileSync(new URL('../src/components/sosyal/MeslekiAlanParcalari.tsx', import.meta.url), 'utf8');
+  assert.match(PARCA, /Tanışabileceğin kişiler/);
+  assert.doesNotMatch(PARCA, />\s*Tanıyor olabileceğin kişiler\s*</);
+  assert.match(PARCA, /await baglantiKur\(benId, kisi\.profilId\);/);
+  assert.match(PARCA, /'Bağlantı kur'/);
+  assert.ok(AGIM.indexOf('<TaniyorOlabilecegin') < AGIM.indexOf('aria-labelledby="agim-takip"'), 'öneriler şirketlerin üstünde');
 });

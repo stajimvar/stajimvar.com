@@ -528,56 +528,110 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
 
 /** Sağ sütun: aynı alandan ve ilişkili alanlardan istek atılabilen kişiler. */
 /**
- * TANIYOR OLABİLECEĞİN KİŞİLER (19 Aralık 2026, kullanıcı isteği: "Keşfet
- * kısmı için tanıyor olabileceklerin kısmı yap"). Geniş ekranda sağ sütunda
- * tek kart: önce alanından, sonra ilişkili alanlardan bağlantı isteği
- * atılabilecek kişiler (aynı sunucu kuralı, `oneriAyni` / `oneriIliskili`).
- * "Tümünü gör" Keşfet görünümüne gidiyor.
+ * TANIŞABİLECEĞİN KİŞİLER (19 Aralık 2026, kullanıcı isteği). Geniş ekranda
+ * sağ sütunun ilk kartı: önce alanından, sonra ilişkili alanlardan bağlantı
+ * isteği atılabilecek kişiler (sunucu kuralı `baglanti_engeli`, B-3:
+ * aynı sektör ya da aynı/ilişkili mesleki alan). "Tümünü gör" Keşfet'e gidiyor.
  *
- * BOŞKEN DE ÇİZİLİYOR (19 Aralık 2026, kullanıcı: "hani tanıyor
- * olabileceğim insanlar kısmı?"): kart Keşfet'in tek kapısı. Öneri yoksa
- * bunu dürüstçe söylüyor; uydurma kişi yok. (Ölçüldü: bağlantı kuralı
- * aynı 24'lük sektörü istiyor; ilişkili alanlardaki adaylar başka
- * sektörde olduğu için `baglanti_engeli` onları eliyor.)
+ *   · AD: "Tanıyor olabileceğin" değil — bu kişileri tanıdığın bilinmiyor,
+ *     liste alana göre. "Tanışabileceğin" bunu dürüstçe söylüyor.
+ *   · Her satırda "Bağlantı kur" düğmesi (baglantiKur); gönderilince satır
+ *     "İstek gönderildi" olur. Sunucu reddederse cümlesi satırda.
+ *   · Boşken de çiziliyor: Keşfet'in tek kapısı; uydurma kişi yok.
  */
 export const TANIYOR_OLABILECEGIN_SINIRI = 5;
 
-export const TaniyorOlabilecegin: React.FC<{ veri: MeslekiAlanVerisi; onNavigate: (yol: string) => void }> = ({
-  veri,
+type OneriKisisi = AlanUyesi & { altSatir: string };
+
+const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol: string) => void }> = ({
+  kisi,
+  benId,
   onNavigate,
 }) => {
+  const [durum, setDurum] = React.useState<'bos' | 'gonderiliyor' | 'gonderildi'>('bos');
+  const [hataMetni, setHataMetni] = React.useState<string | null>(null);
+  const yol = profilYolu(kisi.kullaniciAdi);
+  const ad = kisi.gorunenAd ?? `@${kisi.kullaniciAdi}`;
+  const gonder = async () => {
+    setDurum('gonderiliyor');
+    setHataMetni(null);
+    try {
+      await baglantiKur(benId, kisi.profilId);
+      setDurum('gonderildi');
+    } catch (sorun) {
+      setDurum('bos');
+      setHataMetni(sorun instanceof SosyalHata ? sorun.message : 'İstek gönderilemedi.');
+    }
+  };
+  return (
+    <li className="py-1.5">
+      <div className="flex items-center gap-3">
+        <a href={yol} onClick={gitme(onNavigate, yol)} className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl ${ODAK_HALKASI}`}>
+          <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-10 w-10 shrink-0 rounded-full text-sm" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold text-gray-900">{ad}</span>
+            <span className="block truncate text-xs text-gray-600">{kisi.altSatir}</span>
+          </span>
+        </a>
+        {durum === 'gonderildi' ? (
+          <span className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-gray-100 px-3 text-xs font-bold text-gray-600">
+            <Clock aria-hidden className="h-3.5 w-3.5" /> İstek gönderildi
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void gonder()}
+            disabled={durum === 'gonderiliyor'}
+            aria-label={`${ad} ile bağlantı kur`}
+            className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
+          >
+            <UserPlus aria-hidden className="h-3.5 w-3.5" />
+            {durum === 'gonderiliyor' ? 'Gönderiliyor…' : 'Bağlantı kur'}
+          </button>
+        )}
+      </div>
+      {hataMetni && <p role="alert" className="mt-1 pl-[52px] text-xs text-rose-700">{hataMetni}</p>}
+    </li>
+  );
+};
+
+export const TaniyorOlabilecegin: React.FC<{
+  veri: MeslekiAlanVerisi;
+  benId: string;
+  onNavigate: (yol: string) => void;
+}> = ({ veri, benId, onNavigate }) => {
   if (veri.durum !== 'hazir' || !veri.alan) return null;
   const alanAdi = veri.alan.ad;
-  const kisiler = [
-    ...veri.oneriAyni.map((k) => ({ ...k, bolumEtiketi: k.bolumEtiketi || alanAdi })),
-    ...veri.oneriIliskili.map((k) => ({ ...k, bolumEtiketi: k.alanAdi || k.bolumEtiketi })),
+  const kisiler: OneriKisisi[] = [
+    ...veri.oneriAyni.map((k) => ({ ...k, altSatir: alanAdi })),
+    ...veri.oneriIliskili.map((k) => ({ ...k, altSatir: k.alanAdi || k.bolumEtiketi || '' })),
   ].slice(0, TANIYOR_OLABILECEGIN_SINIRI);
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="taniyor-olabilecegin">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="taniyor-olabilecegin" className="text-sm font-extrabold text-gray-900">
-          Tanıyor olabileceğin kişiler
-        </h2>
+    <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="tanisabilecegin">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 id="tanisabilecegin" className="text-sm font-extrabold text-gray-900">
+            Tanışabileceğin kişiler
+          </h2>
+          <p className="mt-0.5 text-xs text-gray-500">Alanından ve ilişkili alanlardan</p>
+        </div>
         <a
           href="/agim/kesfet"
-          onClick={(olay) => {
-            if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
-            olay.preventDefault();
-            onNavigate('/agim/kesfet');
-          }}
-          className="inline-flex min-h-9 items-center text-xs font-bold text-blue-700 hover:text-blue-800"
+          onClick={gitme(onNavigate, '/agim/kesfet')}
+          className="inline-flex min-h-9 shrink-0 items-center text-xs font-bold text-blue-700 hover:text-blue-800"
         >
           Tümünü gör
         </a>
       </div>
       {kisiler.length > 0 ? (
-        <div className="-mx-2 mt-2">
-          <KisiListesi kisiler={kisiler} onNavigate={onNavigate} />
-        </div>
+        <ul className="mt-2 divide-y divide-gray-100">
+          {kisiler.map((k) => (
+            <OneriSatiri key={k.profilId} kisi={k} benId={benId} onNavigate={onNavigate} />
+          ))}
+        </ul>
       ) : (
         <p className="mt-2 text-xs leading-relaxed text-gray-600">
-          Şu an bağlantı isteği gönderebileceğin yeni kişi yok. Alanındaki herkesle zaten bağlısın; ilişkili
-          alanlara Keşfet’ten bakabilirsin.
+          Şu an bağlantı isteği gönderebileceğin yeni kişi yok. İlişkili alanlara Keşfet’ten bakabilirsin.
         </p>
       )}
     </section>
