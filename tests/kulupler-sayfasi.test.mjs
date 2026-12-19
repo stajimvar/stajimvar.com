@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { KULUP_KATEGORILERI, kulupKategorisi, kulupAramaEslesir } from '../src/lib/kulup-kategorileri.mjs';
+import { KULUP_GORSELI_OLANLAR, KULUP_KATEGORILERI, kulupKategorisi, kulupAramaEslesir } from '../src/lib/kulup-kategorileri.mjs';
 
 const SAYFA = readFileSync(new URL('../src/components/sosyal/TopluluklarSayfasi.tsx', import.meta.url), 'utf8');
 
@@ -35,4 +35,14 @@ test('kart: üye sayısı yok, Katıl yalnız uygun/üyede, ötekinde İncele; k
   for (const f of ['afis-800.avif', 'afis-800.webp', 'afis-1547.avif', 'afis-1547.webp']) {
     assert.ok(existsSync(new URL(`../public/kulup-gorselleri/${f}`, import.meta.url)), f);
   }
+});
+
+test('kart görselleri: 24 kulübün hepsinin iki biçimi de var; yeni kulüp HTML kart çiziyor', () => {
+  assert.equal(KULUP_GORSELI_OLANLAR.size, 24);
+  for (const s of KULUP_GORSELI_OLANLAR) {
+    for (const e of ['avif', 'webp']) {
+      assert.ok(existsSync(new URL(`../public/kulup-gorselleri/kart-${s}.${e}`, import.meta.url)), `${s}.${e}`);
+    }
+  }
+  assert.match(SAYFA, /KULUP_GORSELI_OLANLAR\.has\(topluluk\.slug\) \?/);
 });
