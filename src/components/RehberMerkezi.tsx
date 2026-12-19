@@ -1,6 +1,6 @@
 import { useSayfaAramasiKaydet } from '../lib/sayfa-aramasi';
 import React from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight, FileText, GraduationCap, Landmark, LayoutGrid, Layers, Plane } from 'lucide-react';
+import { ArrowRight, ChevronRight, FileText, GraduationCap, Landmark, LayoutGrid, Layers, Plane } from 'lucide-react';
 import { RehberBannerPanosu } from './RehberBannerPanosu';
 import { SayfaKabugu } from './SayfaKabugu';
 import { RehberYolKarti, YolHaritasiKarti, YolculukBasligi, YolculukIzgarasi } from './RehberYolculugu';
@@ -755,20 +755,20 @@ export const RehberMerkezi: React.FC<{
           </section>
         ) : seciliKonu ? (
           /* --------------------------------------------- tek konunun tamamı */
-          <section aria-labelledby="rehber-konu" className="space-y-3">
-            <button
-              type="button"
-              onClick={tumRehbereDon}
-              className="-ml-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-sm font-bold text-blue-700 hover:text-blue-800"
-            >
-              <ArrowLeft aria-hidden className="h-4 w-4" />
-              Tüm rehberler
-            </button>
-            <YolculukBasligi
-              id="rehber-konu"
-              baslik={konuEtiketi(seciliKonu)}
-              aciklama={`${sonuclar.length} rehber`}
-            />
+          /*
+            19 Aralık 2026 (kullanıcı: "başlıklara tıklayınca boşluk oluşuyor"):
+            "← Tüm rehberler" düğmesi ve iki satırlık başlık kalktı; dönüş
+            üstteki menünün "Tümü"sünde. Başlık menüdeki adla tek satır, kartlar
+            menünün hemen altında.
+          */
+          <section aria-labelledby="rehber-konu" className="-mt-4 space-y-3">
+            <h2 id="rehber-konu" className="text-sm font-semibold text-gray-600">
+              <span className="font-extrabold text-gray-900">
+                {KATEGORI_MENUSU.find((k) => k.id === seciliKonu)?.etiket ?? konuEtiketi(seciliKonu)}
+              </span>
+              {' · '}
+              {sonuclar.length} rehber
+            </h2>
             {/*
               "Stajyer nasıl alınır" konunun GİRİŞ yazısı ama `REHBERLER`
               içinde değil: özel bir bileşen (/stajyer-nasil-alinir). Kart
