@@ -5,6 +5,7 @@
  * Her fonksiyon hata durumunda throw eder — çağıran taraf try/catch ile karşılar.
  */
 
+import { gorselSuzgecindenGecir } from '../gorsel-suzgeci';
 import { supabase } from '../supabase';
 import type { TablesUpdate } from '../database.types';
 import type {
@@ -619,6 +620,8 @@ export async function uploadAvatar(userId: string, file: File): Promise<string> 
   if (file.size > 2 * 1024 * 1024) {
     throw new Error('Fotoğraf en fazla 2 MB olabilir.');
   }
+  /* Uygunsuz görsel süzgeci (20 Aralık 2026). */
+  await gorselSuzgecindenGecir(file);
 
   const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
   // Klasör adı kullanıcı kimliği olmak zorunda: storage politikası bunu şart koşuyor.
