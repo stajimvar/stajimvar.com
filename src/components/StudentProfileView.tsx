@@ -20,6 +20,7 @@ import { useModalErisim } from '../lib/modal-erisim';
 import { ProfilSayfaDuzeni, useKampusYerlesimi } from './sosyal/ProfilSayfaDuzeni';
 import { KampusumPaneli } from './kampus/KampusumPaneli';
 import { AgimYanSutun } from './sosyal/AgimYanSutun';
+import { kurucuRozetleriGetir } from '../lib/queries/sosyal';
 import { ProfilBasligi, type EksikAdim } from './ProfilBasligi';
 import type { PortfolyoSatiri } from './sosyal/SosyalProfilSayfasi';
 
@@ -260,6 +261,21 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
     hemen güncelleniyor, profilin tamamı yeniden çekilmiyor. Yazma
     başarısız olursa bileşen eski hâli koruyor ve sebebi yazıyor.
   */
+  /*
+    KURUCU ÜYE ROZETLERİ (20270321010000): kalıcı; kulüpten ayrılınca da
+    profilde duruyor. Alınamazsa rozet satırı çizilmiyor.
+  */
+  const [kurucuRozetleri, setKurucuRozetleri] = useState<string[]>([]);
+  useEffect(() => {
+    let iptal = false;
+    kurucuRozetleriGetir(student.id)
+      .then((r) => !iptal && setKurucuRozetleri(r.map((x) => x.sektorAdi).filter(Boolean)))
+      .catch(() => undefined);
+    return () => {
+      iptal = true;
+    };
+  }, [student.id]);
+
   const [arayis, setArayis] = useState({
     isArayan: student.isArayan ?? false,
     stajArayan: student.stajArayan ?? false,
@@ -695,6 +711,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
               ayrı "Ne arıyorsun?" bölümü profil ile paylaşımların arasına
               giriyordu. Anahtarlar kartta tek satır; ayrıntı açılır.
             */
+            kurucuRozetleri={kurucuRozetleri}
             arayisAlani={
               <ArayisKartlari
                 kompakt

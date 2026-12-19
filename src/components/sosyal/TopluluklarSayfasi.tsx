@@ -218,7 +218,7 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
 
   const eylemEtiketi = (topluluk: AlanToplulugu) => {
     const suruyor = islemdeki === topluluk.sektorId;
-    if (topluluk.uyeMiyim) return suruyor ? 'Ayrılıyor…' : 'Ayrıl';
+    if (topluluk.uyeMiyim) return 'Üye';
     return suruyor ? 'Katılıyor…' : 'Katıl';
   };
 
@@ -302,12 +302,17 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
           hiç girmiyor: her basışta reddedilecek bir eylem sunmak yerine
           sebebi yazılıyor.
         */}
-        {(topluluk.uyeMiyim || topluluk.uygunMu) && (
+        {/*
+          19 Aralık 2026 (kullanıcı kararı): kulüp sayfasında "Ayrıl" yok;
+          ayrılmanın tek yeri Profil → Ayarlar → Topluluk ve kulüpler
+          (onay penceresiyle). Burada yalnız uygun ve üye olmayana "Katıl".
+        */}
+        {!topluluk.uyeMiyim && topluluk.uygunMu && (
           <button
             type="button"
             onClick={() => uyelikDegistir(topluluk)}
             disabled={islemdeki !== null}
-            className={topluluk.uyeMiyim ? IKINCIL : BIRINCIL_EYLEM}
+            className={BIRINCIL_EYLEM}
           >
             {eylemEtiketi(topluluk)}
           </button>
@@ -432,7 +437,7 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
               const Ikon = KULUP_IKONLARI[topluluk.slug] ?? Users;
               const kurucuMu = kurucu.get(topluluk.sektorId)?.kurucuMuyum;
               const durumMetni = topluluk.uyeMiyim
-                ? 'Üyesin'
+                ? null
                 : topluluk.uygunMu
                   ? 'Bölümüne açık'
                   : 'Bölümüne açık değil';
@@ -475,30 +480,31 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
                       <span className="block text-sm font-bold leading-snug text-gray-900 group-hover:text-blue-700">
                         {topluluk.ad}
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-gray-500">
-                        {durumMetni}
-                        {kurucuMu && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-px font-bold text-amber-800">
-                            <Crown aria-hidden className="h-3 w-3" /> Kurucu
-                          </span>
-                        )}
-                      </span>
+                      {durumMetni && (
+                        <span className="mt-1 block text-xs font-semibold text-gray-500">{durumMetni}</span>
+                      )}
                     </span>
                   </a>
                   <div className="flex items-center justify-end px-4 pb-4 pt-1">
-                    {topluluk.uyeMiyim || topluluk.uygunMu ? (
+                    {topluluk.uyeMiyim ? (
+                      /* Üyede düğme yok (kullanıcı kararı): yalnız üyelik bilgisi. */
+                      <span
+                        className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold ${
+                          kurucuMu ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-700'
+                        }`}
+                      >
+                        {kurucuMu && <Crown aria-hidden className="h-3.5 w-3.5" />}
+                        {kurucuMu ? 'Kurucu Üye' : 'Üye'}
+                      </span>
+                    ) : topluluk.uygunMu ? (
                       <button
                         type="button"
                         onClick={() => uyelikDegistir(topluluk)}
                         disabled={islemdeki !== null}
-                        className={`inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-4 text-sm font-bold disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI} ${
-                          topluluk.uyeMiyim
-                            ? 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-                            : 'bg-blue-600 text-white hover:bg-blue-700'
-                        }`}
+                        className={`inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
                       >
                         {eylemEtiketi(topluluk)}
-                        {!topluluk.uyeMiyim && <ChevronRight aria-hidden className="h-4 w-4" />}
+                        <ChevronRight aria-hidden className="h-4 w-4" />
                       </button>
                     ) : (
                       <a

@@ -28,7 +28,9 @@ test('arama Türkçe ve aksan duyarsız', () => {
 
 test('kart: üye sayısı yok, Katıl yalnız uygun/üyede, ötekinde İncele; kurallar bölümü var', () => {
   assert.doesNotMatch(SAYFA, /\{topluluk\.uyeSayisi\}/);
-  assert.match(SAYFA, /\{topluluk\.uyeMiyim \|\| topluluk\.uygunMu \? \(/);
+  /* Üyede düğme yok (Üye / Kurucu Üye etiketi), uygunda Katıl, ötekinde İncele. */
+  assert.match(SAYFA, /\{topluluk\.uyeMiyim \? \(/);
+  assert.match(SAYFA, /\) : topluluk\.uygunMu \? \(/);
   assert.match(SAYFA, /İncele <ChevronRight/);
   assert.match(SAYFA, /id="kulup-kurallari"/);
   assert.match(SAYFA, /href="#kulup-kurallari"/);

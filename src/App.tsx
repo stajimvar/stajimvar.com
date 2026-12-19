@@ -243,6 +243,9 @@ const StajIlanlariArsivi = React.lazy(() =>
 const SosyalProfilSayfasi = React.lazy(() =>
   import('./components/sosyal/SosyalProfilSayfasi').then((m) => ({ default: m.SosyalProfilSayfasi }))
 );
+const KuluplerimSayfasi = React.lazy(() =>
+  import('./components/sosyal/KuluplerimSayfasi').then((m) => ({ default: m.KuluplerimSayfasi }))
+);
 const TopluluklarSayfasi = React.lazy(() =>
   import('./components/sosyal/TopluluklarSayfasi').then((m) => ({ default: m.TopluluklarSayfasi }))
 );
@@ -3557,6 +3560,21 @@ export default function App() {
     sonrası buraya geliniyor; engeli kaldırmanın tek yeri. Bildirim
     ayarlarındaki gibi adres oturum istemiyor, içerik istiyor.
   */
+  /* 19 Aralık 2026: kulüplerden ayrılmanın tek yeri (Profil → Ayarlar → Topluluk ve kulüpler). */
+  if (temizYol === '/ayarlar/kulupler') {
+    return icerikSayfasi(
+      session?.userId ? (
+        <React.Suspense fallback={<div className="mx-auto h-24 max-w-3xl animate-pulse rounded-2xl bg-gray-100" />}>
+          <KuluplerimSayfasi benId={session.userId} onNavigate={navigate} />
+        </React.Suspense>
+      ) : (
+        <p className="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600">
+          Kulüplerini görmek için giriş yapman gerekiyor.
+        </p>
+      )
+    );
+  }
+
   if (temizYol === '/ayarlar/engellenenler') {
     return icerikSayfasi(
       session?.userId ? (

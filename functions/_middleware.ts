@@ -179,6 +179,8 @@ const UYGULAMA_ADRESLERI = new Set([
   '/ayarlar/bildirimler',
   /* Engellediklerim (20270225010000): bildirim ayarlarıyla aynı gerekçe. */
   '/ayarlar/engellenenler',
+  /* Topluluk ve kulüpler (19 Aralık 2026): aynı gerekçe. */
+  '/ayarlar/kulupler',
   '/sifre-yenile',
   '/stajyer-nasil-alinir',
   '/bana-uygun',
