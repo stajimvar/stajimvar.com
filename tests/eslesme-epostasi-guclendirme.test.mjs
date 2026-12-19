@@ -87,7 +87,7 @@ test('özet gövdesi: ortak öğrenci çerçevesi, görselsiz, düğme, iletişi
   assert.ok(!/gradient/i.test(g), 'gradyan yok');
   assert.ok(g.includes('bgcolor="#eef3fb"'));
   assert.ok(g.includes('Tüm ilanları gör'));
-  assert.ok(g.includes('https://stajimvar.com/ayarlar/bildirimler'));
+  assert.match(g, /href="https:\/\/stajimvar\.com\/ayarlar\/bildirimler"/);
   assert.ok(g.includes('iletisim@stajimvar.com'));
   assert.ok(g.includes(cikisAdresi(token)));
 });
