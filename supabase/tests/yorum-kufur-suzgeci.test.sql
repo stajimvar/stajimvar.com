@@ -55,4 +55,10 @@ select ykf.ok(
   pg_get_functiondef('sosyal_gizli.yorum_kontrol()'::regprocedure) like '%uygunsuz_metin_mi%',
   'yorum kapisi suzgeci cagiriyor');
 
+select ykf.ok(
+  (select count(*) from pg_trigger
+    where (tgname = 'mesaj_metin_kontrol_tg' and tgrelid = 'public.mesajlar'::regclass)
+       or (tgname = 'paylasim_metin_kontrol_tg' and tgrelid = 'public.posts'::regclass)) = 2,
+  'mesaj ve paylasim tetikleyicileri kurulu');
+
 drop schema ykf cascade;

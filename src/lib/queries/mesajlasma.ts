@@ -17,6 +17,7 @@
 
 import { supabase } from '../supabase';
 import { SosyalHata } from './sosyal';
+import { uygunsuzMetinMi } from '../uygunsuz-ad.mjs';
 
 /* `sosyal.ts`deki dar erişimin aynısı: şema tipleri henüz üretilmedi. */
 interface MesajIstemci {
@@ -124,6 +125,7 @@ const CUMLELER: Record<string, string> = {
   'oturum-yok': 'Oturumun kapanmış görünüyor. Yeniden giriş yap.',
   'kendine-mesaj-yok': 'Kendine mesaj gönderemezsin.',
   'mesaj-bos': 'Boş mesaj gönderilemez.',
+  'mesaj-uygunsuz': 'Mesajında uygunsuz bir ifade var. Düzeltip yeniden gönder.',
   'mesaj-cok-uzun': `Mesaj en fazla ${MESAJ_EN_UZUN} karakter olabilir.`,
   'yalniz-ogrenciler': 'Mesajlaşma şimdilik yalnız öğrenciler arasında açık.',
   engel: 'Bu kişiyle mesajlaşamazsın.',
@@ -198,6 +200,10 @@ export async function mesajlariGetir(sohbetId: string, onceki?: string, sayfa = 
  * gösterilmiyor, sunucunun kabul ettiği satır gösteriliyor.
  */
 export async function mesajGonder(aliciId: string, metin: string): Promise<Mesaj> {
+  /* Küfür süzgeci (20270329050000); sunucu aynı kuralla reddediyor. */
+  if (uygunsuzMetinMi(metin)) {
+    throw new SosyalHata(CUMLELER['mesaj-uygunsuz'], 'mesaj-uygunsuz');
+  }
   const { data, error } = await db.rpc('mesaj_gonder', { p_alici: aliciId, p_metin: metin });
   if (error) throw mesajHatasi('Mesaj gönderilemedi', error);
   const satir = Array.isArray(data) ? data[0] : data;
