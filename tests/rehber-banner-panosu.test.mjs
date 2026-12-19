@@ -59,8 +59,9 @@ test('pano ince şerit: masaüstünde 4,5:1, telefonda 3:1', () => {
 
 test('rehber sayfası: pano ve kategori menüsü, h1 yerinde', () => {
   assert.match(REHBER, /<RehberBannerPanosu onNavigate=\{onNavigate\} \/>/);
-  for (const etiket of ['Tümü', 'Staj', 'CV ve Mülakat', 'Burs ve KYK', 'Yurt Dışı', 'Üniversite Hayatı']) {
+  for (const etiket of ['Staj', 'CV ve Mülakat', 'Burs ve KYK', 'Yurt Dışı', 'Üniversite Hayatı', 'Yurt ve Barınma', 'İlk İş ve Kariyer']) {
     assert.match(REHBER, new RegExp(`etiket: '${etiket}'`));
   }
+  assert.doesNotMatch(REHBER, /etiket: 'Tümü'/);
   assert.match(REHBER, /<h1 className="sr-only">Öğrenci rehberleri, tek listede\.<\/h1>/);
 });
