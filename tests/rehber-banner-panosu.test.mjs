@@ -26,7 +26,7 @@ test('beş banner, kullanıcının istediği sırayla ve fırsat sayfalarına', 
 
 test('hazır bannerın dört görsel dosyası var', () => {
   for (const b of REHBER_BANNERLARI.filter((x) => x.gorselHazir)) {
-    for (const g of ['800.avif', '800.webp', '1620.avif', '1620.webp']) {
+    for (const g of ['genis-1086.avif', 'genis-2172.avif', 'genis-1086.webp', 'genis-2172.webp', 'dar-540.avif', 'dar-1080.avif', 'dar-540.webp', 'dar-1080.webp']) {
       const yol = new URL(`../public/rehber-bannerlari/${b.dosya}-${g}`, import.meta.url);
       assert.ok(existsSync(yol), `${b.dosya}-${g} yok`);
     }
@@ -50,6 +50,11 @@ test('dönüş 5–7 sn, fare ve odakta duruyor, hareketi azalt tercihine uyuyor
   assert.match(PANO, /prefers-reduced-motion: reduce/);
   assert.match(PANO, /aria-current=\{i === sira \? 'true' : undefined\}/);
   assert.match(PANO, /transition-opacity duration-700/);
+});
+
+test('pano ince şerit: masaüstünde 4,5:1, telefonda 3:1', () => {
+  assert.match(PANO, /aspect-\[3\/1\][^"]*sm:aspect-\[9\/2\]/);
+  assert.match(PANO, /media="\(min-width: 640px\)"/);
 });
 
 test('rehber sayfası: pano ve kategori menüsü, h1 yerinde', () => {
