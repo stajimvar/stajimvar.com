@@ -635,8 +635,9 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
     İLAN SAYFASI — KENARDA CANLI VERİDEN (12 Ekim 2026)
 
     Ayrıntı ve karar tablosu src/lib/seo/kenar-ilan.mjs. Kısaca: yayındaki
-    ilan 200, adresi eski/kısaltılmış olan 301, yayında olmayan 404 +
-    noindex; veri okunamazsa derlemedeki dosya, o da yoksa 503.
+    ilan 200, adresi eski/kısaltılmış olan 301, kapanan ilan ilgili
+    sayfaya 301 (19 Aralık 2026), başka yayında olmayan 410 + noindex;
+    veri okunamazsa derlemedeki dosya, o da yoksa 503.
     Kenar önbelleği (`kenardanSun`) yalnız 200 HTML'i tutuyor.
   */
   if (okuma && istekYolu.startsWith('/ilan/') && istekYolu.length > '/ilan/'.length) {
@@ -669,10 +670,18 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
         });
       }
       if (sonuc.tur === 301) {
-        return new Response(null, {
-          status: 301,
-          headers: { location: new URL(sonuc.konum, request.url).toString(), 'cache-control': 'public, max-age=3600' },
-        });
+        /*
+          Kapanan ilan da buradan çıkıyor (19 Aralık 2026): şirket, şehir ya
+          da /staj-ilanlari sayfasına 301 (kenar-ilan.mjs → kapananIlanHedefi).
+          Önbellek ömrü aynı kısa süre: ilan yeniden yayımlanırsa adres en
+          geç bir saatte yine ilanın kendisini açıyor.
+        */
+        const basliklar: Record<string, string> = {
+          location: new URL(sonuc.konum, request.url).toString(),
+          'cache-control': 'public, max-age=3600',
+        };
+        if ('kapanan' in sonuc && sonuc.kapanan) basliklar['x-ilan-kaynagi'] = 'kapanan-yonlendirme';
+        return new Response(null, { status: 301, headers: basliklar });
       }
       /*
         410, 404 DEĞİL (9 Kasım 2026): yayında olmayan ilan çoğunlukla
