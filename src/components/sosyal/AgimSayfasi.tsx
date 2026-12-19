@@ -731,8 +731,9 @@ export const AgimSayfasi: React.FC<Props> = ({
               onAlanDegisti={() => setTazeleme((n) => n + 1)}
             />
           </div>
+          {/* 19 Aralık 2026: bağlantı şeridi geniş ekranda kalktı (kullanıcı işareti); telefonda duruyor. */}
           {baglantilar.length > 0 && (
-            <div className="px-4 sm:mb-4 sm:px-0">
+            <div className="px-4 sm:mb-4 sm:px-0 lg:hidden">
               <BaglantiSeridi
                 kisiler={baglantilar}
                 bekleyenIstek={bekleyenIstek}
@@ -919,14 +920,7 @@ export const AgimSayfasi: React.FC<Props> = ({
                 </p>
               )}
 
-              <button
-                type="button"
-                onClick={() => onNavigate('/agim/baglantilar')}
-                className={`mt-3 inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-sm font-bold text-gray-800 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
-              >
-                {/* Sayı gerçek; sıfırken hiç yazılmıyor. */}
-                {bekleyenIstek > 0 ? `Bağlantılar · ${bekleyenIstek} istek` : 'Bağlantılar'}
-              </button>
+              {/* 19 Aralık 2026: "Bağlantılar" düğmesi kalktı (kullanıcı işareti); istekler bildirimlerden açılıyor. */}
             </div>
 
             <section aria-labelledby="agim-takip" className="rounded-2xl border border-gray-200 bg-white p-4">
