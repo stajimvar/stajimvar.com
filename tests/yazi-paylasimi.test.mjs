@@ -31,3 +31,12 @@ test('akış, profil ızgarası ve paylaşım ayrıntısı metni gösteriyor', (
     assert.match(oku(p), /<YaziPaylasimKutusu/);
   }
 });
+
+test('paylaşım metninde küfür süzgeci: sunucu tetikleyicisi ve form kontrolü', () => {
+  const goc = oku('supabase/migrations/20270329040000_paylasim_kufur_suzgeci.sql');
+  assert.match(goc, /before insert or update of aciklama on public\.posts/);
+  assert.match(goc, /public\.uygunsuz_metin_mi\(NEW\.aciklama\)[\s\S]*?'paylasim-uygunsuz'/);
+  assert.match(SORGU, /if \(uygunsuzMetinMi\(metin\)\) throw new SosyalHata\(PAYLASIM_CUMLELERI\['paylasim-uygunsuz'\]/);
+  assert.match(SORGU, /if \(uygunsuzMetinMi\(girdi\.aciklama\)\) \{/);
+  assert.match(oku('supabase/tests/yazi-paylasimi.test.sql'), /GECTI  kufurlu paylasim reddedildi/);
+});

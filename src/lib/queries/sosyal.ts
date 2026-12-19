@@ -1026,6 +1026,7 @@ const PAYLASIM_CUMLELERI: Record<string, string> = {
     'Tamamlanmış paylaşım iptal edilemiyor; onun yolu arşivlemek.',
   'yazi-bos': 'Paylaşmak için bir şey yaz.',
   'yazi-280': 'Yazı paylaşımı en çok 280 karakter olabilir.',
+  'paylasim-uygunsuz': 'Paylaşımında uygunsuz bir ifade var. Düzeltip yeniden gönder.',
 };
 
 function paylasimHatasi(
@@ -1125,6 +1126,11 @@ export async function paylasimOlustur(girdi: PaylasimGirdisi): Promise<string> {
       `Bir paylaşımda en az ${EN_AZ_FOTOGRAF}, en çok ${EN_FAZLA_FOTOGRAF} fotoğraf olabilir.`,
       'fotograf-sayisi-1-10',
     );
+  }
+
+  /* Açıklamada küfür süzgeci (20270329040000): fotoğraf yüklenmeden önce. */
+  if (uygunsuzMetinMi(girdi.aciklama)) {
+    throw new SosyalHata(PAYLASIM_CUMLELERI['paylasim-uygunsuz'], 'paylasim-uygunsuz');
   }
 
   const { data: taslak, error: baslatHatasi } = await db.rpc('sosyal_paylasim_baslat', {
@@ -1227,6 +1233,8 @@ export async function yaziPaylas(girdi: {
   const metin = girdi.metin.trim();
   if (!metin) throw new SosyalHata(PAYLASIM_CUMLELERI['yazi-bos'], 'yazi-bos');
   if (metin.length > YAZI_EN_FAZLA) throw new SosyalHata(PAYLASIM_CUMLELERI['yazi-280'], 'yazi-280');
+  /* Küfür süzgeci (20270329040000); sunucu aynı kuralla reddediyor. */
+  if (uygunsuzMetinMi(metin)) throw new SosyalHata(PAYLASIM_CUMLELERI['paylasim-uygunsuz'], 'paylasim-uygunsuz');
 
   const { data: taslak, error: baslatHatasi } = await db.rpc('sosyal_paylasim_baslat', {
     p_istemci_anahtari: girdi.istemciAnahtari,

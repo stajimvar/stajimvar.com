@@ -85,5 +85,25 @@ exception when others then
   else raise; end if;
 end $$;
 
+-- Küfür süzgeci (20270329040000): küfürlü yazı paylaşımı açılamıyor.
+do $$
+begin
+  perform public.sosyal_paylasim_baslat('a2e0aaaa-0000-4000-8000-000000000005', 'siktir git', 'baglantilarim');
+  raise exception 'DUSTU  kufurlu paylasim acildi';
+exception when others then
+  if sqlerrm = 'paylasim-uygunsuz' then raise notice 'GECTI  kufurlu paylasim reddedildi';
+  else raise; end if;
+end $$;
+
+-- Mevcut paylaşımın açıklaması küfürle değiştirilemiyor.
+do $$
+begin
+  update public.posts set aciklama = 'orospu' where id = (select id from yzp_t);
+  raise exception 'DUSTU  aciklama kufurle degisti';
+exception when others then
+  if sqlerrm = 'paylasim-uygunsuz' then raise notice 'GECTI  kufurlu aciklama reddedildi';
+  else raise; end if;
+end $$;
+
 rollback;
 drop schema yzp cascade;
