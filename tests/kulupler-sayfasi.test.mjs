@@ -37,15 +37,12 @@ test('kart: üye sayısı yok, Katıl yalnız uygun/üyede, ötekinde İncele; k
   }
 });
 
-test('kart görselleri: 20 kulübün iki biçimi de var; görseli olmayan HTML kart çiziyor', () => {
-  assert.equal(KULUP_GORSELI_OLANLAR.size, 20);
+test('kart görselleri: 24 kulübün hepsinin iki biçimi de var; yeni kulüp HTML kart çiziyor', () => {
+  assert.equal(KULUP_GORSELI_OLANLAR.size, 24);
   for (const s of KULUP_GORSELI_OLANLAR) {
     for (const e of ['avif', 'webp']) {
       assert.ok(existsSync(new URL(`../public/kulup-gorselleri/kart-${s}.${e}`, import.meta.url)), `${s}.${e}`);
     }
-  }
-  for (const yok of ['elektrik-elektronik-enerji', 'otomotiv-mobilite', 'makine-imalat', 'spor-ve-rekreasyon']) {
-    assert.ok(!KULUP_GORSELI_OLANLAR.has(yok), yok);
   }
   assert.match(SAYFA, /KULUP_GORSELI_OLANLAR\.has\(topluluk\.slug\) \?/);
 });

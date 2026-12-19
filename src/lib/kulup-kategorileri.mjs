@@ -63,7 +63,8 @@ export function kulupAramaEslesir(ad, sorgu) {
  * ızgaradan kesilen karolar (public/kulup-gorselleri/kart-<slug>.{avif,webp},
  * 320×170). Ad ve ikon görselin içinde. Karşılığı olmayan karolar (Tasarım ve
  * Sanat, Pazarlama ve İletişim, Mühendislik, Girişimcilik, İş Dünyası)
- * kullanılmadı; görseli olmayan kulüp aynı tarzda HTML kart çiziyor.
+ * kullanılmadı. 24 kulübün hepsinin görseli var; listede olmayan yeni bir
+ * kulüp aynı tarzda HTML kart çiziyor.
  */
 export const KULUP_GORSELI_OLANLAR = new Set([
   'bilisim-yazilim', 'finans-bankacilik-sigorta', 'tekstil-moda-hazir-giyim',
@@ -71,4 +72,6 @@ export const KULUP_GORSELI_OLANLAR = new Set([
   'gida-tarim-hayvancilik', 'kimya-malzeme-maden', 'lojistik-havacilik-denizcilik', 'ticaret-pazarlama-eticaret',
   'medya-iletisim-yaratici', 'turizm-konaklama', 'cevre-surdurulebilirlik', 'endustri-operasyon-yonetimi', 'mekatronik-otomasyon',
   'ekonomi-isletme-yonetim', 'is-sagligi-guvenligi-kalite', 'kamu-siyaset-uluslararasi-iliskiler', 'psikoloji-sosyal-bilimler', 'egitim-cocuk-gelisimi',
+  // Aynı gün ayrı gönderilen dört görsel (640×340):
+  'otomotiv-mobilite', 'spor-ve-rekreasyon', 'makine-imalat', 'elektrik-elektronik-enerji',
 ]);
