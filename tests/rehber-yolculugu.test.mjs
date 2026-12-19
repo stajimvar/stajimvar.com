@@ -71,7 +71,11 @@ test('kartlar işveren rehberiyle aynı ızgarayı ve ölçüyü kullanıyor', (
   const izgara = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3';
   assert.ok(ISVEREN.includes(izgara), 'işveren rehberinin ızgarası değişmiş; ikisi birlikte güncellenmeli');
   assert.ok(YOLCULUK.includes(izgara));
-  assert.match(YOLCULUK, /aspect-\[16\/7\]/);
+  /* 19 Aralık 2026: yatay kart — fotoğraf solda sabit oranlı sütun, kart satırda eşit yükseklikte. */
+  assert.match(YOLCULUK, /w-\[38%\] max-w-\[200px\] shrink-0/);
+  assert.match(YOLCULUK, /flex h-full min-w-0 overflow-hidden/);
+  /* Fotoğraf bağlantısı ikinci kopya: odak sırasında ve ekran okuyucuda yok. */
+  assert.match(YOLCULUK, /tabIndex=\{-1\}\s*aria-hidden="true"/);
   assert.match(YOLCULUK, /md:grid-cols-5/);
   /* Numaralı adımda ekran okuyucu da sırayı duyuyor. */
   assert.match(YOLCULUK, /sr-only">Adım \{adim\.no\}/);

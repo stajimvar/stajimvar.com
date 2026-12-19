@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Clock } from 'lucide-react';
+import { ArrowRight, ChevronRight, Clock } from 'lucide-react';
 import { rehberOkumaDakika, type Rehber } from '../data/rehberler';
 import { KaydetDugmesi, RehberKapagi } from './RehberKartlari';
 
@@ -75,25 +75,31 @@ export const YolHaritasiKarti: React.FC<{
   onNavigate?: (yol: string) => void;
 }> = ({ rehber, rozet, onNavigate }) => {
   const yol = `/rehber/${rehber.slug}`;
+  /*
+    19 Aralık 2026 (kullanıcı tasarımı): sağ yarı açık mavi zemin, düğme
+    dolu mavi. Telefonda fotoğraf üstte; md+ yatay, fotoğraf solda.
+  */
   return (
     <a
       href={yol}
       onClick={icTiklama(onNavigate, yol)}
       data-testid="rehber-yol-haritasi"
-      className={`group grid overflow-hidden ${KART} shadow-[0_1px_3px_rgba(15,23,42,0.06)] hover:border-gray-300 md:grid-cols-5 ${ODAK}`}
+      className={`group grid overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm transition-shadow hover:shadow-md md:grid-cols-5 ${ODAK}`}
     >
-      <div className="relative aspect-video w-full overflow-hidden bg-gray-100 md:col-span-2 md:aspect-auto md:min-h-56">
-        <RehberKapagi slug={rehber.slug} oncelikli />
+      <div className="relative aspect-video w-full overflow-hidden bg-gray-100 md:col-span-2 md:aspect-auto md:min-h-52">
+        <span className="absolute inset-0 block">
+          <RehberKapagi slug={rehber.slug} oncelikli />
+        </span>
       </div>
-      <div className="flex flex-col justify-center px-5 pb-5 pt-4 md:col-span-3 md:p-7">
-        <span className="w-fit rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-blue-700">
+      <div className="flex flex-col justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-5 pb-5 pt-4 md:col-span-3 md:px-8 md:py-6">
+        <span className="w-fit rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-blue-700">
           {rozet}
         </span>
         <p className="mt-2 text-xl font-extrabold leading-tight text-gray-900 group-hover:text-blue-700 sm:text-2xl">
           {rehber.baslik}
         </p>
         <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{rehber.ozet}</p>
-        <span className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-blue-700">
+        <span className="mt-4 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors group-hover:bg-blue-700">
           Rehberi incele
           <ArrowRight aria-hidden className="h-4 w-4" />
         </span>
@@ -119,38 +125,54 @@ export const RehberYolKarti: React.FC<{
   kaydetmeEtiketi?: string;
 }> = ({ rehber, onNavigate, adim, ustEtiket, kisayol, kayitli = false, onKaydet, kaydetmeEtiketi }) => {
   const yol = `/rehber/${rehber.slug}`;
+  /*
+    YATAY KART (19 Aralık 2026, kullanıcı tasarımı): fotoğraf solda sabit
+    genişlikte, sağda başlık + özet + ok. Kartlar satırda aynı yükseklikte
+    (h-full), fotoğraf kartın yüksekliğini dolduruyor. Fotoğraf bağlantısı
+    ikinci kopya: klavye ve ekran okuyucu yalnız asıl bağlantıyı görüyor.
+  */
   return (
-    <li className={`flex h-full min-w-0 flex-col overflow-hidden ${KART}`}>
-      <a href={yol} onClick={icTiklama(onNavigate, yol)} className={`group block flex-1 rounded-t-2xl ${ODAK}`}>
-        <span aria-hidden className="relative block aspect-[16/7] w-full overflow-hidden bg-gray-100">
+    <li className={`flex h-full min-w-0 overflow-hidden ${KART} shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-md`}>
+      <a
+        href={yol}
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={icTiklama(onNavigate, yol)}
+        className="group relative block min-h-[124px] w-[38%] max-w-[200px] shrink-0 overflow-hidden bg-gray-100"
+      >
+        <span className="absolute inset-0 block">
           <RehberKapagi slug={rehber.slug} />
         </span>
-        <span className="block p-4 pb-2">
+      </a>
+      <div className="flex min-w-0 flex-1 flex-col">
+      <a href={yol} onClick={icTiklama(onNavigate, yol)} className={`group flex flex-1 items-center gap-2 rounded-tr-2xl p-4 pb-1 ${ODAK}`}>
+        <span className="block min-w-0 flex-1">
           {adim ? (
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-1.5">
               <span
                 aria-hidden
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-700 text-sm font-black tabular-nums text-white"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[11px] font-black tabular-nums text-white"
               >
                 {adim.no}
               </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">
                 <span className="sr-only">Adım {adim.no}: </span>
                 {adim.ad}
               </span>
             </span>
           ) : ustEtiket ? (
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-700">{ustEtiket}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">{ustEtiket}</span>
           ) : null}
           <span
-            className={`${adim || ustEtiket ? 'mt-2 ' : ''}block break-words text-[15px] font-extrabold leading-snug text-gray-900 group-hover:text-blue-700`}
+            className={`${adim || ustEtiket ? 'mt-1 ' : ''}block break-words text-[15px] font-extrabold leading-snug text-gray-900 group-hover:text-blue-700`}
           >
             {rehber.baslik}
           </span>
-          <span className="mt-1 block text-sm leading-snug text-gray-600">{rehber.ozet}</span>
+          <span className="mt-1 line-clamp-2 block text-sm leading-snug text-gray-600">{rehber.ozet}</span>
         </span>
+        <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-blue-600 transition-transform group-hover:translate-x-0.5" />
       </a>
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-1">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 pb-2">
         <span className="inline-flex items-center gap-1 text-xs text-gray-500">
           <Clock aria-hidden className="h-3.5 w-3.5" />
           {rehberOkumaDakika(rehber)} dk okuma
@@ -176,6 +198,7 @@ export const RehberYolKarti: React.FC<{
             />
           )}
         </span>
+      </div>
       </div>
     </li>
   );
