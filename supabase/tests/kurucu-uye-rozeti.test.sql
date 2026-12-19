@@ -79,7 +79,8 @@ begin
     -- Kullanıcı adı yalnız a-z (social_profiles_username_harf).
     values (k, 'kurucutest' || chr(97 + i / 26) || chr(97 + i % 26),
             case when i = 53 then 'c00000cc-0000-4000-8000-0000000000cc'::uuid else null end)
-    on conflict (profile_id) do nothing;
+    -- Satır profil kaydıyla kendiliğinden açılmış olabilir: şirket bağı yine yazılsın.
+    on conflict (profile_id) do update set sirket_id = excluded.sirket_id;
   end loop;
 end $$;
 
@@ -97,6 +98,8 @@ begin
   end loop;
 end $$;
 
+select ku.ok((select sirket_id from public.social_profiles where profile_id = ku.no(53)) is not null,
+             'fikstur: 53 sirket sayfasi');
 select ku.ok((select count(*) from public.kurucu_uyeler
                where sector_id = 'c0000000-0000-4000-8000-0000000000a1') = 50,
              'ilk 50 ogrenci rozet aldi, 50 asilmadi');
