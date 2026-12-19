@@ -76,3 +76,11 @@ test('kaydet belirgin; süzgeç ile ilk paylaşım arası açıldı', () => {
   assert.match(KART, /fill-blue-600 text-blue-600/);
   assert.match(AGIM, /className="mb-5 flex gap-2 overflow-x-auto/);
 });
+
+test('geniş ekranda bağlantı şeridi ve Bağlantılar düğmesi yok; öneri kartı boşken de çiziliyor', () => {
+  assert.match(AGIM, /<div className="px-4 sm:mb-4 sm:px-0 lg:hidden">\s*<BaglantiSeridi/);
+  assert.doesNotMatch(AGIM, /Bağlantılar · \$\{bekleyenIstek\} istek/);
+  const PARCA = readFileSync(new URL('../src/components/sosyal/MeslekiAlanParcalari.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(PARCA, /if \(kisiler\.length === 0\) return null;/);
+  assert.match(PARCA, /Şu an bağlantı isteği gönderebileceğin yeni kişi yok\./);
+});

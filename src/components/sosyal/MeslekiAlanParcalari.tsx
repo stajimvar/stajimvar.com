@@ -532,7 +532,13 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
  * kısmı için tanıyor olabileceklerin kısmı yap"). Geniş ekranda sağ sütunda
  * tek kart: önce alanından, sonra ilişkili alanlardan bağlantı isteği
  * atılabilecek kişiler (aynı sunucu kuralı, `oneriAyni` / `oneriIliskili`).
- * "Tümünü gör" Keşfet görünümüne gidiyor. Öneri yoksa kart çizilmiyor.
+ * "Tümünü gör" Keşfet görünümüne gidiyor.
+ *
+ * BOŞKEN DE ÇİZİLİYOR (19 Aralık 2026, kullanıcı: "hani tanıyor
+ * olabileceğim insanlar kısmı?"): kart Keşfet'in tek kapısı. Öneri yoksa
+ * bunu dürüstçe söylüyor; uydurma kişi yok. (Ölçüldü: bağlantı kuralı
+ * aynı 24'lük sektörü istiyor; ilişkili alanlardaki adaylar başka
+ * sektörde olduğu için `baglanti_engeli` onları eliyor.)
  */
 export const TANIYOR_OLABILECEGIN_SINIRI = 5;
 
@@ -546,7 +552,6 @@ export const TaniyorOlabilecegin: React.FC<{ veri: MeslekiAlanVerisi; onNavigate
     ...veri.oneriAyni.map((k) => ({ ...k, bolumEtiketi: k.bolumEtiketi || alanAdi })),
     ...veri.oneriIliskili.map((k) => ({ ...k, bolumEtiketi: k.alanAdi || k.bolumEtiketi })),
   ].slice(0, TANIYOR_OLABILECEGIN_SINIRI);
-  if (kisiler.length === 0) return null;
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="taniyor-olabilecegin">
       <div className="flex items-center justify-between gap-2">
@@ -565,9 +570,16 @@ export const TaniyorOlabilecegin: React.FC<{ veri: MeslekiAlanVerisi; onNavigate
           Tümünü gör
         </a>
       </div>
-      <div className="-mx-2 mt-2">
-        <KisiListesi kisiler={kisiler} onNavigate={onNavigate} />
-      </div>
+      {kisiler.length > 0 ? (
+        <div className="-mx-2 mt-2">
+          <KisiListesi kisiler={kisiler} onNavigate={onNavigate} />
+        </div>
+      ) : (
+        <p className="mt-2 text-xs leading-relaxed text-gray-600">
+          Şu an bağlantı isteği gönderebileceğin yeni kişi yok. Alanındaki herkesle zaten bağlısın; ilişkili
+          alanlara Keşfet’ten bakabilirsin.
+        </p>
+      )}
     </section>
   );
 };
