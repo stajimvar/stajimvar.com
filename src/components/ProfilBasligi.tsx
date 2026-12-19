@@ -246,6 +246,8 @@ interface Props {
   */
   onDuzenle: () => void;
   onCv?: () => void;
+  /** Kartın içinde, eylem düğmelerinin üstünde ek alan (19 Aralık 2026: arayış anahtarları). */
+  arayisAlani?: React.ReactNode;
   onKaydedilenlere?: () => void;
   /** Yönetim paneli — yalnız yöneticide verilir. "Ayarlar ve hareketler"de. */
   onYonetim?: () => void;
@@ -331,6 +333,7 @@ export const ProfilBasligi: React.FC<Props> = ({
   mulakatSayisi,
   onDuzenle,
   onCv,
+  arayisAlani,
   onKaydedilenlere,
   onYonetim,
   onCikis,
@@ -716,6 +719,8 @@ export const ProfilBasligi: React.FC<Props> = ({
           (25 Eylül 2026). "Özgeçmiş" önce telefonda yalnız ikonlu mavi bir
           hapdı; ne yaptığı yazmıyordu. İkisi de 44 px, eşit genişlik.
         */}
+        {arayisAlani && <div className="mt-3">{arayisAlani}</div>}
+
         <div className={`${ZIYARETCI_EYLEMLERI} sm:max-w-md`}>
           <button type="button" onClick={onDuzenle} className={`${HAP} ${onCv ? YARIM_HUCRE : TAM_HUCRE}`}>
             Profili düzenle
