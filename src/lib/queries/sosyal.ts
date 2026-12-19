@@ -25,6 +25,7 @@
  * çevriliyor. Şema uygulandığında yapılacak tek iş bu daraltmayı silmek.
  */
 
+import { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../uygunsuz-ad.mjs';
 import { supabase } from '../supabase';
 import {
   kullaniciAdiHarfeIndir,
@@ -3203,6 +3204,7 @@ export interface PaylasimYorumu {
 const YORUM_CUMLELERI: Record<string, string> = {
   'yanit-tek-seviye': 'Yanıta yanıt verilemiyor; üstteki yoruma yaz.',
   'yanit-gecersiz': 'Bu yoruma yanıt verilemiyor.',
+  'yorum-uygunsuz': UYGUNSUZ_METIN_MESAJI,
 };
 
 function yorumHatasi(baglam: string, error: { code?: string; message?: string } | null): SosyalHata {
@@ -3245,6 +3247,8 @@ export async function yorumYaz(postId: string, metin: string, ustId: string | nu
   if (temiz.length > YORUM_EN_FAZLA) {
     throw new SosyalHata(`Yorum en çok ${YORUM_EN_FAZLA} karakter olabilir.`, 'yorum-uzun');
   }
+  /* Küfür süzgeci (20270329030000); sunucu aynı kuralla reddediyor. */
+  if (uygunsuzMetinMi(temiz)) throw new SosyalHata(UYGUNSUZ_METIN_MESAJI, 'yorum-uygunsuz');
   const { error } = await db.from('post_comments').insert({ post_id: postId, parent_id: ustId, metin: temiz });
   if (error) throw yorumHatasi('Yorum gönderilemedi', error);
 }
