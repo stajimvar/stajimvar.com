@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const oku = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const GOC = oku('supabase/migrations/20270322010000_baglanti_iliskili_alan.sql');
+const GOC = oku('supabase/migrations/20270323010000_baglanti_iliskili_alan.sql');
 const CI = oku('.github/workflows/pr-dogrulama.yml');
 
 test('kural tek yardımcıda: eski sektör kuralı korunuyor, ilişkili alan ekleniyor', () => {
