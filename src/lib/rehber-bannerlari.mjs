@@ -10,9 +10,11 @@
  * `sonTarih` geçmiş banner da düşüyor (son başvurusu geçmiş fırsatı
  * öne çıkarmamak için).
  *
- * Dosyalar public/rehber-bannerlari/<dosya>-{800,1620}.{avif,webp}, 3:1.
- * Kaynak: site sahibinin 19 Aralık 2026'da gönderdiği 2172×724 görseller
- * (kenardan 2 px kırpıldı, küçültüldü).
+ * Dosyalar public/rehber-bannerlari/ (site sahibinin 19 Aralık 2026'da
+ * gönderdiği 2172×724 görseller):
+ *   <dosya>-genis-{1086,2172}.{avif,webp}   4,5:1, sm ve üstü — yükseklik
+ *       yazı bloğu ortada kalacak biçimde kırpıldı (logo/başlık/düğme tam)
+ *   <dosya>-dar-{540,1080}.{avif,webp}      3:1, telefon — görselin tamamı
  */
 export const REHBER_BANNERLARI = [
   { id: 'teknofest', dosya: 'teknofest', slug: 'teknofest-yarismalari', alt: 'TEKNOFEST Teknoloji Yarışmaları', gorselHazir: true },

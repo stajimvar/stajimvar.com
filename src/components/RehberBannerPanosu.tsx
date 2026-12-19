@@ -9,7 +9,9 @@ import { icTiklama } from './RehberYolculugu';
  * - 6 sn'de bir yumuşak (opaklık) geçiş; fare üstündeyken ya da klavye
  *   odağı içerideyken duruyor; "hareketi azalt" tercihinde hiç dönmüyor.
  * - Noktalar ve önceki/sonraki düğmeleriyle elle değiştirilebiliyor.
- * - Görseller 3:1, her ekranda oranı korunarak ölçekleniyor; metin görselin içinde.
+ * - İnce şerit (19 Aralık 2026, kullanıcı referansı): sm ve üstünde 4,5:1
+ *   (yazı bloğuna göre ortalanmış kırpım), telefonda görselin tamamı 3:1;
+ *   altındaki rehberler ilk ekrana giriyor. Metin görselin içinde.
  * - Görünmeyen bannerlar odak sırasından ve ekran okuyucudan çıkıyor.
  * Liste ve kurallar src/lib/rehber-bannerlari.mjs.
  */
@@ -45,7 +47,7 @@ export const RehberBannerPanosu: React.FC<{ onNavigate?: (yol: string) => void }
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurdu(false);
       }}
-      className="relative aspect-[3/1] w-full overflow-hidden rounded-2xl bg-blue-50 shadow-sm"
+      className="relative aspect-[3/1] w-full overflow-hidden rounded-2xl bg-blue-50 shadow-sm sm:aspect-[9/2]"
     >
       {bannerlar.map((b, i) => {
         const gorunur = i === sira;
@@ -65,14 +67,16 @@ export const RehberBannerPanosu: React.FC<{ onNavigate?: (yol: string) => void }
             }`}
           >
             <picture>
-              <source type="image/avif" srcSet={`${kok}-800.avif 800w, ${kok}-1620.avif 1620w`} sizes="(min-width: 1440px) 1360px, 100vw" />
+              <source media="(min-width: 640px)" type="image/avif" srcSet={`${kok}-genis-1086.avif 1086w, ${kok}-genis-2172.avif 2172w`} sizes="(min-width: 1440px) 1360px, 100vw" />
+              <source media="(min-width: 640px)" type="image/webp" srcSet={`${kok}-genis-1086.webp 1086w, ${kok}-genis-2172.webp 2172w`} sizes="(min-width: 1440px) 1360px, 100vw" />
+              <source type="image/avif" srcSet={`${kok}-dar-540.avif 540w, ${kok}-dar-1080.avif 1080w`} sizes="100vw" />
               <img
-                src={`${kok}-1620.webp`}
-                srcSet={`${kok}-800.webp 800w, ${kok}-1620.webp 1620w`}
-                sizes="(min-width: 1440px) 1360px, 100vw"
+                src={`${kok}-dar-1080.webp`}
+                srcSet={`${kok}-dar-540.webp 540w, ${kok}-dar-1080.webp 1080w`}
+                sizes="100vw"
                 alt={b.alt}
-                width={1620}
-                height={540}
+                width={1080}
+                height={360}
                 /* Katmanlar üst üste ve saydam: tembel yükleme görünmeyen katmanı hiç
                    yüklemiyordu, sıra gelince boş kutu çıkıyordu. Hepsi baştan
                    yükleniyor; ilki öncelikli. */
