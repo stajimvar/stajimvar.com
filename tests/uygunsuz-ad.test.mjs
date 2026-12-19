@@ -8,12 +8,14 @@ const ENGEL = [
   'alekssandr siksallandır', 'Ali Siktir', 'aliSİKTİR', 'Orospu Çocuğu', 'yaaarrak',
   'amk', 'Amcık', 'Mehmet Göt', 'p1ç', 'Fuck You', 'gotveren', 's1kici',
   'Pala BABA Domal', 'Ali Şerefsiz', 'oç', 'Salak Kaya',
+  'sakso zartingen', 'Ahmet Penis', 'Ayşe Ahlaksız', 'Pussy Cat', 'Kaşar Ali', 'S4KS0',
 ];
 const SERBEST = [
   'Ayşe Işık', 'Sıkı Mehmet', 'SIKI', 'Amina Yılmaz', 'Nigar Aliyeva', 'Sikandar Khan',
   'Sikke Koleksiyon', 'Göktuğ Yarar', 'Mustafa Oğulcan Doğan', 'Dick Smith', 'Picasso',
   'Tasarım', 'Ibrahim', 'İbrahim Halil', 'Gotham', 'Yaren Kaya', 'serhatt568',
   'Amini Reza', 'Anan Demir', 'Bokova', 'Kancı Ali', 'Seksen Dokuz',
+  'Saksofon Kulübü', 'Bob Marley', 'Oral Çelik', 'Zekai Yılmaz', 'Anıl Analiz',
 ];
 
 test('küfürlü adlar engelleniyor', () => {
