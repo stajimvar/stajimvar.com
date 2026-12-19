@@ -1,5 +1,8 @@
 import React from 'react';
-import { Users } from 'lucide-react';
+import { ChevronRight, Crown, Search, Users } from 'lucide-react';
+import { KULUP_IKONLARI } from './SektorKulupleri';
+import { KULUP_KATEGORILERI, kulupAramaEslesir, kulupKategorisi } from '../../lib/kulup-kategorileri.mjs';
+import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
@@ -105,6 +108,10 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
     */
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [oturumHazir, kullaniciId]);
+
+  /* Tüm Kulüpler süzgeci ve araması (yalnız gezinme; kurala etkisi yok). */
+  const [kategori, setKategori] = React.useState<string>('tumu');
+  const [arama, setArama] = React.useState('');
 
   /* Kurucu rozeti durumu (20270321010000); alınamazsa yalnız rozet satırı çıkmıyor. */
   const [kurucu, setKurucu] = React.useState<Map<string, KurucuDurumu>>(new Map());
@@ -250,9 +257,7 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
             "0 üye" yazmak, sunucunun bilerek vermediği bir bilgiyi
             uydurmak olurdu.
           */}
-          {topluluk.uyeMiyim && topluluk.uyeSayisi !== null && (
-            <p className="text-sm text-gray-600">{topluluk.uyeSayisi} üye</p>
-          )}
+          {/* 19 Aralık 2026: üye sayısı gösterilmiyor (kullanıcı kararı; gerçek sayılar henüz çok düşük). */}
         </header>
 
         {/*
@@ -327,92 +332,181 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   */
   const uygunVarMi = liste.some((satir) => satir.uygunMu);
 
-  return kabuk(
-    <div className="space-y-3">
-      <header className="space-y-1.5">
-        <h1 className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
-          Alan grupları
-        </h1>
-        <p className="text-sm leading-relaxed text-gray-600">
-          Bölümünün alanına açık gruba katılabilirsin. Üyelik profil görünürlüğünden ayrı:
-          katılmak ya da ayrılmak profilini değiştirmiyor.
-        </p>
-      </header>
+  /*
+    TÜM KULÜPLER (19 Aralık 2026, kullanıcı tasarımı): afiş, kategori
+    süzgeci, arama ve kart ızgarası. Kurallar değişmedi:
+      · ÜYE SAYISI YOK (kullanıcı kararı; sunucu da yalnız üyeye veriyor).
+      · "Katıl" yalnız bölümüne açık kulüpte; ötekinde sebep yazıyor.
+      · Kart gövdesi kulüp sayfasına giden gerçek `<a href>`; düğme kardeşi.
+    Kart fotoğrafı yok (24 kulübün görseli yok): ikonlu renkli şerit.
+  */
+  const gorunenler = liste.filter(
+    (t) => (kategori === 'tumu' || kulupKategorisi(t.slug) === kategori) && kulupAramaEslesir(t.ad, arama),
+  );
+  const git = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => {
+    if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+    olay.preventDefault();
+    onNavigate(yol);
+  };
 
-      {liste.length === 0 && (
-        <p className={`${KART} text-sm leading-relaxed text-gray-600`}>
-          Şu anda açık bir alan grubu yok.
-        </p>
-      )}
+  return (
+    <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI}>
+      <div className="space-y-6">
+        {/* Afiş: kullanıcının tasarımındaki görsel; düğmesi aşağıdaki kurallara iner. */}
+        <h1 className="sr-only">Tüm Kulüpler</h1>
+        <a
+          href="#kulup-kurallari"
+          aria-label="İlgi alanına uygun kulübüne katıl — Kulüp kurallarını oku"
+          className={`block overflow-hidden rounded-2xl shadow-sm ${ODAK_HALKASI}`}
+        >
+          <picture>
+            <source type="image/avif" srcSet="/kulup-gorselleri/afis-800.avif 800w, /kulup-gorselleri/afis-1547.avif 1547w" sizes="(min-width: 1440px) 1360px, 100vw" />
+            <img
+              src="/kulup-gorselleri/afis-1547.webp"
+              srcSet="/kulup-gorselleri/afis-800.webp 800w, /kulup-gorselleri/afis-1547.webp 1547w"
+              sizes="(min-width: 1440px) 1360px, 100vw"
+              alt="StajımVar Kulüpleri: İlgi alanına uygun kulübüne katıl. Aynı hedeflere sahip öğrencilerle tanış, deneyim paylaş."
+              width={1547}
+              height={313}
+              className="block h-auto w-full"
+            />
+          </picture>
+        </a>
 
-      {liste.length > 0 && !uygunVarMi && (
-        <p role="status" className={`${KART} text-sm leading-relaxed text-gray-600`}>
-          Bölümün için grup henüz tanımlı değil.
-        </p>
-      )}
+        <section aria-labelledby="tum-kulupler" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="tum-kulupler" className="text-2xl font-extrabold tracking-tight text-gray-900">
+              Tüm Kulüpler
+            </h2>
+          </div>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div role="group" aria-label="Kulüp kategorisi" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+              {[{ id: 'tumu', etiket: 'Tümü' }, ...KULUP_KATEGORILERI].map((k) => {
+                const secili = kategori === k.id;
+                return (
+                  <button
+                    key={k.id}
+                    type="button"
+                    aria-pressed={secili}
+                    onClick={() => setKategori(k.id)}
+                    className={`min-h-10 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-semibold ${RENK_GECISI} ${ODAK_HALKASI} ${
+                      secili ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-gray-200 bg-white text-gray-700 hover:border-blue-200'
+                    }`}
+                  >
+                    {k.etiket}
+                  </button>
+                );
+              })}
+            </div>
+            <label className="relative block w-full lg:w-80">
+              <span className="sr-only">Kulüp ara</span>
+              <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <input
+                type="search"
+                value={arama}
+                onChange={(e) => setArama(e.target.value)}
+                placeholder="Kulüp ara…"
+                className="min-h-11 w-full rounded-full border border-gray-200 bg-white pl-10 pr-4 text-sm text-gray-900 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+          </div>
 
-      {islemHatasi && (
-        <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">
-          {islemHatasi}
-        </p>
-      )}
+          {liste.length === 0 && (
+            <p className={`${KART} text-sm leading-relaxed text-gray-600`}>Şu anda açık bir kulüp yok.</p>
+          )}
+          {liste.length > 0 && !uygunVarMi && (
+            <p role="status" className={`${KART} text-sm leading-relaxed text-gray-600`}>
+              Bölümün için kulüp henüz tanımlı değil. Kulüpleri inceleyebilirsin; katılmak bölümüne açık kulüpte mümkün.
+            </p>
+          )}
+          {islemHatasi && (
+            <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">{islemHatasi}</p>
+          )}
+          {liste.length > 0 && gorunenler.length === 0 && (
+            <p className={`${KART} text-sm text-gray-600`}>Bu aramaya uyan kulüp yok.</p>
+          )}
 
-      <ul className="space-y-2">
-        {liste.map((topluluk) => {
-          const yol = `/topluluklar/${topluluk.slug}`;
-          return (
-            <li key={topluluk.sektorId} className={`${KART} flex items-center gap-2.5`}>
-              <span
-                aria-hidden
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-700"
-              >
-                <Users className="h-5 w-5" />
-              </span>
-              {/*
-                Kart bağlantısı gerçek `<a href>`; Katıl/Ayrıl düğmesi
-                onun İÇİNDE değil KARDEŞİ — iç içe `<a>` ya da
-                bağlantının içindeki düğme, orta tuşla açmayı ve klavye
-                sırasını bozardı.
-              */}
-              <a
-                href={yol}
-                onClick={(olay) => {
-                  if (
-                    olay.metaKey ||
-                    olay.ctrlKey ||
-                    olay.shiftKey ||
-                    olay.altKey ||
-                    olay.button !== 0
-                  )
-                    return;
-                  olay.preventDefault();
-                  onNavigate(yol);
-                }}
-                className={`min-w-0 flex-1 rounded-xl py-1 ${ODAK_HALKASI}`}
-              >
-                <span className="block truncate text-sm font-bold text-gray-900">
-                  {topluluk.ad}
-                </span>
-                {/* Sayı yalnız üyede ve yalnız geldiyse; null iken satır yok. */}
-                {topluluk.uyeMiyim && topluluk.uyeSayisi !== null && (
-                  <span className="block text-xs text-gray-600">{topluluk.uyeSayisi} üye</span>
-                )}
-              </a>
-
-              {(topluluk.uyeMiyim || topluluk.uygunMu) && (
-                <button
-                  type="button"
-                  onClick={() => uyelikDegistir(topluluk)}
-                  disabled={islemdeki !== null}
-                  className={`shrink-0 ${topluluk.uyeMiyim ? IKINCIL : BIRINCIL_EYLEM}`}
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+            {gorunenler.map((topluluk) => {
+              const yol = `/topluluklar/${topluluk.slug}`;
+              const Ikon = KULUP_IKONLARI[topluluk.slug] ?? Users;
+              const kurucuMu = kurucu.get(topluluk.sektorId)?.kurucuMuyum;
+              const durumMetni = topluluk.uyeMiyim
+                ? 'Üyesin'
+                : topluluk.uygunMu
+                  ? 'Bölümüne açık'
+                  : 'Bölümüne açık değil';
+              return (
+                <li
+                  key={topluluk.sektorId}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md"
                 >
-                  {eylemEtiketi(topluluk)}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>,
+                  <a href={yol} onClick={git(yol)} className={`group block flex-1 ${ODAK_HALKASI}`}>
+                    <span aria-hidden className="relative block h-16 bg-gradient-to-br from-blue-100 via-indigo-50 to-sky-100">
+                      <span className="absolute -bottom-5 left-4 grid h-11 w-11 place-items-center rounded-xl bg-white text-blue-600 shadow-md">
+                        <Ikon className="h-5 w-5" />
+                      </span>
+                    </span>
+                    <span className="block px-4 pb-2 pt-7">
+                      <span className="block text-[15px] font-extrabold leading-snug text-gray-900 group-hover:text-blue-700">
+                        {topluluk.ad}
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-gray-500">
+                        {durumMetni}
+                        {kurucuMu && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-px font-bold text-amber-800">
+                            <Crown aria-hidden className="h-3 w-3" /> Kurucu
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                  </a>
+                  <div className="flex items-center justify-end px-4 pb-4 pt-1">
+                    {topluluk.uyeMiyim || topluluk.uygunMu ? (
+                      <button
+                        type="button"
+                        onClick={() => uyelikDegistir(topluluk)}
+                        disabled={islemdeki !== null}
+                        className={`inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-4 text-sm font-bold disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI} ${
+                          topluluk.uyeMiyim
+                            ? 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                            : 'bg-blue-600 text-white hover:bg-blue-700'
+                        }`}
+                      >
+                        {eylemEtiketi(topluluk)}
+                        {!topluluk.uyeMiyim && <ChevronRight aria-hidden className="h-4 w-4" />}
+                      </button>
+                    ) : (
+                      <a
+                        href={yol}
+                        onClick={git(yol)}
+                        className={`inline-flex min-h-9 items-center gap-1 rounded-full border border-gray-200 px-4 text-sm font-bold text-gray-700 hover:bg-gray-50 ${ODAK_HALKASI}`}
+                      >
+                        İncele <ChevronRight aria-hidden className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {/*
+          KULÜP KURALLARI — afişteki düğmenin hedefi. Yalnız sitede GERÇEKTEN
+          uygulanan kurallar (sunucu kuralları ve kararlar); vaat yok.
+        */}
+        <section id="kulup-kurallari" aria-labelledby="kulup-kurallari-baslik" className={`${KART} scroll-mt-24 space-y-2`}>
+          <h2 id="kulup-kurallari-baslik" className="text-lg font-extrabold text-gray-900">Kulüp kuralları</h2>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-gray-700">
+            <li>Bölümünün alanına açık kulübe katılabilirsin; diğer kulüpleri inceleyebilirsin.</li>
+            <li>Üyelik profil görünürlüğünden ayrı: katılmak ya da ayrılmak profilini değiştirmez.</li>
+            <li>Kulüp üyesiyken paylaşırken kitle olarak “Alan grubum”u seçebilirsin; o paylaşımı aynı alandaki kulüp üyeleri görür.</li>
+            <li>Her kulübe katılan ilk 50 öğrenci kalıcı “Kurucu Üye” rozeti alır.</li>
+            <li>Saygılı ol: rahatsız eden paylaşımı şikâyet edebilir, kişiyi engelleyebilirsin; şikâyetleri StajımVar inceler.</li>
+          </ul>
+        </section>
+      </div>
+    </SayfaKabugu>
   );
 };

@@ -58,7 +58,7 @@ import { kulupSirala } from '../../lib/kulup-siralama.mjs';
  *   · Veri alınamazsa kart çizilmiyor; örnek içerik yok.
  */
 
-const IKONLAR: Record<string, LucideIcon> = {
+export const KULUP_IKONLARI: Record<string, LucideIcon> = {
   'tekstil-moda-hazir-giyim': Shirt,
   'bilisim-yazilim': Code,
   'elektrik-elektronik-enerji': Zap,
@@ -136,7 +136,7 @@ export const SektorKulupleri: React.FC<{ onNavigate: (yol: string) => void }> = 
         </p>
         <ul className="mt-3 space-y-1">
           {gosterilen.map((k) => {
-            const Ikon = IKONLAR[k.slug] ?? Users;
+            const Ikon = KULUP_IKONLARI[k.slug] ?? Users;
             const benim = k.uyeMiyim || k.uygunMu;
             const yol = `/topluluklar/${k.slug}`;
             return (
