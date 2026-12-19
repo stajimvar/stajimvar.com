@@ -152,5 +152,65 @@
       "profil-tamam-320.avif",
       "profil-tamam-320.webp"
     ]
+  },
+  "pano-staj-ilanlari": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Staj ilanları",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-staj-ilanlari-1000.avif",
+      "pano-staj-ilanlari-1000.webp",
+      "pano-staj-ilanlari-2000.avif",
+      "pano-staj-ilanlari-2000.webp"
+    ]
+  },
+  "pano-kulupler": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Kulüpler",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-kulupler-1000.avif",
+      "pano-kulupler-1000.webp",
+      "pano-kulupler-2000.avif",
+      "pano-kulupler-2000.webp"
+    ]
+  },
+  "pano-rehber": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Rehber",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-rehber-1000.avif",
+      "pano-rehber-1000.webp",
+      "pano-rehber-2000.avif",
+      "pano-rehber-2000.webp"
+    ]
+  },
+  "pano-firsatlar": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Fırsatlar",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-firsatlar-1000.avif",
+      "pano-firsatlar-1000.webp",
+      "pano-firsatlar-2000.avif",
+      "pano-firsatlar-2000.webp"
+    ]
+  },
+  "pano-topluluk": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Topluluk",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-topluluk-1000.avif",
+      "pano-topluluk-1000.webp",
+      "pano-topluluk-2000.avif",
+      "pano-topluluk-2000.webp"
+    ]
   }
 }

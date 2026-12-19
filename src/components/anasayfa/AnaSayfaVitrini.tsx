@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnaSayfaPanosu } from './AnaSayfaPanosu';
 import {
   ArrowRight,
   CheckCircle2,
@@ -10,11 +11,9 @@ import {
   Clock,
   Globe2,
   GraduationCap,
-  Layers,
   MapPin,
   Megaphone,
   Plane,
-  Sparkles,
   Trophy,
 } from 'lucide-react';
 import type { InternshipListing, StudentProfile } from '../../types';
@@ -217,7 +216,8 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
       */}
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] gap-4">
         <div className="flex min-w-0 flex-col gap-3">
-          <MarkaVitrini sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
+          {/* 19 Aralık 2026 (kullanıcı isteği): vitrin yerine koyu/açık dönüşümlü banner panosu. */}
+          <AnaSayfaPanosu tik={tik} />
           <KategoriKartlari sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
           <BannerSirasi bannerlar={bannerlar} tik={tik} />
           {/* Alt satır sütunun kalanını doldurur: iki kart sağ sütunla aynı çizgide biter. */}
@@ -265,102 +265,6 @@ interface Sayilar {
   programlar: number;
   yarismalar: number;
 }
-
-/*
-  MARKA VİTRİNİ (18 Aralık 2026, site sahibinin istediği görünüm): tek ve
-  kompakt alan — solda yazı ve iki düğme, ortada öğrenci fotoğrafı, sağda
-  beş canlı sayı. Önceki kayan vitrin ilk ekranın tamamını kaplıyordu ve
-  dönem slaytında fotoğraf görünmüyordu; dönemin mesajı artık bannerlarda
-  ve Duyurular'da. Fotoğraf site sahibinin ana bannerından kırpıldı; o
-  görseldeki sayılar kullanılmıyor, sayılar canlı veriden.
-*/
-const MarkaVitrini: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; tik: Tik }> = ({
-  sayilar,
-  firsatlarHazir,
-  tik,
-}) => {
-  const istatistikler = [
-    { etiket: 'Açık ilan', deger: sayilar.toplam, ikon: Briefcase },
-    { etiket: 'Yurt dışı ilan', deger: sayilar.yurtDisi, ikon: Globe2 },
-    ...(firsatlarHazir
-      ? [
-          { etiket: 'Burs ve destek', deger: sayilar.burslar, ikon: GraduationCap },
-          { etiket: 'Program', deger: sayilar.programlar, ikon: Layers },
-          { etiket: 'Yarışma', deger: sayilar.yarismalar, ikon: Trophy },
-        ]
-      : []),
-  ].filter((s) => s.deger > 0);
-
-  return (
-    <section
-      aria-label="StajımVar"
-      className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-900 via-blue-700 to-blue-500 text-white shadow-lg shadow-blue-900/15"
-    >
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 right-56 h-48 w-48 rounded-full bg-white/10" />
-      <div className="relative grid min-h-[220px] grid-cols-[minmax(0,1fr)_176px] gap-3 px-6 py-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,210px)_176px]">
-        <div className="relative z-10 flex min-w-0 flex-col justify-center">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden /> Türkiye'nin Öğrenci Kariyer Platformu
-          </span>
-          <h2 className="mt-3 text-[26px] font-extrabold leading-tight drop-shadow-sm 2xl:text-[30px]">
-            Öğrencilikten kariyerine,
-            <br />
-            hep seninle.
-          </h2>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-blue-50">
-            Staj ilanları, burslar, yurt dışı programlar ve kariyer rehberleri tek yerde. Her gün kontrol edilen
-            ilanlarla doğru fırsatı kaçırma.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            <a
-              href="/staj-ilanlari"
-              onClick={tik('/staj-ilanlari')}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white px-3.5 text-[13px] font-bold text-blue-800 hover:bg-blue-50 ${ODAK_HALKASI}`}
-            >
-              Staj İlanlarını Gör <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-            <a
-              href="/hakkimizda"
-              onClick={tik('/hakkimizda')}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/40 px-3.5 text-[13px] font-bold text-white hover:bg-white/10 ${ODAK_HALKASI}`}
-            >
-              StajımVar Nasıl Çalışır? <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-          </div>
-        </div>
-
-        <picture aria-hidden className="pointer-events-none relative -mb-5 hidden self-end justify-center xl:flex">
-          <source type="image/avif" srcSet="/anasayfa-gorselleri/vitrin-ogrenciler-512.avif" />
-          <img
-            src="/anasayfa-gorselleri/vitrin-ogrenciler-512.webp"
-            alt=""
-            width={512}
-            height={386}
-            decoding="async"
-            className="h-auto max-h-[220px] w-auto max-w-none object-contain"
-          />
-        </picture>
-
-        {istatistikler.length > 0 && (
-          <ul className="relative z-10 flex flex-col justify-center gap-1" aria-label="Bugün sitede">
-            {istatistikler.map(({ etiket, deger, ikon: Ikon }) => (
-              <li key={etiket} className="flex items-center gap-2.5 rounded-lg bg-white/[0.12] px-2.5 py-1 backdrop-blur-sm">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white/15">
-                  <Ikon className="h-3.5 w-3.5" aria-hidden />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-extrabold leading-none">{sayi(deger)}</span>
-                  <span className="block text-[11px] leading-tight text-blue-100">{etiket}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
-  );
-};
 
 /* ------------------------------------------------------------------ */
 /* Bannerlar                                                           */

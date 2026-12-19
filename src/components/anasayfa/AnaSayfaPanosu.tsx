@@ -1,0 +1,111 @@
+import React from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ANASAYFA_PANOSU, ANASAYFA_PANO_ARALIGI } from '../../lib/anasayfa-panosu.mjs';
+
+/**
+ * Ana sayfa vitrini yerine dönüşümlü pano (19 Aralık 2026, kullanıcı isteği).
+ * Rehber panosuyla aynı davranış: 6 sn'de bir yumuşak geçiş; fare üstünde ve
+ * klavye odağında duruyor; "hareketi azalt" tercihinde dönmüyor; noktalar ve
+ * önceki/sonraki düğmeleri; elle seçimde sayaç baştan. Yalnız geniş ekranda
+ * (vitrin `genisEkran`da çiziliyor); telefon değişmedi.
+ */
+type Tik = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => void;
+
+export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
+  const liste = ANASAYFA_PANOSU;
+  const adet = liste.length;
+  const [sira, setSira] = React.useState(0);
+  const [durdu, setDurdu] = React.useState(false);
+
+  React.useEffect(() => {
+    if (adet < 2 || durdu) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const z = window.setTimeout(() => setSira((s) => (s + 1) % adet), ANASAYFA_PANO_ARALIGI);
+    return () => window.clearTimeout(z);
+  }, [adet, durdu, sira]);
+
+  const git = (yeni: number) => setSira(((yeni % adet) + adet) % adet);
+
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label="StajımVar'da neler var"
+      data-testid="anasayfa-panosu"
+      onMouseEnter={() => setDurdu(true)}
+      onMouseLeave={() => setDurdu(false)}
+      onFocus={(e) => {
+        if ((e.target as HTMLElement).matches?.(':focus-visible')) setDurdu(true);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurdu(false);
+      }}
+      className="relative aspect-[3/1] w-full overflow-hidden rounded-2xl bg-blue-900 shadow-sm"
+    >
+      {liste.map((b, i) => {
+        const gorunur = i === sira;
+        const kok = `/anasayfa-gorselleri/pano-${b.id}`;
+        return (
+          <a
+            key={b.id}
+            href={b.href}
+            onClick={tik(b.href)}
+            aria-hidden={!gorunur}
+            tabIndex={gorunur ? 0 : -1}
+            aria-roledescription="slide"
+            aria-label={`${i + 1} / ${adet}: ${b.alt}`}
+            className={`absolute inset-0 block transition-opacity duration-700 ease-out outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
+              gorunur ? 'opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+          >
+            <picture>
+              <source type="image/avif" srcSet={`${kok}-1000.avif 1000w, ${kok}-2000.avif 2000w`} sizes="(min-width: 1440px) 1000px, 70vw" />
+              <img
+                src={`${kok}-2000.webp`}
+                srcSet={`${kok}-1000.webp 1000w, ${kok}-2000.webp 2000w`}
+                sizes="(min-width: 1440px) 1000px, 70vw"
+                alt={b.alt}
+                width={2000}
+                height={667}
+                /* Katmanlar üst üste: hepsi baştan yükleniyor (tembel yükleme gizli katmanı boş bırakıyordu). */
+                loading="eager"
+                fetchPriority={i === 0 ? 'high' : 'low'}
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            </picture>
+          </a>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => git(sira - 1)}
+        aria-label="Önceki banner"
+        className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white"
+      >
+        <ChevronLeft aria-hidden className="h-5 w-5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => git(sira + 1)}
+        aria-label="Sonraki banner"
+        className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white"
+      >
+        <ChevronRight aria-hidden className="h-5 w-5" />
+      </button>
+      <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-black/20 px-1.5">
+        {liste.map((b, i) => (
+          <button
+            key={b.id}
+            type="button"
+            onClick={() => git(i)}
+            aria-label={`${i + 1}. banner`}
+            aria-current={i === sira ? 'true' : undefined}
+            className="grid h-6 w-6 cursor-pointer place-items-center"
+          >
+            <span className={`block h-2 rounded-full transition-all ${i === sira ? 'w-5 bg-white' : 'w-2 bg-white/60'}`} />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+};

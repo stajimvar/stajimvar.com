@@ -94,14 +94,23 @@ test('her bannerın avif ve webp dosyaları depoda ve kaynak.json kaydında', ()
       }
     }
   }
-  for (const uzanti of ['avif', 'webp']) {
-    assert.ok(kayitli.has(`vitrin-ogrenciler-512.${uzanti}`));
+  /* 19 Aralık 2026: vitrin yerine dönüşümlü pano; görselleri kayıtlı ve dosyası var. */
+  for (const ad of ['staj-ilanlari', 'kulupler', 'rehber', 'firsatlar', 'topluluk']) {
+    for (const ek of ['1000.avif', '1000.webp', '2000.avif', '2000.webp']) {
+      const dosya = `pano-${ad}-${ek}`;
+      assert.ok(fs.existsSync(path.join(dizin, dosya)), `${dosya} yok`);
+      assert.ok(kayitli.has(dosya), `${dosya} kaynak.json'da yok`);
+    }
   }
 });
 
-test('vitrin bannerları sahte sayı göstermez: hero sayıları HTML, görselde yalnız fotoğraf', () => {
+test('vitrin bannerları sahte sayı göstermez; pano koyu/açık dönüşümlü, sosyal medya bannerı (uydurma sayılar) yok', async () => {
   const kaynak = fs.readFileSync('src/components/anasayfa/AnaSayfaVitrini.tsx', 'utf8');
   assert.match(kaynak, /anaSayfaBannerlari\(/);
-  assert.match(kaynak, /vitrin-ogrenciler-512/);
+  assert.match(kaynak, /<AnaSayfaPanosu tik=\{tik\} \/>/);
   assert.doesNotMatch(kaynak, /402|\b120 yurt/);
+  const { ANASAYFA_PANOSU, temalarDonusumlu } = await import('../src/lib/anasayfa-panosu.mjs');
+  assert.ok(temalarDonusumlu());
+  assert.deepEqual(ANASAYFA_PANOSU.map((b) => b.id), ['staj-ilanlari', 'kulupler', 'rehber', 'firsatlar', 'topluluk']);
+  assert.ok(!ANASAYFA_PANOSU.some((b) => b.id === 'sosyal-medya'));
 });
