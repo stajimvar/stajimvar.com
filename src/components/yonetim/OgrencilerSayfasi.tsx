@@ -71,6 +71,7 @@ export const OgrencilerSayfasi: React.FC = () => {
 
   const satirlar = veri?.satirlar ?? [];
   const toplam = veri?.toplam ?? 0;
+  const onaysiz = veri?.onaysiz ?? 0;
   const teklifeAcik = satirlar.filter((o) => o.teklifeAcik).length;
   const hepsiAcik = satirlar.length > 0 && teklifeAcik === satirlar.length;
 
@@ -98,7 +99,7 @@ export const OgrencilerSayfasi: React.FC = () => {
     <div className="space-y-5">
       <KmSayfaBasligi
         baslik="Öğrenciler"
-        aciklama={asama === 'hazir' ? `${sayi(toplam)} öğrenci${toplam > SAYFA ? ` · ${sayi(ofset + 1)}–${sayi(Math.min(ofset + SAYFA, toplam))} arası` : ''}` : 'Kayıtlı öğrenciler'}
+        aciklama={asama === 'hazir' ? `${sayi(toplam)} öğrenci${toplam > SAYFA ? ` · ${sayi(ofset + 1)}–${sayi(Math.min(ofset + SAYFA, toplam))} arası` : ''}${onaysiz > 0 ? ` · ${sayi(onaysiz)} hesap e-postasını onaylamadı (listede yok)` : ''}` : 'Kayıtlı öğrenciler'}
       />
 
       <KmKart govdeSinifi="">

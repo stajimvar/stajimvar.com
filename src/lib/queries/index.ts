@@ -1819,6 +1819,8 @@ export interface PanelOgrencisi {
 
 export interface PanelOgrenciListesi {
   toplam: number;
+  /** E-postasını onaylamamış hesaplar (20270329020000): siteyi kullanamıyor, listede yok. */
+  onaysiz?: number;
   satirlar: PanelOgrencisi[];
 }
 
