@@ -1,3 +1,4 @@
+import { UYGUNSUZ_AD_MESAJI, uygunsuzAdMi } from './uygunsuz-ad.mjs';
 /**
  * SOSYAL KULLANICI ADI — KURAL TEK KAYNAKTAN
  *
@@ -97,6 +98,7 @@ export function kullaniciAdiHatasi(ham) {
     listede eksik bir dal var demektir.
   */
   if (!KULLANICI_ADI_DESENI.test(ad)) return 'Kullanıcı adı bu biçimde kullanılamıyor.';
+  if (uygunsuzAdMi(ad)) return UYGUNSUZ_AD_MESAJI;
 
   return null;
 }
@@ -228,6 +230,7 @@ export function kullaniciAdiDegisimHatasi(ham) {
     kaynak desenin kendisi.
   */
   if (!KULLANICI_ADI_HARF_DESENI.test(ad)) return 'Kullanıcı adı bu biçimde kullanılamıyor.';
+  if (uygunsuzAdMi(ad)) return UYGUNSUZ_AD_MESAJI;
 
   return null;
 }
