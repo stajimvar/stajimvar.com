@@ -13,16 +13,18 @@
  * artık burada hesaplanıyor; hem `GuidePages.tsx` hem `onrender.mjs`
  * bu işlevi çağırıyor. Biri değişirse ikisi birden değişiyor.
  *
- * YAZAR KURUM, KİŞİ DEĞİL
- * -----------------------
- * Rehberleri tek bir gerçek kişi yazmıyor; var olmayan bir yazar adı
- * uydurmak Google'ın E-E-A-T beklentisini karşılamaz, yanlış beyan olur.
- * Article JSON-LD zaten `Organization` kullanıyor (`StajımVar`); görünür
- * künye de aynı şeyi söylüyor ki yapısal veri ile ekran ayrışmasın.
+ * YAZAR: GERÇEK KİŞİ (19 Aralık 2026, kullanıcı kararı)
+ * ---------------------------------------------------
+ * 21 Eylül'den beri künye ve JSON-LD kurumsal yazar ("StajımVar Editör
+ * Ekibi", Organization) kullanıyordu; amaç var olmayan bir kişi adı
+ * uydurmamaktı. Kullanıcı rehberleri yazanın kendisi olduğunu ve adının
+ * yazılmasını istedi: künye ve Article JSON-LD artık `Person` olarak
+ * "Mustafa Oğulcan Doğan" diyor. Yayıncı (publisher) yine StajımVar.
+ * Ekran ile yapısal veri aynı sabitten okunuyor, ayrışamaz.
  */
 
-/** Görünür künyede ve JSON-LD'de kullanılan kurumsal yazar. */
-export const YAZAR = 'StajımVar Editör Ekibi';
+/** Görünür künyede ve JSON-LD'de (Person) kullanılan yazar. */
+export const YAZAR = 'Mustafa Oğulcan Doğan';
 
 /** Hatalı bilgi bildirimi için var olan iletişim sayfası. */
 export const BILDIRIM_YOLU = '/iletisim';

@@ -1201,10 +1201,10 @@ async function main() {
           aykırı. Değer artık künyeyi üreten modülden geliyor, yani
           ikisi ayrışamaz.
 
-          Tür yine `Organization`: rehberleri tek bir gerçek kişi
-          yazmıyor ve olmayan bir yazar adı uydurmak yanlış beyan olur.
+          Tür `Person` (19 Aralık 2026): rehberleri yazan kişi kendi
+          adının yazılmasını istedi; bkz. src/lib/rehber-kunye.mjs.
         */
-        author: { '@type': 'Organization', name: YAZAR, url: SITE },
+        author: { '@type': 'Person', name: YAZAR },
         publisher: {
           '@type': 'Organization',
           name: 'StajımVar',
