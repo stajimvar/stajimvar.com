@@ -26,6 +26,8 @@ export function bildirimKisisi(anahtar, benId = null) {
     : tur === 'baglanti_kabul' ? b
     : tur === 'begeni' ? b
     : tur === 'takip' ? a
+    /* Yorum, yanıt, yorum beğenisi (20270328010000): `<tür>:<yorum>:<kişi>`. */
+    : tur === 'yorum' || tur === 'yanit' || tur === 'yorumbegeni' ? b
     : null;
   if (!kisi || !UUID.test(kisi)) return null;
   if (benId && kisi.toLowerCase() === String(benId).toLowerCase()) return null;

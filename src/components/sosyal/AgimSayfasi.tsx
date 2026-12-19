@@ -5,6 +5,7 @@ import {
   akisiGetir,
   baglantilarimiGetir,
   begeniDurumuGetir,
+  yorumSayilariGetir,
   kaydetmeDurumuGetir,
   kendiSosyalProfiliGetir,
   resmiSessizMi,
@@ -133,6 +134,7 @@ export const AgimSayfasi: React.FC<Props> = ({
   const [haric, setHaric] = React.useState<Set<string> | null>(null);
   const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(new Set());
+  const [yorumSayilari, setYorumSayilari] = React.useState<Map<string, number>>(new Map());
   /*
     ARAMA BAŞLIKTA BİR SİMGE, KUTU DEĞİL.
 
@@ -208,13 +210,15 @@ export const AgimSayfasi: React.FC<Props> = ({
         */
         const idler = paylasimlar.map((p) => p.id);
         if (idler.length) {
-          const [b, k] = await Promise.all([
+          const [b, k, y] = await Promise.all([
             begeniDurumuGetir(idler).catch(() => new Map<string, BegeniDurumu>()),
             kaydetmeDurumuGetir(idler).catch(() => new Set<string>()),
+            yorumSayilariGetir(idler).catch(() => new Map<string, number>()),
           ]);
           if (iptal) return;
           setBegeniler(b);
           setKayitlilar(k);
+          setYorumSayilari(y);
         }
         setDurum('hazir');
       } catch {
@@ -669,6 +673,7 @@ export const AgimSayfasi: React.FC<Props> = ({
             onSessizeAl={p.resmiMi ? () => sessizligiDegistir(true) : undefined}
             onBegeniDegisti={begeniYaz}
             onKayitDegisti={kayitYaz}
+            yorumAdedi={yorumSayilari.get(p.id) ?? 0}
           />
         ))}
         {kesifBlogu}
