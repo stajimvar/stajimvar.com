@@ -1,5 +1,7 @@
 import React from 'react';
-import { fetchPanelOgrencileri, panelAdDuzelt, type PanelOgrencisi, type PanelOgrenciListesi } from '../../lib/queries';
+import { fetchPanelOgrencileri, panelAdDuzelt, panelOkulBolumSifirla, type PanelOgrencisi, type PanelOgrenciListesi } from '../../lib/queries';
+import { okulVerisiniYukle } from '../../lib/useOkulBolumleri';
+import { okulBolumUyumu } from '../../lib/okul-bolumleri.mjs';
 import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum, Iskelet } from './Grafikler';
 import { KM_GIRDI, KmBant, KmDugme, KmKart, KmRozet, KmSayfaBasligi, KmTablo, type KmSutun } from './km';
@@ -44,6 +46,12 @@ export const OgrencilerSayfasi: React.FC = () => {
   const [veri, setVeri] = React.useState<PanelOgrenciListesi | null>(null);
   const [asama, setAsama] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const [tazele, setTazele] = React.useState(0);
+  /* Okul–bölüm uyumu (20 Aralık 2026): YÖK Atlas listesi istemcide; yalnız uyuşmayanları süzer. */
+  const [okulVerisi, setOkulVerisi] = React.useState<Awaited<ReturnType<typeof okulVerisiniYukle>>>(null);
+  const [yalnizUyumsuz, setYalnizUyumsuz] = React.useState(false);
+  React.useEffect(() => {
+    void okulVerisiniYukle().then(setOkulVerisi);
+  }, []);
 
   React.useEffect(() => {
     const z = window.setTimeout(() => {
@@ -56,7 +64,7 @@ export const OgrencilerSayfasi: React.FC = () => {
   React.useEffect(() => {
     let iptal = false;
     setAsama('yukleniyor');
-    fetchPanelOgrencileri({ arama: sorgu || null, limit: SAYFA, ofset })
+    fetchPanelOgrencileri({ arama: sorgu || null, limit: yalnizUyumsuz ? 200 : SAYFA, ofset: yalnizUyumsuz ? 0 : ofset })
       .then((d) => {
         if (iptal) return;
         setVeri(d);
@@ -68,9 +76,19 @@ export const OgrencilerSayfasi: React.FC = () => {
     return () => {
       iptal = true;
     };
-  }, [sorgu, ofset, tazele]);
+  }, [sorgu, ofset, tazele, yalnizUyumsuz]);
 
-  const satirlar = veri?.satirlar ?? [];
+  const uyumsuzMu = (o: PanelOgrencisi) => okulBolumUyumu(okulVerisi, o.okul, o.bolum) === 'uyumsuz';
+  const satirlar = (veri?.satirlar ?? []).filter((o) => !yalnizUyumsuz || uyumsuzMu(o));
+  const okulBolumSifirla = async (o: PanelOgrencisi) => {
+    if (!window.confirm(`${o.ad ?? 'Bu öğrenci'}: okul ve bölüm silinsin mi? Öğrenci siteye girince yeniden sorulacak.`)) return;
+    try {
+      await panelOkulBolumSifirla(o.id);
+      setTazele((n) => n + 1);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : 'Okul ve bölüm sıfırlanamadı.');
+    }
+  };
   const toplam = veri?.toplam ?? 0;
   const onaysiz = veri?.onaysiz ?? 0;
   const uygunsuzSayisi = veri?.uygunsuzAd ?? 0;
@@ -108,7 +126,20 @@ export const OgrencilerSayfasi: React.FC = () => {
       hucre: (o) => (o.basvuru > 0 ? <KmRozet ton="vurgu">{sayi(o.basvuru)} başvuru</KmRozet> : <span className="text-[var(--km-soluk)]">—</span>),
     },
     { baslik: 'Okul', hucre: (o) => o.okul || '—' },
-    { baslik: 'Bölüm', hucre: (o) => o.bolum || '—' },
+    {
+      baslik: 'Bölüm',
+      hucre: (o) => (
+        <span className="block">
+          {o.bolum || '—'}
+          {uyumsuzMu(o) && (
+            <span className="mt-1 flex flex-wrap items-center gap-2">
+              <KmRozet ton="uyari">Okulda bu bölüm yok</KmRozet>
+              <KmDugme varyant="ikincil" kucuk onClick={() => void okulBolumSifirla(o)}>Okul/bölümü sıfırla</KmDugme>
+            </span>
+          )}
+        </span>
+      ),
+    },
     { baslik: 'Şehir', hucre: (o) => o.sehir || '—' },
     { baslik: 'Son görülme', hucre: (o) => <span className="whitespace-nowrap tabular-nums">{tarihYaz(o.sonGorulme)}</span> },
   ];
@@ -122,7 +153,8 @@ export const OgrencilerSayfasi: React.FC = () => {
 
       <KmKart govdeSinifi="">
         <div className="border-b border-[var(--km-kenar)] p-4 sm:px-5">
-          <label className="block md:max-w-md">
+          <div className="flex flex-wrap items-center gap-3">
+          <label className="block w-full md:max-w-md">
             <span className="sr-only">Ad, e-posta, okul ya da bölüm ara</span>
             <input
               type="search"
@@ -132,6 +164,11 @@ export const OgrencilerSayfasi: React.FC = () => {
               className={KM_GIRDI}
             />
           </label>
+          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm font-semibold text-[var(--km-metin)]">
+            <input type="checkbox" checked={yalnizUyumsuz} onChange={(e) => setYalnizUyumsuz(e.target.checked)} />
+            Yalnız okul–bölüm uyuşmayanlar
+          </label>
+          </div>
         </div>
 
         {asama === 'yukleniyor' && <div className="p-4"><Iskelet yukseklik="h-40" /></div>}

@@ -1845,6 +1845,12 @@ export async function fetchPanelOgrencileri(secenek: {
   return data as unknown as PanelOgrenciListesi;
 }
 
+/** Yönetici: okul ve bölümü sıfırla; öğrenci siteye girince yeniden sorulur. */
+export async function panelOkulBolumSifirla(kisiId: string): Promise<void> {
+  const { error } = await supabase.rpc('yonetim_okul_bolum_sifirla' as never, { p_kisi: kisiId } as never);
+  if (error) throw new Error('Okul ve bölüm sıfırlanamadı.');
+}
+
 /** Yönetici: uygunsuz adı düzelt (küfürlü kullanıcı adı nötr biçime döner). */
 export async function panelAdDuzelt(kisiId: string, ad: string): Promise<void> {
   const { error } = await supabase.rpc('yonetim_ad_duzelt' as never, { p_kisi: kisiId, p_ad: ad } as never);
