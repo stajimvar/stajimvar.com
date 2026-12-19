@@ -248,6 +248,8 @@ interface Props {
   onCv?: () => void;
   /** Kartın içinde, eylem düğmelerinin üstünde ek alan (19 Aralık 2026: arayış anahtarları). */
   arayisAlani?: React.ReactNode;
+  /** Kalıcı Kurucu Üye rozetleri (kulüp adları); kulüpten ayrılınca da duruyor. */
+  kurucuRozetleri?: string[];
   onKaydedilenlere?: () => void;
   /** Yönetim paneli — yalnız yöneticide verilir. "Ayarlar ve hareketler"de. */
   onYonetim?: () => void;
@@ -334,6 +336,7 @@ export const ProfilBasligi: React.FC<Props> = ({
   onDuzenle,
   onCv,
   arayisAlani,
+  kurucuRozetleri = [],
   onKaydedilenlere,
   onYonetim,
   onCikis,
@@ -416,6 +419,15 @@ export const ProfilBasligi: React.FC<Props> = ({
         },
         ...(onCv
           ? [{ anahtar: 'cv', etiket: "CV'ni görüntüle", ikon: <FileText className={ikon} strokeWidth={1.75} />, onClick: menudenGit(onCv) }]
+          : []),
+        /* 19 Aralık 2026: kulüplerden ayrılmanın tek yeri (onaylı). */
+        ...(satir
+          ? [{
+              anahtar: 'kulupler',
+              etiket: 'Topluluk ve kulüpler',
+              ikon: <Award className={ikon} strokeWidth={1.75} />,
+              onClick: menudenGit(() => satir.onNavigate('/ayarlar/kulupler')),
+            }]
           : []),
         ...sosyalOgeler.map((o) => ({
           anahtar: `sosyal-${o.anahtar}`,
@@ -719,6 +731,19 @@ export const ProfilBasligi: React.FC<Props> = ({
           (25 Eylül 2026). "Özgeçmiş" önce telefonda yalnız ikonlu mavi bir
           hapdı; ne yaptığı yazmıyordu. İkisi de 44 px, eşit genişlik.
         */}
+        {kurucuRozetleri.length > 0 && (
+          <ul aria-label="Rozetler" className="mt-3 flex flex-wrap gap-1.5">
+            {kurucuRozetleri.map((ad) => (
+              <li
+                key={ad}
+                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900"
+              >
+                <Award aria-hidden className="h-3.5 w-3.5" /> Kurucu Üye · {ad}
+              </li>
+            ))}
+          </ul>
+        )}
+
         {arayisAlani && <div className="mt-3">{arayisAlani}</div>}
 
         <div className={`${ZIYARETCI_EYLEMLERI} sm:max-w-md`}>
