@@ -4,6 +4,7 @@ import { KULUP_IKONLARI } from './SektorKulupleri';
 import { KULUP_GORSELI_OLANLAR, KULUP_KATEGORILERI, kulupAramaEslesir, kulupKategorisi } from '../../lib/kulup-kategorileri.mjs';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { SayfaKabugu } from '../SayfaKabugu';
+import { KulupSayfasi } from './KulupSayfasi';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   SosyalHata,
@@ -12,6 +13,7 @@ import {
   sosyalTopluluktanAyril,
   type AlanToplulugu,
   kurucuDurumumuGetir,
+  kendiSosyalProfiliGetir,
   type KurucuDurumu,
 } from '../../lib/queries/sosyal';
 
@@ -108,6 +110,19 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
     */
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [oturumHazir, kullaniciId]);
+
+  /* Kulüp sayfasındaki paylaşım girişi için ön koşul (profil yayında + alan seçili). */
+  const [paylasabilirMi, setPaylasabilirMi] = React.useState(false);
+  React.useEffect(() => {
+    if (!kullaniciId) return;
+    let iptal = false;
+    kendiSosyalProfiliGetir(kullaniciId)
+      .then((p) => !iptal && setPaylasabilirMi(Boolean(p?.yayindaMi && p?.sektorId)))
+      .catch(() => undefined);
+    return () => {
+      iptal = true;
+    };
+  }, [kullaniciId]);
 
   /* Tüm Kulüpler süzgeci ve araması (yalnız gezinme; kurala etkisi yok). */
   const [kategori, setKategori] = React.useState<string>('tumu');
@@ -244,86 +259,25 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
       );
     }
 
-    return kabuk(
-      <div className="space-y-3">
-        <header className="space-y-1.5">
-          <h1 className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
-            {topluluk.ad}
-          </h1>
-          {/*
-            SAYI YALNIZ ÜYEDE VE YALNIZ GELDİYSE
-
-            `uyeSayisi` null iken satır hiç çizilmiyor. "— üye" ya da
-            "0 üye" yazmak, sunucunun bilerek vermediği bir bilgiyi
-            uydurmak olurdu.
-          */}
-          {/* 19 Aralık 2026: üye sayısı gösterilmiyor (kullanıcı kararı; gerçek sayılar henüz çok düşük). */}
-        </header>
-
-        {/*
-          ÜYE OLMAYANA İÇERİK YERİNE SEBEP
-
-          Boş bir ızgara ve "henüz içerik yok" cümlesi burada YANLIŞ
-          olurdu: içerik olabilir, sunucu vermiyor. İkisi kullanıcıya
-          farklı şey söylüyor.
-        */}
-        {!topluluk.uyeMiyim && (
-          <p className={`${KART} text-sm leading-relaxed text-gray-600`}>
-            Grup paylaşımları üye olunca görünür.
-          </p>
-        )}
-        {topluluk.uyeMiyim && (
-          <p className={`${KART} text-sm leading-relaxed text-gray-600`}>
-            Bu grubun üyesisin. Paylaşırken kitle olarak "Alan grubum" seçebilirsin.
-          </p>
-        )}
-        {/*
-          KURUCU ÜYE (20270321010000): gerçek durum. Kurucuysan rozet; uygun
-          ama üye değilsen ve ilk 50 kontenjanı açıksa davet cümlesi.
-        */}
-        {kurucu.get(topluluk.sektorId)?.kurucuMuyum ? (
-          <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm font-bold text-amber-900">
-            Kurucu Üyesin: bu grubun ilk 50 üyesindensin. Rozet kalıcı.
-          </p>
-        ) : !topluluk.uyeMiyim && topluluk.uygunMu && kurucu.get(topluluk.sektorId)?.kontenjanAcik ? (
-          <p className="rounded-2xl border border-blue-200 bg-blue-50 p-3 text-sm leading-relaxed text-blue-900">
-            İlk 50 öğrenci üyeye kalıcı <b>Kurucu Üye</b> rozeti veriliyor; bu grupta yer hâlâ açık.
-          </p>
-        ) : null}
-
-        {islemHatasi && (
-          <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">
-            {islemHatasi}
-          </p>
-        )}
-
-        {/*
-          "Katıl" yalnız uygun toplulukta. Uygun olmayanda düğme DOM'a
-          hiç girmiyor: her basışta reddedilecek bir eylem sunmak yerine
-          sebebi yazılıyor.
-        */}
-        {/*
-          19 Aralık 2026 (kullanıcı kararı): kulüp sayfasında "Ayrıl" yok;
-          ayrılmanın tek yeri Profil → Ayarlar → Topluluk ve kulüpler
-          (onay penceresiyle). Burada yalnız uygun ve üye olmayana "Katıl".
-        */}
-        {!topluluk.uyeMiyim && topluluk.uygunMu && (
-          <button
-            type="button"
-            onClick={() => uyelikDegistir(topluluk)}
-            disabled={islemdeki !== null}
-            className={BIRINCIL_EYLEM}
-          >
-            {eylemEtiketi(topluluk)}
-          </button>
-        )}
-        {!topluluk.uyeMiyim && !topluluk.uygunMu && (
-          <p className="text-sm leading-relaxed text-gray-600">
-            Bu grup senin bölümüne açık değil.
-          </p>
-        )}
-      </div>,
-      () => onNavigate('/topluluklar'),
+    /*
+      KULÜP SAYFASI (19 Aralık 2026, kullanıcı tasarımı): afiş, açıklama,
+      Akış / Üyeler sekmeleri, paylaşım girişi ve "Kulüp Hakkında".
+      Ayrıl burada yok (Profil → Ayarlar → Topluluk ve kulüpler).
+    */
+    const kd = kurucu.get(topluluk.sektorId);
+    return (
+      <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI}>
+        <KulupSayfasi
+          topluluk={topluluk}
+          kurucuMu={kd?.kurucuMuyum === true}
+          kontenjanAcik={kd ? kd.kontenjanAcik : null}
+          islemde={islemdeki !== null}
+          islemHatasi={islemHatasi}
+          paylasabilirMi={paylasabilirMi}
+          onKatil={() => uyelikDegistir(topluluk)}
+          onNavigate={onNavigate}
+        />
+      </SayfaKabugu>
     );
   }
 

@@ -47,7 +47,8 @@ test('kurucu kutusu yalnız gerçek durumda: rozet ya da açık kontenjan daveti
   assert.match(KULUP, /: null\}/);
   /* Kalan kontenjan sayısı yazılmıyor. */
   assert.doesNotMatch(KULUP, /kalan|\d+ kişi kaldı/i);
-  assert.match(TOPLULUK, /kurucu\.get\(topluluk\.sektorId\)\?\.kurucuMuyum \?/);
+  assert.match(TOPLULUK, /kurucuMu=\{kd\?\.kurucuMuyum === true\}/);
+  assert.match(TOPLULUK, /kontenjanAcik=\{kd \? kd\.kontenjanAcik : null\}/);
 });
 
 test('Topluluk sol sütunu yalnız kulüpler; menü bağlantıları ve Fotoğraf paylaş kalktı', () => {

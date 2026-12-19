@@ -2585,7 +2585,10 @@ test('üye sayısı NULL iken hiçbir sayı çizilmiyor', () => {
   assert.doesNotMatch(yorumsuz(topluluklar), /\{topluluk\.uyeSayisi\}/);
   assert.match(sorgular, /satir\.uye_sayisi === null \|\| satir\.uye_sayisi === undefined\n?\s*\? null/);
   /* Üye olmayana boş liste + "içerik yok" DEĞİL, sebep yazılıyor. */
-  assert.match(topluluklar, /Grup paylaşımları üye olunca görünür/);
+  assert.match(
+    readFileSync(new URL('../src/components/sosyal/KulupSayfasi.tsx', import.meta.url), 'utf8'),
+    /Kulübün akışı ve üyeleri üye olunca görünür\./,
+  );
   assert.doesNotMatch(yorumsuz(topluluklar), /henüz içerik yok/i);
 });
 
