@@ -119,13 +119,22 @@ export const YURTDISI_REHBERLERI: Rehber[] = [
     slug: 'erasmus-staj-hareketliligi',
     guncelleme: '2026-08-25',
     baslik: 'Erasmus+ staj hareketliliği',
+    /*
+      ARAMA SONUCU BAŞLIĞI (20 Aralık 2026): Search Console'da bu yazı 28
+      günde 102 gösterimde ortalama 7,3. sırada, TO %3,9. Görünen
+      sorgular "erasmus staj", "erasmus stajı", "erasmus staj yeri bulma";
+      eski başlık ("Erasmus+ staj hareketliliği") bu kelimeleri taşımıyordu.
+      H1 aynı kalıyor. Ölçüm tabanı: docs/seo/tiklama-iyilestirmesi-2026-11.md.
+    */
+    seoBaslik: 'Erasmus stajı: staj yeri bulma, kabul mektubu ve hibe',
     ozet: 'Yurt dışında staj; yeri çoğu zaman öğrenci kendisi buluyor.',
     konu: 'yurtdisi',
     etiketler: ['erasmus staj', 'yurtdışı staj', 'hibe', 'kabul mektubu'],
     oneCikan: true,
+    // Açıklama soruyu tekrar etmiyor, hizliCevap'taki cevapla başlıyor (yeni iddia yok).
     aciklama:
-      'Erasmus+ staj hareketliliği nasıl işler? Staj yeri bulma, kabul mektubu, ' +
-      'hibe ve zorunlu stajla ilişkisi.',
+      'Erasmus stajında yurt dışında bir işletmede staj yapıp hibe alıyorsun; yeri genellikle ' +
+      'sen buluyorsun. Kabul mektubu, belgeler ve zorunlu staja sayılması.',
     hizliCevap:
       'Erasmus+ staj hareketliliği, yurt dışındaki bir işletmede staj yapmanı ve bunun için hibe ' +
       'almanı sağlıyor. Öğrenim hareketliliğinden en önemli farkı: staj yerini genellikle öğrenci ' +

@@ -40,3 +40,34 @@ mevcut metnindeki bilgiden.
 - staj-basvurusu-gerekli-belgeler: 3 soru
 - stajda-izin-ve-devamsizlik: 2 soru
 - staj-defteri-nasil-doldurulur: 1 soru
+
+## 2. sayfa taraması (20 Aralık 2026)
+
+Search Console'da ortalama sırası 5–20 olan, gösterimi olup az tıklanan
+Türkçe aramalar arandı (3 ay: 19 Eyl – 18 Ara; 28 gün: 21 Kas – 18 Ara).
+Sonuç: sorgu düzeyinde Türkçe aramaların neredeyse hepsi 1–2 gösterimli ve
+40+ sırada; 5–20 bandındaki gösterimlerin çoğu Fransızca ilan sayfalarından
+(Institut Pasteur, Miu Miu, FIFA). Bu bantta anlamlı gösterimi olan tek
+Türkçe sayfa Erasmus staj rehberi.
+
+| Sayfa | Dönem | Gösterim | Tıklama | TO | Sıra |
+|---|---|---|---|---|---|
+| /rehber/erasmus-staj-hareketliligi | 28 gün | 102 | 4 | 3,9% | 7,3 |
+| /rehber/erasmus-staj-hareketliligi | 3 ay | 111 | 4 | 3,6% | 14,3 |
+
+Görünen sorgular (3 ay): "yurtdışı staj" (5 gösterim, sıra 1,0),
+"erasmus staj yeri bulma" (5, 91,8), "erasmus stajı" (3, 93,3), "erasmus
+staj hareketliliği" (3, 98,0), "erasmus staj" (2, 43,5). Eski arama
+başlığı "Erasmus+ staj hareketliliği | StajımVar" idi; yeni `seoBaslik`
+"Erasmus stajı: staj yeri bulma, kabul mektubu ve hibe". Açıklama
+`hizliCevap`taki cevapla başlıyor. H1 değişmedi.
+
+Bilerek dokunulmayanlar:
+- /staj-ilanlari (28 gün: 21 gösterim, sıra 11,3): 19 Aralık'ta (PR #685)
+  değişti; ölçmeden yeniden değiştirilmiyor.
+- Kasım turundaki 12 yazı: 28 günlük ölçümleri 24 Aralık'ta doluyor.
+- Bölüm sayfaları (ör. elektrik-elektronik, sıra 31–38): 2. sayfada değil,
+  başlıkla değil içerik ve bağlantıyla yükselir.
+
+26 Kasım sıçraması: 25–27 Kasım'daki 28 tıklamanın 27'si ana sayfaya,
+17'si "stajım var" marka aramasından geldi; bir sayfa değişikliğinden değil.
