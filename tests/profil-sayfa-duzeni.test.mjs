@@ -57,10 +57,10 @@ test('/cv ana görünümü kapta; düzenleme kendi tek sütununda; yan sütun sa
   */
   assert.match(cv, /if \(duzenleme\) \{\s*return \(\s*<div className="w-full animate-in fade-in duration-200">\s*<ProfilDuzenleme/);
   assert.match(cv, /<ProfilSayfaDuzeni\s+solSutun=/);
-  assert.match(
-    cv,
-    /sosyalPortfolyoSatiri\?\.profilId \? \(\s*<AgimYanSutun\s+kullaniciId=\{sosyalPortfolyoSatiri\.profilId\}\s+sektorId=\{sosyalPortfolyoSatiri\.sektorId\}\s+onNavigate=\{sosyalPortfolyoSatiri\.onNavigate\}/,
-  );
+  /* 20 Aralık 2026 (kullanıcı tasarımı): solda profil menüsü, sağda Hakkında / Kulüpler / CV & Kariyer. */
+  assert.match(cv, /solSutun=\{\s*sosyalPortfolyoSatiri\?\.profilId \? \(\s*<ProfilMenusu/);
+  assert.match(cv, /<ProfilHakkinda[\s\S]*?<ProfilKulupleri[\s\S]*?<ProfilCvKarti/);
+  assert.doesNotMatch(cv, /<AgimYanSutun|<KampusumPaneli/);
   /* İçerideki 12'lik iskelet aynen: kap onu sarıyor, değiştirmiyor. */
   const kapBasi = cv.indexOf('<ProfilSayfaDuzeni');
   const izgara = cv.indexOf('<div className="grid grid-cols-1 gap-0 sm:gap-6 lg:grid-cols-12 items-start">');

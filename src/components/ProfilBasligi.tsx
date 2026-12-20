@@ -250,6 +250,8 @@ interface Props {
   arayisAlani?: React.ReactNode;
   /** Kalıcı Kurucu Üye rozetleri (kulüp adları); kulüpten ayrılınca da duruyor. */
   kurucuRozetleri?: string[];
+  /** Kendi profilinde katıldığı kulüp sayısı (20 Aralık 2026): verilirse "takip" yerine "kulüp" sayacı. */
+  kulupSayisi?: number | null;
   onKaydedilenlere?: () => void;
   /** Yönetim paneli — yalnız yöneticide verilir. "Ayarlar ve hareketler"de. */
   onYonetim?: () => void;
@@ -337,6 +339,7 @@ export const ProfilBasligi: React.FC<Props> = ({
   onCv,
   arayisAlani,
   kurucuRozetleri = [],
+  kulupSayisi = null,
   onKaydedilenlere,
   onYonetim,
   onCikis,
@@ -712,12 +715,16 @@ export const ProfilBasligi: React.FC<Props> = ({
                   href="/baglantilar"
                   onNavigate={satir.onNavigate}
                 />
-                <Sayac
-                  deger={satir.sayaclar.takip}
-                  etiket="takip"
-                  href="/takip"
-                  onNavigate={satir.onNavigate}
-                />
+                {kulupSayisi !== null ? (
+                  <Sayac deger={kulupSayisi} etiket="kulüp" href="/ayarlar/kulupler" onNavigate={satir.onNavigate} />
+                ) : (
+                  <Sayac
+                    deger={satir.sayaclar.takip}
+                    etiket="takip"
+                    href="/takip"
+                    onNavigate={satir.onNavigate}
+                  />
+                )}
               </>
             )}
             {sosyalHucre === 'alinamadi' && (

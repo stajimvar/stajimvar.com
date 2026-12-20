@@ -1,3 +1,6 @@
+import { Image as ImageIcon, SquarePen } from 'lucide-react';
+import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
+import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
 import { ArrowLeft, Camera, Plus } from 'lucide-react';
 import { SayfaKabugu } from '../SayfaKabugu';
@@ -557,6 +560,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const [sayacDeneme, setSayacDeneme] = React.useState(0);
 
   const [paylasimlar, setPaylasimlar] = React.useState<SosyalPaylasim[]>([]);
+  const [profilSekmesi, setProfilSekmesi] = React.useState<'liste' | 'medya'>('liste');
   const [paylasimDurumu, setPaylasimDurumu] = React.useState<Durum>('yukleniyor');
   const [paylasimDeneme, setPaylasimDeneme] = React.useState(0);
 
@@ -2140,23 +2144,53 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         kullanıyor. Galeri ayrık karolar olduğu için kenara yapışmıyor;
         `px-4` yalnız bu bölümde.
       */}
-      <div className="flex items-center justify-between gap-3">
-        <h2
-          id="portfolyo-basligi"
-          className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl"
-        >
-          Paylaşımlar
-        </h2>
-        {yayindaMi && alaniVarMi && (
-          <button
-            type="button"
-            onClick={sabitEylemler.paylasimOlustur}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:text-base"
-          >
-            <Plus aria-hidden className="h-5 w-5" strokeWidth={2.25} />
-            Fotoğraf paylaş
-          </button>
-        )}
+      {/*
+        SEKMELER VE PAYLAŞIM KUTUSU (20 Aralık 2026, kullanıcı tasarımı):
+        "Paylaşımlar" alt alta kartlar, "Medya" fotoğraf ızgarası (arşivleme
+        orada). Kutu akıştakiyle aynı (`YaziPaylasimKutusu`; fotoğraf düğmesi
+        içinde). Kaydedilenler soldaki profil menüsünde.
+      */}
+      <h2 id="portfolyo-basligi" className="sr-only">Paylaşımlar</h2>
+      <div role="tablist" aria-label="Profil içerikleri" className="flex border-b border-gray-200">
+        {(
+          [
+            { id: 'liste', etiket: 'Paylaşımlar', ikon: SquarePen },
+            { id: 'medya', etiket: 'Medya', ikon: ImageIcon },
+          ] as const
+        ).map((t) => {
+          const secili = profilSekmesi === t.id;
+          const TIkon = t.ikon;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={secili}
+              onClick={() => setProfilSekmesi(t.id)}
+              className={`-mb-px inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
+                secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <TIkon aria-hidden className="h-5 w-5" /> {t.etiket}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+        <ProfilFotografi
+          ad={profil?.gorunenAd ?? profil?.kullaniciAdi ?? 'Sen'}
+          yol={profil?.avatarYolu ?? null}
+          className="h-11 w-11 shrink-0 rounded-full text-sm"
+        />
+        <YaziPaylasimKutusu
+          hazirMi
+          paylasabilirMi={Boolean(yayindaMi && alaniVarMi)}
+          onOnKosulEksik={sabitEylemler.paylasimOlustur}
+          onNavigate={onNavigate}
+          onTamamlandi={paylasimlariTazele}
+          yerTutucu="Ne paylaşmak istersin?"
+          metinId="profil-paylasim-metni"
+        />
       </div>
 
       {/*
@@ -2201,8 +2235,13 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         </p>
       )}
 
+      {profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir' && (
+        <div className="-mx-4 sm:mx-0">
+          <ProfilPaylasimListesi paylasimlar={paylasimlar} profil={profil} onNavigate={onNavigate} />
+        </div>
+      )}
       {/* Telefonda ızgara Instagram'daki gibi ekranın iki kenarına yaslı. */}
-      <div className="-mx-4 sm:mx-0">
+      <div className={`-mx-4 sm:mx-0 ${profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir' ? 'hidden' : ''}`}>
         <PaylasimIzgarasi
           paylasimlar={paylasimlar}
           durum={paylasimDurumu}

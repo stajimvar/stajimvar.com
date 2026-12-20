@@ -25,7 +25,9 @@ export const YaziPaylasimKutusu: React.FC<{
   onNavigate: (yol: string) => void;
   onTamamlandi: () => void;
   yerTutucu?: string;
-}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onNavigate, onTamamlandi, yerTutucu = 'Ne düşünüyorsun?' }) => {
+  /** Dışarıdan odaklanabilmek için metin kutusunun kimliği (profil menüsündeki "Paylaşım Yap"). */
+  metinId?: string;
+}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onNavigate, onTamamlandi, yerTutucu = 'Ne düşünüyorsun?', metinId }) => {
   const [metin, setMetin] = React.useState('');
   const [kitle, setKitle] = React.useState<PaylasimKitlesi>('baglantilarim');
   /* 20 Aralık 2026: tür etiketi yazı paylaşımında da seçilebiliyor (Etkinlik, Soru …). */
@@ -35,6 +37,7 @@ export const YaziPaylasimKutusu: React.FC<{
   /* Bir deneme = bir anahtar: çift tıklama iki paylaşım bırakmasın. */
   const anahtar = React.useRef<string>(crypto.randomUUID());
   const kimlik = React.useId();
+  const metinKimligi = metinId ?? `${kimlik}-metin`;
 
   const uzunluk = metin.trim().length;
   const asti = metin.length > YAZI_EN_FAZLA;
@@ -63,9 +66,9 @@ export const YaziPaylasimKutusu: React.FC<{
 
   return (
     <form onSubmit={gonder} className="min-w-0 flex-1 space-y-2">
-      <label htmlFor={`${kimlik}-metin`} className="sr-only">Yazı paylaş</label>
+      <label htmlFor={metinKimligi} className="sr-only">Yazı paylaş</label>
       <textarea
-        id={`${kimlik}-metin`}
+        id={metinKimligi}
         value={metin}
         onChange={(e) => setMetin(e.target.value)}
         rows={metin ? 3 : 1}
