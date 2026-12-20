@@ -45,6 +45,7 @@ import url from 'node:url';
 import { kartYaz } from './og-kartlari.mjs';
 import { guvenliDisAdres } from '../src/lib/guvenli-url.mjs';
 import { kunye, YAZAR } from '../src/lib/rehber-kunye.mjs';
+import { ANASAYFA_FOTOGRAFI, rehberKapagi } from '../src/lib/lcp-gorselleri.mjs';
 /*
   ORTAK MODÜLLER (12 Ekim 2026): metin araçları, ilan sayfası ve sayfa HTML
   dönüşümü kenar çizimiyle (functions/_middleware.ts) paylaşılıyor. Aynı ilan
@@ -1233,6 +1234,14 @@ async function main() {
 
     sayfaYaz(`/rehber/${r.slug}`, {
       lastmod: r.guncelleme ? String(r.guncelleme).slice(0, 10) : null,
+      /*
+        Kapak mobilde LCP öğesi (lib/lcp-gorselleri). Dosyası olmayan
+        rehberde bağlantı yazılmıyor: olmayan dosyayı önden istemek boş
+        bir 404 isteği olurdu.
+      */
+      onYukle: fs.existsSync(path.join(kok, 'public', 'rehber-gorselleri', `${r.slug}.avif`))
+        ? [{ href: rehberKapagi(r.slug, 'avif'), type: 'image/avif' }]
+        : undefined,
       gorsel: `/og/rehber-${r.slug}.png`,
       /*
         <title> H1'DEN AYRILABİLİYOR
@@ -2737,6 +2746,8 @@ async function main() {
   sayfaYaz('/', {
     baslik: ANA_SAYFA_BASLIGI,
     aciklama: ANA_SAYFA_ACIKLAMASI,
+    /* Ana sayfa kartının fotoğrafı mobilde LCP öğesi (lib/lcp-gorselleri). */
+    onYukle: [{ srcset: ANASAYFA_FOTOGRAFI.avifSrcset, sizes: ANASAYFA_FOTOGRAFI.sizes, type: 'image/avif' }],
     /*
       GÖRÜNÜR GÖVDE: JavaScript inmeden ekranda duran içerik.
 

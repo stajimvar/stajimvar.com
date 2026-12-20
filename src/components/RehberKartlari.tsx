@@ -3,6 +3,7 @@ import { Bookmark, ChevronRight, Clock } from 'lucide-react';
 import { konuEtiketi, rehberOkumaDakika, type Rehber } from '../data/rehberler';
 import { tarihMetni } from '../lib/tarih.mjs';
 import { YUZEY } from '../ui/tokens';
+import { rehberKapagi } from '../lib/lcp-gorselleri.mjs';
 
 /**
  * Rehber kartı ve iskeleti.
@@ -94,11 +95,11 @@ export const RehberKarti: React.FC<KartProps> = ({
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-gray-100 sm:aspect-auto sm:h-36">
         <picture>
           <source
-            srcSet={`/rehber-gorselleri/${rehber.slug}.avif?v=rehber-fotograf-20260907-tam`}
+            srcSet={rehberKapagi(rehber.slug, 'avif')}
             type="image/avif"
           />
           <img
-            src={`/rehber-gorselleri/${rehber.slug}.webp?v=rehber-fotograf-20260907-tam`}
+            src={rehberKapagi(rehber.slug, 'webp')}
             alt=""
             aria-hidden="true"
             loading="lazy"
@@ -278,14 +279,16 @@ export const RehberIzgarasi: React.FC<{
 export const RehberKapagi: React.FC<{ slug: string; oncelikli?: boolean }> = ({ slug, oncelikli = false }) => (
   <picture>
     <source
-      srcSet={`/rehber-gorselleri/${slug}.avif?v=rehber-fotograf-20260907-tam`}
+      srcSet={rehberKapagi(slug, 'avif')}
       type="image/avif"
     />
     <img
-      src={`/rehber-gorselleri/${slug}.webp?v=rehber-fotograf-20260907-tam`}
+      src={rehberKapagi(slug, 'webp')}
       alt=""
       aria-hidden="true"
       loading={oncelikli ? 'eager' : 'lazy'}
+      /* Rehber sayfasının kapağı mobilde LCP öğesi; ön render onu `preload` ile de istiyor. */
+      fetchPriority={oncelikli ? 'high' : undefined}
       decoding="async"
       width={720}
       height={405}

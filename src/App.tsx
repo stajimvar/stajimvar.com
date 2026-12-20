@@ -61,7 +61,7 @@ import { basvuruKarari, basvuruyaAcikMi } from './lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from './lib/kontrol-nabzi.mjs';
 import { OgrenciProfiliOlustur } from './components/OgrenciProfiliOlustur';
 import { temelBilgilerEksik } from './lib/ogrenci-temel-bilgileri.mjs';
-import { CerezBandi } from './components/CerezBandi';
+import { CerezBandi, onRenderCerezBandiniKaldir } from './components/CerezBandi';
 /*
   Yalnız TİP: `import type` derlemede siliniyor, yani bu satır
   `SosyalProfilSayfasi` parçasını ana pakete çekmiyor. Bileşenin kendisi
@@ -522,6 +522,17 @@ export default function App() {
     const onPop = () => setPath(window.location.pathname);
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  /*
+    İLK HTML'DEKİ ÇEREZ BANDI (index.html, 20 Aralık 2026)
+
+    Bandı çizen sayfalarda CerezBandi onu kendi bandıyla aynı karede
+    kaldırıyor. Bu satır bandı çizmeyen ekranlar için: uygulama açıldıktan
+    sonra JavaScript'siz kopya ekranda kalmasın.
+  */
+  React.useEffect(() => {
+    onRenderCerezBandiniKaldir();
   }, []);
 
   /*

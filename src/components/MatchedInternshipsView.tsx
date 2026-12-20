@@ -154,6 +154,7 @@ import {
 import { guvenSatiri } from '../lib/guven-satiri.mjs';
 import { ANA_SAYFA_H1 } from '../lib/seo/staj-ilanlari-basligi.mjs';
 import { LISTE_BASLIGI, LISTE_BASLIGI_NOTU, LISTE_BASLIGI_YAZISI, LISTE_BLOGU, YUZEY } from '../ui/tokens';
+import { ANASAYFA_FOTOGRAFI } from '../lib/lcp-gorselleri.mjs';
 
 /**
  * İlanın listeye eklenme zamanı (ms).
@@ -3045,13 +3046,13 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               <picture>
                 <source
                   type="image/avif"
-                  srcSet="/anasayfa-gorselleri/ogrenciler-340.avif 340w, /anasayfa-gorselleri/ogrenciler-664.avif 664w"
-                  sizes="(min-width: 640px) 300px, 55vw"
+                  srcSet={ANASAYFA_FOTOGRAFI.avifSrcset}
+                  sizes={ANASAYFA_FOTOGRAFI.sizes}
                 />
                 <img
-                  src="/anasayfa-gorselleri/ogrenciler-340.webp"
-                  srcSet="/anasayfa-gorselleri/ogrenciler-340.webp 340w, /anasayfa-gorselleri/ogrenciler-664.webp 664w"
-                  sizes="(min-width: 640px) 300px, 55vw"
+                  src={ANASAYFA_FOTOGRAFI.webpSrc}
+                  srcSet={ANASAYFA_FOTOGRAFI.webpSrcset}
+                  sizes={ANASAYFA_FOTOGRAFI.sizes}
                   width={664}
                   height={670}
                   alt=""
