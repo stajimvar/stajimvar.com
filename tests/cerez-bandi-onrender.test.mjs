@@ -26,7 +26,7 @@ const INDEX = oku('index.html');
 function bantBetigi() {
   const bas = INDEX.indexOf('id="cerez-bandi-onrender"');
   assert.ok(bas > 0, 'index.html bandı taşımıyor');
-  const m = INDEX.slice(bas).match(/<script>([\s\S]*?)<\/script>/);
+  const m = INDEX.slice(bas).match(/<script\b[^>]*>([\s\S]*?)<\/script[^>]*>/i);
   assert.ok(m, 'bandın betiği bulunamadı');
   return m[1];
 }
