@@ -1,3 +1,5 @@
+import { ProfilCvKarti, ProfilHakkinda, ProfilKulupleri, ProfilMenusu } from './sosyal/ProfilYanParcalari';
+import { sosyalTopluluklariGetir, type AlanToplulugu } from '../lib/queries/sosyal';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArayisKartlari } from './ArayisKartlari';
 import { profilDolulugu } from '../lib/cv-hazirlik.mjs';
@@ -17,9 +19,7 @@ import { ProfilDuzenleme, type DuzenlemeBolumu } from './ProfilDuzenleme';
 import { ayrilmaOnayi } from '../lib/kaydedilmemis-degisiklik.mjs';
 import { fetchOpenSavedListingCount } from '../lib/opportunities';
 import { useModalErisim } from '../lib/modal-erisim';
-import { ProfilSayfaDuzeni, useKampusYerlesimi } from './sosyal/ProfilSayfaDuzeni';
-import { KampusumPaneli } from './kampus/KampusumPaneli';
-import { AgimYanSutun } from './sosyal/AgimYanSutun';
+import { ProfilSayfaDuzeni } from './sosyal/ProfilSayfaDuzeni';
 import { kurucuRozetleriGetir } from '../lib/queries/sosyal';
 import { ProfilBasligi, type EksikAdim } from './ProfilBasligi';
 import type { PortfolyoSatiri } from './sosyal/SosyalProfilSayfasi';
@@ -250,11 +250,6 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  /*
-    Kampüsüm sol sütunda mı, ana sütunda mı, hiç mi (`lg` altında yok:
-    başlıktaki düğme açıyor) — kararı `ProfilSayfaDuzeni` veriyor.
-  */
-  const kampusYerlesimi = useKampusYerlesimi();
 
   /*
     Arayış durumu yerel olarak tutuluyor: anahtar çevrildiğinde ekran
@@ -266,6 +261,17 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
     profilde duruyor. Alınamazsa rozet satırı çizilmiyor.
   */
   const [kurucuRozetleri, setKurucuRozetleri] = useState<string[]>([]);
+  /* Kulüpler (20 Aralık 2026): sağ sütundaki liste ve karttaki "kulüp" sayacı. */
+  const [kulupler, setKulupler] = useState<AlanToplulugu[] | null>(null);
+  useEffect(() => {
+    let iptal = false;
+    sosyalTopluluklariGetir()
+      .then((l) => !iptal && setKulupler(l))
+      .catch(() => !iptal && setKulupler(null));
+    return () => {
+      iptal = true;
+    };
+  }, [student.id]);
   useEffect(() => {
     let iptal = false;
     kurucuRozetleriGetir(student.id)
@@ -524,21 +530,10 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
   const rozetler = student.earnedBadges ?? [];
 
   /*
-    KAMPÜSÜM (kullanıcı tasarımı, 25 Eylül 2026): `/cv`de bakan sahibin
-    kendisi, burs uygunluğu onun profiliyle. Koşul yan sütunla aynı:
-    sosyal satır okunmadıysa (oturum yok ya da henüz gelmedi) panel yok.
-    Düzenleme kipinde kap devre dışı ve ana sütundaki kopya da çizilmiyor.
-    Hangi yerleşimin çizileceği `kampusYerlesimi`nden; `lg` altında hiçbiri.
+    KAMPÜSÜM PROFİLDEN KALKTI (20 Aralık 2026, kullanıcı kararı: profil
+    tamamen tasarımdaki gibi). Kampüs sayfası (/kampusum) duruyor; kapısı
+    profildeki okul satırı (`OkulKampusBaglantisi`).
   */
-  const kampusPaneli = (yerlesim: 'sutun' | 'akis') =>
-    sosyalPortfolyoSatiri?.profilId ? (
-      <KampusumPaneli
-        ogrenci={student}
-        onNavigate={sosyalPortfolyoSatiri.onNavigate}
-        onUniversiteEkle={universiteEkle}
-        yerlesim={yerlesim}
-      />
-    ) : undefined;
 
   if (duzenleme) {
     return (
@@ -628,15 +623,58 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         alanı portfolyo panelinin satırından (`profilId`, `sektorId`).
         Satır yoksa (oturum yok ya da henüz okunmadı) yan sütun çizilmiyor.
       */}
+      {/*
+        20 Aralık 2026 (kullanıcı tasarımı ve kararı): solda profil menüsü,
+        sağda Hakkında / Kulüpler / CV & Kariyer. Kampüsüm, öneriler, ilanlar
+        ve rehberler profilden kalktı.
+      */}
       <ProfilSayfaDuzeni
-        solSutun={kampusPaneli('sutun')}
+        solSutun={
+          sosyalPortfolyoSatiri?.profilId ? (
+            <ProfilMenusu
+              ad={student.fullName}
+              kullaniciAdi={sosyalPortfolyoSatiri.kullaniciAdi}
+              avatarYolu={sosyalAvatarYolu ?? null}
+              yedekAdres={student.avatarUrl || null}
+              onPaylasimlar={() => document.getElementById('portfolyo-basligi')?.parentElement?.scrollIntoView({ behavior: 'smooth' })}
+              onAktivite={onBasvurulariAc ? () => onBasvurulariAc('all') : undefined}
+              onKaydedilenler={onKaydedilenlere}
+              onAyarlar={kisiselAc}
+              onPaylasimYap={() => {
+                const kutu = document.getElementById('profil-paylasim-metni') as HTMLTextAreaElement | null;
+                kutu?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                kutu?.focus({ preventScroll: true });
+              }}
+            />
+          ) : undefined
+        }
         yanSutun={
           sosyalPortfolyoSatiri?.profilId ? (
-            <AgimYanSutun
-              kullaniciId={sosyalPortfolyoSatiri.profilId}
-              sektorId={sosyalPortfolyoSatiri.sektorId}
-              onNavigate={sosyalPortfolyoSatiri.onNavigate}
-            />
+            <>
+              <ProfilHakkinda
+                sehir={student.city || null}
+                linkedin={student.linkedinUrl || null}
+                portfolyo={student.portfolioUrl || null}
+                onDuzenle={kisiselAc}
+              />
+              <ProfilKulupleri
+                kulupler={kulupler}
+                kurucuAdlari={kurucuRozetleri}
+                onNavigate={sosyalPortfolyoSatiri.onNavigate}
+              />
+              <ProfilCvKarti
+                eksikler={eksikler.map((e) => e.etiket)}
+                onDuzenle={kisiselAc}
+                onIndir={
+                  onOpenCv
+                    ? () => {
+                        if (eksikler.length > 0) setCvUyarisi(true);
+                        else onOpenCv();
+                      }
+                    : undefined
+                }
+              />
+            </>
           ) : undefined
         }
       >
@@ -712,6 +750,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
               giriyordu. Anahtarlar kartta tek satır; ayrıntı açılır.
             */
             kurucuRozetleri={kurucuRozetleri}
+            kulupSayisi={kulupler ? kulupler.filter((k) => k.uyeMiyim).length : null}
             arayisAlani={
               <ArayisKartlari
                 kompakt
@@ -900,10 +939,6 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         </div>
       )}
 
-      {/* 19 Aralık 2026: Kampüsüm (1024–1439) paylaşımların ALTINDA; profil ile paylaşımlar arasına girmesin. */}
-      {kampusYerlesimi === 'akis' && kampusPaneli('akis') && (
-        <div className="min-w-0">{kampusPaneli('akis')}</div>
-      )}
 
         </div>
       </div>

@@ -201,7 +201,8 @@ test('panel BAKAN öğrencinin verisiyle: okul prop olarak girmiyor, bakılan pr
   assert.doesNotMatch(SAYFA, /<KampusumPaneli|bakanKampusu|bakanOgrenci/);
   assert.doesNotMatch(APP, /bakanOgrenci=\{student\}/);
   /* /cv: bakan sahibin kendisi. */
-  assert.match(CV, /<KampusumPaneli\s+ogrenci=\{student\}/);
+  /* 20 Aralık 2026: /cv'de panel yok (kullanıcı kararı). */
+  assert.doesNotMatch(CV, /<KampusumPaneli/);
 });
 
 test('görünmeyen yerleşimde DOM\'a girmiyor: sol sütun kancayla, ana sütundaki kopya yalnız \'akis\'te', () => {
@@ -210,8 +211,8 @@ test('görünmeyen yerleşimde DOM\'a girmiyor: sol sütun kancayla, ana sütund
   assert.match(DUZEN, /const sol = solAcik && solSutun \? solSutun : null;/);
   assert.match(DUZEN, /\{sol && <SolSutun>\{sol\}<\/SolSutun>\}/);
   assert.match(SAYFA, /kampusPaneli=\{undefined\}/);
-  /* Düzenleme ayrı bir erken dönüş (ProfilDuzenleme); ana görünümde koşul yalnız yerleşim. */
-  assert.match(CV, /\{kampusYerlesimi === 'akis' && kampusPaneli\('akis'\) && \(/);
+  /* 20 Aralık 2026: Kampüsüm /cv'den kalktı (kullanıcı kararı); kapısı okul satırı. */
+  assert.doesNotMatch(CV, /KampusumPaneli|kampusPaneli/);
   assert.match(CV, /if \(duzenleme\) \{\s*return \(/);
   /* CSS ile gizleme yok: gizli kopya kendi isteğini atardı. */
   for (const kaynak of [DUZEN, SAYFA, CV, PANEL]) {
@@ -251,15 +252,9 @@ test('lg altında profilde panel yok: Kampüsüm düğmesinin olduğu genişlik,
   /* İki profil sayfası da kararı bu kancadan okuyor; eski ikili koşul yok. */
   /* 8 Aralık 2026: ziyaretçi profilinde panel yok; karar yalnız /cv'de. */
   assert.doesNotMatch(SAYFA, /useKampusYerlesimi/);
-  for (const [ad, kaynak] of Object.entries({ CV })) {
-    assert.match(kaynak, /const kampusYerlesimi = useKampusYerlesimi\(\);/, ad);
-    assert.doesNotMatch(kod(kaynak), /solSutunAcik/, ad);
-  }
-  /* Ana sütundaki kopya yalnız 'akis' dalında; başka bir yerde çağrılmıyor. */
-  assert.equal((kod(CV).match(/kampusPaneli\('akis'\)/g) ?? []).length, 2);
+  /* 20 Aralık 2026: /cv de paneli çizmiyor (kullanıcı kararı). */
+  assert.doesNotMatch(kod(CV), /useKampusYerlesimi|kampusPaneli/);
   assert.equal((kod(SAYFA).match(/bakanKampusu/g) ?? []).length, 0);
-  /* Telefon kalıbının sınıfları (`order-1 -mx-4`) bu kopyada yok: dal telefonda hiç çizilmiyor. */
-  assert.match(CV, /kampusPaneli\('akis'\) && \(\s*<div className="min-w-0">\{kampusPaneli\('akis'\)\}<\/div>/);
 
   /* Telefonda panelin tek yeri /kampusum; orada yerleşim sabit 'akis'. */
   const KAMPUS_SAYFASI = oku('src/components/kampus/KampusumSayfasi.tsx');
@@ -280,9 +275,8 @@ test('yerleşim: sol 330 yapışkan, orta 600 ve sağ 350 değişmedi; 1024–14
   const panelYeri = GORUNUM.indexOf('{kampusPaneli}');
   const paylasimlar = GORUNUM.indexOf('id="ziyaretci-paylasimlar"');
   assert.ok(baslikSonu > 0 && panelYeri > baslikSonu && paylasimlar > panelYeri);
-  /* /cv (19 Aralık 2026): profil ile paylaşımların arasına bir şey girmiyor; panel portfolyodan SONRA. */
-  const cvPanel = CV.indexOf("kampusPaneli('akis') && (");
-  assert.ok(cvPanel > CV.indexOf('{sosyalPortfolyo && ('));
+  /* /cv (20 Aralık 2026): Kampüsüm paneli yok. */
+  assert.doesNotMatch(CV, /kampusPaneli\('akis'\)/);
   /* Şirket sayfası ve düzenleme kipi değişmedi. */
   assert.match(SAYFA, /<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>\s*<React\.Suspense/);
   /* Düzenleme kipi kabın DIŞINDA kendi tek sütununda (ProfilDuzenleme, 6 Ekim 2026). */

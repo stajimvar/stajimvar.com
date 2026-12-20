@@ -963,10 +963,9 @@ test('fotoğraf simgesi telefonun seçicisini doğrudan açıyor', () => {
   */
   assert.doesNotMatch(header, /<FotografPaylasGirisi/);
   const sosyalSayfa = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
-  assert.match(
-    sosyalSayfa,
-    /\{yayindaMi && alaniVarMi && \(\s*<button\s+type="button"\s+onClick=\{sabitEylemler\.paylasimOlustur\}[\s\S]{0,400}Fotoğraf paylaş\s*<\/button>/,
-  );
+  /* 20 Aralık 2026: "Fotoğraf paylaş" düğmesinin yerinde paylaşım kutusu (fotoğraf düğmesi içinde). */
+  assert.match(sosyalSayfa, /paylasabilirMi=\{Boolean\(yayindaMi && alaniVarMi\)\}/);
+  assert.match(sosyalSayfa, /onOnKosulEksik=\{sabitEylemler\.paylasimOlustur\}/);
 
   /*
     ÖN KOŞUL ÖNCE SORULUYOR
@@ -1095,9 +1094,9 @@ test('/cv paylaşım düğmesi hiçbir genişlikte gizlenmiyor', () => {
     genişlikte `/cv`den fotoğraf paylaşmanın yolu kalmazdı.
   */
   const sosyalSayfa = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
-  const bas = sosyalSayfa.indexOf('{yayindaMi && alaniVarMi && (');
-  assert.ok(bas > 0, '"Paylaşımlar" başlığındaki düğme bulunamadı');
-  const blok = sosyalSayfa.slice(bas, sosyalSayfa.indexOf('</button>', bas));
-  assert.match(blok, /min-h-11/);
+  /* 20 Aralık 2026: paylaşım kutusu; sarmalayıcısı hiçbir kırılımda gizlenmiyor. */
+  const bas = sosyalSayfa.lastIndexOf('<div', sosyalSayfa.indexOf('<YaziPaylasimKutusu'));
+  assert.ok(bas > 0, 'profil paylaşım kutusu bulunamadı');
+  const blok = sosyalSayfa.slice(bas, sosyalSayfa.indexOf('</div>', sosyalSayfa.indexOf('<YaziPaylasimKutusu')));
   assert.doesNotMatch(blok, /(^|\s)(hidden|sm:hidden|md:hidden|lg:hidden|xl:hidden)(\s|")/);
 });
