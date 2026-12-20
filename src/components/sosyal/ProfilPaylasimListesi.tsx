@@ -23,7 +23,8 @@ export const ProfilPaylasimListesi: React.FC<{
   paylasimlar: SosyalPaylasim[];
   profil: SosyalProfil;
   onNavigate: (yol: string) => void;
-}> = ({ paylasimlar, profil, onNavigate }) => {
+  bosMetin?: string;
+}> = ({ paylasimlar, profil, onNavigate, bosMetin = 'Henüz paylaşımın yok. Yukarıdaki kutudan ilk paylaşımını yap.' }) => {
   const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(new Set());
   const [yorumlar, setYorumlar] = React.useState<Map<string, number>>(new Map());
@@ -62,7 +63,7 @@ export const ProfilPaylasimListesi: React.FC<{
   if (!paylasimlar.length) {
     return (
       <p className="rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600">
-        Henüz paylaşımın yok. Yukarıdaki kutudan ilk paylaşımını yap.
+        {bosMetin}
       </p>
     );
   }

@@ -3289,3 +3289,15 @@ export async function yorumBegeniDegistir(yorumId: string, begen: boolean): Prom
   /* Aynı beğeni ikinci kez gelirse (çift tıklama) zaten beğenilmiş demek. */
   if (error && error.code !== '23505') throw yorumHatasi('Beğeni kaydedilemedi', error);
 }
+
+/**
+ * ORTAK KULÜPLER (20 Aralık 2026): başkasının profilinde sağ sütun.
+ * `community_members` okuması "uyelik okunur" politikasından geçiyor:
+ * bakan kişi yalnız KENDİ de üyesi olduğu kulüplerdeki üyelikleri görüyor;
+ * sonuç bu yüzden tanım gereği ortak kulüpler.
+ */
+export async function ortakKulupleriGetir(profilId: string): Promise<Set<string>> {
+  const { data, error } = await db.from('community_members').select('sector_id').eq('profile_id', profilId);
+  if (error) hata('Ortak kulüpler alınamadı', error);
+  return new Set((data ?? []).map((r: any) => String(r.sector_id)));
+}

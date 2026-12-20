@@ -1,3 +1,5 @@
+import { ProfilMenusu } from './ProfilYanParcalari';
+import { ZiyaretciYanSutun } from './ZiyaretciYanSutun';
 import { Image as ImageIcon, SquarePen } from 'lucide-react';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
@@ -1523,7 +1525,28 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
             gösteriyordu; başlıkta bakılan kişinin okulu yazarken aynı sayfada
             iki farklı üniversite okunuyordu. Kampüsüm kendi sayfasında duruyor.
           */}
-          <ProfilSayfaDuzeni yanSutun={bakaninYanSutunu}>
+          {/*
+            20 Aralık 2026 (kullanıcı isteği: "kendi profilim gibi olsun"):
+            solda bakanın kendi profil menüsü, sağda bakılan kişinin
+            Hakkında ve ortak kulüpleri; içerik sekmeli.
+          */}
+          <ProfilSayfaDuzeni
+            solSutun={
+              kullaniciId && profil ? (
+                <ProfilMenusu
+                  ad={profil.gorunenAd ?? (profil.kullaniciAdi ? `@${profil.kullaniciAdi}` : 'Profilim')}
+                  kullaniciAdi={profil.kullaniciAdi}
+                  avatarYolu={profil.avatarYolu ?? null}
+                  yedekAdres={null}
+                  onProfil={() => onNavigate('/cv')}
+                  onPaylasimlar={() => onNavigate('/cv')}
+                  onAyarlar={() => onNavigate('/cv')}
+                  onPaylasimYap={() => onNavigate('/agim')}
+                />
+              ) : undefined
+            }
+            yanSutun={kullaniciId ? <ZiyaretciYanSutun profil={ziyaretciProfili} onNavigate={onNavigate} /> : undefined}
+          >
           <SosyalProfilGorunumu
             profil={ziyaretciProfili}
             sahibiMi={false}

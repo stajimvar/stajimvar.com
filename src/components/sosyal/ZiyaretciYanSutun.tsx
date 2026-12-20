@@ -1,0 +1,54 @@
+import React from 'react';
+import {
+  kurucuRozetleriGetir,
+  ortakKulupleriGetir,
+  sosyalTopluluklariGetir,
+  type AlanToplulugu,
+  type SosyalProfil,
+} from '../../lib/queries/sosyal';
+import { ProfilHakkinda, ProfilKulupleri } from './ProfilYanParcalari';
+
+/**
+ * BAŞKASININ PROFİLİNDE SAĞ SÜTUN (20 Aralık 2026, kullanıcı isteği:
+ * "kendi profilim gibi olsun"). Kendi profilindeki Hakkında ve Kulüpler
+ * kartlarının aynısı; yalnız bakana açık olan veriyle:
+ *   · Hakkında: bakılan kişinin şehri (sosyal profil). LinkedIn gibi CV
+ *     alanları başkasına açık değil, yazılmıyor.
+ *   · Ortak kulüpler: üyelik yalnız aynı kulübün üyesine okunuyor.
+ *   · CV & Kariyer kartı yok (kişiye özel).
+ */
+export const ZiyaretciYanSutun: React.FC<{
+  profil: SosyalProfil;
+  onNavigate: (yol: string) => void;
+}> = ({ profil, onNavigate }) => {
+  const [kulupler, setKulupler] = React.useState<AlanToplulugu[] | null>(null);
+  const [kurucular, setKurucular] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    let iptal = false;
+    Promise.all([sosyalTopluluklariGetir(), ortakKulupleriGetir(profil.profilId)])
+      .then(([hepsi, ortak]) => {
+        if (!iptal) setKulupler(hepsi.filter((k) => ortak.has(k.sektorId)).map((k) => ({ ...k, uyeMiyim: true })));
+      })
+      .catch(() => !iptal && setKulupler(null));
+    kurucuRozetleriGetir(profil.profilId)
+      .then((r) => !iptal && setKurucular(r.map((x) => x.sektorAdi).filter(Boolean)))
+      .catch(() => undefined);
+    return () => {
+      iptal = true;
+    };
+  }, [profil.profilId]);
+
+  return (
+    <>
+      <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} />
+      <ProfilKulupleri
+        kulupler={kulupler}
+        kurucuAdlari={kurucular}
+        onNavigate={onNavigate}
+        baslik="Ortak kulüpler"
+        bosMetin="Ortak bir kulübünüz yok."
+      />
+    </>
+  );
+};
