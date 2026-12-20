@@ -52,9 +52,16 @@ export const ProfilMenusu: React.FC<{
   onKaydedilenler?: () => void;
   onAyarlar: () => void;
   onPaylasimYap: () => void;
-}> = ({ ad, kullaniciAdi, avatarYolu, yedekAdres, onPaylasimlar, onAktivite, onKaydedilenler, onAyarlar, onPaylasimYap }) => {
+  /** Başkasının profilinde menü bakanın kendisinin: "Profil" seçili değil, kendi profiline gider. */
+  onProfil?: () => void;
+}> = ({ ad, kullaniciAdi, avatarYolu, yedekAdres, onPaylasimlar, onAktivite, onKaydedilenler, onAyarlar, onPaylasimYap, onProfil }) => {
   const ogeler = [
-    { etiket: 'Profil', ikon: User, secili: true, onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+    {
+      etiket: 'Profil',
+      ikon: User,
+      secili: !onProfil,
+      onClick: onProfil ?? (() => window.scrollTo({ top: 0, behavior: 'smooth' })),
+    },
     { etiket: 'Paylaşımlar', ikon: PenLine, secili: false, onClick: onPaylasimlar },
     ...(onAktivite ? [{ etiket: 'Aktivite', ikon: TrendingUp, secili: false, onClick: onAktivite }] : []),
     ...(onKaydedilenler ? [{ etiket: 'Kaydedilenler', ikon: Bookmark, secili: false, onClick: onKaydedilenler }] : []),
@@ -103,13 +110,17 @@ export const ProfilHakkinda: React.FC<{
   sehir: string | null;
   linkedin: string | null;
   portfolyo: string | null;
-  onDuzenle: () => void;
-}> = ({ sehir, linkedin, portfolyo, onDuzenle }) => {
+  /** Yalnız kendi profilinde: boşsa "Ekle". Başkasının profilinde verilmiyor. */
+  onDuzenle?: () => void;
+  /** Başkasının profilinde ek satırlar (mesleki alan gibi). */
+  ekSatirlar?: string[];
+}> = ({ sehir, linkedin, portfolyo, onDuzenle, ekSatirlar = [] }) => {
   const baglanti = (adres: string) => adres.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
   const satirlar = [
     sehir ? { ikon: MapPin, metin: sehir, href: null as string | null } : null,
     linkedin ? { ikon: Link2, metin: baglanti(linkedin), href: linkedin } : null,
     portfolyo ? { ikon: Link2, metin: baglanti(portfolyo), href: portfolyo } : null,
+    ...ekSatirlar.map((m) => ({ ikon: Users, metin: m, href: null as string | null })),
   ].filter(Boolean) as { ikon: typeof MapPin; metin: string; href: string | null }[];
   return (
     <section aria-labelledby="profil-hakkinda" className={KART}>
@@ -137,10 +148,16 @@ export const ProfilHakkinda: React.FC<{
         </ul>
       ) : (
         <p className="mt-2 text-sm text-gray-600">
-          Şehir ve bağlantı eklemedin.{' '}
-          <button type="button" onClick={onDuzenle} className="cursor-pointer font-bold text-blue-700 hover:underline">
-            Ekle
-          </button>
+          {onDuzenle ? (
+            <>
+              Şehir ve bağlantı eklemedin.{' '}
+              <button type="button" onClick={onDuzenle} className="cursor-pointer font-bold text-blue-700 hover:underline">
+                Ekle
+              </button>
+            </>
+          ) : (
+            'Henüz bilgi eklenmemiş.'
+          )}
         </p>
       )}
     </section>
@@ -151,19 +168,22 @@ export const ProfilKulupleri: React.FC<{
   kulupler: AlanToplulugu[] | null;
   kurucuAdlari: string[];
   onNavigate: (yol: string) => void;
-}> = ({ kulupler, kurucuAdlari, onNavigate }) => {
+  /** Başkasının profilinde "Ortak kulüpler": üyelik yalnız aynı kulübün üyesine okunuyor. */
+  baslik?: string;
+  bosMetin?: string;
+}> = ({ kulupler, kurucuAdlari, onNavigate, baslik = 'Kulüpler', bosMetin = 'Henüz bir kulübe katılmadın.' }) => {
   if (kulupler === null) return null;
   const uyesi = kulupler.filter((k) => k.uyeMiyim);
   return (
     <section aria-labelledby="profil-kulupler" className={KART}>
       <div className="flex items-center justify-between gap-2">
-        <h2 id="profil-kulupler" className="text-lg font-extrabold text-gray-900">Kulüpler</h2>
+        <h2 id="profil-kulupler" className="text-lg font-extrabold text-gray-900">{baslik}</h2>
         <a href="/topluluklar" onClick={git(onNavigate, '/topluluklar')} className={`inline-flex min-h-9 items-center gap-1 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}>
           Tümünü Gör <ChevronRight aria-hidden className="h-4 w-4" />
         </a>
       </div>
       {uyesi.length === 0 ? (
-        <p className="mt-2 text-sm text-gray-600">Henüz bir kulübe katılmadın.</p>
+        <p className="mt-2 text-sm text-gray-600">{bosMetin}</p>
       ) : (
         <ul className="mt-3 divide-y divide-gray-100">
           {uyesi.map((k) => {

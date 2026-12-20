@@ -1,5 +1,6 @@
+import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
-import { BookOpen, Briefcase, CalendarDays, GraduationCap, ImagePlus, Layers, MapPin } from 'lucide-react';
+import { BookOpen, Briefcase, CalendarDays, GraduationCap, ImagePlus, Images, Layers, MapPin, SquarePen } from 'lucide-react';
 import { ODAK_HALKASI } from '../../lib/renk-token';
 import type { SosyalPaylasim, SosyalProfil, SosyalSayaclar } from '../../lib/queries/sosyal';
 import { ogrenciKimligiGorunurMu } from '../../lib/sosyal-profil-kimligi.mjs';
@@ -293,6 +294,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
     (örneğin e-postanın baş kısmı) üretilmiyor.
   */
   const baslik = profil.gorunenAd ?? `@${profil.kullaniciAdi}`;
+  const [sekme, setSekme] = React.useState<'liste' | 'medya'>('liste');
   const ogrenciKimligiGorunur = ogrenciKimligiGorunurMu(profil.resmiMi);
 
   /*
@@ -704,12 +706,37 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
         bayrağın içinde, ziyaretçide DOM'a girmiyor.
       */}
       <section aria-labelledby="ziyaretci-paylasimlar" className="min-w-0 space-y-4">
-        <h2
-          id="ziyaretci-paylasimlar"
-          className="px-4 pt-5 text-xl font-extrabold tracking-tight text-gray-900 sm:px-0 sm:pt-0 sm:text-2xl"
-        >
-          Paylaşımlar
-        </h2>
+        {/* 20 Aralık 2026: kendi profilindeki gibi "Paylaşımlar" (kartlar) / "Medya" (ızgara). */}
+        <h2 id="ziyaretci-paylasimlar" className="sr-only">Paylaşımlar</h2>
+        <div role="tablist" aria-label="Profil içerikleri" className="flex border-b border-gray-200">
+          {(
+            [
+              { id: 'liste', etiket: 'Paylaşımlar' },
+              { id: 'medya', etiket: 'Medya' },
+            ] as const
+          ).map((t) => {
+            const secili = sekme === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={secili}
+                onClick={() => setSekme(t.id)}
+                className={`-mb-px inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
+                  secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                {t.id === 'liste' ? <SquarePen aria-hidden className="h-5 w-5" /> : <Images aria-hidden className="h-5 w-5" />}{' '}
+                {t.etiket}
+              </button>
+            );
+          })}
+        </div>
+        {sekme === 'liste' && paylasimDurumu === 'hazir' && (
+          <ProfilPaylasimListesi paylasimlar={paylasimlar} profil={profil} onNavigate={onNavigate} bosMetin="Henüz paylaşım yok." />
+        )}
+        <div className={sekme === 'liste' && paylasimDurumu === 'hazir' ? 'hidden' : ''}>
         <PaylasimIzgarasi
           paylasimlar={paylasimlar}
           durum={paylasimDurumu}
@@ -719,6 +746,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
           gorunum="galeri"
           kullaniciAdi={profil.kullaniciAdi}
         />
+        </div>
       </section>
     </div>
   );

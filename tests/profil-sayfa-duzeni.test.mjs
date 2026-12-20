@@ -80,7 +80,9 @@ test('/profil/:ad ve şirket sayfası aynı kapta; yan sütun BAKAN için, oturu
     Önceki iddia iki dalda da yalın `yanSutun` sayıyordu.
   */
   /* 8 Aralık 2026: ziyaretçi dalında bakanın kampüsü (sol sütun) yok; iki dal aynı kalıpta. */
-  assert.equal((sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>/g) ?? []).length, 2);
+  /* 20 Aralık 2026: şirket dalı aynı kalıpta; öğrenci ziyaretçi dalı kendi profilinin düzeninde (sol menü + ZiyaretciYanSutun). */
+  assert.equal((sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>/g) ?? []).length, 1);
+  assert.match(sayfa, /yanSutun=\{kullaniciId \? <ZiyaretciYanSutun profil=\{ziyaretciProfili\} onNavigate=\{onNavigate\} \/> : undefined\}/);
   assert.doesNotMatch(sayfa, /solSutun=\{bakanKampusu/);
   /* Şirket dalı ve ziyaretçi dalı ayrı ayrı sarılı. */
   const sirketDali = sayfa.slice(sayfa.indexOf('<SirketSayfasi'), sayfa.indexOf('</React.Suspense>'));
