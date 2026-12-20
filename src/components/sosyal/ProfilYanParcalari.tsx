@@ -34,6 +34,14 @@ import { ProfilFotografi } from './ProfilFotografi';
 
 const KART = 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm';
 
+/**
+ * Sağ sütun kartları (Hakkında, Kulüpler, CV & Kariyer) geniş ekran
+ * altında sağ sütun yokken profilin "Hakkında" sekmesinde çiziliyor
+ * (21 Aralık 2026, mobil). Kartlar /cv'de hesaplanıyor; sekmeyi çizen
+ * portfolyo paneli onları bu bağlamdan okuyor.
+ */
+export const ProfilHakkindaIcerigi = React.createContext<React.ReactNode>(null);
+
 function git(onNavigate: (yol: string) => void, yol: string) {
   return (olay: React.MouseEvent<HTMLAnchorElement>) => {
     if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
