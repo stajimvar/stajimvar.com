@@ -1361,19 +1361,20 @@ export const STAJ_REHBERLERI: Rehber[] = [
 
   metinRehberi({
     slug: 'ulusal-staj-programi',
-    guncelleme: '2026-12-11',
+    guncelleme: '2026-12-20',
     baslik: 'Ulusal Staj Programı nedir, nasıl başvurulur?',
     seoBaslik: 'Ulusal Staj Programı 2027: başvuru tarihi, şartlar, puan ve teklif süreci',
     ozet: 'İŞKUR\'un yürüttüğü kamu ve özel sektör staj programı: kimler başvurabilir, puan nasıl hesaplanır, teklif nasıl kabul edilir.',
     konu: 'staj',
     etiketler: ['Ulusal Staj Programı', 'İŞKUR', 'kamu stajı', 'yaz stajı', 'ATSP', 'staj teklifi', 'e-Devlet'],
     aciklama:
-      'Ulusal Staj Programı 2027 başvuruları 14 Aralık 2026\'da kapanıyor. Kimler başvurabilir (35 yaş, AGNO 2,00), ' +
+      'Ulusal Staj Programı 2027 başvuruları 11 Ocak 2027\'ye uzatıldı. Kimler başvurabilir (35 yaş, AGNO 2,00), ' +
       'puan nasıl hesaplanır, teklif nasıl kabul edilir, ücret ve sigorta.',
     hizliCevap:
       'Ulusal Staj Programı, kamu kurumları ve özel şirketlerin aynı havuzdan stajyer seçtiği, 2027\'den itibaren ' +
       'İŞKUR\'un yürüttüğü programdır. Başvuru ulusalstajprogrami.iskur.gov.tr adresinden, e-Devlet girişiyle yapılıyor; ' +
-      'Ticaret Bakanlığı\'nın duyurusuna göre 2027 dönemi başvuruları 14 Aralık 2026\'da kapanıyor. 35 yaşını doldurmamış, ' +
+      'İŞKUR\'un 13 Aralık 2026 tarihli duyurusuna göre 2027 dönemi başvuruları 11 Ocak 2027 saat 23.59\'a kadar uzatıldı ' +
+      '(ilk son gün 14 Aralık 2026\'ydı). 35 yaşını doldurmamış, ' +
       'genel not ortalaması 4 üzerinden en az 2,00 olan ön lisans (1-2. sınıf), lisans (2-4. sınıf) ve lisansüstü öğrenciler ' +
       'başvurabiliyor. Bir kuruma değil havuza başvuruyorsun; kurumlar puanına bakıp sana teklif gönderiyor.',
     bloklar: [
@@ -1392,16 +1393,17 @@ export const STAJ_REHBERLERI: Rehber[] = [
         tablo: {
           sutunlar: ['Aşama', 'Tarih', 'Kaynak'],
           satirlar: [
-            ['Başvuru', '26 Ekim - 14 Aralık 2026', 'Ticaret Bakanlığı duyurusu (24.11.2026)'],
+            ['Başvuru', '26 Ekim 2026 - 11 Ocak 2027, saat 23.59', 'İŞKUR duyurusu (13.12.2026)'],
             ['Belge kontrolü', 'Son başvuru gününe kadar', 'Öğrenci broşürü'],
             ['Teklifler', 'Henüz açıklanmadı', '-'],
             ['Staj dönemi', 'Kurumla anlaştığın tarihler', 'Uygulama Yönergesi m.11'],
+            ['2028 dönemi başvuruları', 'Henüz açıklanmadı', '-'],
           ],
         },
         uyari:
-          'Son gün geçmeden e-Devlet ile giriş yapıp formu "tamamlandı" durumuna getir. 2026 döneminde son başvuru günü ' +
-          'haberlere göre 16 Mart\'tan 30 Mart\'a uzatılmıştı; 2027 dönemi için bir uzatma olursa resmî sitede duyurulur, ' +
-          'buna güvenip son güne bırakma.',
+          'Son başvuru günü 14 Aralık 2026\'dan 11 Ocak 2027\'ye uzatıldı; yeni bir uzatma açıklanmadı. 14 Aralık\'ı ' +
+          'kaçırdıysan hâlâ başvurabilirsin. Son günü beklemeden e-Devlet ile giriş yapıp formu "tamamlandı" durumuna ' +
+          'getir; belge isteyen alanların kontrolü zaman alıyor.',
       },
       {
         baslik: 'Kimler başvurabilir',
@@ -1474,7 +1476,12 @@ export const STAJ_REHBERLERI: Rehber[] = [
       {
         soru: 'Ulusal Staj Programı 2027 başvuruları ne zaman bitiyor?',
         cevap:
-          'Ticaret Bakanlığı\'nın 24 Kasım 2026 tarihli duyurusuna göre başvurular 26 Ekim - 14 Aralık 2026 arasında. Uzatma olursa ulusalstajprogrami.iskur.gov.tr adresinde duyurulur.',
+          'İŞKUR\'un 13 Aralık 2026 tarihli duyurusuna göre başvurular 11 Ocak 2027 saat 23.59\'a kadar uzatıldı. Başvurular 26 Ekim 2026\'da açılmıştı ve ilk son gün 14 Aralık 2026\'ydı.',
+      },
+      {
+        soru: 'Ulusal Staj Programı sonuçları ne zaman açıklanıyor?',
+        cevap:
+          'Program herkese aynı gün açıklanan bir sonuç listesiyle değil, tekliflerle ilerliyor: doğrulanan bilgilerin puana çevriliyor, havuza giriyorsun ve kurumlar sana teklif gönderiyor. 2027 dönemi için tekliflerin ne zaman başlayacağı henüz açıklanmadı.',
       },
       {
         soru: 'Ulusal Staj Programı başvurusu nereden yapılır?',
@@ -1508,7 +1515,8 @@ export const STAJ_REHBERLERI: Rehber[] = [
       },
     ],
     kaynaklar: [
-      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Programın 2027\'den itibaren İŞKUR\'ca yürütülmesi, başvuru adresi ve 14 Aralık 2026 son başvuru tarihi.' },
+      { etiket: '2027 Ulusal Staj Programı Başvuruları Uzatıldı (13.12.2026)', adres: 'https://www.iskur.gov.tr/duyurular/2027-ulusal-staj-programi-basvurulari-uzatildi/', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Başvuruların 26 Ekim 2026\'da başladığı ve son günün 14 Aralık 2026\'dan 11 Ocak 2027 saat 23.59\'a uzatıldığı.' },
+      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Programın 2027\'den itibaren İŞKUR\'ca yürütülmesi, başvuru adresi ve ilk son başvuru tarihi olan 14 Aralık 2026.' },
       { etiket: 'Ulusal Staj Programı Uygulama Yönergesi', adres: 'https://uspapi.iskur.gov.tr/general/getsources/yonerge_usp.pdf', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Başvuru şartları ve kapsam dışı stajlar (m.5, m.8), doğrulama ve puanlama (m.9, Ek-1, Ek-2), teklif kabul süreleri, süre, ücret, sigorta ve devamsızlık (m.9, 12, 14).' },
       { etiket: 'Ulusal Staj Programı öğrenci broşürü 2027', adres: 'https://staj.iskur.gov.tr/media/rvzjrkpx/usp_ogrenci_brosur2027dijital.pdf', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Yedi adımlık süreç, 1 Ocak 2027 yaş sınırı, ortalama şartının istisnaları.' },
       { etiket: '3308 sayılı Mesleki Eğitim Kanunu, madde 25', adres: 'https://www.mevzuat.gov.tr/mevzuatmetin/1.5.3308.pdf', kurum: 'Mevzuat Bilgi Sistemi', tur: 'belge', destekledigi: 'Staj ücretinin alt sınırı.' },
@@ -1651,18 +1659,18 @@ export const STAJ_REHBERLERI: Rehber[] = [
 
   metinRehberi({
     slug: 'yaz-staji-ne-zaman-basvurulur',
-    guncelleme: '2026-12-11',
+    guncelleme: '2026-12-20',
     baslik: 'Yaz stajı başvuruları ne zaman yapılır?',
     seoBaslik: 'Yaz stajı başvuruları ne zaman? 2027 yaz stajı için ay ay takvim',
     ozet: 'Yaz stajının başvurusu yazın değil, sonbahar ve kışta yapılıyor. Hangi ay neyin açıldığı ve ne zaman başlaman gerektiği.',
     konu: 'staj',
     etiketler: ['yaz stajı', 'staj başvurusu', 'staj takvimi', '2027 yaz stajı', 'Ulusal Staj Programı', 'zorunlu staj'],
     aciklama:
-      '2027 yaz stajı için başvurular şimdi açılıyor: büyük şirketler Kasım-Nisan, Ulusal Staj Programı 14 Aralık\'a kadar, ' +
+      '2027 yaz stajı için başvurular şimdi açılıyor: büyük şirketler Kasım-Nisan, Ulusal Staj Programı 11 Ocak\'a kadar, ' +
       'küçük işletmeler bahar. Ay ay takvim ve hazırlık listesi.',
     hizliCevap:
       'Yaz stajının başvurusu yazın değil, bir önceki sonbahar ve kışta yapılıyor. Büyük şirketlerin ve kamunun programları ' +
-      'Ekim-Nisan arasında başvuru alıyor; 2027 dönemi için Ulusal Staj Programı başvuruları 14 Aralık 2026\'da kapanıyor. ' +
+      'Ekim-Nisan arasında başvuru alıyor; 2027 dönemi için Ulusal Staj Programı başvuruları 11 Ocak 2027\'ye uzatıldı. ' +
       'StajımVar\'ın kaydında yaz stajı ilanları Kasım 2026\'da belirgin şekilde artmaya başladı. Küçük ve orta ölçekli ' +
       'işletmeler ise çoğunlukla Nisan-Mayıs\'ta, okulun staj formu dönemine yakın karar veriyor. En geç Ocak\'ta CV\'ni hazır et.',
     bloklar: [
@@ -1690,7 +1698,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
       {
         baslik: 'Şu an (Aralık 2026) açık olanlar',
         paragraflar: [
-          'Ulusal Staj Programı\'nın 2027 dönemi başvuruları 14 Aralık 2026\'da kapanıyor. Kamu kurumlarına ve programa ' +
+          'Ulusal Staj Programı\'nın 2027 dönemi başvuruları 11 Ocak 2027 saat 23.59\'a kadar uzatıldı (ilk son gün 14 Aralık 2026\'ydı). Kamu kurumlarına ve programa ' +
             'kayıtlı şirketlere tek başvuruyla görünmenin yolu bu; ayrıntısı [Ulusal Staj Programı rehberinde](/rehber/ulusal-staj-programi).',
           'StajımVar\'ın kendi ilan kaydında başlığında ya da döneminde "yaz" geçen ilan sayısı Ekim 2026\'da 3 iken Kasım\'da ' +
             '32\'ye, 11 Aralık\'a kadar da 138\'e çıktı. Bu ilanların çoğu Baykar\'a ait; Fergani Uzay ve Procter & Gamble da ' +
@@ -1741,7 +1749,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
       {
         soru: '2027 yaz stajı için şu an başvurabilir miyim?',
         cevap:
-          'Evet. Ulusal Staj Programı başvuruları 14 Aralık 2026\'ya kadar açık ve bazı şirketler 2027 yaz stajı ilanlarını Kasım-Aralık 2026\'da yayımladı.',
+          'Evet. Ulusal Staj Programı başvuruları 11 Ocak 2027\'ye kadar açık ve bazı şirketler 2027 yaz stajı ilanlarını Kasım-Aralık 2026\'da yayımladı.',
       },
       {
         soru: 'Zorunlu staj formunu ne zaman almalıyım?',
@@ -1750,7 +1758,8 @@ export const STAJ_REHBERLERI: Rehber[] = [
       },
     ],
     kaynaklar: [
-      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Ulusal Staj Programı 2027 başvurularının 14 Aralık 2026\'da kapandığı.' },
+      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Ulusal Staj Programı 2027 başvurularının 26 Ekim 2026\'da açıldığı.' },
+      { etiket: '2027 Ulusal Staj Programı Başvuruları Uzatıldı (13.12.2026)', adres: 'https://www.iskur.gov.tr/duyurular/2027-ulusal-staj-programi-basvurulari-uzatildi/', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Son başvuru gününün 11 Ocak 2027 saat 23.59\'a uzatıldığı.' },
       { etiket: 'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği, m.13', adres: 'https://www.resmigazete.gov.tr/eskiler/2021/06/20210617-2.htm', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: 'Stajın esas olarak yarıyıl ve yaz tatilinde, en az 20 iş günü yapıldığı.' },
     ],
     inceleyen: 'StajımVar içerik ekibi',
