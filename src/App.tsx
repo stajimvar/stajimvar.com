@@ -159,6 +159,9 @@ import { listeTanimi } from './lib/seo/sehir-sayfalari.mjs';
   hesabında açılıyor.
 */
 /* Masaüstü ana sayfa vitrini (17 Aralık 2026): yalnız lg+ ve "/" — telefon paketine girmesin. */
+const AnaSayfaPanosu = React.lazy(() =>
+  import('./components/anasayfa/AnaSayfaPanosu').then((m) => ({ default: m.AnaSayfaPanosu })),
+);
 const AnaSayfaVitrini = React.lazy(() =>
   import('./components/anasayfa/AnaSayfaVitrini').then((m) => ({ default: m.AnaSayfaVitrini })),
 );
@@ -4743,6 +4746,25 @@ export default function App() {
 
             {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && !anaSayfaVitriniGoster && (
               <>
+              {/*
+                TELEFONDA ANA SAYFA PANOSU (21 Aralık 2026, kullanıcı isteği:
+                mobil de masaüstü seviyesine). Masaüstü vitrinindeki dönen
+                banner panosu telefonda ilan listesinin üstünde; liste ve ön
+                render (arama motoru) değişmedi.
+              */}
+              {!genisEkran && kabukRolu === 'student' && temizYol === '/' && !stajIlanlariAdresi && (
+                <Suspense fallback={<div className="aspect-[3/1] w-full" aria-hidden />}>
+                  <div className="px-4 pt-3 sm:px-0">
+                    <AnaSayfaPanosu
+                      tik={(yol) => (olay) => {
+                        if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+                        olay.preventDefault();
+                        navigate(yol);
+                      }}
+                    />
+                  </div>
+                </Suspense>
+              )}
               {/*
                 FIRSAT ŞERİDİ İLANLARIN ALTINDA
 

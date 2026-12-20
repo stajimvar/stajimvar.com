@@ -1,3 +1,4 @@
+import { LG_SORGUSU, useGenisEkran } from './useGenisEkran';
 import React from 'react';
 import { Bell, Search, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
@@ -573,6 +574,22 @@ export const AgimSayfasi: React.FC<Props> = ({
     dışarıda (bkz. `alanindakiKisiler`).
   */
   const kesif = !kullaniciIcerigiVar ? alanVerisi.oneriAyni : [];
+  /*
+    TELEFONDA KULÜPLER VE KİŞİLER (21 Aralık 2026, kullanıcı isteği: mobil
+    de masaüstü seviyesine): geniş ekranda sağ sütundaki iki kart telefonda
+    hiç görünmüyordu. İkinci paylaşımdan sonra akışın içinde (profil ile
+    paylaşımların arasına bir şey girmesin kuralı gibi, akışın başını
+    itmiyor). Yalnız bir yerleşim çiziliyor: kanca geniş ekranı biliyor,
+    gizli kopya kendi isteğini atmıyor.
+  */
+  const genisEkran = useGenisEkran(LG_SORGUSU);
+  const mobilOneriler = !genisEkran ? (
+    <div className="space-y-4 border-y border-gray-200 bg-slate-50 px-4 py-5 sm:rounded-2xl sm:border">
+      <SektorKulupleri onNavigate={onNavigate} />
+      {kullaniciId && <TaniyorOlabilecegin veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
+    </div>
+  ) : null;
+
   const kesifBlogu = kesif.length > 0 ? (
     <section className="space-y-3 border-t border-gray-200 px-4 py-5">
       <div className="space-y-1">
@@ -647,6 +664,7 @@ export const AgimSayfasi: React.FC<Props> = ({
         */}
         {sessizlikSatiri}
         {bosDurum}
+        {mobilOneriler}
         {kesifBlogu}
       </>
     ) : (
@@ -661,9 +679,9 @@ export const AgimSayfasi: React.FC<Props> = ({
       <div className="sm:space-y-4">
         {/* Sessizlik satırı akışın en üstünde: kaybolan içeriğin yerinde. */}
         {sessizlikSatiri}
-        {gosterilenAkis.map((p) => (
+        {gosterilenAkis.map((p, sira) => (
+          <React.Fragment key={p.id}>
           <AkisKarti
-            key={p.id}
             paylasim={p}
             begeni={begeniler.get(p.id)}
             kayitliMi={kayitlilar.has(p.id)}
@@ -675,6 +693,8 @@ export const AgimSayfasi: React.FC<Props> = ({
             onKayitDegisti={kayitYaz}
             yorumAdedi={yorumSayilari.get(p.id) ?? 0}
           />
+          {sira === Math.min(1, gosterilenAkis.length - 1) && mobilOneriler}
+          </React.Fragment>
         ))}
         {kesifBlogu}
       </div>

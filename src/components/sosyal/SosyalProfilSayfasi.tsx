@@ -1,6 +1,7 @@
 import { ProfilMenusu } from './ProfilYanParcalari';
 import { ZiyaretciYanSutun } from './ZiyaretciYanSutun';
-import { Image as ImageIcon, SquarePen } from 'lucide-react';
+import { Image as ImageIcon, Info, SquarePen } from 'lucide-react';
+import { ProfilHakkindaIcerigi } from './ProfilYanParcalari';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
@@ -562,7 +563,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const [sayacDeneme, setSayacDeneme] = React.useState(0);
 
   const [paylasimlar, setPaylasimlar] = React.useState<SosyalPaylasim[]>([]);
-  const [profilSekmesi, setProfilSekmesi] = React.useState<'liste' | 'medya'>('liste');
+  const [profilSekmesi, setProfilSekmesi] = React.useState<'liste' | 'medya' | 'hakkinda'>('liste');
+  const hakkindaIcerigi = React.useContext(ProfilHakkindaIcerigi);
   const [paylasimDurumu, setPaylasimDurumu] = React.useState<Durum>('yukleniyor');
   const [paylasimDeneme, setPaylasimDeneme] = React.useState(0);
 
@@ -2179,6 +2181,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           [
             { id: 'liste', etiket: 'Paylaşımlar', ikon: SquarePen },
             { id: 'medya', etiket: 'Medya', ikon: ImageIcon },
+            ...(hakkindaIcerigi ? [{ id: 'hakkinda', etiket: 'Hakkında', ikon: Info }] : []),
           ] as const
         ).map((t) => {
           const secili = profilSekmesi === t.id;
@@ -2189,17 +2192,18 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
               type="button"
               role="tab"
               aria-selected={secili}
-              onClick={() => setProfilSekmesi(t.id)}
+              onClick={() => setProfilSekmesi(t.id as 'liste' | 'medya' | 'hakkinda')}
               className={`-mb-px inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
-                secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
+                t.id === 'hakkinda' ? 'xl:hidden' : ''
+              } ${secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
             >
               <TIkon aria-hidden className="h-5 w-5" /> {t.etiket}
             </button>
           );
         })}
       </div>
-      <div className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+      {profilSekmesi === 'hakkinda' && <div className="space-y-4 xl:hidden">{hakkindaIcerigi}</div>}
+      <div className={`flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 ${profilSekmesi === 'hakkinda' ? 'hidden xl:flex' : ''}`}>
         <ProfilFotografi
           ad={profil?.gorunenAd ?? profil?.kullaniciAdi ?? 'Sen'}
           yol={profil?.avatarYolu ?? null}
@@ -2264,7 +2268,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         </div>
       )}
       {/* Telefonda ızgara Instagram'daki gibi ekranın iki kenarına yaslı. */}
-      <div className={`-mx-4 sm:mx-0 ${profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir' ? 'hidden' : ''}`}>
+      <div className={`-mx-4 sm:mx-0 ${(profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir') || profilSekmesi === 'hakkinda' ? 'hidden' : ''}`}>
         <PaylasimIzgarasi
           paylasimlar={paylasimlar}
           durum={paylasimDurumu}

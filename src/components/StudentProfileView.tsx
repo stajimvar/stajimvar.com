@@ -1,4 +1,4 @@
-import { ProfilCvKarti, ProfilHakkinda, ProfilKulupleri, ProfilMenusu } from './sosyal/ProfilYanParcalari';
+import { ProfilCvKarti, ProfilHakkinda, ProfilHakkindaIcerigi, ProfilKulupleri, ProfilMenusu } from './sosyal/ProfilYanParcalari';
 import { sosyalTopluluklariGetir, type AlanToplulugu } from '../lib/queries/sosyal';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArayisKartlari } from './ArayisKartlari';
@@ -535,6 +535,35 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
     profildeki okul satırı (`OkulKampusBaglantisi`).
   */
 
+  /* Sağ sütun kartları: geniş ekranda sağ sütunda, dar ekranda profilin Hakkında sekmesinde. */
+  const yanKartlar = sosyalPortfolyoSatiri?.profilId ? (
+            <>
+              <ProfilHakkinda
+                sehir={student.city || null}
+                linkedin={student.linkedinUrl || null}
+                portfolyo={student.portfolioUrl || null}
+                onDuzenle={kisiselAc}
+              />
+              <ProfilKulupleri
+                kulupler={kulupler}
+                kurucuAdlari={kurucuRozetleri}
+                onNavigate={sosyalPortfolyoSatiri.onNavigate}
+              />
+              <ProfilCvKarti
+                eksikler={eksikler.map((e) => e.etiket)}
+                onDuzenle={kisiselAc}
+                onIndir={
+                  onOpenCv
+                    ? () => {
+                        if (eksikler.length > 0) setCvUyarisi(true);
+                        else onOpenCv();
+                      }
+                    : undefined
+                }
+              />
+            </>
+  ) : null;
+
   if (duzenleme) {
     return (
       <div className="w-full animate-in fade-in duration-200">
@@ -628,6 +657,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         sağda Hakkında / Kulüpler / CV & Kariyer. Kampüsüm, öneriler, ilanlar
         ve rehberler profilden kalktı.
       */}
+      <ProfilHakkindaIcerigi.Provider value={yanKartlar}>
       <ProfilSayfaDuzeni
         solSutun={
           sosyalPortfolyoSatiri?.profilId ? (
@@ -648,35 +678,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
             />
           ) : undefined
         }
-        yanSutun={
-          sosyalPortfolyoSatiri?.profilId ? (
-            <>
-              <ProfilHakkinda
-                sehir={student.city || null}
-                linkedin={student.linkedinUrl || null}
-                portfolyo={student.portfolioUrl || null}
-                onDuzenle={kisiselAc}
-              />
-              <ProfilKulupleri
-                kulupler={kulupler}
-                kurucuAdlari={kurucuRozetleri}
-                onNavigate={sosyalPortfolyoSatiri.onNavigate}
-              />
-              <ProfilCvKarti
-                eksikler={eksikler.map((e) => e.etiket)}
-                onDuzenle={kisiselAc}
-                onIndir={
-                  onOpenCv
-                    ? () => {
-                        if (eksikler.length > 0) setCvUyarisi(true);
-                        else onOpenCv();
-                      }
-                    : undefined
-                }
-              />
-            </>
-          ) : undefined
-        }
+        yanSutun={yanKartlar ?? undefined}
       >
       <div className="grid grid-cols-1 gap-0 sm:gap-6 lg:grid-cols-12 items-start">
 
@@ -943,6 +945,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         </div>
       </div>
       </ProfilSayfaDuzeni>
+      </ProfilHakkindaIcerigi.Provider>
     </div>
   );
 };
