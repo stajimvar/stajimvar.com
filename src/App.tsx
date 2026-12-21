@@ -4744,7 +4744,7 @@ export default function App() {
               <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
                 <AnaSayfaVitrini
                   ogrenci={isLoggedIn ? activeStudent : null}
-                  fotografVar={Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}
+                  fotografVar={sosyalAvatarYolu === undefined && !activeStudent?.avatarUrl ? null : Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}
                   katalog={globalListings.page}
                   onNavigate={navigate}
                   onGirisYap={() => handleOpenLogin()}
