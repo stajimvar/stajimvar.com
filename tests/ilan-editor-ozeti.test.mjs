@@ -11,7 +11,7 @@ import {
   editorOzetiHtml,
   ilanReklamUygun,
 } from '../src/lib/ilan-editor-ozeti.mjs';
-import { ILAN_SECIMI, ilanGorunurGovde, ilanJobPosting } from '../src/lib/seo/ilan-sayfasi.mjs';
+import { ILAN_SECIMI, OZET_SECIMI, ilanGorunurGovde, ilanJobPosting, ozetleriBagla } from '../src/lib/seo/ilan-sayfasi.mjs';
 
 /*
   STAJIMVAR ÖZETİ, BİLGİ KUTUSU VE İLANDA REKLAM (21 Aralık 2026)
@@ -127,10 +127,27 @@ test('reklam kuralı: özet var + ince değil + süresi geçmemiş', () => {
   assert.equal(ilanReklamUygun(satir(), { suresiGecti: true }), false);
 });
 
-test('ilan sorgusu özeti ve kaynak adresini istiyor (kenar + ön render + istemci)', () => {
-  assert.match(ILAN_SECIMI, /ilan_ozetleri\(ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber\)/);
+test('özet ilan sorgusuna gömülmüyor, ayrı ve zorunsuz okunuyor (kenar + ön render + istemci)', () => {
+  assert.doesNotMatch(ILAN_SECIMI, /ilan_ozetleri/, 'gömülü okuma tablo yokken ilan sorgusunu 400 yapıyordu');
   assert.match(ILAN_SECIMI, /source_url/);
-  assert.match(oku('src/lib/queries/index.ts'), /ilan_ozetleri \( ozet, bolumler, ucret, zorunlu_staj, son_basvuru, rehber \)/);
+  assert.equal(OZET_SECIMI, 'listing_id,ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber');
+  const kenar = oku('src/lib/seo/kenar-ilan.mjs');
+  assert.match(kenar, /async function ozetGetir[\s\S]*?catch \{\s*return \[\];/);
+  const onRender = oku('scripts/onrender.mjs');
+  assert.match(onRender, /ozetleriBagla\(ilanlar, await ozetleriGetir\(\)\)/);
+  assert.match(onRender, /async function ozetleriGetir[\s\S]*?catch \(hata\) \{[\s\S]*?return \[\];/);
+  const istemci = oku('src/lib/queries/index.ts');
+  assert.match(istemci, /\.from\('ilan_ozetleri' as never\)/);
+  assert.match(istemci, /ilan_ozetleri: ozet\.error \? null/);
+});
+
+test('ozetleriBagla: eşleşen özeti bağlıyor, olmayana null', () => {
+  const ilanlar = [{ id: 'a' }, { id: 'b' }];
+  ozetleriBagla(ilanlar, [{ listing_id: 'a', ozet: 'x' }]);
+  assert.equal(ilanlar[0].ilan_ozetleri.ozet, 'x');
+  assert.equal(ilanlar[1].ilan_ozetleri, null);
+  ozetleriBagla(ilanlar, null);
+  assert.equal(ilanlar[0].ilan_ozetleri, null);
 });
 
 test('ilan sayfası reklamı yalnız ilanReklamUygun ile çiziyor', () => {

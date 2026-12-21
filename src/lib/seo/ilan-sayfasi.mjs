@@ -50,12 +50,26 @@ export const ILAN_SECIMI =
   'basvuru_ulkeleri_kanit,basvuru_ulkeleri_dogrulandi_at,' +
   /* Şirket metninin kaynağı: StajımVar özeti olan ilanda metnin altında bağlantı (21 Aralık 2026). */
   'source_url,' +
-  'companies(name,slug,website_url,logo_url,industry,location,description),' +
-  /*
-    StajımVar özeti (göç 20270331010000). Satır politikası yalnız GEÇERLİ
-    özeti döndürüyor; şirket metni değişen ilanın özeti gelmiyor.
-  */
-  'ilan_ozetleri(ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber)';
+  'companies(name,slug,website_url,logo_url,industry,location,description)';
+
+/*
+  STAJIMVAR ÖZETİ AYRI VE ZORUNSUZ OKUMA (21 Aralık 2026)
+
+  Özet ilan sorgusuna gömülmüyor, ayrı tablodan okunuyor (göç 20270331010000).
+  Gömülse, tablo henüz yokken (göç yayından önce uygulanmadıysa) ya da tablo
+  okunamazken ilan sorgusunun tamamı 400 dönüyor ve ilan sayfası hiç
+  çizilmiyordu. Ayrı okumada hata "özet yok" demek: sayfa eskisi gibi,
+  özetsiz ve reklamsız çiziliyor. Satır politikası yalnız GEÇERLİ özeti
+  döndürüyor; şirket metni değişen ilanın özeti gelmiyor.
+*/
+export const OZET_SECIMI = 'listing_id,ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber';
+
+/** Özet satırlarını ilanlara `ilan_ozetleri` olarak bağlar (yerinde). */
+export function ozetleriBagla(ilanlar, ozetler) {
+  const harita = new Map((ozetler || []).map((o) => [o.listing_id, o]));
+  for (const ilan of ilanlar || []) ilan.ilan_ozetleri = harita.get(ilan.id) ?? null;
+  return ilanlar;
+}
 
 const AYLAR = [
   'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',

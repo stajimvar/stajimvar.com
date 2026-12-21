@@ -56,7 +56,7 @@ import { kacir, duzMetin, ozetle, ilanYolu as ortakIlanYolu } from '../src/lib/s
 import { STAJ_ILANLARI_METNI } from '../src/lib/staj-ilanlari-metni.mjs';
 import { aciklamaYapili, aciklamaHtml } from '../src/lib/firsat-aciklama.mjs';
 import { firsatInceMi, seritFirsatlari as seritFirsatlariSec, ANASAYFA_BOLUMLERI, ANASAYFA_ILK_KART, ANASAYFA_TANITIM, anaSayfaSehirBaglantisi } from '../src/lib/anasayfa-baglantilari.mjs';
-import { ilanSayfasi, ILAN_SECIMI, istanbulBugun, benzerIlanlariSec, sonBasvuruDurumu } from '../src/lib/seo/ilan-sayfasi.mjs';
+import { ilanSayfasi, ILAN_SECIMI, OZET_SECIMI, ozetleriBagla, istanbulBugun, benzerIlanlariSec, sonBasvuruDurumu } from '../src/lib/seo/ilan-sayfasi.mjs';
 import { sayfaHtml } from '../src/lib/seo/sayfa-html.mjs';
 import { ARSIV_SAYFA_BOYU, acikIlanMi, arsivSirasi, arsivYolu, arsivSayfaBasligi, arsivSayfaNumaralari } from '../src/lib/seo/ilan-arsivi.mjs';
 import { zorunluVeriGetir, VeriKaynagiHatasi, azalmaKapisi } from '../src/lib/seo/veri-kaynagi.mjs';
@@ -614,6 +614,27 @@ async function rehberleriCiz() {
  * `status='published' OR is_company_member(...)`; bu sorgu zaten
  * `status=eq.published` süzüyor, yani anon aynı satırları görüyor.
  */
+/**
+ * StajımVar özetleri (göç 20270331010000) — ZORUNSUZ okuma.
+ *
+ * Okunamazsa derleme durmuyor: ilanlar özetsiz ve reklamsız çiziliyor
+ * (eski görünüm). Zorunlu olsaydı tablo yayına girmeden önce koşan
+ * doğrulama derlemesi kırılırdı.
+ */
+async function ozetleriGetir() {
+  try {
+    return await zorunluVeriGetir({
+      kaynak: 'ilan özetleri',
+      taban: envOku('SUPABASE_URL') || envOku('VITE_SUPABASE_URL'),
+      anahtar: envOku('VITE_SUPABASE_ANON_KEY'),
+      yol: `/rest/v1/ilan_ozetleri?select=${encodeURIComponent(OZET_SECIMI)}`,
+    });
+  } catch (hata) {
+    console.warn(`ön render: ilan özetleri okunamadı, ilanlar özetsiz çiziliyor (${hata?.message || hata})`);
+    return [];
+  }
+}
+
 async function ilanlariGetir() {
   /*
     `responsibilities`, `required_skills`, `duration` ve `min_grade_level`
@@ -1682,6 +1703,7 @@ async function main() {
 
   /* ---- ilanlar: JobPosting ---- */
   const ilanlar = await ilanlariGetir();
+  ozetleriBagla(ilanlar, await ozetleriGetir());
   /* `firsatlar` yukarıda, sabitlerden önce çekildi: kategori kapıları onu kullanıyor. */
   /*
     Şehir adı arayüzde konumEtiketi ile düzeltiliyor ("Turkey - Istanbul" →
