@@ -106,7 +106,8 @@ test('ilk HTML: özet şirket metninin ÜSTÜNDE, şirket metni katlı ve kayna�
   assert.match(html, /<a href="https:\/\/kariyer\.ornek\.invalid\/ilan\/1" rel="nofollow noopener" target="_blank">Şirketin ilanını aç<\/a>/);
   assert.match(html, /<a href="\/bolum\/makine-muhendisligi">Makine Mühendisliği<\/a>/);
   assert.ok(html.includes(EDITOR_OZETI_NOTU));
-  assert.doesNotMatch(html, /<script>/);
+  assert.doesNotMatch(html, /<script/i);
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'özet metni kaçışlı yazılıyor');
   assert.doesNotMatch(html, /İlan özeti/, 'kalıp özet editör özetiyle birlikte çizilmiyor');
   /* Şirket metni silinmedi: JobPosting açıklaması sayfada duruyor. */
   assert.match(ilanJobPosting(ilan, konum, Date.parse('2026-12-21')).veri.description, /Şirketin kendi ilan metni/);
