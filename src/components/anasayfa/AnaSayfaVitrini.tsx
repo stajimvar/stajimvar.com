@@ -2,7 +2,6 @@ import React from 'react';
 import { AnaSayfaPanosu } from './AnaSayfaPanosu';
 import {
   ArrowRight,
-  CheckCircle2,
   Bell,
   BookOpen,
   Bookmark,
@@ -63,7 +62,11 @@ import { ListingLogo } from '../ListingLogo';
 
 interface AnaSayfaVitriniProps {
   ogrenci: StudentProfile | null;
-  fotografVar: boolean;
+  /*
+    null = fotoğraf yolu henüz okunmadı. O sürede doluluk bilinmiyor;
+    `false` saymak %100 profile kartı bir an gösterip kaldırıyordu.
+  */
+  fotografVar: boolean | null;
   katalog: PublishedListingsCatalogPage;
   onNavigate: (to: string) => void;
   onGirisYap: () => void;
@@ -256,15 +259,17 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
           </div>
         </div>
         <aside className="contents lg:flex lg:flex-col lg:gap-3" aria-label="Sana özel">
-          <div className="order-2 min-w-0 lg:order-none">
-            <KarsilamaKutusu
-              ogrenci={ogrenci}
-              fotografVar={fotografVar}
-              tik={tik}
-              onGirisYap={onGirisYap}
-              onKayitOl={onKayitOl}
-            />
-          </div>
+          {/*
+            Sarmalayıcı kutunun içinde: kart çizilmediğinde boş bir
+            `order-2` kalsaydı aside'ın lg:gap-3 aralığı yine sayılırdı.
+          */}
+          <KarsilamaKutusu
+            ogrenci={ogrenci}
+            fotografVar={fotografVar}
+            tik={tik}
+            onGirisYap={onGirisYap}
+            onKayitOl={onKayitOl}
+          />
           <div className="order-7 min-w-0 lg:order-none">
             <Duyurular satirlar={duyurular} tik={tik} />
           </div>
@@ -390,92 +395,100 @@ const KategoriKartlari: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
 /* Sağ sütun: karşılama, profil doluluğu                                */
 /* ------------------------------------------------------------------ */
 
-const KarsilamaKutusu: React.FC<{
+/** Dışa açık yalnız test çizebilsin diye (tests/anasayfa-profil-karti.test.mjs). */
+export const KarsilamaKutusu: React.FC<{
   ogrenci: StudentProfile | null;
-  fotografVar: boolean;
+  fotografVar: boolean | null;
   tik: Tik;
   onGirisYap: () => void;
   onKayitOl: () => void;
 }> = ({ ogrenci, fotografVar, tik, onGirisYap, onKayitOl }) => {
   if (!ogrenci) {
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-base font-bold text-slate-900">StajımVar'a hoş geldin</h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-          Ücretsiz hesap aç; bölümüne ve şehrine uyan ilanları ve yeni bursları sana önce gösterelim.
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={onKayitOl}
-            className={`min-h-11 rounded-xl bg-blue-600 px-3 text-sm font-bold text-white hover:bg-blue-700 ${ODAK_HALKASI}`}
-          >
-            Kayıt Ol
-          </button>
-          <button
-            type="button"
-            onClick={onGirisYap}
-            className={`min-h-11 rounded-xl border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 ${ODAK_HALKASI}`}
-          >
-            Giriş Yap
-          </button>
-        </div>
-      </section>
+      <div className="order-2 min-w-0 lg:order-none">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h2 className="text-base font-bold text-slate-900">StajımVar'a hoş geldin</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+            Ücretsiz hesap aç; bölümüne ve şehrine uyan ilanları ve yeni bursları sana önce gösterelim.
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onKayitOl}
+              className={`min-h-11 rounded-xl bg-blue-600 px-3 text-sm font-bold text-white hover:bg-blue-700 ${ODAK_HALKASI}`}
+            >
+              Kayıt Ol
+            </button>
+            <button
+              type="button"
+              onClick={onGirisYap}
+              className={`min-h-11 rounded-xl border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 ${ODAK_HALKASI}`}
+            >
+              Giriş Yap
+            </button>
+          </div>
+        </section>
+      </div>
     );
   }
 
-  /* Yüzde gerçek profil doluluğundan; onay işareti yalnız %100'de. Çizim
-     süs (alt boş), yazı ve sayı HTML. */
+  /*
+    Yüzde gerçek profil doluluğundan, her çizimde yeniden: bilgi silinip
+    oran düşerse kart geri gelir, "kapatıldı" bayrağı tutulmuyor. %100'de
+    kartın söyleyeceği bir şey kalmıyor — tebrik de boş kutu da yok,
+    sarmalayıcıyla birlikte DOM'dan çıkıyor. Fotoğraf durumu okunmadan
+    (null) karar verilemediği için o sürede de çizilmiyor.
+  */
+  if (fotografVar === null) return null;
   const { oran } = profilDolulugu(ogrenci, { fotografVar });
-  const tamam = oran >= 100;
+  if (oran >= 100) return null;
   const r = 22;
   const cevre = 2 * Math.PI * r;
   const kok = '/anasayfa-gorselleri/profil-tamam';
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="relative z-10 pr-24">
-        <h2 className="flex items-center gap-1.5 text-base font-bold text-slate-900">
-          Profilini Tamamla
-          {tamam && <CheckCircle2 className="h-4.5 w-4.5 text-green-600" aria-label="tamamlandı" />}
-        </h2>
-        <p className="mt-1 text-xs leading-snug text-slate-500">
-          Şirketler seni %100 tamamlanmış profilde daha kolay keşfeder.
-        </p>
-      </div>
-      <div className="relative z-10 mt-3 flex items-center gap-3">
-        <svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label={`Profilin yüzde ${oran} dolu`} className="shrink-0">
-          <circle cx="28" cy="28" r={r} fill="#eff6ff" stroke="#dbeafe" strokeWidth="6" />
-          <circle
-            cx="28"
-            cy="28"
-            r={r}
-            fill="none"
-            stroke="#2563eb"
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeDasharray={cevre}
-            strokeDashoffset={cevre * (1 - oran / 100)}
-            transform="rotate(-90 28 28)"
-          />
-          <text x="28" y="32" textAnchor="middle" className="fill-slate-900 text-[12px] font-bold">
-            %{oran}
-          </text>
-        </svg>
-        <a
-          href="/cv"
-          onClick={tik('/cv')}
-          className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 ${ODAK_HALKASI}`}
-        >
-          {tamam ? 'Profilini Gör' : 'Profilini Tamamla'} <ArrowRight className="h-4 w-4" aria-hidden />
-        </a>
-      </div>
-      <picture aria-hidden className="pointer-events-none absolute bottom-2 right-2">
-        <source type="image/avif" srcSet={`${kok}-160.avif 1x, ${kok}-320.avif 2x`} />
-        <source type="image/webp" srcSet={`${kok}-160.webp 1x, ${kok}-320.webp 2x`} />
-        <img src={`${kok}-160.webp`} alt="" width={104} height={98} loading="lazy" decoding="async" className="h-auto w-[104px]" />
-      </picture>
-    </section>
+    <div className="order-2 min-w-0 lg:order-none">
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="relative z-10 pr-24">
+          <h2 className="text-base font-bold text-slate-900">Profilini Tamamla</h2>
+          <p className="mt-1 text-xs leading-snug text-slate-500">
+            Şirketler seni %100 tamamlanmış profilde daha kolay keşfeder.
+          </p>
+        </div>
+        <div className="relative z-10 mt-3 flex items-center gap-3">
+          <svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label={`Profilin yüzde ${oran} dolu`} className="shrink-0">
+            <circle cx="28" cy="28" r={r} fill="#eff6ff" stroke="#dbeafe" strokeWidth="6" />
+            <circle
+              cx="28"
+              cy="28"
+              r={r}
+              fill="none"
+              stroke="#2563eb"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={cevre}
+              strokeDashoffset={cevre * (1 - oran / 100)}
+              transform="rotate(-90 28 28)"
+            />
+            <text x="28" y="32" textAnchor="middle" className="fill-slate-900 text-[12px] font-bold">
+              %{oran}
+            </text>
+          </svg>
+          <a
+            href="/cv"
+            onClick={tik('/cv')}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 ${ODAK_HALKASI}`}
+          >
+            Profilini Gör <ArrowRight className="h-4 w-4" aria-hidden />
+          </a>
+        </div>
+        <picture aria-hidden className="pointer-events-none absolute bottom-2 right-2">
+          <source type="image/avif" srcSet={`${kok}-160.avif 1x, ${kok}-320.avif 2x`} />
+          <source type="image/webp" srcSet={`${kok}-160.webp 1x, ${kok}-320.webp 2x`} />
+          <img src={`${kok}-160.webp`} alt="" width={104} height={98} loading="lazy" decoding="async" className="h-auto w-[104px]" />
+        </picture>
+      </section>
+    </div>
   );
 };
 
