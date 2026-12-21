@@ -508,9 +508,12 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
 
   if (kutucuklar.length === 0) return null;
   /*
-    İNCE IZGARA (21 Aralık 2026, kullanıcı isteği): kutucuk ~76 → ~56 px
-    (py-2 + 20 px ikon + gap-1 + 13 px etiket). 56 px hâlâ 44 px dokunma
-    hedefinin üstünde; arama kutusu da 48 → 44 px.
+    TEK SATIR IZGARA (22 Aralık 2026, kullanıcı isteği): ikon ve etiket yan
+    yana, kutucuk 44 px (dokunma hedefinin alt sınırı). 12 px + 16 px ikon:
+    en uzun etiket "Tüm Fırsatlar" 600 ağırlıkta Arial ile (Roboto'ya yakın
+    genişlik, Chromium canvas) 13 px'te 82, 12 px'te 76 px ölçüldü. 390 px ekranda kutucuk içi
+    ~108 px; 13 px + 18 px ikon 104 px ile ancak sığıyor, 360 px ekranda
+    (~98 px) taşıyordu. Kaydırma/kesme yok: whitespace-nowrap.
   */
   return (
     <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className="grid grid-cols-3 gap-2">
@@ -519,12 +522,12 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
           key={href}
           href={href}
           onClick={tik(href)}
-          className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-center shadow-sm transition hover:border-blue-200 ${
+          className={`flex min-h-11 items-center justify-center gap-1 rounded-2xl border px-0.5 text-center shadow-sm transition hover:border-blue-200 ${
             zemin || 'border-slate-200 bg-white'
           } ${ODAK_HALKASI}`}
         >
-          <Ikon className={`h-5 w-5 ${ikonRengi}`} aria-hidden />
-          <span className="text-[13px] font-semibold leading-tight text-slate-800">{etiket}</span>
+          <Ikon className={`h-4 w-4 shrink-0 ${ikonRengi}`} aria-hidden />
+          <span className="whitespace-nowrap text-xs font-semibold leading-tight text-slate-800">{etiket}</span>
         </a>
       ))}
     </nav>

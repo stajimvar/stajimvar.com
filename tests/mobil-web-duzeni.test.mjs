@@ -82,11 +82,12 @@ test('Ana sayfa kategori ızgarası: sayı yok, her kutucuk gerçek rota, uydurm
   const etiketler = [...blok.matchAll(/etiket: '([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(etiketler, ['Staj İlanları', 'Yurt Dışı', 'Burslar', 'Programlar', 'Yarışmalar', 'Tüm Fırsatlar']);
   assert.doesNotMatch(blok, /kategori=kariyer-etkinlikleri'|'Etkinlikler'/);
-  /* İnce kutucuk: ~56 px, 44 px dokunma hedefinin üstünde. */
-  assert.match(blok, /flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2/);
-  assert.match(blok, /text-\[13px\] font-semibold/);
+  /* Tek satır kutucuk: 44 px dokunma hedefi, ikon ve etiket yan yana, etiket kesilmez. */
+  assert.match(blok, /flex min-h-11 items-center justify-center gap-1 rounded-2xl border px-0\.5 text-center/);
+  assert.match(blok, /whitespace-nowrap text-xs font-semibold/);
+  assert.doesNotMatch(blok, /truncate|flex-col items-center/);
   assert.match(blok, /rounded-2xl border/);
-  assert.match(blok, /className=\{`h-5 w-5 /);
+  assert.match(blok, /className=\{`h-4 w-4 shrink-0 /);
   assert.match(blok, /border-blue-100 bg-blue-50/);
   assert.match(blok, /\.filter\(\(k\) => k\.var\)/);
   for (const href of [
