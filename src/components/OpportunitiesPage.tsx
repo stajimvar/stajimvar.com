@@ -1,4 +1,5 @@
 import React from 'react';
+import { firsatAramaEslesiyor } from '../lib/firsat-aramasi.mjs';
 import {
   ArrowRight,
   ArrowUpDown,
@@ -468,10 +469,8 @@ export const OpportunitiesPage: React.FC<{
         const fit = opportunityFit(item, student);
         if (!(fit.durum === 'uygun_olabilir' && fit.kesin)) return false;
       }
-      if (filters.query) {
-        const metin = `${item.title} ${item.organizationName} ${item.shortDescription}`;
-        if (!kucult(metin).includes(kucult(filters.query))) return false;
-      }
+      /* Ana sayfa aramasının fırsat bloğuyla aynı eşleşme (lib/firsat-aramasi). */
+      if (filters.query && !firsatAramaEslesiyor(item, filters.query)) return false;
       return true;
     },
     [filters, saved, student]

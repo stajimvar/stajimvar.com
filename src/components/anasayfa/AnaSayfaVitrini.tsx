@@ -10,9 +10,11 @@ import {
   Clock,
   Globe2,
   GraduationCap,
+  LayoutGrid,
   MapPin,
   Megaphone,
   Plane,
+  Search,
   Trophy,
 } from 'lucide-react';
 import type { InternshipListing, StudentProfile } from '../../types';
@@ -71,6 +73,13 @@ interface AnaSayfaVitriniProps {
   onNavigate: (to: string) => void;
   onGirisYap: () => void;
   onKayitOl: () => void;
+  /*
+    Arama kutusu (telefon): terimi App'in ilan araması durumuna yazıp
+    /staj-ilanlari'na gider. Yalnız adres vermek yetmiyor — App terimi
+    `?q=`'dan yalnız ilk yüklemede okuyor; uygulama içi geçişte liste
+    süzülmeden açılırdı.
+  */
+  onAra: (terim: string) => void;
 }
 
 type SekmeId = 'senin-icin' | 'yeni' | 'populer' | 'son-basvuru';
@@ -112,13 +121,15 @@ function firsatSayilari(firsatlar: Opportunity[]) {
   let burslar = 0;
   let programlar = 0;
   let yarismalar = 0;
+  let etkinlikler = 0;
   for (const f of firsatlar) {
     const k = firsatKategorisi(f.opportunityType);
     if (k === 'burslar') burslar += 1;
     if (k === 'programlar') programlar += 1;
     if (k === 'yarismalar') yarismalar += 1;
+    if (k === 'kariyer-etkinlikleri') etkinlikler += 1;
   }
-  return { burslar, programlar, yarismalar };
+  return { burslar, programlar, yarismalar, etkinlikler };
 }
 
 /* ------------------------------------------------------------------ */
@@ -132,6 +143,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   onNavigate,
   onGirisYap,
   onKayitOl,
+  onAra,
 }) => {
   const tik = useBaglanti(onNavigate);
   const [firsatlar, setFirsatlar] = React.useState<Opportunity[] | null>(null);
@@ -220,9 +232,13 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
       {/*
         TELEFONDA DA AYNI VİTRİN (21 Aralık 2026, kullanıcı isteği): geniş
         ekranda iki sütun; dar ekranda tek sütun ve sütun sarmalayıcıları
-        `contents` olup öğeler `order` ile diziliyor: pano, karşılama,
-        kategoriler, öne çıkan ilanlar + kariyerini geliştir, dönem
-        banner'ları, duyurular, kariyer takvimi.
+        `contents` olup öğeler `order` ile diziliyor: pano (1), arama (2),
+        kategori ızgarası (3), karşılama / profil kartı (4), öne çıkan
+        ilanlar (5), dönem banner'ları (6), kariyerini geliştir (7),
+        duyurular (8), kariyer takvimi (9). Arama ve dört sütunlu ızgara
+        yalnız lg altında (kullanıcının telefon görseli); geniş ekranda
+        sayılı kategori kartları ve üst çubuktaki arama duruyor — ikisi
+        aynı anda görünmüyor.
       */}
       <div className="grid grid-cols-1 gap-3 pt-3 lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] lg:gap-4 lg:pt-0">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
@@ -230,20 +246,26 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
           <div className="order-1 min-w-0 lg:order-none">
             <AnaSayfaPanosu tik={tik} />
           </div>
-          <div className="order-3 min-w-0 lg:order-none">
+          <div className="order-2 min-w-0 lg:hidden">
+            <AramaKutusu onAra={onAra} />
+          </div>
+          <div className="order-3 min-w-0 lg:hidden">
+            <KategoriIzgarasi sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
+          </div>
+          <div className="hidden min-w-0 lg:block">
             <KategoriKartlari sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
           </div>
-          <div className="order-5 min-w-0 lg:order-none">
+          <div className="order-6 min-w-0 lg:order-none">
             <BannerSirasi bannerlar={bannerlar} tik={tik} />
           </div>
           {/* Alt satır sütunun kalanını doldurur: iki kart sağ sütunla aynı çizgide biter. */}
           {/*
-            Telefonda (md altı) satır `contents`: öne çıkan ilanlar (4) → dönem
-            banner'ları (5) → kariyerini geliştir (6) — 21 Aralık 2026,
+            Telefonda (md altı) satır `contents`: öne çıkan ilanlar (5) → dönem
+            banner'ları (6) → kariyerini geliştir (7) — 21 Aralık 2026,
             kullanıcı işaretli ekranla banner'ları kartların önüne aldı.
           */}
-          <div className="contents md:order-4 md:grid md:min-w-0 md:flex-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-3 lg:order-none">
-            <div className="order-4 flex min-w-0 flex-col md:order-none [&>section]:flex-1">
+          <div className="contents md:order-5 md:grid md:min-w-0 md:flex-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-3 lg:order-none">
+            <div className="order-5 flex min-w-0 flex-col md:order-none [&>section]:flex-1">
               <OneCikanIlanlar
                 ogrenci={ogrenci}
                 katalog={katalog}
@@ -253,7 +275,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
                 onGirisYap={onGirisYap}
               />
             </div>
-            <div className="order-6 flex min-w-0 flex-col md:order-none [&>section]:flex-1">
+            <div className="order-7 flex min-w-0 flex-col md:order-none [&>section]:flex-1">
               <KariyeriniGelistir tik={tik} />
             </div>
           </div>
@@ -261,7 +283,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         <aside className="contents lg:flex lg:flex-col lg:gap-3" aria-label="Sana özel">
           {/*
             Sarmalayıcı kutunun içinde: kart çizilmediğinde boş bir
-            `order-2` kalsaydı aside'ın lg:gap-3 aralığı yine sayılırdı.
+            `order-4` kalsaydı aside'ın lg:gap-3 aralığı yine sayılırdı.
           */}
           <KarsilamaKutusu
             ogrenci={ogrenci}
@@ -270,11 +292,11 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             onGirisYap={onGirisYap}
             onKayitOl={onKayitOl}
           />
-          <div className="order-7 min-w-0 lg:order-none">
+          <div className="order-8 min-w-0 lg:order-none">
             <Duyurular satirlar={duyurular} tik={tik} />
           </div>
           {/* Takvim sütunun kalanını doldurur. */}
-          <div className="order-8 flex min-w-0 flex-1 flex-col lg:order-none [&>section]:flex-1">
+          <div className="order-9 flex min-w-0 flex-1 flex-col lg:order-none [&>section]:flex-1">
             <KariyerTakvimi satirlar={takvim} tik={tik} />
           </div>
         </aside>
@@ -295,6 +317,7 @@ interface Sayilar {
   burslar: number;
   programlar: number;
   yarismalar: number;
+  etkinlikler: number;
 }
 
 /* ------------------------------------------------------------------ */
@@ -392,6 +415,94 @@ const KategoriKartlari: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
 };
 
 /* ------------------------------------------------------------------ */
+/* Telefon: arama kutusu ve kategori ızgarası                          */
+/* ------------------------------------------------------------------ */
+
+/*
+  ARAMA (21 Aralık 2026, kullanıcının telefon görseli ve kararı):
+  /staj-ilanlari?q=. Orada ilanlar (başlık, şirket, şehir, beceri ·
+  lib/kayitli-arama), adı eşleşen şirket profilleri (SirketSonuclari) ve
+  aynı terimin burs/fırsat eşleşmeleri (FirsatSonuclari) çıkıyor — yer
+  tutucunun üç sözü de gerçek bir sonuca karşılık geliyor. Gerçek
+  <form action>: betik yüklenmeden de aynı adrese gider.
+*/
+const AramaKutusu: React.FC<{ onAra: (terim: string) => void }> = ({ onAra }) => {
+  const [terim, setTerim] = React.useState('');
+  return (
+    <form
+      role="search"
+      action="/staj-ilanlari"
+      method="get"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onAra(terim.trim());
+      }}
+      className="relative"
+    >
+      <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" aria-hidden />
+      <input
+        type="search"
+        name="q"
+        value={terim}
+        onChange={(e) => setTerim(e.target.value)}
+        placeholder="Staj, burs veya şirket ara"
+        aria-label="Staj, burs veya şirket ara"
+        enterKeyHint="search"
+        className={`block min-h-12 w-full rounded-full border border-slate-200 bg-white pl-12 pr-4 text-[15px] text-slate-900 shadow-sm placeholder:text-slate-400 ${ODAK_HALKASI}`}
+      />
+    </form>
+  );
+};
+
+/*
+  KATEGORİ IZGARASI (telefon, 21 Aralık 2026): dört sütun, sayı yok.
+  Kutucuk yalnız kendi gerçek sayfası/süzgeci olan ve içinde kayıt bulunan
+  kategoride çiziliyor (sayılı kartlarla aynı kural; sayı gösterilmese de
+  boş listeye götüren kutucuk yok). "İş İlanları" yok: katalogda iş
+  (tam zamanlı) ilanı ve onun süzgeci yok. Fırsat kutucukları fırsatlar
+  okunana kadar bekliyor — sayı bilinmeden çizip sonra kaldırmamak için.
+*/
+const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; tik: Tik }> = ({
+  sayilar,
+  firsatlarHazir,
+  tik,
+}) => {
+  const kutucuklar = [
+    { etiket: 'Staj İlanları', var: sayilar.toplam > 0, href: '/staj-ilanlari', ikon: Briefcase, ikonRengi: 'text-blue-600', zemin: 'border-blue-100 bg-blue-50' },
+    { etiket: 'Yurt Dışı', var: sayilar.yurtDisi > 0, href: '/staj-ilanlari?bolge=yurtdisi', ikon: Globe2, ikonRengi: 'text-sky-600', zemin: '' },
+    ...(firsatlarHazir
+      ? [
+          { etiket: 'Burslar', var: sayilar.burslar > 0, href: '/firsatlar?kategori=burslar', ikon: GraduationCap, ikonRengi: 'text-emerald-600', zemin: '' },
+          { etiket: 'Programlar', var: sayilar.programlar > 0, href: '/firsatlar?kategori=programlar', ikon: Plane, ikonRengi: 'text-violet-600', zemin: '' },
+          { etiket: 'Yarışmalar', var: sayilar.yarismalar > 0, href: '/firsatlar?kategori=yarismalar', ikon: Trophy, ikonRengi: 'text-amber-600', zemin: '' },
+          { etiket: 'Etkinlikler', var: sayilar.etkinlikler > 0, href: '/firsatlar?kategori=kariyer-etkinlikleri', ikon: CalendarClock, ikonRengi: 'text-rose-600', zemin: '' },
+          /* /firsatlar "Tümü": bütün fırsat kategorileri tek listede. */
+          { etiket: 'Tüm Fırsatlar', var: sayilar.burslar + sayilar.programlar + sayilar.yarismalar + sayilar.etkinlikler > 0, href: '/firsatlar', ikon: LayoutGrid, ikonRengi: 'text-slate-600', zemin: '' },
+        ]
+      : []),
+  ].filter((k) => k.var);
+
+  if (kutucuklar.length === 0) return null;
+  return (
+    <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className="grid grid-cols-4 gap-2">
+      {kutucuklar.map(({ etiket, href, ikon: Ikon, ikonRengi, zemin }) => (
+        <a
+          key={href}
+          href={href}
+          onClick={tik(href)}
+          className={`flex min-h-11 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2.5 text-center shadow-sm transition hover:border-blue-200 ${
+            zemin || 'border-slate-200 bg-white'
+          } ${ODAK_HALKASI}`}
+        >
+          <Ikon className={`h-6 w-6 ${ikonRengi}`} aria-hidden />
+          <span className="text-[11px] font-semibold leading-tight text-slate-800">{etiket}</span>
+        </a>
+      ))}
+    </nav>
+  );
+};
+
+/* ------------------------------------------------------------------ */
 /* Sağ sütun: karşılama, profil doluluğu                                */
 /* ------------------------------------------------------------------ */
 
@@ -405,7 +516,7 @@ export const KarsilamaKutusu: React.FC<{
 }> = ({ ogrenci, fotografVar, tik, onGirisYap, onKayitOl }) => {
   if (!ogrenci) {
     return (
-      <div className="order-2 min-w-0 lg:order-none">
+      <div className="order-4 min-w-0 lg:order-none">
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="text-base font-bold text-slate-900">StajımVar'a hoş geldin</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
@@ -442,51 +553,48 @@ export const KarsilamaKutusu: React.FC<{
   if (fotografVar === null) return null;
   const { oran } = profilDolulugu(ogrenci, { fotografVar });
   if (oran >= 100) return null;
-  const r = 22;
+  const r = 19;
   const cevre = 2 * Math.PI * r;
-  const kok = '/anasayfa-gorselleri/profil-tamam';
 
+  /*
+    TEK SATIR (21 Aralık 2026, kullanıcının telefon görseli): halka, ince
+    ayraç, metin, düğme. Süs çizimi kalktı — tek satırda metne yer
+    bırakmıyordu. Geniş ekranda kart ~300 px'lik sağ sütunda; dört parça
+    oraya sığmadığı için lg'de metin üstte tam satır, halka ve düğme altta.
+  */
   return (
-    <div className="order-2 min-w-0 lg:order-none">
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="relative z-10 pr-24">
-          <h2 className="text-base font-bold text-slate-900">Profilini Tamamla</h2>
-          <p className="mt-1 text-xs leading-snug text-slate-500">
-            Şirketler seni %100 tamamlanmış profilde daha kolay keşfeder.
-          </p>
+    <div className="order-4 min-w-0 lg:order-none">
+      <section className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:flex-wrap lg:p-4">
+        <svg width="48" height="48" viewBox="0 0 48 48" role="img" aria-label={`Profilin yüzde ${oran} dolu`} className="shrink-0">
+          <circle cx="24" cy="24" r={r} fill="#eff6ff" stroke="#dbeafe" strokeWidth="5" />
+          <circle
+            cx="24"
+            cy="24"
+            r={r}
+            fill="none"
+            stroke="#2563eb"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray={cevre}
+            strokeDashoffset={cevre * (1 - oran / 100)}
+            transform="rotate(-90 24 24)"
+          />
+          <text x="24" y="28" textAnchor="middle" className="fill-slate-900 text-[11px] font-bold">
+            %{oran}
+          </text>
+        </svg>
+        <span aria-hidden className="h-10 w-px shrink-0 bg-slate-200 lg:hidden" />
+        <div className="min-w-0 flex-1 lg:order-first lg:basis-full">
+          <h2 className="text-sm font-bold text-slate-900 lg:text-base">Profilini Tamamla</h2>
+          <p className="mt-0.5 text-xs leading-snug text-slate-500">Daha fazla fırsat için profilini eksiksiz doldur.</p>
         </div>
-        <div className="relative z-10 mt-3 flex items-center gap-3">
-          <svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label={`Profilin yüzde ${oran} dolu`} className="shrink-0">
-            <circle cx="28" cy="28" r={r} fill="#eff6ff" stroke="#dbeafe" strokeWidth="6" />
-            <circle
-              cx="28"
-              cy="28"
-              r={r}
-              fill="none"
-              stroke="#2563eb"
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeDasharray={cevre}
-              strokeDashoffset={cevre * (1 - oran / 100)}
-              transform="rotate(-90 28 28)"
-            />
-            <text x="28" y="32" textAnchor="middle" className="fill-slate-900 text-[12px] font-bold">
-              %{oran}
-            </text>
-          </svg>
-          <a
-            href="/cv"
-            onClick={tik('/cv')}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 ${ODAK_HALKASI}`}
-          >
-            Profilini Gör <ArrowRight className="h-4 w-4" aria-hidden />
-          </a>
-        </div>
-        <picture aria-hidden className="pointer-events-none absolute bottom-2 right-2">
-          <source type="image/avif" srcSet={`${kok}-160.avif 1x, ${kok}-320.avif 2x`} />
-          <source type="image/webp" srcSet={`${kok}-160.webp 1x, ${kok}-320.webp 2x`} />
-          <img src={`${kok}-160.webp`} alt="" width={104} height={98} loading="lazy" decoding="async" className="h-auto w-[104px]" />
-        </picture>
+        <a
+          href="/cv"
+          onClick={tik('/cv')}
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-blue-600 px-3.5 text-sm font-bold text-white hover:bg-blue-700 lg:ml-auto ${ODAK_HALKASI}`}
+        >
+          Profilini Gör <ArrowRight className="h-4 w-4" aria-hidden />
+        </a>
       </section>
     </div>
   );

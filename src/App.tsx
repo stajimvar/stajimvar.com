@@ -4749,6 +4749,11 @@ export default function App() {
                   onNavigate={navigate}
                   onGirisYap={() => handleOpenLogin()}
                   onKayitOl={handleOpenRegister}
+                  /* Terim duruma da yazılıyor: App `?q=`'yu yalnız ilk yüklemede okuyor. */
+                  onAra={(q) => {
+                    setAramaTerimi(q);
+                    navigate(aramaAdresi('/staj-ilanlari', '', q));
+                  }}
                 />
               </Suspense>
             )}
