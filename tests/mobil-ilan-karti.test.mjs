@@ -266,9 +266,16 @@ test('konum ve çalışma biçimi bir satırda, etiketler altında, eylem sağ a
     yanına geçiyor ("Şirket • Staj") ve etiket satırı orada gizli — yine
     tek yerde görünüyor.
   */
-  assert.equal((kod.match(/\{tipEtiketi\}/g) || []).length, 2);
+  /*
+    22 Aralık 2026 /staj-ilanlari masaüstü yatay kartı (`yatay`): tür
+    `lg:` üstünde çip listesinde; etiket satırı orada `Y('lg:hidden')` ile
+    gizli. Üç kopyanın her genişlikte yalnız biri görünüyor.
+  */
+  assert.equal((kod.match(/\{tipEtiketi\}/g) || []).length, 3);
+  const cipler = kod.slice(kod.indexOf('<ul aria-label="İlan bilgileri"'));
+  assert.match(cipler.slice(0, cipler.indexOf('</ul>')), /\{tipEtiketi\}/);
   assert.match(kod, /\{satir && tipEtiketi && <span className="hidden text-gray-500 xl:inline"> • \{tipEtiketi\}<\/span>\}/);
-  assert.match(kod, /\{\(yurtdisi \|\| turkiyeEtiketi \|\| tipEtiketi\) && \(\s*<p className=\{`mt-2 flex min-w-0 flex-wrap items-center gap-1\.5\$\{S\('xl:hidden'\)\}`\}>/);
+  assert.match(kod, /\{\(yurtdisi \|\| turkiyeEtiketi \|\| tipEtiketi\) && \(\s*<p className=\{`mt-2 flex min-w-0 flex-wrap items-center gap-1\.5\$\{S\('xl:hidden'\)\}\$\{Y\('lg:hidden'\)\}`\}>/);
   const etiketSatiri = kod.slice(kod.indexOf('{(yurtdisi || turkiyeEtiketi || tipEtiketi) && ('));
   assert.match(etiketSatiri.slice(0, etiketSatiri.indexOf('</p>')), /\{tipEtiketi\}/);
   /*
