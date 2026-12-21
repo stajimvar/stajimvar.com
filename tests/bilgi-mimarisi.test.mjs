@@ -31,7 +31,8 @@ test('DÖRT ANA ALAN DURUYOR — hiçbiri diğerinin altına gömülmedi', () =>
     etkinliği değildi, bölüm arşive alındı (göç 20260926120000).
   */
   /* İlan listesi ana sayfanın kendisi; diğer üçü kendi adresinde. */
-  for (const yol of ['/', '/firsatlar', '/baglantilar', '/rehber']) {
+  /* 21 Aralık 2026: alt menü Ana Sayfa · İlanlar · Topluluk · Rehber · Profil; /firsatlar alt menüden kalktı. */
+  for (const yol of ['/', '/staj-ilanlari', '/baglantilar', '/rehber']) {
     assert.ok(header.includes(`href="${yol}"`), `${yol} gezintide yok`);
   }
   /* Masaüstünde Fırsatlar sekmesi yok (18 Aralık 2026): /firsatlar telefonun alt çubuğunda ve ana sayfada. */

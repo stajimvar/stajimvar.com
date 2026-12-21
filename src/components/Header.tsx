@@ -1972,48 +1972,52 @@ export const Header: React.FC<HeaderProps> = ({
           bağımsız olarak adı taşıyor.
         */}
         {/* 1. İlanlar */}
+        {/*
+          ALT MENÜ = MASAÜSTÜ ÜST MENÜSÜ (21 Aralık 2026, kullanıcı kararı):
+          Ana Sayfa · İlanlar · Topluluk · Rehber · Profil. Fırsatlar masaüstü
+          üst menüsünden 18 Aralık'ta kalkmıştı; alt menüden de kalktı
+          (/firsatlar adresi ve ana sayfadaki girişleri duruyor).
+        */}
         <a
           href="/"
-          aria-label="Staj ilanları"
-          aria-current={ilanlardaMi ? 'page' : undefined}
+          aria-label="Ana sayfa"
+          aria-current={anaSayfadaMi ? 'page' : undefined}
           onClick={baglantiTiklamasi(() => {
+            if (onOpenAnaSayfa) {
+              onOpenAnaSayfa();
+              return;
+            }
             setActiveTab('internships');
             setActiveSubTab('all');
           })}
-          className={altMenuOgesi(ilanlardaMi)}
+          className={altMenuOgesi(anaSayfadaMi)}
         >
-          <span className={altMenuIkonu(ilanlardaMi)}>
+          <span className={altMenuIkonu(anaSayfadaMi)}>
+            <House className="h-5 w-5" />
+          </span>
+          <span className={altMenuYazisi(anaSayfadaMi)}>Ana Sayfa</span>
+        </a>
+
+        <a
+          href="/staj-ilanlari"
+          aria-label="Staj ilanları"
+          aria-current={masaustuIlanlardaMi ? 'page' : undefined}
+          onClick={baglantiTiklamasi(() => {
+            if (onOpenStajIlanlari) {
+              onOpenStajIlanlari();
+              return;
+            }
+            setActiveTab('internships');
+            setActiveSubTab('all');
+          })}
+          className={altMenuOgesi(masaustuIlanlardaMi)}
+        >
+          <span className={altMenuIkonu(masaustuIlanlardaMi)}>
             <Briefcase className="h-5 w-5" />
           </span>
-          <span className={altMenuYazisi(ilanlardaMi)}>İlanlar</span>
+          <span className={altMenuYazisi(masaustuIlanlardaMi)}>İlanlar</span>
         </a>
 
-        {/*
-          MOBİL ALT BAR = MASAÜSTÜ SEKMELERİ
-
-          Eskiden burada dört sekme vardı: İlanlar, Yetenekler, Başvurularım,
-          Profil. Masaüstünde ise Yetenekler profile taşınmış, Başvurularım da
-          öyle. İki taraf ayrı yapıdaydı; aynı sitede telefonla ve bilgisayarla
-          gezen kişi farklı bir uygulama görüyordu.
-
-          Artık ikisi de aynı: İlanlar · Fırsatlar · Ağım · Rehber · (Profil / İşveren).
-        */}
-
-        {/* 2. Fırsatlar — masaüstündeki sekmenin karşılığı */}
-        <a
-          href="/firsatlar"
-          aria-label="Öğrenci fırsatları"
-          aria-current={firsatlardaMi ? 'page' : undefined}
-          onClick={baglantiTiklamasi(() => onOpenOpportunities?.())}
-          className={altMenuOgesi(firsatlardaMi)}
-        >
-          <span className={altMenuIkonu(firsatlardaMi)}>
-            <Sparkles className="h-5 w-5" />
-          </span>
-          <span className={altMenuYazisi(firsatlardaMi)}>Fırsatlar</span>
-        </a>
-
-        {/* 3. Ağım — masaüstündeki sekmenin karşılığı; Keşfet'in yerini aldı (bkz. üstteki not). */}
         <a
           href="/baglantilar"
           aria-label="Topluluk"

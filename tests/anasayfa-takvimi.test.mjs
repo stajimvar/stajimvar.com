@@ -95,8 +95,9 @@ test('masaüstü vitrin yalnız geniş ekranda ve "/" adresinde', () => {
   const app = fs.readFileSync('src/App.tsx', 'utf8');
   assert.match(app, /anaSayfaVitriniGoster = genisEkran && kabukRolu === 'student' && temizYol === '\/' && !stajIlanlariAdresi/);
   const header = fs.readFileSync('src/components/Header.tsx', 'utf8');
-  /* Telefonun alt menüsünde "İlanlar" hâlâ ana sayfa ve `ilanlardaMi`. */
-  assert.match(header, /altMenuOgesi\(ilanlardaMi\)/);
+  /* 21 Aralık 2026: telefonun alt menüsünde ayrı "Ana Sayfa" (/) ve "İlanlar" (/staj-ilanlari). */
+  assert.match(header, /altMenuOgesi\(anaSayfadaMi\)/);
+  assert.match(header, /altMenuOgesi\(masaustuIlanlardaMi\)/);
   assert.match(header, /id="nav-tab-home"\s*\n\s*href="\/"/);
   /* "Ana Sayfa" adresi / yapmalı; yalnız sekme durumu /staj-ilanlari'nda bir şey değiştirmiyordu. */
   assert.match(header, /if \(onOpenAnaSayfa\) \{\s*onOpenAnaSayfa\(\);/);

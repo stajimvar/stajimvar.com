@@ -40,9 +40,10 @@ test("adres sekmeyi eziyor: rehber, fırsat, kurumsal ve sosyal sayfalarda İlan
 test("alt çubuk sırası İlanlar · Fırsatlar · Ağım · Rehber · Profil; Keşfet yok", () => {
   const altCubuk = source.slice(source.indexOf('aria-label="Mobil Alt Navigasyon"'), source.indexOf('aria-label="Mobil Alt Şirket Navigasyon"'));
   const etiketler = [...altCubuk.matchAll(/aria-label="([^"]+)"/g)].map((e) => e[1]).filter((e) => e !== 'Mobil Alt Navigasyon');
-  assert.deepEqual(etiketler, ['Staj ilanları', 'Öğrenci fırsatları', 'Topluluk', 'Öğrenci rehberi', 'İşveren tarafı', 'Profilim']);
+  /* 21 Aralık 2026 (kullanıcı kararı): Ana Sayfa · İlanlar · Topluluk · Rehber · Profil. */
+  assert.deepEqual(etiketler, ['Ana sayfa', 'Staj ilanları', 'Topluluk', 'Öğrenci rehberi', 'İşveren tarafı', 'Profilim']);
   const hrefler = [...altCubuk.matchAll(/href="([^"]+)"/g)].map((e) => e[1]);
-  assert.deepEqual(hrefler, ['/', '/firsatlar', '/baglantilar', '/rehber']);
+  assert.deepEqual(hrefler, ['/', '/staj-ilanlari', '/baglantilar', '/rehber']);
   /* Keşfet'in izi yok: adres, bayrak, etiket, ikon. Yorumlar atılıyor: kalkışı ANLATAN not kalabilir, kod kalamaz. */
   const kod = source.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const iz of ['/kesfet', 'kesfetteMi', 'onOpenDiscover', 'Etkinlikler', 'Compass']) {
