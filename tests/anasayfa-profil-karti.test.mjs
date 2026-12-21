@@ -88,8 +88,8 @@ test('profil eksikken kart görünür: yüzde, açıklama ve "Profilini Gör" (/
   assert.match(html, /Profilin yüzde 88 dolu/);
   assert.match(html, /Daha fazla fırsat için profilini eksiksiz doldur\./);
   assert.match(html, /<a href="\/cv"[^>]*>Profilini Gör/);
-  /* Telefonda kategori ızgarasının altı (order-4). */
-  assert.match(html, /class="order-4 min-w-0 lg:order-none"/);
+  /* Telefonda öne çıkan ilanların altı (order-5). */
+  assert.match(html, /class="order-5 min-w-0 lg:order-none"/);
   /* Onay işareti kalktı: kart %100'de zaten çizilmiyor. */
   assert.doesNotMatch(html, /tamamlandı/);
 });
@@ -127,7 +127,7 @@ test('misafirde "StajımVar\'a hoş geldin" kutusu aynen kalır', () => {
     assert.match(html, /StajımVar&#x27;a hoş geldin|StajımVar'a hoş geldin/);
     assert.match(html, />Kayıt Ol</);
     assert.match(html, />Giriş Yap</);
-    assert.match(html, /class="order-4 min-w-0 lg:order-none"/);
+    assert.match(html, /class="order-5 min-w-0 lg:order-none"/);
     assert.doesNotMatch(html, /Profilini Tamamla/);
   }
 });
