@@ -36,7 +36,7 @@ test('Ana sayfa telefonda: pano → arama → kategori ızgarası → öne çık
     assert.ok(m, String(desen));
     return m[1];
   };
-  assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<AnaSayfaPanosu/), 'order-1');
+  assert.equal(sira(/className="(order-\d+) -mx-4 min-w-0 sm:-mx-6 lg:order-none lg:mx-0">\s*<AnaSayfaPanosu/), 'order-1');
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:hidden">\s*<AramaKutusu/), 'order-2');
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:hidden">\s*<KategoriIzgarasi/), 'order-3');
   assert.equal(sira(/className="(order-\d+) flex min-w-0 flex-col md:order-none \[&>section\]:flex-1">\s*<OneCikanIlanlar/), 'order-4');
@@ -60,7 +60,11 @@ test('Ana sayfa arama kutusu ilan listesinin gerçek aramasına gidiyor', () => 
   /* Süzgeç düğmesi: gerçek <a>, ilan listesine gider, 44 px hedef. */
   const bas = vitrin.indexOf('const AramaKutusu');
   const blok = vitrin.slice(bas, vitrin.indexOf('const KategoriIzgarasi', bas));
-  assert.match(blok, /<a\s+href="\/staj-ilanlari"\s+onClick=\{tik\('\/staj-ilanlari'\)\}\s+aria-label="Süzgeçler"/);
+  assert.match(blok, /<a\s+href="\/staj-ilanlari\?suzgec=1"\s+onClick=\{tik\('\/staj-ilanlari\?suzgec=1'\)\}\s+aria-label="Süzgeçler"/);
+  /* Liste ?suzgec=1 ile paneli açık başlatıyor, kapanınca parametreyi siliyor. */
+  const liste = oku('src/components/MatchedInternshipsView.tsx');
+  assert.match(liste, /useState<boolean>\(\s*\(\) => typeof window !== 'undefined' && new URLSearchParams\(window\.location\.search\)\.get\('suzgec'\) === '1',/);
+  assert.match(liste, /searchParams\.delete\('suzgec'\);\s*window\.history\.replaceState\(/);
   assert.match(blok, /grid h-11 w-11/);
   assert.match(blok, /<SlidersHorizontal className="h-5 w-5" aria-hidden \/>/);
   assert.match(blok, /absolute right-14 top-1\/2 h-6 w-px/);

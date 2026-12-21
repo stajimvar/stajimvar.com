@@ -250,7 +250,14 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
       <div className="grid grid-cols-1 gap-3 pt-3 lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] lg:gap-4 lg:pt-0">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
           {/* 19 Aralık 2026 (kullanıcı isteği): vitrin yerine koyu/açık dönüşümlü banner panosu. */}
-          <div className="order-1 min-w-0 lg:order-none">
+          {/*
+            KENARDAN KENARA (21 Aralık 2026): panonun görsellerinde yazı ve
+            düğmeler basılı, kenarlara %3-4,5 mesafede; telefonda boyu
+            uzatmak object-cover ile bunları kesiyordu. Oran 3:1 kalıyor,
+            büyüme sayfa iç boşluğunu (App anaAlanSinifi: px-4 sm:px-6)
+            negatif kenar boşluğuyla geri almaktan geliyor.
+          */}
+          <div className="order-1 -mx-4 min-w-0 sm:-mx-6 lg:order-none lg:mx-0">
             <AnaSayfaPanosu tik={tik} />
           </div>
           <div className="order-2 min-w-0 lg:hidden">
@@ -458,16 +465,15 @@ const AramaKutusu: React.FC<{ onAra: (terim: string) => void; tik: Tik }> = ({ o
         className={`block min-h-12 w-full rounded-full border border-slate-200 bg-white pl-12 pr-16 text-[15px] text-slate-900 shadow-sm placeholder:text-slate-400 ${ODAK_HALKASI}`}
       />
       {/*
-        SÜZGEÇ DÜĞMESİ: ilan listesinin süzgeç paneli adresten açılmıyor
-        (MatchedInternshipsView'de `filtreAcik` yalnız yerel durum, URL
-        parametresi yok). Bu yüzden /staj-ilanlari'ya gidiyor; panel orada
-        üst çubuktaki süzgeç düğmesiyle açılıyor. Var olmayan bir parametre
-        uydurulmadı.
+        SÜZGEÇ DÜĞMESİ: `?suzgec=1` ile gidiyor; MatchedInternshipsView bu
+        parametreyi görünce paneli açık başlatıyor. Parametresiz gitseydi
+        telefonda panel kapalı açılır, kullanıcı süzgeç düğmesine ikinci
+        kez basmak zorunda kalırdı.
       */}
       <span aria-hidden className="pointer-events-none absolute right-14 top-1/2 h-6 w-px -translate-y-1/2 bg-slate-200" />
       <a
-        href="/staj-ilanlari"
-        onClick={tik('/staj-ilanlari')}
+        href="/staj-ilanlari?suzgec=1"
+        onClick={tik('/staj-ilanlari?suzgec=1')}
         aria-label="Süzgeçler"
         className={`absolute right-1.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-blue-700 hover:bg-slate-50 ${ODAK_HALKASI}`}
       >
