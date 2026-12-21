@@ -29,6 +29,7 @@ import { anaSayfaBannerlari } from '../../lib/anasayfa-bannerlari.mjs';
 import { profilDolulugu } from '../../lib/cv-hazirlik.mjs';
 import { seninIcinSec } from '../../lib/senin-icin.mjs';
 import { kisaTarihMetni, tarihMetni } from '../../lib/tarih.mjs';
+import { calendarDay, daysUntilDeadline } from '../../lib/opportunity-domain.mjs';
 import { listingSlug } from '../../lib/slug';
 import { ODAK_HALKASI } from '../../lib/renk-token';
 import { ANA_SAYFA_H1 } from '../../lib/seo/staj-ilanlari-basligi.mjs';
@@ -658,17 +659,44 @@ const Duyurular: React.FC<{
 const CALISMA_SEKLI: Record<string, string> = { Remote: 'Uzaktan', Hybrid: 'Hibrit', 'On-site': 'Ofiste' };
 
 /*
+  SON BAŞVURU ÇİPİ — NE ZAMAN KIRMIZI
+  Çip her ilanda kırmızı ve yılsızdı: 21 Aralık 2026'da son başvurusu
+  21 Aralık 2027 olan ilan "21 Ara" kırmızı görünüyor, bugün bitiyor
+  sanılıyordu. Kırmızı artık yalnız 0-7 gün kala; bu sınır
+  zaman-tupu.mjs ('yaklasiyor'), burs-kesif.mjs ('yakin') ve
+  firsat-degerlendirme.mjs deadlineTone ('yakin') ile aynı 7 gün —
+  hiçbiri onu dışa aktarılan bir sabit olarak vermediği için burada
+  adlandırıldı. Gün hesabı daysUntilDeadline'da (İstanbul takvim günü).
+  Yıl, son başvuru bu takvim yılında değilse yazılıyor; yoksa gelecek
+  yılın aynı günü bugünle karışıyor.
+*/
+const SON_BASVURU_YAKIN_GUN = 7;
+
+export function sonBasvuruCipi(sonBasvuru: string | null | undefined, simdi: Date = new Date()) {
+  if (!sonBasvuru) return null;
+  const sonGun = calendarDay(sonBasvuru);
+  const bugun = calendarDay(simdi);
+  const ayniYil = sonGun != null && bugun != null && new Date(sonGun).getUTCFullYear() === new Date(bugun).getUTCFullYear();
+  const metin = kisaTarihMetni(sonBasvuru, { yil: !ayniYil });
+  if (!metin) return null;
+  const kalan = daysUntilDeadline(sonBasvuru, simdi);
+  return { metin, yakin: kalan != null && kalan <= SON_BASVURU_YAKIN_GUN };
+}
+
+/*
   İlan kartı: sağ üstte kaydet. Düğme bağlantının İÇİNDE değil yanında
   (iç içe etkileşimli öğe olmasın); sitenin saved_listings kaydını kullanır.
+  `simdi` yalnız testte saati sabitlemek için.
 */
-const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik; kayitli: boolean; onKaydet: () => void }> = ({
+export const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik; kayitli: boolean; onKaydet: () => void; simdi?: Date }> = ({
   ilan,
   tik,
   kayitli,
   onKaydet,
+  simdi,
 }) => {
   const href = `/ilan/${listingSlug(ilan)}`;
-  const son = ilan.applicationDeadline ? kisaTarihMetni(ilan.applicationDeadline, { yil: false }) : null;
+  const son = sonBasvuruCipi(ilan.applicationDeadline, simdi);
   return (
     <div className="relative h-full">
       <a
@@ -693,8 +721,11 @@ const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik; kayitli: boolean;
             <span className="rounded-full bg-slate-100 px-2 py-0.5">{CALISMA_SEKLI[ilan.workType]}</span>
           )}
           {son && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">
-              <Clock className="h-3 w-3" aria-hidden /> {son}
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${son.yakin ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}
+            >
+              <Clock className="h-3 w-3" aria-hidden /> <span className="sr-only">Son başvuru: </span>
+              {son.metin}
             </span>
           )}
         </div>
