@@ -86,11 +86,24 @@ test('profil eksikken kart görünür: yüzde, açıklama ve "Profilini Gör" (/
   const html = ciz({ ...TAM, bio: '' }, true);
   assert.match(html, /Profilini Tamamla<\/h2>/);
   assert.match(html, /Profilin yüzde 88 dolu/);
-  assert.match(html, /Şirketler seni %100 tamamlanmış profilde/);
+  assert.match(html, /Daha fazla fırsat için profilini eksiksiz doldur\./);
   assert.match(html, /<a href="\/cv"[^>]*>Profilini Gör/);
-  assert.match(html, /class="order-2 min-w-0 lg:order-none"/);
+  /* Telefonda kategori ızgarasının altı (order-4). */
+  assert.match(html, /class="order-4 min-w-0 lg:order-none"/);
   /* Onay işareti kalktı: kart %100'de zaten çizilmiyor. */
   assert.doesNotMatch(html, /tamamlandı/);
+});
+
+test('tek satır: halka → ayraç → metin → yuvarlak düğme; süs çizimi yok', () => {
+  const html = ciz({ ...TAM, bio: '' }, true);
+  const halka = html.indexOf('Profilin yüzde');
+  const ayrac = html.indexOf('h-10 w-px');
+  const baslik = html.indexOf('Profilini Tamamla');
+  const dugme = html.indexOf('href="/cv"');
+  assert.ok(halka > -1 && halka < ayrac && ayrac < baslik && baslik < dugme, `${halka} ${ayrac} ${baslik} ${dugme}`);
+  assert.match(html, /<section class="flex items-center/);
+  assert.match(html, /rounded-full bg-blue-600/);
+  assert.doesNotMatch(html, /<picture|profil-tamam/);
 });
 
 test('%100 profilde hiçbir şey çizilmez: kart, tebrik, sarmalayıcı yok', () => {
@@ -114,7 +127,7 @@ test('misafirde "StajımVar\'a hoş geldin" kutusu aynen kalır', () => {
     assert.match(html, /StajımVar&#x27;a hoş geldin|StajımVar'a hoş geldin/);
     assert.match(html, />Kayıt Ol</);
     assert.match(html, />Giriş Yap</);
-    assert.match(html, /class="order-2 min-w-0 lg:order-none"/);
+    assert.match(html, /class="order-4 min-w-0 lg:order-none"/);
     assert.doesNotMatch(html, /Profilini Tamamla/);
   }
 });
