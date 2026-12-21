@@ -41,7 +41,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurdu(false);
       }}
-      className="relative aspect-[3/1] w-full overflow-hidden rounded-2xl bg-blue-900 shadow-sm"
+      className="relative aspect-[3/1] w-full overflow-hidden bg-blue-900 shadow-sm lg:rounded-2xl"
     >
       {liste.map((b, i) => {
         const gorunur = i === sira;

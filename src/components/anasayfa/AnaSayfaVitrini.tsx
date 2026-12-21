@@ -250,7 +250,14 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
       <div className="grid grid-cols-1 gap-3 pt-3 lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] lg:gap-4 lg:pt-0">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
           {/* 19 Aralık 2026 (kullanıcı isteği): vitrin yerine koyu/açık dönüşümlü banner panosu. */}
-          <div className="order-1 min-w-0 lg:order-none">
+          {/*
+            KENARDAN KENARA (21 Aralık 2026): panonun görsellerinde yazı ve
+            düğmeler basılı, kenarlara %3-4,5 mesafede; telefonda boyu
+            uzatmak object-cover ile bunları kesiyordu. Oran 3:1 kalıyor,
+            büyüme sayfa iç boşluğunu (App anaAlanSinifi: px-4 sm:px-6)
+            negatif kenar boşluğuyla geri almaktan geliyor.
+          */}
+          <div className="order-1 -mx-4 min-w-0 sm:-mx-6 lg:order-none lg:mx-0">
             <AnaSayfaPanosu tik={tik} />
           </div>
           <div className="order-2 min-w-0 lg:hidden">

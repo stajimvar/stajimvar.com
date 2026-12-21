@@ -36,7 +36,7 @@ test('Ana sayfa telefonda: pano → arama → kategori ızgarası → öne çık
     assert.ok(m, String(desen));
     return m[1];
   };
-  assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<AnaSayfaPanosu/), 'order-1');
+  assert.equal(sira(/className="(order-\d+) -mx-4 min-w-0 sm:-mx-6 lg:order-none lg:mx-0">\s*<AnaSayfaPanosu/), 'order-1');
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:hidden">\s*<AramaKutusu/), 'order-2');
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:hidden">\s*<KategoriIzgarasi/), 'order-3');
   assert.equal(sira(/className="(order-\d+) flex min-w-0 flex-col md:order-none \[&>section\]:flex-1">\s*<OneCikanIlanlar/), 'order-4');
