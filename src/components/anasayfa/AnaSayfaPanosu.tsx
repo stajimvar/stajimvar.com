@@ -28,6 +28,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
   const git = (yeni: number) => setSira(((yeni % adet) + adet) % adet);
 
   return (
+    <div className="relative">
     <section
       aria-roledescription="carousel"
       aria-label="StajımVar'da neler var"
@@ -94,7 +95,12 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
       >
         <ChevronRight aria-hidden className="h-5 w-5" />
       </button>
-      <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-black/20 px-1.5">
+    </section>
+      {/*
+        NOKTALAR (21 Aralık 2026): telefonda görselin ALTINDA — görselin içine
+        çizilmiş düğmelerin üstüne biniyordu; geniş ekranda eskisi gibi üstte.
+      */}
+      <div className="mt-2 flex justify-center gap-1 sm:absolute sm:bottom-2 sm:left-1/2 sm:mt-0 sm:-translate-x-1/2 sm:rounded-full sm:bg-black/20 sm:px-1.5">
         {liste.map((b, i) => (
           <button
             key={b.id}
@@ -104,10 +110,10 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
             aria-current={i === sira ? 'true' : undefined}
             className="grid h-6 w-6 cursor-pointer place-items-center"
           >
-            <span className={`block h-2 rounded-full transition-all ${i === sira ? 'w-5 bg-white' : 'w-2 bg-white/60'}`} />
+            <span className={`block h-2 rounded-full transition-all ${i === sira ? 'w-5 bg-blue-600 sm:bg-white' : 'w-2 bg-gray-300 sm:bg-white/60'}`} />
           </button>
         ))}
       </div>
-    </section>
+    </div>
   );
 };
