@@ -189,6 +189,18 @@ export type ListingRowWithCompany = ReadableListingRow & {
     Tables<'companies'>,
     | 'name' | 'slug' | 'logo_url' | 'cover_url' | 'industry' | 'size' | 'location' | 'description' | 'rating'
   > | null;
+  /* Yalnız ilan sayfası sorgusu gömüyor (göç 20270331010000); listeler istemiyor. */
+  ilan_ozetleri?: EditorOzetiSatiri | EditorOzetiSatiri[] | null;
+};
+
+/** `ilan_ozetleri` satırının ziyaretçiye açık sütunları. */
+export type EditorOzetiSatiri = {
+  ozet: string;
+  bolumler: string[] | null;
+  ucret: string | null;
+  zorunlu_staj: string | null;
+  son_basvuru: string | null;
+  rehber: string | null;
 };
 
 export function toInternshipListing(row: ListingRowWithCompany): InternshipListing {
@@ -307,6 +319,8 @@ export function toInternshipListing(row: ListingRowWithCompany): InternshipListi
     )
       ? (row.insurance_provider as InternshipListing['insuranceProvider'])
       : undefined,
+    /* StajımVar özeti (lib/ilan-editor-ozeti normalize ediyor). */
+    editorOzeti: (Array.isArray(row.ilan_ozetleri) ? row.ilan_ozetleri[0] : row.ilan_ozetleri) ?? undefined,
   };
 }
 

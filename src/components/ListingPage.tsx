@@ -16,9 +16,11 @@ import { basvuruKapanisNedeni, ETIKET_ILAN_KAPALI, ETIKET_SURE_DOLDU } from '../
 import { istanbulGunBaslangici } from '../lib/kontrol-nabzi.mjs';
 import { ilanHedefi } from '../lib/ilan-hedefi.mjs';
 import { OZET_NOTU, ilanOzeti } from '../lib/ilan-ozeti.mjs';
+import { EDITOR_OZETI_NOTU, bilgiKutusu, editorOzeti, ilanReklamUygun } from '../lib/ilan-editor-ozeti.mjs';
+import { GoogleAdBanner } from './GoogleAdBanner';
 import { tarihMetni } from '../lib/tarih.mjs';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
-import { ilanSayfaBasligi, ilanMetaAciklamasi, basvurmadanOnce, sonBasvuruDurumu } from '../lib/seo/ilan-sayfasi.mjs';
+import { ilanSayfaBasligi, ilanMetaAciklamasi, basvurmadanOnce, sonBasvuruDurumu, ilanInceMi } from '../lib/seo/ilan-sayfasi.mjs';
 import { ilanYolu } from '../lib/seo/metin.mjs';
 import { ilanSehirBaglantisi } from '../lib/seo/sehir-sayfalari.mjs';
 import { ilanBolumBaglantilari } from '../lib/ilan-bolum-baglantisi.mjs';
@@ -279,7 +281,12 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     doğrulanmadıkça "başvur" denmiyor (kural lib/ilan-hedefi.mjs).
   */
   const hedef = ilanHedefi(listing ?? {});
-  const ozet = listing
+  /*
+    STAJIMVAR ÖZETİ (21 Aralık 2026, lib/ilan-editor-ozeti): ilk HTML'deki
+    bölümle aynı kural. Varsa kalıp özet (lib/ilan-ozeti) çizilmiyor.
+  */
+  const editor = listing ? editorOzeti(listing) : null;
+  const ozet = listing && !editor
     ? ilanOzeti(
         listing,
         { ad: listing.companyName, tanitim: listing.companyDescription, sektor: listing.companyIndustry },
@@ -426,6 +433,20 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   */
   const serit = listing ? kararSeridi(listing) : [];
   const bicimMetni = serit.find((x) => x.etiket === 'Çalışma şekli' && !x.yok)?.deger ?? null;
+  const kutu = listing && editor
+    ? bilgiKutusu(listing, editor, { sehir: serit.find((x) => x.etiket === 'Şehir' && !x.yok)?.deger ?? null })
+    : [];
+  /*
+    REKLAM YALNIZ ÖZETLİ İLANDA (21 Aralık 2026, kullanıcı kararı): özeti
+    olmayan, ince ya da başvurusu kapanmış ilanda reklam yuvası yok. Yol
+    kapısı (lib/reklam-kapisi) ve rıza kapısı GoogleAdBanner'da ayrıca var.
+  */
+  const reklamUygun = Boolean(listing) && ilanReklamUygun(listing, {
+    ince: listing
+      ? ilanInceMi({ description: listing.description, responsibilities: listing.responsibilities, required_skills: listing.requiredSkills })
+      : true,
+    suresiGecti: listing ? sonBasvuruDurumu({ application_deadline: listing.applicationDeadline }).suresiGecti : true,
+  });
 
   /*
     ÖDEME NOTU KALDIRILDI — null "İNCELENDİ VE YAZILMAMIŞ" DEMİYOR
@@ -836,9 +857,50 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               </dl>
             )}
 
+            {editor && (
+              <section
+                aria-labelledby="editor-ozeti-baslik"
+                className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7"
+              >
+                <h2 id="editor-ozeti-baslik" className="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-950">
+                  StajımVar özeti
+                </h2>
+                <div className="mt-4 max-w-[75ch] space-y-3 text-[15px] sm:text-base leading-7 text-gray-800">
+                  {editor.paragraflar.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
+                </div>
+                <dl
+                  aria-label="Bilgi kutusu"
+                  className="mt-5 grid grid-cols-1 gap-x-4 gap-y-3 rounded-xl bg-gray-50 p-4 sm:grid-cols-2 sm:p-5"
+                >
+                  {kutu.map((x) => (
+                    <div key={x.etiket} className="min-w-0">
+                      <dt className="text-xs font-bold text-gray-500">{x.etiket}</dt>
+                      <dd className={`mt-0.5 break-words text-[15px] ${x.yok ? 'font-medium text-gray-500' : 'font-bold text-gray-900'}`}>
+                        {x.baglantilar.length
+                          ? x.baglantilar.map((b, i) => (
+                              <React.Fragment key={b.yol}>
+                                {i > 0 && ', '}
+                                <a href={b.yol} className={`text-blue-700 hover:underline rounded-sm ${ODAK_HALKASI}`}>{b.ad}</a>
+                              </React.Fragment>
+                            ))
+                          : x.deger}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-3 text-xs leading-5 text-gray-600">{EDITOR_OZETI_NOTU}</p>
+              </section>
+            )}
+
+            {reklamUygun && <GoogleAdBanner format="in-feed" />}
+
             <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-950">İlan metni</h2>
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-950">
+                  {editor ? 'Şirketin ilan metni' : 'İlan metni'}
+                </h2>
                 {ceviriMi && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-semibold text-gray-700">
                   Otomatik çeviri
@@ -895,7 +957,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               <p
                 ref={metinRef}
                 className={`mt-5 max-w-[75ch] text-[15px] sm:text-base text-gray-800 leading-7 whitespace-pre-line break-words ${
-                  metinAcik ? '' : 'line-clamp-[12]'
+                  metinAcik ? '' : editor ? 'line-clamp-[6]' : 'line-clamp-[12]'
                 }`}
               >
                 {listing.description}
@@ -926,6 +988,19 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               {listing.sourceUrl && (
                 <p className="mt-4 text-xs text-gray-600 pt-3 border-t border-gray-100 break-words">
                   Kaynak: {new URL(listing.sourceUrl).hostname}
+                  {editor && (
+                    <>
+                      {' · '}
+                      <a
+                        href={listing.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className={`font-semibold text-blue-700 hover:underline rounded-sm ${ODAK_HALKASI}`}
+                      >
+                        Şirketin ilanını aç
+                      </a>
+                    </>
+                  )}
                 </p>
               )}
             </div>

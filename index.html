@@ -631,6 +631,48 @@
         font-size: 12px;
         color: #4b5563;
       }
+      /* StajımVar özeti ve bilgi kutusu (21 Aralık 2026, lib/ilan-editor-ozeti); React aynı düzende. */
+      .sv-metin .sv-editor-ozeti {
+        margin: 16px 0;
+        padding: 16px;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        background: #ffffff;
+      }
+      .sv-metin .sv-bilgi-kutusu {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 12px 0;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: #f9fafb;
+      }
+      .sv-metin .sv-bilgi-kutusu dt {
+        font-size: 12px;
+        font-weight: 700;
+        color: #6b7280;
+      }
+      .sv-metin .sv-bilgi-kutusu dd {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: #111827;
+      }
+      .sv-metin .sv-bilgi-kutusu .sv-yok dd {
+        font-weight: 500;
+        color: #6b7280;
+      }
+      .sv-metin .sv-editor-ozeti .sv-not,
+      .sv-metin .sv-kaynak-metni .sv-not {
+        font-size: 12px;
+        color: #4b5563;
+      }
+      .sv-metin .sv-kaynak-metni summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #1d4ed8;
+      }
       .sv-metin .sv-eylem a {
         display: inline-block;
         padding: 10px 16px;

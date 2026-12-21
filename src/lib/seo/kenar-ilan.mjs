@@ -39,7 +39,7 @@
  * Bilinmeyen adresler ana sayfaya YÖNLENDİRİLMİYOR.
  */
 import { ilanAdresiniCoz, ilanYolu, kacir } from './metin.mjs';
-import { ILAN_SECIMI, BENZER_SECIMI, benzerIlanlariSec, ilanSayfasi, sonBasvuruDurumu, ilanInceMi } from './ilan-sayfasi.mjs';
+import { ILAN_SECIMI, OZET_SECIMI, ozetleriBagla, BENZER_SECIMI, benzerIlanlariSec, ilanSayfasi, sonBasvuruDurumu, ilanInceMi } from './ilan-sayfasi.mjs';
 import { sayfaHtml } from './sayfa-html.mjs';
 import { zorunluVeriGetir } from './veri-kaynagi.mjs';
 import { ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
@@ -58,6 +58,23 @@ const KENAR_ZAMAN_ASIMI_MS = 2500;
 */
 const BENZER_ADAY_SINIRI = 200;
 const BENZER_ZAMAN_ASIMI_MS = 1500;
+
+/** StajımVar özeti: zorunsuz. Okunamazsa ilan özetsiz (ve reklamsız) çiziliyor. */
+async function ozetGetir(ayar, getir, kimlik) {
+  try {
+    return await zorunluVeriGetir({
+      kaynak: 'ilan-ozeti',
+      taban: ayar.taban,
+      anahtar: ayar.anahtar,
+      yol: `/rest/v1/ilan_ozetleri?listing_id=eq.${kimlik}&select=${encodeURIComponent(OZET_SECIMI)}`,
+      zamanAsimiMs: BENZER_ZAMAN_ASIMI_MS,
+      deneme: 1,
+      getir,
+    });
+  } catch {
+    return [];
+  }
+}
 
 async function benzerAdaylari(ayar, getir) {
   try {
@@ -122,8 +139,13 @@ export async function ilanIsteginiCoz({ yol, ayar, getir, kabukGetir, gorselVarM
   const kanonik = ilanYolu(ilan);
   if (yol !== kanonik) return { tur: 301, konum: kanonik };
 
-  const [kabuk, adaylar] = await Promise.all([kabukGetir(), benzerAdaylari(ayar, getir)]);
+  const [kabuk, adaylar, ozetler] = await Promise.all([
+    kabukGetir(),
+    benzerAdaylari(ayar, getir),
+    ozetGetir(ayar, getir, ilan.id),
+  ]);
   if (!kabuk) return { tur: 'yedek', neden: 'kabuk okunamadı' };
+  ozetleriBagla([ilan], ozetler);
 
   const sirketSlug = ilan.companies?.slug;
   const sirketSayfasiVar = sirketSlug && sirketSayfasiVarMi ? await sirketSayfasiVarMi(sirketSlug) : Boolean(sirketSlug);

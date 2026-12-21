@@ -28,6 +28,7 @@ import {
   LISTING_COLUMNS,
   STUDENT_SELECT,
   type CompanyRowWithMembers,
+  type EditorOzetiSatiri,
   type ListingRowWithCompany,
   type QuizRowWithQuestions,
   type StudentRowBundle,
@@ -311,7 +312,23 @@ export async function fetchListingByIdPrefix(
   if (error) fail('İlan yüklenemedi', error);
   const rows = (data as unknown as ListingRowWithCompany[]) ?? [];
   if (rows.length !== 1) return null;
-  return toInternshipListing(rows[0]);
+  /*
+    Tek ilan sayfası: StajımVar özeti ayrı ve zorunsuz okunuyor (listeler
+    istemiyor). Okunamazsa ilan özetsiz ve reklamsız çiziliyor; ayrıntı
+    src/lib/seo/ilan-sayfasi.mjs içinde OZET_SECIMI notunda.
+  */
+  /* Tablo üretilmiş tiplerde henüz yok (göç 20270331010000); dar tipli çağrı. */
+  const ozet = await (supabase.from('ilan_ozetleri' as never) as never as {
+    select: (s: string) => {
+      eq: (k: string, v: string) => {
+        maybeSingle: () => Promise<{ data: EditorOzetiSatiri | null; error: unknown }>;
+      };
+    };
+  })
+    .select('ozet, bolumler, ucret, zorunlu_staj, son_basvuru, rehber')
+    .eq('listing_id', rows[0].id)
+    .maybeSingle();
+  return toInternshipListing({ ...rows[0], ilan_ozetleri: ozet.error ? null : ozet.data });
 }
 
 /** Şirket sayfası için: şirket bilgisi ve yayındaki ilanları. */
