@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ANASAYFA_PANOSU, ANASAYFA_PANO_ARALIGI } from '../../lib/anasayfa-panosu.mjs';
 import { PANO_BOYUTLARI, panoGorseli } from '../../lib/lcp-gorselleri.mjs';
+import { usePanoKaydirma } from '../usePanoKaydirma';
 
 /**
  * Ana sayfa vitrini yerine dönüşümlü pano (19 Aralık 2026, kullanıcı isteği).
@@ -26,6 +27,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
   }, [adet, durdu, sira]);
 
   const git = (yeni: number) => setSira(((yeni % adet) + adet) % adet);
+  const kaydirma = usePanoKaydirma((yon) => setSira((s) => (((s + yon) % adet) + adet) % adet));
 
   return (
     <div className="relative">
@@ -48,7 +50,8 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
         20:7 object-cover ile her yandan ~24 px kırpıyor, bu sığan en uzun
         oran; daha uzunu basılı metni kesiyor. lg'de 3:1 değişmedi.
       */
-      className="relative aspect-[20/7] w-full overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-[3/1]"
+      {...kaydirma}
+      className="relative aspect-[20/7] w-full touch-pan-y overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-[3/1]"
     >
       {liste.map((b, i) => {
         const gorunur = i === sira;

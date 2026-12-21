@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { gosterilecekBannerlar, PANO_ARALIGI } from '../lib/rehber-bannerlari.mjs';
 import { icTiklama } from './RehberYolculugu';
+import { usePanoKaydirma } from './usePanoKaydirma';
 
 /**
  * Rehber sayfasının üstündeki dönüşümlü pano (19 Aralık 2026).
@@ -31,6 +32,7 @@ export const RehberBannerPanosu: React.FC<{ onNavigate?: (yol: string) => void }
 
   if (adet === 0) return null;
   const git = (yeni: number) => setSira(((yeni % adet) + adet) % adet);
+  const kaydirma = usePanoKaydirma((yon) => setSira((s) => (((s + yon) % adet) + adet) % adet));
 
   return (
     <section
@@ -47,7 +49,8 @@ export const RehberBannerPanosu: React.FC<{ onNavigate?: (yol: string) => void }
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurdu(false);
       }}
-      className="relative aspect-[3/1] w-full overflow-hidden rounded-2xl bg-blue-50 shadow-sm sm:aspect-[9/2]"
+      {...kaydirma}
+      className="relative aspect-[3/1] w-full touch-pan-y overflow-hidden rounded-2xl bg-blue-50 shadow-sm sm:aspect-[9/2]"
     >
       {bannerlar.map((b, i) => {
         const gorunur = i === sira;
