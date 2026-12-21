@@ -1,6 +1,7 @@
 import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
-import { BookOpen, Briefcase, CalendarDays, GraduationCap, ImagePlus, Images, Layers, MapPin, SquarePen } from 'lucide-react';
+import { BookOpen, Briefcase, CalendarDays, GraduationCap, ImagePlus, Images, Info, Layers, MapPin, SquarePen } from 'lucide-react';
+import { ZiyaretciYanSutun } from './ZiyaretciYanSutun';
 import { ODAK_HALKASI } from '../../lib/renk-token';
 import type { SosyalPaylasim, SosyalProfil, SosyalSayaclar } from '../../lib/queries/sosyal';
 import { ogrenciKimligiGorunurMu } from '../../lib/sosyal-profil-kimligi.mjs';
@@ -294,7 +295,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
     (örneğin e-postanın baş kısmı) üretilmiyor.
   */
   const baslik = profil.gorunenAd ?? `@${profil.kullaniciAdi}`;
-  const [sekme, setSekme] = React.useState<'liste' | 'medya'>('liste');
+  const [sekme, setSekme] = React.useState<'liste' | 'medya' | 'hakkinda'>('liste');
   const ogrenciKimligiGorunur = ogrenciKimligiGorunurMu(profil.resmiMi);
 
   /*
@@ -713,6 +714,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             [
               { id: 'liste', etiket: 'Paylaşımlar' },
               { id: 'medya', etiket: 'Medya' },
+              ...(bakanId && !sahibiMi ? [{ id: 'hakkinda', etiket: 'Hakkında' }] : []),
             ] as const
           ).map((t) => {
             const secili = sekme === t.id;
@@ -722,21 +724,32 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={secili}
-                onClick={() => setSekme(t.id)}
+                onClick={() => setSekme(t.id as 'liste' | 'medya' | 'hakkinda')}
                 className={`-mb-px inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
-                  secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'
-                }`}
+                  t.id === 'hakkinda' ? 'xl:hidden' : ''
+                } ${secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
               >
-                {t.id === 'liste' ? <SquarePen aria-hidden className="h-5 w-5" /> : <Images aria-hidden className="h-5 w-5" />}{' '}
+                {t.id === 'liste' ? (
+                  <SquarePen aria-hidden className="h-5 w-5" />
+                ) : t.id === 'medya' ? (
+                  <Images aria-hidden className="h-5 w-5" />
+                ) : (
+                  <Info aria-hidden className="h-5 w-5" />
+                )}{' '}
                 {t.etiket}
               </button>
             );
           })}
         </div>
+        {sekme === 'hakkinda' && bakanId && (
+          <div className="space-y-4 px-4 sm:px-0 xl:hidden">
+            <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} />
+          </div>
+        )}
         {sekme === 'liste' && paylasimDurumu === 'hazir' && (
           <ProfilPaylasimListesi paylasimlar={paylasimlar} profil={profil} onNavigate={onNavigate} bosMetin="Henüz paylaşım yok." />
         )}
-        <div className={sekme === 'liste' && paylasimDurumu === 'hazir' ? 'hidden' : ''}>
+        <div className={(sekme === 'liste' && paylasimDurumu === 'hazir') || sekme === 'hakkinda' ? 'hidden' : ''}>
         <PaylasimIzgarasi
           paylasimlar={paylasimlar}
           durum={paylasimDurumu}

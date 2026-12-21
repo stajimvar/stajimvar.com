@@ -52,3 +52,20 @@ export async function fetchSonBasvuruIlanlari(adet = 4): Promise<InternshipListi
   if (error || !data) return [];
   return (data as unknown as ListingRowWithCompany[]).map(toInternshipListing);
 }
+
+/**
+ * KULÜP SAYFASI "SEKTÖR FIRSATLARI" (21 Aralık 2026): kulübün sektörüne
+ * bağlı (`alan_idleri`) yayındaki en yeni ilanlar. Uydurma ilan yok;
+ * sektörde ilan yoksa boş liste ve kart çizilmiyor.
+ */
+export async function fetchSektorIlanlari(sektorId: string, adet = 3): Promise<InternshipListing[]> {
+  const { data, error } = await supabase
+    .from('listings')
+    .select(SECIM)
+    .eq('status', 'published')
+    .contains('alan_idleri', [sektorId])
+    .order('posted_at', { ascending: false, nullsFirst: false })
+    .limit(adet);
+  if (error || !data) return [];
+  return (data as unknown as ListingRowWithCompany[]).map(toInternshipListing);
+}

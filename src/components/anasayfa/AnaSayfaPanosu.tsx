@@ -80,7 +80,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
         type="button"
         onClick={() => git(sira - 1)}
         aria-label="Önceki banner"
-        className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white"
+        className="absolute left-3 top-1/2 hidden h-9 w-9 sm:grid -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white"
       >
         <ChevronLeft aria-hidden className="h-5 w-5" />
       </button>
@@ -88,7 +88,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
         type="button"
         onClick={() => git(sira + 1)}
         aria-label="Sonraki banner"
-        className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white"
+        className="absolute right-3 top-1/2 hidden h-9 w-9 sm:grid -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white"
       >
         <ChevronRight aria-hidden className="h-5 w-5" />
       </button>

@@ -9,10 +9,16 @@ import { readFileSync } from 'node:fs';
 const KULUP = readFileSync(new URL('../src/components/sosyal/KulupSayfasi.tsx', import.meta.url), 'utf8');
 const TOPLULUK = readFileSync(new URL('../src/components/sosyal/TopluluklarSayfasi.tsx', import.meta.url), 'utf8');
 const SORGU = readFileSync(new URL('../src/lib/queries/sosyal.ts', import.meta.url), 'utf8');
+const oku_ = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const kod = KULUP.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 
 test('kulüp sayfası: geri bağlantısı, afiş, Akış/Üyeler sekmeleri, Kulüp Hakkında', () => {
-  assert.match(kod, /href="\/topluluklar"[\s\S]*?Kulüpler/);
+  assert.match(kod, /href="\/topluluklar"[\s\S]*?Topluluklara Dön/);
+  /* 21 Aralık 2026 tasarımı: Kulüp Menüsü, Medya/Hakkında sekmeleri, gerçek sektör ilanları. */
+  assert.match(kod, /Kulüp Menüsü/);
+  assert.match(kod, /etiket: 'Medya'/);
+  assert.match(kod, /fetchSektorIlanlari\(topluluk\.sektorId, 3\)/);
+  assert.match(oku_('src/lib/queries/anasayfa.ts'), /\.contains\('alan_idleri', \[sektorId\]\)/);
   assert.match(kod, /<h1[^>]*>\{topluluk\.ad\}<\/h1>/);
   assert.match(kod, /etiket: 'Akış'/);
   assert.match(kod, /etiket: 'Üyeler'/);
