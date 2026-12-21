@@ -1,10 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { SayfaKabugu } from './SayfaKabugu';
 import { SadeIlanKarti, type SadeIlan } from './SadeIlanKarti';
 import { supabase } from '../lib/supabase';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import { ARSIV_SAYFA_BOYU, arsivSayfaNumaralari } from '../lib/seo/ilan-arsivi.mjs';
 import { SEHIR_ILAN_SECIMI, listeMetni, listeSecicisi, listeTanimi, sehirIlanlari, sehirYolu } from '../lib/seo/sehir-ilanlari.mjs';
+import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
+
+/** Yayındaki ilanların tamamı tek sorguda; süzme ve sıralama ortak kuralda. */
+async function sehirIlanlariniGetir(secici: ReturnType<typeof listeSecicisi>): Promise<SadeIlan[]> {
+  const { data, error } = await supabase.from('listings').select(SEHIR_ILAN_SECIMI).eq('status', 'published');
+  if (error) throw error;
+  return sehirIlanlari((data ?? []) as unknown[], secici) as SadeIlan[];
+}
 
 /**
  * /staj-ilanlari/<şehir>(/sayfa/<n>) — şehir sayfaları (14 Ekim 2026) ve
@@ -23,25 +31,41 @@ export const SehirIlanlari: React.FC<{
 }> = ({ slug, sayfa, onBack, onNavigate }) => {
   const tanim = listeTanimi(slug);
   const secici = listeSecicisi(slug);
-  const [ilanlar, setIlanlar] = useState<SadeIlan[] | null>(null);
-  const [hata, setHata] = useState(false);
+  /*
+    İLK AÇILIŞTA VERİ ÖN RENDER EKRANDAYKEN BEKLENİYOR (lib/ilk-veri)
+
+    Eskiden burada önce "Yükleniyor…" çiziliyordu; sayfa kısa kalınca alt
+    bilgi ekranın ortasına çıkıyor, ilanlar gelince aşağı itiliyordu
+    (ölçüldü: CLS 0,55). Artık ilk açılışta ön render edilen sayfa veri
+    gelene kadar ekranda kalıyor ve sayfa ilanlarla birlikte çiziliyor.
+  */
+  const ilk = ilkVeriyiBekle(`sehir:${slug}`, () => sehirIlanlariniGetir(secici));
+  const [ilanlar, setIlanlar] = useState<SadeIlan[] | null>(ilk?.deger ?? null);
+  const [hata, setHata] = useState(Boolean(ilk?.hata));
+  const ilkSlug = useRef<string | null>(ilk ? slug : null);
 
   useEffect(() => {
+    ilkVeriKullanildi();
+  }, []);
+
+  useEffect(() => {
+    /* İlk çizim veriyle geldi: aynı sorguyu ikinci kez açma. */
+    if (ilkSlug.current === slug) {
+      ilkSlug.current = null;
+      return;
+    }
+    ilkSlug.current = null;
     let iptal = false;
     setIlanlar(null);
     setHata(false);
-    supabase
-      .from('listings')
-      .select(SEHIR_ILAN_SECIMI)
-      .eq('status', 'published')
-      .then(({ data, error }) => {
-        if (iptal) return;
-        if (error) {
-          setHata(true);
-          return;
-        }
-        setIlanlar(sehirIlanlari((data ?? []) as unknown[], secici) as SadeIlan[]);
-      });
+    sehirIlanlariniGetir(secici).then(
+      (liste) => {
+        if (!iptal) setIlanlar(liste);
+      },
+      () => {
+        if (!iptal) setHata(true);
+      },
+    );
     return () => {
       iptal = true;
     };

@@ -9,6 +9,7 @@ import {
 import { ODAK_HALKASI, RENK_GECISI } from '../lib/renk-token';
 import type { InternshipListing } from '../types';
 import { fetchListingByIdPrefix } from '../lib/queries';
+import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
 import { ListingLogo } from './ListingLogo';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
 import { basvuruKapanisNedeni, ETIKET_ILAN_KAPALI, ETIKET_SURE_DOLDU } from '../lib/basvuru-devam.mjs';
@@ -167,8 +168,24 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   gomulu = false, idPrefix, onBack, onNavigate, onApply, onTrack, hazirIlan,
   girisGerekli = false, onGirisGerekli, basvurduMu, onBasvurulariAc,
 }) => {
-  const [listing, setListing] = useState<InternshipListing | null>(null);
-  const [durum, setDurum] = useState<'yukleniyor' | 'hazir' | 'yok' | 'hata'>('yukleniyor');
+  /*
+    İLK AÇILIŞTA VERİ ÖN RENDER EKRANDAYKEN BEKLENİYOR (lib/ilk-veri)
+
+    Eskiden önce iskelet ve "Yükleniyor…" çiziliyordu; sayfa kısa kalınca
+    alt bilgi yukarı çıkıyor, ilan gelince aşağı itiliyordu (ölçüldü,
+    telefon: CLS 0,19). Artık ilk açılışta ön render edilen ilan sayfası
+    veri gelene kadar ekranda kalıyor.
+  */
+  const ilk = hazirIlan ? undefined : ilkVeriyiBekle(`ilan:${idPrefix}`, () => fetchListingByIdPrefix(idPrefix));
+  const [listing, setListing] = useState<InternshipListing | null>(ilk?.deger ?? null);
+  const [durum, setDurum] = useState<'yukleniyor' | 'hazir' | 'yok' | 'hata'>(
+    !ilk ? 'yukleniyor' : ilk.hata ? 'hata' : ilk.deger ? 'hazir' : 'yok',
+  );
+  const ilkOnek = useRef<string | null>(ilk ? idPrefix : null);
+
+  useEffect(() => {
+    ilkVeriKullanildi();
+  }, []);
   const [paylasimDurumu, setPaylasimDurumu] = useState<'hazir' | 'kopyalandi'>('hazir');
 
   /**
@@ -202,6 +219,12 @@ export const ListingPage: React.FC<ListingPageProps> = ({
       setDurum('hazir');
       return;
     }
+    /* İlk çizim veriyle geldi: aynı isteği ikinci kez açma. */
+    if (ilkOnek.current === idPrefix) {
+      ilkOnek.current = null;
+      return;
+    }
+    ilkOnek.current = null;
     let iptal = false;
     setDurum('yukleniyor');
     fetchListingByIdPrefix(idPrefix)

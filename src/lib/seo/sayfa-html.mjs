@@ -172,6 +172,40 @@ export function sayfaHtml(kabuk, yol, s, o = {}) {
     ? html.replace(/<meta[^>]+property="og:url"[^>]*>/, koy(ogUrlEtiketi))
     : html.replace('</head>', koy(`  ${ogUrlEtiketi}\n  </head>`));
 
+  /*
+    LCP GÖRSELİ ÖNDEN İSTENİYOR (20 Aralık 2026, PageSpeed mobil ölçümü)
+
+    Ana sayfanın büyük fotoğrafı ve rehber kapağı sayfanın en büyük öğesi
+    (LCP) ama ikisi de ön render gövdesinde yok: React çizince bulunuyor.
+    Ölçüldü: ana sayfada 570 ms, rehberde 680 ms "kaynak yükleme gecikmesi"
+    — görsel, JavaScript inip çalışana kadar istenmiyordu. `preload` ile
+    görsel HTML gelir gelmez JavaScript'le paralel iniyor.
+
+    `imagesrcset`/`imagesizes` React'teki <source> ile BİREBİR aynı olmalı;
+    yoksa tarayıcı başka bir dosya seçer ve aynı görsel iki kez iner.
+    `type` verilen bağlantıyı biçimi desteklemeyen tarayıcı hiç indirmiyor.
+  */
+  if (Array.isArray(s.onYukle) && s.onYukle.length) {
+    const baglantilar = s.onYukle
+      .map((g) => {
+        const ozellik = [
+          'rel="preload"',
+          'as="image"',
+          g.href ? `href="${kacir(g.href)}"` : '',
+          g.srcset ? `imagesrcset="${kacir(g.srcset)}"` : '',
+          g.sizes ? `imagesizes="${kacir(g.sizes)}"` : '',
+          g.type ? `type="${kacir(g.type)}"` : '',
+          'fetchpriority="high"',
+        ].filter(Boolean);
+        return `<link ${ozellik.join(' ')} />`;
+      })
+      .join('\n    ');
+    /* Stil ve modül betiğinden ÖNCE: ilk istekler arasında yer alsın. */
+    html = /<link rel="stylesheet"/.test(html)
+      ? html.replace(/([ \t]*)<link rel="stylesheet"/, (_, girinti) => `${girinti}${baglantilar}\n${girinti}<link rel="stylesheet"`)
+      : html.replace('</head>', koy(`    ${baglantilar}\n  </head>`));
+  }
+
   const veri = yapisalVeri(yol, s);
   html = html.replace(
     '</head>',

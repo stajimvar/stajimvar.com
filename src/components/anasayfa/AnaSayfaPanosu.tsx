@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ANASAYFA_PANOSU, ANASAYFA_PANO_ARALIGI } from '../../lib/anasayfa-panosu.mjs';
+import { PANO_BOYUTLARI, panoGorseli } from '../../lib/lcp-gorselleri.mjs';
 
 /**
  * Ana sayfa vitrini yerine dönüşümlü pano (19 Aralık 2026, kullanıcı isteği).
@@ -44,7 +45,8 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
     >
       {liste.map((b, i) => {
         const gorunur = i === sira;
-        const kok = `/anasayfa-gorselleri/pano-${b.id}`;
+        /* Adresler ön render'ın `preload`uyla ortak (lib/lcp-gorselleri). */
+        const g = panoGorseli(b.id);
         return (
           <a
             key={b.id}
@@ -59,11 +61,11 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
             }`}
           >
             <picture>
-              <source type="image/avif" srcSet={`${kok}-1000.avif 1000w, ${kok}-2000.avif 2000w`} sizes="(min-width: 1440px) 1000px, 70vw" />
+              <source type="image/avif" srcSet={g.avifSrcset} sizes={PANO_BOYUTLARI} />
               <img
-                src={`${kok}-2000.webp`}
-                srcSet={`${kok}-1000.webp 1000w, ${kok}-2000.webp 2000w`}
-                sizes="(min-width: 1440px) 1000px, 70vw"
+                src={g.webpSrc}
+                srcSet={g.webpSrcset}
+                sizes={PANO_BOYUTLARI}
                 alt={b.alt}
                 width={2000}
                 height={667}

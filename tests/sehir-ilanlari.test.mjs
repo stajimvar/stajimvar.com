@@ -444,7 +444,8 @@ test('ilk HTML, kenar ve uygulama aynı seçim kuralı; /staj-ilanlari bağlant�
   assert.match(kenar, /const sayfa = sehirSayfasi\(\{ slug: cozum\.slug, sayfa: cozum\.sayfa, ilanlar, etiketler/);
   const bilesen = oku('src/components/SehirIlanlari.tsx');
   assert.match(bilesen, /\.select\(SEHIR_ILAN_SECIMI\)\s*\.eq\('status', 'published'\)/);
-  assert.match(bilesen, /setIlanlar\(sehirIlanlari\(\(data \?\? \[\]\) as unknown\[\], secici\) as SadeIlan\[\]\);/);
+  /* 20 Aralık 2026: sorgu ilk açılışta da (lib/ilk-veri) aynı fonksiyondan geçiyor. */
+  assert.match(bilesen, /return sehirIlanlari\(\(data \?\? \[\]\) as unknown\[\], secici\) as SadeIlan\[\];/);
   assert.match(bilesen, /ARSIV_SAYFA_BOYU/);
   /* Uygulama rotası şehir listesinden: bilinmeyen slug şehir sayfası çizmiyor (23 Kasım 2026). */
   assert.match(oku('src/App.tsx'), /if \(sehirEslesmesi && listeTanimi\(sehirEslesmesi\[1\]\)\) \{/);

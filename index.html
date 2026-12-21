@@ -774,6 +774,105 @@
   </head>
   <body>
     <!--
+      ÇEREZ BANDI İLK HTML'DE (20 Aralık 2026, PageSpeed mobil ölçümü)
+
+      SORUN: band yalnız React'te çiziliyordu (components/CerezBandi.tsx).
+      İlk kez gelen her ziyaretçide (Google'dan gelenlerin neredeyse
+      hepsi) band JavaScript inip çalıştıktan sonra beliriyordu ve
+      paragrafı ön render metninden büyük olduğu için sayfanın "en büyük
+      içerikli boyaması" (LCP) oluyordu. Ölçüldü: /staj-ilanlari'da LCP
+      öğesi bandın paragrafıydı, 3,7 sn.
+
+      ÇÖZÜM: aynı band, aynı sınıflarla burada, #root'un DIŞINDA. Hemen
+      altındaki satır içi betik kayıtlı rıza yoksa onu gösteriyor; yani
+      band ilk boyamada ekranda. React açılınca kendi bandını çizip bunu
+      kaldırıyor (CerezBandi ve App). Aynı ölçüdeki yeni öğe LCP'yi
+      geciktirmiyor.
+
+      Düğmeler JavaScript inmeden de çalışıyor: "Reddet" ve "Kabul et"
+      rızayı lib/cerez-rizasi.mjs'teki rizaYaz ile AYNI kayıt biçiminde
+      yazıyor (tests/cerez-bandi-onrender.test.mjs bunu sınıyor).
+      "Tercihler" React açılınca paneli açık getiriyor.
+
+      #root'tan ÖNCE durmak zorunda: scripts/onrender.mjs kabuğu üretirken
+      #root'u gövdenin sonundaki </div>'e kadar boşaltıyor.
+    -->
+    <div
+      id="cerez-bandi-onrender"
+      hidden
+      role="dialog"
+      aria-modal="false"
+      aria-label="Çerez tercihleri"
+      class="fixed inset-x-0 bottom-0 z-[60] border-t border-gray-200 bg-white p-4 shadow-[0_-4px_24px_-12px_rgba(15,23,42,0.25)] sm:p-5"
+    >
+      <div class="mx-auto flex max-w-3xl flex-col gap-3">
+        <div class="space-y-1">
+          <p class="text-sm font-bold text-gray-900">Çerez tercihlerin</p>
+          <p class="text-sm leading-relaxed text-gray-600">Sitenin çalışması için gereken çerezler her hâlükârda kullanılıyor. Reklam ve ölçüm çerezleri yalnızca izin verirsen yükleniyor — izin vermezsen ilgili istekler hiç başlamıyor. <a href="/cerez-politikasi" class="font-semibold text-blue-700 hover:underline">Çerez politikası</a></p>
+        </div>
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <button type="button" data-cerez="reddet" class="min-h-11 flex-1 cursor-pointer rounded-xl px-4 text-sm font-bold transition-colors border border-gray-300 bg-white text-gray-800 hover:bg-gray-50">Reddet</button>
+          <button type="button" data-cerez="tercihler" aria-expanded="false" class="min-h-11 flex-1 cursor-pointer rounded-xl px-4 text-sm font-bold transition-colors border border-gray-300 bg-white text-gray-800 hover:bg-gray-50">Tercihler</button>
+          <button type="button" data-cerez="kabul" class="min-h-11 flex-1 cursor-pointer rounded-xl px-4 text-sm font-bold transition-colors border border-blue-600 bg-blue-600 text-white hover:bg-blue-700">Kabul et</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        /* Anahtar ve sürüm lib/cerez-rizasi.mjs ile aynı (ANAHTAR, SURUM). */
+        var ANAHTAR = 'stajimvar:cerez-rizasi';
+        var SURUM = 1;
+        var band = document.getElementById('cerez-bandi-onrender');
+        if (!band) return;
+        var depo = null;
+        try {
+          depo = window.localStorage;
+          var k = JSON.parse(depo.getItem(ANAHTAR) || 'null');
+          if (
+            k &&
+            k.surum === SURUM &&
+            (k.durum === 'verildi' || k.durum === 'reddedildi') &&
+            typeof k.zaman === 'string' &&
+            k.zaman
+          ) {
+            band.parentNode.removeChild(band);
+            return;
+          }
+        } catch (e) {
+          /* Okunamayan kayıt "sorulmadı" sayılıyor (rizaOku ile aynı). */
+        }
+        band.hidden = false;
+        band.addEventListener('click', function (olay) {
+          var dugme = olay.target && olay.target.closest ? olay.target.closest('[data-cerez]') : null;
+          if (!dugme) return;
+          var secim = dugme.getAttribute('data-cerez');
+          if (secim === 'tercihler') {
+            /* Panel React'te; açıldığında açık gelsin. */
+            window.svCerezTercihleri = true;
+            dugme.setAttribute('aria-expanded', 'true');
+            return;
+          }
+          var izin = secim === 'kabul';
+          try {
+            depo &&
+              depo.setItem(
+                ANAHTAR,
+                JSON.stringify({
+                  durum: izin ? 'verildi' : 'reddedildi',
+                  reklam: izin,
+                  olcum: izin,
+                  surum: SURUM,
+                  zaman: new Date().toISOString(),
+                }),
+              );
+          } catch (e) {
+            /* Depolama kapalıysa band React açılınca yeniden soruyor. */
+          }
+          band.hidden = true;
+        });
+      })();
+    </script>
+    <!--
       İskelet #root'un İÇİNDE: React ilk çizimini yaptığında container'ın
       mevcut çocuklarını değiştiriyor, yani iskelet kendiliğinden kalkıyor.
       Dışarıda olsaydı onu ayrıca silen bir kod yazmak gerekirdi ve o kod
