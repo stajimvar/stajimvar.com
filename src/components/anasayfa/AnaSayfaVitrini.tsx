@@ -214,14 +214,27 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         Sağ sütun sabit piksel değil orantılı (3:1, en az 300 px): genişlik
         artınca orta içerik ile sağ sütunun oranı korunuyor.
       */}
-      <div className="grid grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] gap-4">
-        <div className="flex min-w-0 flex-col gap-3">
+      {/*
+        TELEFONDA DA AYNI VİTRİN (21 Aralık 2026, kullanıcı isteği): geniş
+        ekranda iki sütun; dar ekranda tek sütun ve sütun sarmalayıcıları
+        `contents` olup öğeler `order` ile diziliyor: pano, karşılama,
+        kategoriler, öne çıkan ilanlar + kariyerini geliştir, dönem
+        banner'ları, duyurular, kariyer takvimi.
+      */}
+      <div className="grid grid-cols-1 gap-3 px-4 pt-3 sm:px-0 lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] lg:gap-4 lg:pt-0">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
           {/* 19 Aralık 2026 (kullanıcı isteği): vitrin yerine koyu/açık dönüşümlü banner panosu. */}
-          <AnaSayfaPanosu tik={tik} />
-          <KategoriKartlari sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
-          <BannerSirasi bannerlar={bannerlar} tik={tik} />
+          <div className="order-1 min-w-0 lg:order-none">
+            <AnaSayfaPanosu tik={tik} />
+          </div>
+          <div className="order-3 min-w-0 lg:order-none">
+            <KategoriKartlari sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
+          </div>
+          <div className="order-5 min-w-0 lg:order-none">
+            <BannerSirasi bannerlar={bannerlar} tik={tik} />
+          </div>
           {/* Alt satır sütunun kalanını doldurur: iki kart sağ sütunla aynı çizgide biter. */}
-          <div className="grid flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3">
+          <div className="order-4 grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:order-none">
             <OneCikanIlanlar
               ogrenci={ogrenci}
               katalog={katalog}
@@ -233,17 +246,21 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             <KariyeriniGelistir tik={tik} />
           </div>
         </div>
-        <aside className="flex flex-col gap-3" aria-label="Sana özel">
-          <KarsilamaKutusu
-            ogrenci={ogrenci}
-            fotografVar={fotografVar}
-            tik={tik}
-            onGirisYap={onGirisYap}
-            onKayitOl={onKayitOl}
-          />
-          <Duyurular satirlar={duyurular} tik={tik} />
+        <aside className="contents lg:flex lg:flex-col lg:gap-3" aria-label="Sana özel">
+          <div className="order-2 min-w-0 lg:order-none">
+            <KarsilamaKutusu
+              ogrenci={ogrenci}
+              fotografVar={fotografVar}
+              tik={tik}
+              onGirisYap={onGirisYap}
+              onKayitOl={onKayitOl}
+            />
+          </div>
+          <div className="order-6 min-w-0 lg:order-none">
+            <Duyurular satirlar={duyurular} tik={tik} />
+          </div>
           {/* Takvim sütunun kalanını doldurur. */}
-          <div className="flex flex-1 flex-col [&>section]:flex-1">
+          <div className="order-7 flex min-w-0 flex-1 flex-col lg:order-none [&>section]:flex-1">
             <KariyerTakvimi satirlar={takvim} tik={tik} />
           </div>
         </aside>
@@ -279,7 +296,7 @@ type Banner = ReturnType<typeof anaSayfaBannerlari>[number];
 const BannerSirasi: React.FC<{ bannerlar: Banner[]; tik: Tik }> = ({ bannerlar, tik }) => {
   if (bannerlar.length === 0) return null;
   return (
-    <section aria-label="Dönemin fırsatları" data-testid="anasayfa-bannerlari" className="grid grid-cols-3 gap-3">
+    <section aria-label="Dönemin fırsatları" data-testid="anasayfa-bannerlari" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {bannerlar.map((b) => {
         const kok = `/anasayfa-gorselleri/${b.dosya}`;
         const boyutlar = '(min-width: 1280px) 300px, 240px';
@@ -334,7 +351,7 @@ const KategoriKartlari: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
 
   /* İnce kartlar (18 Aralık 2026): ilk ekranda bannerlara yer kalsın. */
   return (
-    <nav aria-label="Kategoriler" className="grid grid-cols-3 gap-3 xl:grid-cols-5">
+    <nav aria-label="Kategoriler" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
       {kartlar.map(({ etiket, birim, deger, href, ikon: Ikon, renk }) => (
         <a
           key={href}
@@ -639,7 +656,7 @@ const OneCikanIlanlar: React.FC<{
           Tüm İlanları Gör <ArrowRight className="h-4 w-4" aria-hidden />
         </a>
       </div>
-      <div className="mt-3 flex gap-1 border-b border-slate-200" role="tablist" aria-label="İlan listeleri">
+      <div className="mt-3 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-slate-200 [scrollbar-width:none]" role="tablist" aria-label="İlan listeleri">
         {sekmeler.map((s) => (
           <button
             key={s.id}
@@ -661,7 +678,7 @@ const OneCikanIlanlar: React.FC<{
         id="one-cikan-panel"
         role="tabpanel"
         aria-labelledby={`sekme-${aktif.id}`}
-        className="mt-3 grid content-start grid-cols-2 gap-2.5"
+        className="mt-3 grid content-start grid-cols-1 gap-2.5 sm:grid-cols-2"
       >
         {aktif.ilanlar!.slice(0, ONE_CIKAN_ADEDI).map((ilan) => (
           <IlanKarti
