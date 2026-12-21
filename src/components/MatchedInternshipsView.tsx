@@ -139,6 +139,7 @@ import { dizini, uygunIsverenler } from '../lib/isveren-dizini.mjs';
 import { useIsverenDizini } from '../lib/isveren-olcum';
 import { SirketSeridi, type IlanBolgesi } from './SirketSeridi';
 import { ListingLogo } from './ListingLogo';
+import { listingSlug } from '../lib/slug';
 import { tarihMetni as sayacTarihi } from '../lib/site-sayaclari.mjs';
 import { donukKure, kureDokunusu, kureSayisi } from '../lib/kure-donusu.mjs';
 import { ILAN_KAYNAGI_PARCALI } from '../lib/urun-metni';
@@ -156,6 +157,7 @@ import { guvenSatiri } from '../lib/guven-satiri.mjs';
 import { ANA_SAYFA_H1 } from '../lib/seo/staj-ilanlari-basligi.mjs';
 import { LISTE_BASLIGI, LISTE_BASLIGI_NOTU, LISTE_BASLIGI_YAZISI, LISTE_BLOGU, YUZEY } from '../ui/tokens';
 import { ANASAYFA_FOTOGRAFI } from '../lib/lcp-gorselleri.mjs';
+import { bolgeSayilari, oneCikanSirketler, yaklasanSonBasvurular } from '../lib/ilanlar-yan-sutun.mjs';
 
 /**
  * İlanın listeye eklenme zamanı (ms).
@@ -1788,9 +1790,54 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     yoksa yüklenen sayfadan.
   */
   const anaGiris = !giris;
-  /* Görünüm seçimi yalnız ana sayfada (sayım ve süzgeç düzeni orada). */
+  /*
+    Görünüm seçimi: ana sayfada kompakt satır / ızgara; /staj-ilanlari
+    masaüstünde (22 Aralık 2026 tasarımı) yatay kart / ızgara. Aynı durum ve
+    aynı saklanan seçim; telefonda seçici yok, kart değişmiyor.
+  */
   const satirGorunumu = anaGiris && gorunum === 'satir';
-  const izgaraGorunumu = anaGiris && gorunum === 'izgara';
+  const izgaraGorunumu = gorunum === 'izgara';
+  const yatayKart = !anaGiris && gorunum === 'satir';
+  /*
+    /staj-ilanlari masaüstü süzgeç sırası (22 Aralık 2026 tasarımı). Sınıf
+    adları DÜZ METİN: Tailwind yalnız kaynakta gördüğü sınıfı üretiyor,
+    `lg:order-${n}` gibi kurulan bir ad CSS'e hiç girmezdi.
+  */
+  const SIRA: Partial<Record<'tur' | 'konum' | 'calisma' | 'alan' | 'sirket' | 'bolum' | 'tarih' | 'donem' | 'ozellik', string>> = anaGiris
+    ? {}
+    : {
+        tur: 'lg:order-1',
+        konum: 'lg:order-2',
+        calisma: 'lg:order-3',
+        alan: 'lg:order-4',
+        sirket: 'lg:order-5',
+        bolum: 'lg:order-6',
+        tarih: 'lg:order-7',
+        donem: 'lg:order-8',
+        ozellik: 'lg:order-9',
+      };
+  /*
+    /staj-ilanlari SAĞ SÜTUNU: "Öne Çıkan Şirketler" ve "Yaklaşan Son
+    Başvurular" bu görünümün yüklü kataloğundan (süzgeçsiz). Sayı ve sıra
+    ancak bütün sayfalar eldeyken kesin — masaüstünde panel açık olduğu
+    için katalog zaten tamamen yükleniyor (`panelGorunur`); o ana kadar
+    kartlar çizilmiyor, ilk sayfadan "en çok ilan" demek yanlış olurdu.
+  */
+  const gorunumIlanlari = useMemo(
+    () =>
+      matchedData
+        .map((x) => x.listing)
+        .filter((ilan) => seciliBolge !== 'yurtdisi' || ilanCografyasi(ilan) === COGRAFYA.YURTDISI),
+    [matchedData, seciliBolge],
+  );
+  const sagSutunSirketleri = useMemo(
+    () => (anaGiris || hasMoreCountriesPage ? [] : oneCikanSirketler(gorunumIlanlari, 4)),
+    [anaGiris, hasMoreCountriesPage, gorunumIlanlari],
+  );
+  const yaklasanBasvurular = useMemo(
+    () => (anaGiris || hasMoreCountriesPage ? [] : yaklasanSonBasvurular(gorunumIlanlari, new Date(), 3)),
+    [anaGiris, hasMoreCountriesPage, gorunumIlanlari],
+  );
   const heroTurleri = HERO_TURLERI;
   const heroAltSatir = HERO_ALT_SATIR;
   /* "Öne Çıkan Şirketler" kartında ilk dört şirket; "Tümünü Gör" hepsini açıyor. */
@@ -1812,6 +1859,14 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     : sayiKesin && turToplami !== null
       ? Math.max(turToplami, filteredListings.length)
       : null;
+  /* Masaüstü bölge haplarının sayıları (kurallar lib/ilanlar-yan-sutun.mjs). */
+  const bolgeSayi = bolgeSayilari({
+    countryFacets,
+    catalogTotal,
+    seciliBolge,
+    daraltmaVar: digerDaraltma || acikBolumler.length > 0,
+    seciliSayi: sonucSayisi,
+  });
 
   /*
     SAĞ SÜTUN SAYAÇLARI — AYNI KURAL, AYNI KAYNAK
@@ -2116,7 +2171,17 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         olarak gösteriyordu. `sm:` üstünde boşluk duruyor — orada iki
         sütun yan yana ve aralarında nefes payı gerekiyor.
       */}
-      <div className={`grid grid-cols-1 items-start gap-0 sm:gap-6 lg:grid-cols-12 xl:grid-cols-[17rem_minmax(0,1fr)_15rem] xl:[&>*]:col-auto 2xl:grid-cols-[19rem_minmax(0,1fr)_17rem] ${YUZEY.kolon}`}>
+      {/*
+        /staj-ilanlari masaüstü (22 Aralık 2026 tasarımı): sol süzgeç ~300,
+        sağ sütun ~336 piksel; sağda artık şirket logoları ve son başvuru
+        listesi var, 240 piksellik sütunda dört logo 50 pikselin altına
+        iniyordu. Ana sayfanın sütunları değişmedi.
+      */}
+      <div className={`grid grid-cols-1 items-start gap-0 sm:gap-6 lg:grid-cols-12 xl:[&>*]:col-auto ${
+        anaGiris
+          ? 'xl:grid-cols-[17rem_minmax(0,1fr)_15rem] 2xl:grid-cols-[19rem_minmax(0,1fr)_17rem]'
+          : 'xl:grid-cols-[18.75rem_minmax(0,1fr)_21rem] 2xl:grid-cols-[19rem_minmax(0,1fr)_22rem]'
+      } ${YUZEY.kolon}`}>
 
         {/*
           SOL SÜTUN TELEFONDA YER KAPLAMIYOR.
@@ -2509,7 +2574,16 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           konum, tür, tarih blokları o kadar aşağı itilirdi.
         */}
         {/* ---- bölüm: ilan metninde açıkça yazan bölüm (lib/ilan-bolumu) ---- */}
-        <FiltreBlogu baslik="Bölüm" ikon={<BookOpen />} varsayilanAcik={acikBolumler.length > 0}>
+        {/*
+          /staj-ilanlari MASAÜSTÜ SIRASI (22 Aralık 2026 tasarımı): Çalışma
+          Türü, Şehir, Çalışma Modeli, Alan, Şirket, Üniversite Bölümü; sonra
+          tasarımda karşılığı olmayan ama sitede çalışan süzgeçler (Tarih,
+          Dönem, zorunlu/gönüllü) kaldırılmadan en alta; en sonda Ücretli
+          anahtarı. Yalnız `lg:order`; telefondaki sıra ve ana sayfa aynı.
+          Bloklar seçim yokken kapalı başlıyor (Çalışma Türü hariç): sekiz
+          açık blok paneli ekranın birkaç katına uzatıyordu.
+        */}
+        <FiltreBlogu baslik="Bölüm" ikon={<BookOpen />} masaustuBaslik={anaGiris ? undefined : 'Üniversite Bölümü'} varsayilanAcik={acikBolumler.length > 0} sinif={SIRA.bolum}>
           <div className="relative">
             <select
               value={acikBolumler[0] ?? ''}
@@ -2532,7 +2606,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         </FiltreBlogu>
 
         {alanSecenekListesi.length > 0 && (
-          <FiltreBlogu baslik="Alan" masaustuBaslik="Alan / Departman" ikon={<BookOpen />} sinif="lg:-order-2">
+          <FiltreBlogu baslik="Alan" masaustuBaslik="Alan / Departman" ikon={<BookOpen />} sinif={anaGiris ? 'lg:-order-2' : SIRA.alan} varsayilanAcik={anaGiris || seciliAlanlar.length > 0}>
             <div className="relative mb-1 hidden lg:block">
               <Search
                 aria-hidden
@@ -2593,9 +2667,10 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         {/* ---- konum: Türkiye'de şehir, dışında ülke (A paketi, 26 Eylül 2026) ---- */}
         <FiltreBlogu
           baslik={seciliBolge === 'turkiye' ? 'Şehir' : 'Ülke'}
-          masaustuBaslik="Konum"
+          masaustuBaslik={anaGiris ? 'Konum' : seciliBolge === 'turkiye' ? 'Şehir' : 'Ülke'}
           ikon={<MapPin />}
-          sinif="lg:-order-1"
+          sinif={anaGiris ? 'lg:-order-1' : SIRA.konum}
+          varsayilanAcik={anaGiris || selectedCity !== 'all'}
         >
           {/*
             MASAÜSTÜ LOKASYON (17 Aralık 2026 tasarımı): bölge seçimi
@@ -2603,7 +2678,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             şehirler sayılarıyla tek seçimli liste, ilk dördü ve "Daha fazla
             göster". Telefonda bölge hapları ve şehir kutusu olduğu gibi.
           */}
-          <ul aria-label="Bölge" className="hidden grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 lg:grid">
+          {/* /staj-ilanlari'da bölge orta sütundaki haplarda; aynı süzgeç ikinci kez çizilmiyor. */}
+          <ul aria-label="Bölge" className={anaGiris ? 'hidden grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 lg:grid' : 'hidden'}>
             {[BOLGE_HAPLARI[1], BOLGE_HAPLARI[2], BOLGE_HAPLARI[0]].map((b) => {
               const aktif = seciliBolge === b.id && (b.id !== 'tumu' || selectedCompanies.length === 0);
               return (
@@ -2694,7 +2770,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             </div>
           )}
           {/* Son tasarım: Konum'da "Uzaktan" kutusu; "Çalışma modeli"ndeki Remote ile aynı süzgeç. */}
-          <div className="mt-1 hidden border-t border-gray-100 pt-1 lg:block">
+          {/* /staj-ilanlari'da Uzaktan yalnız Çalışma Modeli'nde: aynı süzgeç iki yerde olmasın. */}
+          <div className={anaGiris ? 'mt-1 hidden border-t border-gray-100 pt-1 lg:block' : 'hidden'}>
             <SecenekSatiri
               tip="checkbox"
               etiket="Uzaktan"
@@ -2739,6 +2816,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           masaustuBaslik="Çalışma modeli"
           ikon={<Home />}
           varsayilanAcik={workTypes.length > 0}
+          sinif={SIRA.calisma}
         >
           <div className="space-y-0.5">
             {[
@@ -2777,7 +2855,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           baslik="Staj türü"
           masaustuBaslik="Çalışma Türü"
           ikon={<FileText />}
-          sinif="lg:-order-3"
+          sinif={anaGiris ? 'lg:-order-3' : SIRA.tur}
         >
           <div className="space-y-0.5">
             {/*
@@ -2802,7 +2880,12 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   ? (tipFacets.find((satir) => satir.tip === tur.id)?.count ?? 0)
                   : (ilanTipiSayimlari[tur.id] ?? 0);
               const gorunur = adet > 0 || ilanTipleri.includes(tur.id);
-              if (!gorunur && !tur.masaustundeHep) return null;
+              /*
+                /staj-ilanlari (22 Aralık 2026): masaüstünde de yalnız ilanı
+                olan tür; "Part-time 0" seçilince boş liste açan bir kutuydu.
+                Ana sayfanın onaylı tasarımı (hep listede) değişmedi.
+              */
+              if (!gorunur && !(tur.masaustundeHep && anaGiris)) return null;
               const satir = (
                 <SecenekSatiri
                   key={tur.id}
@@ -2832,7 +2915,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         </FiltreBlogu>
 
         {/* ---- tarih ---- */}
-        <FiltreBlogu baslik="Tarih" ikon={<Calendar />} varsayilanAcik={dateRange !== 'all'}>
+        <FiltreBlogu baslik="Tarih" ikon={<Calendar />} varsayilanAcik={dateRange !== 'all'} sinif={SIRA.tarih}>
           <div className="space-y-0.5">
             {[
               { id: 'all', etiket: 'Tümü' },
@@ -2858,6 +2941,14 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             baslik="İlan özellikleri"
             ikon={<ListChecks />}
             varsayilanAcik={onlyMandatory || onlyVoluntary || onlyPaid}
+            sinif={
+              anaGiris
+                ? undefined
+                : /* Ücretli masaüstünde kendi anahtarında; yalnız o kalırsa blok masaüstünde boş görünürdü. */
+                  mandatoryCount > 0 || voluntaryCount > 0 || onlyMandatory || onlyVoluntary
+                  ? SIRA.ozellik
+                  : 'lg:hidden'
+            }
           >
             <div className="space-y-0.5">
               {(mandatoryCount > 0 || onlyMandatory) && (
@@ -2879,20 +2970,22 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 />
               )}
               {(paidCount > 0 || onlyPaid) && (
-                <SecenekSatiri
-                  tip="checkbox"
-                  etiket="Ücretli"
-                  adet={paidCount}
-                  secili={onlyPaid}
-                  onChange={() => setOnlyPaid(!onlyPaid)}
-                />
+                <div className={anaGiris ? undefined : 'lg:hidden'}>
+                  <SecenekSatiri
+                    tip="checkbox"
+                    etiket="Ücretli"
+                    adet={paidCount}
+                    secili={onlyPaid}
+                    onChange={() => setOnlyPaid(!onlyPaid)}
+                  />
+                </div>
               )}
             </div>
           </FiltreBlogu>
         )}
 
         {/* ---- dönem: yalnız kaynakta açıkça yazan ve hâlâ açık ---- */}
-        <FiltreBlogu baslik="Dönem" ikon={<Calendar />} varsayilanAcik={Boolean(donem)}>
+        <FiltreBlogu baslik="Dönem" ikon={<Calendar />} varsayilanAcik={Boolean(donem)} sinif={SIRA.donem}>
           {donemSecenekleriListe.length > 0 || donem ? (
             <div className="space-y-0.5">
               {donemSecenekleriListe.map(([d, n]) => (
@@ -2913,7 +3006,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
 
         {/* ---- şirket ---- */}
         {companyOptions.length > 1 && (
-          <FiltreBlogu baslik="Şirket" ikon={<Building2 />} varsayilanAcik={selectedCompanies.length > 0}>
+          <FiltreBlogu baslik="Şirket" ikon={<Building2 />} varsayilanAcik={selectedCompanies.length > 0} sinif={SIRA.sirket}>
             {/*
               Arama kutusu yalnızca liste uzunsa. Sekiz şirket varken arama
               kutusu koymak, aramaya gerek olmayan bir yere kutu koymak olur.
@@ -2950,6 +3043,39 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         )}
 
         {/*
+          ÜCRETLİ İLANLAR ANAHTARI — /staj-ilanlari masaüstü (22 Aralık 2026
+          tasarımı). Aynı `onlyPaid` durumu; telefonda süzgeç "İlan
+          özellikleri"ndeki kutuda kalıyor. Ücretli ilan yoksa (ve seçili
+          değilse) çizilmiyor: basınca boş liste açan bir anahtar yanıltırdı.
+        */}
+        {!anaGiris && (paidCount > 0 || onlyPaid) && (
+          <div className="hidden items-center gap-3 px-5 py-3 lg:order-10 lg:flex">
+            <DollarSign aria-hidden className="h-5 w-5 shrink-0 text-gray-700" />
+            <span id="ucretli-anahtari-etiket" className="flex-1 text-[15px] font-bold text-gray-900">
+              Ücretli İlanlar
+            </span>
+            <span className="text-xs text-gray-600 tabular-nums">{paidCount}</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={onlyPaid}
+              aria-labelledby="ucretli-anahtari-etiket"
+              onClick={() => setOnlyPaid(!onlyPaid)}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                onlyPaid ? 'bg-blue-600' : 'bg-gray-300'
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                  onlyPaid ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+        )}
+
+        {/*
           Mobilde paneli kapatan düğme.
 
           Kişi filtreyi ayarladıktan sonra sonuçları görmek istiyor; paneli
@@ -2981,7 +3107,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           (`sonucSayisi ?? gosterilecekToplam`, yan sütundaki "Açık İlan")
           ve basınca listenin başına götürüyor. Telefondaki düğme yukarıda.
         */}
-        <div className="sticky bottom-0 hidden border-t border-gray-100 bg-white p-4 lg:block">
+        {/* /staj-ilanlari'da yok (22 Aralık 2026 tasarımı): süzgeçler zaten seçildiği anda uygulanıyor. */}
+        <div className={`sticky bottom-0 hidden border-t border-gray-100 bg-white p-4${anaGiris ? ' lg:block' : ''}`}>
           <button
             type="button"
             onClick={() => siralamaCubuguRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
@@ -3049,7 +3176,12 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             className={
               anaGiris
                 ? 'relative mt-3 overflow-hidden rounded-3xl border border-blue-100 bg-[#eef4fc] shadow-xs sm:mt-0 lg:min-h-[10rem] lg:border-0 lg:bg-gradient-to-r lg:from-[#0b3fb8] lg:via-blue-600 lg:to-blue-500 lg:shadow-sm'
-                : 'pb-2 pt-3 sm:pb-0 sm:pt-0 lg:relative lg:overflow-hidden lg:rounded-2xl lg:border lg:border-blue-100 lg:bg-gradient-to-r lg:from-blue-50 lg:via-white lg:to-blue-50/80 lg:py-5 lg:px-6 lg:shadow-xs xl:pr-44'
+                : /*
+                  /staj-ilanlari masaüstü (22 Aralık 2026 tasarımı): liste
+                  büyük arama kutusuyla başlıyor; başlık kartı görselden
+                  kalktı, h1 ve açıklama DOM'da (ön render'daki h1 ile aynı).
+                */
+                  'pb-2 pt-3 sm:pb-0 sm:pt-0 lg:sr-only'
             }
           >
             {anaGiris && (
@@ -3157,14 +3289,6 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   </li>
                 ))}
               </ul>
-            )}
-            {!anaGiris && (
-            <div aria-hidden className="pointer-events-none absolute right-8 top-1/2 hidden -translate-y-1/2 xl:block">
-              <span className="absolute -left-6 top-6 h-12 w-10 -rotate-12 rounded-lg border border-blue-100 bg-white shadow-sm" />
-              <span className="relative flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-600/30">
-                <Briefcase className="h-10 w-10 text-white" strokeWidth={1.75} />
-              </span>
-            </div>
             )}
           </div>
           {anaGiris && (
@@ -3636,8 +3760,120 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               </div>
             </div>
           ) : (
+          <>
+          {/*
+            /staj-ilanlari MASAÜSTÜ ÜST BÖLÜMÜ (22 Aralık 2026 tasarımı):
+            büyük arama kutusu; altında bölge hapları ve sağda sıralama;
+            "N ilan bulundu" ve görünüm seçimi. Durumlar şeritle aynı
+            (`searchQuery`, `bolgeSec`, `sortBy`, `gorunum`); ikinci bir
+            süzgeç yok. Süzgeç simgesi çizilmiyor: masaüstünde sol panel hep
+            açık. Telefonda şerit (aşağıda) olduğu gibi.
+          */}
+          <div className="hidden space-y-3 lg:block">
+            <div role="search" className="flex h-12 items-center rounded-2xl border border-gray-200 bg-white shadow-xs focus-within:border-blue-600">
+              <label htmlFor="ilan-arama-genis" className="sr-only">
+                Staj, pozisyon veya şirket ara
+              </label>
+              <Search aria-hidden className="ml-4 h-5 w-5 shrink-0 text-slate-500" />
+              <input
+                id="ilan-arama-genis"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Staj, pozisyon veya şirket ara"
+                autoComplete="off"
+                className="h-full min-w-0 flex-1 bg-transparent px-3 text-[15px] text-slate-900 placeholder:text-slate-500 focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <ul aria-label="Bölge" className="flex flex-wrap items-center gap-2">
+                {BOLGE_HAPLARI.map((b) => {
+                  const aktif = seciliBolge === b.id && (b.id !== 'tumu' || selectedCompanies.length === 0);
+                  const sayi = bolgeSayi[b.id as IlanBolgesi];
+                  const ad = b.id === 'tumu' ? 'Tümü' : b.etiket;
+                  return (
+                    <li key={b.id}>
+                      <button
+                        type="button"
+                        aria-pressed={aktif}
+                        aria-label={sayi === null ? ad : `${ad}, ${sayi} ilan`}
+                        onClick={() => bolgeSec(b.id)}
+                        className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                          aktif ? 'bg-slate-900 text-white' : 'border border-gray-200 bg-white text-slate-900 shadow-xs hover:bg-gray-50'
+                        }`}
+                      >
+                        {b.id === 'turkiye' && <TurkiyeBayragi />}
+                        {b.id === 'yurtdisi' && <Globe aria-hidden className="h-4 w-4" />}
+                        {ad}
+                        {sayi !== null && (
+                          <span aria-hidden className="tabular-nums">
+                            ({sayi.toLocaleString('tr-TR')})
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="relative ml-auto shrink-0">
+                <label htmlFor="ilan-siralama-genis" className="sr-only">
+                  İlanları sırala
+                </label>
+                <ArrowUpDown aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-800" />
+                <select
+                  id="ilan-siralama-genis"
+                  value={sortBy}
+                  onChange={(e) => siralamaDegistir(e.target.value)}
+                  title={SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.etiket}
+                  className="h-11 w-[11.5rem] cursor-pointer appearance-none truncate rounded-2xl border border-gray-200 bg-white pl-10 pr-8 text-sm font-semibold text-slate-900 shadow-xs focus:border-blue-600 focus:outline-none"
+                >
+                  {SIRALAMA_SECENEKLERI.map((x) => (
+                    <option key={x.deger} value={x.deger}>
+                      {x.etiket}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-700" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-1">
+              <p className="text-[15px] text-slate-700">
+                <span className="font-bold text-slate-900 tabular-nums">
+                  {(sonucSayisi ?? gosterilecekToplam).toLocaleString('tr-TR')}
+                </span>{' '}
+                ilan bulundu
+              </p>
+              <div role="group" aria-label="Görünüm" className="flex shrink-0 items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-xs">
+                {(
+                  [
+                    { id: 'satir', etiket: 'Liste görünümü', Ikon: ListeIkonu },
+                    { id: 'izgara', etiket: 'Izgara görünümü', Ikon: LayoutGrid },
+                  ] as const
+                ).map(({ id, etiket, Ikon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={gorunum === id}
+                    aria-label={etiket}
+                    title={etiket}
+                    onClick={() => gorunumSec(id)}
+                    className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                      gorunum === id ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Ikon aria-hidden className="h-4 w-4" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          {/*
+            Kaydırma hedefi şeridi saran öğe; masaüstünde şerit gizli ve
+            hedef listenin başı (üst bölümün hemen altı).
+          */}
           <div ref={siralamaCubuguRef} className="scroll-mt-24">
           <SirketSeridi
+            sinif="lg:hidden"
             sagda={
               <div className="relative">
                 <label htmlFor="ilan-siralama" className="sr-only">
@@ -3676,6 +3912,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             onCevir={kureCevir}
           />
           </div>
+          </>
           )}
 
           {/*
@@ -3917,6 +4154,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     kendiIlanim={Boolean(kendiSirketId && listing.companyId === kendiSirketId)}
                     yuzey
                     satir={satirGorunumu}
+                    yatay={yatayKart}
                     cografyaEtiketi={seciliBolge === 'tumu'}
                   />
                   {ilkKartlarSonrasi && index === Math.min(ANASAYFA_ILK_KART, gosterilenIlanlar.length) - 1 && ilkKartlarSonrasi}
@@ -4085,6 +4323,92 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             17 Aralık 2026 masaüstü tasarımı: "Hızlı Özetin" — aynı üç sayı
             satır satır (simge, sayı, ad). Sayılar değişmedi, aynı sorgular.
           */}
+          {!anaGiris && sagSutunSirketleri.length > 0 && (
+            /*
+              ÖNE ÇIKAN ŞİRKETLER (22 Aralık 2026 tasarımı): bu görünümde en
+              çok açık ilanı olan dört şirket, gerçek logolarıyla. Dokunuş
+              şirket süzgecini açıyor (soldaki Şirket bloğuyla aynı durum).
+              "Tümünü Gör" yok: sitede şirketleri listeleyen bir sayfa yok.
+            */
+            <section aria-labelledby="one-cikan-sirketler-sag" className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
+              <h2 id="one-cikan-sirketler-sag" className="flex items-center gap-2 text-[15px] font-extrabold tracking-tight text-gray-900">
+                <Building2 aria-hidden className="h-5 w-5 text-blue-600" />
+                Öne Çıkan Şirketler
+              </h2>
+              <ul className="mt-3 grid grid-cols-4 gap-2">
+                {sagSutunSirketleri.map((sirket) => {
+                  const secili = selectedCompanies.includes(sirket.ad);
+                  return (
+                    <li key={sirket.ad}>
+                      <button
+                        type="button"
+                        aria-pressed={secili}
+                        aria-label={`${sirket.ad}, ${sirket.adet} ilan`}
+                        title={`${sirket.ad} · ${sirket.adet} ilan`}
+                        onClick={() => sirketSec(sirket.ad)}
+                        className={`flex aspect-square w-full cursor-pointer items-center justify-center rounded-xl border bg-white p-1.5 shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                          secili ? 'border-blue-600 ring-2 ring-blue-600' : 'border-gray-100 hover:border-gray-300'
+                        }`}
+                      >
+                        <ListingLogo
+                          name={sirket.ad}
+                          logoUrl={sirket.logo}
+                          className="!h-full !w-full !rounded-full !border-0 !p-1 !text-sm"
+                        />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          {!anaGiris && yaklasanBasvurular.length > 0 && (
+            /*
+              YAKLAŞAN SON BAŞVURULAR (22 Aralık 2026 tasarımı): son başvurusu
+              bugün ya da sonra olan en yakın üç ilan. 0-7 gün kala kutu
+              kırmızı tonda, gerisi nötr — ana sayfa çipiyle aynı sınır (#731).
+              Son başvuru tarihi yazan ilan yoksa kart çizilmiyor.
+            */
+            <section aria-labelledby="yaklasan-son-basvurular" className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
+              <h2 id="yaklasan-son-basvurular" className="flex items-center gap-2 text-[15px] font-extrabold tracking-tight text-gray-900">
+                <Calendar aria-hidden className="h-5 w-5 text-blue-600" />
+                Yaklaşan Son Başvurular
+              </h2>
+              <ul className="mt-2 divide-y divide-gray-100">
+                {yaklasanBasvurular.map(({ ilan, gun, ay, yakin }) => (
+                  <li key={ilan.id}>
+                    <a
+                      href={`/ilan/${listingSlug(ilan)}`}
+                      onClick={(olay) => {
+                        const kayit = matchedData.find((x) => x.listing.id === ilan.id);
+                        if (!kayit || olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+                        olay.preventDefault();
+                        onViewDetails(kayit.listing, kayit.match);
+                      }}
+                      className="flex min-h-11 items-center gap-3 rounded-lg py-2.5 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                    >
+                      <span
+                        className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl ${
+                          yakin ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        <span className="sr-only">Son başvuru: </span>
+                        <span className="text-lg font-black leading-5 tabular-nums">{gun}</span>
+                        <span className="text-[11px] font-bold leading-3">{ay}</span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-slate-900" title={ilan.title}>
+                          {ilan.title}
+                        </span>
+                        <span className="block truncate text-[13px] text-slate-600">{ilan.companyName}</span>
+                      </span>
+                      <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {anaGiris ? (
           <section aria-labelledby="hizli-ozet" className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
             <h2 id="hizli-ozet" className="flex items-center gap-2 text-[15px] font-extrabold tracking-tight text-gray-900">
@@ -4237,40 +4561,10 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           </aside>
 
           {/*
-            "KARİYERİNE BİR ADIM ÖNDE BAŞLA" (10 Ekim 2026, referans tasarım)
-
-            Tanıtım kartı; bir iddia ya da sayı taşımıyor. Görseldeki mobil
-            uygulama kartı EKLENMEDİ: StajımVar'ın yayımlanmış bir uygulaması
-            ve geçerli mağaza bağlantısı yok — olmayan bir uygulamaya "indir"
-            düğmesi koymak yanlış bir iddia olurdu.
+            "Kariyerine bir adım önde başla" tanıtım kartı /staj-ilanlari'dan
+            kalktı (22 Aralık 2026 tasarımı): bilgi taşımıyordu ve sağ sütunun
+            yerini artık gerçek veriyle dolu iki kart alıyor.
           */}
-          <div className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-blue-50 p-5 shadow-xs xl:pr-28">
-            <p className="text-lg font-extrabold leading-snug tracking-tight text-gray-900">
-              Kariyerine bir adım önde başla.
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-gray-600">
-              Sana en uygun staj fırsatlarını keşfet, ağını genişlet, geleceğini şekillendir.
-            </p>
-            {/* Tasarımdaki düğme: gerçek "Fırsatlar" sayfasına gidiyor (burs, yarışma, program). */}
-            <a
-              href="/firsatlar"
-              onClick={(olay) => {
-                if (!onNavigate || olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
-                olay.preventDefault();
-                onNavigate('/firsatlar');
-              }}
-              className="relative z-10 mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white shadow-xs hover:bg-blue-700"
-            >
-              Fırsatları Keşfet
-              <ArrowRight aria-hidden className="h-4 w-4" />
-            </a>
-            <span
-              aria-hidden
-              className="absolute right-5 top-1/2 hidden h-16 w-16 -translate-y-1/2 -rotate-6 xl:flex items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-600/30"
-            >
-              <GraduationCap className="h-9 w-9 text-white" strokeWidth={1.75} />
-            </span>
-          </div>
           </>
           )}
 

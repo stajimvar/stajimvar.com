@@ -28,6 +28,8 @@ import { ILAN_TIPI_ETIKETI } from '../lib/ilan-hedefi.mjs';
 import { KART_EYLEMI } from '../lib/kart-cta';
 import { ILAN_KAYNAGI } from '../lib/urun-metni';
 import { tarihMetni } from '../lib/tarih.mjs';
+import { eklenmeMetni } from '../lib/zaman';
+import { yeniIlanMi } from '../lib/ilanlar-yan-sutun.mjs';
 import { YUZEY } from '../ui/tokens';
 /*
   Staj türü kararı ayrı dosyada: kart ve detay AYNI kuralı kullanıyor
@@ -130,6 +132,14 @@ interface InternshipCardProps {
    * değişmiyor. Yalnız ana sayfanın liste görünümünde veriliyor.
    */
   satir?: boolean;
+  /**
+   * /staj-ilanlari masaüstü yatay kartı (22 Aralık 2026 tasarımı), yalnız
+   * `lg:` ve üstünde: yuvarlak logo, başlığın yanında "Yeni" rozeti (son 7
+   * gün), konum / çalışma biçimi / tür çipleri ve alt satırda son başvuru
+   * ile eklenme zamanı. Telefon ve tablette kart değişmiyor — yeni sınıfların
+   * hepsi `lg:` önekli, yeni öğeler `hidden lg:…`.
+   */
+  yatay?: boolean;
 }
 
 export const InternshipCard: React.FC<InternshipCardProps> = ({
@@ -146,9 +156,14 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
   yuzey = false,
   cografyaEtiketi = false,
   satir = false,
+  yatay = false,
 }) => {
   /* Kompakt satırın sınıfları yalnız `satir` verilince; hepsi `xl:` önekli. */
   const S = (sinif: string) => (satir ? ` ${sinif}` : '');
+  const Y = (sinif: string) => (yatay ? ` ${sinif}` : '');
+  /* Yalnız veride varsa: tarih yoksa rozet de eklenme satırı da yok. */
+  const yeni = yatay && yeniIlanMi(listing.postedAt);
+  const eklenme = yatay ? eklenmeMetni(listing.postedAt, Boolean(listing.postedAtDogrulandi)) : null;
   /*
     UYUM PUANI LOGONUN ETRAFINDA HALKA OLARAK
 
@@ -278,7 +293,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
           <ListingLogo
             name={listing.companyName}
             logoUrl={listing.companyLogo || undefined}
-            className={`!h-20 !w-20 !rounded-xl !p-2 !text-2xl${S('xl:!h-14 xl:!w-14 xl:!text-lg')}`}
+            className={`!h-20 !w-20 !rounded-xl !p-2 !text-2xl${S('xl:!h-14 xl:!w-14 xl:!text-lg')}${Y('lg:!rounded-full lg:!p-3 lg:shadow-xs')}`}
           />
         </div>
 
@@ -302,6 +317,11 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
             >
               {listing.title}
             </a>
+            {yeni && (
+              <span className="ml-2 hidden rounded-full bg-blue-600 px-2 py-0.5 align-middle text-[11px] font-bold leading-4 text-white lg:inline-block">
+                Yeni
+              </span>
+            )}
           </h3>
           <p className={`mt-0.5 break-words pr-10 text-sm leading-5 text-gray-700${S('xl:col-start-1 xl:row-start-2 xl:mt-0 xl:pr-0')}`}>
             {listing.companyName}
@@ -321,7 +341,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 (`title` olarak kartta da var).
               */}
               {(konumMetni || calismaMetni) && (
-                <p className={`flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-gray-600${S('xl:flex-nowrap')}`}>
+                <p className={`flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-gray-600${S('xl:flex-nowrap')}${Y('lg:hidden')}`}>
                   {konumMetni && (
                     <span className="inline-flex min-w-0 items-start gap-1.5">
                       <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
@@ -338,7 +358,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 </p>
               )}
               {(yurtdisi || turkiyeEtiketi || tipEtiketi) && (
-                <p className={`mt-2 flex min-w-0 flex-wrap items-center gap-1.5${S('xl:hidden')}`}>
+                <p className={`mt-2 flex min-w-0 flex-wrap items-center gap-1.5${S('xl:hidden')}${Y('lg:hidden')}`}>
                   {turkiyeEtiketi && (
                     <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold leading-5 text-blue-700">
                       Türkiye
@@ -357,16 +377,62 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                 </p>
               )}
               {sonBasvuru && (
-                <p className={`mt-2 flex items-center gap-1.5 text-xs leading-4 text-gray-600${S('xl:mt-0 xl:whitespace-nowrap xl:text-sm xl:leading-5')}`}>
+                <p className={`mt-2 flex items-center gap-1.5 text-xs leading-4 text-gray-600${S('xl:mt-0 xl:whitespace-nowrap xl:text-sm xl:leading-5')}${Y('lg:hidden')}`}>
                   <Calendar aria-hidden className="h-4 w-4 shrink-0 text-gray-500" />
                   <span>
                     Son başvuru: <strong className="font-semibold text-gray-800">{sonBasvuru}</strong>
                   </span>
                 </p>
               )}
+              {yatay && (konumMetni || calismaMetni || tipEtiketi || yurtdisi || turkiyeEtiketi) && (
+                /*
+                  Masaüstü çipleri: aynı üç bilgi (konum, çalışma biçimi, tür)
+                  ince kenarlı kutularda. Satır `flex-wrap`: sığmayan çip alt
+                  satıra iniyor, yatay kaydırma yok.
+                */
+                <ul aria-label="İlan bilgileri" className="mt-2 hidden flex-wrap items-center gap-1.5 lg:flex">
+                  {konumMetni && (
+                    <li className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[13px] leading-4 text-slate-700">
+                      <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                      <span className="min-w-0 break-words">{konumMetni}</span>
+                    </li>
+                  )}
+                  {calismaMetni && (
+                    <li className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[13px] leading-4 text-slate-700">
+                      <Building2 aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                      {calismaMetni}
+                    </li>
+                  )}
+                  {tipEtiketi && (
+                    <li className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[13px] leading-4 text-slate-700">
+                      <Briefcase aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                      {tipEtiketi}
+                    </li>
+                  )}
+                  {(yurtdisi || turkiyeEtiketi) && (
+                    <li className="inline-flex items-center rounded-lg bg-blue-50 px-2 py-1 text-[13px] font-semibold leading-4 text-blue-700">
+                      {yurtdisi ? 'Yurtdışı' : 'Türkiye'}
+                    </li>
+                  )}
+                </ul>
+              )}
+              {yatay && (sonBasvuru || eklenme) && (
+                <p className="mt-2 hidden flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-5 text-slate-600 lg:flex">
+                  {sonBasvuru && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar aria-hidden className="h-4 w-4 shrink-0 text-slate-500" />
+                      <span>
+                        Son başvuru: <strong className="font-semibold text-slate-800">{sonBasvuru}</strong>
+                      </span>
+                    </span>
+                  )}
+                  {sonBasvuru && eklenme && <span aria-hidden className="text-slate-400">•</span>}
+                  {eklenme && <span>{eklenme}</span>}
+                </p>
+              )}
             </div>
             <div
-              className={`relative z-10 ml-auto shrink-0${S(
+              className={`relative z-10 ml-auto shrink-0${Y('lg:self-center')}${S(
                 'xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:ml-0 xl:self-end xl:justify-self-end',
               )}`}
             >

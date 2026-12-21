@@ -121,7 +121,9 @@ export const SirketSeridi: React.FC<{
    * Haplar kendi alanında kaymaya devam ediyor; bu öğe kaymıyor.
    */
   sagda?: React.ReactNode;
-}> = ({ sirketler, secili, toplam, onSec, bolge, onBolge, donuk = null, donukSayi = null, onCevir, sagda }) => (
+  /** Kaba eklenen sınıf (/staj-ilanlari masaüstünde `lg:hidden`: orada bölge hapları üst bölümde). */
+  sinif?: string;
+}> = ({ sirketler, secili, toplam, onSec, bolge, onBolge, donuk = null, donukSayi = null, onCevir, sagda, sinif }) => (
   /*
     Telefonda ekranın iki kenarına yaslı bant; altındaki ince çizgi
     ilanların başladığı yeri gösteriyor. Geniş ekranda sütunun içinde
@@ -129,7 +131,7 @@ export const SirketSeridi: React.FC<{
   */
   <nav
     aria-label="İlanları daralt"
-    className="-mx-4 border-b border-gray-200 bg-white py-1 sm:mx-0 sm:rounded-2xl sm:border"
+    className={`-mx-4 border-b border-gray-200 bg-white py-1 sm:mx-0 sm:rounded-2xl sm:border${sinif ? ` ${sinif}` : ''}`}
   >
     <div className="flex items-center">
     {/* YatayKaydirma kendi dış kabını çiziyor; büyüyen ve daralabilen kap burada. */}
