@@ -53,15 +53,16 @@ const TEMEL_GUNCELLEME = '16 Ağustos 2026';
 
 const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   hakkimizda: '18 Ağustos 2026',
-  // Çerezsiz ziyaret ölçümü eklendi ve AdSense doğrulama betiğinin zaten
-  // yüklendiği açıkça yazıldı; ikisi de bu iki metni değiştirdi.
-  'cerez-politikasi': '19 Ağustos 2026',
+  // 21 Aralık 2026: çerez bandı, izne bağlı AdSense betiği ve AdSense'in
+  // istediği üçüncü taraf reklam çerezi açıklamaları işlendi.
+  'cerez-politikasi': '21 Aralık 2026',
   // 24 Kasım 2026: profil fotoğrafı, sosyal profil ve mesajlar, onaya bağlı
   // iletişim paylaşımı, bildirim e-postaları (Resend), kendi ziyaret ölçümümüz,
   // zorunlu okul/bölüm/şehir ve kullanıcının kendi hesabını silmesi işlendi.
   // "E-posta göndermiyoruz" ve "teklif kabulünde iletişim açılır" ifadeleri
   // artık doğru değildi.
-  gizlilik: '24 Kasım 2026',
+  // 21 Aralık 2026: AdSense reklam çerezi açıklamaları ve Google bağlantıları.
+  gizlilik: '21 Aralık 2026',
   'kvkk-aydinlatma-metni': '24 Kasım 2026',
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
   guvenlik: '26 Kasım 2026',
@@ -453,10 +454,63 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 merkezli). <strong>Google ve Microsoft</strong> — yalnızca o hesapla giriş
                 yapmayı seçerseniz.
               </p>
+              {/*
+                AdSense'in yayıncıdan istediği açıklamalar (21 Aralık 2026): üçüncü
+                taraf sağlayıcıların önceki ziyaretlere dayalı reklam için çerez
+                kullandığı, Google'ın reklam çerezleri, kişiselleştirmeyi kapatma
+                yolları ve "Google verileri nasıl kullanıyor" sayfası. Eski metin
+                "betik her sayfada yükleniyor" diyordu; betik artık yalnızca rıza
+                verilmişse ve yalnızca reklama uygun rehberlerde yükleniyor.
+              */}
               <p>
-                Reklam tarafında Google AdSense entegre: doğrulama betiği her sayfada
-                yükleniyor, reklam birimi ise yalnızca öğrenci rehberlerinin bir
-                bölümünde çiziliyor. Ayrıntısı{' '}
+                <strong>Reklam (Google AdSense).</strong> Sitede Google AdSense ile reklam
+                gösteriyoruz. Reklam birimi yalnızca bazı öğrenci rehberlerinde var; ilan,
+                şirket, burs, fırsat, etkinlik, hesap ve yasal sayfalarda reklam
+                göstermiyoruz. AdSense betiği yalnızca çerez bandında reklama izin
+                verirseniz ve yalnızca bu rehberlerde yükleniyor.
+              </p>
+              <p>
+                Google dahil üçüncü taraf sağlayıcılar, bu siteye ya da başka sitelere
+                yaptığınız önceki ziyaretlere dayanarak reklam göstermek için çerez
+                kullanır. Google&apos;ın reklam çerezleri, Google&apos;ın ve iş
+                ortaklarının size bu siteye ve internetteki başka sitelere yaptığınız
+                ziyaretlere göre reklam göstermesini sağlar. Reklam gösterilirken Google,
+                IP adresiniz ve tarayıcı bilgileriniz gibi verileri işleyebilir, çerez ve
+                web işaretçisi (beacon) kullanabilir. Google&apos;ın bu verileri nasıl
+                kullandığını{' '}
+                <a
+                  href="https://policies.google.com/technologies/partner-sites"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-blue-600 hover:underline"
+                >
+                  Google&apos;ın iş ortaklarının sitelerindeki veri kullanımı
+                </a>{' '}
+                sayfasında okuyabilirsiniz.
+              </p>
+              <p>
+                Kişiselleştirilmiş reklamı{' '}
+                <a
+                  href="https://adssettings.google.com"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-blue-600 hover:underline"
+                >
+                  Google Reklam Ayarları
+                </a>{' '}
+                sayfasından kapatabilirsiniz. Üçüncü taraf sağlayıcıların kişiselleştirilmiş
+                reklam çerezlerini{' '}
+                <a
+                  href="https://www.aboutads.info/choices"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-blue-600 hover:underline"
+                >
+                  aboutads.info
+                </a>{' '}
+                üzerinden kapatabilirsiniz. Reklam iznini istediğiniz zaman sayfanın
+                altındaki &quot;Çerez tercihleri&quot; bağlantısından geri alabilirsiniz.
+                Çerezlerin ayrıntısı{' '}
                 <a href="/cerez-politikasi" className="text-blue-600 hover:underline">
                   Çerez Politikası
                 </a>{' '}
@@ -548,36 +602,83 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
         {slug === 'cerez-politikasi' && (
           <>
             <Section title="Kullandığımız çerezler">
+              {/*
+                21 Aralık 2026: eski metin "takip çerezi kullanmıyoruz", "onay bandı
+                göstermiyoruz" ve "AdSense betiği tüm sayfalarda açılıyor" diyordu.
+                Üçü de artık doğru değildi: çerez bandı var, reklam çerezleri
+                yalnızca izinle ve yalnızca reklama uygun rehberlerde devreye
+                giriyor. AdSense'in istediği açıklamalar da buraya eklendi.
+              */}
               <p>
-                Site <strong>takip çerezi kullanmıyor</strong> ve ziyaretinizi kişi
-                bazında izlemiyor.
+                Sitenin çalışması için gereken <strong>zorunlu çerezler</strong> (oturum ve
+                güvenlik) dışında çerez kullanmak için izninizi istiyoruz. İlk ziyaretinizde
+                çıkan çerez bandında reklamı kabul edebilir ya da reddedebilirsiniz.
+                Seçiminizi istediğiniz zaman sayfanın altındaki &quot;Çerez tercihleri&quot;
+                bağlantısından değiştirebilirsiniz.
               </p>
               <p>
                 <strong>Ziyaret ölçümü:</strong> Hangi sayfaların ne kadar görüntülendiğini
                 Cloudflare Web Analytics ile sayıyoruz. Bu araç{' '}
                 <strong>çerez koymuyor</strong> ve parmak izi çıkarmıyor; ziyaret edilen
                 adres, yönlendiren site, ülke ve tarayıcı türü gibi toplu veriler
-                kaydediliyor. Sizi tanımlayan bir kayıt tutulmuyor, bu yüzden onay bandı da
-                göstermiyoruz.
+                kaydediliyor. Sizi tanımlayan bir kayıt tutulmuyor.
               </p>
               <p>
-                <strong>Reklam:</strong> AdSense betiği her sayfada yükleniyor; reklam
-                birimi ise yalnızca öğrenci rehberlerinin bir bölümünde çiziliyor. İlan,
-                şirket, burs, fırsat ve etkinlik sayfalarında reklam birimi yok. Google bir reklam
-                gösterdiğinde kendi reklam ve ölçüm çerezlerini kullanabiliyor; bu
-                çerezler bize değil Google'a ait ve verileri nasıl işlediğini kendi
-                gizlilik politikasında açıklıyor. Birimlere her zaman reklam dönmüyor,
-                ama betik yüklendiği için bu bölüm "reklam yok" diye okunmamalı.
-                Kişiselleştirilmiş reklamı{' '}
+                <strong>Reklam (Google AdSense):</strong> Reklam birimi yalnızca bazı öğrenci
+                rehberlerinde var. İlan, şirket, burs, fırsat, etkinlik, hesap ve yasal
+                sayfalarda reklam göstermiyoruz. AdSense betiği yalnızca çerez bandında
+                reklama izin verdiyseniz ve yalnızca bu rehberlerde yükleniyor; izin
+                vermediyseniz Google&apos;a reklam isteği gitmiyor.
+              </p>
+              <p>
+                Google dahil üçüncü taraf sağlayıcılar, bu siteye ya da başka sitelere
+                yaptığınız önceki ziyaretlere dayanarak reklam göstermek için çerez
+                kullanır. Google&apos;ın reklam çerezleri, Google&apos;ın ve iş
+                ortaklarının size bu siteye ve internetteki başka sitelere yaptığınız
+                ziyaretlere göre reklam göstermesini sağlar. Bu çerezler bize değil
+                Google&apos;a ve iş ortaklarına aittir; Google reklam gösterirken IP adresi,
+                tarayıcı bilgisi, çerez ve web işaretçisi (beacon) kullanabilir.
+                Ayrıntılar{' '}
                 <a
-                  href="https://myadcenter.google.com"
+                  href="https://policies.google.com/technologies/partner-sites"
                   target="_blank"
                   rel="noreferrer noopener"
                   className="font-semibold text-blue-600 hover:underline"
                 >
-                  Google reklam ayarları
+                  Google&apos;ın iş ortaklarının sitelerindeki veri kullanımı
                 </a>{' '}
-                sayfasından kapatabilirsiniz.
+                ve{' '}
+                <a
+                  href="https://policies.google.com/technologies/ads"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="font-semibold text-blue-600 hover:underline"
+                >
+                  Google&apos;ın reklam teknolojileri
+                </a>{' '}
+                sayfalarında.
+              </p>
+              <p>
+                Kişiselleştirilmiş reklamı{' '}
+                <a
+                  href="https://adssettings.google.com"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="font-semibold text-blue-600 hover:underline"
+                >
+                  Google Reklam Ayarları
+                </a>{' '}
+                sayfasından kapatabilirsiniz. Üçüncü taraf sağlayıcıların kişiselleştirilmiş
+                reklam çerezlerini{' '}
+                <a
+                  href="https://www.aboutads.info/choices"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="font-semibold text-blue-600 hover:underline"
+                >
+                  aboutads.info
+                </a>{' '}
+                üzerinden kapatabilirsiniz.
               </p>
               <p>
                 Hesabınız varsa oturumunuzu açık tutmak için bir <strong>oturum
@@ -739,7 +840,16 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 <strong>Reklam:</strong> rehber yazılarında Google reklamları gösterilebiliyor.
                 Google reklam gösterdiğinde kendi çerezlerini kullanabilir; bu çerezler
                 Google&apos;a aittir. Profil, özgeçmiş ve başvuru bilgileriniz reklamverenlere ya
-                da Google&apos;a verilmez. Ayrıntılar{' '}
+                da Google&apos;a verilmez. Google&apos;ın reklam verilerini nasıl kullandığı{' '}
+                <a
+                  href="https://policies.google.com/technologies/partner-sites"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="font-semibold text-blue-700 hover:underline"
+                >
+                  bu sayfada
+                </a>
+                . Ayrıntılar{' '}
                 <a href="/cerez-politikasi" className="font-semibold text-blue-700 hover:underline">
                   Çerez Politikası
                 </a>
