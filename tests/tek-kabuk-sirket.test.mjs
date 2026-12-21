@@ -106,9 +106,9 @@ test('şirket ekranları ortak kabukta; eski kabuk ve eski portal sekmeleri yok'
   /* "İŞVEREN" rozeti korunuyor; masaüstünde hesap bağlantısı /sirket/profil. */
   assert.match(HEADER, /\{sirketKabugu && \(\s*<span[^>]*font-mono[^>]*>\s*İşveren/);
   assert.match(HEADER, /data-testid="header-sirket-hesabi"/);
-  /* Öğrenci alt menüsü DEĞİŞMEDİ: aynı sıra, aynı adresler. */
+  /* Öğrenci alt menüsü (21 Aralık 2026): Ana Sayfa · İlanlar · Topluluk · Rehber. */
   const ogrenci = HEADER.slice(HEADER.indexOf('aria-label="Mobil Alt Navigasyon"'), HEADER.indexOf('aria-label="Mobil Alt Şirket Navigasyon"'));
-  assert.deepEqual([...ogrenci.matchAll(/href="([^"]+)"/g)].map((e) => e[1]), ['/', '/firsatlar', '/baglantilar', '/rehber']);
+  assert.deepEqual([...ogrenci.matchAll(/href="([^"]+)"/g)].map((e) => e[1]), ['/', '/staj-ilanlari', '/baglantilar', '/rehber']);
 });
 
 test('şirket sekmeleri dürüst: Fırsatlar şirkette yok, Başvuranlar tam sayfa, Ağım tek boş kart, Rehber şirket yazısı üstte', () => {
