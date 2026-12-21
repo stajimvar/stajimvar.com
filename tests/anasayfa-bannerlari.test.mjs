@@ -119,5 +119,5 @@ test('Pano telefonda 20:7 (basılı metni kırpmayan en uzun oran), geniş ekran
   const vitrin = fs.readFileSync(new URL('../src/components/anasayfa/AnaSayfaVitrini.tsx', import.meta.url), "utf8");
   const pano = fs.readFileSync(new URL('../src/components/anasayfa/AnaSayfaPanosu.tsx', import.meta.url), "utf8");
   assert.match(vitrin, /className="order-1 min-w-0 lg:order-none">\s*<AnaSayfaPanosu/);
-  assert.match(pano, /relative aspect-\[20\/7\] w-full overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-\[3\/1\]/);
+  assert.match(pano, /relative aspect-\[20\/7\] w-full touch-pan-y overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-\[3\/1\]/);
 });
