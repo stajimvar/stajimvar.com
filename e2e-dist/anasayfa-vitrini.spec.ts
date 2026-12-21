@@ -35,10 +35,18 @@ test('masaüstü: vitrin, Ana Sayfa sekmesi ve tıklanınca /staj-ilanlari', asy
   await expect(page.locator('#nav-tab-home')).toHaveAttribute('aria-current', 'page');
 });
 
-test('telefon: ana sayfa ilan akışı, vitrin yok', async ({ page }) => {
+/* 21 Aralık 2026 (kullanıcı isteği): vitrin telefonda da; tek sütun, yatay taşma yok; ilan akışı /staj-ilanlari'nda. */
+test('telefon: ana sayfada vitrin tek sütunda, ilan akışı /staj-ilanlari', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  const vitrin = page.getByTestId('anasayfa-vitrini');
+  await expect(vitrin).toBeVisible({ timeout: 20_000 });
+  await expect(vitrin.getByRole('heading', { name: 'Öne Çıkan İlanlar' })).toBeVisible();
+  const tasma = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(tasma).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: `${ONIZLEME}/telefon-390.png`, fullPage: false });
+
+  await page.goto('/staj-ilanlari');
   await page.waitForTimeout(2500);
   await expect(page.getByTestId('anasayfa-vitrini')).toHaveCount(0);
-  await page.screenshot({ path: `${ONIZLEME}/telefon-390.png`, fullPage: false });
 });

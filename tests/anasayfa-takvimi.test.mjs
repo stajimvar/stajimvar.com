@@ -91,9 +91,9 @@ test('takvimin gösterdiği rehber yazılarının hepsi var', () => {
   for (const slug of sluglar) assert.ok(rehberler.includes(`slug: '${slug}'`), slug);
 });
 
-test('masaüstü vitrin yalnız geniş ekranda ve "/" adresinde', () => {
+test('vitrin "/" adresinde (21 Aralık 2026: telefonda da), ilan listesi /staj-ilanlari', () => {
   const app = fs.readFileSync('src/App.tsx', 'utf8');
-  assert.match(app, /anaSayfaVitriniGoster = genisEkran && kabukRolu === 'student' && temizYol === '\/' && !stajIlanlariAdresi/);
+  assert.match(app, /anaSayfaVitriniGoster = kabukRolu === 'student' && temizYol === '\/' && !stajIlanlariAdresi/);
   const header = fs.readFileSync('src/components/Header.tsx', 'utf8');
   /* 21 Aralık 2026: telefonun alt menüsünde ayrı "Ana Sayfa" (/) ve "İlanlar" (/staj-ilanlari). */
   assert.match(header, /altMenuOgesi\(anaSayfadaMi\)/);
