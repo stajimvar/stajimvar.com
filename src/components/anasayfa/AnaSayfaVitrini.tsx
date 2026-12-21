@@ -221,7 +221,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         kategoriler, öne çıkan ilanlar + kariyerini geliştir, dönem
         banner'ları, duyurular, kariyer takvimi.
       */}
-      <div className="grid grid-cols-1 gap-3 px-4 pt-3 sm:px-0 lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] lg:gap-4 lg:pt-0">
+      <div className="grid grid-cols-1 gap-3 pt-3 lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] lg:gap-4 lg:pt-0">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
           {/* 19 Aralık 2026 (kullanıcı isteği): vitrin yerine koyu/açık dönüşümlü banner panosu. */}
           <div className="order-1 min-w-0 lg:order-none">
@@ -234,16 +234,25 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             <BannerSirasi bannerlar={bannerlar} tik={tik} />
           </div>
           {/* Alt satır sütunun kalanını doldurur: iki kart sağ sütunla aynı çizgide biter. */}
-          <div className="order-4 grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:order-none">
-            <OneCikanIlanlar
-              ogrenci={ogrenci}
-              katalog={katalog}
-              populer={populer}
-              sonBasvuru={sonBasvuru}
-              tik={tik}
-              onGirisYap={onGirisYap}
-            />
-            <KariyeriniGelistir tik={tik} />
+          {/*
+            Telefonda (md altı) satır `contents`: öne çıkan ilanlar (4) → dönem
+            banner'ları (5) → kariyerini geliştir (6) — 21 Aralık 2026,
+            kullanıcı işaretli ekranla banner'ları kartların önüne aldı.
+          */}
+          <div className="contents md:order-4 md:grid md:min-w-0 md:flex-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-3 lg:order-none">
+            <div className="order-4 flex min-w-0 flex-col md:order-none [&>section]:flex-1">
+              <OneCikanIlanlar
+                ogrenci={ogrenci}
+                katalog={katalog}
+                populer={populer}
+                sonBasvuru={sonBasvuru}
+                tik={tik}
+                onGirisYap={onGirisYap}
+              />
+            </div>
+            <div className="order-6 flex min-w-0 flex-col md:order-none [&>section]:flex-1">
+              <KariyeriniGelistir tik={tik} />
+            </div>
           </div>
         </div>
         <aside className="contents lg:flex lg:flex-col lg:gap-3" aria-label="Sana özel">
@@ -256,11 +265,11 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
               onKayitOl={onKayitOl}
             />
           </div>
-          <div className="order-6 min-w-0 lg:order-none">
+          <div className="order-7 min-w-0 lg:order-none">
             <Duyurular satirlar={duyurular} tik={tik} />
           </div>
           {/* Takvim sütunun kalanını doldurur. */}
-          <div className="order-7 flex min-w-0 flex-1 flex-col lg:order-none [&>section]:flex-1">
+          <div className="order-8 flex min-w-0 flex-1 flex-col lg:order-none [&>section]:flex-1">
             <KariyerTakvimi satirlar={takvim} tik={tik} />
           </div>
         </aside>
@@ -643,7 +652,7 @@ const OneCikanIlanlar: React.FC<{
   if (!aktif) return null;
 
   return (
-    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-labelledby="one-cikan-baslik">
+    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" aria-labelledby="one-cikan-baslik">
       <div className="flex items-center justify-between gap-4">
         <h2 id="one-cikan-baslik" className="text-lg font-bold text-slate-900">
           Öne Çıkan İlanlar
