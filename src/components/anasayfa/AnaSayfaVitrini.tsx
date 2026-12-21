@@ -6,16 +6,20 @@ import {
   BookOpen,
   Bookmark,
   Briefcase,
+  Building2,
   CalendarClock,
   Clock,
   Globe2,
   GraduationCap,
+  Laptop,
   LayoutGrid,
   MapPin,
   Megaphone,
   Plane,
   Search,
+  SlidersHorizontal,
   Trophy,
+  Wifi,
 } from 'lucide-react';
 import type { InternshipListing, StudentProfile } from '../../types';
 import type { PublishedListingsCatalogPage } from '../../lib/queries';
@@ -234,9 +238,11 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         TELEFONDA DA AYNI VİTRİN (21 Aralık 2026, kullanıcı isteği): geniş
         ekranda iki sütun; dar ekranda tek sütun ve sütun sarmalayıcıları
         `contents` olup öğeler `order` ile diziliyor: pano (1), arama (2),
-        kategori ızgarası (3), karşılama / profil kartı (4), öne çıkan
-        ilanlar (5), dönem banner'ları (6), kariyerini geliştir (7),
-        duyurular (8), kariyer takvimi (9). Arama ve dört sütunlu ızgara
+        kategori ızgarası (3), öne çıkan ilanlar (4), karşılama / profil
+        kartı (5), dönem banner'ları (6), kariyerini geliştir (7),
+        duyurular (8), kariyer takvimi (9). 21 Aralık 2026 revizyonu
+        (kullanıcı isteği): ilanlar kategorilerin hemen altında başlasın,
+        profil kartı ilk ekranı ilanlardan önce kapatmasın. Arama ve üç sütunlu ızgara
         yalnız lg altında (kullanıcının telefon görseli); geniş ekranda
         sayılı kategori kartları ve üst çubuktaki arama duruyor — ikisi
         aynı anda görünmüyor.
@@ -248,7 +254,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             <AnaSayfaPanosu tik={tik} />
           </div>
           <div className="order-2 min-w-0 lg:hidden">
-            <AramaKutusu onAra={onAra} />
+            <AramaKutusu onAra={onAra} tik={tik} />
           </div>
           <div className="order-3 min-w-0 lg:hidden">
             <KategoriIzgarasi sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
@@ -261,12 +267,12 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
           </div>
           {/* Alt satır sütunun kalanını doldurur: iki kart sağ sütunla aynı çizgide biter. */}
           {/*
-            Telefonda (md altı) satır `contents`: öne çıkan ilanlar (5) → dönem
+            Telefonda (md altı) satır `contents`: öne çıkan ilanlar (4) → dönem
             banner'ları (6) → kariyerini geliştir (7) — 21 Aralık 2026,
             kullanıcı işaretli ekranla banner'ları kartların önüne aldı.
           */}
-          <div className="contents md:order-5 md:grid md:min-w-0 md:flex-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-3 lg:order-none">
-            <div className="order-5 flex min-w-0 flex-col md:order-none [&>section]:flex-1">
+          <div className="contents md:order-4 md:grid md:min-w-0 md:flex-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-3 lg:order-none">
+            <div className="order-4 flex min-w-0 flex-col md:order-none [&>section]:flex-1">
               <OneCikanIlanlar
                 ogrenci={ogrenci}
                 katalog={katalog}
@@ -284,7 +290,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         <aside className="contents lg:flex lg:flex-col lg:gap-3" aria-label="Sana özel">
           {/*
             Sarmalayıcı kutunun içinde: kart çizilmediğinde boş bir
-            `order-4` kalsaydı aside'ın lg:gap-3 aralığı yine sayılırdı.
+            `order-5` kalsaydı aside'ın lg:gap-3 aralığı yine sayılırdı.
           */}
           <KarsilamaKutusu
             ogrenci={ogrenci}
@@ -427,7 +433,7 @@ const KategoriKartlari: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
   tutucunun üç sözü de gerçek bir sonuca karşılık geliyor. Gerçek
   <form action>: betik yüklenmeden de aynı adrese gider.
 */
-const AramaKutusu: React.FC<{ onAra: (terim: string) => void }> = ({ onAra }) => {
+const AramaKutusu: React.FC<{ onAra: (terim: string) => void; tik: Tik }> = ({ onAra, tik }) => {
   const [terim, setTerim] = React.useState('');
   return (
     <form
@@ -449,14 +455,33 @@ const AramaKutusu: React.FC<{ onAra: (terim: string) => void }> = ({ onAra }) =>
         placeholder="Staj, burs veya şirket ara"
         aria-label="Staj, burs veya şirket ara"
         enterKeyHint="search"
-        className={`block min-h-12 w-full rounded-full border border-slate-200 bg-white pl-12 pr-4 text-[15px] text-slate-900 shadow-sm placeholder:text-slate-400 ${ODAK_HALKASI}`}
+        className={`block min-h-12 w-full rounded-full border border-slate-200 bg-white pl-12 pr-16 text-[15px] text-slate-900 shadow-sm placeholder:text-slate-400 ${ODAK_HALKASI}`}
       />
+      {/*
+        SÜZGEÇ DÜĞMESİ: ilan listesinin süzgeç paneli adresten açılmıyor
+        (MatchedInternshipsView'de `filtreAcik` yalnız yerel durum, URL
+        parametresi yok). Bu yüzden /staj-ilanlari'ya gidiyor; panel orada
+        üst çubuktaki süzgeç düğmesiyle açılıyor. Var olmayan bir parametre
+        uydurulmadı.
+      */}
+      <span aria-hidden className="pointer-events-none absolute right-14 top-1/2 h-6 w-px -translate-y-1/2 bg-slate-200" />
+      <a
+        href="/staj-ilanlari"
+        onClick={tik('/staj-ilanlari')}
+        aria-label="Süzgeçler"
+        className={`absolute right-1.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-blue-700 hover:bg-slate-50 ${ODAK_HALKASI}`}
+      >
+        <SlidersHorizontal className="h-5 w-5" aria-hidden />
+      </a>
     </form>
   );
 };
 
 /*
-  KATEGORİ IZGARASI (telefon, 21 Aralık 2026): dört sütun, sayı yok.
+  KATEGORİ IZGARASI (telefon, 21 Aralık 2026): üç sütun x iki satır, sayı
+  yok. Etkinlikler kutucuğu kullanıcının hedef görünümünde yok; etkinlikler
+  "Tüm Fırsatlar" listesinde duruyor (o kutucuğun varlık koşulu onları da
+  sayıyor).
   Kutucuk yalnız kendi gerçek sayfası/süzgeci olan ve içinde kayıt bulunan
   kategoride çiziliyor (sayılı kartlarla aynı kural; sayı gösterilmese de
   boş listeye götüren kutucuk yok). "İş İlanları" yok: katalogda iş
@@ -476,7 +501,6 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
           { etiket: 'Burslar', var: sayilar.burslar > 0, href: '/firsatlar?kategori=burslar', ikon: GraduationCap, ikonRengi: 'text-emerald-600', zemin: '' },
           { etiket: 'Programlar', var: sayilar.programlar > 0, href: '/firsatlar?kategori=programlar', ikon: Plane, ikonRengi: 'text-violet-600', zemin: '' },
           { etiket: 'Yarışmalar', var: sayilar.yarismalar > 0, href: '/firsatlar?kategori=yarismalar', ikon: Trophy, ikonRengi: 'text-amber-600', zemin: '' },
-          { etiket: 'Etkinlikler', var: sayilar.etkinlikler > 0, href: '/firsatlar?kategori=kariyer-etkinlikleri', ikon: CalendarClock, ikonRengi: 'text-rose-600', zemin: '' },
           /* /firsatlar "Tümü": bütün fırsat kategorileri tek listede. */
           { etiket: 'Tüm Fırsatlar', var: sayilar.burslar + sayilar.programlar + sayilar.yarismalar + sayilar.etkinlikler > 0, href: '/firsatlar', ikon: LayoutGrid, ikonRengi: 'text-slate-600', zemin: '' },
         ]
@@ -485,18 +509,18 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
 
   if (kutucuklar.length === 0) return null;
   return (
-    <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className="grid grid-cols-4 gap-2">
+    <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className="grid grid-cols-3 gap-3">
       {kutucuklar.map(({ etiket, href, ikon: Ikon, ikonRengi, zemin }) => (
         <a
           key={href}
           href={href}
           onClick={tik(href)}
-          className={`flex min-h-11 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2.5 text-center shadow-sm transition hover:border-blue-200 ${
+          className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 py-2.5 text-center shadow-sm transition hover:border-blue-200 ${
             zemin || 'border-slate-200 bg-white'
           } ${ODAK_HALKASI}`}
         >
           <Ikon className={`h-6 w-6 ${ikonRengi}`} aria-hidden />
-          <span className="text-[11px] font-semibold leading-tight text-slate-800">{etiket}</span>
+          <span className="text-xs font-semibold leading-tight text-slate-800">{etiket}</span>
         </a>
       ))}
     </nav>
@@ -517,7 +541,7 @@ export const KarsilamaKutusu: React.FC<{
 }> = ({ ogrenci, fotografVar, tik, onGirisYap, onKayitOl }) => {
   if (!ogrenci) {
     return (
-      <div className="order-4 min-w-0 lg:order-none">
+      <div className="order-5 min-w-0 lg:order-none">
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="text-base font-bold text-slate-900">StajımVar'a hoş geldin</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
@@ -564,7 +588,7 @@ export const KarsilamaKutusu: React.FC<{
     oraya sığmadığı için lg'de metin üstte tam satır, halka ve düğme altta.
   */
   return (
-    <div className="order-4 min-w-0 lg:order-none">
+    <div className="order-5 min-w-0 lg:order-none">
       <section className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:flex-wrap lg:p-4">
         <svg width="48" height="48" viewBox="0 0 48 48" role="img" aria-label={`Profilin yüzde ${oran} dolu`} className="shrink-0">
           <circle cx="24" cy="24" r={r} fill="#eff6ff" stroke="#dbeafe" strokeWidth="5" />
@@ -657,6 +681,8 @@ const Duyurular: React.FC<{
 /* ------------------------------------------------------------------ */
 
 const CALISMA_SEKLI: Record<string, string> = { Remote: 'Uzaktan', Hybrid: 'Hibrit', 'On-site': 'Ofiste' };
+/* Çalışma modeli ikonu yalnız telefonda (lg:hidden): geniş ekran kartı değişmesin. */
+const CALISMA_IKONU: Record<string, typeof Wifi> = { Remote: Wifi, Hybrid: Laptop, 'On-site': Building2 };
 
 /*
   SON BAŞVURU ÇİPİ — NE ZAMAN KIRMIZI
@@ -702,7 +728,7 @@ export const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik; kayitli: b
       <a
         href={href}
         onClick={tik(href)}
-        className={`flex h-full flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 pr-10 transition hover:border-blue-200 hover:shadow-md ${ODAK_HALKASI}`}
+        className={`flex h-full flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-3 pr-10 shadow-sm transition lg:gap-2.5 lg:p-3.5 lg:pr-10 lg:shadow-none hover:border-blue-200 hover:shadow-md ${ODAK_HALKASI}`}
       >
         <div className="flex items-start gap-3">
           <ListingLogo name={ilan.companyName} logoUrl={ilan.companyLogo} className="!h-11 !w-11" />
@@ -718,7 +744,10 @@ export const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik; kayitli: b
             </span>
           )}
           {CALISMA_SEKLI[ilan.workType] && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5">{CALISMA_SEKLI[ilan.workType]}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 lg:inline">
+              {React.createElement(CALISMA_IKONU[ilan.workType], { className: 'h-3 w-3 lg:hidden', 'aria-hidden': true })}
+              {CALISMA_SEKLI[ilan.workType]}
+            </span>
           )}
           {son && (
             <span

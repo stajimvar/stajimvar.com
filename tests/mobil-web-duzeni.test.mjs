@@ -28,7 +28,7 @@ test('Ana sayfa: telefonda da vitrin; tek sütunda sıralı', () => {
   for (const sira of ['order-1', 'order-2', 'order-3', 'order-4', 'order-5', 'order-6', 'order-7', 'order-8', 'order-9']) assert.ok(vitrin.includes(sira), sira);
 });
 
-test('Ana sayfa telefonda: pano → arama → kategori ızgarası → profil kartı → öne çıkan ilanlar', () => {
+test('Ana sayfa telefonda: pano → arama → kategori ızgarası → öne çıkan ilanlar → profil kartı', () => {
   const vitrin = oku('src/components/anasayfa/AnaSayfaVitrini.tsx');
   const kod = vitrin.replace(/\/\*[\s\S]*?\*\//g, '');
   const sira = (desen) => {
@@ -39,9 +39,11 @@ test('Ana sayfa telefonda: pano → arama → kategori ızgarası → profil kar
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<AnaSayfaPanosu/), 'order-1');
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:hidden">\s*<AramaKutusu/), 'order-2');
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:hidden">\s*<KategoriIzgarasi/), 'order-3');
-  /* Karşılama / profil kartı: iki dalda da aynı sıra. */
-  assert.equal((kod.match(/<div className="order-4 min-w-0 lg:order-none">/g) ?? []).length, 2);
-  assert.equal(sira(/className="(order-\d+) flex min-w-0 flex-col md:order-none \[&>section\]:flex-1">\s*<OneCikanIlanlar/), 'order-5');
+  assert.equal(sira(/className="(order-\d+) flex min-w-0 flex-col md:order-none \[&>section\]:flex-1">\s*<OneCikanIlanlar/), 'order-4');
+  assert.match(kod, /className="contents md:order-4 md:grid/);
+  /* Karşılama / profil kartı: iki dalda da aynı sıra, öne çıkan ilanların altında. */
+  assert.equal((kod.match(/<div className="order-5 min-w-0 lg:order-none">/g) ?? []).length, 2);
+  assert.doesNotMatch(kod, /<div className="order-4 min-w-0 lg:order-none">/);
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<BannerSirasi/), 'order-6');
   assert.equal(sira(/className="(order-\d+) flex min-w-0 flex-col md:order-none \[&>section\]:flex-1">\s*<KariyeriniGelistir/), 'order-7');
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<Duyurular/), 'order-8');
@@ -55,6 +57,13 @@ test('Ana sayfa arama kutusu ilan listesinin gerçek aramasına gidiyor', () => 
   assert.match(vitrin, /role="search"\s+action="\/staj-ilanlari"\s+method="get"/);
   assert.match(vitrin, /name="q"/);
   assert.match(vitrin, /placeholder="Staj, burs veya şirket ara"/);
+  /* Süzgeç düğmesi: gerçek <a>, ilan listesine gider, 44 px hedef. */
+  const bas = vitrin.indexOf('const AramaKutusu');
+  const blok = vitrin.slice(bas, vitrin.indexOf('const KategoriIzgarasi', bas));
+  assert.match(blok, /<a\s+href="\/staj-ilanlari"\s+onClick=\{tik\('\/staj-ilanlari'\)\}\s+aria-label="Süzgeçler"/);
+  assert.match(blok, /grid h-11 w-11/);
+  assert.match(blok, /<SlidersHorizontal className="h-5 w-5" aria-hidden \/>/);
+  assert.match(blok, /absolute right-14 top-1\/2 h-6 w-px/);
   const app = oku('src/App.tsx');
   assert.match(app, /onAra=\{\(q\) => \{\s*setAramaTerimi\(q\);\s*navigate\(aramaAdresi\('\/staj-ilanlari', '', q\)\);/);
 });
@@ -63,18 +72,25 @@ test('Ana sayfa kategori ızgarası: sayı yok, her kutucuk gerçek rota, uydurm
   const vitrin = oku('src/components/anasayfa/AnaSayfaVitrini.tsx');
   const bas = vitrin.indexOf('const KategoriIzgarasi');
   const blok = vitrin.slice(bas, vitrin.indexOf('/* Sağ sütun', bas));
-  assert.match(blok, /grid grid-cols-4/);
+  assert.match(blok, /grid grid-cols-3 gap-3/);
+  /* Sıra: Staj İlanları, Yurt Dışı, Burslar / Programlar, Yarışmalar, Tüm Fırsatlar. */
+  const etiketler = [...blok.matchAll(/etiket: '([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(etiketler, ['Staj İlanları', 'Yurt Dışı', 'Burslar', 'Programlar', 'Yarışmalar', 'Tüm Fırsatlar']);
+  assert.doesNotMatch(blok, /kategori=kariyer-etkinlikleri'|'Etkinlikler'/);
+  assert.match(blok, /min-h-\[76px\]/);
+  assert.match(blok, /rounded-2xl border/);
+  assert.match(blok, /className=\{`h-6 w-6 /);
+  assert.match(blok, /border-blue-100 bg-blue-50/);
+  assert.match(blok, /\.filter\(\(k\) => k\.var\)/);
   for (const href of [
     "'/staj-ilanlari'",
     "'/staj-ilanlari?bolge=yurtdisi'",
     "'/firsatlar?kategori=burslar'",
     "'/firsatlar?kategori=programlar'",
     "'/firsatlar?kategori=yarismalar'",
-    "'/firsatlar?kategori=kariyer-etkinlikleri'",
     "'/firsatlar'",
   ])
     assert.ok(blok.includes(`href: ${href}`), href);
   assert.doesNotMatch(blok, /İş İlanları|sayi\(/);
-  assert.match(blok, /min-h-11/);
   assert.match(blok, /ODAK_HALKASI/);
 });

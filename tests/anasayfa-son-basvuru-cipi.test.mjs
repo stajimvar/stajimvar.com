@@ -96,3 +96,13 @@ test('gelecek yıl: yıl görünür, kırmızı değil', () => {
 test('son başvuru yoksa çip çizilmez', () => {
   assert.doesNotMatch(ciz(ilan(''), SIMDI), /Son başvuru/);
 });
+
+test('telefon kartı: konum ve çalışma modeli çipleri ikonlu, model ikonu geniş ekranda gizli', () => {
+  const html = ciz(ilan('2027-03-01'), SIMDI);
+  assert.match(html, /<svg[^>]*lucide-map-pin[^>]*>.*?<\/svg> İstanbul<\/span>/);
+  assert.match(html, /<svg[^>]*lucide-laptop[^>]*h-3 w-3 lg:hidden[^>]*>.*?<\/svg>Hibrit<\/span>/);
+  for (const [tur, ikon, metin] of [['Remote', 'wifi', 'Uzaktan'], ['On-site', 'building', 'Ofiste']]) {
+    const h = ciz({ ...ilan(null), workType: tur }, SIMDI);
+    assert.match(h, new RegExp(`lucide-${ikon}[^>]*>.*?</svg>${metin}</span>`));
+  }
+});
