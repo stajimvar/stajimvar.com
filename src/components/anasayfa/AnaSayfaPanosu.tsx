@@ -41,7 +41,14 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurdu(false);
       }}
-      className="relative aspect-[3/1] w-full overflow-hidden bg-blue-900 shadow-sm lg:rounded-2xl"
+      /*
+        TELEFONDA 20:7 (21 Aralık 2026, kullanıcı isteği: biraz daha yüksek).
+        Görsellerde yazı ve düğmeler basılı; 1000 px genişlikteki dosyalarda
+        kenara en yakın içerik pano-topluluk'un sağdaki kartları (~974 px).
+        20:7 object-cover ile her yandan ~24 px kırpıyor, bu sığan en uzun
+        oran; daha uzunu basılı metni kesiyor. lg'de 3:1 değişmedi.
+      */
+      className="relative aspect-[20/7] w-full overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-[3/1]"
     >
       {liste.map((b, i) => {
         const gorunur = i === sira;
