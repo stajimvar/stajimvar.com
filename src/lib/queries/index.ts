@@ -302,7 +302,8 @@ export async function fetchListingByIdPrefix(
 
   const { data, error } = await supabase
     .from('listings')
-    .select(LISTING_SELECT)
+    /* Tek ilan sayfası: StajımVar özeti de geliyor (listeler istemiyor, yük olmasın). */
+    .select(`${LISTING_SELECT}, ilan_ozetleri ( ozet, bolumler, ucret, zorunlu_staj, son_basvuru, rehber )`)
     .eq('status', 'published')
     .gte('id', alt)
     .lte('id', ust)

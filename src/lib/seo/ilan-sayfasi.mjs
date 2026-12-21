@@ -27,6 +27,7 @@ import { gercekAciklama, yerTutucuAciklamaMi } from '../ilan-yer-tutucu.mjs';
 import { ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
 import { ilanBolumBaglantilari } from '../ilan-bolum-baglantisi.mjs';
 import { kararSeridi } from '../karar-seridi.mjs';
+import { editorOzeti, editorOzetiHtml } from '../ilan-editor-ozeti.mjs';
 
 export const SITE = 'https://stajimvar.com';
 
@@ -47,7 +48,14 @@ export const ILAN_SECIMI =
   /* Bölüm sayfası bağlantısı (lib/ilan-bolum-baglantisi). */
   'department,' +
   'basvuru_ulkeleri_kanit,basvuru_ulkeleri_dogrulandi_at,' +
-  'companies(name,slug,website_url,logo_url,industry,location,description)';
+  /* Şirket metninin kaynağı: StajımVar özeti olan ilanda metnin altında bağlantı (21 Aralık 2026). */
+  'source_url,' +
+  'companies(name,slug,website_url,logo_url,industry,location,description),' +
+  /*
+    StajımVar özeti (göç 20270331010000). Satır politikası yalnız GEÇERLİ
+    özeti döndürüyor; şirket metni değişen ilanın özeti gelmiyor.
+  */
+  'ilan_ozetleri(ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber)';
 
 const AYLAR = [
   'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -524,6 +532,37 @@ export function basvurmadanOnce(ilan, simdi = Date.now()) {
   return '<h2>Başvurmadan önce</h2><ul class="sv-once">' + maddeler.map((m) => `<li>${m}</li>`).join('') + '</ul>';
 }
 
+/*
+  ŞİRKET METNİ KATLI (21 Aralık 2026)
+
+  StajımVar özeti olan ilanda şirketin metni özetin ALTINDA, katlanmış
+  duruyor: sayfanın ilk okunan metni bizim yazımız. Metin silinmiyor ve
+  kısaltılmıyor — JobPosting açıklaması (Google for Jobs) sayfadaki metinle
+  aynı olmalı, öğrenci de tamamını açıp okuyabiliyor. Altında metnin
+  alındığı adres ve kaynağa giden bağlantı.
+*/
+function sirketMetniKatli(ilan, aciklama, bolum) {
+  const kaynak = guvenliDisAdres(ilan.source_url) || guvenliDisAdres(ilan.apply_url);
+  let alanAdi = '';
+  try {
+    alanAdi = kaynak ? new URL(kaynak).hostname.replace(/^www\./, '') : '';
+  } catch {
+    alanAdi = '';
+  }
+  const govde =
+    aciklama.map((p) => `<p>${kacir(p)}</p>`).join('') +
+    bolum('Sorumluluklar', dizi(ilan.responsibilities)) +
+    bolum('Aranan nitelikler', dizi(ilan.required_skills));
+  if (!govde) return '';
+  return (
+    '<section class="sv-kaynak-metni"><h2>Şirketin ilan metni</h2>' +
+    `<p class="sv-not">Bu metin ${alanAdi ? `${kacir(alanAdi)} adresindeki ` : 'şirketin '}ilandan alındı; değiştirilmedi.` +
+    (kaynak ? ` <a href="${kacir(kaynak)}" rel="nofollow noopener" target="_blank">Şirketin ilanını aç</a>` : '') +
+    '</p>' +
+    `<details><summary>Metnin tamamını göster</summary>${govde}</details></section>`
+  );
+}
+
 export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirketSayfasiVar = true, benzerler = [] } = {}) {
   const sirket = ilan.companies || {};
   /* Şirket sayfası yoksa bağlantı verilmiyor (kırık iç bağlantı olmasın). */
@@ -576,11 +615,21 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
       '</p>'
     : '';
   const hedef = ilanHedefi({ applicationMethod: ilan.application_method, applyUrl: ilan.apply_url });
-  const ozet = ilanOzeti(
-    ilan,
-    { ad: sirket.name, tanitim: sirket.description, sektor: sirket.industry },
-    { harici: hedef.harici },
-  );
+  /*
+    STAJIMVAR ÖZETİ (21 Aralık 2026, lib/ilan-editor-ozeti): editörün ilan
+    metninden yazdığı özet ve bilgi kutusu, şirket metninin ÜSTÜNDE. Özet
+    varsa şirket metni katlanıyor ve kaynağına bağlanıyor; kısa açıklama
+    için kurulan kalıp özet (lib/ilan-ozeti) çizilmiyor — ikisi aynı işi
+    yapıyor, editörünki daha iyi.
+  */
+  const editor = editorOzeti(ilan);
+  const ozet = editor
+    ? []
+    : ilanOzeti(
+        ilan,
+        { ad: sirket.name, tanitim: sirket.description, sektor: sirket.industry },
+        { harici: hedef.harici },
+      );
   const basvuru = durum.suresiGecti
     ? ''
     : hedef.harici && hedef.adres
@@ -600,13 +649,15 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
       : '') +
     (bilgi.length ? `<ul class="sv-bilgi">${bilgi.map((b) => `<li>${b}</li>`).join('')}</ul>` : '') +
     seritHtml +
-    (aciklama.length ? `<h2>İlan açıklaması</h2>${aciklama.map((p) => `<p>${kacir(p)}</p>`).join('')}` : '') +
+    editorOzetiHtml(ilan, editor, { sehir: seritDegeri('Şehir') }) +
+    (editor
+      ? sirketMetniKatli(ilan, aciklama, bolum)
+      : (aciklama.length ? `<h2>İlan açıklaması</h2>${aciklama.map((p) => `<p>${kacir(p)}</p>`).join('')}` : '')) +
     /* Kısa açıklama özeti (lib/ilan-ozeti): tarayıcıdaki sayfayla aynı metin. */
     (ozet.length
       ? `<section class="sv-ozet"><h2>İlan özeti</h2>${ozet.map((p) => `<p>${kacir(p)}</p>`).join('')}<p class="sv-not">${kacir(OZET_NOTU)}</p></section>`
       : '') +
-    bolum('Sorumluluklar', dizi(ilan.responsibilities)) +
-    bolum('Aranan nitelikler', dizi(ilan.required_skills)) +
+    (editor ? '' : bolum('Sorumluluklar', dizi(ilan.responsibilities)) + bolum('Aranan nitelikler', dizi(ilan.required_skills))) +
     bolumBaglantisi +
     basvuru +
     (durum.suresiGecti ? '' : basvurmadanOnce(ilan, simdi)) +
