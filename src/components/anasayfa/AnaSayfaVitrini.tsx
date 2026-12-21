@@ -256,7 +256,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
           <div className="order-2 min-w-0 lg:hidden">
             <AramaKutusu onAra={onAra} tik={tik} />
           </div>
-          <div className="order-3 min-w-0 lg:hidden">
+          <div className="order-3 -mt-1 min-w-0 lg:hidden">
             <KategoriIzgarasi sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
           </div>
           <div className="hidden min-w-0 lg:block">
@@ -271,8 +271,8 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             banner'ları (6) → kariyerini geliştir (7) — 21 Aralık 2026,
             kullanıcı işaretli ekranla banner'ları kartların önüne aldı.
           */}
-          <div className="contents md:order-4 md:grid md:min-w-0 md:flex-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-3 lg:order-none">
-            <div className="order-4 flex min-w-0 flex-col md:order-none [&>section]:flex-1">
+          <div className="contents md:order-4 md:-mt-1 md:grid md:min-w-0 md:flex-1 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-3 lg:order-none">
+            <div className="order-4 -mt-1 flex min-w-0 flex-col md:order-none md:mt-0 [&>section]:flex-1">
               <OneCikanIlanlar
                 ogrenci={ogrenci}
                 katalog={katalog}
@@ -455,7 +455,7 @@ const AramaKutusu: React.FC<{ onAra: (terim: string) => void; tik: Tik }> = ({ o
         placeholder="Staj, burs veya şirket ara"
         aria-label="Staj, burs veya şirket ara"
         enterKeyHint="search"
-        className={`block min-h-12 w-full rounded-full border border-slate-200 bg-white pl-12 pr-16 text-[15px] text-slate-900 shadow-sm placeholder:text-slate-400 ${ODAK_HALKASI}`}
+        className={`block min-h-11 w-full rounded-full border border-slate-200 bg-white pl-12 pr-16 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 ${ODAK_HALKASI}`}
       />
       {/*
         SÜZGEÇ DÜĞMESİ: `?suzgec=1` ile gidiyor; MatchedInternshipsView bu
@@ -507,19 +507,24 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
   ].filter((k) => k.var);
 
   if (kutucuklar.length === 0) return null;
+  /*
+    İNCE IZGARA (21 Aralık 2026, kullanıcı isteği): kutucuk ~76 → ~56 px
+    (py-2 + 20 px ikon + gap-1 + 13 px etiket). 56 px hâlâ 44 px dokunma
+    hedefinin üstünde; arama kutusu da 48 → 44 px.
+  */
   return (
-    <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className="grid grid-cols-3 gap-3">
+    <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className="grid grid-cols-3 gap-2">
       {kutucuklar.map(({ etiket, href, ikon: Ikon, ikonRengi, zemin }) => (
         <a
           key={href}
           href={href}
           onClick={tik(href)}
-          className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 py-2.5 text-center shadow-sm transition hover:border-blue-200 ${
+          className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-center shadow-sm transition hover:border-blue-200 ${
             zemin || 'border-slate-200 bg-white'
           } ${ODAK_HALKASI}`}
         >
-          <Ikon className={`h-6 w-6 ${ikonRengi}`} aria-hidden />
-          <span className="text-xs font-semibold leading-tight text-slate-800">{etiket}</span>
+          <Ikon className={`h-5 w-5 ${ikonRengi}`} aria-hidden />
+          <span className="text-[13px] font-semibold leading-tight text-slate-800">{etiket}</span>
         </a>
       ))}
     </nav>

@@ -38,9 +38,9 @@ test('Ana sayfa telefonda: pano → arama → kategori ızgarası → öne çık
   };
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<AnaSayfaPanosu/), 'order-1');
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:hidden">\s*<AramaKutusu/), 'order-2');
-  assert.equal(sira(/className="(order-\d+) min-w-0 lg:hidden">\s*<KategoriIzgarasi/), 'order-3');
-  assert.equal(sira(/className="(order-\d+) flex min-w-0 flex-col md:order-none \[&>section\]:flex-1">\s*<OneCikanIlanlar/), 'order-4');
-  assert.match(kod, /className="contents md:order-4 md:grid/);
+  assert.equal(sira(/className="(order-\d+) -mt-1 min-w-0 lg:hidden">\s*<KategoriIzgarasi/), 'order-3');
+  assert.equal(sira(/className="(order-\d+) -mt-1 flex min-w-0 flex-col md:order-none md:mt-0 \[&>section\]:flex-1">\s*<OneCikanIlanlar/), 'order-4');
+  assert.match(kod, /className="contents md:order-4 md:-mt-1 md:grid/);
   /* Karşılama / profil kartı: iki dalda da aynı sıra, öne çıkan ilanların altında. */
   assert.equal((kod.match(/<div className="order-5 min-w-0 lg:order-none">/g) ?? []).length, 2);
   assert.doesNotMatch(kod, /<div className="order-4 min-w-0 lg:order-none">/);
@@ -66,6 +66,7 @@ test('Ana sayfa arama kutusu ilan listesinin gerçek aramasına gidiyor', () => 
   assert.match(liste, /useState<boolean>\(\s*\(\) => typeof window !== 'undefined' && new URLSearchParams\(window\.location\.search\)\.get\('suzgec'\) === '1',/);
   assert.match(liste, /searchParams\.delete\('suzgec'\);\s*window\.history\.replaceState\(/);
   assert.match(blok, /grid h-11 w-11/);
+  assert.match(blok, /block min-h-11 w-full rounded-full[^`]*text-sm /);
   assert.match(blok, /<SlidersHorizontal className="h-5 w-5" aria-hidden \/>/);
   assert.match(blok, /absolute right-14 top-1\/2 h-6 w-px/);
   const app = oku('src/App.tsx');
@@ -76,14 +77,16 @@ test('Ana sayfa kategori ızgarası: sayı yok, her kutucuk gerçek rota, uydurm
   const vitrin = oku('src/components/anasayfa/AnaSayfaVitrini.tsx');
   const bas = vitrin.indexOf('const KategoriIzgarasi');
   const blok = vitrin.slice(bas, vitrin.indexOf('/* Sağ sütun', bas));
-  assert.match(blok, /grid grid-cols-3 gap-3/);
+  assert.match(blok, /grid grid-cols-3 gap-2/);
   /* Sıra: Staj İlanları, Yurt Dışı, Burslar / Programlar, Yarışmalar, Tüm Fırsatlar. */
   const etiketler = [...blok.matchAll(/etiket: '([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(etiketler, ['Staj İlanları', 'Yurt Dışı', 'Burslar', 'Programlar', 'Yarışmalar', 'Tüm Fırsatlar']);
   assert.doesNotMatch(blok, /kategori=kariyer-etkinlikleri'|'Etkinlikler'/);
-  assert.match(blok, /min-h-\[76px\]/);
+  /* İnce kutucuk: ~56 px, 44 px dokunma hedefinin üstünde. */
+  assert.match(blok, /flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2/);
+  assert.match(blok, /text-\[13px\] font-semibold/);
   assert.match(blok, /rounded-2xl border/);
-  assert.match(blok, /className=\{`h-6 w-6 /);
+  assert.match(blok, /className=\{`h-5 w-5 /);
   assert.match(blok, /border-blue-100 bg-blue-50/);
   assert.match(blok, /\.filter\(\(k\) => k\.var\)/);
   for (const href of [
