@@ -17,6 +17,23 @@ export const ANASAYFA_FOTOGRAFI = {
   sizes: '(min-width: 640px) 300px, 55vw',
 };
 
+/**
+ * Ana sayfa panosu (components/anasayfa/AnaSayfaPanosu, 21 Aralık 2026'dan
+ * beri telefonda da en üstte). İlk banner ana sayfanın LCP öğesi; ölçüldü
+ * (PageSpeed, telefon, 21 Aralık 01:30 UTC): 760 ms kaynak yükleme gecikmesi.
+ */
+export const PANO_BOYUTLARI = '(min-width: 1440px) 1000px, 70vw';
+
+/** @param {string} id pano kaydının kimliği (lib/anasayfa-panosu) */
+export function panoGorseli(id) {
+  const kok = `/anasayfa-gorselleri/pano-${id}`;
+  return {
+    avifSrcset: `${kok}-1000.avif 1000w, ${kok}-2000.avif 2000w`,
+    webpSrcset: `${kok}-1000.webp 1000w, ${kok}-2000.webp 2000w`,
+    webpSrc: `${kok}-2000.webp`,
+  };
+}
+
 /** Rehber kapaklarının önbellek sürümü (RehberKartlari). */
 export const REHBER_KAPAK_SURUMU = 'rehber-fotograf-20260907-tam';
 

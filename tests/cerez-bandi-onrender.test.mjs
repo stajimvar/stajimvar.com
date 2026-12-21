@@ -5,7 +5,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { rizaOku, rizaYaz, bandGerekli } from '../src/lib/cerez-rizasi.mjs';
 import { sayfaHtml } from '../src/lib/seo/sayfa-html.mjs';
-import { ANASAYFA_FOTOGRAFI, rehberKapagi } from '../src/lib/lcp-gorselleri.mjs';
+import { ANASAYFA_FOTOGRAFI, PANO_BOYUTLARI, panoGorseli, rehberKapagi } from '../src/lib/lcp-gorselleri.mjs';
+import { ANASAYFA_PANOSU } from '../src/lib/anasayfa-panosu.mjs';
 
 /*
   MOBİL LCP / CLS DÜZELTMESİ (20 Aralık 2026)
@@ -135,12 +136,12 @@ test('onYukle: görsel stil dosyasından önce, yüksek öncelikle isteniyor', (
   const html = sayfaHtml(KABUK, '/', {
     baslik: 'x',
     aciklama: 'y',
-    onYukle: [{ srcset: ANASAYFA_FOTOGRAFI.avifSrcset, sizes: ANASAYFA_FOTOGRAFI.sizes, type: 'image/avif' }],
+    onYukle: [{ srcset: panoGorseli(ANASAYFA_PANOSU[0].id).avifSrcset, sizes: PANO_BOYUTLARI, type: 'image/avif' }],
   });
   const onYukle = html.indexOf('rel="preload" as="image"');
   assert.ok(onYukle > 0 && onYukle < html.indexOf('rel="stylesheet"'));
-  assert.match(html, /imagesrcset="\/anasayfa-gorselleri\/ogrenciler-340\.avif 340w, \/anasayfa-gorselleri\/ogrenciler-664\.avif 664w"/);
-  assert.match(html, /imagesizes="\(min-width: 640px\) 300px, 55vw"/);
+  assert.match(html, /imagesrcset="\/anasayfa-gorselleri\/pano-staj-ilanlari-1000\.avif 1000w, \/anasayfa-gorselleri\/pano-staj-ilanlari-2000\.avif 2000w"/);
+  assert.match(html, /imagesizes="\(min-width: 1440px\) 1000px, 70vw"/);
   assert.match(html, /type="image\/avif"/);
   assert.match(html, /fetchpriority="high"/);
 });
@@ -149,7 +150,10 @@ test('onYukle yoksa bağlantı yazılmıyor', () => {
   assert.doesNotMatch(sayfaHtml(KABUK, '/x', { baslik: 'x', aciklama: 'y' }), /rel="preload" as="image"/);
 });
 
-test('React ana sayfa fotoğrafı ve rehber kapağı önden istenen adresleri kullanıyor', () => {
+test('React ana sayfa panosu, fotoğrafı ve rehber kapağı ortak adresleri kullanıyor', () => {
+  const pano = oku('src/components/anasayfa/AnaSayfaPanosu.tsx');
+  assert.match(pano, /srcSet=\{g\.avifSrcset\} sizes=\{PANO_BOYUTLARI\}/);
+  assert.match(oku('scripts/onrender.mjs'), /panoGorseli\(ANASAYFA_PANOSU\[0\]\.id\)\.avifSrcset/);
   const ana = oku('src/components/MatchedInternshipsView.tsx');
   assert.match(ana, /srcSet=\{ANASAYFA_FOTOGRAFI\.avifSrcset\}/);
   assert.match(ana, /sizes=\{ANASAYFA_FOTOGRAFI\.sizes\}/);
