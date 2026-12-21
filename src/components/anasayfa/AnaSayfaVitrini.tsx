@@ -419,11 +419,12 @@ const KategoriKartlari: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
 /* ------------------------------------------------------------------ */
 
 /*
-  ARAMA (21 Aralık 2026, kullanıcının telefon görseli): ilan listesinin
-  kendi araması — /staj-ilanlari?q=. Liste başlık, şirket (kısaltmasıyla),
-  şehir ve becerilerde arıyor (lib/kayitli-arama); burs metninde aramıyor.
-  Yer tutucu bu yüzden "burs" demiyor. Gerçek <form action>: betik
-  yüklenmeden de aynı adrese gider; yüklendiyse sayfa yenilenmiyor.
+  ARAMA (21 Aralık 2026, kullanıcının telefon görseli ve kararı):
+  /staj-ilanlari?q=. Orada ilanlar (başlık, şirket, şehir, beceri ·
+  lib/kayitli-arama), adı eşleşen şirket profilleri (SirketSonuclari) ve
+  aynı terimin burs/fırsat eşleşmeleri (FirsatSonuclari) çıkıyor — yer
+  tutucunun üç sözü de gerçek bir sonuca karşılık geliyor. Gerçek
+  <form action>: betik yüklenmeden de aynı adrese gider.
 */
 const AramaKutusu: React.FC<{ onAra: (terim: string) => void }> = ({ onAra }) => {
   const [terim, setTerim] = React.useState('');
@@ -444,8 +445,8 @@ const AramaKutusu: React.FC<{ onAra: (terim: string) => void }> = ({ onAra }) =>
         name="q"
         value={terim}
         onChange={(e) => setTerim(e.target.value)}
-        placeholder="Staj veya şirket ara"
-        aria-label="Staj ilanlarında ara"
+        placeholder="Staj, burs veya şirket ara"
+        aria-label="Staj, burs veya şirket ara"
         enterKeyHint="search"
         className={`block min-h-12 w-full rounded-full border border-slate-200 bg-white pl-12 pr-4 text-[15px] text-slate-900 shadow-sm placeholder:text-slate-400 ${ODAK_HALKASI}`}
       />

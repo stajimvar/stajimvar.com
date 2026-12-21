@@ -71,7 +71,7 @@ function metin(deger) {
   return typeof deger === 'string' ? deger.trim() : '';
 }
 
-function katla(deger) {
+export function katla(deger) {
   let s = metin(deger).toLocaleLowerCase('tr-TR');
   for (const [a, b] of [
     ['ç', 'c'], ['ğ', 'g'], ['ı', 'i'], ['ö', 'o'], ['ş', 's'], ['ü', 'u'], ['â', 'a'], ['î', 'i'],

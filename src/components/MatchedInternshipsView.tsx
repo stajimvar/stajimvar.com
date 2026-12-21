@@ -91,6 +91,7 @@ const TurkiyeBayragi: React.FC = () => (
 );
 import { fetchOpportunities, fetchSavedListingIds, toggleSavedListing } from '../lib/opportunities';
 import { SonucYok, type AktifSuzgec } from './SonucYok';
+import { FirsatSonuclari } from './FirsatSonuclari';
 import { SonrakiAdim } from './SonrakiAdim';
 import { BasvuruSablonu } from './BasvuruSablonu';
 /* İlanın ili tek kuraldan (lib/ilan-ili): menü, "Diğer" ve kayıtlı arama aynı cevabı veriyor. */
@@ -3745,6 +3746,13 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           <div className={LISTE_BLOGU}>
           {/* Aranan metin bir şirketin adıysa profili de çıkıyor (ilanı olmasa bile). */}
           <SirketSonuclari arama={searchQuery} onNavigate={onNavigate} />
+          {/*
+            Burs ve diğer fırsatlarda aynı terim (21 Aralık 2026, kullanıcı
+            kararı): ana sayfa arama kutusu "staj, burs veya şirket" diyor.
+            Ayrı blok; ilan listesi ve aşağıdaki fırsat SAYISI bundan
+            etkilenmiyor. Eşleşme yoksa hiç çizilmiyor.
+          */}
+          <FirsatSonuclari arama={searchQuery} onNavigate={onNavigate} />
           {filteredListings.length === 0 ? (
             /*
               Sıfır sonuç bir çıkmaz sokak değil: aynı kelimeyle eşleşen

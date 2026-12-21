@@ -54,6 +54,7 @@ test('Ana sayfa arama kutusu ilan listesinin gerçek aramasına gidiyor', () => 
   const vitrin = oku('src/components/anasayfa/AnaSayfaVitrini.tsx');
   assert.match(vitrin, /role="search"\s+action="\/staj-ilanlari"\s+method="get"/);
   assert.match(vitrin, /name="q"/);
+  assert.match(vitrin, /placeholder="Staj, burs veya şirket ara"/);
   const app = oku('src/App.tsx');
   assert.match(app, /onAra=\{\(q\) => \{\s*setAramaTerimi\(q\);\s*navigate\(aramaAdresi\('\/staj-ilanlari', '', q\)\);/);
 });
