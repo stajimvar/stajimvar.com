@@ -458,16 +458,15 @@ const AramaKutusu: React.FC<{ onAra: (terim: string) => void; tik: Tik }> = ({ o
         className={`block min-h-12 w-full rounded-full border border-slate-200 bg-white pl-12 pr-16 text-[15px] text-slate-900 shadow-sm placeholder:text-slate-400 ${ODAK_HALKASI}`}
       />
       {/*
-        SÜZGEÇ DÜĞMESİ: ilan listesinin süzgeç paneli adresten açılmıyor
-        (MatchedInternshipsView'de `filtreAcik` yalnız yerel durum, URL
-        parametresi yok). Bu yüzden /staj-ilanlari'ya gidiyor; panel orada
-        üst çubuktaki süzgeç düğmesiyle açılıyor. Var olmayan bir parametre
-        uydurulmadı.
+        SÜZGEÇ DÜĞMESİ: `?suzgec=1` ile gidiyor; MatchedInternshipsView bu
+        parametreyi görünce paneli açık başlatıyor. Parametresiz gitseydi
+        telefonda panel kapalı açılır, kullanıcı süzgeç düğmesine ikinci
+        kez basmak zorunda kalırdı.
       */}
       <span aria-hidden className="pointer-events-none absolute right-14 top-1/2 h-6 w-px -translate-y-1/2 bg-slate-200" />
       <a
-        href="/staj-ilanlari"
-        onClick={tik('/staj-ilanlari')}
+        href="/staj-ilanlari?suzgec=1"
+        onClick={tik('/staj-ilanlari?suzgec=1')}
         aria-label="Süzgeçler"
         className={`absolute right-1.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-blue-700 hover:bg-slate-50 ${ODAK_HALKASI}`}
       >

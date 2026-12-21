@@ -615,7 +615,22 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
    * Geniş ekranda bu değerin bir etkisi yok: orada panel `lg:block` ile
    * her zaman açık, sol sütunda zaten yeri var.
    */
-  const [filtreAcik, setFiltreAcik] = useState(false);
+  const [filtreAcik, setFiltreAcik] = useState<boolean>(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('suzgec') === '1',
+  );
+  /*
+    `?suzgec=1` (ana sayfa arama kutusunun süzgeç düğmesi) yalnız İLK açılışı
+    belirliyor. Panel kapanınca adresten siliniyor; kalsaydı geri ve yenile
+    paneli, kullanıcı kapattığı hâlde yeniden açardı. replaceState: kapatma
+    yeni bir geçmiş adımı değil.
+  */
+  useEffect(() => {
+    if (filtreAcik || typeof window === 'undefined') return;
+    const adres = new URL(window.location.href);
+    if (!adres.searchParams.has('suzgec')) return;
+    adres.searchParams.delete('suzgec');
+    window.history.replaceState(window.history.state, '', adres.pathname + adres.search + adres.hash);
+  }, [filtreAcik]);
   /*
     SÜZGEÇ PANELİ GÖRÜNÜRKEN KATALOĞUN TAMAMI (30 Kasım 2026)
     Ana sayfanın formu panele taşındı. Panelin Dönem ve "zorunlu/gönüllü
