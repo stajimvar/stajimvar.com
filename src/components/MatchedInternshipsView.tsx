@@ -46,7 +46,7 @@ import { calculateInternshipMatch } from '../utils/matchingEngine';
 import { InternshipCard } from './InternshipCard';
 import { ANASAYFA_ILK_KART } from '../lib/anasayfa-baglantilari.mjs';
 import { ANASAYFA_LISTE_KART, ANASAYFA_LISTE_ADIMI } from '../lib/anasayfa-baglantilari.mjs';
-import { seninIcinSec, SENIN_ICIN_ADET, SENIN_ICIN_ADIMI } from '../lib/senin-icin.mjs';
+import { seninIcinSec, uygunlukOlcer, SENIN_ICIN_ADET, SENIN_ICIN_ADIMI } from '../lib/senin-icin.mjs';
 
 /** Ana sayfa kartındaki tür hapları (yalnız ilanı olanlar çiziliyor). */
 /*
@@ -804,6 +804,28 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     });
   }, [student, allListings, applications]);
 
+  /*
+    "SANA UYGUN" HAPI (22 Aralık 2026, /staj-ilanlari masaüstü): listeyi
+    yerinde süzüyor. Ölçü ana sayfadaki "Senin İçin" ile aynı
+    (lib/senin-icin): bölüme ya da şehre uyan ilan; oradaki "geri kalan en
+    yeniler" doldurması burada yok, süzgeçte uymayan ilan olmaz.
+    `uygunluk` null: profilde ne bölüm ne şehir var, uygunluk söylenemiyor.
+    Yalnız girişli öğrenciye; çıkış yapılınca seçim kendiliğinden düşüyor.
+  */
+  const [uygunSecili, setUygunSecili] = useState(false);
+  const uygunHapiVar = Boolean(giris && student?.id && !kendiSirketId);
+  const uygunAcik = uygunHapiVar && uygunSecili;
+  const uygunluk = useMemo(() => {
+    const olc = uygunHapiVar ? uygunlukOlcer(student) : null;
+    if (!olc) return null;
+    const harita = new Map<string, { kademe: number; skor: number }>();
+    for (const { listing } of matchedData) {
+      const olcum = olc(listing);
+      if (olcum && olcum.kademe < 3) harita.set(String(listing.id), olcum);
+    }
+    return harita;
+  }, [uygunHapiVar, student, matchedData]);
+
   /**
    * Sekmeleri sayılarıyla göster ve boş olanları gizle.
    *
@@ -842,6 +864,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     | 'sirket'
     | 'tarih'
     | 'sonBasvuru'
+    | 'uygun'
     | 'zorunlu'
     | 'ucretli'
     | 'uyum'
@@ -990,6 +1013,9 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       /* Son başvuru da kanonik nesnede değil (aynı sebep); kural lib/ilanlar-yan-sutun. */
       if (atla !== 'sonBasvuru' && !sonBasvuruUyuyorMu(listing.applicationDeadline, sonBasvuruSecimi)) return false;
 
+      /* "Sana Uygun": profil yetersizse hiçbir ilan uygun denemez; liste boş, nedeni yazılı. */
+      if (atla !== 'uygun' && uygunAcik && !uygunluk?.has(String(listing.id))) return false;
+
       return true;
     },
     [
@@ -1009,6 +1035,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       yurtdisiSecili,
       ilanTipleri,
       sonBasvuruSecimi,
+      uygunAcik,
+      uygunluk,
     ],
   );
 
@@ -1080,6 +1108,11 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       yüklemede kaydırılıyordu; en yeni sırası her gün gelen ilanlarla
       kendiliğinden değişiyor ve ön render ile aynı.
     */
+    /* "Sana Uygun" açıkken, yalnız varsayılan sırada: bölümü tutan önce, yalnız şehri tutan sonra. */
+    if (uygunAcik && uygunluk && sortBy === VARSAYILAN_SIRALAMA) {
+      const olcum = (x: { listing: InternshipListing }) => uygunluk.get(String(x.listing.id)) ?? { kademe: 3, skor: 0 };
+      sirali.sort((a, b) => olcum(a).kademe - olcum(b).kademe || olcum(b).skor - olcum(a).skor);
+    }
     const siralanmis = sortBy === VARSAYILAN_SIRALAMA
       ? bolumeGoreSirala(
           sirali,
@@ -1095,7 +1128,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     if (!acikBolumler.length) return siralanmis;
     const { eslesen, bolumsuz } = bolumeGoreAyir(siralanmis, acikBolumler, (x: { listing: InternshipListing }) => x.listing);
     return [...eslesen, ...bolumsuz];
-  }, [matchedData, gecer, sortBy, bolumAlani, acikBolumler]);
+  }, [matchedData, gecer, sortBy, bolumAlani, acikBolumler, uygunAcik, uygunluk]);
 
   /* "Bölüm kaynakta yok" grubunun ilk sırası; bölüm seçili değilse ya da grup yoksa -1. */
   const bolumsuzBaslangici = useMemo(() => {
@@ -1423,6 +1456,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     workTypes.length +
     (dateRange !== 'all' ? 1 : 0) +
     (sonBasvuruSecimi !== 'all' ? 1 : 0) +
+    (uygunAcik ? 1 : 0) +
     selectedCompanies.length +
     seciliAlanlar.length +
     (onlyMandatory ? 1 : 0) +
@@ -1600,7 +1634,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     dönüyor.
   */
   /* Alan kanonik nesnede değil; imzaya ayrıca giriyor, yoksa alan değişince küre dönük kalırdı. */
-  const filtreImzasi = JSON.stringify([kanonikFiltreler, yurtdisiSecili, subTab, selectedCity, minMatchScore, seciliAlanlar, sonBasvuruSecimi]);
+  const filtreImzasi = JSON.stringify([kanonikFiltreler, yurtdisiSecili, subTab, selectedCity, minMatchScore, seciliAlanlar, sonBasvuruSecimi, uygunAcik]);
   const [kureDurumu, setKureDurumu] = useState<{ anahtar: string; imza: string } | null>(null);
   const donukAnahtar = donukKure(kureDurumu, filtreImzasi);
   const kureCevir = (anahtar: string) =>
@@ -2021,6 +2055,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     ekle(workTypes.length > 0, `Çalışma biçimi (${workTypes.length})`, 'bicim', () => setWorkTypes([]));
     ekle(dateRange !== 'all', 'Eklenme tarihi', 'tarih', () => setDateRange('all'));
     ekle(sonBasvuruSecimi !== 'all', 'Son başvuru tarihi', 'sonBasvuru', () => setSonBasvuruSecimi('all'));
+    ekle(uygunAcik, 'Sana uygun', 'uygun', () => setUygunSecili(false));
     ekle(selectedCompanies.length > 0, `Şirket (${selectedCompanies.length})`, 'sirket', () =>
       setSelectedCompanies([]),
     );
@@ -2038,6 +2073,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     workTypes,
     dateRange,
     sonBasvuruSecimi,
+    uygunAcik,
     selectedCompanies,
     seciliAlanlar,
     ilanTipleri,
@@ -2118,6 +2154,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     setWorkTypes([]);
     setDateRange('all');
     setSonBasvuruSecimi('all');
+    setUygunSecili(false);
     setSelectedCompanies([]);
     setCompanySearch('');
     setSeciliAlanlar([]);
@@ -2611,12 +2648,12 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           günlük özet işçisi alanı henüz bilmiyor. Düğme kalsaydı kayıt alanı
           sessizce düşürür ve e-posta, ekrandaki listede olmayan ilanları
           getirirdi. Sözleşme alanı taşıyana kadar düğme yok. Son başvuru
-          süzgeci için de aynısı geçerli.
+          süzgeci ve "Sana Uygun" için de aynısı geçerli.
 
           /staj-ilanlari masaüstünde düğme panelin EN ALTINDA ve sade
           (22 Aralık 2026 tasarımında yok ama çalışan özellik, kalıyor).
         */}
-        {onToast && seciliAlanlar.length === 0 && sonBasvuruSecimi === 'all' && (
+        {onToast && seciliAlanlar.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && (
           <div className={anaGiris ? 'px-3 pb-3' : 'px-3 pb-3 lg:order-last lg:border-t lg:border-gray-100 lg:pt-3 lg:empty:hidden'}>
             <AramayiKaydet
               sade={!anaGiris}
@@ -3884,7 +3921,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           <>
           {/*
             /staj-ilanlari MASAÜSTÜ ÜST BÖLÜMÜ (22 Aralık 2026 tasarımı):
-            TEK SATIR — bölge hapları, görünüm seçimi, en sağda sıralama
+            TEK SATIR — bölge hapları, girişli öğrenciye "Sana Uygun", görünüm seçimi, en sağda sıralama
             (sığmazsa son ikisi birlikte alta sarıyor). Altındaki sayaç satırı
             kalktı (kullanıcı isteği): sayı hapta ve sağ sütunda zaten yazıyor,
             burada yalnız ekran okuyucuya kalıyor. Eklenme tarihi ve arama sol
@@ -3893,8 +3930,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           {/* `!mb-0`: gizli şeridin ritim boşluğu da eklenince ilk kart 26 piksel aşağıda kalıyordu (ölçüldü). */}
           <div className="hidden lg:!mb-0 lg:block">
             <p className="sr-only">{(sonucSayisi ?? gosterilecekToplam).toLocaleString('tr-TR')} ilan listeleniyor</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <ul aria-label="Bölge" className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              <ul aria-label="Bölge" className="flex flex-wrap items-center gap-1">
                 {BOLGE_HAPLARI.map((b) => {
                   const aktif = seciliBolge === b.id && (b.id !== 'tumu' || selectedCompanies.length === 0);
                   const sayi = bolgeSayi[b.id as IlanBolgesi];
@@ -3906,15 +3943,15 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                         aria-pressed={aktif}
                         aria-label={sayi === null ? ad : `${ad}, ${sayi} ilan`}
                         onClick={() => bolgeSec(b.id)}
-                        className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                        className={`inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                           aktif ? 'bg-slate-900 text-white' : 'border border-gray-200 bg-white text-slate-900 shadow-xs hover:bg-gray-50'
                         }`}
                       >
-                        {b.id === 'turkiye' && <TurkiyeBayragi />}
+                        {b.id === 'turkiye' && <span className="[&>svg]:h-4 [&>svg]:w-4"><TurkiyeBayragi /></span>}
                         {b.id === 'yurtdisi' && <Globe aria-hidden className="h-4 w-4" />}
                         {ad}
                         {sayi !== null && (
-                          <span aria-hidden className="tabular-nums">
+                          <span aria-hidden className="text-xs tabular-nums">
                             ({sayi.toLocaleString('tr-TR')})
                           </span>
                         )}
@@ -3923,7 +3960,23 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   );
                 })}
               </ul>
-              <div className="ml-auto flex min-w-[14.5rem] flex-1 items-center justify-end gap-2">
+              {uygunHapiVar && (
+                /* Bölge listesinin dışında: bölge seçmiyor, seçili bölgeyi süzüyor. */
+                <button
+                  type="button"
+                  aria-pressed={uygunAcik}
+                  aria-label="Sana Uygun İlanlar"
+                  title="Sana Uygun İlanlar: profilindeki bölüme ya da şehre uyanlar"
+                  onClick={() => setUygunSecili((o) => !o)}
+                  className={`inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                    uygunAcik ? 'bg-slate-900 text-white' : 'border border-gray-200 bg-white text-slate-900 shadow-xs hover:bg-gray-50'
+                  }`}
+                >
+                  <Target aria-hidden className={`h-4 w-4 shrink-0 ${uygunAcik ? '' : 'text-blue-600'}`} />
+                  Sana Uygun
+                </button>
+              )}
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <div role="group" aria-label="Görünüm" className="flex shrink-0 items-center rounded-2xl bg-white shadow-xs ring-1 ring-gray-200">
                 {(
                   [
@@ -3946,25 +3999,31 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   </button>
                 ))}
               </div>
-              <div className="relative min-w-0 max-w-[11.5rem] flex-1">
+              {/*
+                Genişliği SEÇİLİ seçeneğin yazısı belirliyor: çıplak `select`
+                en uzun seçenek kadar yer kaplıyor ve satırı ikiye bölüyordu.
+                Görünen yazı `span` ve kısa ad; tam ad listede ve `title`da; üstündeki `select` saydam ama gerçek
+                (klavye, ekran okuyucu ve sistem listesi aynı).
+              */}
+              <div className="relative inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-gray-200 bg-white px-2.5 text-[13px] font-semibold text-slate-900 shadow-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600">
                 <label htmlFor="ilan-siralama-genis" className="sr-only">
                   İlanları sırala
                 </label>
-                <ArrowUpDown aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-800" />
+                <ArrowUpDown aria-hidden className="h-4 w-4 shrink-0 text-slate-800" />
+                <span aria-hidden>{SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.kisa}</span>
                 <select
                   id="ilan-siralama-genis"
                   value={sortBy}
                   onChange={(e) => siralamaDegistir(e.target.value)}
                   title={SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.etiket}
-                  className="h-11 w-full cursor-pointer appearance-none truncate rounded-2xl border border-gray-200 bg-white pl-9 pr-8 text-sm font-semibold text-slate-900 shadow-xs focus:border-blue-600 focus:outline-none"
+                  className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
                 >
                   {SIRALAMA_SECENEKLERI.map((x) => (
-                    <option key={x.deger} value={x.deger}>
+                    <option key={x.deger} value={x.deger} className="text-slate-900">
                       {x.etiket}
                     </option>
                   ))}
                 </select>
-                <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-700" />
               </div>
               </div>
             </div>
@@ -4107,7 +4166,31 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             etkilenmiyor. Eşleşme yoksa hiç çizilmiyor.
           */}
           <FirsatSonuclari arama={searchQuery} onNavigate={onNavigate} />
-          {filteredListings.length === 0 ? (
+          {uygunAcik && !uygunluk ? (
+            /* Profil yetersiz: "uygun ilan yok" demek yanlış olurdu, bilmiyoruz. */
+            <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-6 shadow-xs">
+              <p className="text-base font-bold text-gray-900">Sana uygun ilanları seçebilmemiz için bölümün ya da şehrin gerekli.</p>
+              <p className="text-sm leading-relaxed text-gray-600">Profilinde ikisi de yazmıyor. Birini ekleyince bu listede bölümüne ve şehrine uyan ilanlar çıkar.</p>
+              <div className="flex flex-wrap gap-2">
+                {onGoToProfile && (
+                  <button
+                    type="button"
+                    onClick={onGoToProfile}
+                    className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  >
+                    Profilimi tamamla
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setUygunSecili(false)}
+                  className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-gray-200 bg-white px-4 text-sm font-bold text-gray-800 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  Tüm ilanlara dön
+                </button>
+              </div>
+            </div>
+          ) : filteredListings.length === 0 ? (
             /*
               Sıfır sonuç bir çıkmaz sokak değil: aynı kelimeyle eşleşen
               burslar, hangi filtrenin listeyi daralttığı ve ilan açmamış
@@ -4425,26 +4508,6 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             17 Aralık 2026 masaüstü tasarımı: "Hızlı Özetin" — aynı üç sayı
             satır satır (simge, sayı, ad). Sayılar değişmedi, aynı sorgular.
           */}
-          {!anaGiris && student?.id && !kendiSirketId && (
-            /*
-              SANA UYGUN İLANLAR (22 Aralık 2026 tasarımı): ana sayfadaki
-              "Senin İçin" sekmesine götürüyor (profile göre seçim orada).
-              Ziyaretçide ve şirket hesabında kişisel seçim yok; çizilmiyor.
-            */
-            <a
-              href="/"
-              onClick={(olay) => {
-                if (!onNavigate || olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
-                olay.preventDefault();
-                onNavigate('/');
-              }}
-              className="flex min-h-14 items-center gap-2.5 rounded-2xl border border-gray-200 bg-white px-4 shadow-xs hover:border-blue-200 hover:bg-blue-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            >
-              <Target aria-hidden className="h-5 w-5 shrink-0 text-blue-600" />
-              <span className="min-w-0 flex-1 text-[15px] font-extrabold tracking-tight text-gray-900">Sana Uygun İlanlar</span>
-              <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-slate-700" />
-            </a>
-          )}
           {!anaGiris && sagSutunSirketleri.length > 0 && (
             /*
               ÖNE ÇIKAN ŞİRKETLER (22 Aralık 2026 tasarımı): bu görünümde en
