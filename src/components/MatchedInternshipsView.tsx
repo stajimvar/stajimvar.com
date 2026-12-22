@@ -39,7 +39,6 @@ import {
   BarChart3,
   LayoutGrid,
   Bookmark,
-  Clock,
   Target,
 } from 'lucide-react';
 import { InternshipListing, StudentProfile, MatchBreakdown, ApplicationRecord } from '../types';
@@ -1826,8 +1825,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         alan: 'lg:order-4',
         sirket: 'lg:order-5',
         bolum: 'lg:order-6',
-        /* Eklenme tarihi masaüstünde listenin üstündeki düğmelerde; panelde ikinci kez yok. */
-        tarih: 'lg:hidden',
+        /* Son Başvuru Tarihi ile aynı sıra; kaynakta önce olduğu için onun üstünde. */
+        tarih: 'lg:order-7',
         donem: 'lg:order-8',
         ozellik: 'lg:order-9',
       };
@@ -1861,13 +1860,13 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   const zamanSayilari = useMemo(() => {
     if (anaGiris || hasMoreCountriesPage) return null;
     const simdi = new Date();
-    const eklenme = { '3': 0, '7': 0 };
+    const eklenme: Record<string, number> = { all: 0, '1': 0, '3': 0, '7': 0, '30': 0 };
     const sonBasvuru: Record<string, number> = { '7': 0, '30': 0, yok: 0 };
     for (const { listing, match } of matchedData) {
       if (gecer(listing, match, 'tarih')) {
         const fark = simdi.getTime() - eklenmeZamani(listing.postedAt);
-        if (fark <= 3 * 86_400_000) eklenme['3'] += 1;
-        if (fark <= 7 * 86_400_000) eklenme['7'] += 1;
+        eklenme.all += 1;
+        for (const gun of [1, 3, 7, 30]) if (fark <= gun * 86_400_000) eklenme[gun] += 1;
       }
       if (gecer(listing, match, 'sonBasvuru')) {
         for (const { id } of SON_BASVURU_SECENEKLERI) {
@@ -3011,7 +3010,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         </FiltreBlogu>
 
         {/* ---- tarih ---- */}
-        <FiltreBlogu baslik="Tarih" ikon={<Calendar />} varsayilanAcik={dateRange !== 'all'} sinif={SIRA.tarih}>
+        <FiltreBlogu baslik="Tarih" masaustuBaslik={anaGiris ? undefined : 'Eklenme Tarihi'} ikon={<Calendar />} varsayilanAcik={dateRange !== 'all'} sinif={SIRA.tarih}>
           <div className="space-y-0.5">
             {[
               { id: 'all', etiket: 'Tümü' },
@@ -3024,6 +3023,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 key={a.id}
                 tip="radio"
                 etiket={a.etiket}
+                /* Sayı yalnız geniş ekranda: telefondaki panel olduğu gibi. */
+                adet={genisEkran ? zamanSayilari?.eklenme[a.id] : undefined}
                 secili={dateRange === a.id}
                 onChange={() => setDateRange(a.id as typeof dateRange)}
               />
@@ -3883,13 +3884,15 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           <>
           {/*
             /staj-ilanlari MASAÜSTÜ ÜST BÖLÜMÜ (22 Aralık 2026 tasarımı):
-            ilk satırda bölge hapları, sıralama ve görünüm seçimi (sığmazsa
-            sıralama ile görünüm birlikte alta sarıyor); ikinci satırda
-            "N ilan listeleniyor" ve eklenme tarihi düğmeleri. Durumlar
-            şeritle aynı (`bolgeSec`, `sortBy`, `gorunum`, `dateRange`);
-            arama sol panelde. Telefonda şerit (aşağıda) olduğu gibi.
+            TEK SATIR — bölge hapları, görünüm seçimi, en sağda sıralama
+            (sığmazsa son ikisi birlikte alta sarıyor). Altındaki sayaç satırı
+            kalktı (kullanıcı isteği): sayı hapta ve sağ sütunda zaten yazıyor,
+            burada yalnız ekran okuyucuya kalıyor. Eklenme tarihi ve arama sol
+            panelde. Telefonda şerit (aşağıda) olduğu gibi.
           */}
-          <div className="hidden space-y-3 lg:block">
+          {/* `!mb-0`: gizli şeridin ritim boşluğu da eklenince ilk kart 26 piksel aşağıda kalıyordu (ölçüldü). */}
+          <div className="hidden lg:!mb-0 lg:block">
+            <p className="sr-only">{(sonucSayisi ?? gosterilecekToplam).toLocaleString('tr-TR')} ilan listeleniyor</p>
             <div className="flex flex-wrap items-center gap-2">
               <ul aria-label="Bölge" className="flex flex-wrap items-center gap-1.5">
                 {BOLGE_HAPLARI.map((b) => {
@@ -3921,27 +3924,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 })}
               </ul>
               <div className="ml-auto flex min-w-[14.5rem] flex-1 items-center justify-end gap-2">
-              <div className="relative min-w-0 max-w-[11.5rem] flex-1">
-                <label htmlFor="ilan-siralama-genis" className="sr-only">
-                  İlanları sırala
-                </label>
-                <ArrowUpDown aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-800" />
-                <select
-                  id="ilan-siralama-genis"
-                  value={sortBy}
-                  onChange={(e) => siralamaDegistir(e.target.value)}
-                  title={SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.etiket}
-                  className="h-11 w-full cursor-pointer appearance-none truncate rounded-2xl border border-gray-200 bg-white pl-9 pr-8 text-sm font-semibold text-slate-900 shadow-xs focus:border-blue-600 focus:outline-none"
-                >
-                  {SIRALAMA_SECENEKLERI.map((x) => (
-                    <option key={x.deger} value={x.deger}>
-                      {x.etiket}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-700" />
-              </div>
-              <div role="group" aria-label="Görünüm" className="flex shrink-0 items-center rounded-2xl border border-gray-200 bg-white shadow-xs">
+              <div role="group" aria-label="Görünüm" className="flex shrink-0 items-center rounded-2xl bg-white shadow-xs ring-1 ring-gray-200">
                 {(
                   [
                     { id: 'satir', etiket: 'Liste görünümü', Ikon: ListeIkonu },
@@ -3963,72 +3946,26 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   </button>
                 ))}
               </div>
+              <div className="relative min-w-0 max-w-[11.5rem] flex-1">
+                <label htmlFor="ilan-siralama-genis" className="sr-only">
+                  İlanları sırala
+                </label>
+                <ArrowUpDown aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-800" />
+                <select
+                  id="ilan-siralama-genis"
+                  value={sortBy}
+                  onChange={(e) => siralamaDegistir(e.target.value)}
+                  title={SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.etiket}
+                  className="h-11 w-full cursor-pointer appearance-none truncate rounded-2xl border border-gray-200 bg-white pl-9 pr-8 text-sm font-semibold text-slate-900 shadow-xs focus:border-blue-600 focus:outline-none"
+                >
+                  {SIRALAMA_SECENEKLERI.map((x) => (
+                    <option key={x.deger} value={x.deger}>
+                      {x.etiket}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-700" />
               </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1">
-              <p className="text-[15px] text-slate-700">
-                <span className="font-bold text-slate-900 tabular-nums">
-                  {(sonucSayisi ?? gosterilecekToplam).toLocaleString('tr-TR')}
-                </span>{' '}
-                ilan listeleniyor
-              </p>
-              {/*
-                EKLENME TARİHİ: soldaki "Tarih" bloğunun yerine, aynı
-                `dateRange`. "Yeni eklenenler" bütün ilanları en yeniden
-                eskiye gösteriyor (tarih süzgecini kaldırıp "En yeni"
-                sıralamasına dönüyor). "Bu hafta" takvim haftası değil son 7
-                gün — karttaki "Yeni" rozetiyle aynı pencere; `title` yazıyor.
-              */}
-              <div role="group" aria-label="Eklenme tarihi" className="flex flex-wrap items-center gap-1.5">
-                {[
-                  {
-                    id: 'yeni',
-                    etiket: 'Yeni eklenenler',
-                    baslik: 'Bütün ilanlar, en yeni eklenen önce',
-                    Ikon: Sparkles,
-                    adet: null as number | null,
-                    secili: dateRange === 'all' && sortBy === VARSAYILAN_SIRALAMA,
-                    sec: () => {
-                      setDateRange('all');
-                      setSortBy(VARSAYILAN_SIRALAMA);
-                    },
-                  },
-                  {
-                    id: '7',
-                    etiket: 'Bu hafta',
-                    baslik: 'Son 7 günde eklenen ilanlar',
-                    Ikon: Calendar,
-                    adet: zamanSayilari ? zamanSayilari.eklenme['7'] : null,
-                    secili: dateRange === '7',
-                    sec: () => setDateRange(dateRange === '7' ? 'all' : '7'),
-                  },
-                  {
-                    id: '3',
-                    etiket: 'Son 3 gün',
-                    baslik: 'Son 3 günde eklenen ilanlar',
-                    Ikon: Clock,
-                    adet: zamanSayilari ? zamanSayilari.eklenme['3'] : null,
-                    secili: dateRange === '3',
-                    sec: () => setDateRange(dateRange === '3' ? 'all' : '3'),
-                  },
-                ].map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    aria-pressed={d.secili}
-                    title={d.baslik}
-                    /* Boş liste açacak düğme basılamıyor (seçiliyse kapatılabilsin diye açık). */
-                    disabled={d.adet === 0 && !d.secili}
-                    onClick={d.sec}
-                    className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold transition-colors enabled:cursor-pointer disabled:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-                      d.secili ? 'border-blue-100 bg-blue-50 text-blue-700' : 'border-gray-200 bg-white text-slate-900 shadow-xs enabled:hover:bg-gray-50'
-                    }`}
-                  >
-                    <d.Ikon aria-hidden className="h-4 w-4 shrink-0" />
-                    {d.etiket}
-                    {d.adet !== null && <span className="tabular-nums">({d.adet.toLocaleString('tr-TR')})</span>}
-                  </button>
-                ))}
               </div>
             </div>
           </div>

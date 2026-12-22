@@ -123,10 +123,10 @@ test('bölge sayıları: ülke dağılımından; Tümü yalnız kendi görünüm
 });
 
 test('masaüstü üst bölümü yalnız lg ve üstünde; telefonda şerit olduğu gibi', () => {
-  assert.match(gorunum, /<div className="hidden space-y-3 lg:block">\s*<div className="flex flex-wrap items-center gap-2">\s*<ul aria-label="Bölge"/);
+  assert.match(gorunum, /<div className="hidden lg:!mb-0 lg:block">\s*<p className="sr-only">\{\(sonucSayisi \?\? gosterilecekToplam\)\.toLocaleString\('tr-TR'\)\} ilan listeleniyor<\/p>\s*<div className="flex flex-wrap items-center gap-2">\s*<ul aria-label="Bölge"/);
   assert.match(gorunum, /id="ilan-arama-genis"/);
   assert.match(gorunum, /id="ilan-siralama-genis"/);
-  assert.match(gorunum, /ilan listeleniyor/);
+  assert.equal(gorunum.split('ilan listeleniyor').length, 2, 'sayaç yalnız ekran okuyucuda');
   assert.match(gorunum, /<div ref=\{siralamaCubuguRef\} className="scroll-mt-24">\s*<SirketSeridi\s*sinif="lg:hidden"/);
   /* Üst bölüm şeridin (ve kaydırma hedefinin) önünde: "listeye git" listenin başına iniyor. */
   assert.ok(gorunum.indexOf('id="ilan-arama-genis"') < gorunum.indexOf('sinif="lg:hidden"'));
@@ -137,10 +137,10 @@ test('masaüstü üst bölümü yalnız lg ve üstünde; telefonda şerit olduğ
   const ustBolum = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('sinif="lg:hidden"'));
   assert.doesNotMatch(ustBolum, /type="search"/);
   assert.ok(gorunum.indexOf('id="ilan-arama-genis"') < gorunum.indexOf('baslik="Bölüm"'), 'arama süzgeç panelinde');
-  /* Eklenme tarihi düğmeleri mevcut `dateRange` durumunda. */
-  assert.match(ustBolum, /setDateRange\(dateRange === '7' \? 'all' : '7'\)/);
-  assert.match(ustBolum, /setDateRange\(dateRange === '3' \? 'all' : '3'\)/);
-  assert.match(ustBolum, /secili: dateRange === 'all' && sortBy === VARSAYILAN_SIRALAMA/);
+  /* Sıra: haplar, görünüm, sıralama; eklenme tarihi burada değil, panelde. */
+  const yerler = ['aria-label="Bölge"', 'aria-label="Görünüm"', 'id="ilan-siralama-genis"'].map((x) => ustBolum.indexOf(x));
+  assert.ok(yerler[0] > 0 && yerler[0] < yerler[1] && yerler[1] < yerler[2], `sıra: ${yerler}`);
+  assert.doesNotMatch(ustBolum, /setDateRange/);
 });
 
 test('/staj-ilanlari süzgeç paneli: sıra, yalnız ilanı olan tür, Ücretli anahtarı; ana sayfa aynı', () => {
@@ -152,8 +152,12 @@ test('/staj-ilanlari süzgeç paneli: sıra, yalnız ilanı olan tür, Ücretli 
   beklenen.forEach((ad, i) => assert.match(sira[0], new RegExp(`${ad}: 'lg:order-${i + 1}'`)));
   assert.match(sira[0], /donem: 'lg:order-8'/);
   assert.match(sira[0], /ozellik: 'lg:order-9'/);
-  /* Eklenme tarihi listenin üstünde; panelde ikinci kez görünmüyor. */
-  assert.match(sira[0], /tarih: 'lg:hidden'/);
+  /* Eklenme tarihi panelde, bütün seçenekleriyle; Son Başvuru Tarihi ayrı ve hemen altında. */
+  assert.match(sira[0], /tarih: 'lg:order-7'/);
+  const tarih = gorunum.slice(gorunum.indexOf('<FiltreBlogu baslik="Tarih"'), gorunum.indexOf('<FiltreBlogu baslik="Son Başvuru Tarihi"'));
+  assert.match(tarih, /masaustuBaslik=\{anaGiris \? undefined : 'Eklenme Tarihi'\}/);
+  for (const id of ['all', '1', '3', '7', '30']) assert.ok(tarih.includes(`{ id: '${id}', etiket:`), id);
+  assert.match(tarih, /adet=\{genisEkran \? zamanSayilari\?\.eklenme\[a\.id\] : undefined\}/);
   assert.match(gorunum, /masaustuBaslik=\{anaGiris \? 'Alan \/ Departman' : 'Sektör'\}/);
   assert.match(gorunum, /\{!anaGiris && \(\s*<FiltreBlogu baslik="Son Başvuru Tarihi"[^>]*\/>\} varsayilanAcik=\{false\} sinif="hidden lg:order-7 lg:block">/);
   assert.match(gorunum, /sinif=\{anaGiris \? 'lg:-order-3' : SIRA\.tur\}/);
