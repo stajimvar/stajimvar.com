@@ -392,6 +392,9 @@ interface MatchedInternshipsViewProps {
   sirketBasinaEnFazla?: number;
 }
 
+/** "Sana Uygun" / "Senin İçin" süzgecinin etkin filtre adı. */
+const UYGUN_ETIKETI = 'Sana uygun';
+
 export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   student,
   fotografVar,
@@ -2055,7 +2058,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     ekle(workTypes.length > 0, `Çalışma biçimi (${workTypes.length})`, 'bicim', () => setWorkTypes([]));
     ekle(dateRange !== 'all', 'Eklenme tarihi', 'tarih', () => setDateRange('all'));
     ekle(sonBasvuruSecimi !== 'all', 'Son başvuru tarihi', 'sonBasvuru', () => setSonBasvuruSecimi('all'));
-    ekle(uygunAcik, 'Sana uygun', 'uygun', () => setUygunSecili(false));
+    ekle(uygunAcik, UYGUN_ETIKETI, 'uygun', () => setUygunSecili(false));
     ekle(selectedCompanies.length > 0, `Şirket (${selectedCompanies.length})`, 'sirket', () =>
       setSelectedCompanies([]),
     );
@@ -3422,7 +3425,9 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             </p>
             {giris && (
               /* Telefonda üç satırlık açıklama yerine tek cümle: ilk kart yukarı çıkıyor. */
-              <p className="relative mt-0.5 truncate text-sm leading-5 text-gray-600 lg:hidden">{giris.kisa}</p>
+              <p className="relative mt-0.5 truncate text-sm leading-5 text-gray-600 lg:hidden">
+                {uygunAcik && uygunluk ? 'Profiline uygun ilanlar.' : giris.kisa}
+              </p>
             )}
             </div>
             {anaGiris && heroTurleri.length > 0 && (
@@ -4079,7 +4084,11 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             toplam={gosterilecekToplam}
             onSec={sirketSec}
             bolge={seciliBolge}
-            onBolge={bolgeSec}
+            onBolge={(b) => {
+              setUygunSecili(false);
+              bolgeSec(b);
+            }}
+            uygun={uygunHapiVar ? { acik: uygunAcik, onDegis: () => setUygunSecili((o) => !o) } : undefined}
             donuk={donukAnahtar}
             donukSayi={donukSayi}
             onCevir={kureCevir}
@@ -4127,10 +4136,11 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             (`suzgecleriTemizle`), ikinci bir durum yok.
           */}
           {filteredListings.length > 0 && aktifSuzgecler.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 sm:py-0">
+            /* Telefonda "Senin İçin" hapı hemen üstte: aynı süzgeç burada ikinci kez çizilmiyor. */
+            <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 sm:py-0 ${uygunAcik && aktifSuzgecler.length === 1 ? 'max-lg:hidden' : ''}`}>
               <ul aria-label="Etkin filtreler" className="flex flex-wrap gap-1.5">
                 {aktifSuzgecler.map((f) => (
-                  <li key={f.etiket}>
+                  <li key={f.etiket} className={f.etiket === UYGUN_ETIKETI ? 'max-lg:hidden' : undefined}>
                     <button
                       type="button"
                       onClick={f.kaldir}
@@ -4202,6 +4212,9 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 </button>
               </div>
             </div>
+          ) : uygunAcik && !genisEkran && hasMoreCountriesPage && filteredListings.length === 0 ? (
+            /* Telefonda katalog parça parça geliyor: hepsi inmeden "bulunamadı" demek yanlış olurdu. */
+            <p role="status" className="py-8 text-center text-sm text-gray-600">Sana uygun ilanlar aranıyor…</p>
           ) : filteredListings.length === 0 ? (
             /*
               Sıfır sonuç bir çıkmaz sokak değil: aynı kelimeyle eşleşen

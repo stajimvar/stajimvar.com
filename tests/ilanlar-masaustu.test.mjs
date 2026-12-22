@@ -196,7 +196,7 @@ test('"Sana Uygun" hapı: yalnız girişli öğrenciye, Yurt Dışı ile görün
   /* Sayılıyor, temizleniyor, boş sonuç ekranında adıyla kaldırılıyor; kayıtlı arama onu bilmiyor. */
   assert.match(gorunum.match(/const acikSuzgecSayisi =[\s\S]+?;\n/)[0], /uygunAcik \? 1 : 0/);
   assert.match(gorunum.match(/const suzgecleriTemizle = \(\) => \{[\s\S]+?\n {2}\};/)[0], /setUygunSecili\(false\)/);
-  assert.match(gorunum, /ekle\(uygunAcik, 'Sana uygun', 'uygun'/);
+  assert.match(gorunum, /ekle\(uygunAcik, UYGUN_ETIKETI, 'uygun'/);
   /* Profil yetersizken "ilan yok" değil, neden yazılı. */
   assert.match(gorunum, /\{uygunAcik && !uygunluk \? \(/);
   assert.match(gorunum, /bölümün ya da şehrin gerekli/);
@@ -226,4 +226,19 @@ test('yatay kart: yeni öğeler yalnız lg ve üstünde, rozet ve eklenme yalnı
   }
   assert.match(gorunum, /yatay=\{yatayKart\}/);
   assert.match(gorunum, /const yatayKart = !anaGiris && gorunum === 'satir';/);
+});
+
+test('telefonda "Senin İçin" hapı masaüstüyle aynı durumu kullanıyor; bölge hapı görünümden çıkarıyor', () => {
+  assert.match(gorunum, /uygun=\{uygunHapiVar \? \{ acik: uygunAcik, onDegis: \(\) => setUygunSecili\(\(o\) => !o\) \} : undefined\}/);
+  assert.match(gorunum, /onBolge=\{\(b\) => \{\s*setUygunSecili\(false\);\s*bolgeSec\(b\);/);
+  assert.match(gorunum, /uygunAcik && uygunluk \? 'Profiline uygun ilanlar\.' : giris\.kisa/);
+  const serit = readFileSync(new URL('../src/components/SirketSeridi.tsx', import.meta.url), 'utf8');
+  assert.match(serit, /\{uygun && \(\s*<li>/, 'girişsiz ziyaretçide çizilmiyor');
+  assert.match(serit, /secili=\{uygun\.acik\}/);
+  assert.match(serit, /aktif && onCevir && !uygun\?\.acik/);
+  /* Kısa görünen ad, erişilebilir tam ad. */
+  assert.match(serit, /uygun && b\.id === 'tumu'\s*\? 'Tümü'/);
+  assert.match(serit, /tamAd: 'Tüm ilanlar'/);
+  /* Aynı süzgeç telefonda ikinci kez (etkin filtre çipi) çizilmiyor. */
+  assert.match(gorunum, /f\.etiket === UYGUN_ETIKETI \? 'max-lg:hidden'/);
 });

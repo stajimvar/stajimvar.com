@@ -23,7 +23,9 @@ export const HapFiltre: React.FC<{
   title?: string;
   /** Solda küçük ikon ya da logo (24 px'e kadar). */
   onEk?: React.ReactNode;
-}> = ({ secili, onClick, children, ariaLabel, title, onEk }) => (
+  /** Dört hap ve sıralama 360 pikselde tek satıra sığsın diye dar iç boşluk; dokunma boyu aynı. */
+  dar?: boolean;
+}> = ({ secili, onClick, children, ariaLabel, title, onEk, dar = false }) => (
   <button
     type="button"
     onClick={onClick}
@@ -33,7 +35,7 @@ export const HapFiltre: React.FC<{
     className="group/hap inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full focus-visible:outline-none"
   >
     <span
-      className={`inline-flex h-9 max-w-[16rem] items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors group-focus-visible/hap:ring-2 group-focus-visible/hap:ring-blue-600 group-focus-visible/hap:ring-offset-2 ${
+      className={`inline-flex h-9 max-w-[16rem] items-center gap-1.5 rounded-full border ${dar ? 'px-2.5 text-[13px] max-[23.6875rem]:px-2' : 'px-3.5 text-sm'} font-semibold transition-colors group-focus-visible/hap:ring-2 group-focus-visible/hap:ring-blue-600 group-focus-visible/hap:ring-offset-2 ${
         onEk ? 'pl-1.5' : ''
       } ${
         secili

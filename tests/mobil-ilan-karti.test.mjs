@@ -328,6 +328,6 @@ test('/staj-ilanlari başlığı telefonda tek cümle; uzun açıklama masaüst�
     assert.ok(m.aciklama.length > m.kisa.length);
   }
   const gorunum = oku('src/components/MatchedInternshipsView.tsx');
-  assert.match(gorunum, /truncate text-sm leading-5 text-gray-600 lg:hidden">\{giris\.kisa\}/);
+  assert.match(gorunum, /truncate text-sm leading-5 text-gray-600 lg:hidden">\s*\{[^}]*giris\.kisa\}/);
   assert.match(gorunum, /\{giris\?\.aciklama \?\?/);
 });
