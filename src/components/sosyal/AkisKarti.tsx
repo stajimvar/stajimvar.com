@@ -47,6 +47,11 @@ interface Props {
   begeni: BegeniDurumu | undefined;
   kayitliMi: boolean;
   /**
+   * Kayıt durumu okundu mu. Akış kayıt sorgusunu beklemeden çiziliyor;
+   * okunmadan basılan "Kaydet", zaten kayıtlı paylaşımda ters işlem yapardı.
+   */
+  kayitBilinmiyor?: boolean;
+  /**
    * Yazarın eski kamera düğmesiyle yüklenmiş fotoğrafı — YEDEK.
    *
    * `social_profiles.avatar_path` boş olan kullanıcı akışta baş harfle
@@ -83,6 +88,7 @@ export const AkisKarti: React.FC<Props> = ({
   paylasim,
   begeni,
   kayitliMi,
+  kayitBilinmiyor = false,
   yedekAvatarAdresi = null,
   onProfilAc,
   onSessizeAl,
@@ -328,6 +334,8 @@ export const AkisKarti: React.FC<Props> = ({
         <button
           type="button"
           onClick={begeniDegistir}
+          /* Beğeni durumu henüz bilinmiyor: ters işlem yaptırmamak için pasif. */
+          disabled={!begeni}
           aria-pressed={begeni?.begendimMi ?? false}
           aria-label={begeni?.begendimMi ? 'Beğeniyi kaldır' : 'Beğen'}
           className={`${EYLEM} w-auto gap-1.5 px-2.5`}
@@ -355,6 +363,7 @@ export const AkisKarti: React.FC<Props> = ({
         <button
           type="button"
           onClick={kayitDegistir}
+          disabled={kayitBilinmiyor}
           aria-pressed={kayitliMi}
           aria-label={kayitliMi ? 'Kaydı kaldır' : 'Kaydet'}
           /* Kaydet daha belirgin (19 Aralık 2026, öneri 4): kayıtlıyken dolu mavi,

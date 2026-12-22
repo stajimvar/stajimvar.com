@@ -5,10 +5,14 @@ import { readFileSync } from 'node:fs';
 /* Telefondaki web sitesi masaüstü düzenine yetişti (21 Aralık 2026). */
 const oku = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-test('Topluluk: telefonda ikinci paylaşımdan sonra kulüpler ve tanışabileceğin kişiler', () => {
+test('Topluluk: telefonda ikinci paylaşımdan sonra tanışabileceğin kişiler; kulüpler daha aşağıda', () => {
   const agim = oku('src/components/sosyal/AgimSayfasi.tsx');
-  assert.match(agim, /const mobilOneriler = !genisEkran \? \(/);
+  assert.match(agim, /const mobilOneriler = !genisEkran && bolum === 'akis' \? \(\s*<OneriSeridi/);
   assert.match(agim, /\{sira === Math\.min\(1, gosterilenAkis\.length - 1\) && mobilOneriler\}/);
+  /* Kulüpler şeritle yığılmıyor: beşinciden sonra ya da akış kısaysa sayfanın sonunda. */
+  assert.match(agim, /const kulupSirasi = 4;/);
+  assert.match(agim, /\{sira === kulupSirasi && mobilKulupler\}/);
+  assert.match(agim, /!kuluplerAkista && mobilKulupler\}/);
 });
 
 test('Profiller: geniş ekran altında "Hakkında" sekmesi sağ sütun kartlarını gösteriyor', () => {

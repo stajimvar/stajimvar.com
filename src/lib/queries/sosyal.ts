@@ -2883,7 +2883,17 @@ export async function resmiSessizYaz(kullaniciId: string, sessiz: boolean): Prom
 }
 
 export async function akisiGetir(
-  secenek: { limit?: number; oncesi?: string | null; kullaniciId?: string | null } = {},
+  secenek: {
+    limit?: number;
+    oncesi?: string | null;
+    kullaniciId?: string | null;
+    /**
+     * Akışın kimlikleri belli olur olmaz çağrılıyor. Beğeni, kayıt ve yorum
+     * sayıları yalnız kimliğe bağlı; satırlar ve yazarlar inerken yan yana
+     * okunabiliyor, akışın arkasına dizilmiyor.
+     */
+    onKimlikler?: (idler: string[]) => void;
+  } = {},
 ): Promise<AkisPaylasimi[]> {
   const limit = secenek.limit ?? AKIS_SAYFA_BOYU;
 
@@ -2915,6 +2925,7 @@ export async function akisiGetir(
   if (kimlikHatasi) hata('Akış alınamadı', kimlikHatasi);
   const idler = ((kimlikler ?? []) as { id: string }[]).map((k) => k.id);
   if (!idler.length) return [];
+  secenek.onKimlikler?.(idler);
 
   const { data, error } = await db
     .from('posts')

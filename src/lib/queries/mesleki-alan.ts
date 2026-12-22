@@ -20,6 +20,7 @@
 
 import { supabase } from '../supabase';
 import { baglantiEngeli, type SosyalAramaSonucu } from './sosyal';
+import { gruplaSec } from '../oneri-secimi.mjs';
 
 interface Istemci {
   from: (tablo: string) => any;
@@ -170,19 +171,10 @@ export async function istekAtilabilenler(
   haric: Set<string>,
   adet = 5,
 ): Promise<AlanUyesi[]> {
-  const secilen: AlanUyesi[] = [];
-  for (const k of adaylar) {
-    if (secilen.length >= adet) break;
-    if (haric.has(k.profilId)) continue;
-    /* Adı doldurulmamış (yarım bırakılmış deneme) profiller önerilmiyor. */
-    if (!k.gorunenAd) continue;
-    try {
-      if ((await baglantiEngeli(k.profilId)) === 'yok') secilen.push(k);
-    } catch {
-      /* Kural sorulamadıysa öneri yapılmıyor; kapalı bir kapı gösterilmiyor. */
-    }
-  }
-  return secilen;
+  /* Adı doldurulmamış (yarım bırakılmış deneme) profiller önerilmiyor. */
+  const sorulacak = adaylar.filter((k) => !haric.has(k.profilId) && Boolean(k.gorunenAd));
+  /* Kural sorulamadıysa öneri yapılmıyor; kapalı bir kapı gösterilmiyor. */
+  return gruplaSec(sorulacak, async (k) => (await baglantiEngeli(k.profilId)) === 'yok', adet);
 }
 
 /* ====================================================================== */
