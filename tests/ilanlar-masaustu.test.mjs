@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   bolgeSayilari,
   oneCikanSirketler,
+  sonBasvuruUyuyorMu,
   yaklasanSonBasvurular,
   yeniIlanMi,
 } from '../src/lib/ilanlar-yan-sutun.mjs';
@@ -76,6 +77,17 @@ test('yaklaşan son başvurular: geçmiş elenir, en yakın üç, 7 gün kala ro
   assert.deepEqual(yaklasanSonBasvurular([ilanlar[0], ilanlar[5]], SIMDI), [], 'veri yoksa liste boş, kart çizilmez');
 });
 
+test('son başvuru süzgeci: geçmiş hiçbir güne girmez; tarihsiz ve bozuk ayrı seçenekte', () => {
+  const uyan = (secim) =>
+    ['2026-12-21', '2026-12-22', '2026-12-29', '2026-12-30', '2027-01-21', '2027-01-22', null, 'bozuk'].filter((t) =>
+      sonBasvuruUyuyorMu(t, secim, SIMDI),
+    );
+  assert.equal(uyan('all').length, 8);
+  assert.deepEqual(uyan('7'), ['2026-12-22', '2026-12-29']);
+  assert.deepEqual(uyan('30'), ['2026-12-22', '2026-12-29', '2026-12-30', '2027-01-21']);
+  assert.deepEqual(uyan('yok'), [null, 'bozuk']);
+});
+
 test('bölge sayıları: ülke dağılımından; Tümü yalnız kendi görünümünde; daraltmada sayı yok', () => {
   const countryFacets = [
     { code: 'TR', count: 276 },
@@ -111,18 +123,24 @@ test('bölge sayıları: ülke dağılımından; Tümü yalnız kendi görünüm
 });
 
 test('masaüstü üst bölümü yalnız lg ve üstünde; telefonda şerit olduğu gibi', () => {
-  assert.match(gorunum, /<div className="hidden space-y-3 lg:block">\s*<div role="search"/);
+  assert.match(gorunum, /<div className="hidden space-y-3 lg:block">\s*<div className="flex flex-wrap items-center gap-2">\s*<ul aria-label="Bölge"/);
   assert.match(gorunum, /id="ilan-arama-genis"/);
   assert.match(gorunum, /id="ilan-siralama-genis"/);
-  assert.match(gorunum, /ilan bulundu/);
+  assert.match(gorunum, /ilan listeleniyor/);
   assert.match(gorunum, /<div ref=\{siralamaCubuguRef\} className="scroll-mt-24">\s*<SirketSeridi\s*sinif="lg:hidden"/);
   /* Üst bölüm şeridin (ve kaydırma hedefinin) önünde: "listeye git" listenin başına iniyor. */
   assert.ok(gorunum.indexOf('id="ilan-arama-genis"') < gorunum.indexOf('sinif="lg:hidden"'));
   /* Başlık kartı masaüstünde görselden kalktı ama h1 DOM'da. */
   assert.match(gorunum, /'pb-2 pt-3 sm:pb-0 sm:pt-0 lg:sr-only'/);
-  /* Süzgeç simgesi masaüstü arama kutusunda yok: panel orada hep açık. */
-  const ust = gorunum.slice(gorunum.indexOf('id="ilan-arama-genis"'), gorunum.indexOf('id="ilan-siralama-genis"'));
-  assert.doesNotMatch(ust, /SlidersHorizontal/);
+  /* Tek arama kutusu, sol panelde; orta üst bölümde ikincisi yok. */
+  assert.equal(gorunum.split('id="ilan-arama-genis"').length, 2);
+  const ustBolum = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('sinif="lg:hidden"'));
+  assert.doesNotMatch(ustBolum, /type="search"/);
+  assert.ok(gorunum.indexOf('id="ilan-arama-genis"') < gorunum.indexOf('baslik="Bölüm"'), 'arama süzgeç panelinde');
+  /* Eklenme tarihi düğmeleri mevcut `dateRange` durumunda. */
+  assert.match(ustBolum, /setDateRange\(dateRange === '7' \? 'all' : '7'\)/);
+  assert.match(ustBolum, /setDateRange\(dateRange === '3' \? 'all' : '3'\)/);
+  assert.match(ustBolum, /secili: dateRange === 'all' && sortBy === VARSAYILAN_SIRALAMA/);
 });
 
 test('/staj-ilanlari süzgeç paneli: sıra, yalnız ilanı olan tür, Ücretli anahtarı; ana sayfa aynı', () => {
@@ -130,8 +148,14 @@ test('/staj-ilanlari süzgeç paneli: sıra, yalnız ilanı olan tür, Ücretli 
   const sira = gorunum.match(/const SIRA:[\s\S]+?\};/);
   assert.ok(sira, 'SIRA haritası yok');
   assert.match(sira[0], /anaGiris\s*\?\s*\{\}/);
-  const beklenen = ['tur', 'konum', 'calisma', 'alan', 'sirket', 'bolum', 'tarih', 'donem', 'ozellik'];
+  const beklenen = ['tur', 'konum', 'calisma', 'alan', 'sirket', 'bolum'];
   beklenen.forEach((ad, i) => assert.match(sira[0], new RegExp(`${ad}: 'lg:order-${i + 1}'`)));
+  assert.match(sira[0], /donem: 'lg:order-8'/);
+  assert.match(sira[0], /ozellik: 'lg:order-9'/);
+  /* Eklenme tarihi listenin üstünde; panelde ikinci kez görünmüyor. */
+  assert.match(sira[0], /tarih: 'lg:hidden'/);
+  assert.match(gorunum, /masaustuBaslik=\{anaGiris \? 'Alan \/ Departman' : 'Sektör'\}/);
+  assert.match(gorunum, /\{!anaGiris && \(\s*<FiltreBlogu baslik="Son Başvuru Tarihi"[^>]*\/>\} varsayilanAcik=\{false\} sinif="hidden lg:order-7 lg:block">/);
   assert.match(gorunum, /sinif=\{anaGiris \? 'lg:-order-3' : SIRA\.tur\}/);
   assert.match(gorunum, /sinif=\{anaGiris \? 'lg:-order-1' : SIRA\.konum\}/);
   assert.match(gorunum, /sinif=\{anaGiris \? 'lg:-order-2' : SIRA\.alan\}/);
@@ -140,6 +164,27 @@ test('/staj-ilanlari süzgeç paneli: sıra, yalnız ilanı olan tür, Ücretli 
   assert.match(gorunum, /role="switch"\s*aria-checked=\{onlyPaid\}/);
   /* Bölge seçimi orta sütunda; panelde ikinci kez çizilmiyor. */
   assert.match(gorunum, /className=\{anaGiris \? 'hidden grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 lg:grid' : 'hidden'\}/);
+});
+
+test('son başvuru süzgeci sayılıyor, temizleniyor; rozet panelin bütün süzgeçlerini kapsıyor', () => {
+  assert.match(gorunum.match(/const acikSuzgecSayisi =[\s\S]+?;\n/)[0], /sonBasvuruSecimi !== 'all'/);
+  assert.match(gorunum.match(/const suzgecleriTemizle = \(\) => \{[\s\S]+?\n {2}\};/)[0], /setSonBasvuruSecimi\('all'\)/);
+  const panel = gorunum.match(/const panelSuzgecSayisi =[\s\S]+?;\n/)[0];
+  for (const parca of ['ilanTipleri.length', 'acikBolumler.length', 'searchQuery.trim()']) assert.ok(panel.includes(parca), parca);
+  const temizle = gorunum.match(/const paneliTemizle = \(\) => \{[\s\S]+?\n {2}\};/)[0];
+  assert.match(temizle, /suzgecleriTemizle\(\)/);
+  assert.match(temizle, /setSearchQuery\(''\)/);
+  assert.match(temizle, /bolumSec\(''\)/);
+  /* Kayıtlı arama son başvuruyu bilmiyor: seçiliyken "kaydet" yok (alan ile aynı kural). */
+  assert.match(gorunum, /onToast && seciliAlanlar\.length === 0 && sonBasvuruSecimi === 'all' && \(/);
+});
+
+test('"Sana Uygun İlanlar" yalnız girişli öğrenciye, gerçek bağlantıyla ana sayfaya', () => {
+  const bas = gorunum.indexOf('{!anaGiris && student?.id && !kendiSirketId && (');
+  assert.ok(bas > 0 && bas < gorunum.indexOf('id="one-cikan-sirketler-sag"'));
+  const kartParcasi = gorunum.slice(bas, gorunum.indexOf('</a>', bas));
+  assert.match(kartParcasi, /href="\/"/);
+  assert.match(kartParcasi, /Sana Uygun İlanlar/);
 });
 
 test('sağ sütun: kartlar yalnız veri varken; şirket sayfası olmadığı için "Tümünü Gör" yok', () => {
