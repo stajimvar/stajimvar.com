@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../lib/renk-token';
 import type { InternshipListing } from '../types';
-import { fetchListingByIdPrefix } from '../lib/queries';
+import { ilanBellegi } from '../lib/ilan-ayrinti';
 import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
 import { ListingLogo } from './ListingLogo';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
@@ -167,7 +167,7 @@ const BasvurdunDurumu: React.FC<{ onBasvurulariAc?: () => void }> = ({ onBasvuru
 );
 
 export const ListingPage: React.FC<ListingPageProps> = ({
-  gomulu = false, idPrefix, onBack, onNavigate, onApply, onTrack, hazirIlan,
+  gomulu = false, idPrefix, onBack, onNavigate, onApply: basvuruyuAc, onTrack, hazirIlan,
   girisGerekli = false, onGirisGerekli, basvurduMu, onBasvurulariAc,
 }) => {
   /*
@@ -178,10 +178,19 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     telefon: CLS 0,19). Artık ilk açılışta ön render edilen ilan sayfası
     veri gelene kadar ekranda kalıyor.
   */
-  const ilk = hazirIlan ? undefined : ilkVeriyiBekle(`ilan:${idPrefix}`, () => fetchListingByIdPrefix(idPrefix));
-  const [listing, setListing] = useState<InternshipListing | null>(ilk?.deger ?? null);
+  const ilk = hazirIlan ? undefined : ilkVeriyiBekle(`ilan:${idPrefix}`, () => ilanBellegi.ayrinti(idPrefix));
+  /*
+    UYGULAMA İÇİNDEN GELİNCE BEKLEME YOK (23 Aralık 2026, lib/ilan-bellek)
+
+    Kartın katalog satırı elde: sayfanın üstü ilk çizimde onunla geliyor.
+    `tam` false iken StajımVar özeti ve ilan metninin yeri bekliyor; özet
+    metnin ÜSTÜNDE durduğu için metni önce çizmek, okunan yazıyı aşağı iterdi.
+  */
+  const [acilis] = useState(() => (hazirIlan || ilk ? null : ilanBellegi.oku(idPrefix)));
+  const [tam, setTam] = useState(Boolean(hazirIlan || ilk || acilis?.tam));
+  const [listing, setListing] = useState<InternshipListing | null>(ilk?.deger ?? acilis?.ilan ?? null);
   const [durum, setDurum] = useState<'yukleniyor' | 'hazir' | 'yok' | 'hata'>(
-    !ilk ? 'yukleniyor' : ilk.hata ? 'hata' : ilk.deger ? 'hazir' : 'yok',
+    !ilk ? (acilis ? 'hazir' : 'yukleniyor') : ilk.hata ? 'hata' : ilk.deger ? 'hazir' : 'yok',
   );
   const ilkOnek = useRef<string | null>(ilk ? idPrefix : null);
 
@@ -218,6 +227,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   useEffect(() => {
     if (hazirIlan) {
       setListing(hazirIlan);
+      setTam(true);
       setDurum('hazir');
       return;
     }
@@ -228,15 +238,23 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     }
     ilkOnek.current = null;
     let iptal = false;
-    setDurum('yukleniyor');
-    fetchListingByIdPrefix(idPrefix)
+    const bilinen = ilanBellegi.oku(idPrefix);
+    setListing(bilinen?.ilan ?? null);
+    setTam(Boolean(bilinen?.tam));
+    setDurum(bilinen ? 'hazir' : 'yukleniyor');
+    ilanBellegi.ayrinti(idPrefix)
       .then((row) => {
         if (iptal) return;
+        /* Yayından kalkmışsa ön bilgi de ekrandan gidiyor. */
         setListing(row);
+        setTam(true);
         setDurum(row ? 'hazir' : 'yok');
       })
       .catch(() => {
-        if (!iptal) setDurum('hata');
+        /* Az önce tam okunmuş ilan, arkadaki tazeleme düştü diye silinmiyor. */
+        if (iptal || bilinen?.tam) return;
+        setListing(null);
+        setDurum('hata');
       });
     return () => {
       iptal = true;
@@ -272,6 +290,17 @@ export const ListingPage: React.FC<ListingPageProps> = ({
       yol: ilanYolu({ id: listing.id, title: listing.title }),
     });
   }, [listing]);
+
+  /*
+    BAŞVURU TAM SATIRLA AÇILIYOR: katalog satırında ön eleme soruları yok;
+    onunla açılan pencere şirketin sorularını sormadan başvuru gönderirdi.
+    Satır yoldaysa bekleniyor. Okunamadıysa ya da ilan kapandıysa pencere
+    açılmıyor; yukarıdaki etki zaten hata ya da "bulunamadı" ekranını çiziyor.
+  */
+  const onApply = async (ilan: InternshipListing) => {
+    const guncel = tam ? ilan : await ilanBellegi.ayrinti(idPrefix).catch(() => null);
+    if (guncel) basvuruyuAc(guncel);
+  };
 
   /* Başvurunun gerçek işleyişi — açıklama ve düğmeler buradan besleniyor. */
   const yol = basvuruYolu(listing ?? {});
@@ -441,7 +470,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     olmayan, ince ya da başvurusu kapanmış ilanda reklam yuvası yok. Yol
     kapısı (lib/reklam-kapisi) ve rıza kapısı GoogleAdBanner'da ayrıca var.
   */
-  const reklamUygun = Boolean(listing) && ilanReklamUygun(listing, {
+  const reklamUygun = tam && Boolean(listing) && ilanReklamUygun(listing, {
     ince: listing
       ? ilanInceMi({ description: listing.description, responsibilities: listing.responsibilities, required_skills: listing.requiredSkills })
       : true,
@@ -486,7 +515,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     const gozcu = new ResizeObserver(olc);
     gozcu.observe(el);
     return () => gozcu.disconnect();
-  }, [listing, durum, metinAcik]);
+  }, [listing, durum, metinAcik, tam]);
 
   /*
     TELEFONDA BOŞ BAŞVURU KARTI ÇİZİLMİYOR
@@ -857,7 +886,20 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               </dl>
             )}
 
-            {editor && (
+            {!tam && (
+              /* Uzun: özet ve metin gelince altındaki kart ekranın içinde yer değiştirmesin. */
+              <div role="status" className="min-h-[70vh] rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+                <span className="sr-only">İlan metni yükleniyor</span>
+                <div aria-hidden="true" className="space-y-3 animate-pulse">
+                  <div className="h-7 w-40 rounded-lg bg-gray-100" />
+                  <div className="h-4 rounded bg-gray-100" />
+                  <div className="h-4 rounded bg-gray-100" />
+                  <div className="h-4 w-2/3 rounded bg-gray-100" />
+                </div>
+              </div>
+            )}
+
+            {tam && editor && (
               <section
                 aria-labelledby="editor-ozeti-baslik"
                 className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7"
@@ -896,6 +938,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
 
             {reklamUygun && <GoogleAdBanner format="in-feed" />}
 
+            {tam && (
             <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-950">
@@ -1004,6 +1047,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                 </p>
               )}
             </div>
+            )}
 
             {/*
               BAŞVURMADAN ÖNCE (24 Kasım 2026)
@@ -1013,7 +1057,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               türeyen, öğrenciyi uygun araç ve rehbere götüren StajımVar
               metni. HTML bizim üretimimiz; dış veri fonksiyonda kaçışlı.
             */}
-            {!sonBasvuruDurumu({ application_deadline: listing.applicationDeadline }).suresiGecti && (
+            {tam && !sonBasvuruDurumu({ application_deadline: listing.applicationDeadline }).suresiGecti && (
               <div
                 className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7 text-[15px] sm:text-base text-gray-800 leading-7 [&_h2]:text-xl [&_h2]:sm:text-2xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:text-gray-950 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_a]:font-semibold [&_a]:text-blue-700 [&_a:hover]:underline"
                 dangerouslySetInnerHTML={{
@@ -1155,7 +1199,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
           karşılık gelmeyen ilanda bu satır yok. Gerçek <a>: orta tuş ve yeni
           sekme çalışsın, düz tıklama uygulama içinde kalsın.
         */}
-        {durum === 'hazir' && listing && bolumBaglari.length > 0 && (
+        {durum === 'hazir' && tam && listing && bolumBaglari.length > 0 && (
           <section aria-labelledby="ilan-bolumleri" className="space-y-1.5">
             <h2 id="ilan-bolumleri" className="text-sm font-bold text-gray-900">İlanda adı geçen bölümler</h2>
             <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-gray-600">
@@ -1170,7 +1214,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
             </p>
           </section>
         )}
-        {durum === 'hazir' && listing && sehirBag && (
+        {durum === 'hazir' && tam && listing && sehirBag && (
           <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-gray-600">
             <a href="/staj-ilanlari" onClick={uygulamadaAc('/staj-ilanlari')} className={`text-blue-700 hover:underline rounded ${ODAK_HALKASI}`}>
               Tüm staj ilanları

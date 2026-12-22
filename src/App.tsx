@@ -127,6 +127,8 @@ import { aramaTeriminiOku, aramaAdresi } from './lib/arama-url.mjs';
   rehber gövdeleri (≈310 KB) ana paketten çıkıyor.
 */
 import { listingSlug, idPrefixFromSlug } from './lib/slug';
+import { ilanBellegi } from './lib/ilan-ayrinti';
+import { ilanNiyetiniDinle, ondenYuklemeSerbest } from './lib/ilan-bellek';
 import { konfetiAt } from './lib/konfeti';
 import { CheckCircle2 } from 'lucide-react';
 import { SAYFA_GENISLIGI } from './lib/duzen';
@@ -206,9 +208,43 @@ const StajGunuHesaplama = React.lazy(() =>
 const LegalPage = React.lazy(() =>
   import('./components/LegalPage').then((m) => ({ default: m.LegalPage }))
 );
+/*
+  İLAN SAYFASI PARÇASI ÖNDEN İNİYOR (23 Aralık 2026, lib/ilan-bellek)
+
+  Parça inmişse `lazy`ye SENKRON çözülen bir söz veriliyor: gerçek bir Promise,
+  parça elde olsa bile sayfayı bir kez askıya alıp ekranı boşaltıyor.
+*/
+type IlanParcasi = { default: typeof import('./components/ListingPage').ListingPage };
+let ilanParcasi: IlanParcasi | null = null;
 const ListingPage = React.lazy(() =>
-  import('./components/ListingPage').then((m) => ({ default: m.ListingPage }))
+  ilanParcasi
+    ? ({ then: (coz: (m: IlanParcasi) => void) => coz(ilanParcasi!) } as unknown as Promise<IlanParcasi>)
+    : import('./components/ListingPage').then((m) => ({ default: m.ListingPage }))
 );
+async function ilanParcasiniOndenIndir(): Promise<void> {
+  if (ilanParcasi || !ondenYuklemeSerbest()) return;
+  /*
+    ÖNDEN İNDİRME DÜŞERSE SAYFA YENİLENMİYOR: index.html her
+    `vite:preloadError`da sayfayı tazeliyor. Bu, açılması İSTENEN parça için
+    doğru; kullanıcının henüz istemediği bir parça için ekranı elinden almak
+    olurdu. Olay yalnız bu parça için susturuluyor; karta basınca olağan yol.
+  */
+  const sustur = (e: Event) => {
+    const yuk = (e as Event & { payload?: unknown }).payload;
+    if (!/ListingPage/.test(String((yuk as Error | undefined)?.message ?? ''))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  window.addEventListener('vite:preloadError', sustur, true);
+  try {
+    const m = await import('./components/ListingPage');
+    if (m?.ListingPage) ilanParcasi = { default: m.ListingPage };
+  } catch {
+    /* Karta basılınca `lazy` yeniden deniyor. */
+  } finally {
+    window.removeEventListener('vite:preloadError', sustur, true);
+  }
+}
 const BasvuruSablonu = React.lazy(() =>
   import('./components/BasvuruSablonu').then((m) => ({ default: m.BasvuruSablonu }))
 );
@@ -716,6 +752,31 @@ export default function App() {
     PortfolyoSatiri | null | undefined
   >(undefined);
   const globalListings = useGlobalListingPreferences(student?.preferredJobCountries ?? []);
+  /* Karttaki ilan, sayfasının ilk çizimine veriliyor (lib/ilan-bellek). */
+  const katalogIlanlari = globalListings.page?.listings;
+  React.useEffect(() => {
+    if (katalogIlanlari) ilanBellegi.onBilgiYaz(katalogIlanlari);
+  }, [katalogIlanlari]);
+  React.useEffect(() => {
+    const birak = ilanNiyetiniDinle({
+      kok: document,
+      onekBul: idPrefixFromSlug,
+      getir: (onek) => {
+        void ilanParcasiniOndenIndir();
+        return ilanBellegi.ayrinti(onek);
+      },
+    });
+    /* Sayfanın kendi yükü bitsin diye boş an bekleniyor; Safari'de requestIdleCallback yok. */
+    const bosta = typeof window.requestIdleCallback === 'function';
+    const k = bosta
+      ? window.requestIdleCallback(() => void ilanParcasiniOndenIndir(), { timeout: 4000 })
+      : window.setTimeout(() => void ilanParcasiniOndenIndir(), 2000);
+    return () => {
+      birak();
+      if (bosta) window.cancelIdleCallback(k);
+      else window.clearTimeout(k);
+    };
+  }, []);
   /* Geniş ekranda "/" dinamik vitrin; telefonda ilan akışı (bkz. AnaSayfaVitrini). */
   const genisEkran = useGenisEkran();
   /*
@@ -745,7 +806,9 @@ export default function App() {
     let cancelled = false;
     fetchPublishedListings()
       .then((rows) => {
-        if (!cancelled) setAllListings(rows);
+        if (cancelled) return;
+        setAllListings(rows);
+        ilanBellegi.onBilgiYaz(rows);
       })
       .catch(() => {
         /*

@@ -301,34 +301,52 @@ export async function fetchListingByIdPrefix(
   const alt = `${prefix}-0000-0000-0000-000000000000`;
   const ust = `${prefix}-ffff-ffff-ffff-ffffffffffff`;
 
-  const { data, error } = await supabase
-    .from('listings')
-    .select(LISTING_SELECT)
-    .eq('status', 'published')
-    .gte('id', alt)
-    .lte('id', ust)
-    .limit(2);
+  /*
+    İKİ OKUMA AYNI ANDA (23 Aralık 2026): özet eskiden ilan satırı geldikten
+    SONRA isteniyordu, yani her açılışta fazladan bir gidiş dönüş vardı. Özet
+    de aynı kimlik aralığıyla sorulabildiği için ilanın gelmesi beklenmiyor.
+  */
+  const [{ data, error }, ozet] = await Promise.all([
+    supabase
+      .from('listings')
+      .select(LISTING_SELECT)
+      .eq('status', 'published')
+      .gte('id', alt)
+      .lte('id', ust)
+      .limit(2),
+    ilanOzetiOku(alt, ust),
+  ]);
 
   if (error) fail('İlan yüklenemedi', error);
   const rows = (data as unknown as ListingRowWithCompany[]) ?? [];
   if (rows.length !== 1) return null;
-  /*
-    Tek ilan sayfası: StajımVar özeti ayrı ve zorunsuz okunuyor (listeler
-    istemiyor). Okunamazsa ilan özetsiz ve reklamsız çiziliyor; ayrıntı
-    src/lib/seo/ilan-sayfasi.mjs içinde OZET_SECIMI notunda.
-  */
-  /* Tablo üretilmiş tiplerde henüz yok (göç 20270331010000); dar tipli çağrı. */
-  const ozet = await (supabase.from('ilan_ozetleri' as never) as never as {
-    select: (s: string) => {
-      eq: (k: string, v: string) => {
-        maybeSingle: () => Promise<{ data: EditorOzetiSatiri | null; error: unknown }>;
+  const ozetSatiri = ozet.data?.find((o) => o.listing_id === rows[0].id) ?? null;
+  return toInternshipListing({ ...rows[0], ilan_ozetleri: ozet.error ? null : ozetSatiri });
+}
+
+/**
+ * Tek ilan sayfası: StajımVar özeti ayrı ve zorunsuz okunuyor (listeler
+ * istemiyor). Okunamazsa ilan özetsiz ve reklamsız çiziliyor; ayrıntı
+ * src/lib/seo/ilan-sayfasi.mjs içinde OZET_SECIMI notunda.
+ */
+async function ilanOzetiOku(alt: string, ust: string) {
+  type Yanit = { data: (EditorOzetiSatiri & { listing_id: string })[] | null; error: unknown };
+  try {
+    /* Tablo üretilmiş tiplerde henüz yok (göç 20270331010000); dar tipli çağrı. */
+    return await (supabase.from('ilan_ozetleri' as never) as never as {
+      select: (s: string) => {
+        gte: (k: string, v: string) => {
+          lte: (k: string, v: string) => { limit: (n: number) => Promise<Yanit> };
+        };
       };
-    };
-  })
-    .select('ozet, bolumler, ucret, zorunlu_staj, son_basvuru, rehber')
-    .eq('listing_id', rows[0].id)
-    .maybeSingle();
-  return toInternshipListing({ ...rows[0], ilan_ozetleri: ozet.error ? null : ozet.data });
+    })
+      .select('listing_id, ozet, bolumler, ucret, zorunlu_staj, son_basvuru, rehber')
+      .gte('listing_id', alt)
+      .lte('listing_id', ust)
+      .limit(2);
+  } catch (error) {
+    return { data: null, error } satisfies Yanit;
+  }
 }
 
 /** Şirket sayfası için: şirket bilgisi ve yayındaki ilanları. */

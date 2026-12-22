@@ -7,6 +7,10 @@ import {
   kenardaTutulabilirMi,
   kopyaKarari,
   onbellekAnahtariAdresi,
+  saklamaBasligi,
+  BELGE_ONBELLEGI,
+  ILAN_BAYAT_SN,
+  BELGE_BAYAT_SN,
   kurtarmaIstegiMi,
   onbellekBasligi,
 } from '../src/lib/onbellek-politikasi.mjs';
@@ -318,6 +322,26 @@ async function supabaseAyari(env: Ortam, istekAdresi: string): Promise<{ taban?:
   return {};
 }
 
+let derlemeDamgasi: string | null = null;
+
+/**
+ * Bu yayının kimliği: derlemenin yazdığı damga. Modül düzeyinde tutuluyor;
+ * yeni yayın yeni bir işçiyle geliyor, eski değer ona taşınmıyor.
+ * Okunamazsa null: hiçbir belge sayfası bayat pencereyi KULLANMIYOR.
+ */
+async function derlemeKimligi(env: Ortam, istekAdresi: string): Promise<string | null> {
+  if (derlemeDamgasi) return derlemeDamgasi;
+  try {
+    const cevap = await env.ASSETS.fetch(new Request(new URL('/_onrender/sehir-derleme.json', istekAdresi).toString()));
+    if (!cevap.ok) return null;
+    const { zaman } = (await cevap.json()) as { zaman?: string };
+    derlemeDamgasi = zaman || null;
+    return derlemeDamgasi;
+  } catch {
+    return null;
+  }
+}
+
 let gecerliSirketler: Set<string> | null = null;
 
 /** Derlemenin yazdığı şirket adresleri (gecerli-adresler.json); okunamazsa null. */
@@ -410,6 +434,7 @@ async function tazele(
   next: () => Promise<Response>,
   onbellek: Cache,
   request: Request,
+  pencere?: BayatPencere,
 ): Promise<void> {
   try {
     const taze = onbellegiIsaretle(await next(), request);
@@ -419,8 +444,11 @@ async function tazele(
       Eskiden 200 dışı tazelemede yalnız `return` vardı: kapatılan bir
       ilanın bayat 200 kopyası bayatlık penceresi bitene kadar sunulmaya
       devam ediyordu. 404/410 gelince kopya hemen siliniyor.
+
+      301 DE (23 Aralık 2026): kapanan ilan artık ilgili sayfaya yönleniyor,
+      yani tazeleme 410 değil 301 görüyor ve kopya yerinde kalıyordu.
     */
-    if (taze.status === 404 || taze.status === 410) {
+    if (taze.status === 301 || taze.status === 404 || taze.status === 410) {
       await onbellek.delete(anahtar);
       return;
     }
@@ -431,16 +459,37 @@ async function tazele(
     const saklanacak = new Response(taze.body, taze);
     saklanacak.headers.set(YAZILMA_BASLIGI, String(Date.now()));
     saklanacak.headers.delete('x-onbellek');
+    if (pencere) saklanacak.headers.set('cache-control', saklamaBasligi(pencere.bayatSn));
     await onbellek.put(anahtar, saklanacak);
   } catch {
     /* Tazeleme başarısızsa bayat kopya duruyor; sunulan cevap etkilenmiyor. */
   }
 }
 
+/** Kopyanın 60 saniyeden uzun saklanması; gerekçe onbellek-politikasi → saklamaBasligi. */
+type BayatPencere = { bayatSn: number; derleme: string };
+
+/**
+ * Saklanamayacak istekte (uygulama bölümü, oturum çerezi, GET dışı, /assets)
+ * damga hiç okunmuyor: ara katman bütün isteklerde çalışıyor, bu yollara
+ * fazladan dosya okuması binmesin. Damga yoksa pencere de yok (60 sn).
+ */
+async function bayatPencere(env: Ortam, request: Request, bayatSn: number): Promise<BayatPencere | undefined> {
+  const uygun = kenardaTutulabilirMi({
+    yontem: request.method,
+    yol: new URL(request.url).pathname,
+    cerez: request.headers.get('cookie'),
+  });
+  if (!uygun) return undefined;
+  const derleme = await derlemeKimligi(env, request.url);
+  return derleme ? { bayatSn, derleme } : undefined;
+}
+
 async function kenardanSun(
   request: Request,
   next: () => Promise<Response>,
   bekle: (is: Promise<unknown>) => void,
+  pencere?: BayatPencere,
 ): Promise<Response> {
   const url = new URL(request.url);
   const uygun = kenardaTutulabilirMi({
@@ -456,7 +505,7 @@ async function kenardanSun(
     return yeni;
   }
 
-  const anahtar = new Request(onbellekAnahtariAdresi(request.url), { method: 'GET' });
+  const anahtar = new Request(onbellekAnahtariAdresi(request.url, pencere?.derleme), { method: 'GET' });
   const onbellek = (caches as unknown as { default: Cache }).default;
 
   /*
@@ -475,12 +524,14 @@ async function kenardanSun(
     */
     const yazilma = Number(bulunan.headers.get(YAZILMA_BASLIGI) || 0);
     const yas = yazilma ? Math.max(0, Math.round((Date.now() - yazilma) / 1000)) : Number.NaN;
-    const karar = kopyaKarari(yas);
+    const karar = kopyaKarari(yas, pencere?.bayatSn);
 
     if (karar !== 'yok') {
       const yeni = new Response(bulunan.body, bulunan);
       /* Defter başlığı dışarı sızmıyor: yalnız içeride kullandığımız bir alan. */
       yeni.headers.delete(YAZILMA_BASLIGI);
+      /* Uzun saklama süresi yalnız bizim kopyamız için; dışarı eski sözleşme gidiyor. */
+      if (pencere) yeni.headers.set('cache-control', BELGE_ONBELLEGI);
       yeni.headers.set('x-onbellek', karar === 'taze' ? 'HIT' : 'HIT-BAYAT');
       yeni.headers.set('age', String(yas));
 
@@ -489,7 +540,7 @@ async function kenardanSun(
         `stale-while-revalidate`in söylediği şey tam olarak bu.
         Ziyaretçi beklemiyor, bir sonraki ziyaretçi taze kopyayı alıyor.
       */
-      if (karar === 'bayat') bekle(tazele(anahtar, next, onbellek, request));
+      if (karar === 'bayat') bekle(tazele(anahtar, next, onbellek, request, pencere));
       return yeni;
     }
     /* Bayatlık penceresi de dolmuş: kopya yok sayılıyor ve yenisi alınıyor. */
@@ -524,6 +575,7 @@ async function kenardanSun(
   const saklanacak = yeni.clone();
   saklanacak.headers.set(YAZILMA_BASLIGI, String(Date.now()));
   saklanacak.headers.delete('x-onbellek');
+  if (pencere) saklanacak.headers.set('cache-control', saklamaBasligi(pencere.bayatSn));
   bekle(onbellek.put(anahtar, saklanacak));
   return yeni;
 }
@@ -644,6 +696,8 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
   */
   if (okuma && istekYolu.startsWith('/ilan/') && istekYolu.length > '/ilan/'.length) {
     const uret = async (): Promise<Response> => {
+      /* Şirket listesi veritabanı beklenirken okunuyor; modülde tutulduğu için aşağıda hazır. */
+      void sirketAdresleri(env, request.url);
       const sonuc = await ilanIsteginiCoz({
         yol: istekYolu,
         ayar: await supabaseAyari(env, request.url),
@@ -711,7 +765,12 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
         },
       });
     };
-    const ilanCevabi = await kenardanSun(request, uret, (is) => baglam.waitUntil(is));
+    const ilanCevabi = await kenardanSun(
+      request,
+      uret,
+      (is) => baglam.waitUntil(is),
+      await bayatPencere(env, request, ILAN_BAYAT_SN),
+    );
     /* Yalnız 200 kenarda tutuluyor; 404, 410 ve 503 paylaşılan önbelleğe girmesin. */
     if (ilanCevabi.status === 404 || ilanCevabi.status === 410 || ilanCevabi.status === 503) {
       const yeni = new Response(ilanCevabi.body, ilanCevabi);
@@ -789,7 +848,12 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
         },
       });
     };
-    const sehirCevabi = await kenardanSun(request, uret, (is) => baglam.waitUntil(is));
+    const sehirCevabi = await kenardanSun(
+      request,
+      uret,
+      (is) => baglam.waitUntil(is),
+      await bayatPencere(env, request, BELGE_BAYAT_SN),
+    );
     /*
       Yalnız canlı 200 kenarda tutuluyor; 404, 503 ve DERLEME YEDEĞİ paylaşılan
       önbelleğe girmesin. Yedekteki `no-store`u `kenardanSun` belge başlığıyla
@@ -848,7 +912,12 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
     Önbellek kapısı EN ÖNDE: isabet varsa `next()` hiç çağrılmıyor, yani
     varlık araması da yapılmıyor.
   */
-  const kenar = await kenardanSun(request, next, (is) => baglam.waitUntil(is));
+  const kenar = await kenardanSun(
+    request,
+    next,
+    (is) => baglam.waitUntil(is),
+    await bayatPencere(env, request, BELGE_BAYAT_SN),
+  );
   const cevap = kenar;
 
   /*

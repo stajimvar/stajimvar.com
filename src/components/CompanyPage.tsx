@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Info } from 'lucide-react';
 import type { InternshipListing } from '../types';
 import { fetchCompanyPage } from '../lib/queries';
+import { ilanBellegi } from '../lib/ilan-ayrinti';
 import { STAJ_PROGRAMLARI } from '../data/stajProgramlari';
 import { IsverenKimlikSayfasi } from './IsverenKimlikSayfasi';
 import { ListingLogo } from './ListingLogo';
@@ -127,6 +128,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
       .then((d) => {
         if (iptal) return;
         setVeri(d);
+        if (d) ilanBellegi.onBilgiYaz(d.listings);
         setDurum(d ? 'hazir' : 'yok');
       })
       .catch(() => {
