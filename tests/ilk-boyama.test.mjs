@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { cssAyristir, ilkBoyamaSirasi, kritikCss } from '../src/lib/seo/kritik-css.mjs';
+import { cssAyristir, ilkBoyamaSirasi, kritikCss, yorumsuz } from '../src/lib/seo/kritik-css.mjs';
 import { sayfaHtml } from '../src/lib/seo/sayfa-html.mjs';
 import { PANO_BOYUTLARI, panoGorseli, panoIlkGorselHtml } from '../src/lib/lcp-gorselleri.mjs';
 import { ANASAYFA_PANOSU } from '../src/lib/anasayfa-panosu.mjs';
@@ -58,6 +58,12 @@ test('kabuk: stil satır içi, tam stil + betikler gövdenin sonunda ve bu sıra
   assert.equal(ilkBoyamaSirasi('<head></head><body></body>', () => ''), null, 'eksik derleme sessizce geçti');
 });
 
+test('yorum temizliği: silinince oluşan yorum da gidiyor, kapanmayan yorum derlemeyi durduruyor', () => {
+  assert.equal(yorumsuz('a<!-- x -->\n  b<!---->c'), 'abc');
+  assert.equal(yorumsuz('a<!<!-- x -->-- y -->b'), 'ab');
+  assert.throws(() => yorumsuz('a<!-- b'), /kapanmamış/);
+});
+
 test('LCP görseli önyüklemesi başlıkta kalıyor (tam stil gövdeye indi)', () => {
   const kabuk = ilkBoyamaSirasi(HAM, () => CSS);
   const h = sayfaHtml(kabuk, '/x', { baslik: 'a', aciklama: 'b', govde: '<h1>a</h1>', onYukle: [{ href: '/g.avif' }] }, {});
@@ -75,9 +81,13 @@ test('pano: ön render görseli React\'teki kaynakla aynı', () => {
 
 const DIST = path.join(import.meta.dirname, '..', 'dist');
 test('dist: gövdesi Tailwind sınıflı sayfalar kendi kurallarını satır içi taşıyor', { skip: !fs.existsSync(path.join(DIST, 'rehber.html')) }, () => {
-  const css = fs.readFileSync(path.join(DIST, 'assets', fs.readdirSync(path.join(DIST, 'assets')).find((a) => /^index-.*\.css$/.test(a))), 'utf8');
   for (const ad of ['rehber.html', 'staj-ilanlari.html', 'hakkimizda.html', 'bolum/bilgisayar-muhendisligi.html', 'rehber/ats-uyumlu-cv.html']) {
+    assert.ok(fs.existsSync(path.join(DIST, ad)), `${ad} ön render edilmemiş`);
     const h = fs.readFileSync(path.join(DIST, ad), 'utf8');
+    /* Dosya adı sayfadan: aynı stil yerelde index-*, CI'da cekirdek-* adıyla çıkıyor. */
+    const adres = h.match(/<link rel="stylesheet"[^>]*href="([^"]+)"/)?.[1];
+    assert.ok(adres, `${ad}: tam stil bağlantısı yok`);
+    const css = fs.readFileSync(path.join(DIST, adres), 'utf8');
     const kritik = h.match(/<style data-kritik>([\s\S]*?)<\/style>/)[1];
     assert.equal(kritik, kritikCss(css, h.slice(h.indexOf('<body'))), ad);
   }

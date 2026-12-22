@@ -175,6 +175,25 @@ export const sayfaKritigi = (html, css) =>
   html.replace(KRITIK, () => `<style data-kritik>${kritikCss(css, html.slice(html.indexOf('<body')))}</style>`);
 
 /**
+ * HTML yorumlarını ve ardındaki boşluğu atar; dönen metinde `<!--` kalmıyor.
+ *
+ * Her silmeden sonra baştan aranıyor: silinen yorumun iki yanı birleşip yeni
+ * bir `<!--` oluşturabilir, tek geçişli değiştirme onu kaçırır. Kapanmamış
+ * yorum sayfanın kalanını yutardı; sessizce bırakmak yerine derleme duruyor.
+ *
+ * @param {string} html
+ */
+export function yorumsuz(html) {
+  let sonuc = html;
+  for (let bas = sonuc.indexOf('<!--'); bas !== -1; bas = sonuc.indexOf('<!--')) {
+    const son = sonuc.indexOf('-->', bas + 4);
+    if (son === -1) throw new Error('kabukta kapanmamış HTML yorumu var');
+    sonuc = sonuc.slice(0, bas) + sonuc.slice(son + 3).trimStart();
+  }
+  return sonuc;
+}
+
+/**
  * Derlenmiş kabuğu ilk boyama sırasına sokar: satır içi stil başta; tam
  * stil, modül betiği ve önyüklemeleri gövdenin sonunda (bu sırayla).
  *
@@ -192,8 +211,7 @@ export function ilkBoyamaSirasi(html, cssOku) {
   const css = stiller.map((s) => cssOku(s.match(/href="([^"]+)"/)[1])).join('\n');
   const govde = sonuc.slice(sonuc.indexOf('<body'));
   /* Yorumlar ziyaretçiye gitmiyor: kaynakta kalıyorlar, HTML'in beşte biri onlardı. */
-  sonuc = sonuc
-    .replace(/<!--[\s\S]*?-->\s*/g, () => '')
+  sonuc = yorumsuz(sonuc)
     .replace(/<style>[\s\S]*?<\/style>/g, (s) => s.replace(/\/\*[\s\S]*?\*\/\s*/g, () => ''));
   sonuc = sonuc.replace('</head>', () => `  <style data-kritik>${kritikCss(css, govde)}</style>\n  </head>`);
   const son = [...stiller, ...betikler].map((e) => `    ${e.trim()}\n`).join('');
