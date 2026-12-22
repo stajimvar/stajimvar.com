@@ -185,7 +185,7 @@ test('okulsuz öğrenciye "Üniversiteni ekle": gerçek adres, /cv içinde doğr
   assert.match(LISTE, /okul: 'universite'/);
   assert.match(LISTE, /<AutocompleteField\s+id=\{kimlik\(e, 'okul'\)\}/);
   assert.match(LISTE, /acikBaslat=\{\(e\) => e\.ana && \(!e\.okul\.trim\(\)/);
-  assert.match(DUZENLEME, /\(ALT_BOLUMLER as string\[\]\)\.includes\(ilkYer\)/);
+  assert.match(DUZENLEME, /useState<Bolum \| null>\(ilkYer\)/);
 });
 
 test('panel BAKAN öğrencinin verisiyle: okul prop olarak girmiyor, bakılan profilin okulu kullanılmıyor', () => {

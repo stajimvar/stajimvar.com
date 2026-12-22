@@ -10,7 +10,7 @@ import type { BolumProps, Taslak } from './ortak';
   "NE ARIYORSUN?" — eşleşme tercihleri (11 Ekim 2026'dan beri taslakta)
 
   Önceden her dokunuş anında kaydediliyordu; artık öteki bölümler gibi
-  "Tüm değişiklikleri kaydet" ile. Yüzdeyi etkilemiyor.
+  "Değişiklikleri Kaydet" ile. Yüzdeyi etkilemiyor.
 */
 
 /* Eski "Ne arıyorsun?" bölümündeki ülke listesi — aynı kodlar, aynı sıra. */

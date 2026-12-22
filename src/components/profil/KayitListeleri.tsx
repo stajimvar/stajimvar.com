@@ -14,7 +14,7 @@ import { Alan, AyYil, DevamKutusu, IstegeBagli, KaldirmaSorusu, YilSecimi, type 
 
   Kayıtlar taslağın içinde düzenleniyor; her ekleme ya da değişiklik
   sunucuya gitmiyor. "Ekle" boş bir kart açıyor, "Tamam" kartı
-  kapatıyor; hepsi en sonda "Tüm değişiklikleri kaydet" ile yazılıyor.
+  kapatıyor; hepsi en sonda "Değişiklikleri Kaydet" ile yazılıyor.
   Kaldırmadan önce soruluyor. Doğrulama hatası olan kart kapanmıyor ve
   kayıt denenince kendiliğinden açılıyor.
 
