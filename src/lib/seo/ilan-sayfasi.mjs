@@ -28,6 +28,7 @@ import { ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
 import { ilanBolumBaglantilari } from '../ilan-bolum-baglantisi.mjs';
 import { kararSeridi } from '../karar-seridi.mjs';
 import { editorOzeti, editorOzetiHtml } from '../ilan-editor-ozeti.mjs';
+import { ilanInceMi } from '../ilan-kelime-sayisi.mjs';
 
 export const SITE = 'https://stajimvar.com';
 
@@ -477,16 +478,8 @@ export function benzerIlanlariSec(ilan, adaylar, { adet = BENZER_ADET, simdi = D
   Kural metne bakıyor: açıklama dolduğu anda ilan kendiliğinden dizine
   giriyor.
 */
-export const INCE_ILAN_ESIGI = 50;
-
-export function ilanKelimeSayisi(ilan) {
-  const metin = [ilan.description, ...dizi(ilan.responsibilities), ...dizi(ilan.required_skills)]
-    .map((x) => duzMetin(x || ''))
-    .join(' ');
-  return metin.split(/\s+/).filter(Boolean).length;
-}
-
-export const ilanInceMi = (ilan) => ilanKelimeSayisi(ilan) < INCE_ILAN_ESIGI;
+/* Sayım tek yerde: lib/ilan-kelime-sayisi (ilan formu da aynısını kullanıyor). */
+export { INCE_ILAN_ESIGI, ilanKelimeSayisi, ilanInceMi } from '../ilan-kelime-sayisi.mjs';
 
 /*
   BAŞVURMADAN ÖNCE — STAJIMVAR'IN KENDİ BÖLÜMÜ (24 Kasım 2026)

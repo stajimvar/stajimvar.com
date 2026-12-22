@@ -783,12 +783,13 @@ select pg_temp.bekle(pg_temp.yazma_engellendi_mi(
       where id = '22222222-aaaa-4000-8000-000000000002'$q$),
   'A, ilanin kontrol durumunu yazamaz');
 
+-- Iş tanımı 60 kelime: işveren ilanı en az 50 kelime (20270401010000).
 select pg_temp.bekle(not pg_temp.yazma_engellendi_mi(
   $q$insert into public.listings (company_id, title, city, work_type, term, duration,
         is_paid, stipend_text, description, origin, status, country_code)
      values ('11111111-aaaa-4000-8000-000000000001', 'Otomatik Kontrol Stajyeri', 'Izmir',
              'On-site', 'All Year', '20 is gunu', true, 'Asgari staj ucreti',
-             repeat('Ekibimizde urun gelistirme sureclerine destek olacak bir stajyer ariyoruz. ', 4),
+             repeat('Ekibimizde urun gelistirme sureclerine destek olacak bir stajyer ariyoruz. ', 6),
              'employer_posted', 'draft', 'TR')$q$),
   'A, yayina gondermek icin taslak kaydedebilir (ulke dahil; 20261213010000)');
 
@@ -799,7 +800,7 @@ select pg_temp.bekle(not pg_temp.yazma_engellendi_mi(
         is_paid, stipend_text, description, origin, status)
      values ('11111111-aaaa-4000-8000-000000000001', 'Ulkesiz Kontrol Stajyeri', 'Izmir',
              'On-site', 'All Year', '20 is gunu', true, 'Asgari staj ucreti',
-             repeat('Ekibimizde urun gelistirme sureclerine destek olacak bir stajyer ariyoruz. ', 4) || ' Ulkesiz.',
+             repeat('Ekibimizde urun gelistirme sureclerine destek olacak bir stajyer ariyoruz. ', 6) || ' Ulkesiz.',
              'employer_posted', 'draft')$q$),
   'A, ulkesiz taslak kaydedebilir');
 

@@ -60,7 +60,8 @@ test('başvuru bilgisi düğmelerin yanında; doğrulama notu ve kurallar korunu
   assert.ok(alt.indexOf('Taslak olarak kaydet') > -1, 'taslak eylemi de aynı satırda');
   assert.match(FORM, /\{!adayKimligiAcik && \(/);
   assert.match(FORM, /ilanSatiri\(deger, \{ companyId: '', durum: baslangicDurumu \}\)/);
-  assert.match(FORM, /\{ACIKLAMA_EN_AZ\}–\{ACIKLAMA_EN_FAZLA\} karakter/);
+  assert.match(FORM, /\{aciklamaKelime\} \/ \{ACIKLAMA_EN_AZ_KELIME\} kelime/);
+  assert.match(FORM, /\/ \{ACIKLAMA_EN_FAZLA\}\{' '\}\s*karakter/);
   assert.match(FORM, /bayraklar\.length > 0 &&/);
   assert.match(FORM, /role="alert"/);
 });
