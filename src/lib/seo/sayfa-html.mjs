@@ -200,10 +200,15 @@ export function sayfaHtml(kabuk, yol, s, o = {}) {
         return `<link ${ozellik.join(' ')} />`;
       })
       .join('\n    ');
-    /* Stil ve modül betiğinden ÖNCE: ilk istekler arasında yer alsın. */
-    html = /<link rel="stylesheet"/.test(html)
-      ? html.replace(/([ \t]*)<link rel="stylesheet"/, (_, girinti) => `${girinti}${baglantilar}\n${girinti}<link rel="stylesheet"`)
-      : html.replace('</head>', koy(`    ${baglantilar}\n  </head>`));
+    /*
+      BAŞLIKTAKİ ilk stilden önce: ilk istekler arasında yer alsın. Tam stil
+      gövdenin sonunda (lib/seo/kritik-css); oradaki etikete bağlanırsa
+      görsel isteği gövdenin tamamını beklerdi.
+    */
+    const basSonu = html.indexOf('</head>');
+    const stil = html.search(/[ \t]*<(?:link rel="stylesheet"|style data-kritik)/);
+    const yer = stil !== -1 && stil < basSonu ? stil : basSonu;
+    html = `${html.slice(0, yer)}    ${baglantilar}\n${html.slice(yer)}`;
   }
 
   const veri = yapisalVeri(yol, s);

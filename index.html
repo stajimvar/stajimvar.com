@@ -185,6 +185,57 @@
         gap: 16px;
         grid-template-columns: 1fr;
       }
+      /*
+        PANONUN İLK GÖRSELİ ön render'da (23 Aralık 2026): sayfanın en büyük
+        öğesi JavaScript'i beklemesin. Kutu React'teki panoyla aynı yerde ve
+        aynı ölçüde (AnaSayfaVitrini ızgarası; üst boşluk, buradaki 64px'lik
+        çubukla gerçek üst çubuğun farkını kapatıyor): devralınca kıpırdamıyor.
+      */
+      .sv-pano {
+        display: grid;
+        gap: 16px;
+        max-width: 1440px;
+        margin: 5px auto 0;
+        padding: 0 16px;
+      }
+      .sv-pano a {
+        display: block;
+        aspect-ratio: 20 / 7;
+        overflow: hidden;
+        border-radius: 16px;
+        background: #1c398e;
+      }
+      .sv-pano img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      @media (min-width: 640px) {
+        .sv-pano {
+          margin-top: 33px;
+          padding: 0 24px;
+        }
+      }
+      @media (min-width: 1024px) {
+        .sv-pano {
+          grid-template-columns: minmax(0, 3fr) minmax(300px, 1fr);
+          margin-top: 21px;
+          padding: 0 32px;
+        }
+        .sv-pano a {
+          aspect-ratio: 3 / 1;
+        }
+      }
+      @media (min-width: 1280px) {
+        .sv-pano {
+          padding: 0 40px;
+        }
+      }
+      /* Ana sayfanın HTML'i /cv gibi adreslere de kabuk olarak gidiyor: orada içeriği gösterilmiyor. */
+      html[data-baska-adres] [data-onrender-govde] > :not(.sv-cubuk) {
+        display: none;
+      }
       .sv-kutu {
         background: #eef0f3;
         border-radius: 16px;

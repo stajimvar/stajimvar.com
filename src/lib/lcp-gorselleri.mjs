@@ -34,6 +34,24 @@ export function panoGorseli(id) {
   };
 }
 
+/**
+ * Panonun ilk banneri, ön render gövdesi için (ölçüleri index.html `.sv-pano`).
+ * Kaynak listesi React'teki <picture> ile aynı: tarayıcı aynı dosyayı seçiyor,
+ * uygulama panoyu devraldığında görsel bellekten geliyor.
+ *
+ * @param {{ id: string, href: string, alt: string }} banner
+ */
+export function panoIlkGorselHtml(banner) {
+  const g = panoGorseli(banner.id);
+  return (
+    `<div class="sv-pano"><a href="${banner.href}"><picture>` +
+    `<source type="image/avif" srcset="${g.avifSrcset}" sizes="${PANO_BOYUTLARI}" />` +
+    `<img src="${g.webpSrc}" srcset="${g.webpSrcset}" sizes="${PANO_BOYUTLARI}" alt="${banner.alt}" ` +
+    'width="2000" height="667" loading="eager" fetchpriority="high" decoding="async" />' +
+    '</picture></a></div>'
+  );
+}
+
 /** Rehber kapaklarının önbellek sürümü (RehberKartlari). */
 export const REHBER_KAPAK_SURUMU = 'rehber-fotograf-20260907-tam';
 

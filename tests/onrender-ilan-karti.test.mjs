@@ -82,7 +82,9 @@ test('dist: kartlarda logo ya da yedek, alt metin, tek H1', () => {
     assert.equal(logo + yedek, kart, `${ad}: her kartta logo ya da yedek olmalı`);
     for (const img of govde.match(/<img [^>]*>/g) || []) {
       assert.match(img, /alt="[^"]+"/, `${ad}: alt metinsiz logo`);
-      assert.match(img, /width="80" height="80"/, `${ad}: ölçüsüz logo`);
+      /* Ana sayfanın pano görseli kart değil; onun da ölçüsü yazılı olmalı. */
+      const olcu = img.includes('/anasayfa-gorselleri/pano-') ? /width="2000" height="667"/ : /width="80" height="80"/;
+      assert.match(img, olcu, `${ad}: ölçüsüz görsel`);
       assert.match(img, /src="(https:\/\/|\/(?!\/))/, `${ad}: güvensiz logo adresi`);
     }
     assert.equal((govde.match(/<h1\b/g) || []).length, 1, `${ad}: tek h1`);
