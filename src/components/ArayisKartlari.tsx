@@ -14,6 +14,7 @@ import {
   guncellik,
 } from '../lib/arayis-tercihleri.mjs';
 import { HEDEF_POZISYONLAR } from '../lib/pozisyonlar.mjs';
+import { useGenisEkran } from './sosyal/useGenisEkran';
 
 /**
  * İŞ ARIYORUM / STAJ ARIYORUM
@@ -304,6 +305,9 @@ const TercihFormu: React.FC<{
 /*
   KÜÇÜK ANAHTAR (19 Aralık 2026): profil kartının içindeki sıkışık arayış
   satırı için hap biçimi. Durumu yine yalnız anahtar taşıyor (role="switch").
+
+  23 Aralık 2026: `lg` altında iki anahtar eşit sütun ve 36 piksel yüksek;
+  `after` kutusu dokunma alanını 44 piksele tamamlıyor.
 */
 const KucukAnahtar: React.FC<{
   acik: boolean;
@@ -317,7 +321,7 @@ const KucukAnahtar: React.FC<{
     onClick={degistir}
     disabled={bekliyor}
     aria-checked={acik}
-    className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-60 ${
+    className={`relative inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold transition-colors max-lg:min-h-9 max-lg:justify-between max-lg:after:absolute max-lg:after:-inset-x-px max-lg:after:-inset-y-[5px] max-lg:after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-60 ${
       acik ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
     }`}
   >
@@ -395,6 +399,7 @@ export const ArayisKartlari: React.FC<{
   kompakt?: boolean;
 }> = ({ ogrenciId, isArayan, stajArayan, onDegisti, tercihler, guncellikDamgalari, kompakt = false }) => {
   const [ayrintiAcik, setAyrintiAcik] = React.useState(false);
+  const genisEkran = useGenisEkran();
   const [bekliyor, setBekliyor] = React.useState<'is' | 'staj' | null>(null);
   const [hata, setHata] = React.useState<string | null>(null);
   const [damga, setDamga] = React.useState<ArayisGuncelligi>(guncellikDamgalari ?? {});
@@ -470,23 +475,37 @@ export const ArayisKartlari: React.FC<{
   };
 
   if (kompakt) {
+    /*
+      TEK DÜĞME, İKİ YER: geniş ekranda anahtarların satırında; `lg` altında
+      görünürlük cümlesinin sonunda, çünkü iki eşit sütunda üçüncü bir öğe
+      boş bir satır açıyordu (23 Aralık 2026). `after` kutusu satır içindeki
+      düğmeyi 44 piksellik dokunma alanına tamamlıyor.
+    */
+    const ayrintiDugmesi = (
+      <button
+        type="button"
+        onClick={() => setAyrintiAcik((a) => !a)}
+        aria-expanded={ayrintiAcik}
+        className={`cursor-pointer text-xs font-bold text-blue-700 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          genisEkran
+            ? 'inline-flex min-h-10 items-center px-1'
+            : "relative whitespace-nowrap after:absolute after:-bottom-2 after:-top-5 after:inset-x-0 after:content-['']"
+        }`}
+      >
+        {ayrintiAcik ? 'Tercihleri gizle' : 'Tercihler ve gizlilik'}
+      </button>
+    );
     return (
       <section aria-label="Arayış durumu" className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:max-w-md lg:flex lg:max-w-none lg:flex-wrap lg:items-center">
           <KucukAnahtar acik={stajArayan} bekliyor={bekliyor === 'staj'} etiket="Staj arıyorum" degistir={() => void degistir('staj')} />
           <KucukAnahtar acik={isArayan} bekliyor={bekliyor === 'is'} etiket="İş arıyorum" degistir={() => void degistir('is')} />
-          <button
-            type="button"
-            onClick={() => setAyrintiAcik((a) => !a)}
-            aria-expanded={ayrintiAcik}
-            className="inline-flex min-h-10 cursor-pointer items-center px-1 text-xs font-bold text-blue-700 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-          >
-            {ayrintiAcik ? 'Tercihleri gizle' : 'Tercihler ve gizlilik'}
-          </button>
+          {genisEkran && ayrintiDugmesi}
         </div>
         {/* Rızanın özü her zaman görünür; tamamı "Tercihler ve gizlilik" altında. */}
         <p className="text-xs leading-relaxed text-gray-500">
           {acikVar ? 'Açık: ' : 'Açarsan '}yalnız StajımVar’ın doğruladığı şirketler seni ilgili listede görür ve sana mesaj atabilir.
+          {!genisEkran && <> {ayrintiDugmesi}</>}
         </p>
         {stajArayan && stajG.durum === 'soru' && (
           <GuncellikSeridi baslik="Hâlâ staj arıyor musun?" sonGun={stajG.sonGun} bekliyor={onayBekliyor === 'staj'} onayla={() => void onayla('staj')} />

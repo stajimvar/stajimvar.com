@@ -11,23 +11,27 @@ import { PaylasimIzgarasi } from './PaylasimIzgarasi';
 import { ProfilFotografi } from './ProfilFotografi';
 import { KapakFotografi } from './KapakFotografi';
 import {
-  AVATAR_BINMESI,
-  AVATAR_SATIRI,
   BIYOGRAFI,
   HAP,
   HAP_BIRINCIL,
   MesajHapi,
   PaylasIkonDugmesi,
   ZIYARETCI_EYLEMLERI,
-  HAP_SIRASI,
   IKON_HAP,
-  KIMLIK_BANDI,
-  META_SATIRI,
   MetaOgesi,
+  OGRENCI_AD,
+  OGRENCI_AD_BLOGU,
+  OGRENCI_AVATAR_BINMESI,
+  OGRENCI_AVATAR_OLCUSU,
+  OGRENCI_AVATAR_SATIRI,
+  OGRENCI_HAP_SIRASI,
+  OGRENCI_KIMLIK_BANDI,
+  OGRENCI_KIMLIK_IZGARASI,
+  OGRENCI_META_SATIRI,
+  OGRENCI_SAYAC_SATIRI,
   OkulKampusBaglantisi,
   SAYAC_ETIKETI,
   SAYAC_OGESI,
-  SAYAC_SATIRI,
   SAYAC_SAYISI,
 } from './ProfilKimlikKalibi';
 import { ResmiTik } from './ResmiTik';
@@ -380,7 +384,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
       kimlik bandının `px-4`ünde.
     */
     <div className="space-y-0 sm:space-y-6">
-      <header className="border-b border-gray-200 bg-white sm:rounded-2xl sm:border">
+      <header className="border-gray-200 bg-white sm:rounded-2xl sm:border">
         {/*
           KAPAK BANDI — başlığın en üstünde, 3:1 (lg'de 5:1; oran kararı
           `KapakFotografi` içinde). Sahipte de ziyaretçide de aynı bant:
@@ -402,9 +406,10 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
 
         {/* ------------------------------------------- kimlik bandı */}
         {/* Kapak yokken kimlik bandının üst boşluğu (avatar binmediği için). */}
-        {!profil.kapakFotografiYolu && <div aria-hidden className="h-4 sm:h-6" />}
-        <div className={KIMLIK_BANDI}>
-          <div className={AVATAR_SATIRI}>
+        {!profil.kapakFotografiYolu && <div aria-hidden className="h-3 sm:h-4 lg:h-6" />}
+        <div className={OGRENCI_KIMLIK_BANDI}>
+          <div className={OGRENCI_KIMLIK_IZGARASI}>
+          <div className={OGRENCI_AVATAR_SATIRI}>
             {/*
               FOTOĞRAF KAPAĞA YARI YARIYA BİNİYOR (`AVATAR_BINMESI`: 40 / 56
               / 72). `relative` kap kapağın ÜSTÜNDE çizdiriyor. Halka
@@ -414,11 +419,11 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
               görüntüleyici. Kalem `sahibiMi` kapısının arkasında:
               ziyaretçide prop hiç gitmiyor, DOM'a girmiyor.
             */}
-            <div className={profil.kapakFotografiYolu ? AVATAR_BINMESI : 'relative shrink-0 self-start'}>
+            <div className={profil.kapakFotografiYolu ? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start'}>
               <ProfilFotografi
                 ad={baslik}
                 yol={profil.avatarYolu}
-                className={`h-20 w-20 shrink-0 rounded-full text-2xl sm:h-28 sm:w-28 sm:text-3xl lg:h-36 lg:w-36 lg:text-4xl ${
+                className={`${OGRENCI_AVATAR_OLCUSU} shrink-0 ${
                   profil.kapakFotografiYolu ? 'ring-4 ring-white' : ''
                 }`}
                 buyutme={{
@@ -453,7 +458,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
               CSS ile gizleme yok: sahibe özel her düğme `sahibiMi`
               koşulunun İÇİNDE; ziyaretçide DOM'a girmiyor.
             */}
-            <div className={HAP_SIRASI}>
+            <div className={OGRENCI_HAP_SIRASI}>
               {sahibiMi && onPaylas && onGorunurluk && (
                 <ProfilAyarMenusu
                   onPaylas={onPaylas}
@@ -495,8 +500,9 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             dar ekranda alt satıra iniyor, kırpılmıyor. Tik kardeş düğüm ve
             `shrink-0` (ResmiTik): ad sarsa da yerinde duruyor.
           */}
-          <div className="mt-3 flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="min-w-0 break-words text-xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-2xl">
+          <div className={OGRENCI_AD_BLOGU}>
+          <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 lg:mt-3">
+            <h1 className={OGRENCI_AD}>
               {baslik}
             </h1>
             <ResmiTik resmiMi={profil.resmiMi} />
@@ -506,8 +512,10 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             satırı ikinci kez yazmak tekrar olurdu.
           */}
           {adAyri && (
-            <p className="mt-0.5 min-w-0 max-w-full truncate text-sm text-gray-600 sm:text-base">@{profil.kullaniciAdi}</p>
+            <p className="mt-0.5 min-w-0 max-w-full truncate text-sm text-gray-600 lg:text-base">@{profil.kullaniciAdi}</p>
           )}
+          </div>
+          </div>
 
           {/*
             BİYOGRAFİ — X sırası: ad bloğunun altında, meta satırının üstünde.
@@ -533,7 +541,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
           {((ogrenciKimligiGorunur && (okul || meslekiAlanAdi || profil.bolumAdi || profil.sinifEtiketi)) ||
             profil.sehir ||
             katilma) && (
-            <div className={META_SATIRI}>
+            <div className={OGRENCI_META_SATIRI}>
               {/*
                 OKUL: resmî hesapta çizilmiyor — sunucu zaten vermiyor
                 (`sosyal_okullari` resmî hesabı dışarıda bırakıyor), arayüz
@@ -618,7 +626,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             `min-h-11` yükseklikte, sayı gelince altı zıplamıyor.
           */}
           {sayacDurumu === 'yukleniyor' && (
-            <div aria-busy="true" className={SAYAC_SATIRI}>
+            <div aria-busy="true" className={OGRENCI_SAYAC_SATIRI}>
               <span aria-hidden className={SAYAC_OGESI}>
                 <span className="h-4 w-5 animate-pulse rounded bg-gray-100" />
                 <span className="h-4 w-14 animate-pulse rounded bg-gray-100" />
@@ -634,14 +642,14 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             </div>
           )}
           {sayacDurumu === 'hazir' && sayaclar && (
-            <dl className={SAYAC_SATIRI}>
+            <dl className={OGRENCI_SAYAC_SATIRI}>
               <Sayac etiket="paylaşım" deger={sayaclar.paylasim} />
               <BaglantiSayaci deger={sayaclar.baglanti} sahibiMi={sahibiMi} onNavigate={onNavigate} />
               <Sayac etiket="takip" deger={sayaclar.takip} />
             </dl>
           )}
           {(sayacDurumu === 'hata' || (sayacDurumu === 'hazir' && !sayaclar)) && (
-            <p className={`${SAYAC_SATIRI} ${SAYAC_ETIKETI} min-h-11 text-sm`}>Sayaçlar şu anda alınamadı.</p>
+            <p className={`${OGRENCI_SAYAC_SATIRI} ${SAYAC_ETIKETI} min-h-11 text-sm`}>Sayaçlar şu anda alınamadı.</p>
           )}
 
           {/*
@@ -706,10 +714,10 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
         `sahibiMi` ızgaraya da geçiyor: ayrıntı katmanındaki arşivleme bu
         bayrağın içinde, ziyaretçide DOM'a girmiyor.
       */}
-      <section aria-labelledby="ziyaretci-paylasimlar" className="min-w-0 space-y-4">
+      <section aria-labelledby="ziyaretci-paylasimlar" className="min-w-0 space-y-4 max-sm:pt-1 max-lg:space-y-2.5">
         {/* 20 Aralık 2026: kendi profilindeki gibi "Paylaşımlar" (kartlar) / "Medya" (ızgara). */}
         <h2 id="ziyaretci-paylasimlar" className="sr-only">Paylaşımlar</h2>
-        <div role="tablist" aria-label="Profil içerikleri" className="flex border-b border-gray-200">
+        <div role="tablist" aria-label="Profil içerikleri" className="flex border-b border-gray-200 max-sm:mx-4">
           {(
             [
               { id: 'liste', etiket: 'Paylaşımlar' },
@@ -725,7 +733,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
                 role="tab"
                 aria-selected={secili}
                 onClick={() => setSekme(t.id as 'liste' | 'medya' | 'hakkinda')}
-                className={`-mb-px inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
+                className={`-mb-px inline-flex min-h-12 max-lg:min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
                   t.id === 'hakkinda' ? 'xl:hidden' : ''
                 } ${secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
               >

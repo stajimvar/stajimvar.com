@@ -842,13 +842,7 @@ export const AgimSayfasi: React.FC<Props> = ({
             Paylaşım akışı fotoğrafla başlıyor; ikon bunu söylüyor. Geniş
             ekranda sol sütundaki düğme duruyor; ikinci bir FAB yok.
           */}
-          <div className="flex items-start gap-3 border-b border-gray-200 bg-white px-4 py-3 lg:hidden">
-            <ProfilFotografi
-              ad={benimAd}
-              yol={benim?.avatarYolu ?? null}
-              yedekAdres={ogrenciAvatarAdresi}
-              className="h-10 w-10 shrink-0 rounded-full text-sm"
-            />
+          <div className="flex border-b border-gray-200 bg-white px-4 py-3 lg:hidden">
             {/* 19 Aralık 2026: yazı paylaşımı (X gibi); fotoğraf düğmesi kutunun içinde. */}
             <YaziPaylasimKutusu
               hazirMi={profilDurumu === 'hazir'}
@@ -858,6 +852,14 @@ export const AgimSayfasi: React.FC<Props> = ({
               /* Paylaşım bitince akış sunucudan yeniden okunuyor. */
               onTamamlandi={() => setTazeleme((n) => n + 1)}
               siki
+              avatar={
+                <ProfilFotografi
+                  ad={benimAd}
+                  yol={benim?.avatarYolu ?? null}
+                  yedekAdres={ogrenciAvatarAdresi}
+                  className="h-11 w-11 shrink-0 rounded-full text-sm"
+                />
+              }
             />
           </div>
           {/*

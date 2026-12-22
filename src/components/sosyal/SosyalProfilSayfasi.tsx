@@ -35,6 +35,7 @@ import { PaylasimOlustur } from './PaylasimOlustur';
 import type { ProfilAyarMenusuProps } from './ProfilAyarMenusu';
 import { FotografKimligi } from '../profil/FotografKimligi';
 import { ProfilFotografi } from './ProfilFotografi';
+import { useGenisEkran } from './useGenisEkran';
 import { ProfilFotografiYukleme } from './ProfilFotografiYukleme';
 import { KapakFotografi } from './KapakFotografi';
 import { KapakFotografiYukleme } from './KapakFotografiYukleme';
@@ -564,6 +565,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const [sayacDeneme, setSayacDeneme] = React.useState(0);
 
   const [paylasimlar, setPaylasimlar] = React.useState<SosyalPaylasim[]>([]);
+  const genisEkran = useGenisEkran();
   const [profilSekmesi, setProfilSekmesi] = React.useState<'liste' | 'medya' | 'hakkinda'>('liste');
   const hakkindaIcerigi = React.useContext(ProfilHakkindaIcerigi);
   const [paylasimDurumu, setPaylasimDurumu] = React.useState<Durum>('yukleniyor');
@@ -2101,8 +2103,15 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     kendi içinden açılıyor — beğeni, kaydetme ve arşivleme orada zaten
     çalışıyor.
   */
+  const kutuAvatari = (
+    <ProfilFotografi
+      ad={profil?.gorunenAd ?? profil?.kullaniciAdi ?? 'Sen'}
+      yol={profil?.avatarYolu ?? null}
+      className="h-11 w-11 shrink-0 rounded-full text-sm"
+    />
+  );
   return kabuk(
-    <section aria-labelledby="portfolyo-basligi" className="min-w-0 space-y-4 px-4 pt-5 sm:px-0 sm:pt-0">
+    <section aria-labelledby="portfolyo-basligi" className="min-w-0 space-y-4 px-4 pt-1 sm:px-0 sm:pt-0 max-lg:space-y-2.5">
       {/*
         BAŞLIK SATIRI GÖRÜNÜR (17 Eylül 2026 tasarımı)
 
@@ -2144,7 +2153,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
               role="tab"
               aria-selected={secili}
               onClick={() => setProfilSekmesi(t.id as 'liste' | 'medya' | 'hakkinda')}
-              className={`-mb-px inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
+              className={`-mb-px inline-flex min-h-12 max-lg:min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
                 t.id === 'hakkinda' ? 'xl:hidden' : ''
               } ${secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
             >
@@ -2154,13 +2163,18 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         })}
       </div>
       {profilSekmesi === 'hakkinda' && <div className="space-y-4 xl:hidden">{hakkindaIcerigi}</div>}
-      <div className={`flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 ${profilSekmesi === 'hakkinda' ? 'hidden xl:flex' : ''}`}>
-        <ProfilFotografi
-          ad={profil?.gorunenAd ?? profil?.kullaniciAdi ?? 'Sen'}
-          yol={profil?.avatarYolu ?? null}
-          className="h-11 w-11 shrink-0 rounded-full text-sm"
-        />
+      {/*
+        TELEFONDA TOPLULUK'TAKİ SIKI KUTU (23 Aralık 2026, kullanıcı isteği):
+        düğmeler üç satıra kırılıyor ve kutu ilk gönderiyi ekrandan
+        itiyordu (390 pikselde ilk kart y 883). Telefonda çerçeve de yok:
+        360 pikselde seçim satırına ancak öyle yer kalıyor. Kutu iki
+        genişlikte TEK örnek: ekran dönünce yazılan metin kaybolmuyor.
+      */}
+      <div className={`flex items-start gap-3 bg-white sm:rounded-2xl sm:border sm:border-gray-200 sm:p-3 lg:p-4 ${profilSekmesi === 'hakkinda' ? 'hidden xl:flex' : ''}`}>
+        {genisEkran && kutuAvatari}
         <YaziPaylasimKutusu
+          siki={!genisEkran}
+          avatar={kutuAvatari}
           hazirMi
           paylasabilirMi={Boolean(yayindaMi && alaniVarMi)}
           onOnKosulEksik={sabitEylemler.paylasimOlustur}

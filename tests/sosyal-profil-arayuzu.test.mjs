@@ -680,6 +680,18 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
   assert.match(kalip, /export const META_SATIRI = 'mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600';/);
   assert.match(kalip, /export const SAYAC_SATIRI = 'mt-1 flex flex-wrap items-center gap-x-5';/);
   assert.match(kalip, /export const SAYAC_OGESI = 'inline-flex min-h-11 items-center gap-1 text-sm';/);
+  /*
+    23 Aralık 2026 (kullanıcı isteği): öğrencinin iki ekranı `lg` altında
+    sıkı yerleşimde; ortak dizelerin ÜSTÜNE yalnız `max-lg:`/`max-sm:` ekliyor.
+    Avatar 72 / 144; şirket 80/112/144'te kaldı.
+  */
+  assert.match(kalip, /export const OGRENCI_AVATAR_SATIRI = `\$\{AVATAR_SATIRI\} max-lg:contents`;/);
+  assert.match(kalip, /export const OGRENCI_AVATAR_OLCUSU = 'h-18 w-18 [^']*lg:h-36 lg:w-36/);
+  for (const ad of ['KIMLIK_BANDI', 'HAP_SIRASI', 'META_SATIRI', 'SAYAC_SATIRI']) {
+    const dize = kalip.match(new RegExp(`export const OGRENCI_${ad} = \`\\$\\{${ad}\\} ([^\`]+)\`;`));
+    assert.ok(dize, `OGRENCI_${ad} ortak dizeden türemeli`);
+    for (const sinif of dize[1].split(' ')) assert.match(sinif, /^max-(lg|sm):/, `${ad}: geniş ekranı değiştiren ek ${sinif}`);
+  }
   /* Haplar X'teki gibi `rounded-full`; dokunma hedefi 44 piksel. */
   for (const ad of ['HAP', 'HAP_BIRINCIL']) {
     const dize = kalip.match(new RegExp(`^export const ${ad} = \`([^\`]+)\`;$`, 'm'));
@@ -696,20 +708,21 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
   for (const [ad, kaynak] of Object.entries(ekranlar)) {
     assert.match(kaynak, /from '[./]+(components\/)?sosyal\/ProfilKimlikKalibi';|from '\.\/ProfilKimlikKalibi';/, `${ad}: kalıp içe aktarılmıyor`);
     for (const kap of ['KIMLIK_BANDI', 'AVATAR_SATIRI', 'HAP_SIRASI', 'META_SATIRI', 'SAYAC_SATIRI']) {
-      assert.ok(kaynak.includes(`className={${kap}}`), `${ad}: ${kap} kullanılmıyor`);
+      const beklenen = ad === 'sirket' ? kap : `OGRENCI_${kap}`;
+      assert.ok(kaynak.includes(`className={${beklenen}}`), `${ad}: ${beklenen} kullanılmıyor`);
     }
-    assert.match(kaynak, /className=\{HAP\}/, `${ad}: çerçeveli hap yok`);
+    assert.match(kaynak, /className=\{HAP\}|className=\{`\$\{HAP\} /, `${ad}: çerçeveli hap yok`);
     /* Kapak/bant kimlik bandından ÖNCE. */
     const bant = Math.max(kaynak.indexOf('<KapakFotografi'), kaynak.indexOf('${KAPAK_SINIFI}'));
-    assert.ok(bant > 0 && bant < kaynak.indexOf('className={KIMLIK_BANDI}'), `${ad}: bant kimliğin üstünde değil`);
+    assert.ok(bant > 0 && bant < kaynak.indexOf(ad === 'sirket' ? 'className={KIMLIK_BANDI}' : 'className={OGRENCI_KIMLIK_BANDI}'), `${ad}: bant kimliğin üstünde değil`);
     /* 3. Kendi kopyası yok: eski 48 piksellik blok düğme ve ortalı sütun kalktı. */
     assert.doesNotMatch(yorumsuz(kaynak), /^const (BIRINCIL|HAP|HAP_BIRINCIL|IKON_HAP) = /m, `${ad}: kalıbın dizesi yerelde yeniden yazılmış`);
     assert.doesNotMatch(yorumsuz(kaynak), /mx-auto flex max-w-2xl flex-col/, `${ad}: ortalanmış sütun geri gelmiş`);
     assert.doesNotMatch(yorumsuz(kaynak), /grid-cols-3 border-t border-gray-100 pt-3/, `${ad}: eski sayaç ızgarası geri gelmiş`);
-    /* Daire ölçü basamakları (80/112/144) üç ekranda aynı. */
+    /* Daire ölçüsü: şirkette 80/112/144, öğrencide ortak sabit. */
     assert.ok(
-      /h-20 w-20[^"']*sm:h-28 sm:w-28[^"']*lg:h-36 lg:w-36/.test(kaynak),
-      `${ad}: daire ölçü basamakları (80/112/144) ayrışmış`,
+      ad === 'sirket' ? /h-20 w-20[^"']*sm:h-28 sm:w-28[^"']*lg:h-36 lg:w-36/.test(kaynak) : kaynak.includes('${OGRENCI_AVATAR_OLCUSU}'),
+      `${ad}: daire ölçüsü ayrışmış`,
     );
     /* Avatar/logo banda beyaz ayraçla biniyor. */
     assert.match(kaynak, /ring-4 ring-white/, `${ad}: beyaz halka yok`);
@@ -719,9 +732,9 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
     2026: kapaksız profilde bant yok, avatar binecek bir şey bulmuyor).
     /cv'nin halkası da kalktı, o yüzden kendi binme değeri yok.
   */
-  assert.ok(gorunum.includes('className={profil.kapakFotografiYolu ? AVATAR_BINMESI :'));
+  assert.ok(gorunum.includes('className={profil.kapakFotografiYolu ? OGRENCI_AVATAR_BINMESI :'));
   assert.ok(sirket.includes('className={AVATAR_BINMESI}'));
-  assert.ok(cvKarti.includes('className={kapakYolu ? AVATAR_BINMESI :'));
+  assert.ok(cvKarti.includes('className={kapakYolu ? OGRENCI_AVATAR_BINMESI :'));
 
   /*
     ZİYARETÇİ EYLEMLERİ — X mobil kalıbı (kullanıcı ekran görüntüsü, 24
@@ -736,12 +749,12 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
     eylemi YOK, bu yüzden bu iddia iki ekranda. Sahip dalları değişmedi.
   */
   const hapSirasi = (kaynak) =>
-    kaynak.slice(kaynak.indexOf('<div className={HAP_SIRASI}>'), kaynak.indexOf('className={META_SATIRI}'));
+    kaynak.slice(kaynak.search(/<div className=\{(OGRENCI_)?HAP_SIRASI\}>/), kaynak.search(/className=\{(OGRENCI_)?META_SATIRI\}/));
   assert.match(hapSirasi(gorunum), /\{!sahibiMi && onPaylas && <PaylasIkonDugmesi onPaylas=\{onPaylas\} \/>\}/);
   assert.match(hapSirasi(sirket), /\{!sahip && onPaylas && <PaylasIkonDugmesi onPaylas=\{onPaylas\} \/>\}/);
   assert.doesNotMatch(hapSirasi(gorunum), /<BaglantiDugmesi/);
   assert.doesNotMatch(hapSirasi(sirket), /ziyaretciEylemi/);
-  const eylemSatiri = (kaynak) => kaynak.slice(kaynak.indexOf('className={SAYAC_SATIRI}'));
+  const eylemSatiri = (kaynak) => kaynak.slice(kaynak.search(/className=\{(OGRENCI_)?SAYAC_SATIRI\}/));
   assert.match(
     eylemSatiri(gorunum),
     /\{!sahibiMi && bakanId && \(\s*<div className="flex items-start gap-2">\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} etiket=\{mesajEtiketi\} \/>\}\s*<BaglantiDugmesi/,
@@ -954,9 +967,9 @@ test('üç sayaç var (paylaşım, bağlantı, takip); "Bağlantıda" yok; ayra�
     satır kabını taşıyor, yani satır yüklenirken ya da hata alınca
     zıplamıyor; sayaçlar arasında dikey çizgi yok.
   */
-  assert.match(gorunum, /<dl className=\{SAYAC_SATIRI\}>/);
-  assert.match(gorunum, /<div aria-busy="true" className=\{SAYAC_SATIRI\}>/);
-  assert.match(gorunum, /className=\{`\$\{SAYAC_SATIRI\} \$\{SAYAC_ETIKETI\} min-h-11 text-sm`\}>Sayaçlar şu anda alınamadı\./);
+  assert.match(gorunum, /<dl className=\{OGRENCI_SAYAC_SATIRI\}>/);
+  assert.match(gorunum, /<div aria-busy="true" className=\{OGRENCI_SAYAC_SATIRI\}>/);
+  assert.match(gorunum, /className=\{`\$\{OGRENCI_SAYAC_SATIRI\} \$\{SAYAC_ETIKETI\} min-h-11 text-sm`\}>Sayaçlar şu anda alınamadı\./);
   assert.doesNotMatch(yorumsuz(gorunum), /border-t border-gray-100 pt-3/);
   assert.doesNotMatch(gorunum, /divide-x/);
   /* Şema da aynı gerekçeyi yazıyor. */
@@ -1098,10 +1111,11 @@ test('kısa ve tek satırlık alanlar hâlâ truncate ile kesiliyor', () => {
     kırpılınca kimin profili olduğu okunmuyordu. Kullanıcı adı ve rozet
     hâlâ tek satır ve truncate.
   */
-  assert.match(gorunum, /<h1 className="min-w-0 break-words text-xl/);
+  assert.match(gorunum, /<h1 className=\{OGRENCI_AD\}>/);
+  assert.match(oku('src/components/sosyal/ProfilKimlikKalibi.tsx'), /export const OGRENCI_AD = '[^']*break-words/);
   assert.match(
     gorunum,
-    /<p className="mt-0\.5 min-w-0 max-w-full truncate text-sm text-gray-600 sm:text-base">@\{profil\.kullaniciAdi\}<\/p>/,
+    /<p className="mt-0\.5 min-w-0 max-w-full truncate text-sm text-gray-600 lg:text-base">@\{profil\.kullaniciAdi\}<\/p>/,
   );
   /*
     ALAN ROZETİ KALKTI (X kalıbı, 24 Eylül 2026): mavi kapsül yerine meta
@@ -2243,7 +2257,7 @@ test('şeritte iki sayaç; kişisel listeler kilitli satırda, sağ sütun doğr
     (`SAYAC_SATIRI`); ızgara ve üstteki çizgi kalktı. Ölçülen şey yine
     aynı; yalnız şeridin başlangıç işareti yeni kabın dizesi.
   */
-  const serit = govdeAl(profilBasligi, '<div className={SAYAC_SATIRI}', '</div>');
+  const serit = govdeAl(profilBasligi, '<div className={OGRENCI_SAYAC_SATIRI}', '</div>');
   for (const etiket of ['paylaşım', 'bağlantı', 'takip']) {
     assert.match(serit, new RegExp(`<Sayac[^>]*etiket="${etiket}"`), `${etiket} sayacı şeritte`);
   }
