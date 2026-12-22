@@ -8,8 +8,8 @@ import { ODAK_HALKASI } from '../../lib/renk-token';
   ekranda ayrı bir kopya yok (tests/profil-cv-arayuzu.test.mjs).
 */
 export const ALAN =
-  'w-full min-h-11 rounded-xl border border-gray-300 bg-white px-3 text-base text-gray-900 placeholder:text-gray-500 focus:border-blue-600 focus:outline-none sm:text-sm';
-export const ETIKET = 'mb-1.5 block text-sm font-semibold text-gray-900';
+  'w-full min-h-11 lg:min-h-10 rounded-xl border border-gray-300 bg-white px-3 text-base text-gray-900 placeholder:text-gray-500 focus:border-blue-600 focus:outline-none sm:text-sm';
+export const ETIKET = 'mb-1 block text-sm font-semibold text-gray-900';
 export const IPUCU = 'mt-1 text-xs text-gray-600';
 export const HATA = 'mt-1 text-xs font-semibold text-rose-700';
 export const BIRINCIL = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${ODAK_HALKASI}`;

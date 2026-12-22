@@ -81,7 +81,7 @@ export const EtiketSecici: React.FC<{
         aria-pressed={aktif}
         onClick={() => dokun(ad)}
         disabled={kilitli}
-        className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:cursor-wait disabled:opacity-60 ${ODAK_HALKASI} ${
+        className={`inline-flex min-h-11 lg:min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:cursor-wait disabled:opacity-60 ${ODAK_HALKASI} ${
           aktif
             ? 'border-blue-600 bg-blue-600 text-white'
             : 'border-gray-200 bg-white text-gray-800 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-900'
@@ -119,7 +119,7 @@ export const EtiketSecici: React.FC<{
           type="button"
           onClick={ozelEkle}
           disabled={kilitli}
-          className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-blue-400 bg-blue-50 px-3.5 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 ${ODAK_HALKASI}`}
+          className={`inline-flex min-h-11 lg:min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-blue-400 bg-blue-50 px-3.5 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60 ${ODAK_HALKASI}`}
         >
           <Plus aria-hidden className="h-4 w-4" />“{sorgu.trim()}” ekle
         </button>

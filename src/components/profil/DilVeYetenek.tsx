@@ -127,7 +127,7 @@ export const YetenekVeIlgi: React.FC<BolumProps> = ({ t, degistir, hata }) => {
   const ilgiHata = hata('ilgi-sec-ara');
   const ilgiDolu = t.ilgiler.length >= ILGI_SINIRI;
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="space-y-2">
         <h3 className="text-sm font-bold text-gray-900">Yetenekler</h3>
         <p className={IPUCU}>

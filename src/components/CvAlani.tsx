@@ -187,7 +187,7 @@ export const CvAlani: React.FC<{
           </button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-gray-200 bg-white p-4">
+        <div className={`rounded-2xl border border-gray-200 bg-white ${kompakt ? 'p-3' : 'p-4'}`}>
           <div className="flex items-start gap-3">
             <span
               aria-hidden

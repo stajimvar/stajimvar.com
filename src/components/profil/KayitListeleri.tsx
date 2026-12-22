@@ -87,7 +87,7 @@ function KayitListesi<T extends { id: string }>({
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     {etiket && (
-                      <p className="mb-0.5 text-[11px] font-bold uppercase tracking-wide text-blue-700">{etiket}</p>
+                      <p className="mb-0.5 text-xs font-bold uppercase tracking-wide text-blue-700">{etiket}</p>
                     )}
                     {ozet(o)}
                   </div>
@@ -124,7 +124,7 @@ function KayitListesi<T extends { id: string }>({
                   />
                 )}
                 {duzenleniyor && (
-                  <div className="mt-3 space-y-4 border-t border-gray-100 pt-3">
+                  <div className="mt-3 space-y-3 border-t border-gray-100 pt-3">
                     {form(o)}
                     <button
                       type="button"
@@ -214,7 +214,7 @@ export const DeneyimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVa
         const on = `deneyim-${d.id}`;
         return (
           <>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Alan id={`${on}-pozisyon`} etiket="Pozisyon" hata={hata(`${on}-pozisyon`)}>
                 <input
                   id={`${on}-pozisyon`}
@@ -255,7 +255,7 @@ export const DeneyimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVa
                 ))}
               </select>
             </Alan>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <AyYil
                 idOnEki={`${on}-bas`}
                 etiket="Başlangıç"
@@ -386,7 +386,7 @@ export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar
               </p>
             )}
           </Alan>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <Alan id={kimlik(e, 'duzey')} etiket="Eğitim düzeyi">
               <select
                 id={kimlik(e, 'duzey')}
@@ -417,7 +417,7 @@ export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar
               <span aria-hidden />
             )}
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <Alan id={kimlik(e, 'bas')} etiket="Başlangıç yılı">
               <YilSecimi id={kimlik(e, 'bas')} deger={e.basYil} onDegis={(v) => yaz(e.id, { basYil: v })} />
             </Alan>
@@ -527,7 +527,7 @@ export const ProjeListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar 
                 className={`${ALAN} py-2.5`}
               />
             </Alan>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Alan id={`${on}-araclar`} etiket={<>Kullanılan teknolojiler / yetenekler <IstegeBagli /></>} ipucu="Virgülle ayır.">
                 <input
                   id={`${on}-araclar`}
@@ -550,7 +550,7 @@ export const ProjeListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar 
                 />
               </Alan>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <Alan id={`${on}-bas`} etiket={<>Başlangıç <IstegeBagli /></>}>
                 <YilSecimi id={`${on}-bas`} deger={p.basYil} onDegis={(v) => yaz(p.id, { basYil: v })} />
               </Alan>
@@ -620,7 +620,7 @@ export const SertifikaListesi: React.FC<BolumProps> = ({ t, degistir, hata, hata
             <Alan id={`${on}-kurum`} etiket={<>Veren kurum <IstegeBagli /></>}>
               <input id={`${on}-kurum`} value={c.kurum} onChange={(e) => yaz(c.id, { kurum: e.target.value })} className={ALAN} />
             </Alan>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <Alan id={`${on}-ay`} etiket={<>Ay <IstegeBagli /></>}>
                 <select id={`${on}-ay`} value={c.ay} onChange={(e) => yaz(c.id, { ay: e.target.value })} className={ALAN}>
                   <option value="">Seç</option>
