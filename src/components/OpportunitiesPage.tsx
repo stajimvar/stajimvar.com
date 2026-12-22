@@ -34,6 +34,7 @@ import {
   LISTE_BASLIGI_NOTU,
   LISTE_BASLIGI_YAZISI,
   LISTE_BLOGU,
+  SERIT,
   YUZEY,
 } from '../ui/tokens';
 import { ODAK_HALKASI } from '../lib/renk-token';
@@ -811,7 +812,7 @@ export const OpportunitiesPage: React.FC<{
           {!filters.arsiv && state === 'loading' ? (
             <div role="status" aria-label="Kategori sayıları yükleniyor" className="grid grid-cols-3 gap-2 rounded-2xl border border-gray-200 bg-white p-3">
               {[1, 2, 3].map((x) => (
-                <div key={x} aria-hidden className="mx-auto h-14 w-16 rounded-lg bg-gray-100 animate-pulse" />
+                <div key={x} aria-hidden className="mx-auto h-16 w-16 rounded-lg bg-gray-100 animate-pulse" />
               ))}
             </div>
           ) : !filters.arsiv && state === 'ready' && katalogKategorileri.length > 0 ? (
@@ -894,6 +895,22 @@ export const OpportunitiesPage: React.FC<{
             </div>
           )}
 
+          {/*
+            ŞERİDİN YERİ YÜKLENİRKEN DE DURUYOR (22 Aralık 2026): şerit sonradan
+            gelince arama kutusu ve kartlar 85 px iniyordu (390'da CLS 0,26).
+          */}
+          {listeDurumu === 'loading' && (
+            <div aria-hidden data-iskelet="kategori-seridi" className={SERIT.kabuk}>
+              <div className={`${SERIT.ic} flex gap-2 overflow-hidden`}>
+                {[1, 2, 3, 4].map((x) => (
+                  <span key={x} className="flex h-11 shrink-0 items-center">
+                    <span className="h-9 w-24 animate-pulse rounded-full bg-gray-100" />
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {listeDurumu === 'ready' && (
             <KonuSeridi
               konular={seritKategorileri}
@@ -952,6 +969,15 @@ export const OpportunitiesPage: React.FC<{
             </button>
           </div>
 
+          {/* Öne çıkanlar (264 px) ve sayı satırı (40 px) da yerini baştan alıyor; aramada ve arşivde öne çıkanlar yok. */}
+          {listeDurumu === 'loading' && (
+            <>
+              {!filters.query && !filters.arsiv && (
+                <div aria-hidden className="h-66 animate-pulse rounded-2xl bg-gray-100" />
+              )}
+              <div aria-hidden className="h-10 w-28 animate-pulse rounded-xl bg-gray-100" />
+            </>
+          )}
           {listeDurumu === 'ready' && oneCikanlar.length > 0 && (
             <OneCikanSeridi items={oneCikanlar} onNavigate={onNavigate} onTumu={listeyeKaydir} />
           )}

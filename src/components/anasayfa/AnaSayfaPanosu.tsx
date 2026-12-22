@@ -26,6 +26,46 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
     return () => window.clearTimeout(z);
   }, [adet, durdu, sira]);
 
+  /*
+    GÖRÜNMEYEN SLAYTLAR SONRADAN İNİYOR (22 Aralık 2026)
+
+    Beş görsel birden isteniyordu; dördü (telefonda ~138 KB) ilk ekranda
+    görünmüyor. Artık ilk slayt yüklenip tarayıcı boşa çıkınca, ya da
+    kullanıcı panoya dokununca isteniyor. İlk görsel hiç gelmezse 3 saniye
+    sonra yine isteniyor (otomatik geçiş 6 saniyede).
+
+    BOŞ SLAYT YOK: `sira` istenen, `gorunen` ekrandaki slayt. İstenen
+    slaytın görseli gelene kadar öncekinde kalınıyor. Hata da "geldi"
+    sayılıyor; yoksa bozuk tek görsel panoyu kilitlerdi.
+  */
+  const [digerleri, setDigerleri] = React.useState(false);
+  const [gelenler, setGelenler] = React.useState<ReadonlySet<number>>(() => new Set());
+  const [gorunen, setGorunen] = React.useState(0);
+  const geldi = React.useCallback(
+    (i: number) => setGelenler((o) => (o.has(i) ? o : new Set(o).add(i))),
+    [],
+  );
+  const ilkGeldi = gelenler.has(0);
+  React.useEffect(() => {
+    if (digerleri) return;
+    const getir = () => setDigerleri(true);
+    if (!ilkGeldi) {
+      const z = window.setTimeout(getir, 3000);
+      return () => window.clearTimeout(z);
+    }
+    /* Safari'de requestIdleCallback yok. */
+    if (typeof window.requestIdleCallback === 'function') {
+      const k = window.requestIdleCallback(getir, { timeout: 2000 });
+      return () => window.cancelIdleCallback(k);
+    }
+    const z = window.setTimeout(getir, 300);
+    return () => window.clearTimeout(z);
+  }, [digerleri, ilkGeldi]);
+  React.useEffect(() => {
+    if (sira !== 0) setDigerleri(true);
+    if (gelenler.has(sira)) setGorunen(sira);
+  }, [sira, gelenler]);
+
   const git = (yeni: number) => setSira(((yeni % adet) + adet) % adet);
   const kaydirma = usePanoKaydirma((yon) => setSira((s) => (((s + yon) % adet) + adet) % adet));
 
@@ -50,11 +90,12 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
         20:7 object-cover ile her yandan ~24 px kırpıyor, bu sığan en uzun
         oran; daha uzunu basılı metni kesiyor. lg'de 3:1 değişmedi.
       */
+      onTouchStart={() => setDigerleri(true)}
       {...kaydirma}
       className="relative aspect-[20/7] w-full touch-pan-y overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-[3/1]"
     >
       {liste.map((b, i) => {
-        const gorunur = i === sira;
+        const gorunur = i === gorunen;
         /* Adresler ön render'ın `preload`uyla ortak (lib/lcp-gorselleri). */
         const g = panoGorseli(b.id);
         return (
@@ -70,7 +111,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
               gorunur ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >
-            <picture>
+            {(i === 0 || digerleri) && <picture>
               <source type="image/avif" srcSet={g.avifSrcset} sizes={PANO_BOYUTLARI} />
               <img
                 src={g.webpSrc}
@@ -79,13 +120,15 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
                 alt={b.alt}
                 width={2000}
                 height={667}
-                /* Katmanlar üst üste: hepsi baştan yükleniyor (tembel yükleme gizli katmanı boş bırakıyordu). */
+                /* Zamanını `digerleri` belirliyor; `lazy` olsaydı gizli katman boş kalabiliyordu. */
                 loading="eager"
                 fetchPriority={i === 0 ? 'high' : 'low'}
                 decoding="async"
+                onLoad={() => geldi(i)}
+                onError={() => geldi(i)}
                 className="h-full w-full object-cover"
               />
-            </picture>
+            </picture>}
           </a>
         );
       })}

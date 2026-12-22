@@ -23,6 +23,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="StajımVar" />
+    <!--
+      SUPABASE BAĞLANTISI ÖNDEN AÇILIYOR (22 Aralık 2026)
+      İlan kataloğu her sayfada JavaScript çalışınca isteniyor; DNS, TCP ve
+      TLS o ana kalıyordu. `crossorigin` şart: istemci çerezsiz (CORS)
+      istek atıyor ve tarayıcı o istekleri ayrı bağlantıda tutuyor.
+    -->
+    <link rel="preconnect" href="https://gdumgdgwlfnohkaucfow.supabase.co" crossorigin />
     <link rel="manifest" href="/manifest.webmanifest" />
     <!--
       SIMGE OLCULERI (23 Eylul 2026)
