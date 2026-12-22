@@ -212,7 +212,7 @@ const MenuSatiri: React.FC<{
       id={`satir-${id}`}
       onClick={() => onAc(id)}
       aria-current={secili ? 'true' : undefined}
-      className={`relative flex w-full min-h-14 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-gray-50 lg:min-h-9 lg:gap-2.5 lg:py-1 ${
+      className={`relative flex w-full min-h-14 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-gray-50 lg:min-h-8.5 lg:gap-2.5 lg:py-1 ${
         secili
           ? 'lg:bg-blue-50 lg:text-blue-700 lg:before:absolute lg:before:inset-y-1 lg:before:left-0 lg:before:w-1 lg:before:rounded-full lg:before:bg-blue-600'
           : ''
@@ -496,7 +496,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
       <button
         type="button"
         onClick={geriDon}
-        className={`inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-blue-200 bg-white px-4 text-sm font-semibold text-blue-700 hover:bg-blue-50 lg:min-h-8 lg:px-2 lg:text-xs xl:px-3 ${ODAK_HALKASI}`}
+        className={`inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-blue-200 bg-white px-4 text-sm font-semibold text-blue-700 hover:bg-blue-50 lg:min-h-7 lg:px-2 lg:text-xs xl:px-2.5 ${ODAK_HALKASI}`}
       >
         Profilimi Görüntüle
         <ArrowUpRight aria-hidden className="h-4 w-4" />
@@ -641,11 +641,11 @@ export const ProfilDuzenleme: React.FC<Props> = ({
         bölüm kartı yan kartlardan aşağıda başlıyordu. Üç sütun aynı ızgara
         satırında, üst kenarları eşit.
       */}
-      <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)_15rem] lg:items-start lg:gap-y-2 xl:grid-cols-[18rem_minmax(0,1fr)_21.5rem] xl:gap-x-4">
+      <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)_15rem] lg:items-start lg:gap-y-1.5 xl:grid-cols-[16.5rem_minmax(0,1fr)_21rem] xl:gap-x-4">
         <header
           className={`min-w-0 px-1 lg:col-span-3 lg:flex lg:items-center lg:gap-3 ${secili ? 'hidden' : ''}`}
         >
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-gray-900">
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-gray-900 lg:text-xl">
             Profili Düzenle
             <Sparkles aria-hidden className="h-5 w-5 shrink-0 text-blue-600" />
           </h1>
@@ -664,7 +664,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
         <aside
           className={`${KART} min-w-0 overflow-hidden lg:[@media(min-height:680px)]:sticky lg:top-[85px] has-[form]:static! ${secili ? 'hidden lg:block' : ''}`}
         >
-          <div className="bg-gradient-to-b from-blue-100 to-white p-3">{ustKart}</div>
+          <div className="bg-gradient-to-b from-blue-100 to-white p-3 lg:py-2.5">{ustKart}</div>
           <nav aria-label="Profil bölümleri" className="border-t border-gray-100 p-2 lg:py-1">
             <ul>
               {menuBolumleri.map((id) => (
@@ -696,7 +696,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
               <ArrowLeft aria-hidden className="h-4 w-4 shrink-0" />
               Profili düzenle
             </button>
-            <div className="mb-3 flex items-center gap-3 border-b border-gray-100 pb-3">
+            <div className="mb-3 flex items-center gap-3 border-b border-gray-100 pb-3 lg:mb-2.5 lg:pb-2.5">
               <span
                 aria-hidden
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 [&>svg]:h-5 [&>svg]:w-5"
@@ -775,11 +775,11 @@ export const ProfilDuzenleme: React.FC<Props> = ({
 
         {/* --------------------------- SAĞ: YARDIMCI KARTLAR --------------------------- */}
         <div
-          className={`min-w-0 space-y-3 ${secili && secili !== 'cv' ? 'hidden lg:block' : ''}`}
+          className={`min-w-0 space-y-3 lg:space-y-2.5 ${secili && secili !== 'cv' ? 'hidden lg:block' : ''}`}
         >
           {/* TAMAMLANMA — yalnız temel bilgiler; isteğe bağlı alanlar yüzdeyi etkilemiyor. */}
           <section aria-labelledby="tamamlanma-baslik" className={`${KART} overflow-hidden ${secili ? 'hidden lg:block' : ''}`}>
-            <div className="flex items-center gap-3 bg-gradient-to-br from-blue-50 to-blue-100 px-3 py-2">
+            <div className="flex items-center gap-3 bg-gradient-to-br from-blue-50 to-blue-100 px-3 py-2 lg:py-1.5">
               <div
                 className="relative h-13 w-13 shrink-0"
                 role="progressbar"
@@ -817,13 +817,13 @@ export const ProfilDuzenleme: React.FC<Props> = ({
                 </p>
               </div>
             </div>
-            <ul className="grid grid-cols-2 p-1.5 lg:grid-cols-1 xl:grid-cols-2">
+            <ul className="grid grid-cols-2 p-1.5 lg:py-1 lg:grid-cols-1 xl:grid-cols-2">
               {doluluk.adimlar.map((a) => (
                 <li key={a.anahtar}>
                   <button
                     type="button"
                     onClick={() => (a.bolum === 'foto' ? onFotografEkle?.() : yereGit(a.bolum, a.alan))}
-                    className={`flex w-full min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-left text-sm leading-tight text-gray-900 hover:bg-gray-50 lg:min-h-8 ${ODAK_HALKASI}`}
+                    className={`flex w-full min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-left text-sm leading-tight text-gray-900 hover:bg-gray-50 lg:min-h-7 ${ODAK_HALKASI}`}
                   >
                     {a.tamam ? (
                       <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -846,7 +846,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
             profilden oluşturduğu CV. Yüklenen PDF'e dokunulmuyor; yükleme
             taslaktan bağımsız, dosya seçilince hemen yazılıyor.
           */}
-          <section aria-labelledby="cv-karti-baslik" className={`${KART} space-y-2.5 p-3`}>
+          <section aria-labelledby="cv-karti-baslik" className={`${KART} space-y-2.5 p-3 lg:space-y-2 lg:py-2.5`}>
             <div className="flex items-center gap-3">
               <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
                 <FileText className="h-5 w-5" />
@@ -898,7 +898,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => document.getElementById('cv-dosya-girdisi')?.click()}
-                className={`${IKINCIL} px-3 lg:min-h-10`}
+                className={`${IKINCIL} px-3 lg:min-h-9`}
               >
                 <Upload aria-hidden className="h-4 w-4 shrink-0" />
                 {student.cvPath ? 'Yeni CV Yükle' : 'CV Yükle'}
@@ -907,7 +907,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => (kirli ? setCvSorusu(true) : onCvOlustur())}
-                  className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-100 lg:min-h-10 ${ODAK_HALKASI}`}
+                  className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-100 lg:min-h-9 ${ODAK_HALKASI}`}
                 >
                   <Sparkles aria-hidden className="h-4 w-4 shrink-0" />
                   CV Oluştur
@@ -918,7 +918,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
 
           <section
             aria-labelledby="ipucu-baslik"
-            className={`rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-3 shadow-sm ${secili ? 'hidden lg:block' : ''}`}
+            className={`rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-3 shadow-sm lg:py-2.5 ${secili ? 'hidden lg:block' : ''}`}
           >
             <h2 id="ipucu-baslik" className="flex items-center gap-2 text-base font-bold text-gray-900">
               <Lightbulb aria-hidden className="h-5 w-5 shrink-0 text-amber-600" />
@@ -926,7 +926,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
             </h2>
             <ul className="mt-1.5 space-y-1 text-sm leading-snug text-gray-700">
               {[
-                'Hakkımda kısmında ilgi alanlarını ve hedeflerini belirt.',
+                'Hakkımda’da ilgi alanlarını ve hedefini yaz.',
                 'Staj, iş ve gönüllü çalışmalarını güncel tut.',
                 'Aradığın pozisyonla ilgili yeteneklerini ekle.',
               ].map((ipucu) => (

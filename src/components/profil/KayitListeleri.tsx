@@ -18,6 +18,10 @@ import { Alan, AyYil, DevamKutusu, IstegeBagli, KaldirmaSorusu, YilSecimi, type 
   Kaldırmadan önce soruluyor. Doğrulama hatası olan kart kapanmıyor ve
   kayıt denenince kendiliğinden açılıyor.
 
+  GENİŞ EKRAN: `min-[87.5rem]` sütunları orta kart ~700 px'i bulunca
+  (1400 px; rem çünkü px yazılınca kural sm:'den önce sıralanıp eziliyor)
+  açılıyor; daha darda etiketler satır atlıyor ve okul adı kutuda kesiliyor.
+
   Hiç doldurulmamış yeni kart kaydedilmiyor (taslaktanYama atlıyor):
   "Ekle"ye yanlışlıkla basmak bir hata üretmiyor.
 */
@@ -71,7 +75,7 @@ function KayitListesi<T extends { id: string }>({
     });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:space-y-2">
       {ogeler.length > 0 && (
         <ul className="space-y-2">
           {ogeler.map((o) => {
@@ -82,14 +86,14 @@ function KayitListesi<T extends { id: string }>({
               <li
                 key={o.id}
                 data-kayit={`${onEk}-${o.id}`}
-                className={`rounded-xl border p-3 ${duzenleniyor ? 'border-blue-200 bg-blue-50/30' : 'border-gray-200 bg-white'} ${hatali ? 'border-rose-300' : ''}`}
+                className={`rounded-xl border p-3 lg:py-2 ${duzenleniyor ? 'border-blue-200 bg-blue-50/30' : 'border-gray-200 bg-white'} ${hatali ? 'border-rose-300' : ''}`}
               >
                 <div className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 lg:flex lg:items-baseline lg:gap-3">
                     {etiket && (
-                      <p className="mb-0.5 text-xs font-bold uppercase tracking-wide text-blue-700">{etiket}</p>
+                      <p className="mb-0.5 shrink-0 text-xs font-bold uppercase tracking-wide text-blue-700">{etiket}</p>
                     )}
-                    {ozet(o)}
+                    <div className="min-w-0">{ozet(o)}</div>
                   </div>
                   {!duzenleniyor && (
                     <button
@@ -124,13 +128,13 @@ function KayitListesi<T extends { id: string }>({
                   />
                 )}
                 {duzenleniyor && (
-                  <div className="mt-3 space-y-3 border-t border-gray-100 pt-3">
+                  <div className="mt-3 space-y-3 border-t border-gray-100 pt-3 lg:mt-2 lg:space-y-2 lg:pt-2">
                     {form(o)}
                     <button
                       type="button"
                       onClick={() => kapat(o.id)}
                       disabled={hatali}
-                      className={`${BIRINCIL} w-full sm:w-auto`}
+                      className={`${BIRINCIL} w-full sm:w-auto lg:min-h-9`}
                     >
                       Tamam
                     </button>
@@ -240,7 +244,12 @@ export const DeneyimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVa
                 />
               </Alan>
             </div>
-            <Alan id={`${on}-tur`} etiket={<>Çalışma türü <IstegeBagli /></>} className="sm:w-1/2">
+            <div className="grid gap-3 sm:grid-cols-2 min-[87.5rem]:grid-cols-3">
+            <Alan
+              id={`${on}-tur`}
+              etiket={<>Çalışma türü <IstegeBagli /></>}
+              className="sm:col-span-2 sm:w-1/2 min-[87.5rem]:col-span-1 min-[87.5rem]:w-full"
+            >
               <select
                 id={`${on}-tur`}
                 value={d.employmentType}
@@ -255,7 +264,6 @@ export const DeneyimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVa
                 ))}
               </select>
             </Alan>
-            <div className="grid gap-3 sm:grid-cols-2">
               <AyYil
                 idOnEki={`${on}-bas`}
                 etiket="Başlangıç"
@@ -294,7 +302,7 @@ export const DeneyimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVa
                 value={d.description}
                 onChange={(e) => yaz(d.id, { description: e.target.value })}
                 placeholder={'Müşteri ilişkilerini yürüttüm.\nStok takibine destek oldum.'}
-                className={`${ALAN} py-2.5`}
+                className={`${ALAN} block field-sizing-content min-h-29 py-2.5 lg:min-h-26`}
               />
             </Alan>
           </>
@@ -359,6 +367,7 @@ export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar
           {e.ana && (
             <p className={IPUCU}>Ana okulun profilinde, eşleşmelerde ve Kampüsüm’de kullanılır.</p>
           )}
+          <div className="grid gap-3 lg:gap-2 xl:grid-cols-[1.45fr_1fr] xl:gap-x-3">
           <Alan id={kimlik(e, 'okul')} etiket="Okul / üniversite" hata={hata(kimlik(e, 'okul'))}>
             <AutocompleteField
               id={kimlik(e, 'okul')}
@@ -386,7 +395,8 @@ export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar
               </p>
             )}
           </Alan>
-          <div className="grid grid-cols-2 gap-3">
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:gap-y-2 min-[87.5rem]:grid-cols-4">
             <Alan id={kimlik(e, 'duzey')} etiket="Eğitim düzeyi">
               <select
                 id={kimlik(e, 'duzey')}
@@ -414,10 +424,8 @@ export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar
                 </select>
               </Alan>
             ) : (
-              <span aria-hidden />
+              <span aria-hidden className="min-[87.5rem]:hidden" />
             )}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
             <Alan id={kimlik(e, 'bas')} etiket="Başlangıç yılı">
               <YilSecimi id={kimlik(e, 'bas')} deger={e.basYil} onDegis={(v) => yaz(e.id, { basYil: v })} />
             </Alan>
@@ -432,13 +440,14 @@ export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar
               />
             </Alan>
           </div>
+          <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-center lg:gap-3 lg:space-y-0">
           <DevamKutusu isaretli={e.suruyor} onDegis={(v) => yaz(e.id, v ? { suruyor: true, sonYil: '' } : { suruyor: false })} />
           <Alan
             id={kimlik(e, 'gpa')}
             etiket={<>Not ortalaması <IstegeBagli /></>}
             hata={hata(kimlik(e, 'gpa'))}
             ipucu={e.ana ? '4’lük sistemde (ör. 3,10).' : '4’lük ya da 100’lük sistemde.'}
-            className="sm:w-1/2"
+            className="sm:w-1/2 lg:w-full"
           >
             <input
               id={kimlik(e, 'gpa')}
@@ -451,6 +460,7 @@ export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar
               className={ALAN}
             />
           </Alan>
+          </div>
         </>
       )}
     />
@@ -507,7 +517,8 @@ export const ProjeListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar 
       form={(p) => {
         const on = `proje-${p.id}`;
         return (
-          <>
+          /* Geniş ekranda yıllar proje adının yanına geliyor; telefonda sıra aynı. */
+          <div className="space-y-3 lg:space-y-2 min-[87.5rem]:grid min-[87.5rem]:grid-cols-2 min-[87.5rem]:gap-x-3 min-[87.5rem]:gap-y-2 min-[87.5rem]:space-y-0">
             <Alan id={`${on}-baslik`} etiket="Proje adı" hata={hata(`${on}-baslik`)}>
               <input
                 id={`${on}-baslik`}
@@ -518,16 +529,16 @@ export const ProjeListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar 
                 className={ALAN}
               />
             </Alan>
-            <Alan id={`${on}-aciklama`} etiket={<>Açıklama <IstegeBagli /></>}>
+            <Alan id={`${on}-aciklama`} etiket={<>Açıklama <IstegeBagli /></>} className="min-[87.5rem]:order-2 min-[87.5rem]:col-span-2">
               <textarea
                 id={`${on}-aciklama`}
                 rows={3}
                 value={p.aciklama}
                 onChange={(e) => yaz(p.id, { aciklama: e.target.value })}
-                className={`${ALAN} py-2.5`}
+                className={`${ALAN} block field-sizing-content min-h-24 py-2.5 lg:min-h-21`}
               />
             </Alan>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 min-[87.5rem]:order-3 min-[87.5rem]:col-span-2">
               <Alan id={`${on}-araclar`} etiket={<>Kullanılan teknolojiler / yetenekler <IstegeBagli /></>} ipucu="Virgülle ayır.">
                 <input
                   id={`${on}-araclar`}
@@ -550,7 +561,7 @@ export const ProjeListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar 
                 />
               </Alan>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 min-[87.5rem]:order-1 min-[87.5rem]:grid-cols-[1.35fr_1fr]">
               <Alan id={`${on}-bas`} etiket={<>Başlangıç <IstegeBagli /></>}>
                 <YilSecimi id={`${on}-bas`} deger={p.basYil} onDegis={(v) => yaz(p.id, { basYil: v })} />
               </Alan>
@@ -565,8 +576,10 @@ export const ProjeListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar 
                 />
               </Alan>
             </div>
-            <DevamKutusu metin="Devam ediyor" isaretli={p.suruyor} onDegis={(v) => yaz(p.id, v ? { suruyor: true, sonYil: '' } : { suruyor: false })} />
-          </>
+            <div className="min-[87.5rem]:order-4 min-[87.5rem]:col-span-2">
+              <DevamKutusu metin="Devam ediyor" isaretli={p.suruyor} onDegis={(v) => yaz(p.id, v ? { suruyor: true, sonYil: '' } : { suruyor: false })} />
+            </div>
+          </div>
         );
       }}
     />
@@ -607,6 +620,7 @@ export const SertifikaListesi: React.FC<BolumProps> = ({ t, degistir, hata, hata
         const on = `sertifika-${c.id}`;
         return (
           <>
+            <div className="grid gap-3 lg:grid-cols-2">
             <Alan id={`${on}-ad`} etiket="Sertifika adı" hata={hata(`${on}-ad`)}>
               <input
                 id={`${on}-ad`}
@@ -620,7 +634,9 @@ export const SertifikaListesi: React.FC<BolumProps> = ({ t, degistir, hata, hata
             <Alan id={`${on}-kurum`} etiket={<>Veren kurum <IstegeBagli /></>}>
               <input id={`${on}-kurum`} value={c.kurum} onChange={(e) => yaz(c.id, { kurum: e.target.value })} className={ALAN} />
             </Alan>
-            <div className="grid grid-cols-2 gap-3">
+            </div>
+            <div className="grid gap-3 min-[87.5rem]:grid-cols-[9rem_12rem_minmax(0,1fr)]">
+            <div className="grid grid-cols-2 gap-3 min-[87.5rem]:contents">
               <Alan id={`${on}-ay`} etiket={<>Ay <IstegeBagli /></>}>
                 <select id={`${on}-ay`} value={c.ay} onChange={(e) => yaz(c.id, { ay: e.target.value })} className={ALAN}>
                   <option value="">Seç</option>
@@ -647,6 +663,7 @@ export const SertifikaListesi: React.FC<BolumProps> = ({ t, degistir, hata, hata
                 className={ALAN}
               />
             </Alan>
+            </div>
           </>
         );
       }}
