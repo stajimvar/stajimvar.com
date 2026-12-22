@@ -1,7 +1,7 @@
 /**
  * TOPLULUK HIZI VE TELEFON ÖNERİ ŞERİDİ (22 Aralık 2026, kullanıcı isteği):
  * akış yalnız kendi sorgusunu bekliyor, öneriler gruplar hâlinde soruluyor,
- * telefonda alan kartı kısa ve kişiler yana kaydırılan kartlarda.
+ * telefonda gönderiler kart, kişiler yana kaydırılan kartlarda.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,15 +61,50 @@ test('kırılım kancası oturum kapısının üstünde: /agim doğrudan açıl�
   assert.doesNotMatch(AGIM.slice(AGIM.indexOf('if (!oturumHazir) {')), /React\.use[A-Z]\w+[(<]|= use[A-Z]\w+\(/);
 });
 
-test('telefon alan kartı kısa; ayrıntı ve "Alanımı değiştir" Alanım görünümünde', () => {
-  assert.match(AGIM, /sade=\{bolum === 'akis'\}/);
-  const sade = PARCA.slice(PARCA.indexOf('  if (sade) {'), PARCA.indexOf('Mesleki alanın</p>'));
-  assert.match(sade, /flex h-21 items-center/);
-  assert.match(sade, /'\/agim\/alanim'/);
-  assert.match(sade, /'\/agim\/kesfet'/);
-  assert.match(sade, /min-h-11/);
-  /* Yüklenirken aynı yükseklik. */
-  assert.match(PARCA, /sade \? 'h-21 lg:h-40' : 'h-40'/);
+test('telefonda akışın başında alan kartı ve iskeleti yok; alanı olmayana tamamlama kartı kalıyor', () => {
+  assert.match(AGIM, /const alanKartiVar = bolum !== 'akis' \|\| !alanVerisi\.alan;/);
+  assert.match(AGIM, /\{alanKartiVar && \(/);
+  assert.match(AGIM, /bolum === 'akis' && alanVerisi\.durum === 'yukleniyor' \? 'max-lg:hidden' : ''/);
+  assert.match(PARCA, /if \(!veri\.alan && kullaniciId && onAlanDegisti\) \{[\s\S]*?<AlanTamamlamaKarti/);
+  assert.doesNotMatch(PARCA, /\bsade\?: boolean/);
+});
+
+test('Alanım ve Keşfet telefonda Bağlantılar sayfasının başında; üst çubuktaki zil oraya gidiyor', () => {
+  const sayfa = oku('src/components/sosyal/BaglantilarSayfasi.tsx');
+  const nav = sayfa.slice(sayfa.indexOf('<nav aria-label="Topluluk sayfaları"'), sayfa.indexOf('</nav>'));
+  assert.match(nav, /lg:hidden/);
+  assert.match(nav, /yol: '\/agim\/alanim'/);
+  assert.match(nav, /yol: '\/agim\/kesfet'/);
+  assert.match(nav, /href=\{yol\}/);
+  assert.match(nav, /min-h-11/);
+  assert.match(AGIM, /onNavigate\('\/agim\/baglantilar'\)\}\s*aria-label="Bildirimler"/);
+});
+
+test('sıkı paylaşım kutusu yalnız telefonda; metin varken kitle hep görünür', () => {
+  const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
+  assert.match(kutu, /const secimlerGorunur = !siki \|\| acildi \|\| metin\.length > 0;/);
+  assert.match(kutu, /onFocus=\{\(\) => setAcildi\(true\)\}/);
+  assert.match(kutu, /\{!siki && secimler\}/);
+  assert.match(kutu, /useState<PaylasimKitlesi>\('baglantilarim'\)/);
+  assert.equal(AGIM.match(/^\s+siki$/gm)?.length, 1);
+  for (const y of ['KulupSayfasi', 'SosyalProfilSayfasi']) assert.doesNotMatch(oku(`src/components/sosyal/${y}.tsx`), /^\s+siki$/m);
+});
+
+test('telefon kartı yalnız Topluluk akışında; ek sınıfların hepsi lg altında', () => {
+  assert.match(AGIM, /^\s+telefonKarti$/m);
+  for (const y of ['KulupSayfasi', 'PaylasimSayfasi', 'ProfilPaylasimListesi']) {
+    assert.doesNotMatch(oku(`src/components/sosyal/${y}.tsx`), /telefonKarti/);
+  }
+  const ekler = [...KART.matchAll(/tk\('([^']+)'\)/g)].flatMap((e) => e[1].split(' '));
+  assert.ok(ekler.length > 10);
+  for (const sinif of ekler) assert.match(sinif, /^max-lg:/);
+});
+
+test('bağlantı şeridi okunurken yeri iskeletle tutuluyor', () => {
+  const serit = oku('src/components/sosyal/BaglantiSeridi.tsx');
+  assert.match(AGIM, /baglantilar\.length === 0 && haric === null \? \(\s*<BaglantiSeridiIskeleti \/>/);
+  const iskelet = serit.slice(serit.indexOf('BaglantiSeridiIskeleti'), serit.indexOf('export const BaglantiSeridi:'));
+  for (const olcu of ['SERIT_KABI', 'OGE', 'KURE', 'AD']) assert.ok(iskelet.includes(olcu), olcu);
 });
 
 test('öneri şeridi: bağlantı modeli, kimse yoksa çizilmiyor, sorgu sürerken "kimse yok" denmiyor', () => {

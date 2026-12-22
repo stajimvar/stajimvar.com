@@ -65,7 +65,7 @@ test('Topluluk düzeni (20 Aralık 2026): solda menü ve kurallar, sağın baş�
 });
 
 test('geniş ekranda alan kartı yalnız alan yokken; Keşfet öneri kartında', () => {
-  assert.match(AGIM, /\$\{alanVerisi\.alan \? 'lg:hidden' : ''\}/);
+  assert.match(AGIM, /\$\{alanVerisi\.alan \? 'lg:hidden' : bolum === 'akis' && alanVerisi\.durum === 'yukleniyor' \? 'max-lg:hidden' : ''\}/);
   assert.match(AGIM, /<TaniyorOlabilecegin veri=\{alanVerisi\} benId=\{kullaniciId\} onNavigate=\{onNavigate\} \/>/);
 });
 
@@ -85,7 +85,7 @@ test('kaydet belirgin; süzgeç ile ilk paylaşım arası açıldı', () => {
 });
 
 test('geniş ekranda bağlantı şeridi ve Bağlantılar düğmesi yok; öneri kartı boşken de çiziliyor', () => {
-  assert.match(AGIM, /<div className="px-4 sm:mb-4 sm:px-0 lg:hidden">\s*<BaglantiSeridi/);
+  assert.match(AGIM, /<div className="px-4 sm:mb-4 sm:px-0 lg:hidden">\s*\{baglantilar\.length === 0 && haric === null \? \(\s*<BaglantiSeridiIskeleti \/>\s*\) : \(\s*<BaglantiSeridi\s/);
   assert.doesNotMatch(AGIM, /Bağlantılar · \$\{bekleyenIstek\} istek/);
   const PARCA = readFileSync(new URL('../src/components/sosyal/MeslekiAlanParcalari.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(PARCA, /if \(kisiler\.length === 0\) return null;/);

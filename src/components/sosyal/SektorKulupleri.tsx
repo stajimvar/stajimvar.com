@@ -201,7 +201,7 @@ export const SektorKulupleri: React.FC<{ onNavigate: (yol: string) => void }> = 
                     type="button"
                     onClick={() => void katil(k)}
                     disabled={katiliyor !== null}
-                    className={`min-h-9 shrink-0 cursor-pointer rounded-full border border-blue-200 px-4 text-sm font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
+                    className={`min-h-9 shrink-0 max-lg:min-h-11 cursor-pointer rounded-full border border-blue-200 px-4 text-sm font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
                   >
                     {katiliyor === k.sektorId ? 'Katılıyor…' : 'Katıl'}
                   </button>
@@ -210,7 +210,7 @@ export const SektorKulupleri: React.FC<{ onNavigate: (yol: string) => void }> = 
                     href={yol}
                     onClick={git(onNavigate, yol)}
                     aria-label={`${k.ad} kulübünü aç`}
-                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-blue-700 ${ODAK_HALKASI}`}
+                    className={`grid h-9 w-9 shrink-0 max-lg:h-11 max-lg:w-11 place-items-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-blue-700 ${ODAK_HALKASI}`}
                   >
                     <ChevronRight aria-hidden className="h-4 w-4" />
                   </a>
@@ -248,7 +248,7 @@ export const SektorKulupleri: React.FC<{ onNavigate: (yol: string) => void }> = 
           <a
             href={`/topluluklar/${benimKulubum.slug}`}
             onClick={git(onNavigate, `/topluluklar/${benimKulubum.slug}`)}
-            className={`mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-bold text-blue-700 hover:bg-blue-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
+            className={`mt-3 inline-flex min-h-10 max-lg:min-h-11 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-bold text-blue-700 hover:bg-blue-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
           >
             Kulübüne katıl <ChevronRight aria-hidden className="h-4 w-4" />
           </a>
