@@ -47,7 +47,7 @@ test('kart yalnız alanı olmayanda; seçilen alanda not ve değiştirme; veri y
   assert.match(parca, /veri\.kaynak === 'secim'/);
   assert.match(parca, /Alanımı değiştir/);
   assert.match(agim, /onAlanDegisti=\{\(\) => setTazeleme\(\(n\) => n \+ 1\)\}/);
-  assert.match(parca, /\}, \[kullaniciId, bolumId, haricAnahtari, yenile\]\);/);
+  assert.match(parca, /\}, \[kullaniciId, bolumId, yenile\]\);/);
 });
 
 test('profil: seçilen alan notu; veri profilinMeslekiAlani üzerinden', () => {

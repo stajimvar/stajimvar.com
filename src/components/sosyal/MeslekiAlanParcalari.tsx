@@ -44,8 +44,14 @@ export interface MeslekiAlanVerisi {
   iliskiler: IliskiliAlan[];
   uyeler: Map<string, AlanUyesi[]>;
   paylasim: { toplam: number; son30: number } | null;
+  /** Sayı ayrı geliyor: "henüz okunmadı" ile "alınamadı" farklı. */
+  paylasimDurumu: AlanDurumu;
+  /** İlişkili alanlar ve üyeleri okundu mu (kart onları beklemiyor). */
+  iliskiHazir: boolean;
   oneriAyni: AlanUyesi[];
   oneriIliskili: (AlanUyesi & { alanAdi: string })[];
+  /** Öneriler okundu mu: okunmadan "kimse yok" denmiyor. */
+  oneriHazir: boolean;
 }
 
 const BOS: MeslekiAlanVerisi = {
@@ -55,14 +61,21 @@ const BOS: MeslekiAlanVerisi = {
   iliskiler: [],
   uyeler: new Map(),
   paylasim: null,
+  paylasimDurumu: 'yukleniyor',
+  iliskiHazir: false,
   oneriAyni: [],
   oneriIliskili: [],
+  oneriHazir: false,
 };
 
 /**
  * Kullanıcının alanı ve çevresi. `haric`: öneriden çıkarılacak kişiler
  * (kendin, bağlantıların, bekleyen isteklerin). `bolumId` undefined iken
  * (profil henüz okunmadı) istek atılmıyor.
+ *
+ * İKİ ETKİ (22 Aralık 2026): alan bilgisi `haric`i beklemiyor, yalnız öneri
+ * bekliyor. Tek etkiyken bağlantı listesi gelmeden alan kartı çizilmiyor,
+ * liste değişince bütün alan verisi baştan okunuyordu.
  */
 export function useMeslekiAlan(
   kullaniciId: string | null,
@@ -75,45 +88,71 @@ export function useMeslekiAlan(
   const haricAnahtari = haric ? [...haric].sort().join(',') : null;
 
   React.useEffect(() => {
-    if (!kullaniciId || bolumId === undefined || haric === null) return;
+    if (!kullaniciId || bolumId === undefined) return;
     let iptal = false;
+    const yaz = (yeni: Partial<MeslekiAlanVerisi>) => {
+      if (!iptal) setVeri((v) => ({ ...v, ...yeni }));
+    };
     setVeri(BOS);
     (async () => {
       try {
         const bulunan = await profilinMeslekiAlani(kullaniciId, bolumId);
+        if (iptal) return;
         const alan = bulunan?.alan ?? null;
-        const kaynak = bulunan?.kaynak ?? null;
         if (!alan) {
-          if (!iptal) setVeri({ ...BOS, durum: 'hazir' });
+          yaz({ durum: 'hazir' });
           return;
         }
-        const iliskiler = await iliskiliAlanlar(alan.id);
-        const uyeler = await alanUyeleri([alan.id, ...iliskiler.map((i) => i.id)]);
-        const benimkiler = uyeler.get(alan.id) ?? [];
-        const paylasim = await alanPaylasimSayilari(benimkiler.map((u) => u.profilId)).catch(() => null);
-        if (iptal) return;
-        setVeri({ durum: 'hazir', alan, kaynak, iliskiler, uyeler, paylasim, oneriAyni: [], oneriIliskili: [] });
-
-        /* Öneriler sonradan: her aday sunucu kuralına soruluyor. */
-        const oneriAyni = await istekAtilabilenler(benimkiler, haric, 5);
-        const alanAdi = new Map(iliskiler.map((i) => [i.id, i.ad]));
-        const iliskiliAdaylar = iliskiler.flatMap((i) => (uyeler.get(i.id) ?? []).map((u) => ({ ...u, alanAdi: alanAdi.get(i.id) ?? '' })));
-        const secilen = await istekAtilabilenler(iliskiliAdaylar, haric, 5);
-        if (iptal) return;
-        setVeri((v) => ({
-          ...v,
-          oneriAyni,
-          oneriIliskili: secilen.map((s) => ({ ...s, alanAdi: (s as AlanUyesi & { alanAdi: string }).alanAdi })),
+        /* İki kol birbirini beklemiyor: kendi alanın (kart) ve ilişkili alanlar (Keşfet, öneri). */
+        const kendiAlani = alanUyeleri([alan.id]).then((kendi) => {
+          const benimkiler = kendi.get(alan.id) ?? [];
+          yaz({ durum: 'hazir', alan, kaynak: bulunan?.kaynak ?? null, uyeler: kendi });
+          void alanPaylasimSayilari(benimkiler.map((u) => u.profilId))
+            .then((paylasim) => yaz({ paylasim, paylasimDurumu: 'hazir' }))
+            .catch(() => yaz({ paylasimDurumu: 'hata' }));
+          return kendi;
+        });
+        const iliskili = iliskiliAlanlar(alan.id).then(async (iliskiler) => ({
+          iliskiler,
+          uyeler: await alanUyeleri(iliskiler.map((i) => i.id)),
         }));
+        const [kendi, { iliskiler, uyeler }] = await Promise.all([kendiAlani, iliskili]);
+        yaz({ iliskiler, uyeler: new Map([...uyeler, ...kendi]), iliskiHazir: true });
       } catch {
-        if (!iptal) setVeri({ ...BOS, durum: 'hata' });
+        if (iptal) return;
+        iptal = true;
+        setVeri({ ...BOS, durum: 'hata' });
       }
     })();
     return () => {
       iptal = true;
     };
+  }, [kullaniciId, bolumId, yenile]);
+
+  const { alan, iliskiler, uyeler, iliskiHazir } = veri;
+  React.useEffect(() => {
+    if (!alan || !iliskiHazir || haric === null) return;
+    let iptal = false;
+    setVeri((v) => (v.oneriHazir ? { ...v, oneriHazir: false } : v));
+    const iliskiliAdaylar = iliskiler.flatMap((i) => (uyeler.get(i.id) ?? []).map((u) => ({ ...u, alanAdi: i.ad })));
+    /* Her aday sunucu kuralına soruluyor; iki liste yan yana. */
+    void Promise.all([
+      istekAtilabilenler(uyeler.get(alan.id) ?? [], haric, 5),
+      istekAtilabilenler(iliskiliAdaylar, haric, 5),
+    ]).then(([oneriAyni, secilen]) => {
+      if (iptal) return;
+      setVeri((v) => ({
+        ...v,
+        oneriAyni,
+        oneriIliskili: secilen.map((s) => ({ ...s, alanAdi: (s as AlanUyesi & { alanAdi: string }).alanAdi })),
+        oneriHazir: true,
+      }));
+    });
+    return () => {
+      iptal = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kullaniciId, bolumId, haricAnahtari, yenile]);
+  }, [alan, iliskiler, uyeler, iliskiHazir, haricAnahtari]);
 
   return veri;
 }
@@ -152,10 +191,16 @@ export const MeslekiAlanKarti: React.FC<{
   kullaniciId?: string | null;
   bolumId?: string | null;
   onAlanDegisti?: () => void;
-}> = ({ veri, bolumVar, onNavigate, kullaniciId = null, bolumId = null, onAlanDegisti }) => {
+  /**
+   * Telefonda akışın başı (22 Aralık 2026): ad, tek satır sayı ve iki düğme.
+   * Ayrıntılı kart ilk ekranın yarısını kaplıyordu; Alanım ve Keşfet'te duruyor.
+   */
+  sade?: boolean;
+}> = ({ veri, bolumVar, onNavigate, kullaniciId = null, bolumId = null, onAlanDegisti, sade = false }) => {
   const [degistiriliyor, setDegistiriliyor] = React.useState(false);
   if (veri.durum === 'yukleniyor') {
-    return <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-blue-50/70" />;
+    /* Sade kartla aynı yükseklik: alan gelince alttaki akış yer değiştirmiyor. */
+    return <div aria-busy="true" className={`animate-pulse rounded-2xl bg-blue-50/70 ${sade ? 'h-21 lg:h-40' : 'h-40'}`} />;
   }
   if (veri.durum === 'hata') {
     return (
@@ -190,6 +235,45 @@ export const MeslekiAlanKarti: React.FC<{
     );
   }
   const uyeSayisi = veri.uyeler.get(veri.alan.id)?.length ?? 0;
+  if (sade) {
+    const sayilar = [
+      `${sayiBicimi.format(uyeSayisi)} öğrenci`,
+      veri.paylasim
+        ? `${sayiBicimi.format(veri.paylasim.toplam)} paylaşım`
+        : veri.paylasimDurumu === 'hata'
+          ? 'paylaşım sayısı alınamadı'
+          : null,
+    ].filter(Boolean);
+    return (
+      <section
+        aria-labelledby="mesleki-alan-baslik"
+        className="flex h-21 items-center gap-3 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-blue-50/60 px-3"
+      >
+        <div className="min-w-0 flex-1">
+          <h2 id="mesleki-alan-baslik" className="line-clamp-2 text-base font-extrabold leading-5 tracking-tight text-slate-900">
+            <span className="sr-only">Mesleki alanın: </span>
+            {veri.alan.ad}
+          </h2>
+          <p className="mt-0.5 truncate text-xs leading-4 text-slate-600">{sayilar.join(' · ')}</p>
+        </div>
+        <div className="flex shrink-0 gap-1.5">
+          {[
+            { ad: 'Alanım', yol: '/agim/alanim' },
+            { ad: 'Keşfet', yol: '/agim/kesfet' },
+          ].map((b) => (
+            <a
+              key={b.yol}
+              href={b.yol}
+              onClick={gitme(onNavigate, b.yol)}
+              className={`inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-white px-3 text-[13px] font-bold text-blue-700 ${ODAK_HALKASI}`}
+            >
+              {b.ad}
+            </a>
+          ))}
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       aria-labelledby="mesleki-alan-baslik"
@@ -237,10 +321,16 @@ export const MeslekiAlanKarti: React.FC<{
         <Istatistik ikon={<Users className="h-4 w-4" />} deger={sayiBicimi.format(uyeSayisi)} etiket="öğrenci (yayında profil)" />
         <Istatistik
           ikon={<FileText className="h-4 w-4" />}
-          deger={veri.paylasim ? sayiBicimi.format(veri.paylasim.toplam) : '—'}
-          etiket={veri.paylasim ? `paylaşım · son 30 gün ${sayiBicimi.format(veri.paylasim.son30)}` : 'paylaşım sayısı alınamadı'}
+          deger={veri.paylasim ? sayiBicimi.format(veri.paylasim.toplam) : veri.paylasimDurumu === 'yukleniyor' ? '…' : '—'}
+          etiket={
+            veri.paylasim
+              ? `paylaşım · son 30 gün ${sayiBicimi.format(veri.paylasim.son30)}`
+              : veri.paylasimDurumu === 'yukleniyor'
+                ? 'paylaşım'
+                : 'paylaşım sayısı alınamadı'
+          }
         />
-        <Istatistik ikon={<Link2 className="h-4 w-4" />} deger={sayiBicimi.format(veri.iliskiler.length)} etiket="ilişkili alan" />
+        <Istatistik ikon={<Link2 className="h-4 w-4" />} deger={veri.iliskiHazir ? sayiBicimi.format(veri.iliskiler.length) : '…'} etiket="ilişkili alan" />
       </div>
       <div className="mt-3 flex gap-2 lg:hidden">
         <a
@@ -431,7 +521,7 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
   onNavigate,
 }) => {
   const [acik, setAcik] = React.useState<Set<string>>(new Set());
-  if (veri.durum !== 'hazir' || !veri.alan) return null;
+  if (veri.durum !== 'hazir' || !veri.alan || !veri.iliskiHazir) return null;
   const benimAlan = veri.alan;
   const uyeleri = (id: string) => (veri.uyeler.get(id) ?? []).filter((u) => u.profilId !== benId);
   const dolu = veri.iliskiler
@@ -543,26 +633,42 @@ export const TANIYOR_OLABILECEGIN_SINIRI = 5;
 
 type OneriKisisi = AlanUyesi & { altSatir: string };
 
-const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol: string) => void }> = ({
-  kisi,
-  benId,
-  onNavigate,
-}) => {
-  const [durum, setDurum] = React.useState<'bos' | 'gonderiliyor' | 'gonderildi'>('bos');
+/** Önce kendi alanından, sonra ilişkili alanlardan; alt satır kişinin alanı. */
+function oneriKisileri(veri: MeslekiAlanVerisi): OneriKisisi[] {
+  const alanAdi = veri.alan?.ad ?? '';
+  return [
+    ...veri.oneriAyni.map((k) => ({ ...k, altSatir: alanAdi })),
+    ...veri.oneriIliskili.map((k) => ({ ...k, altSatir: k.alanAdi || k.bolumEtiketi || '' })),
+  ];
+}
+
+/** "Bağlantı kur" — sağ sütun satırı ve telefon kartı aynı işlemi kullanıyor. */
+function useBaglantiIstegi(benId: string, kisi: OneriKisisi, gonderilmisti = false, onGonderildi?: (id: string) => void) {
+  const [durum, setDurum] = React.useState<'bos' | 'gonderiliyor' | 'gonderildi'>(gonderilmisti ? 'gonderildi' : 'bos');
   const [hataMetni, setHataMetni] = React.useState<string | null>(null);
-  const yol = profilYolu(kisi.kullaniciAdi);
-  const ad = kisi.gorunenAd ?? `@${kisi.kullaniciAdi}`;
   const gonder = async () => {
     setDurum('gonderiliyor');
     setHataMetni(null);
     try {
       await baglantiKur(benId, kisi.profilId);
       setDurum('gonderildi');
+      onGonderildi?.(kisi.profilId);
     } catch (sorun) {
       setDurum('bos');
       setHataMetni(sorun instanceof SosyalHata ? sorun.message : 'İstek gönderilemedi.');
     }
   };
+  return { durum, hataMetni, gonder };
+}
+
+const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol: string) => void }> = ({
+  kisi,
+  benId,
+  onNavigate,
+}) => {
+  const { durum, hataMetni, gonder } = useBaglantiIstegi(benId, kisi);
+  const yol = profilYolu(kisi.kullaniciAdi);
+  const ad = kisi.gorunenAd ?? `@${kisi.kullaniciAdi}`;
   return (
     <li className="py-1.5">
       <div className="flex items-center gap-3">
@@ -601,11 +707,7 @@ export const TaniyorOlabilecegin: React.FC<{
   onNavigate: (yol: string) => void;
 }> = ({ veri, benId, onNavigate }) => {
   if (veri.durum !== 'hazir' || !veri.alan) return null;
-  const alanAdi = veri.alan.ad;
-  const kisiler: OneriKisisi[] = [
-    ...veri.oneriAyni.map((k) => ({ ...k, altSatir: alanAdi })),
-    ...veri.oneriIliskili.map((k) => ({ ...k, altSatir: k.alanAdi || k.bolumEtiketi || '' })),
-  ].slice(0, TANIYOR_OLABILECEGIN_SINIRI);
+  const kisiler = oneriKisileri(veri).slice(0, TANIYOR_OLABILECEGIN_SINIRI);
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="tanisabilecegin">
       <div className="flex items-start justify-between gap-2">
@@ -629,6 +731,9 @@ export const TaniyorOlabilecegin: React.FC<{
             <OneriSatiri key={k.profilId} kisi={k} benId={benId} onNavigate={onNavigate} />
           ))}
         </ul>
+      ) : !veri.oneriHazir ? (
+        /* Sorgu sürerken "kimse yok" denmiyor. */
+        <div aria-busy="true" className="mt-2 h-40 animate-pulse rounded-xl bg-gray-100" />
       ) : (
         <p className="mt-2 text-xs leading-relaxed text-gray-600">
           Şu an bağlantı isteği gönderebileceğin yeni kişi yok. İlişkili alanlara Keşfet’ten bakabilirsin.
@@ -638,3 +743,104 @@ export const TaniyorOlabilecegin: React.FC<{
   );
 };
 
+/* ------------------------------------------------ telefon öneri şeridi */
+
+const SERIT_KARTI = 'flex w-52 shrink-0 snap-start flex-col items-center rounded-2xl border border-gray-200 bg-white p-4 text-center';
+
+const OneriKarti: React.FC<{
+  kisi: OneriKisisi;
+  benId: string;
+  onNavigate: (yol: string) => void;
+  gonderilmisti: boolean;
+  onGonderildi: (id: string) => void;
+}> = ({ kisi, benId, onNavigate, gonderilmisti, onGonderildi }) => {
+  const { durum, hataMetni, gonder } = useBaglantiIstegi(benId, kisi, gonderilmisti, onGonderildi);
+  const yol = profilYolu(kisi.kullaniciAdi);
+  const ad = kisi.gorunenAd ?? `@${kisi.kullaniciAdi}`;
+  return (
+    <li className={SERIT_KARTI}>
+      <a href={yol} onClick={gitme(onNavigate, yol)} className={`flex w-full min-w-0 flex-col items-center rounded-xl ${ODAK_HALKASI}`}>
+        <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-28 w-28 shrink-0 rounded-full text-3xl" />
+        <span className="mt-3 block h-5 w-full truncate text-sm font-bold leading-5 text-gray-900">{ad}</span>
+        <span className="block h-4 w-full truncate text-xs leading-4 text-gray-600">{kisi.altSatir}</span>
+      </a>
+      {durum === 'gonderildi' ? (
+        <span className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gray-100 text-sm font-bold text-gray-600">
+          <Clock aria-hidden className="h-4 w-4" /> İstek gönderildi
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void gonder()}
+          disabled={durum === 'gonderiliyor'}
+          aria-label={`${ad} ile bağlantı kur`}
+          className={`mt-3 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-blue-600 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
+        >
+          <UserPlus aria-hidden className="h-4 w-4" />
+          {durum === 'gonderiliyor' ? 'Gönderiliyor…' : 'Bağlantı kur'}
+        </button>
+      )}
+      {hataMetni && <p role="alert" className="mt-2 text-xs text-rose-700">{hataMetni}</p>}
+    </li>
+  );
+};
+
+/**
+ * TANIŞABİLECEĞİN KİŞİLER — TELEFON ŞERİDİ (22 Aralık 2026, kullanıcı isteği)
+ *
+ * İki gönderi arasında yana kaydırılan profil kartları; kaydırmayı kullanıcı
+ * özellikle istedi. Kişiler ve kural sağ sütundaki kartla aynı (en çok 5 + 5).
+ * İskelet gerçek kartın ölçüsünde: öneri gelince alttaki gönderi kaymıyor.
+ * Önerilecek kimse yoksa şerit hiç çizilmiyor; Keşfet üstteki alan kartında.
+ */
+export const OneriSeridi: React.FC<{
+  veri: MeslekiAlanVerisi;
+  benId: string;
+  onNavigate: (yol: string) => void;
+  /** Bu oturumda istek gönderilenler: süzgeç değişip şerit yeniden kurulunca düğme geri gelmesin. */
+  gonderilenler: Set<string>;
+  onGonderildi: (id: string) => void;
+}> = ({ veri, benId, onNavigate, gonderilenler, onGonderildi }) => {
+  const yukleniyor = veri.durum === 'yukleniyor' || (veri.durum === 'hazir' && veri.alan !== null && !veri.oneriHazir);
+  const kisiler = yukleniyor ? [] : oneriKisileri(veri);
+  if (!yukleniyor && kisiler.length === 0) return null;
+  return (
+    <section aria-labelledby="oneri-seridi" className="border-b border-gray-200 bg-slate-50 pb-4 pt-2 sm:rounded-2xl sm:border">
+      <div className="flex items-center justify-between gap-2 px-4">
+        <h2 id="oneri-seridi" className="min-w-0 truncate text-base font-extrabold text-gray-900">
+          Tanışabileceğin kişiler
+        </h2>
+        <a
+          href="/agim/kesfet"
+          onClick={gitme(onNavigate, '/agim/kesfet')}
+          className={`inline-flex min-h-11 shrink-0 items-center rounded-lg text-sm font-bold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}
+        >
+          Tümünü gör
+        </a>
+      </div>
+      <ul
+        aria-busy={yukleniyor || undefined}
+        className="flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {yukleniyor
+          ? [0, 1, 2].map((i) => (
+              <li key={i} aria-hidden className={`${SERIT_KARTI} animate-pulse`}>
+                <span className="h-28 w-28 rounded-full bg-gray-100" />
+                <span className="mt-3 h-9 w-28 rounded bg-gray-100" />
+                <span className="mt-3 h-11 w-full rounded-xl bg-gray-100" />
+              </li>
+            ))
+          : kisiler.map((k) => (
+              <OneriKarti
+                key={k.profilId}
+                kisi={k}
+                benId={benId}
+                onNavigate={onNavigate}
+                gonderilmisti={gonderilenler.has(k.profilId)}
+                onGonderildi={onGonderildi}
+              />
+            ))}
+      </ul>
+    </section>
+  );
+};

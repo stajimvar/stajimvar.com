@@ -48,9 +48,8 @@ test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () =
 });
 
 test('öneriler yalnız istek atılabilen, adı dolu kişiler', () => {
-  assert.match(sorgu, /if \(\(await baglantiEngeli\(k\.profilId\)\) === 'yok'\) secilen\.push\(k\);/);
-  assert.match(sorgu, /if \(haric\.has\(k\.profilId\)\) continue;/);
-  assert.match(sorgu, /if \(!k\.gorunenAd\) continue;/);
+  assert.match(sorgu, /gruplaSec\(sorulacak, async \(k\) => \(await baglantiEngeli\(k\.profilId\)\) === 'yok', adet\)/);
+  assert.match(sorgu, /adaylar\.filter\(\(k\) => !haric\.has\(k\.profilId\) && Boolean\(k\.gorunenAd\)\)/);
   assert.match(agim, /new Set\(\[kullaniciId, \.\.\.\[\.\.\.baglantilar\.kabul, \.\.\.baglantilar\.gelen, \.\.\.baglantilar\.giden\]/);
 });
 

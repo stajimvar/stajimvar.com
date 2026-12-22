@@ -31,6 +31,7 @@ import { ProfilFotografi } from './ProfilFotografi';
 import { KisiListesi, KullaniciAramaSonuclari } from './KullaniciArama';
 import { TakipListesi, useTakipListesi } from './TakipListesi';
 import {
+  OneriSeridi,
   TaniyorOlabilecegin,
   AlanimUyeleri,
   IliskiliAlanlarKesfi,
@@ -123,6 +124,8 @@ export const AgimSayfasi: React.FC<Props> = ({
   const [durum, setDurum] = React.useState<Durum>('yukleniyor');
   const [akis, setAkis] = React.useState<AkisPaylasimi[]>([]);
   const [benim, setBenim] = React.useState<SosyalProfil | null>(null);
+  /* Akıştan ayrı: profil gelir gelmez alan okunuyor, akış da profili beklemiyor. */
+  const [profilDurumu, setProfilDurumu] = React.useState<Durum>('yukleniyor');
   const [bekleyenIstek, setBekleyenIstek] = React.useState(0);
   /*
     BAĞLANTI KÜRELERİ (kullanıcı kararı, 24 Eylül 2026: küre profile götürür)
@@ -134,7 +137,8 @@ export const AgimSayfasi: React.FC<Props> = ({
   /* Öneriden çıkarılacaklar: kendin, bağlantıların, iki yöndeki bekleyen istekler. */
   const [haric, setHaric] = React.useState<Set<string> | null>(null);
   const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
-  const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(new Set());
+  /* null: henüz okunmadı ya da okunamadı; kaydet düğmesi o hâlde pasif. */
+  const [kayitlilar, setKayitlilar] = React.useState<Set<string> | null>(null);
   const [yorumSayilari, setYorumSayilari] = React.useState<Map<string, number>>(new Map());
   /*
     ARAMA BAŞLIKTA BİR SİMGE, KUTU DEĞİL.
@@ -185,47 +189,69 @@ export const AgimSayfasi: React.FC<Props> = ({
   React.useEffect(() => {
     if (!oturumHazir || !kullaniciId) return;
     let iptal = false;
+    const yaz = <T,>(uygula: (deger: T) => void) => (deger: T) => {
+      if (!iptal) uygula(deger);
+    };
     setDurum('yukleniyor');
+    setProfilDurumu('yukleniyor');
+    setHaric(null);
+    setBegeniler(new Map());
+    setKayitlilar(null);
 
-    (async () => {
-      try {
-        const [paylasimlar, profil, baglantilar] = await Promise.all([
-          akisiGetir({ kullaniciId }),
-          kendiSosyalProfiliGetir(kullaniciId),
-          baglantilarimiGetir(kullaniciId).catch(() => ({ kabul: [], gelen: [], giden: [] })),
-        ]);
+    /*
+      HER PARÇA KENDİ GELDİĞİNDE ÇİZİLİYOR (22 Aralık 2026)
+
+      Akış, profil, bağlantılar, sessizlik, beğeni, kayıt ve yorumların
+      tamamı bitene kadar iskelette duruyordu; istek başına 200 ms ile ilk
+      gönderi 1332 ms'de geliyordu (ölçüldü). Artık yalnız kendi sorgusunu
+      bekliyor. Beğeni ve kayıt gelene kadar düğmeleri pasif (AkisKarti).
+    */
+    akisiGetir({
+      kullaniciId,
+      /*
+        Beğeni ve kayıt durumu TOPLU okunuyor. Her kart kendi isteğini
+        atsaydı yirmi paylaşımlık bir akış kırk istek açardı. Üçü de kimlik
+        belli olunca başlıyor: yorum sayısı kartın boyunu değiştirdiği için
+        akıştan önce gelmesi, kartın sonradan uzamaması demek.
+      */
+      onKimlikler: (idler) => {
         if (iptal) return;
+        begeniDurumuGetir(idler).then(yaz(setBegeniler)).catch(() => {});
+        kaydetmeDurumuGetir(idler).then(yaz(setKayitlilar)).catch(() => {});
+        yorumSayilariGetir(idler).then(yaz(setYorumSayilari)).catch(() => {});
+      },
+    })
+      .then(
+        yaz((paylasimlar) => {
+          setAkis(paylasimlar);
+          setDurum('hazir');
+        }),
+      )
+      .catch(yaz(() => setDurum('hata')));
 
-        setAkis(paylasimlar);
-        setBenim(profil);
-        setBekleyenIstek(baglantilar.gelen.length);
-        setBaglantilar(baglantilar.kabul);
-        setHaric(
-          new Set([kullaniciId, ...[...baglantilar.kabul, ...baglantilar.gelen, ...baglantilar.giden].map((b) => b.kisiId)]),
-        );
-        setResmiSessiz(await resmiSessizMi(kullaniciId).catch(() => false));
+    /* Aynı anda `akisiGetir` de soruyor; istek paylaşılıyor (`ucustaPaylas`). */
+    resmiSessizMi(kullaniciId).catch(() => false).then(yaz(setResmiSessiz));
 
-        /*
-          Beğeni ve kayıt durumu TOPLU okunuyor. Her kart kendi isteğini
-          atsaydı yirmi paylaşımlık bir akış kırk istek açardı.
-        */
-        const idler = paylasimlar.map((p) => p.id);
-        if (idler.length) {
-          const [b, k, y] = await Promise.all([
-            begeniDurumuGetir(idler).catch(() => new Map<string, BegeniDurumu>()),
-            kaydetmeDurumuGetir(idler).catch(() => new Set<string>()),
-            yorumSayilariGetir(idler).catch(() => new Map<string, number>()),
-          ]);
-          if (iptal) return;
-          setBegeniler(b);
-          setKayitlilar(k);
-          setYorumSayilari(y);
-        }
-        setDurum('hazir');
-      } catch {
-        if (!iptal) setDurum('hata');
-      }
-    })();
+    kendiSosyalProfiliGetir(kullaniciId)
+      .then(
+        yaz((profil) => {
+          setBenim(profil);
+          setProfilDurumu('hazir');
+        }),
+      )
+      .catch(yaz(() => setProfilDurumu('hata')));
+
+    baglantilarimiGetir(kullaniciId)
+      .catch(() => ({ kabul: [], gelen: [], giden: [] }))
+      .then(
+        yaz((baglantilar) => {
+          setBekleyenIstek(baglantilar.gelen.length);
+          setBaglantilar(baglantilar.kabul);
+          setHaric(
+            new Set([kullaniciId, ...[...baglantilar.kabul, ...baglantilar.gelen, ...baglantilar.giden].map((b) => b.kisiId)]),
+          );
+        }),
+      );
 
     return () => {
       iptal = true;
@@ -254,11 +280,16 @@ export const AgimSayfasi: React.FC<Props> = ({
     ve istek atılabilen öneriler. Profil okunana kadar (`benim` null)
     istek atılmıyor; kanca kapıların üstünde (kanca sırası sabit).
   */
-  const alanVerisi = useMeslekiAlan(
+  const okunanAlan = useMeslekiAlan(
     kullaniciId,
-    durum === 'hazir' ? (benim?.bolumId ?? null) : undefined,
+    profilDurumu === 'hazir' ? (benim?.bolumId ?? null) : undefined,
     haric,
     tazeleme,
+  );
+  /* Profil okunamadıysa alan da bilinmiyor: sonsuz iskelet yerine hata cümlesi. */
+  const alanVerisi = React.useMemo(
+    () => (profilDurumu === 'hata' ? { ...okunanAlan, durum: 'hata' as const, alan: null } : okunanAlan),
+    [okunanAlan, profilDurumu],
   );
   const alanUyeSeti = React.useMemo(
     () => new Set((alanVerisi.alan ? alanVerisi.uyeler.get(alanVerisi.alan.id) ?? [] : []).map((u) => u.profilId)),
@@ -288,6 +319,15 @@ export const AgimSayfasi: React.FC<Props> = ({
     "Tümü"nde.
   */
   const [turSuzgeci, setTurSuzgeci] = React.useState<PaylasimTuru | null>(null);
+  /*
+    KIRILIM KANCASI DA KAPILARIN ÜSTÜNDE: altındayken /agim doğrudan
+    açılınca (yenileme, bildirim) oturum okunurken bir kanca eksik
+    çağrılıyor, sayfa "Rendered more hooks" ile bomboş kalıyordu
+    (ölçüldü, 22 Aralık 2026).
+  */
+  const genisEkran = useGenisEkran(LG_SORGUSU);
+  /* Bu oturumda istek gönderilenler; şerit yeniden kurulunca hatırlanıyor. */
+  const [istekGonderilenler, setIstekGonderilenler] = React.useState<Set<string>>(new Set());
   const gosterilenAkis = turSuzgeci ? tabanAkis.filter((p) => p.tur === turSuzgeci) : tabanAkis;
   /* --------------------------------------------------------- yetki kapısı */
 
@@ -467,7 +507,7 @@ export const AgimSayfasi: React.FC<Props> = ({
 
   const kayitYaz = (postId: string, kayitli: boolean) =>
     setKayitlilar((o) => {
-      const y = new Set(o);
+      const y = new Set(o ?? []);
       if (kayitli) y.add(postId);
       else y.delete(postId);
       return y;
@@ -573,20 +613,30 @@ export const AgimSayfasi: React.FC<Props> = ({
     adı doldurulmuş profiller — yarım bırakılmış deneme kayıtları
     dışarıda (bkz. `alanindakiKisiler`).
   */
-  const kesif = !kullaniciIcerigiVar ? alanVerisi.oneriAyni : [];
+  const kesif = genisEkran && !kullaniciIcerigiVar ? alanVerisi.oneriAyni : [];
   /*
-    TELEFONDA KULÜPLER VE KİŞİLER (21 Aralık 2026, kullanıcı isteği: mobil
-    de masaüstü seviyesine): geniş ekranda sağ sütundaki iki kart telefonda
-    hiç görünmüyordu. İkinci paylaşımdan sonra akışın içinde (profil ile
-    paylaşımların arasına bir şey girmesin kuralı gibi, akışın başını
-    itmiyor). Yalnız bir yerleşim çiziliyor: kanca geniş ekranı biliyor,
-    gizli kopya kendi isteğini atmıyor.
+    TELEFONDA KİŞİLER VE KULÜPLER (22 Aralık 2026, kullanıcı isteği)
+
+    Kişiler ikinci paylaşımdan sonra yana kaydırılan kartlarla; kulüpler
+    üst üste yığılmasın diye beşinciden sonra, akış kısaysa sayfanın
+    sonunda. Kişiler Alanım'da tekrar çizilmiyor: aynı öğrenciler orada
+    zaten listede. Yalnız bir yerleşim çiziliyor: kanca geniş ekranı
+    biliyor, gizli kopya kendi isteğini atmıyor.
   */
-  const genisEkran = useGenisEkran(LG_SORGUSU);
-  const mobilOneriler = !genisEkran ? (
-    <div className="space-y-4 border-y border-gray-200 bg-slate-50 px-4 py-5 sm:rounded-2xl sm:border">
+  const mobilOneriler = !genisEkran && bolum === 'akis' ? (
+    <OneriSeridi
+      veri={alanVerisi}
+      benId={kullaniciId}
+      onNavigate={onNavigate}
+      gonderilenler={istekGonderilenler}
+      onGonderildi={(id) => setIstekGonderilenler((o) => new Set(o).add(id))}
+    />
+  ) : null;
+  const kulupSirasi = 4;
+  const kuluplerAkista = gosterilenAkis.length > kulupSirasi;
+  const mobilKulupler = !genisEkran && durum === 'hazir' ? (
+    <div className="border-b border-gray-200 bg-slate-50 px-4 py-5 empty:hidden sm:rounded-2xl sm:border">
       <SektorKulupleri onNavigate={onNavigate} />
-      {kullaniciId && <TaniyorOlabilecegin veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
     </div>
   ) : null;
 
@@ -684,7 +734,8 @@ export const AgimSayfasi: React.FC<Props> = ({
           <AkisKarti
             paylasim={p}
             begeni={begeniler.get(p.id)}
-            kayitliMi={kayitlilar.has(p.id)}
+            kayitliMi={kayitlilar?.has(p.id) ?? false}
+            kayitBilinmiyor={kayitlilar === null}
             /* Yedek yalnız KENDİ paylaşımında: başkasının eski kolonu okunmuyor. */
             yedekAvatarAdresi={p.yazarId === kullaniciId ? ogrenciAvatarAdresi : null}
             onProfilAc={profilAc}
@@ -694,6 +745,7 @@ export const AgimSayfasi: React.FC<Props> = ({
             yorumAdedi={yorumSayilari.get(p.id) ?? 0}
           />
           {sira === Math.min(1, gosterilenAkis.length - 1) && mobilOneriler}
+          {sira === kulupSirasi && mobilKulupler}
           </React.Fragment>
         ))}
         {kesifBlogu}
@@ -757,6 +809,7 @@ export const AgimSayfasi: React.FC<Props> = ({
               onNavigate={onNavigate}
               kullaniciId={kullaniciId}
               bolumId={benim?.bolumId ?? null}
+              sade={bolum === 'akis'}
               /* B-2: bölüm ya da alan kaydedilince profil ve alan yeniden okunuyor. */
               onAlanDegisti={() => setTazeleme((n) => n + 1)}
             />
@@ -789,7 +842,7 @@ export const AgimSayfasi: React.FC<Props> = ({
             />
             {/* 19 Aralık 2026: yazı paylaşımı (X gibi); fotoğraf düğmesi kutunun içinde. */}
             <YaziPaylasimKutusu
-              hazirMi={durum !== 'yukleniyor'}
+              hazirMi={profilDurumu === 'hazir'}
               paylasabilirMi={paylasabilirMi}
               onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
               onNavigate={onNavigate}
@@ -812,7 +865,7 @@ export const AgimSayfasi: React.FC<Props> = ({
                   className="h-11 w-11 shrink-0 rounded-full text-sm"
                 />
                 <YaziPaylasimKutusu
-                  hazirMi={durum !== 'yukleniyor'}
+                  hazirMi={profilDurumu === 'hazir'}
                   paylasabilirMi={paylasabilirMi}
                   onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
                   onNavigate={onNavigate}
@@ -866,6 +919,7 @@ export const AgimSayfasi: React.FC<Props> = ({
             </>
           )}
           {takipBlogu}
+          {bolum !== 'kesfet' && !kuluplerAkista && mobilKulupler}
         </main>
 
         <aside className="hidden w-[320px] shrink-0 lg:block xl:w-[360px]">
