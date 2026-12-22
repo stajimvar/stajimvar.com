@@ -10,6 +10,7 @@ import {
   saklamaBasligi,
   BELGE_ONBELLEGI,
   ILAN_BAYAT_SN,
+  BELGE_BAYAT_SN,
   kurtarmaIstegiMi,
   onbellekBasligi,
 } from '../src/lib/onbellek-politikasi.mjs';
@@ -326,7 +327,7 @@ let derlemeDamgasi: string | null = null;
 /**
  * Bu yayının kimliği: derlemenin yazdığı damga. Modül düzeyinde tutuluyor;
  * yeni yayın yeni bir işçiyle geliyor, eski değer ona taşınmıyor.
- * Okunamazsa null: ilan sayfası uzun bayat pencereyi KULLANMIYOR.
+ * Okunamazsa null: hiçbir belge sayfası bayat pencereyi KULLANMIYOR.
  */
 async function derlemeKimligi(env: Ortam, istekAdresi: string): Promise<string | null> {
   if (derlemeDamgasi) return derlemeDamgasi;
@@ -433,7 +434,7 @@ async function tazele(
   next: () => Promise<Response>,
   onbellek: Cache,
   request: Request,
-  pencere?: UzunPencere,
+  pencere?: BayatPencere,
 ): Promise<void> {
   try {
     const taze = onbellegiIsaretle(await next(), request);
@@ -465,14 +466,30 @@ async function tazele(
   }
 }
 
-/** Yalnız ilan sayfası kullanıyor; gerekçe onbellek-politikasi → ILAN_BAYAT_SN. */
-type UzunPencere = { bayatSn: number; derleme: string };
+/** Kopyanın 60 saniyeden uzun saklanması; gerekçe onbellek-politikasi → saklamaBasligi. */
+type BayatPencere = { bayatSn: number; derleme: string };
+
+/**
+ * Saklanamayacak istekte (uygulama bölümü, oturum çerezi, GET dışı, /assets)
+ * damga hiç okunmuyor: ara katman bütün isteklerde çalışıyor, bu yollara
+ * fazladan dosya okuması binmesin. Damga yoksa pencere de yok (60 sn).
+ */
+async function bayatPencere(env: Ortam, request: Request, bayatSn: number): Promise<BayatPencere | undefined> {
+  const uygun = kenardaTutulabilirMi({
+    yontem: request.method,
+    yol: new URL(request.url).pathname,
+    cerez: request.headers.get('cookie'),
+  });
+  if (!uygun) return undefined;
+  const derleme = await derlemeKimligi(env, request.url);
+  return derleme ? { bayatSn, derleme } : undefined;
+}
 
 async function kenardanSun(
   request: Request,
   next: () => Promise<Response>,
   bekle: (is: Promise<unknown>) => void,
-  pencere?: UzunPencere,
+  pencere?: BayatPencere,
 ): Promise<Response> {
   const url = new URL(request.url);
   const uygun = kenardaTutulabilirMi({
@@ -748,12 +765,11 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
         },
       });
     };
-    const derleme = await derlemeKimligi(env, request.url);
     const ilanCevabi = await kenardanSun(
       request,
       uret,
       (is) => baglam.waitUntil(is),
-      derleme ? { bayatSn: ILAN_BAYAT_SN, derleme } : undefined,
+      await bayatPencere(env, request, ILAN_BAYAT_SN),
     );
     /* Yalnız 200 kenarda tutuluyor; 404, 410 ve 503 paylaşılan önbelleğe girmesin. */
     if (ilanCevabi.status === 404 || ilanCevabi.status === 410 || ilanCevabi.status === 503) {
@@ -832,7 +848,12 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
         },
       });
     };
-    const sehirCevabi = await kenardanSun(request, uret, (is) => baglam.waitUntil(is));
+    const sehirCevabi = await kenardanSun(
+      request,
+      uret,
+      (is) => baglam.waitUntil(is),
+      await bayatPencere(env, request, BELGE_BAYAT_SN),
+    );
     /*
       Yalnız canlı 200 kenarda tutuluyor; 404, 503 ve DERLEME YEDEĞİ paylaşılan
       önbelleğe girmesin. Yedekteki `no-store`u `kenardanSun` belge başlığıyla
@@ -891,7 +912,12 @@ const istegiIsle: PagesFunction<Ortam> = async (baglam) => {
     Önbellek kapısı EN ÖNDE: isabet varsa `next()` hiç çağrılmıyor, yani
     varlık araması da yapılmıyor.
   */
-  const kenar = await kenardanSun(request, next, (is) => baglam.waitUntil(is));
+  const kenar = await kenardanSun(
+    request,
+    next,
+    (is) => baglam.waitUntil(is),
+    await bayatPencere(env, request, BELGE_BAYAT_SN),
+  );
   const cevap = kenar;
 
   /*

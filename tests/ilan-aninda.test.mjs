@@ -152,8 +152,8 @@ const j = (v) => new Response(JSON.stringify(v), { headers: { 'content-type': 'a
 async function kenar(ad, { damga }) {
   const onbellek = kenar.onbellek;
   const { onRequest } = await import(`../functions/_middleware.ts?${ad}`);
-  const durum = { ilanlar: [ILAN], kapanan: [], acik: 0, enCok: 0, istek: 0 };
-  const git = async (adres = `https://stajimvar.com${ilanYolu(ILAN)}`) => {
+  const durum = { ilanlar: [ILAN], kapanan: [], acik: 0, enCok: 0, istek: 0, varlik: [], statik: null };
+  const git = async (adres = `https://stajimvar.com${ilanYolu(ILAN)}`, cerez = '') => {
     const eskiFetch = globalThis.fetch;
     const eskiCaches = globalThis.caches;
     globalThis.caches = {
@@ -175,12 +175,14 @@ async function kenar(ad, { damga }) {
     const isler = [];
     try {
       const c = await onRequest({
-        request: new Request(adres),
+        /* Request yapıcısı `cookie`yi atabildiği için gerekli alanlar düz nesneyle veriliyor. */
+        request: cerez ? { url: adres, method: 'GET', headers: new Headers({ cookie: cerez }) } : new Request(adres),
         env: {
           SUPABASE_URL: 'https://ornek.supabase.co', SUPABASE_ANON_KEY: 'x',
           ASSETS: {
             fetch: async (r) => {
               const y = new URL(r.url).pathname;
+              durum.varlik.push(y);
               if (y === '/_onrender/kabuk') return new Response(KABUK);
               if (y === '/_onrender/sehir-derleme.json' && damga) return j({ zaman: damga });
               if (y === '/404.html') return new Response('yok');
@@ -188,7 +190,7 @@ async function kenar(ad, { damga }) {
             },
           },
         },
-        next: async () => new Response('', { status: 404 }),
+        next: async () => durum.statik?.() ?? new Response('', { status: 404 }),
         waitUntil: (i) => isler.push(i),
       });
       await c.text();
@@ -244,4 +246,70 @@ test('ara katman: derleme kimliği okunamazsa pencere uzamıyor', async () => {
   assert.equal([...kenar.onbellek.values()][0].headers.get('cache-control'), BELGE_ONBELLEGI);
   yaslandir(600);
   assert.equal((await k.git()).headers.get('x-onbellek'), 'MISS');
+});
+
+/* --------------------------- öteki belge sayfaları: pencere 300 sn, 1 saat değil */
+
+const sayfa = (durum = 200) => () => new Response('<html>sayfa</html>', { status: durum, headers: { 'content-type': 'text/html' } });
+const SITE = 'https://stajimvar.com';
+
+test('ana sayfa, rehber, bölüm: kopya 360 sn saklanıyor, bayatı anında gidiyor, yeni yayın görmüyor', async () => {
+  for (const yol of ['/', '/rehber/staj-sigortasi', '/bolum/makine-muhendisligi']) {
+    kenar.onbellek = new Map();
+    const k = await kenar('b1', { damga: 'b1' });
+    k.durum.statik = sayfa();
+    assert.equal((await k.git(SITE + yol)).headers.get('x-onbellek'), 'MISS', yol);
+    assert.match([...kenar.onbellek.values()][0].headers.get('cache-control'), /s-maxage=360$/);
+    yaslandir(200);
+    const bayat = await k.git(SITE + yol);
+    assert.equal(bayat.headers.get('x-onbellek'), 'HIT-BAYAT', yol);
+    assert.equal(bayat.headers.get('cache-control'), BELGE_ONBELLEGI);
+    assert.equal((await k.git(SITE + yol)).headers.get('x-onbellek'), 'HIT');
+    yaslandir(400);
+    assert.equal((await k.git(SITE + yol)).headers.get('x-onbellek'), 'MISS', 'pencere 300 sn üstüne uzamış');
+    const yeni = await kenar('b2', { damga: 'b2' });
+    yeni.durum.statik = sayfa();
+    assert.equal((await yeni.git(SITE + yol)).headers.get('x-onbellek'), 'MISS');
+  }
+});
+
+test('şehir sayfası: aynı düzenek, 300 sn', async () => {
+  kenar.onbellek = new Map();
+  const k = await kenar('s1', { damga: 's1' });
+  const adres = `${SITE}/staj-ilanlari/istanbul`;
+  assert.equal((await k.git(adres)).status, 200);
+  const [[anahtar, kopya]] = [...kenar.onbellek];
+  assert.match(anahtar, /derleme=s1/);
+  assert.match(kopya.headers.get('cache-control'), /s-maxage=360$/);
+  yaslandir(200);
+  assert.equal((await k.git(adres)).headers.get('x-onbellek'), 'HIT-BAYAT');
+});
+
+test('damga yoksa belge sayfası eski süresinde; 404 ve 500 saklanmıyor', async () => {
+  kenar.onbellek = new Map();
+  const k = await kenar('b-damgasiz', { damga: null });
+  k.durum.statik = sayfa();
+  await k.git(`${SITE}/`);
+  assert.deepEqual([...kenar.onbellek.keys()], [`${SITE}/`]);
+  assert.equal([...kenar.onbellek.values()][0].headers.get('cache-control'), BELGE_ONBELLEGI);
+  for (const d of [404, 500]) {
+    kenar.onbellek = new Map();
+    const h = await kenar('b1', { damga: 'b1' });
+    h.durum.statik = sayfa(d);
+    await h.git(`${SITE}/rehber/yok`);
+    assert.equal(kenar.onbellek.size, 0, String(d));
+  }
+});
+
+test('uygulama bölümü ve sb- çerezli istek: ne saklanıyor ne damga okunuyor', async () => {
+  for (const [yol, cerez] of [['/yonetim', ''], ['/cv', ''], ['/', 'sb-x-auth-token=1'], ['/rehber/a', 'a=1; sb-x=1']]) {
+    kenar.onbellek = new Map();
+    const k = await kenar(`u${yol}${cerez.length}`, { damga: 'u1' });
+    k.durum.statik = sayfa();
+    const c = await k.git(SITE + yol, cerez);
+    assert.equal(c.headers.get('x-onbellek'), 'ATLANDI', yol);
+    assert.equal(c.headers.get('cache-control'), 'private, no-store', yol);
+    assert.equal(kenar.onbellek.size, 0, yol);
+    assert.ok(!k.durum.varlik.includes('/_onrender/sehir-derleme.json'), yol);
+  }
 });

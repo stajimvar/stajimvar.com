@@ -152,8 +152,9 @@ export const ILAN_BAYAT_SN = 3600;
  * Ölçüldü (canlı, 23 Aralık 2026): kopya `s-maxage=60` ile yazılınca 80
  * saniye sonraki istek `HIT-BAYAT` değil `MISS` oluyordu. Cloudflare süreyi
  * uyguluyor (yerel wrangler uygulamıyordu, bkz. `kopyaKarari`), yani bayat
- * pencere canlıda hiç çalışmıyordu. Saklama süresi pencerenin tamamı;
- * taze/bayat kararı yine yazılma damgasından.
+ * pencere hiçbir belge sayfasında çalışmıyordu. Saklama süresi pencerenin tamamı;
+ * taze/bayat kararı yine yazılma damgasından. Bütün belge sayfaları
+ * kullanıyor; yalnız derleme kimliği anahtara girebiliyorsa.
  */
 export function saklamaBasligi(bayatSn) {
   return `public, max-age=0, s-maxage=${BELGE_TAZELIK_SN + bayatSn}`;
@@ -193,6 +194,9 @@ export function kopyaKarari(yasSn, bayatSn = BELGE_BAYAT_SN) {
  * HTML'i değiştirmiyor.
  *
  * `derleme` verilirse anahtara giriyor: her yayın kendi kopyalarını tutuyor.
+ *
+ * @param {string} url
+ * @param {string | null} [derleme]
  */
 export function onbellekAnahtariAdresi(url, derleme = null) {
   const u = new URL(url);
