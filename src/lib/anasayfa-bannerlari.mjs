@@ -5,9 +5,7 @@
  * Yazılar görselin içinde; bu yüzden her banner'ın NE ZAMAN görüneceği
  * görseldeki iddianın doğru olduğu zamana bağlı:
  *
- *   · yaz-staji  "Staj ve Kariyer Fırsatlarını Keşfet!" (23 Aralık 2026; önceki
- *     görsel "2027 Yaz Stajı Başvuruları Başladı!" diyordu). Yeni yazı yıla
- *     bağlı değil ama görünme kuralı değişmedi: yalnız yaz stajı
+ *   · yaz-staji  "Yaz Stajı İlanları Yayında!" (23 Aralık 2026) — yalnız yaz stajı
  *     başvuru döneminde (anasayfa-takvimi: ekim-mart) VE o dönemin yılı
  *     2027 iken.
  *   · burs       "Burs ve Destek Programlarını Keşfet!" — sitede açık burs
@@ -36,10 +34,10 @@ export const YAZ_STAJI_BANNER_YILI = 2027;
 export const ANASAYFA_BANNERLARI = {
   'yaz-staji': {
     id: 'yaz-staji',
-    dosya: 'banner-v3-staj-kariyer',
+    dosya: 'banner-v3-yaz-staji',
     genislik: 1072,
     yukseklik: 358,
-    alt: 'Staj ve Kariyer Fırsatlarını Keşfet! Staj, part-time, tam zamanlı iş ve MT programlarıyla kariyer yolculuğunda bir adım öne geç. Fırsatları İncele',
+    alt: 'Yaz Stajı İlanları Yayında! Türkiye’nin önde gelen şirketlerinin yaz stajı fırsatlarını şimdi keşfet. Yaz Stajı İlanlarını Gör',
     href: '/staj-ilanlari/yaz-staji',
   },
   burs: {

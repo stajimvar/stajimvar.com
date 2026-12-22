@@ -21,16 +21,16 @@
       "vitrin-ogrenciler-512.webp"
     ]
   },
-  "banner-v3-staj-kariyer": {
+  "banner-v3-yaz-staji": {
     "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
-    "etiket": "Staj ve kariyer bannerı",
+    "etiket": "Yaz stajı bannerı",
     "tur": "kullanici-gorseli",
     "kaynak": "Site sahibinin 23 Aralık 2026'da gönderdiği 2000×667 banner; kırpılmadı, yalnız küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
     "dosyalar": [
-      "banner-v3-staj-kariyer-400.avif",
-      "banner-v3-staj-kariyer-400.webp",
-      "banner-v3-staj-kariyer-1072.avif",
-      "banner-v3-staj-kariyer-1072.webp"
+      "banner-v3-yaz-staji-400.avif",
+      "banner-v3-yaz-staji-400.webp",
+      "banner-v3-yaz-staji-1072.avif",
+      "banner-v3-yaz-staji-1072.webp"
     ]
   },
   "banner-v3-burs": {
