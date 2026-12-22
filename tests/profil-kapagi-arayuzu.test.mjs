@@ -161,15 +161,15 @@ test('iki öğrenci ekranı kapak VARSA bandı çiziyor ve avatar ona biniyor; y
   */
   for (const [ad, kaynak] of Object.entries({ baslik, gorunum })) {
     const kapakYeri = kaynak.indexOf('<KapakFotografi');
-    const bantYeri = kaynak.indexOf('className={KIMLIK_BANDI}');
+    const bantYeri = kaynak.indexOf('className={OGRENCI_KIMLIK_BANDI}');
     assert.ok(kapakYeri > 0 && kapakYeri < bantYeri, `${ad}: kapak kimlik bandının üstünde olmalı`);
     assert.match(kaynak, /'ring-4 ring-white'/, `${ad}: avatarı kapaktan ayıran beyaz halka`);
     assert.match(kaynak, /className="h-28 w-full sm:h-auto sm:rounded-t-\[1[59]px\]"/, `${ad}: kapak 112 px`);
   }
   assert.match(baslik, /\{kapakYolu && \(\s*<KapakFotografi/);
   assert.match(gorunum, /\{profil\.kapakFotografiYolu && \(\s*<KapakFotografi/);
-  assert.match(baslik, /className=\{kapakYolu \? AVATAR_BINMESI : 'relative shrink-0 self-start'\}/);
-  assert.match(gorunum, /className=\{profil\.kapakFotografiYolu \? AVATAR_BINMESI : 'relative shrink-0 self-start'\}/);
+  assert.match(baslik, /className=\{kapakYolu \? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start'\}/);
+  assert.match(gorunum, /className=\{profil\.kapakFotografiYolu \? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start'\}/);
 });
 
 test('/cv kartında kapak yolunun üç hâli: okunmadı → iskelet, yok → nötr bant', () => {
@@ -184,8 +184,10 @@ test('ayarlar açıkça "Ayarlar" yazan tek düğmede; üst çubukta ☰ yok', (
     Mobil sadeleştirme (25 Eylül 2026): menü telefonda üst çubuktaki ☰'dan,
     geniş ekranda adsız bir dişliden açılıyordu. Artık her genişlikte
     avatar satırının sağında "Ayarlar" yazan hap; menünün satırları aynı.
+    23 Aralık 2026: `lg` altında aynı düğme yalnız ikon (44 piksel), adı
+    `aria-label`da — ad artık avatarın yanında.
   */
-  assert.match(baslik, /onClick=\{\(\) => setMenuAcik\(true\)\}\s*aria-haspopup="dialog"\s*className=\{HAP\}\s*>\s*<Settings[^>]*\/>\s*Ayarlar/);
+  assert.match(baslik, /onClick=\{\(\) => setMenuAcik\(true\)\}\s*aria-haspopup="dialog"\s*aria-label="Ayarlar"\s*className=\{`\$\{HAP\} [^`]*max-lg:w-11[^\n]*\s*>\s*<Settings[^>]*\/>\s*<span className="max-lg:hidden">Ayarlar<\/span>/);
   assert.doesNotMatch(baslik, /hidden lg:block/);
   assert.doesNotMatch(yorumsuz(baslik), /absolute right-3 top-3/);
   const header = oku('src/components/Header.tsx');

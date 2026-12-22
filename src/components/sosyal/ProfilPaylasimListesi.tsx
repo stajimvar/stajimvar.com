@@ -18,6 +18,10 @@ import { AkisKarti } from './AkisKarti';
  * "Medya" sekmesinde aynen duruyor (arşivleme orada). Kart akıştaki
  * `AkisKarti`nin kendisi: beğeni, yorum ve kaydetme aynı yoldan; durumlar
  * toplu okunuyor.
+ *
+ * Telefonda Topluluk akışıyla aynı kart ve aynı açık gri zemin (23 Aralık
+ * 2026, kullanıcı isteği). `sm` ile `lg` arasında kap kartın yan boşluğunu
+ * geri alıyor: orada liste profil kartıyla aynı hizada.
  */
 export const ProfilPaylasimListesi: React.FC<{
   paylasimlar: SosyalPaylasim[];
@@ -62,14 +66,14 @@ export const ProfilPaylasimListesi: React.FC<{
 
   if (!paylasimlar.length) {
     return (
-      <p className="rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600">
+      <p className="rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600 max-sm:mx-2.5">
         {bosMetin}
       </p>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 max-sm:bg-gray-50 max-sm:py-2.5 sm:max-lg:-mx-2.5 lg:space-y-4">
       {paylasimlar.map((p) => (
         <AkisKarti
           key={p.id}
@@ -77,6 +81,7 @@ export const ProfilPaylasimListesi: React.FC<{
           begeni={begeniler.get(p.id)}
           kayitliMi={kayitlilar.has(p.id)}
           yorumAdedi={yorumlar.get(p.id) ?? 0}
+          telefonKarti
           onProfilAc={(ad) => onNavigate(profilYolu(ad))}
           onBegeniDegisti={(id, yeni) => setBegeniler((o) => new Map(o).set(id, yeni))}
           onKayitDegisti={(id, k) =>

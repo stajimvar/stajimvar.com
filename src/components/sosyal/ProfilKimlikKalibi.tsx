@@ -96,6 +96,32 @@ export const SAYAC_OGESI = 'inline-flex min-h-11 items-center gap-1 text-sm';
 export const SAYAC_SAYISI = 'font-extrabold tabular-nums text-gray-900';
 export const SAYAC_ETIKETI = 'text-gray-600';
 
+/*
+  ÖĞRENCİ PROFİLİ TELEFONDA SIKI (23 Aralık 2026, kullanıcı isteği)
+
+  `lg` altında avatar 72 piksel solda, ad ve @ad hemen sağında, tek ikon
+  düğmesi sağ üstte. Ölçüldü (390 piksel, kendi profili): sekmeler y 621'de,
+  ilk gönderi 883'te başlıyordu; avatarın yanı boştu, ad alt satırdaydı.
+  `/cv` kartı ile ziyaretçi profili aynı dizeleri kullanıyor; şirket
+  profili eski ölçüde. `lg:` ve üstü değişmiyor.
+
+  Tek DOM, iki yerleşim: ızgara yalnız `lg` altında. Avatar satırı orada
+  `contents`, yani avatar ve düğme adla aynı ızgaranın hücreleri oluyor;
+  başlık iki kez yazılmıyor.
+*/
+export const OGRENCI_KIMLIK_BANDI = `${KIMLIK_BANDI} max-sm:pb-1`;
+export const OGRENCI_KIMLIK_IZGARASI = 'max-lg:grid max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:gap-x-3';
+export const OGRENCI_AVATAR_SATIRI = `${AVATAR_SATIRI} max-lg:contents`;
+export const OGRENCI_AVATAR_OLCUSU = 'h-18 w-18 rounded-full text-2xl lg:h-36 lg:w-36 lg:text-4xl';
+/* Kapak varken dairenin yarısı banda biniyor: 36 / 72 piksel. */
+export const OGRENCI_AVATAR_BINMESI = 'relative shrink-0 self-start -mt-9 lg:-mt-18';
+export const OGRENCI_HAP_SIRASI = `${HAP_SIRASI} max-lg:col-start-3 max-lg:row-start-1 max-lg:self-start max-lg:pt-0`;
+export const OGRENCI_AD_BLOGU = 'min-w-0 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center';
+export const OGRENCI_AD = 'min-w-0 max-w-full break-words text-lg font-extrabold leading-tight tracking-tight text-gray-900 lg:text-2xl';
+export const OGRENCI_META_SATIRI = `${META_SATIRI} max-lg:mt-2.5 max-lg:gap-y-0.5 max-lg:text-[13px]`;
+/* Sayaç bağlantılarının 44 piksellik kutusu duruyor; fazlası komşu satırların boşluğuna biniyor. */
+export const OGRENCI_SAYAC_SATIRI = `${SAYAC_SATIRI} max-lg:-mb-3 max-lg:-mt-1.5`;
+
 /**
  * Meta satırının tek öğesi: ikon + görünmez etiket + değer.
  *
@@ -181,9 +207,12 @@ export const PaylasIkonDugmesi: React.FC<{ onPaylas: () => void }> = ({ onPaylas
  * (koşullar `SosyalProfilSayfasi`nde). Verilmeyen yerde (şirket sayfası,
  * oturumsuz ziyaretçi) düğme çizilmiyor — basınca hiçbir şey yapmayan
  * ya da sunucunun reddedeceği bir düğme sahte bir özellik olurdu.
+ *
+ * Telefonda dar iç boşluk: 360 pikselde "Mesaj isteği gönder" üç satıra
+ * kırılıyor ve düğme yanındaki "Bağlantı kur"dan uzun duruyordu.
  */
 export const MesajHapi: React.FC<{ onMesaj: () => void; etiket?: string }> = ({ onMesaj, etiket = 'Mesaj' }) => (
-  <button type="button" onClick={onMesaj} className={`${HAP} ${YARIM_HUCRE}`}>
+  <button type="button" onClick={onMesaj} className={`${HAP} ${YARIM_HUCRE} max-lg:px-2.5 max-lg:leading-tight`}>
     <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />
     {etiket}
   </button>

@@ -133,7 +133,7 @@ test('öğrenci profili: "takip" sayacı sahipte ve ziyaretçide, üç eşit sü
     DEĞİŞMEDİ; sütun eşitliği artık bir şart değil (satır içi öğeler
     kendi genişliğinde).
   */
-  assert.match(PROFIL_BASLIGI, /<div className=\{SAYAC_SATIRI\}/);
+  assert.match(PROFIL_BASLIGI, /<div className=\{OGRENCI_SAYAC_SATIRI\}/);
   assert.doesNotMatch(PROFIL_BASLIGI, /grid-cols-3 border-t/);
   /*
     Etiket küçük harf (kullanıcı kararı, 20 Eylül 2026): üç profil
@@ -149,7 +149,7 @@ test('öğrenci profili: "takip" sayacı sahipte ve ziyaretçide, üç eşit sü
     şey buydu.
   */
   /* 24 Eylül 2026: satır içi sayaç (X kalıbı); ızgara ve çizgi kalktı, ayraçsızlık duruyor. */
-  assert.match(OGRENCI_GORUNUM, /<dl className=\{SAYAC_SATIRI\}>/);
+  assert.match(OGRENCI_GORUNUM, /<dl className=\{OGRENCI_SAYAC_SATIRI\}>/);
   /*
     DÖRDÜNCÜ SAYAÇ HÂLÂ YOK: `sosyal_sayaclar` `takipci` de veriyor ama
     hedefi şirket olmayan bir profilde o sayı hep sıfır olurdu. Şirket
