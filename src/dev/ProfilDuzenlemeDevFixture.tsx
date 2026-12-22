@@ -27,8 +27,16 @@ const OrnekKimlik: React.FC<{ ogrenci: StudentProfile; fotografKartiEk?: React.R
 
 export const ProfilDuzenlemeDevFixture: React.FC = () => {
   const [ogrenci, setOgrenci] = React.useState<StudentProfile>(() =>
-    /* `?cv=1`: yüklü belge kartı. */
-    new URLSearchParams(window.location.search).get('cv') === '1' ? { ...ORNEK_OGRENCI, cvPath: 'ornek/cv.pdf' } : ORNEK_OGRENCI,
+    /* `?dolu=1`: en uzun gerçek hâl — iki satıra inen ad, yüklü CV, düzeyi boş (kartı açık) tek okul. */
+    new URLSearchParams(window.location.search).get('dolu') === '1'
+      ? {
+          ...ORNEK_OGRENCI,
+          fullName: 'Abdurrahman Denizhan Karaca',
+          cvPath: 'ornek/cv.pdf',
+          educationLevel: undefined,
+          educationStartYear: null,
+        }
+      : ORNEK_OGRENCI,
   );
   const hataModu = new URLSearchParams(window.location.search).get('hata') === '1';
   /* `?tam=1`: önizleme yok, düzenleme ekranı uygulamadaki gibi tam genişlikte. */

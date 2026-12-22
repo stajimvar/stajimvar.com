@@ -29,13 +29,13 @@ export const DilListesi: React.FC<BolumProps> = ({ t, degistir, hata }) => {
   return (
     <div className="space-y-3">
       {t.diller.length > 0 && (
-        <ul className="space-y-3">
+        <ul className="space-y-3 lg:space-y-2">
           {t.diller.map((l) => {
             const adHata = hata(`dil-${l.id}-ad`);
             const seviyeHata = hata(`dil-${l.id}-seviye`);
             const eskiSeviye = l.seviye && !DIL_SEVIYELERI.some((s: { deger: string }) => s.deger === l.seviye);
             return (
-              <li key={l.id} className="rounded-xl border border-gray-200 p-3">
+              <li key={l.id} className="rounded-xl border border-gray-200 p-3 lg:p-2">
                 <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-start">
                   <div className="min-w-0">
                     <label htmlFor={`dil-${l.id}-ad`} className="sr-only">

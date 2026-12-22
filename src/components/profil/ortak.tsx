@@ -134,7 +134,7 @@ export const DevamKutusu: React.FC<{ isaretli: boolean; onDegis: (v: boolean) =>
   onDegis,
   metin = 'Devam ediyorum',
 }) => (
-  <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-gray-900">
+  <label className="flex min-h-11 lg:min-h-8 cursor-pointer items-center gap-2.5 text-sm font-semibold text-gray-900">
     <input
       type="checkbox"
       checked={isaretli}

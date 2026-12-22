@@ -50,8 +50,8 @@ export const FotografKimligi: React.FC<{
       ) : (
         <div className="shrink-0 rounded-full shadow-sm">{foto}</div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-        <p className="max-w-full break-words text-base font-bold leading-tight text-gray-900">{ad}</p>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 lg:gap-0.5">
+        <p className="max-w-full break-words text-base font-bold lg:text-[15px] leading-tight text-gray-900">{ad}</p>
         {ek}
         {children}
       </div>

@@ -33,7 +33,7 @@ export const KisiselBilgiler: React.FC<BolumProps & { eposta: string }> = ({ t, 
   const tamAd = [k.ad.trim(), k.soyad.trim()].filter(Boolean).join(' ');
   const duzgun = tamAd ? adYazimi(tamAd) : '';
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:space-y-2.5">
       <div className="grid gap-3 sm:grid-cols-2">
         <Alan id="ad" etiket="Ad" hata={hata('ad')}>
           <Ikonlu ikon={<User />}>
@@ -161,7 +161,7 @@ export const Baglantilar: React.FC<BolumProps> = ({ t, degistir, hata }) => {
   const b = t.baglanti;
   const yaz = (alan: keyof typeof b, deger: string) => degistir((o) => ({ ...o, baglanti: { ...o.baglanti, [alan]: deger } }));
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 min-[87.5rem]:grid min-[87.5rem]:grid-cols-2 min-[87.5rem]:gap-3 min-[87.5rem]:space-y-0">
       <Alan id="baglanti-linkedin" etiket={<>LinkedIn <IstegeBagli /></>} hata={hata('baglanti-linkedin')}>
         <Ikonlu ikon={<Link2 />}>
           <input

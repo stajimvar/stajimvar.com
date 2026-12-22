@@ -19,7 +19,7 @@ const GLOBAL_COUNTRIES = [
   ['GB', 'Birleşik Krallık'], ['NL', 'Hollanda'], ['ES', 'İspanya'], ['IT', 'İtalya'],
 ] as const;
 
-const CIP = 'inline-flex min-h-11 items-center gap-1 rounded-xl border border-blue-100 bg-blue-50 pl-3 pr-1 text-sm font-semibold text-blue-900';
+const CIP = 'inline-flex min-h-11 lg:min-h-9 items-center gap-1 rounded-xl border border-blue-100 bg-blue-50 pl-3 pr-1 text-sm font-semibold text-blue-900';
 
 export const TercihAyarlari: React.FC<Pick<BolumProps, 't' | 'degistir'>> = ({ t, degistir }) => {
   const [tumHedefler, setTumHedefler] = React.useState(false);
@@ -55,13 +55,14 @@ export const TercihAyarlari: React.FC<Pick<BolumProps, 't' | 'degistir'>> = ({ t
           <button
             type="button"
             onClick={() => setTumHedefler((v) => !v)}
-            className={`min-h-11 cursor-pointer px-2 text-sm font-bold text-blue-700 ${ODAK_HALKASI}`}
+            className={`min-h-11 lg:min-h-9 cursor-pointer px-2 text-sm font-bold text-blue-700 ${ODAK_HALKASI}`}
           >
             {tumHedefler ? 'Daha az göster' : 'Tümünü göster'}
           </button>
         </div>
       </div>
 
+      <div className="space-y-3 min-[87.5rem]:grid min-[87.5rem]:grid-cols-3 min-[87.5rem]:items-end min-[87.5rem]:gap-3 min-[87.5rem]:space-y-0">
       <div>
         <span className={ETIKET}>Çalışmak istediğin şehirler</span>
         {p.sehirler.length > 0 && (
@@ -99,7 +100,7 @@ export const TercihAyarlari: React.FC<Pick<BolumProps, 't' | 'degistir'>> = ({ t
         </select>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 min-[87.5rem]:contents">
         <div>
           <label className={ETIKET} htmlFor="calisma-sekli">
             Çalışma şekli
@@ -122,6 +123,7 @@ export const TercihAyarlari: React.FC<Pick<BolumProps, 't' | 'degistir'>> = ({ t
             <option value="Voluntary">Gönüllü staj</option>
           </select>
         </div>
+      </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -180,7 +182,7 @@ export const TercihAyarlari: React.FC<Pick<BolumProps, 't' | 'degistir'>> = ({ t
         </p>
       </div>
 
-      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
+      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 lg:py-2">
         <span className="flex items-center gap-2 text-sm font-semibold text-gray-900">
           <ShieldCheck aria-hidden className="h-4 w-4 shrink-0 text-emerald-700" />
           Sigortamı üniversite karşılıyor
