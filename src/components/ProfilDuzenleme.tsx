@@ -640,10 +640,12 @@ export const ProfilDuzenleme: React.FC<Props> = ({
         Sayfa başlığı sütunların üstünde tek satır: orta sütunun içindeyken
         bölüm kartı yan kartlardan aşağıda başlıyordu. Üç sütun aynı ızgara
         satırında, üst kenarları eşit.
+        lg altında başlık yalnız ekran okuyucuda: kullanıcı buraya zaten
+        "Profilini düzenle" düğmesiyle geliyor, görünür tekrar yer kaplıyordu.
       */}
       <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)_15rem] lg:items-start lg:gap-y-1.5 xl:grid-cols-[16.5rem_minmax(0,1fr)_21rem] xl:gap-x-4">
         <header
-          className={`min-w-0 px-1 lg:col-span-3 lg:flex lg:items-center lg:gap-3 ${secili ? 'hidden' : ''}`}
+          className={`min-w-0 px-1 max-lg:sr-only lg:col-span-3 lg:flex lg:items-center lg:gap-3 ${secili ? 'hidden' : ''}`}
         >
           <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-gray-900 lg:text-xl">
             Profili Düzenle
