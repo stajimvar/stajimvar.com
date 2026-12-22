@@ -5,10 +5,11 @@
  * Yazılar görselin içinde; bu yüzden her banner'ın NE ZAMAN görüneceği
  * görseldeki iddianın doğru olduğu zamana bağlı:
  *
- *   · yaz-staji  "2027 Yaz Stajı Başvuruları Başladı!" — yalnız yaz stajı
+ *   · yaz-staji  "Staj ve Kariyer Fırsatlarını Keşfet!" (23 Aralık 2026; önceki
+ *     görsel "2027 Yaz Stajı Başvuruları Başladı!" diyordu). Yeni yazı yıla
+ *     bağlı değil ama görünme kuralı değişmedi: yalnız yaz stajı
  *     başvuru döneminde (anasayfa-takvimi: ekim-mart) VE o dönemin yılı
- *     2027 iken. Ertesi yıl görsel yanlış yıl söyleyeceği için kendiliğinden
- *     kalkar; yeni görsel gelince yıl buraya eklenir.
+ *     2027 iken.
  *   · burs       "Burs ve Destek Programlarını Keşfet!" — sitede açık burs
  *     kaydı varken. Burs dönemi (eylül-kasım) içinde öne geçer; dışında
  *     boş yer kalırsa doldurur.
@@ -29,32 +30,32 @@
 
 import { gecerliDonemler, yazStajiYili } from './anasayfa-takvimi.mjs';
 
-/** Görseldeki yıl. Yeni yılın görseli gelince burası değişir. */
+/** Sol bannerın gösterildiği başvuru döneminin yılı. */
 export const YAZ_STAJI_BANNER_YILI = 2027;
 
 export const ANASAYFA_BANNERLARI = {
   'yaz-staji': {
     id: 'yaz-staji',
-    dosya: 'banner-v2-yaz-staji',
+    dosya: 'banner-v3-staj-kariyer',
     genislik: 1072,
-    yukseklik: 352,
-    alt: '2027 Yaz Stajı Başvuruları Başladı! Türkiye’nin önde gelen şirketlerinin yaz staj programlarını incele. Staj İlanlarını Gör',
+    yukseklik: 358,
+    alt: 'Staj ve Kariyer Fırsatlarını Keşfet! Staj, part-time, tam zamanlı iş ve MT programlarıyla kariyer yolculuğunda bir adım öne geç. Fırsatları İncele',
     href: '/staj-ilanlari/yaz-staji',
   },
   burs: {
     id: 'burs',
-    dosya: 'banner-v2-burs',
+    dosya: 'banner-v3-burs',
     genislik: 1072,
-    yukseklik: 352,
-    alt: 'Burs ve Destek Programlarını Keşfet! Eğitim hayatına katkı sağlayacak burs, hibe ve destek fırsatlarını incele. Bursları İncele',
+    yukseklik: 358,
+    alt: 'Burs ve Destek Programlarını Keşfet! Eğitim hayatına katkı sağlayacak burs, hibe ve destek fırsatlarını tek yerde incele. Bursları İncele',
     href: '/firsatlar?kategori=burslar',
   },
   erasmus: {
     id: 'erasmus',
-    dosya: 'banner-v2-erasmus',
+    dosya: 'banner-v3-erasmus',
     genislik: 1072,
-    yukseklik: 352,
-    alt: 'Erasmus+ ile Yurt Dışında Deneyim Kazan! Staj, eğitim ve gönüllülük programlarıyla uluslararası deneyim edin. Detayları Gör',
+    yukseklik: 358,
+    alt: 'Erasmus+ ile Yurt Dışında Deneyim Kazan! Staj, eğitim ve gönüllülük programlarıyla uluslararası deneyim edin, dünyanı genişlet. Detayları Gör',
     href: '/firsatlar?kategori=programlar',
   },
   yarisma: {
