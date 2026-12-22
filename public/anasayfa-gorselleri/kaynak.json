@@ -21,40 +21,40 @@
       "vitrin-ogrenciler-512.webp"
     ]
   },
-  "banner-v2-yaz-staji": {
+  "banner-v3-staj-kariyer": {
     "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
-    "etiket": "Yaz stajı bannerı",
+    "etiket": "Staj ve kariyer bannerı",
     "tur": "kullanici-gorseli",
-    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2×2 banner seti; her panel ayrı kesildi, kenardaki beyaz şerit atıldı, dördü 1072×352'ye eşitlendi. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "kaynak": "Site sahibinin 23 Aralık 2026'da gönderdiği 2000×667 banner; kırpılmadı, yalnız küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
     "dosyalar": [
-      "banner-v2-yaz-staji-400.avif",
-      "banner-v2-yaz-staji-400.webp",
-      "banner-v2-yaz-staji-1072.avif",
-      "banner-v2-yaz-staji-1072.webp"
+      "banner-v3-staj-kariyer-400.avif",
+      "banner-v3-staj-kariyer-400.webp",
+      "banner-v3-staj-kariyer-1072.avif",
+      "banner-v3-staj-kariyer-1072.webp"
     ]
   },
-  "banner-v2-burs": {
+  "banner-v3-burs": {
     "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
     "etiket": "Burs bannerı",
     "tur": "kullanici-gorseli",
-    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2×2 banner seti; her panel ayrı kesildi, kenardaki beyaz şerit atıldı, dördü 1072×352'ye eşitlendi. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "kaynak": "Site sahibinin 23 Aralık 2026'da gönderdiği 2000×667 banner; kırpılmadı, yalnız küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
     "dosyalar": [
-      "banner-v2-burs-400.avif",
-      "banner-v2-burs-400.webp",
-      "banner-v2-burs-1072.avif",
-      "banner-v2-burs-1072.webp"
+      "banner-v3-burs-400.avif",
+      "banner-v3-burs-400.webp",
+      "banner-v3-burs-1072.avif",
+      "banner-v3-burs-1072.webp"
     ]
   },
-  "banner-v2-erasmus": {
+  "banner-v3-erasmus": {
     "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
-    "etiket": "Erasmus+ bannerı (veri gelene kadar gizli)",
+    "etiket": "Erasmus+ bannerı",
     "tur": "kullanici-gorseli",
-    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2×2 banner seti; her panel ayrı kesildi, kenardaki beyaz şerit atıldı, dördü 1072×352'ye eşitlendi. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "kaynak": "Site sahibinin 23 Aralık 2026'da gönderdiği 2000×667 banner; kırpılmadı, yalnız küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
     "dosyalar": [
-      "banner-v2-erasmus-400.avif",
-      "banner-v2-erasmus-400.webp",
-      "banner-v2-erasmus-1072.avif",
-      "banner-v2-erasmus-1072.webp"
+      "banner-v3-erasmus-400.avif",
+      "banner-v3-erasmus-400.webp",
+      "banner-v3-erasmus-1072.avif",
+      "banner-v3-erasmus-1072.webp"
     ]
   },
   "banner-v2-yarisma": {
