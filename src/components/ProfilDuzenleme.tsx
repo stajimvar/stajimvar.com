@@ -686,7 +686,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
           <section
             aria-labelledby="duzenle-panel-baslik"
             id={`duzenle-${panelBolumu}`}
-            className={`${KART} scroll-mt-24 p-4 lg:rounded-b-none lg:py-3 lg:border-0 lg:shadow-none ${secili ? '' : 'hidden lg:block'}`}
+            className={`${KART} relative scroll-mt-24 p-4 lg:rounded-b-none lg:py-2.5 lg:border-0 lg:shadow-none ${secili ? '' : 'hidden lg:block'}`}
           >
             <button
               type="button"

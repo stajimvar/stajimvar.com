@@ -25,6 +25,8 @@ const OrnekKimlik: React.FC<{ ogrenci: StudentProfile; fotografKartiEk?: React.R
   </FotografKimligi>
 );
 
+const kayitSayisiIstenen = Number(new URLSearchParams(window.location.search).get('kayit') ?? 0);
+
 export const ProfilDuzenlemeDevFixture: React.FC = () => {
   const [ogrenci, setOgrenci] = React.useState<StudentProfile>(() =>
     /* `?dolu=1`: en uzun gerçek hâl — iki satıra inen ad, yüklü CV, düzeyi boş (kartı açık) tek okul. */
@@ -33,6 +35,11 @@ export const ProfilDuzenlemeDevFixture: React.FC = () => {
           ...ORNEK_OGRENCI,
           fullName: 'Abdurrahman Denizhan Karaca',
           cvPath: 'ornek/cv.pdf',
+          /* `&kayit=N`: aynı kayıttan N tane. */
+          ...(kayitSayisiIstenen > 0 && {
+            experiences: Array.from({ length: kayitSayisiIstenen }, (_, i) => ({ ...ORNEK_OGRENCI.experiences![0], id: `e${i + 1}` })),
+            projects: Array.from({ length: kayitSayisiIstenen }, (_, i) => ({ ...ORNEK_OGRENCI.projects![i % 2], id: `p${i + 1}` })),
+          }),
           educationLevel: undefined,
           educationStartYear: null,
         }
