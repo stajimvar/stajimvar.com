@@ -7,7 +7,7 @@ import { ALAN, ETIKET, HATA, IPUCU, YILLAR } from './form-siniflari';
   PROFİL DÜZENLEME — ORTAK PARÇALAR (11 Ekim 2026)
 
   Bütün bölümler tek bir taslağı düzenliyor (`lib/profil-taslagi.mjs`);
-  kayıt en sonda "Tüm değişiklikleri kaydet" ile. Bölümler taslağı
+  kayıt en sonda "Değişiklikleri Kaydet" ile. Bölümler taslağı
   `degistir` ile güncelliyor, hataları `hata(alanKimligi)` ile okuyor.
 */
 

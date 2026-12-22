@@ -117,7 +117,7 @@ export const DilListesi: React.FC<BolumProps> = ({ t, degistir, hata }) => {
 
   Dokun: seçilir (mavi). Tekrar dokun: kalkar. Ara ya da listede olmayanı
   ekle. Seçimler taslakta toplanıyor; tek tek kaydedilmiyor, en sonda
-  "Tüm değişiklikleri kaydet" ile. Hazır liste bölüme göre SINIRLANMIYOR;
+  "Değişiklikleri Kaydet" ile. Hazır liste bölüme göre SINIRLANMIYOR;
   gruplar yalnız bulmayı kolaylaştırıyor. Tamamen isteğe bağlı.
 */
 const YETENEK_GRUP_ADLARI = YETENEK_GRUPLARI.map((g) => ({ baslik: g.baslik, ogeler: g.ogeler.map((o) => o.ad) }));

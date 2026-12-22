@@ -2416,15 +2416,15 @@ test('kaldırılan bölümler silinmedi: düzenleme ekranının içindeler', () 
     ayarlar"daki tercih, testler, sosyal profil. Temel bilgilerin beş alt
     bölümü (kişisel, bağlantılar, deneyim, eğitim, diller) kendi panelinde.
   */
-  for (const kimlik of ['temel', 'yetenek', 'proje', 'sertifika', 'cv', 'tercih', 'rozet', 'sosyal']) {
+  /* 22 Aralık 2026 (üç sütunlu tasarım): açılır kartlar kalktı, on iki bölüm eşit. */
+  for (const kimlik of ['kisisel', 'egitim', 'deneyim', 'dil', 'yetenek', 'proje', 'sertifika', 'cv', 'baglanti', 'tercih', 'rozet', 'sosyal']) {
     assert.equal(
-      (duzenlemeEkrani.match(new RegExp(`id="${kimlik}"\n`, 'g')) ?? []).length,
+      (duzenlemeEkrani.match(new RegExp(`case '${kimlik}':`, 'g')) ?? []).length,
       1,
       `${kimlik} bölümü tam olarak bir kez çizilmeli`,
     );
   }
-  assert.match(duzenlemeEkrani, /\(\['kisisel', 'baglanti', 'deneyim', 'egitim', 'dil'\] as AltBolum\[\]\)\.map/);
-  /* Büyük sol menü yok. */
+  /* Eski bölüm listesi bileşeni geri gelmedi. */
   assert.doesNotMatch(ogrenciProfili, /ProfilBolumListesi/);
   assert.doesNotMatch(duzenlemeEkrani, /ProfilBolumListesi/);
   /* Portfolyo yalnız ana görünümde. */
@@ -2459,8 +2459,8 @@ test('tek düzenleme ekranı, iki ayrı bölüm, iki ayrı kayıt', () => {
     6 Ekim 2026: sosyal alanlar kendi "Sosyal profil" satırında, fotoğraf
     üstteki kartta — her bölümün altında tekrarlanmıyor.
   */
-  assert.match(duzenlemeEkrani, /\{sosyalProfilDuzenleme && \(/);
-  assert.match(duzenlemeEkrani, /baslik="Sosyal profil"/);
+  assert.match(duzenlemeEkrani, /b !== 'sosyal' \|\| Boolean\(sosyalProfilDuzenleme\)/);
+  assert.match(duzenlemeEkrani, /baslik: 'Sosyal Profil'/);
   assert.match(ogrenciProfili, /sosyalProfilDuzenleme=\{sosyalProfilDuzenleme\}/);
   assert.match(app, /duzenlemeParcasi="fotograf"/);
   assert.match(app, /duzenlemeParcasi="sosyal"/);
@@ -2503,7 +2503,7 @@ test('kariyer hedefi ve yetkinlik testleri kartları ana görünümde YOK; testl
   assert.match(temiz, /onEtiketDuzenle=\{\(\) => bolumeGit\('tercih'\)\}/);
   assert.match(tercihTemiz, /Aradığın pozisyon/);
   assert.match(duzenlemeEkrani, /<TercihAyarlari t=\{t\} degistir=\{degistir\} \/>/);
-  assert.equal((duzenlemeEkrani.match(/id="rozet"\n/g) ?? []).length, 1);
+  assert.equal((duzenlemeEkrani.match(/case 'rozet':/g) ?? []).length, 1);
   /* Karta giden iki prop: gerçek sayı ve mevcut eylem. */
   assert.match(temiz, /rozetSayisi=\{rozetler\.length\}/);
   assert.match(temiz, /onTestlere=\{\(\) => bolumeGit\('rozet'\)\}/);

@@ -5,7 +5,7 @@ import { ProfilHakkindaIcerigi } from './ProfilYanParcalari';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
-import { ArrowLeft, Camera, Plus } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
@@ -33,6 +33,7 @@ import { BolumTalebi, type TalepKipi } from './BolumTalebi';
 import { PaylasimIzgarasi } from './PaylasimIzgarasi';
 import { PaylasimOlustur } from './PaylasimOlustur';
 import type { ProfilAyarMenusuProps } from './ProfilAyarMenusu';
+import { FotografKimligi } from '../profil/FotografKimligi';
 import { ProfilFotografi } from './ProfilFotografi';
 import { ProfilFotografiYukleme } from './ProfilFotografiYukleme';
 import { KapakFotografi } from './KapakFotografi';
@@ -1320,15 +1321,15 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const fotografParcasi = duzenlemeKipi && duzenlemeParcasi === 'fotograf';
   if (fotografParcasi && (!oturumHazir || profilDurumu === 'yukleniyor')) {
     return (
-      <div aria-hidden className={`${KART} flex items-center gap-3`}>
-        <span className="h-14 w-14 shrink-0 animate-pulse rounded-full bg-gray-100" />
+      <div aria-hidden className="flex flex-col items-center gap-3">
+        <span className="h-24 w-24 shrink-0 animate-pulse rounded-full bg-gray-100" />
         <span className="h-4 w-40 animate-pulse rounded bg-gray-100" />
       </div>
     );
   }
   if (fotografParcasi && (profilDurumu === 'hata' || !kullaniciId)) {
     return (
-      <div className={`${KART} flex flex-wrap items-center justify-between gap-2`} role="alert">
+      <div className="flex flex-col items-center gap-2 text-center" role="alert">
         <p className="text-sm text-gray-700">Fotoğraf bilgin alınamadı.</p>
         <button type="button" onClick={() => setProfilDeneme((sayi) => sayi + 1)} className={IKINCIL}>
           Yeniden dene
@@ -1625,20 +1626,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       arıza kutusunu 'sosyal' parçası zaten gösteriyor, iki kez değil.
     */
     if (fotografParcasi) {
-      return (
-        <div className={`${KART} flex items-center gap-3`}>
-          <ProfilFotografi
-            ad={fotografKartiAdi || 'Profil'}
-            yol={null}
-            yedekAdres={ogrenciAvatarAdresi}
-            className="h-20 w-20 shrink-0 rounded-full text-2xl sm:h-24 sm:w-24"
-          />
-          <div className="min-w-0">
-            <p className="break-words text-lg font-bold text-gray-900 sm:text-xl">{fotografKartiAdi}</p>
-            {fotografKartiEk}
-          </div>
-        </div>
-      );
+      return <FotografKimligi ad={fotografKartiAdi ?? ''} yol={null} yedekAdres={ogrenciAvatarAdresi} ek={fotografKartiEk} />;
     }
     if (gomulu) {
       return kabuk(
@@ -1810,63 +1798,26 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     if (duzenlemeParcasi === 'fotograf') {
       const kartAdi = fotografKartiAdi || profil!.gorunenAd || `@${profil!.kullaniciAdi}`;
       const fotografYok = profilFotografi(profil!.avatarYolu, ogrenciAvatarAdresi).tur === 'yok';
-      /*
-        KULLANICININ MOBİL TASARIMI (11 Ekim 2026): büyük yuvarlak fotoğraf,
-        köşesinde kamera rozeti (dokununca yükleme açılıyor), yanında ad ve
-        altında "Fotoğrafı değiştir | Profili görüntüle →".
-      */
       return (
-        <section aria-label="Profil fotoğrafın" className={`${KART} space-y-2`}>
-          <div className="flex items-center gap-4 sm:gap-5">
+        <FotografKimligi
+          ad={kartAdi}
+          yol={profil!.avatarYolu}
+          yedekAdres={ogrenciAvatarAdresi}
+          fotografYok={fotografYok}
+          onDegistir={() => setGorunum('fotograf')}
+          ek={fotografKartiEk}
+        >
+          {/* Kaldırma yalnız `avatar_path` varken; yedek adres kaldırılamaz (aşağıdaki gerekçe). */}
+          {profil!.avatarYolu && (
             <button
               type="button"
-              onClick={() => setGorunum('fotograf')}
-              aria-label={fotografYok ? 'Profil fotoğrafı ekle' : 'Profil fotoğrafını değiştir'}
-              className={`relative shrink-0 cursor-pointer rounded-full ${ODAK_HALKASI}`}
+              onClick={fotografiKaldir}
+              disabled={fotografKaldirmaDurumu === 'gonderiliyor'}
+              className={`-my-1 inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-gray-600 hover:underline disabled:opacity-40 ${ODAK_HALKASI}`}
             >
-              <ProfilFotografi
-                ad={kartAdi}
-                yol={profil!.avatarYolu}
-                yedekAdres={ogrenciAvatarAdresi}
-                className="h-20 w-20 rounded-full text-2xl sm:h-24 sm:w-24"
-              />
-              <span
-                aria-hidden
-                className="absolute -bottom-0.5 -right-0.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-white text-gray-900 shadow-sm"
-              >
-                <Camera className="h-4 w-4" />
-              </span>
+              {fotografKaldirmaDurumu === 'gonderiliyor' ? 'Kaldırılıyor…' : 'Fotoğrafı kaldır'}
             </button>
-            <div className="min-w-0">
-              <p className="break-words text-lg font-bold text-gray-900 sm:text-xl">{kartAdi}</p>
-              <div className="flex flex-wrap items-center gap-x-3">
-                <button
-                  type="button"
-                  onClick={() => setGorunum('fotograf')}
-                  className={`inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-blue-700 hover:underline ${ODAK_HALKASI}`}
-                >
-                  {fotografYok ? 'Fotoğraf ekle' : 'Fotoğrafı değiştir'}
-                </button>
-                {/* Kaldırma yalnız `avatar_path` varken; yedek adres kaldırılamaz (aşağıdaki gerekçe). */}
-                {profil!.avatarYolu && (
-                  <button
-                    type="button"
-                    onClick={fotografiKaldir}
-                    disabled={fotografKaldirmaDurumu === 'gonderiliyor'}
-                    className={`inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-gray-600 hover:underline disabled:opacity-40 ${ODAK_HALKASI}`}
-                  >
-                    {fotografKaldirmaDurumu === 'gonderiliyor' ? 'Kaldırılıyor…' : 'Kaldır'}
-                  </button>
-                )}
-                {fotografKartiEk && (
-                  <>
-                    <span aria-hidden className="h-4 w-px bg-gray-300" />
-                    {fotografKartiEk}
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
+          )}
           {fotografKaldirmaDurumu === 'hata' && (
             <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">
               Profil fotoğrafın kaldırılamadı; fotoğrafın duruyor. Yeniden deneyebilirsin.
@@ -1877,7 +1828,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
               {bildirim}
             </p>
           )}
-        </section>
+        </FotografKimligi>
       );
     }
 

@@ -254,33 +254,38 @@ test('gezinme kapısı: kirli yoksa sormuyor; "hayır" kalıyor, "evet" temizliy
 
 /*
   11 EKİM 2026: ekran kullanıcının mobil tasarımına göre yenilendi —
-  kartlar, Temel bilgilerin beş alt bölümü ve TEK "Tüm değişiklikleri
-  kaydet". Taslağın davranışı tests/profil-taslagi.test.mjs'de gerçek
+  kartlar, Temel bilgilerin beş alt bölümü ve TEK "Değişiklikleri
+  Kaydet". Taslağın davranışı tests/profil-taslagi.test.mjs'de gerçek
   verilerle sınanıyor; buradakiler ekranın o taslağa bağlı kaldığını tutuyor.
 */
 const LISTE = oku('src/components/profil/KayitListeleri.tsx');
 const DIL_YETENEK = oku('src/components/profil/DilVeYetenek.tsx');
 const KISISEL = oku('src/components/profil/KisiselBilgiler.tsx');
 
-test('onaylı tasarım: kartlar ve Temel bilgilerin beş alt bölümü, bu sırayla', () => {
-  assert.match(DUZENLEME, /<h1 className="sr-only">Profilini düzenle<\/h1>/);
-  const kartlar = ['baslik="Temel bilgiler"', 'baslik="Yetenekler ve ilgi alanları"', 'baslik="Projeler"', 'baslik="Sertifikalar"', 'baslik="CV"', 'Diğer ayarlar</h2>'];
-  const yerler = kartlar.map((s) => DUZENLEME.indexOf(s));
-  yerler.forEach((y, i) => assert.ok(y > 0, `${kartlar[i]} bulunmalı`));
+test('onaylı tasarım (22 Aralık 2026): bütün bölümler tek menüde, bu sırayla; tek bölüm açık', () => {
+  assert.match(DUZENLEME, /<h1 [^>]*>\s*Profili Düzenle/);
+  assert.equal((DUZENLEME.match(/<h1\b/g) ?? []).length, 1);
+  const basliklar = ['Kişisel Bilgiler', 'Eğitim', 'Deneyim', 'Diller', 'Yetenekler', 'Projeler', 'Sertifikalar', 'CV', 'Bağlantılar', 'Tercihler', 'Testler', 'Sosyal Profil'];
+  const yerler = basliklar.map((ad) => DUZENLEME.indexOf(`baslik: '${ad}'`));
+  yerler.forEach((y, i) => assert.ok(y > 0, `${basliklar[i]} bulunmalı`));
   assert.deepEqual([...yerler].sort((a, b) => a - b), yerler);
-  assert.match(DUZENLEME, /\(\['kisisel', 'baglanti', 'deneyim', 'egitim', 'dil'\] as AltBolum\[\]\)\.map/);
-  for (const ad of ['Kişisel bilgiler', 'Bağlantılar', 'Deneyim', 'Eğitim', 'Diller']) assert.ok(DUZENLEME.includes(`baslik: '${ad}'`), ad);
-  /* Temel bilgiler ve CV açık başlıyor (tasarımdaki gibi). */
-  assert.match(DUZENLEME, /new Set<KartKimligi>\(\['temel', 'cv'\]\)/);
-  /* Fotoğraf yalnız üstte; sosyal ayarlar kendi kartında. */
-  assert.ok(DUZENLEME.indexOf('{ustKart}') < DUZENLEME.indexOf('baslik="Temel bilgiler"'));
+  /* Menü listesi başlık tablosundan türüyor: tabloda olan bölüm menüden düşemez. */
+  assert.match(DUZENLEME, /const BOLUMLER = Object\.keys\(BOLUM_BILGISI\) as Bolum\[\];/);
+  assert.match(DUZENLEME, /\{menuBolumleri\.map\(/);
+  /* Eski bağlantı adları hâlâ bir bölüme çıkıyor. */
+  assert.match(DUZENLEME, /b === 'temel' \? 'kisisel' : b === 'cv-gorunurluk' \? 'cv' : b/);
+  /* Fotoğraf yalnız kimlik kartında; sosyal ayarlar kendi bölümünde. */
+  assert.equal((DUZENLEME.match(/\{ustKart\}/g) ?? []).length, 1);
   assert.equal((DUZENLEME.match(/\{sosyalProfilDuzenleme\}/g) ?? []).length, 1);
 });
 
 test('tamamlanma yalnız tek kaynaktan; %100 olunca olumlu mesaj, eksik uyarısı yok', () => {
   assert.match(DUZENLEME, /const doluluk = profilDolulugu\(student, \{ fotografVar \}\);/);
   assert.match(DUZENLEME, /\{doluluk\.tamam \? \(/);
-  assert.match(DUZENLEME, /Artık profilini kullanarak başvurularını yapabilirsin\. İstersen yetenek, deneyim ve projelerini ekleyerek\s+profilini zenginleştirebilirsin\./);
+  assert.match(DUZENLEME, /Profilin tamamlandı; başvurularında kullanabilirsin\./);
+  /* Yüzde ve maddeler aynı hesaptan. */
+  assert.match(DUZENLEME, /aria-valuenow=\{doluluk\.oran\}/);
+  assert.match(DUZENLEME, /\{doluluk\.adimlar\.map\(/);
   /* Doğrulama çağrıları (testler) formun içinde değil, ayrı kartta. */
   assert.doesNotMatch(kodu(DUZENLEME), /onOpenQuiz|Testi çöz/);
 });
@@ -308,7 +313,7 @@ test('dil: aranabilir liste ve altı basamaklı seviye; doğrulanmış dilin sev
 });
 
 test('kaydetme: tek düğme, çift kayıt yok, sessiz kayıp yok', () => {
-  assert.match(DUZENLEME, /Tüm değişiklikleri kaydet/);
+  assert.match(DUZENLEME, /Değişiklikleri Kaydet/);
   assert.equal((DUZENLEME.match(/onUpdateProfile\(/g) ?? []).length, 2, 'toplu kayıt + PDF yükleme');
   assert.match(DUZENLEME, /if \(kilit\.current\) return false;/);
   assert.match(DUZENLEME, /disabled=\{!kirli \|\| durum === 'kaydediliyor'\}/);
@@ -338,12 +343,13 @@ test('sosyal profil formu da korumada: alanlar ve kullanıcı adı', () => {
   assert.match(SOSYAL, /React\.useEffect\(\(\) => \(\) => kaydedilmemisIsaretle\('sosyal:alanlar', false\), \[\]\);/);
   assert.match(SOSYAL, /<form ref=\{formRef\} onSubmit=\{gonder\}/);
   assert.match(KULLANICI_ADI, /kaydedilmemisIsaretle\('sosyal:kullanici-adi', degisiyorMu, \(\) => formRef\.current\?\.requestSubmit\(\)\);/);
-  /* Düzenleme ekranı kayda abone; kirli sosyal kart sessizce kapanmıyor. */
+  /* Düzenleme ekranı kayda abone; kirli sosyal bölüm sessizce sökülmüyor. */
   assert.match(DUZENLEME, /useSyncExternalStore\(\s*kaydedilmemisAbone,\s*\(\) => kaydedilmemisOnekVarMi\('sosyal:'\)/);
-  assert.match(DUZENLEME, /if \(id === 'sosyal' && acikKartlar\.has\('sosyal'\) && sosyalKirli\)/);
+  assert.match(DUZENLEME, /if \(secili !== 'sosyal' \|\| hedef === 'sosyal' \|\| !sosyalKirli\) return false;/);
   assert.match(DUZENLEME, /onClick=\{\(\) => kaydedilmemisKaydet\('sosyal:'\)\}/);
-  /* Diğer ayarlar ana bölümlerden sonra. */
-  assert.ok(DUZENLEME.indexOf('Diğer ayarlar</h2>') > DUZENLEME.indexOf('baslik="CV"'));
+  /* Menüden geçiş de telefondaki geri dönüş de aynı kapıdan. */
+  assert.match(DUZENLEME, /if \(sosyaldeKal\(id\)\) return;/);
+  assert.match(DUZENLEME, /if \(sosyaldeKal\(null\)\) return;/);
 });
 
 test('telefon ve e-posta herkese açık değil; e-posta düzenlenmiyor', () => {
@@ -353,7 +359,7 @@ test('telefon ve e-posta herkese açık değil; e-posta düzenlenmiyor', () => {
 });
 
 test('CV: iki net seçenek, yüklü PDF değişmiyor, boş başlık yok', () => {
-  const satir = DUZENLEME.slice(DUZENLEME.indexOf('baslik="CV"'));
+  const satir = DUZENLEME.slice(DUZENLEME.indexOf('id="cv-karti-baslik"'));
   assert.match(satir, /onClick=\{\(\) => document\.getElementById\('cv-dosya-girdisi'\)\?\.click\(\)\}/);
   /* Kaydedilmemiş değişiklik varken önce kaydettiriyor: CV kayıtlı bilgiden oluşuyor. */
   assert.match(satir, /onClick=\{\(\) => \(kirli \? setCvSorusu\(true\) : onCvOlustur\(\)\)\}/);

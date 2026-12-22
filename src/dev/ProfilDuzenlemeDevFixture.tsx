@@ -1,7 +1,7 @@
 import React from 'react';
 import { ProfilDuzenleme } from '../components/ProfilDuzenleme';
 import { CvOnizleme } from '../components/CvPage';
-import type { StudentProfile } from '../types';
+import type { SkillQuiz, StudentProfile } from '../types';
 import { ORNEK_OGRENCI } from './ornek-ogrenci';
 
 /**
@@ -33,7 +33,7 @@ export const ProfilDuzenlemeDevFixture: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className={`mx-auto grid max-w-[1400px] gap-6 p-4 ${tam ? '' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'}`}>
+      <div className={`mx-auto grid max-w-[1440px] gap-6 p-4 xl:px-10 ${tam ? '' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'}`}>
         <div className="min-w-0 space-y-3" data-fikstur="duzenleme">
           <ProfilDuzenleme
             student={ogrenci}
@@ -41,6 +41,10 @@ export const ProfilDuzenlemeDevFixture: React.FC = () => {
             onGeri={() => undefined}
             onCvOlustur={() => undefined}
             fotografVar={Boolean(ogrenci.avatarUrl)}
+            onHesabiSil={() => undefined}
+            /* Bu iki bölüm uygulamada dışarıdan geliyor; menü satırları görünsün diye yer tutuyor. */
+            quizzes={[{ id: 'q1', skillName: 'Örnek test', badgeName: 'badge-ornek', questions: [] } as unknown as SkillQuiz]}
+            sosyalProfilDuzenleme={<p className="text-sm text-gray-600">Sosyal profil formu (fikstürde yok).</p>}
           />
         </div>
         <div className={`min-w-0 ${tam ? 'hidden' : ''}`} data-fikstur="onizleme">
