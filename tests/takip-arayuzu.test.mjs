@@ -249,7 +249,7 @@ test('öğrenci Ağım: takip ettiğin şirketler tek okuma, iki yerleşim; kanc
   assert.ok(kancaYeri > 0 && kapiYeri > kancaYeri, 'kanca yetki kapısından önce çağrılmalı (React #310)');
   assert.match(OGRENCI_AGIM, /bosMetin="Henüz şirket takip etmiyorsun\."/);
   /* Telefonda akışın altında (lg:hidden), geniş ekranda sağ sütun kartı. */
-  assert.match(OGRENCI_AGIM, /<section aria-labelledby="agim-takip-mobil" className="space-y-3 border-t border-gray-200 px-4 py-5 lg:hidden">/);
+  assert.match(OGRENCI_AGIM, /<section aria-labelledby="agim-takip-mobil" className="mx-2\.5 mt-3 space-y-3 rounded-2xl border border-gray-200 bg-white p-3\.5 lg:hidden">/);
   assert.match(OGRENCI_AGIM, /<section aria-labelledby="agim-takip" className="rounded-2xl border border-gray-200 bg-white p-4">/);
   assert.equal((OGRENCI_AGIM.match(/useTakipListesi\(/g) ?? []).length, 1, 'tek okuma');
   /* Mevcut bağlantı bölümleri yerinde. */

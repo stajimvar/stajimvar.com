@@ -80,6 +80,12 @@ interface Props {
   yorumAdedi?: number;
   /** Paylaşım sayfasında (bildirimden gelinen) yorumlar açık başlıyor. */
   yorumlarAcikBaslar?: boolean;
+  /**
+   * Topluluk akışında telefonda kart (22 Aralık 2026, kullanıcı isteği): açık
+   * gri zeminde yuvarlak köşe, ince kenar, sıkı iç boşluk. Kulüp, profil ve
+   * paylaşım sayfaları vermiyor; geniş ekranda bir şey değiştirmiyor.
+   */
+  telefonKarti?: boolean;
 }
 
 const EYLEM = `inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
@@ -96,7 +102,9 @@ export const AkisKarti: React.FC<Props> = ({
   onKayitDegisti,
   yorumAdedi = 0,
   yorumlarAcikBaslar = false,
+  telefonKarti = false,
 }) => {
+  const tk = (sinif: string) => (telefonKarti ? ` ${sinif}` : '');
   const [yorumlarAcik, setYorumlarAcik] = React.useState(yorumlarAcikBaslar);
   const [yorumSayisi, setYorumSayisi] = React.useState(yorumAdedi);
   React.useEffect(() => setYorumSayisi(yorumAdedi), [yorumAdedi]);
@@ -166,9 +174,9 @@ export const AkisKarti: React.FC<Props> = ({
       Akış tek yerde elle yazılınca ötekilerden farklı kalıyordu
       (ayırıcı çizgisi yoktu, komşu paylaşımlar birbirine yapışıyordu).
     */
-    <article className={`bg-white ${YUZEY.kabuk}`}>
+    <article className={`bg-white ${YUZEY.kabuk}${tk('max-lg:mx-2.5 max-lg:rounded-2xl max-lg:border')}`}>
       {/* -------------------------------------------------- yazar satırı */}
-      <header className="flex items-center gap-3 px-4 py-2.5">
+      <header className={`flex items-center gap-3 px-4 py-2.5${tk('max-lg:px-3.5 max-lg:pb-2 max-lg:pt-3')}`}>
         <button type="button" onClick={profilAc} className={`shrink-0 cursor-pointer rounded-full ${ODAK_HALKASI}`}>
           {/*
             ŞİRKET LOGOSU YEDEKTE (27 Eylül 2026): takip listesindeki
@@ -182,7 +190,7 @@ export const AkisKarti: React.FC<Props> = ({
             yol={paylasim.yazar.avatarYolu}
             yedekAdres={yedekAvatarAdresi ?? paylasim.yazar.logoAdresi}
             tur={paylasim.yazar.sirketId ? 'kurum' : 'kisi'}
-            className="h-9 w-9 rounded-full text-sm"
+            className={`h-9 w-9 rounded-full text-sm${tk('max-lg:h-11 max-lg:w-11')}`}
           />
         </button>
         <div className="min-w-0 flex-1 leading-tight">
@@ -245,7 +253,7 @@ export const AkisKarti: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => void onSessizeAl()}
-            className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 cursor-pointer ${ODAK_HALKASI}`}
+            className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 cursor-pointer ${ODAK_HALKASI}${tk('max-lg:min-h-11')}`}
           >
             Sessize al
           </button>
@@ -259,20 +267,20 @@ export const AkisKarti: React.FC<Props> = ({
         metin kartın gövdesi; fotoğraflıda uzun açıklama "daha fazla" ile açılıyor.
       */}
       {(paylasim.tur || paylasim.aciklama) && (
-        <div className="space-y-1.5 px-4 pb-3">
+        <div className={`space-y-1.5 px-4 pb-3${tk('max-lg:px-3.5 max-lg:pb-1')}`}>
           {paylasim.tur && (
             <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
               {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
             </span>
           )}
           {paylasim.aciklama && paylasim.gorselSayisi === 0 && (
-            <p className="whitespace-pre-line break-words text-[17px] leading-relaxed text-gray-900">{paylasim.aciklama}</p>
+            <p className={`whitespace-pre-line break-words text-[17px] leading-relaxed text-gray-900${tk('max-lg:text-base max-lg:leading-normal')}`}>{paylasim.aciklama}</p>
           )}
           {paylasim.aciklama && paylasim.gorselSayisi > 0 && <PaylasimAciklamasi metin={paylasim.aciklama} />}
         </div>
       )}
       {paylasim.gorselSayisi > 0 && (
-      <div className="relative overflow-hidden sm:mx-4 sm:rounded-xl">
+      <div className={`relative overflow-hidden sm:mx-4 sm:rounded-xl${tk('max-lg:mx-3.5 max-lg:mt-1 max-lg:rounded-xl')}`}>
         {/*
           Yatay kaydırma ile geziniyor — telefonda parmak zaten bunu
           bekliyor. `snap` sıraya oturtuyor ki iki fotoğrafın arasında
@@ -330,7 +338,7 @@ export const AkisKarti: React.FC<Props> = ({
       {/* `px-2.5`: düğmenin kendi 44 piksellik kutusu 6 piksel iç boşluk
           taşıyor; ikonun görsel sol kenarı böylece yazıyla aynı 16
           piksele oturuyor. */}
-      <div className="flex items-center gap-1 px-2.5 pt-1">
+      <div className={`flex items-center gap-1 px-2.5 pt-1${tk('max-lg:px-1 max-lg:pt-0')}`}>
         <button
           type="button"
           onClick={begeniDegistir}
@@ -374,13 +382,14 @@ export const AkisKarti: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="h-2" aria-hidden />
+      <div className={`h-2${tk('max-lg:h-1')}`} aria-hidden />
       {/* YORUMLAR (19 Aralık 2026): yorum + tek seviye yanıt + yorumda kalp. */}
       {!yorumlarAcik && yorumSayisi > 0 && (
         <button
           type="button"
           onClick={() => setYorumlarAcik(true)}
-          className={`mb-3 ml-4 cursor-pointer text-sm font-semibold text-gray-500 hover:text-gray-800 ${ODAK_HALKASI}`}
+          /* Telefon kartında çizilmiyor: hemen üstteki yorum düğmesi aynı işi yapıyor ve sayıyı yazıyor. */
+          className={`mb-3 ml-4 cursor-pointer text-sm font-semibold text-gray-500 hover:text-gray-800 ${ODAK_HALKASI}${tk('max-lg:hidden')}`}
         >
           {yorumSayisi} yorumun tümünü gör
         </button>

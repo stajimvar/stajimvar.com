@@ -25,7 +25,7 @@ import { SektorKulupleri } from './SektorKulupleri';
 import { ToplulukMenusu } from './ToplulukMenusu';
 import { MesajKutusuDugmesi } from '../mesaj/MesajKutusuDugmesi';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
-import { BaglantiSeridi } from './BaglantiSeridi';
+import { BaglantiSeridi, BaglantiSeridiIskeleti } from './BaglantiSeridi';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilFotografi } from './ProfilFotografi';
 import { KisiListesi, KullaniciAramaSonuclari } from './KullaniciArama';
@@ -590,12 +590,12 @@ export const AgimSayfasi: React.FC<Props> = ({
     çiziliyor ve akışın en üstünde: kaybolan içeriğin yerinde duruyor.
   */
   const sessizlikSatiri = resmiSessiz ? (
-    <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-4 py-2.5">
+    <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-4 py-2.5 max-lg:mx-2.5 max-lg:rounded-2xl max-lg:border max-lg:bg-white max-lg:py-1">
       <p className="text-xs text-gray-700">StajımVar'ın resmî içerikleri sessizde.</p>
       <button
         type="button"
         onClick={() => void sessizligiDegistir(false)}
-        className={`shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-blue-700 hover:bg-blue-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
+        className={`shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-blue-700 max-lg:min-h-11 hover:bg-blue-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
       >
         Sesi aç
       </button>
@@ -623,6 +623,8 @@ export const AgimSayfasi: React.FC<Props> = ({
     zaten listede. Yalnız bir yerleşim çiziliyor: kanca geniş ekranı
     biliyor, gizli kopya kendi isteğini atmıyor.
   */
+  /* Akışta telefonda alan kartı yok; yüklenirken geniş ekranın iskeleti duruyor. */
+  const alanKartiVar = bolum !== 'akis' || !alanVerisi.alan;
   const mobilOneriler = !genisEkran && bolum === 'akis' ? (
     <OneriSeridi
       veri={alanVerisi}
@@ -635,7 +637,7 @@ export const AgimSayfasi: React.FC<Props> = ({
   const kulupSirasi = 4;
   const kuluplerAkista = gosterilenAkis.length > kulupSirasi;
   const mobilKulupler = !genisEkran && durum === 'hazir' ? (
-    <div className="border-b border-gray-200 bg-slate-50 px-4 py-5 empty:hidden sm:rounded-2xl sm:border">
+    <div className="space-y-3 px-2.5 empty:hidden">
       <SektorKulupleri onNavigate={onNavigate} />
     </div>
   ) : null;
@@ -664,7 +666,7 @@ export const AgimSayfasi: React.FC<Props> = ({
     />
   );
   const takipBlogu = (
-    <section aria-labelledby="agim-takip-mobil" className="space-y-3 border-t border-gray-200 px-4 py-5 lg:hidden">
+    <section aria-labelledby="agim-takip-mobil" className="mx-2.5 mt-3 space-y-3 rounded-2xl border border-gray-200 bg-white p-3.5 lg:hidden">
       <h2 id="agim-takip-mobil" className="text-base font-extrabold text-gray-900">
         Takip ettiğin şirketler
       </h2>
@@ -674,14 +676,14 @@ export const AgimSayfasi: React.FC<Props> = ({
 
   const akisGovdesi =
     durum === 'yukleniyor' ? (
-      <div aria-busy="true" className="space-y-6 py-3">
+      <div aria-busy="true" className="space-y-6 py-3 max-lg:space-y-3 max-lg:py-0">
         {[0, 1].map((i) => (
-          <div key={i} className="space-y-2">
-            <div className="flex items-center gap-3 px-4">
+          <div key={i} className="space-y-2 max-lg:mx-2.5 max-lg:rounded-2xl max-lg:border max-lg:border-gray-200 max-lg:bg-white max-lg:p-3.5">
+            <div className="flex items-center gap-3 px-4 max-lg:px-0">
               <span className="h-9 w-9 animate-pulse rounded-full bg-gray-100" />
               <span className="h-3.5 w-32 animate-pulse rounded bg-gray-100" />
             </div>
-            <div className="aspect-[4/5] w-full animate-pulse bg-gray-100" />
+            <div className="aspect-[4/5] w-full animate-pulse bg-gray-100 max-lg:rounded-xl" />
           </div>
         ))}
       </div>
@@ -726,7 +728,7 @@ export const AgimSayfasi: React.FC<Props> = ({
         kartta durması doğrusu: liste ekranlarında da öyle ve akış tek
         başına farklı bir kurala göre çizilmemeli.
       */
-      <div className="sm:space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         {/* Sessizlik satırı akışın en üstünde: kaybolan içeriğin yerinde. */}
         {sessizlikSatiri}
         {gosterilenAkis.map((p, sira) => (
@@ -743,6 +745,7 @@ export const AgimSayfasi: React.FC<Props> = ({
             onBegeniDegisti={begeniYaz}
             onKayitDegisti={kayitYaz}
             yorumAdedi={yorumSayilari.get(p.id) ?? 0}
+            telefonKarti
           />
           {sira === Math.min(1, gosterilenAkis.length - 1) && mobilOneriler}
           {sira === kulupSirasi && mobilKulupler}
@@ -755,7 +758,7 @@ export const AgimSayfasi: React.FC<Props> = ({
   /* ------------------------------------------------------------- düzen */
 
   return (
-    <div className="bg-white lg:bg-transparent">
+    <div className={`${bolum === 'kesfet' ? 'bg-white' : 'bg-gray-50'} pb-4 lg:bg-transparent lg:pb-0`}>
       {baslik}
       {aramaAlani}
 
@@ -794,37 +797,43 @@ export const AgimSayfasi: React.FC<Props> = ({
             MESLEKİ ALAN KARTI (Faz C, 8 Aralık 2026) — "Topluluğunu burada
             büyüt" karşılama şeridinin yerini aldı. Kullanıcının alanı ve
             alandaki gerçek sayılar (öğrenci, paylaşım, ilişkili alan); veri
-            Faz A tablolarından. Telefonda da görünüyor: Alanım ve Keşfet'e
-            giden tek yol orada (sol menü yalnız geniş ekranda).
+            Faz A tablolarından.
           */}
           {/*
             19 Aralık 2026: geniş ekranda alan kartı kalktı (bilgisi sağdaki
             profil kartında). Alan henüz yoksa tamamlama kartı yine görünüyor;
-            telefonda kart aynen duruyor (Alanım ve Keşfet'e giden yol orada).
+            telefonda kart Alanım ve Keşfet'te duruyor.
+
+            22 Aralık 2026 (kullanıcı isteği): telefonda akışın başından kalktı,
+            iskeleti de. Yalnız alanı olmayana tamamlama kartı (ya da hata cümlesi)
+            çıkıyor. Alanım ve Keşfet'in bağlantıları Bağlantılar sayfasının başında.
           */}
-          <div className={`px-4 pt-3 sm:px-0 sm:pt-0 sm:mb-4 ${alanVerisi.alan ? 'lg:hidden' : ''}`}>
-            <MeslekiAlanKarti
-              veri={alanVerisi}
-              bolumVar={Boolean(benim?.bolumId)}
-              onNavigate={onNavigate}
-              kullaniciId={kullaniciId}
-              bolumId={benim?.bolumId ?? null}
-              sade={bolum === 'akis'}
-              /* B-2: bölüm ya da alan kaydedilince profil ve alan yeniden okunuyor. */
-              onAlanDegisti={() => setTazeleme((n) => n + 1)}
-            />
-          </div>
+          {alanKartiVar && (
+            <div className={`px-4 py-3 max-lg:empty:hidden sm:px-0 sm:py-0 sm:mb-4 ${alanVerisi.alan ? 'lg:hidden' : bolum === 'akis' && alanVerisi.durum === 'yukleniyor' ? 'max-lg:hidden' : ''}`}>
+              <MeslekiAlanKarti
+                veri={alanVerisi}
+                bolumVar={Boolean(benim?.bolumId)}
+                onNavigate={onNavigate}
+                kullaniciId={kullaniciId}
+                bolumId={benim?.bolumId ?? null}
+                /* B-2: bölüm ya da alan kaydedilince profil ve alan yeniden okunuyor. */
+                onAlanDegisti={() => setTazeleme((n) => n + 1)}
+              />
+            </div>
+          )}
           {/* 19 Aralık 2026: bağlantı şeridi geniş ekranda kalktı (kullanıcı işareti); telefonda duruyor. */}
-          {baglantilar.length > 0 && (
-            <div className="px-4 sm:mb-4 sm:px-0 lg:hidden">
+          <div className="px-4 sm:mb-4 sm:px-0 lg:hidden">
+            {baglantilar.length === 0 && haric === null ? (
+              <BaglantiSeridiIskeleti />
+            ) : (
               <BaglantiSeridi
                 kisiler={baglantilar}
                 bekleyenIstek={bekleyenIstek}
                 onBaglantilar={() => onNavigate('/agim/baglantilar')}
                 onNavigate={onNavigate}
               />
-            </div>
-          )}
+            )}
+          </div>
           {/*
             "BİR ŞEY PAYLAŞ…" OLUŞTURUCUSU — akışın başında, telefonda
             (mobil sadeleştirme, 25 Eylül 2026). Üst çubuktaki simgenin
@@ -848,6 +857,7 @@ export const AgimSayfasi: React.FC<Props> = ({
               onNavigate={onNavigate}
               /* Paylaşım bitince akış sunucudan yeniden okunuyor. */
               onTamamlandi={() => setTazeleme((n) => n + 1)}
+              siki
             />
           </div>
           {/*
@@ -882,18 +892,26 @@ export const AgimSayfasi: React.FC<Props> = ({
           ) : (
             <>
               {bolum === 'alanim' && kullaniciId && (
-                <div className="mb-4 px-4 sm:px-0">
+                <div className="mb-4 px-4 max-lg:mb-0 max-lg:pt-3 sm:px-0">
                   <AlanimUyeleri veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />
                   {alanVerisi.alan && (
                     <h2 className="mt-5 text-base font-extrabold text-slate-900">Alanının paylaşımları</h2>
                   )}
                 </div>
               )}
+              {/* Süzgecin yeri yüklenirken de duruyor: sonradan gelince akış 68 piksel iniyordu (390'da ölçüldü). */}
+              {durum === 'yukleniyor' && (
+                <div aria-hidden className="flex gap-2 overflow-hidden bg-white px-4 py-3 lg:hidden">
+                  {['w-20', 'w-28', 'w-32'].map((g) => (
+                    <span key={g} className={`h-11 shrink-0 animate-pulse rounded-full bg-gray-100 ${g}`} />
+                  ))}
+                </div>
+              )}
               {durum === 'hazir' && tabanAkis.length > 0 && (
                 <div
                   role="group"
                   aria-label="Paylaşım türü"
-                  className="mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:px-0"
+                  className="mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] max-lg:mb-0 max-lg:bg-white max-lg:py-3 lg:px-0"
                 >
                   {[{ deger: null, cogul: 'Tümü' }, ...PAYLASIM_TURLERI].map((t) => {
                     const secili = turSuzgeci === t.deger;
@@ -903,7 +921,7 @@ export const AgimSayfasi: React.FC<Props> = ({
                         type="button"
                         aria-pressed={secili}
                         onClick={() => setTurSuzgeci(t.deger as PaylasimTuru | null)}
-                        className={`min-h-10 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-semibold ${RENK_GECISI} ${ODAK_HALKASI} ${
+                        className={`min-h-10 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-semibold max-lg:min-h-11 ${RENK_GECISI} ${ODAK_HALKASI} ${
                           secili
                             ? 'border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-600/25'
                             : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:text-blue-700'
@@ -915,11 +933,12 @@ export const AgimSayfasi: React.FC<Props> = ({
                   })}
                 </div>
               )}
-              {akisGovdesi}
+              {/* Telefonda beyaz kartların zemini; geniş ekranda sayfanın kendi grisi. */}
+              <div className="max-lg:bg-gray-50 max-lg:pt-3">{akisGovdesi}</div>
             </>
           )}
           {takipBlogu}
-          {bolum !== 'kesfet' && !kuluplerAkista && mobilKulupler}
+          {bolum !== 'kesfet' && !kuluplerAkista && mobilKulupler && <div className="pt-3">{mobilKulupler}</div>}
         </main>
 
         <aside className="hidden w-[320px] shrink-0 lg:block xl:w-[360px]">

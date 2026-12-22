@@ -12,7 +12,7 @@ test('Topluluk: telefonda ikinci paylaşımdan sonra tanışabileceğin kişiler
   /* Kulüpler şeritle yığılmıyor: beşinciden sonra ya da akış kısaysa sayfanın sonunda. */
   assert.match(agim, /const kulupSirasi = 4;/);
   assert.match(agim, /\{sira === kulupSirasi && mobilKulupler\}/);
-  assert.match(agim, /!kuluplerAkista && mobilKulupler\}/);
+  assert.match(agim, /bolum !== 'kesfet' && !kuluplerAkista && mobilKulupler && <div className="pt-3">\{mobilKulupler\}<\/div>\}/);
 });
 
 test('Profiller: geniş ekran altında "Hakkında" sekmesi sağ sütun kartlarını gösteriyor', () => {

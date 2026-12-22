@@ -133,7 +133,7 @@ test('akışta ayırıcı kartta duruyor, listede ikinci kez çizilmiyor', () =>
   */
   const agim = oku('src/components/sosyal/AgimSayfasi.tsx');
   assert.doesNotMatch(agim, /divide-y divide-gray-200/, 'akış listesinde ikinci ayırıcı');
-  assert.match(agim, /<div className="sm:space-y-4">/);
+  assert.match(agim, /<div className="space-y-3 sm:space-y-4">/);
 });
 
 test('alt bar beş ekranda aynı: tam genişlik, ince üst çizgi, güvenli alan', () => {

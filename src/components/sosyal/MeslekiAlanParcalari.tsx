@@ -191,16 +191,10 @@ export const MeslekiAlanKarti: React.FC<{
   kullaniciId?: string | null;
   bolumId?: string | null;
   onAlanDegisti?: () => void;
-  /**
-   * Telefonda akışın başı (22 Aralık 2026): ad, tek satır sayı ve iki düğme.
-   * Ayrıntılı kart ilk ekranın yarısını kaplıyordu; Alanım ve Keşfet'te duruyor.
-   */
-  sade?: boolean;
-}> = ({ veri, bolumVar, onNavigate, kullaniciId = null, bolumId = null, onAlanDegisti, sade = false }) => {
+}> = ({ veri, bolumVar, onNavigate, kullaniciId = null, bolumId = null, onAlanDegisti }) => {
   const [degistiriliyor, setDegistiriliyor] = React.useState(false);
   if (veri.durum === 'yukleniyor') {
-    /* Sade kartla aynı yükseklik: alan gelince alttaki akış yer değiştirmiyor. */
-    return <div aria-busy="true" className={`animate-pulse rounded-2xl bg-blue-50/70 ${sade ? 'h-21 lg:h-40' : 'h-40'}`} />;
+    return <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-blue-50/70" />;
   }
   if (veri.durum === 'hata') {
     return (
@@ -235,45 +229,6 @@ export const MeslekiAlanKarti: React.FC<{
     );
   }
   const uyeSayisi = veri.uyeler.get(veri.alan.id)?.length ?? 0;
-  if (sade) {
-    const sayilar = [
-      `${sayiBicimi.format(uyeSayisi)} öğrenci`,
-      veri.paylasim
-        ? `${sayiBicimi.format(veri.paylasim.toplam)} paylaşım`
-        : veri.paylasimDurumu === 'hata'
-          ? 'paylaşım sayısı alınamadı'
-          : null,
-    ].filter(Boolean);
-    return (
-      <section
-        aria-labelledby="mesleki-alan-baslik"
-        className="flex h-21 items-center gap-3 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-blue-50/60 px-3"
-      >
-        <div className="min-w-0 flex-1">
-          <h2 id="mesleki-alan-baslik" className="line-clamp-2 text-base font-extrabold leading-5 tracking-tight text-slate-900">
-            <span className="sr-only">Mesleki alanın: </span>
-            {veri.alan.ad}
-          </h2>
-          <p className="mt-0.5 truncate text-xs leading-4 text-slate-600">{sayilar.join(' · ')}</p>
-        </div>
-        <div className="flex shrink-0 gap-1.5">
-          {[
-            { ad: 'Alanım', yol: '/agim/alanim' },
-            { ad: 'Keşfet', yol: '/agim/kesfet' },
-          ].map((b) => (
-            <a
-              key={b.yol}
-              href={b.yol}
-              onClick={gitme(onNavigate, b.yol)}
-              className={`inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-white px-3 text-[13px] font-bold text-blue-700 ${ODAK_HALKASI}`}
-            >
-              {b.ad}
-            </a>
-          ))}
-        </div>
-      </section>
-    );
-  }
   return (
     <section
       aria-labelledby="mesleki-alan-baslik"
@@ -805,8 +760,9 @@ export const OneriSeridi: React.FC<{
   const kisiler = yukleniyor ? [] : oneriKisileri(veri);
   if (!yukleniyor && kisiler.length === 0) return null;
   return (
-    <section aria-labelledby="oneri-seridi" className="border-b border-gray-200 bg-slate-50 pb-4 pt-2 sm:rounded-2xl sm:border">
-      <div className="flex items-center justify-between gap-2 px-4">
+    /* Zemin akışın açık grisi; beyaz olan yalnız kartlar, gönderilerle aynı hizada. */
+    <section aria-labelledby="oneri-seridi">
+      <div className="flex items-center justify-between gap-2 px-3.5">
         <h2 id="oneri-seridi" className="min-w-0 truncate text-base font-extrabold text-gray-900">
           Tanışabileceğin kişiler
         </h2>
@@ -820,7 +776,7 @@ export const OneriSeridi: React.FC<{
       </div>
       <ul
         aria-busy={yukleniyor || undefined}
-        className="flex snap-x snap-mandatory scroll-px-4 items-start gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory scroll-px-2.5 items-start gap-3 overflow-x-auto px-2.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {yukleniyor
           ? [0, 1, 2].map((i) => (
