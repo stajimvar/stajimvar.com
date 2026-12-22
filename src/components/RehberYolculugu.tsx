@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, ChevronRight, Clock } from 'lucide-react';
 import { rehberOkumaDakika, type Rehber } from '../data/rehberler';
+import { REHBER_SATIR_BOYUTLARI } from '../lib/lcp-gorselleri.mjs';
 import { KaydetDugmesi, RehberKapagi } from './RehberKartlari';
 
 /**
@@ -141,7 +142,7 @@ export const RehberYolKarti: React.FC<{
         className="group relative block min-h-[124px] w-[38%] max-w-[200px] shrink-0 overflow-hidden bg-gray-100"
       >
         <span className="absolute inset-0 block">
-          <RehberKapagi slug={rehber.slug} />
+          <RehberKapagi slug={rehber.slug} boyutlar={REHBER_SATIR_BOYUTLARI} />
         </span>
       </a>
       <div className="flex min-w-0 flex-1 flex-col">

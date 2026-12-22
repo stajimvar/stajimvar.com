@@ -58,3 +58,83 @@ export const REHBER_KAPAK_SURUMU = 'rehber-fotograf-20260907-tam';
 /** @param {string} slug @param {'avif'|'webp'} bicim */
 export const rehberKapagi = (slug, bicim) =>
   `/rehber-gorselleri/${slug}.${bicim}?v=${REHBER_KAPAK_SURUMU}`;
+
+/**
+ * Kart ve satırdaki kapak için 640 piksellik kopya (23 Aralık 2026): fotoğraf
+ * telefonda 260-311, masaüstünde 240-277 piksel çiziliyor. 540 denendi: iki
+ * kat yoğun ekranda 311'lik kartta gözle görülür yumuşuyordu. Aynı
+ * fotoğraf, yalnız küçültülmüş; dosyalar `kucuk/` altında. Yalnız AVIF:
+ * AVIF bilmeyen tarayıcı eskisi gibi 720'lik WebP alıyor.
+ *
+ * @param {string} slug
+ */
+export const rehberKapagiKucuk = (slug) =>
+  `/rehber-gorselleri/kucuk/${slug}.avif?v=${REHBER_KAPAK_SURUMU}`;
+
+/**
+ * Izgara kartı (telefonda iki sütun, 4:3 kutu) ve liste satırı.
+ * `sizes` kutunun değil ÇİZİLEN FOTOĞRAFIN genişliği: 16:9 fotoğraf 4:3
+ * kutuyu doldururken yanlardan taşıyor, 195 piksellik kutuda 260 piksel.
+ */
+export const REHBER_KART_BOYUTLARI = '(min-width: 640px) 420px, 67vw';
+export const REHBER_SATIR_BOYUTLARI = '311px';
+
+/**
+ * Rehber yazısının kapağı — React'teki girişle aynı kutu (GuidePages `RehberGirisi`).
+ *
+ * `<style>`: kapağın altındaki uzun paragraf, HTML'in kalanı inerken yarım
+ * boyanabiliyordu; React bekleme kopyasını çizince tam hâli "yeni en büyük
+ * öğe" sayılıp LCP'yi 2,5 saniyeye atıyordu (/rehber/kyk-burs-ve-kredi).
+ * Paragraf, arkasından bir öğe gelince (yani tamamı okununca) görünüyor.
+ * `:last-child` işe yaramadı: tarayıcı onu ayrıştırma bitmeden saymıyor.
+ */
+export const rehberKapakGovdeHtml = (slug) =>
+  '<style>.sv-metin figure + p:not(:has(+ *)) { display: none }</style>' +
+  '<figure class="relative m-0 mb-4 overflow-hidden rounded-2xl bg-gray-100"><picture>' +
+  `<source srcset="${rehberKapagi(slug, 'avif')}" type="image/avif" />` +
+  `<img src="${rehberKapagi(slug, 'webp')}" alt="" aria-hidden="true" width="720" height="405" ` +
+  'loading="eager" fetchpriority="high" decoding="async" class="aspect-video h-auto w-full object-cover" />' +
+  '</picture><figcaption class="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-0.5 ' +
+  'text-xs font-semibold text-gray-700">Temsili görsel</figcaption></figure>';
+
+/**
+ * /rehber panosunun bir banner'ı (components/RehberBannerPanosu). Telefon ve
+ * geniş ekran AYRI kırpım; `media` ikisini ayırıyor.
+ *
+ * @param {string} dosya lib/rehber-bannerlari kaydının `dosya` alanı
+ */
+export function rehberBannerGorseli(dosya) {
+  const kok = `/rehber-bannerlari/${dosya}`;
+  return {
+    genisMedya: '(min-width: 640px)',
+    genisAvif: `${kok}-genis-1086.avif 1086w, ${kok}-genis-2172.avif 2172w`,
+    genisWebp: `${kok}-genis-1086.webp 1086w, ${kok}-genis-2172.webp 2172w`,
+    genisBoyut: '(min-width: 1440px) 1360px, 100vw',
+    darAvif: `${kok}-dar-540.avif 540w, ${kok}-dar-1080.avif 1080w`,
+    darWebp: `${kok}-dar-540.webp 540w, ${kok}-dar-1080.webp 1080w`,
+    darSrc: `${kok}-dar-1080.webp`,
+    darBoyut: '100vw',
+  };
+}
+
+/** İlk banner'ın `onYukle` kayıtları: ekrana uymayan `media` hiç indirilmiyor. */
+export function rehberBannerOnYukle(dosya) {
+  const g = rehberBannerGorseli(dosya);
+  return [
+    { srcset: g.darAvif, sizes: g.darBoyut, type: 'image/avif', media: '(max-width: 639.98px)' },
+    { srcset: g.genisAvif, sizes: g.genisBoyut, type: 'image/avif', media: g.genisMedya },
+  ];
+}
+
+/** Panonun ilk banner'ı, ön render gövdesi için. @param {{ dosya: string, slug: string, alt: string }} b */
+export function rehberBannerHtml(b) {
+  const g = rehberBannerGorseli(b.dosya);
+  return (
+    `<a href="/firsatlar/${b.slug}" class="relative block aspect-[3/1] w-full overflow-hidden rounded-2xl bg-blue-50 shadow-sm sm:aspect-[9/2]"><picture>` +
+    `<source media="${g.genisMedya}" type="image/avif" srcset="${g.genisAvif}" sizes="${g.genisBoyut}" />` +
+    `<source media="${g.genisMedya}" type="image/webp" srcset="${g.genisWebp}" sizes="${g.genisBoyut}" />` +
+    `<source type="image/avif" srcset="${g.darAvif}" sizes="${g.darBoyut}" />` +
+    `<img src="${g.darSrc}" srcset="${g.darWebp}" sizes="${g.darBoyut}" alt="${b.alt}" width="1080" height="360" ` +
+    'loading="eager" fetchpriority="high" decoding="async" class="h-full w-full object-cover" /></picture></a>'
+  );
+}

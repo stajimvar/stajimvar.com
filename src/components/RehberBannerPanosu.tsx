@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { rehberBannerGorseli } from '../lib/lcp-gorselleri.mjs';
 import { gosterilecekBannerlar, PANO_ARALIGI } from '../lib/rehber-bannerlari.mjs';
 import { icTiklama } from './RehberYolculugu';
 import { usePanoKaydirma } from './usePanoKaydirma';
@@ -20,19 +21,32 @@ export const RehberBannerPanosu: React.FC<{ onNavigate?: (yol: string) => void }
   const bannerlar = React.useMemo(() => gosterilecekBannerlar(), []);
   const [sira, setSira] = React.useState(0);
   const [durdu, setDurdu] = React.useState(false);
+  /*
+    SIRADAKİ BANNERLAR İLKİNDEN SONRA (23 Aralık 2026): beşi birden
+    istenince yavaş ağda ilk banner'ın hattını paylaşıyorlardı. İlk görsel
+    inince (ya da gelmezse, veya elle geçilince) hepsi isteniyor; ilk
+    otomatik geçişe kadar inmeleri için o andan PANO_ARALIGI var.
+  */
+  const [digerleri, setDigerleri] = React.useState(false);
   const adet = bannerlar.length;
 
   React.useEffect(() => {
-    if (adet < 2 || durdu) return;
+    if (adet < 2 || durdu || !digerleri) return;
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     /* Her değişimde (elle seçim dahil) sayaç baştan: seçilen banner tam süre kalsın. */
     const zamanlayici = window.setTimeout(() => setSira((s) => (s + 1) % adet), PANO_ARALIGI);
     return () => window.clearTimeout(zamanlayici);
-  }, [adet, durdu, sira]);
+  }, [adet, durdu, sira, digerleri]);
 
   if (adet === 0) return null;
-  const git = (yeni: number) => setSira(((yeni % adet) + adet) % adet);
-  const kaydirma = usePanoKaydirma((yon) => setSira((s) => (((s + yon) % adet) + adet) % adet));
+  const git = (yeni: number) => {
+    setDigerleri(true);
+    setSira(((yeni % adet) + adet) % adet);
+  };
+  const kaydirma = usePanoKaydirma((yon) => {
+    setDigerleri(true);
+    setSira((s) => (((s + yon) % adet) + adet) % adet);
+  });
 
   return (
     <section
@@ -55,7 +69,7 @@ export const RehberBannerPanosu: React.FC<{ onNavigate?: (yol: string) => void }
       {bannerlar.map((b, i) => {
         const gorunur = i === sira;
         const yol = `/firsatlar/${b.slug}`;
-        const kok = `/rehber-bannerlari/${b.dosya}`;
+        const g = rehberBannerGorseli(b.dosya);
         return (
           <a
             key={b.id}
@@ -69,26 +83,29 @@ export const RehberBannerPanosu: React.FC<{ onNavigate?: (yol: string) => void }
               gorunur ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >
+            {(i === 0 || digerleri) && (
             <picture>
-              <source media="(min-width: 640px)" type="image/avif" srcSet={`${kok}-genis-1086.avif 1086w, ${kok}-genis-2172.avif 2172w`} sizes="(min-width: 1440px) 1360px, 100vw" />
-              <source media="(min-width: 640px)" type="image/webp" srcSet={`${kok}-genis-1086.webp 1086w, ${kok}-genis-2172.webp 2172w`} sizes="(min-width: 1440px) 1360px, 100vw" />
-              <source type="image/avif" srcSet={`${kok}-dar-540.avif 540w, ${kok}-dar-1080.avif 1080w`} sizes="100vw" />
+              <source media="(min-width: 640px)" type="image/avif" srcSet={g.genisAvif} sizes={g.genisBoyut} />
+              <source media="(min-width: 640px)" type="image/webp" srcSet={g.genisWebp} sizes={g.genisBoyut} />
+              <source type="image/avif" srcSet={g.darAvif} sizes={g.darBoyut} />
               <img
-                src={`${kok}-dar-1080.webp`}
-                srcSet={`${kok}-dar-540.webp 540w, ${kok}-dar-1080.webp 1080w`}
-                sizes="100vw"
+                /* Katmanlar üst üste ve saydam: tembel yükleme görünmeyen katmanı hiç
+                   yüklemiyordu, sıra gelince boş kutu çıkıyordu. O yüzden hepsi eager. */
+                loading="eager"
+                fetchPriority={i === 0 ? 'high' : 'low'}
+                src={g.darSrc}
+                srcSet={g.darWebp}
+                sizes={g.darBoyut}
                 alt={b.alt}
                 width={1080}
                 height={360}
-                /* Katmanlar üst üste ve saydam: tembel yükleme görünmeyen katmanı hiç
-                   yüklemiyordu, sıra gelince boş kutu çıkıyordu. Hepsi baştan
-                   yükleniyor; ilki öncelikli. */
-                loading="eager"
-                fetchPriority={i === 0 ? 'high' : 'low'}
                 decoding="async"
+                onLoad={i === 0 ? () => setDigerleri(true) : undefined}
+                onError={i === 0 ? () => setDigerleri(true) : undefined}
                 className="h-full w-full object-cover"
               />
             </picture>
+            )}
           </a>
         );
       })}
