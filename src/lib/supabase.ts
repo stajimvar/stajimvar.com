@@ -32,4 +32,14 @@ export const supabase = ertelenen.istemci;
 
 /** @param yukle main.tsx'teki `import('./lib/supabase-istemcisi')` */
 export const supabaseYukle = (yukle: () => Promise<{ istemciKur: typeof istemciKur }>): Promise<Istemci> =>
-  ertelenen.yukle(async () => (await yukle()).istemciKur(url, anonKey));
+  ertelenen.yukle(async () => {
+    /*
+      Düşen yükleme sonraki çağrıda yeniden deneniyor ama bazı Chromium
+      sürümleri düşmüş `import()`u hatırlayıp istek bile atmıyor (ölçüldü);
+      orada çare sayfa yenilemek. Mesaj giriş penceresinde de görünüyor.
+    */
+    const modul = await yukle().catch((cause: unknown) => {
+      throw new Error('Bağlantı kurulamadı. Sayfayı yenileyip yeniden dene.', { cause });
+    });
+    return modul.istemciKur(url, anonKey);
+  });

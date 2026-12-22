@@ -89,6 +89,51 @@ test('kütüphane inemezse bekleyen çağrı düşüyor, sonraki deneme yüklüy
   assert.deepEqual((await e.istemci.from('a').select('b')).data, ['a', 'select:b']);
 });
 
+test('yükleme düştükten sonraki ilk çağrı yeniden yüklüyor; abonelik saklanıyor', async () => {
+  const { istemci: gercek, gunluk } = sahte();
+  const e = ertelenenIstemci({ url: 'https://x' });
+  let deneme = 0;
+  const { data } = e.istemci.auth.onAuthStateChange(() => gunluk.push('olay'));
+  const kanal = e.istemci.channel('a').on('x', {}, () => {}).subscribe();
+  const siradaki = [e.istemci.auth.getSession(), e.istemci.auth.signOut()].map((s) => s.then(() => 'oldu', (h) => h.message));
+  const kur = async () => {
+    deneme += 1;
+    await bekle();
+    if (deneme < 3) throw new Error(`ağ ${deneme}`);
+    return gercek;
+  };
+  await assert.rejects(e.yukle(kur), /ağ 1/);
+  assert.deepEqual(await Promise.all(siradaki), ['ağ 1', 'ağ 1']);
+  await bekle();
+  assert.equal(deneme, 1, 'düşen çağrılar kendiliğinden yeni deneme başlattı');
+
+  const ikinci = await Promise.all([e.istemci.auth.signOut(), e.istemci.from('a').select('b')].map((s) => s.then(() => 'oldu', (h) => h.message)));
+  assert.deepEqual(ikinci, ['ağ 2', 'ağ 2'], 'çağrı asılı kaldı ya da reddedilmedi');
+  assert.equal(deneme, 2, 'aynı anda birden çok deneme');
+  assert.deepEqual(gunluk, []);
+
+  assert.deepEqual(await e.istemci.auth.signOut(), { error: null });
+  assert.equal(deneme, 3);
+  await bekle();
+  assert.deepEqual([...gunluk].sort(), ['abone a', 'cikis', 'dinle', 'olay'], 'abonelik kayboldu ya da iki kez kuruldu');
+  data.subscription.unsubscribe();
+  await e.istemci.removeChannel(kanal);
+  await bekle();
+  assert.deepEqual(gunluk.slice(-2).sort(), ['birak', 'kapat a']);
+});
+
+test('düşen yüklemeden sonra bırakılan abonelik sonradan canlanmıyor', async () => {
+  const { istemci: gercek, gunluk } = sahte();
+  const e = ertelenenIstemci({ url: 'https://x' });
+  let ilk = true;
+  const { data } = e.istemci.auth.onAuthStateChange(() => {});
+  await assert.rejects(e.yukle(async () => { if (ilk) { ilk = false; throw new Error('ağ'); } return gercek; }));
+  data.subscription.unsubscribe();
+  await e.istemci.auth.getSession();
+  await bekle();
+  assert.deepEqual(gunluk, ['dinle', 'birak']);
+});
+
 test('oturum izi: kayıtlı oturum ve giriş dönüşü çizimden önce istemciyi bekletiyor', () => {
   const yok = () => ['stajimvar:cerez-rizasi'];
   assert.equal(oturumIziVar({ search: '?q=kod&sektor=code', hash: '' }, yok), false);
