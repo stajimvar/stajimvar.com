@@ -82,6 +82,30 @@ export function yaklasanSonBasvurular(ilanlar, simdi = new Date(), adet = 3) {
     });
 }
 
+/*
+  SON BAŞVURU SÜZGECİ — /staj-ilanlari sol paneli. "Belirtilmemiş" ayrı bir
+  seçenek: tarihi yazmayan ilan hiçbir güne sokulmuyor, ama bulunabiliyor.
+*/
+export const SON_BASVURU_SECENEKLERI = /** @type {const} */ ([
+  { id: '7', etiket: '7 gün içinde' },
+  { id: '30', etiket: '30 gün içinde' },
+  { id: 'yok', etiket: 'Tarih belirtilmemiş' },
+]);
+
+/**
+ * İlan seçilen son başvuru aralığında mı. Süresi geçmiş ilan hiçbir güne
+ * girmiyor: daysUntilDeadline geçmişi 0'a kırpıyor, o yüzden takvim günü
+ * ayrıca karşılaştırılıyor. Bozuk tarih "belirtilmemiş" sayılıyor.
+ */
+export function sonBasvuruUyuyorMu(sonBasvuru, secim, simdi = new Date()) {
+  if (secim === 'all') return true;
+  const gun = sonBasvuru ? calendarDay(sonBasvuru) : null;
+  if (secim === 'yok') return gun == null;
+  const bugun = calendarDay(simdi);
+  if (gun == null || bugun == null || gun < bugun) return false;
+  return daysUntilDeadline(sonBasvuru, simdi) <= Number(secim);
+}
+
 /**
  * Bölge haplarındaki sayılar. Ülke dağılımı (`facets.countries`) sunucuda
  * bütün yayındaki ilanlardan, seçili ülkeden bağımsız sayılıyor; ülkesi
