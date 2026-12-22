@@ -3,7 +3,7 @@ import { Bookmark, ChevronRight, Clock } from 'lucide-react';
 import { konuEtiketi, rehberOkumaDakika, type Rehber } from '../data/rehberler';
 import { tarihMetni } from '../lib/tarih.mjs';
 import { YUZEY } from '../ui/tokens';
-import { rehberKapagi } from '../lib/lcp-gorselleri.mjs';
+import { REHBER_KART_BOYUTLARI, REHBER_SATIR_BOYUTLARI, rehberKapagi, rehberKapagiKucuk } from '../lib/lcp-gorselleri.mjs';
 
 /**
  * Rehber kartı ve iskeleti.
@@ -95,14 +95,16 @@ export const RehberKarti: React.FC<KartProps> = ({
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-gray-100 sm:aspect-auto sm:h-36">
         <picture>
           <source
-            srcSet={rehberKapagi(rehber.slug, 'avif')}
+            srcSet={`${rehberKapagiKucuk(rehber.slug)} 640w, ${rehberKapagi(rehber.slug, 'avif')} 720w`}
+            sizes={REHBER_KART_BOYUTLARI}
             type="image/avif"
           />
           <img
+            /* `loading` `src`'den ÖNCE: React öznitelikleri sırayla yazıyor, sonra gelirse görsel tembel sayılmadan isteniyor. */
+            loading="lazy"
             src={rehberKapagi(rehber.slug, 'webp')}
             alt=""
             aria-hidden="true"
-            loading="lazy"
             decoding="async"
             width={720}
             height={405}
@@ -275,20 +277,29 @@ export const RehberIzgarasi: React.FC<{
  * içine düğme koymak geçersiz HTML olurdu.
  * ------------------------------------------------------------------ */
 
-/** Rehber kapağı — kartla AYNI sürümlü dosyalar. */
-export const RehberKapagi: React.FC<{ slug: string; oncelikli?: boolean }> = ({ slug, oncelikli = false }) => (
+/**
+ * Rehber kapağı — kartla AYNI sürümlü dosyalar. `boyutlar` verilirse küçük
+ * kopya da seçenek; verilmezse büyük kapak (yazı girişi, öne çıkan kart) ve
+ * ön render'ın önden istediği TEK dosya.
+ */
+export const RehberKapagi: React.FC<{ slug: string; oncelikli?: boolean; boyutlar?: string }> = ({
+  slug,
+  oncelikli = false,
+  boyutlar,
+}) => (
   <picture>
     <source
-      srcSet={rehberKapagi(slug, 'avif')}
+      srcSet={boyutlar ? `${rehberKapagiKucuk(slug)} 640w, ${rehberKapagi(slug, 'avif')} 720w` : rehberKapagi(slug, 'avif')}
+      sizes={boyutlar}
       type="image/avif"
     />
     <img
-      src={rehberKapagi(slug, 'webp')}
-      alt=""
-      aria-hidden="true"
       loading={oncelikli ? 'eager' : 'lazy'}
       /* Rehber sayfasının kapağı mobilde LCP öğesi; ön render onu `preload` ile de istiyor. */
       fetchPriority={oncelikli ? 'high' : undefined}
+      src={rehberKapagi(slug, 'webp')}
+      alt=""
+      aria-hidden="true"
       decoding="async"
       width={720}
       height={405}
@@ -396,7 +407,7 @@ export const RehberSatiri: React.FC<KartProps> = ({
     <article className="group relative flex gap-3 py-3">
       {/* 88 × 66 küçük görsel, metinle arası 12 px (`gap-3`). */}
       <div className="relative h-[66px] w-[88px] shrink-0 overflow-hidden rounded-lg bg-gray-100">
-        <RehberKapagi slug={rehber.slug} />
+        <RehberKapagi slug={rehber.slug} boyutlar={REHBER_SATIR_BOYUTLARI} />
       </div>
       <div className="min-w-0 flex-1">
         <h3 className="line-clamp-2 text-base font-semibold leading-[22px] text-slate-900">

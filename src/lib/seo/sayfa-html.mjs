@@ -8,6 +8,34 @@
  */
 import { kacir } from './metin.mjs';
 import { SITE } from './ilan-sayfasi.mjs';
+import { rehberBannerHtml, rehberBannerOnYukle, rehberKapagi, rehberKapakGovdeHtml } from '../lcp-gorselleri.mjs';
+import { gosterilecekBannerlar } from '../rehber-bannerlari.mjs';
+
+/*
+  REHBERİN İLK EKRAN GÖRSELİ GÖVDEDE (23 Aralık 2026)
+
+  Kapak önden istense de ekrana ancak React çizince geliyordu: kısa özetli
+  yazıda sayfanın en büyük öğesi kapak, yani LCP bütün JavaScript'i
+  bekliyordu. /rehber'de aynısı ilk banner için geçerli. Görsel artık ilk
+  HTML'de, uygulamadaki yerinde (başlık ve özetin altında) duruyor; adresler
+  React'tekiyle aynı, ikinci kez inmiyor.
+*/
+function rehberIlkGorseli(yol, s) {
+  if (!s.govde) return s;
+  if (yol === '/rehber') {
+    const [ilk] = gosterilecekBannerlar();
+    if (!ilk) return s;
+    return {
+      ...s,
+      onYukle: rehberBannerOnYukle(ilk.dosya),
+      govde: s.govde.replace('<main>', () => `<main>${rehberBannerHtml(ilk)}`),
+    };
+  }
+  const slug = /^\/rehber\/([a-z0-9-]+)$/.exec(yol)?.[1];
+  /* `onYukle` yoksa kapak dosyası da yok (scripts/onrender): kırık görsel yazılmıyor. */
+  if (!slug || !s.onYukle?.some((g) => g.href === rehberKapagi(slug, 'avif'))) return s;
+  return { ...s, govde: s.govde.replace('</p>', () => `</p>${rehberKapakGovdeHtml(slug)}`) };
+}
 
 /*
   KIRINTI YOLU (BreadcrumbList) — adresten üretiliyor.
@@ -129,10 +157,11 @@ export const ONRENDER_ALT_BILGI =
 /**
  * @param {string} kabuk   kökü boş uygulama kabuğu (dist/_onrender/kabuk.html)
  * @param {string} yol     "/ilan/x" gibi
- * @param {object} s       { baslik, aciklama, govde?, gorunurGovde?, jsonLd?, gorsel?, dizinDisi?, tohum? }
+ * @param {object} sayfa   { baslik, aciklama, govde?, gorunurGovde?, jsonLd?, gorsel?, dizinDisi?, tohum? }
  * @param {object} o       { iskelet } — gövde yoksa çizilecek açılış iskeleti
  */
-export function sayfaHtml(kabuk, yol, s, o = {}) {
+export function sayfaHtml(kabuk, yol, sayfa, o = {}) {
+  const s = rehberIlkGorseli(yol, sayfa);
   let html = kabuk;
   const tamAdres = SITE + yol;
 
@@ -194,6 +223,7 @@ export function sayfaHtml(kabuk, yol, s, o = {}) {
           g.href ? `href="${kacir(g.href)}"` : '',
           g.srcset ? `imagesrcset="${kacir(g.srcset)}"` : '',
           g.sizes ? `imagesizes="${kacir(g.sizes)}"` : '',
+          g.media ? `media="${kacir(g.media)}"` : '',
           g.type ? `type="${kacir(g.type)}"` : '',
           'fetchpriority="high"',
         ].filter(Boolean);
