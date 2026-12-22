@@ -18,9 +18,9 @@
  * /ilan/<adres> isteğinde ara katman ilanı Supabase'ten ANONİM anahtarla
  * okuyor (satır politikası yalnız `status = 'published'` olanı açıyor) ve
  * sayfayı derlemeyle AYNI modülle çiziyor (ilan-sayfasi.mjs, sayfa-html.mjs).
- * Sonuç kenar önbelleğinde kısa süre tutuluyor (60 sn taze + 300 sn bayat,
- * onbellek-politikasi.mjs); yani bir değişiklik en geç birkaç dakikada
- * görünüyor ve veritabanına giden istek sayısı sınırlı.
+ * Sonuç kenar önbelleğinde kısa süre tutuluyor (60 sn taze + 1 saat bayat,
+ * onbellek-politikasi.mjs); bayat kopyayı alan istek arkada tazeliyor,
+ * açılan sayfa da ilanı canlı okuyor. Veritabanına giden istek sayısı sınırlı.
  *
  *   tek eşleşme, adres kanonik      200, görünür ilan + canonical + JSON-LD
  *   tek eşleşme, adres farklı       301 → kanonik adres (eski başlık,
@@ -60,13 +60,13 @@ const BENZER_ADAY_SINIRI = 200;
 const BENZER_ZAMAN_ASIMI_MS = 1500;
 
 /** StajımVar özeti: zorunsuz. Okunamazsa ilan özetsiz (ve reklamsız) çiziliyor. */
-async function ozetGetir(ayar, getir, kimlik) {
+async function ozetGetir(ayar, getir, aralik) {
   try {
     return await zorunluVeriGetir({
       kaynak: 'ilan-ozeti',
       taban: ayar.taban,
       anahtar: ayar.anahtar,
-      yol: `/rest/v1/ilan_ozetleri?listing_id=eq.${kimlik}&select=${encodeURIComponent(OZET_SECIMI)}`,
+      yol: `/rest/v1/ilan_ozetleri?${aralik}&limit=2&select=${encodeURIComponent(OZET_SECIMI)}`,
       zamanAsimiMs: BENZER_ZAMAN_ASIMI_MS,
       deneme: 1,
       getir,
@@ -112,20 +112,34 @@ export async function ilanIsteginiCoz({ yol, ayar, getir, kabukGetir, gorselVarM
   const cozum = ilanAdresiniCoz(parca);
   if (!cozum) return { tur: 404 };
 
-  const suzgec = cozum.tamKimlik
-    ? `id=eq.${cozum.tamKimlik}`
-    : `id=gte.${cozum.onek}-0000-0000-0000-000000000000&id=lte.${cozum.onek}-ffff-ffff-ffff-ffffffffffff`;
+  const suzgecYaz = (sutun) => cozum.tamKimlik
+    ? `${sutun}=eq.${cozum.tamKimlik}`
+    : `${sutun}=gte.${cozum.onek}-0000-0000-0000-000000000000&${sutun}=lte.${cozum.onek}-ffff-ffff-ffff-ffffffffffff`;
+  const suzgec = suzgecYaz('id');
+  /*
+    HEPSİ AYNI ANDA (23 Aralık 2026): kabuk, benzer ilanlar ve özet eskiden
+    ilan satırı geldikten SONRA isteniyordu; önbellekte olmayan her açılış iki
+    veritabanı turu bekliyordu. Üçü de ilanın kendisine ihtiyaç duymuyor (özet
+    aynı kimlik aralığıyla sorulabiliyor). İkisi zorunsuz ve kendi hatasını
+    yutuyor; yönlenen ya da olmayan ilanda sonuçları beklenmiyor.
+  */
+  const ilanSozu = zorunluVeriGetir({
+    kaynak: 'ilan',
+    taban: ayar.taban,
+    anahtar: ayar.anahtar,
+    yol: `/rest/v1/listings?status=eq.published&${suzgec}&limit=2&select=${encodeURIComponent(ILAN_SECIMI)}`,
+    zamanAsimiMs: KENAR_ZAMAN_ASIMI_MS,
+    deneme: 2,
+    getir,
+  });
+  const yanVeri = Promise.all([
+    kabukGetir().catch(() => null),
+    benzerAdaylari(ayar, getir),
+    ozetGetir(ayar, getir, suzgecYaz('listing_id')),
+  ]);
   let satirlar;
   try {
-    satirlar = await zorunluVeriGetir({
-      kaynak: 'ilan',
-      taban: ayar.taban,
-      anahtar: ayar.anahtar,
-      yol: `/rest/v1/listings?status=eq.published&${suzgec}&limit=2&select=${encodeURIComponent(ILAN_SECIMI)}`,
-      zamanAsimiMs: KENAR_ZAMAN_ASIMI_MS,
-      deneme: 2,
-      getir,
-    });
+    satirlar = await ilanSozu;
   } catch (hata) {
     return { tur: 'yedek', neden: hata?.message || 'veri okunamadı' };
   }
@@ -139,11 +153,7 @@ export async function ilanIsteginiCoz({ yol, ayar, getir, kabukGetir, gorselVarM
   const kanonik = ilanYolu(ilan);
   if (yol !== kanonik) return { tur: 301, konum: kanonik };
 
-  const [kabuk, adaylar, ozetler] = await Promise.all([
-    kabukGetir(),
-    benzerAdaylari(ayar, getir),
-    ozetGetir(ayar, getir, ilan.id),
-  ]);
+  const [kabuk, adaylar, ozetler] = await yanVeri;
   if (!kabuk) return { tur: 'yedek', neden: 'kabuk okunamadı' };
   ozetleriBagla([ilan], ozetler);
 

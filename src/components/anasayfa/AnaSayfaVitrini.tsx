@@ -24,6 +24,7 @@ import {
 import type { InternshipListing, StudentProfile } from '../../types';
 import type { PublishedListingsCatalogPage } from '../../lib/queries';
 import { fetchPopulerIlanlar, fetchSonBasvuruIlanlari } from '../../lib/queries/anasayfa';
+import { ilanBellegi } from '../../lib/ilan-ayrinti';
 import { fetchOpportunities, fetchSavedListingIds, toggleSavedListing, type Opportunity } from '../../lib/opportunities';
 import { firsatKategorisi } from '../../lib/firsat-kategori.mjs';
 import { kariyerTakvimi } from '../../lib/kariyer-takvimi.mjs';
@@ -168,6 +169,10 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   }, []);
 
   const simdi = React.useMemo(() => new Date(), []);
+  /* Bu iki listenin ilanları katalog sayfasında olmayabiliyor; ilan sayfası onlarda da beklemeden açılsın. */
+  React.useEffect(() => {
+    ilanBellegi.onBilgiYaz([...(populer ?? []), ...(sonBasvuru ?? [])]);
+  }, [populer, sonBasvuru]);
   const ks = katalogSayilari(katalog);
   const fs = firsatSayilari(firsatlar ?? []);
   const bannerlar = React.useMemo(() => anaSayfaBannerlari({ simdi, firsatlar }), [simdi, firsatlar]);

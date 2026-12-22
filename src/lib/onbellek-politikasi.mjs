@@ -133,6 +133,33 @@ export const BELGE_TAZELIK_SN = 60;
 export const BELGE_BAYAT_SN = 300;
 
 /**
+ * İLAN SAYFASINDA BAYAT PENCERE 1 SAAT (23 Aralık 2026)
+ *
+ * Tek bir ilana dakikada bir ziyaret gelmiyor; 5 dakikalık pencerede hemen
+ * her doğrudan açılış veritabanını bekliyordu. Bayat kopya ANINDA gidiyor,
+ * tazeleme arkada; kapanan ilanın kopyası o tazelemede siliniyor ve açılan
+ * sayfa ilanı canlı veriden yeniden okuyup "bulunamadı"ya geçiyor.
+ *
+ * YALNIZ DERLEME KİMLİĞİ BİLİNİYORSA: bir saatlik kopya, arada yayın
+ * çıktıysa artık olmayan /assets adlarını taşırdı. Kimlik anahtarda
+ * (`onbellekAnahtariAdresi`), yani yeni yayın eski kopyayı hiç görmüyor.
+ */
+export const ILAN_BAYAT_SN = 3600;
+
+/**
+ * Cache API'ye YAZILAN kopyanın başlığı — ziyaretçiye giden değil.
+ *
+ * Ölçüldü (canlı, 23 Aralık 2026): kopya `s-maxage=60` ile yazılınca 80
+ * saniye sonraki istek `HIT-BAYAT` değil `MISS` oluyordu. Cloudflare süreyi
+ * uyguluyor (yerel wrangler uygulamıyordu, bkz. `kopyaKarari`), yani bayat
+ * pencere canlıda hiç çalışmıyordu. Saklama süresi pencerenin tamamı;
+ * taze/bayat kararı yine yazılma damgasından.
+ */
+export function saklamaBasligi(bayatSn) {
+  return `public, max-age=0, s-maxage=${BELGE_TAZELIK_SN + bayatSn}`;
+}
+
+/**
  * Bir kopyanın yaşına göre ne yapılacağı.
  *
  * NEDEN ELLE HESAPLANIYOR
@@ -147,10 +174,10 @@ export const BELGE_BAYAT_SN = 300;
  * karar burada veriliyor. Böylece yerelde ölçtüğümüz davranış canlıda da
  * aynı.
  */
-export function kopyaKarari(yasSn) {
+export function kopyaKarari(yasSn, bayatSn = BELGE_BAYAT_SN) {
   if (!Number.isFinite(yasSn) || yasSn < 0) return 'yok';
   if (yasSn <= BELGE_TAZELIK_SN) return 'taze';
-  if (yasSn <= BELGE_TAZELIK_SN + BELGE_BAYAT_SN) return 'bayat';
+  if (yasSn <= BELGE_TAZELIK_SN + bayatSn) return 'bayat';
   return 'yok';
 }
 
@@ -164,10 +191,12 @@ export function kopyaKarari(yasSn) {
  *
  * Ülke seçimi istemcide okunuyor (src/components/useGlobalListingPreferences.ts),
  * HTML'i değiştirmiyor.
+ *
+ * `derleme` verilirse anahtara giriyor: her yayın kendi kopyalarını tutuyor.
  */
-export function onbellekAnahtariAdresi(url) {
+export function onbellekAnahtariAdresi(url, derleme = null) {
   const u = new URL(url);
-  return `${u.origin}${u.pathname}`;
+  return `${u.origin}${u.pathname}${derleme ? `?derleme=${encodeURIComponent(derleme)}` : ''}`;
 }
 
 /**
