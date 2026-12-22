@@ -121,13 +121,57 @@ export function parcaHaritasi(giris, bilgi) {
   return harita;
 }
 
+/**
+ * İLK EKRANIN İKONLARI AYRI (23 Aralık 2026)
+ *
+ * Bütün ekranların ikonları tek parçadaydı ve sayfa bağlanmadan önce hepsi
+ * iniyordu. Giriş grafiğiyle ana sayfa vitrininin adıyla içe aktardıkları
+ * "ikonlar"da kalıyor, ötekiler "ikonlar-diger"de; onu yalnız gerektiren
+ * ekranlar indiriyor. Küme yine ancak kullanılan ikonlar değişince değişiyor.
+ *
+ * @param {Iterable<string>} modulIdleri ilk ekranın modülleri
+ * @param {(id: string) => ({code?: string|null, importedIds: readonly string[]} | null)} bilgi
+ * @returns {Set<string> | null} ikon dosyası kimlikleri; okunamazsa null
+ */
+export function ilkIkonlar(modulIdleri, bilgi) {
+  const adlar = new Set();
+  let dizin = null;
+  for (const id of modulIdleri) {
+    const m = bilgi(id);
+    if (!m) continue;
+    for (const [, liste] of (m.code ?? '').matchAll(/import\s*\{([^}]*)\}\s*from\s*["']lucide-react["']/g)) {
+      for (const p of liste.split(',')) if (p.trim()) adlar.add(p.trim().split(/\s+as\s+/)[0]);
+      dizin ??= m.importedIds.find((i) => duz(i).includes('/node_modules/lucide-react/')) ?? null;
+    }
+  }
+  const kaynak = dizin && bilgi(dizin);
+  if (!kaynak?.code) return null;
+  const dosyalar = new Set();
+  for (const [, liste, yol] of kaynak.code.matchAll(/export\s*\{([^}]*)\}\s*from\s*["']\.\/(icons\/[^"']+)["']/g)) {
+    if (liste.split(',').some((p) => adlar.has(p.trim().split(/\s+as\s+/).pop()))) dosyalar.add(yol);
+  }
+  if (!dosyalar.size) return null;
+  return new Set(kaynak.importedIds.filter((i) => dosyalar.has(duz(i).split('/lucide-react/dist/esm/')[1])));
+}
+
 /** Rollup `manualChunks` işlevi. Giriş grafiği ilk çağrıda bir kez hesaplanıyor. */
-export function paketBolucu(girisYolu) {
+export function paketBolucu(girisYolu, ilkEkranModulleri = []) {
   let harita = null;
+  let ikonlar = null;
   return (id, { getModuleInfo }) => {
     if (!harita) {
       harita = getModuleInfo(girisYolu) ? parcaHaritasi(girisYolu, getModuleInfo) : new Map();
+      const giris = new Set();
+      const yigin = [girisYolu, ...ilkEkranModulleri];
+      while (yigin.length) {
+        const m = yigin.pop();
+        if (giris.has(m) || duz(m).includes('/node_modules/')) continue;
+        giris.add(m);
+        yigin.push(...(getModuleInfo(m)?.importedIds ?? []));
+      }
+      ikonlar = ilkIkonlar(giris, getModuleInfo);
     }
+    if (ikonlar && duz(id).includes('/node_modules/lucide-react/dist/esm/icons/') && !ikonlar.has(id)) return 'ikonlar-diger';
     return harita.get(id) ?? kutuphaneParcasi(id) ?? undefined;
   };
 }
