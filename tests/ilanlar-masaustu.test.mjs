@@ -123,7 +123,7 @@ test('bölge sayıları: ülke dağılımından; Tümü yalnız kendi görünüm
 });
 
 test('masaüstü üst bölümü yalnız lg ve üstünde; telefonda şerit olduğu gibi', () => {
-  assert.match(gorunum, /<div className="hidden lg:!mb-0 lg:block">\s*<p className="sr-only">\{\(sonucSayisi \?\? gosterilecekToplam\)\.toLocaleString\('tr-TR'\)\} ilan listeleniyor<\/p>\s*<div className="flex flex-wrap items-center gap-2">\s*<ul aria-label="Bölge"/);
+  assert.match(gorunum, /<div className="hidden lg:!mb-0 lg:block">\s*<p className="sr-only">\{\(sonucSayisi \?\? gosterilecekToplam\)\.toLocaleString\('tr-TR'\)\} ilan listeleniyor<\/p>\s*<div className="flex flex-wrap items-center gap-1">\s*<ul aria-label="Bölge"/);
   assert.match(gorunum, /id="ilan-arama-genis"/);
   assert.match(gorunum, /id="ilan-siralama-genis"/);
   assert.equal(gorunum.split('ilan listeleniyor').length, 2, 'sayaç yalnız ekran okuyucuda');
@@ -180,15 +180,26 @@ test('son başvuru süzgeci sayılıyor, temizleniyor; rozet panelin bütün sü
   assert.match(temizle, /setSearchQuery\(''\)/);
   assert.match(temizle, /bolumSec\(''\)/);
   /* Kayıtlı arama son başvuruyu bilmiyor: seçiliyken "kaydet" yok (alan ile aynı kural). */
-  assert.match(gorunum, /onToast && seciliAlanlar\.length === 0 && sonBasvuruSecimi === 'all' && \(/);
+  assert.match(gorunum, /onToast && seciliAlanlar\.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && \(/);
 });
 
-test('"Sana Uygun İlanlar" yalnız girişli öğrenciye, gerçek bağlantıyla ana sayfaya', () => {
-  const bas = gorunum.indexOf('{!anaGiris && student?.id && !kendiSirketId && (');
-  assert.ok(bas > 0 && bas < gorunum.indexOf('id="one-cikan-sirketler-sag"'));
-  const kartParcasi = gorunum.slice(bas, gorunum.indexOf('</a>', bas));
-  assert.match(kartParcasi, /href="\/"/);
-  assert.match(kartParcasi, /Sana Uygun İlanlar/);
+test('"Sana Uygun" hapı: yalnız girişli öğrenciye, Yurt Dışı ile görünüm arasında, yerinde süzüyor', () => {
+  assert.match(gorunum, /const uygunHapiVar = Boolean\(giris && student\?\.id && !kendiSirketId\);/);
+  const ust = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('sinif="lg:hidden"'));
+  const yerler = ['aria-label="Bölge"', 'aria-label="Sana Uygun İlanlar"', 'aria-label="Görünüm"'].map((x) => ust.indexOf(x));
+  assert.ok(yerler[0] > 0 && yerler[0] < yerler[1] && yerler[1] < yerler[2], `sıra: ${yerler}`);
+  assert.match(ust, /\{uygunHapiVar && \(/);
+  assert.match(ust, /aria-pressed=\{uygunAcik\}/);
+  assert.match(ust, /setUygunSecili\(\(o\) => !o\)/, 'tekrar basınca kapanıyor');
+  /* Sağ sütundaki kart kalktı: aynı şey iki yerde yok. */
+  assert.equal(gorunum.split('aria-label="Sana Uygun İlanlar"').length, 2);
+  /* Sayılıyor, temizleniyor, boş sonuç ekranında adıyla kaldırılıyor; kayıtlı arama onu bilmiyor. */
+  assert.match(gorunum.match(/const acikSuzgecSayisi =[\s\S]+?;\n/)[0], /uygunAcik \? 1 : 0/);
+  assert.match(gorunum.match(/const suzgecleriTemizle = \(\) => \{[\s\S]+?\n {2}\};/)[0], /setUygunSecili\(false\)/);
+  assert.match(gorunum, /ekle\(uygunAcik, 'Sana uygun', 'uygun'/);
+  /* Profil yetersizken "ilan yok" değil, neden yazılı. */
+  assert.match(gorunum, /\{uygunAcik && !uygunluk \? \(/);
+  assert.match(gorunum, /bölümün ya da şehrin gerekli/);
 });
 
 test('sağ sütun: kartlar yalnız veri varken; şirket sayfası olmadığı için "Tümünü Gör" yok', () => {

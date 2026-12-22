@@ -65,10 +65,34 @@ function sehirUyar(ilan, sehirler) {
   return Boolean(ham) && sehirler.some((s) => new RegExp(`(^|[^a-z])${s}([^a-z]|$)`).test(ham));
 }
 
-function sonBasvuruZamani(ilan, bugun) {
+function sonBasvuruZamani(ilan) {
   const t = Date.parse(ilan?.applicationDeadline ?? '');
   if (!Number.isFinite(t)) return null;
   return t;
+}
+
+/**
+ * TEK İLANIN UYGUNLUĞU — ana sayfadaki "Senin İçin" ile /staj-ilanlari'daki
+ * "Sana Uygun" hapı aynı ölçüyü kullanıyor (22 Aralık 2026); kural bir yerde.
+ *
+ * Kademe: 0 bölüm+şehir, 1 bölüm, 2 şehir, 3 eşleşme yok. Süresi geçen ilan
+ * `null`. Profilde ne bölüm ne şehir varsa ölçü yok: fonksiyon yerine `null`.
+ */
+export function uygunlukOlcer(ogrenci, bugun = new Date()) {
+  if (!ogrenci?.id) return null;
+  const alan = ogrenciAlani(ogrenci);
+  const sehirler = ogrenciSehirleri(ogrenci);
+  if (!alan && !sehirler.length) return null;
+  const bugunBasi = new Date(bugun);
+  bugunBasi.setHours(0, 0, 0, 0);
+  const simdi = bugunBasi.getTime();
+  return (ilan) => {
+    const bitis = sonBasvuruZamani(ilan);
+    if (bitis !== null && bitis < simdi) return null;
+    const skor = alan ? bolumSkoru(ilan, alan) : 0;
+    const sehir = sehirUyar(ilan, sehirler);
+    return { skor, bitis, kademe: skor > 0 ? (sehir ? 0 : 1) : sehir ? 2 : 3 };
+  };
 }
 
 /**
@@ -90,36 +114,20 @@ export function seninIcinSec(kayitlar, ogrenci, secenek = {}) {
     bugun = new Date(),
     ilanOf = (k) => k,
   } = secenek;
-  if (!ogrenci?.id) return null;
-  const alan = ogrenciAlani(ogrenci);
-  const sehirler = ogrenciSehirleri(ogrenci);
-  if (!alan && !sehirler.length) return null;
-
-  const bugunBasi = new Date(bugun);
-  bugunBasi.setHours(0, 0, 0, 0);
-  const simdi = bugunBasi.getTime();
+  const olc = uygunlukOlcer(ogrenci, bugun);
+  if (!olc) return null;
 
   const adaylar = (Array.isArray(kayitlar) ? kayitlar : [])
     .map((k, i) => {
       const ilan = ilanOf(k);
-      const bitis = sonBasvuruZamani(ilan, bugun);
-      return {
-        k,
-        i,
-        id: String(ilan?.id ?? ''),
-        skor: alan ? bolumSkoru(ilan, alan) : 0,
-        sehir: sehirUyar(ilan, sehirler),
-        bitis,
-      };
+      return { k, i, id: String(ilan?.id ?? ''), olcum: olc(ilan) };
     })
-    .filter((x) => x.id && !haric.has(x.id))
-    .filter((x) => x.bitis === null || x.bitis >= simdi);
+    .filter((x) => x.id && !haric.has(x.id) && x.olcum)
+    .map(({ olcum, ...x }) => ({ ...x, ...olcum }));
 
-  /* Kademe: 0 bölüm+şehir, 1 bölüm, 2 şehir, 3 geri kalan (en yeniler). */
-  const kademe = (x) => (x.skor > 0 ? (x.sehir ? 0 : 1) : x.sehir ? 2 : 3);
   adaylar.sort((a, b) => {
-    const ka = kademe(a);
-    const kb = kademe(b);
+    const ka = a.kademe;
+    const kb = b.kademe;
     if (ka !== kb) return ka - kb;
     if (a.skor !== b.skor) return b.skor - a.skor;
     /* En yeniler kademesinde katalog sırası korunuyor. */
@@ -134,6 +142,6 @@ export function seninIcinSec(kayitlar, ogrenci, secenek = {}) {
   const secilen = sirketBasinaYay(adaylar, ANASAYFA_SIRKET_BASINA_KART, (x) => ilanOf(x.k)).slice(0, adet);
   if (secilen.length < enAz) return null;
   /* En az bir gerçek eşleşme yoksa "senin için" demek yanlış olur. */
-  if (!secilen.some((x) => kademe(x) < 3)) return null;
-  return { kayitlar: secilen.map((x) => x.k), bolumVar: Boolean(alan), sehirVar: sehirler.length > 0 };
+  if (!secilen.some((x) => x.kademe < 3)) return null;
+  return { kayitlar: secilen.map((x) => x.k), bolumVar: Boolean(ogrenciAlani(ogrenci)), sehirVar: ogrenciSehirleri(ogrenci).length > 0 };
 }

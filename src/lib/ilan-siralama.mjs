@@ -28,12 +28,13 @@
 /** @type {SiralamaDegeri} */
 export const VARSAYILAN_SIRALAMA = 'newest';
 
-/** @type {ReadonlyArray<{ deger: SiralamaDegeri, etiket: string }>} */
+/* `kisa`: /staj-ilanlari masaüstü satırında görünen ad; uzunu satırı ikiye bölüyordu (656 px, ölçüldü). */
+/** @type {ReadonlyArray<{ deger: SiralamaDegeri, etiket: string, kisa: string }>} */
 export const SIRALAMA_SECENEKLERI = Object.freeze([
-  { deger: 'newest', etiket: 'En yeni' },
-  { deger: 'deadline_asc', etiket: 'Son başvuru tarihi yaklaşan' },
-  { deger: 'deadline_desc', etiket: 'Son başvuru tarihi en uzak' },
-  { deger: 'company_asc', etiket: 'Şirket adına göre A–Z' },
+  { deger: 'newest', etiket: 'En yeni', kisa: 'En yeni' },
+  { deger: 'deadline_asc', etiket: 'Son başvuru tarihi yaklaşan', kisa: 'Yaklaşan' },
+  { deger: 'deadline_desc', etiket: 'Son başvuru tarihi en uzak', kisa: 'En uzak' },
+  { deger: 'company_asc', etiket: 'Şirket adına göre A–Z', kisa: 'A–Z' },
 ]);
 
 /** Bilinmeyen değer varsayılana düşüyor; seçici dışarıdan bozuk değer alamaz. */

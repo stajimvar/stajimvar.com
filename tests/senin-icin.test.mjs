@@ -103,3 +103,21 @@ test('giriş yapan öğrencide "Senin için" yeni eklenenlerin üstünde, bilgis
   assert.match(mv, /\{seninIcin && \(!sayfali \|\| masaustuSayfa === 0\) && \(/);
   assert.match(mv, /gosterilenIlanlar\.slice\(0, ANASAYFA_LISTE_KART\)/);
 });
+
+test('uygunlukOlcer: "Senin İçin" ile aynı ölçü; eşleşmeyen kademe 3, süresi geçen null, yetersiz profil null', async () => {
+  const { uygunlukOlcer: olcer, seninIcinSec: sec } = await import('../src/lib/senin-icin.mjs');
+  const bugun = new Date('2026-12-22T09:00:00+03:00');
+  assert.equal(olcer(null, bugun), null);
+  assert.equal(olcer({ id: 'x' }, bugun), null);
+  const ogrenci = { id: 'x', city: 'Ankara' };
+  const ilanlar = [
+    { id: '1', title: 'Stajyer', companyName: 'A', city: 'İzmir' },
+    { id: '2', title: 'Stajyer', companyName: 'B', city: 'Ankara' },
+    { id: '3', title: 'Stajyer', companyName: 'C', il: 'Ankara', applicationDeadline: '2026-12-01' },
+  ];
+  const olc = olcer(ogrenci, bugun);
+  assert.equal(olc(ilanlar[0]).kademe, 3);
+  assert.equal(olc(ilanlar[1]).kademe, 2);
+  assert.equal(olc(ilanlar[2]), null);
+  assert.deepEqual(sec(ilanlar, ogrenci, { enAz: 1, bugun }).kayitlar.map((x) => x.id), ['2', '1']);
+});
