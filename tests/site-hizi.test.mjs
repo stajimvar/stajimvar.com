@@ -28,7 +28,9 @@ test('adında özet olmayan dosyalar bir gün önbellekte; immutable yalnız /as
 });
 
 test('vitrin yüklenirken alt bilgi ekrana girmiyor; kategori satırlarının yeri ayrılı', () => {
-  assert.match(APP, /<Suspense fallback=\{<div className="min-h-screen" aria-busy="true" \/>\}>\s*<AnaSayfaVitrini/);
+  assert.match(APP, /<Suspense fallback=\{<AnaSayfaYedegi \/>\}>\s*<AnaSayfaVitrini/);
+  const yedek = oku('src/components/anasayfa/AnaSayfaYedegi.tsx');
+  assert.match(yedek, /<div className="min-h-screen" aria-busy="true">/);
   assert.match(VITRIN, /grid grid-cols-3 gap-2 content-start \$\{firsatlarHazir \? '' : 'min-h-24'\}/);
   assert.match(VITRIN, /xl:grid-cols-5 \$\{firsatlarHazir \? '' : 'lg:max-xl:min-h-32'\}/);
 });

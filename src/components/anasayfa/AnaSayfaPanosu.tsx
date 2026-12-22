@@ -123,7 +123,8 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
                 /* Zamanını `digerleri` belirliyor; `lazy` olsaydı gizli katman boş kalabiliyordu. */
                 loading="eager"
                 fetchPriority={i === 0 ? 'high' : 'low'}
-                decoding="async"
+                /* İlk görsel ön render'da zaten ekranda; `async` olsaydı devralırken bir kare boş kalırdı. */
+                decoding={i === 0 ? 'sync' : 'async'}
                 onLoad={() => geldi(i)}
                 onError={() => geldi(i)}
                 className="h-full w-full object-cover"

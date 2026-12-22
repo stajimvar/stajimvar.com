@@ -45,7 +45,8 @@ import url from 'node:url';
 import { kartYaz } from './og-kartlari.mjs';
 import { guvenliDisAdres } from '../src/lib/guvenli-url.mjs';
 import { kunye, YAZAR } from '../src/lib/rehber-kunye.mjs';
-import { PANO_BOYUTLARI, panoGorseli, rehberKapagi } from '../src/lib/lcp-gorselleri.mjs';
+import { PANO_BOYUTLARI, panoGorseli, panoIlkGorselHtml, rehberKapagi } from '../src/lib/lcp-gorselleri.mjs';
+import { ilkBoyamaSirasi, sayfaKritigi } from '../src/lib/seo/kritik-css.mjs';
 import { ANASAYFA_PANOSU } from '../src/lib/anasayfa-panosu.mjs';
 /*
   ORTAK MODÜLLER (12 Ekim 2026): metin araçları, ilan sayfası ve sayfa HTML
@@ -950,32 +951,23 @@ if (!ACILIS_ISKELETI) {
 }
 
 /*
-  STİL ETİKETİNİ SCRIPT'İN ÖNÜNE AL
+  İLK BOYAMA SIRASI
 
-  Vite `<script type="module">` etiketini `<link rel="stylesheet">`
-  etiketinden ÖNCE yazıyor. Tarayıcı etiketleri sırayla görüyor; script
-  önce geldiğinde stil dosyasının indirilmesi de o kadar geç başlıyor.
-  Aradaki boşlukta HTML çıplak çiziliyor — açılışta görülen yazı bundandı.
-
-  Etiketleri yer değiştirmek davranışı değiştirmiyor, yalnızca stil
-  isteğini öne alıyor. Vite'ın çıktısına elle dokunmak yerine burada
-  yapılıyor: derleyicinin sırası sürüm sürüm değişebilir, bu düzeltme
-  değişse de çalışır.
+  Vite tam stili ve modül betiklerini `<head>`e yazıyor; ikisi de ön render
+  gövdesinin boyanmasını geciktiriyordu. Kabuk burada sıraya giriyor: ilk
+  ekranın stili satır içi, tam stil + betikler gövdenin sonunda (gerekçe ve
+  ölçüm: lib/seo/kritik-css). Vite'ın çıktısına elle dokunulmuyor; kenardaki
+  ara katman da aynı kabuğu okuduğu için ilan ve şehir sayfaları da kapsamda.
 */
-function stiliOneAl(html) {
-  const stiller = html.match(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g);
-  if (!stiller) return html;
-  let sonuc = html;
-  for (const stil of stiller) sonuc = sonuc.replace(stil, '');
-  return sonuc.replace(
-    /([ \t]*)<script type="module"/,
-    (_, girinti) => stiller.map((s) => s.trimStart()).map((s) => girinti + s).join('') + girinti + '<script type="module"'
-  );
-}
-
-const kabuk = stiliOneAl(
-  hamKabuk.replace(/<div id="root">[\s\S]*?<\/div>(?=\s*<\/body>)/, '<div id="root"></div>')
+let tamStil = '';
+const kabuk = ilkBoyamaSirasi(
+  hamKabuk.replace(/<div id="root">[\s\S]*?<\/div>(?=\s*<\/body>)/, '<div id="root"></div>'),
+  (adres) => (tamStil += fs.readFileSync(path.join(dist, adres), 'utf8')),
 );
+if (!kabuk) {
+  console.error('ön render DURDU: dist/index.html içinde modül betiği bulunamadı.');
+  process.exit(1);
+}
 
 // Boşaltma tutmadıysa devam etmek, yanlış gövdeli 200'den fazla sayfa yazmak demek.
 if (!/<div id="root">\s*<\/div>/.test(kabuk)) {
@@ -1011,7 +1003,7 @@ const YAZILAN_ADRESLER = new Map();
 
 function sayfaYaz(yol, s) {
   YAZILAN_ADRESLER.set(yol, { dizinDisi: Boolean(s.dizinDisi), lastmod: s.lastmod || null });
-  const html = sayfaHtml(kabuk, yol, s, { iskelet: ACILIS_ISKELETI });
+  const html = sayfaKritigi(sayfaHtml(kabuk, yol, s, { iskelet: ACILIS_ISKELETI }), tamStil);
 
   /*
     DOSYA ADI: <yol>.html — <yol>/index.html DEĞİL. Dizin + index.html
@@ -2766,6 +2758,16 @@ async function main() {
       .join('') +
     '</ul></nav>';
 
+  /*
+    Ara katman /cv, /bana-uygun gibi uygulama adreslerine bu dosyayı kabuk
+    olarak veriyor. İlk boyama hızlanınca (lib/seo/kritik-css) ana sayfa
+    içeriği orada daha uzun görünürdü; adres "/" değilse gizli.
+  */
+  const anaSayfaUstu =
+    "<script>if(location.pathname!=='/')document.documentElement.setAttribute('data-baska-adres','')</script>" +
+    '<div class="sv-cubuk"></div>' +
+    panoIlkGorselHtml(ANASAYFA_PANOSU[0]);
+
   sayfaYaz('/', {
     baslik: ANA_SAYFA_BASLIGI,
     aciklama: ANA_SAYFA_ACIKLAMASI,
@@ -2784,7 +2786,7 @@ async function main() {
       onları burada çizmek çalışmayan bir arayüz göstermek olurdu.
     */
     gorunurGovde:
-      '<div class="sv-cubuk"></div>' +
+      anaSayfaUstu +
       '<div class="sv-govde">' +
       '<div class="sv-kutu sv-yan"></div>' +
       '<main class="sv-liste">' +

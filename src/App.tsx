@@ -45,6 +45,7 @@ import {
   MatchBreakdown,
   CompanyAccount,
 } from './types';
+import { AnaSayfaYedegi } from './components/anasayfa/AnaSayfaYedegi';
 import { Header } from './components/Header';
 import { MatchedInternshipsView } from './components/MatchedInternshipsView';
 import { useGlobalListingPreferences } from './components/useGlobalListingPreferences';
@@ -4808,7 +4809,7 @@ export default function App() {
                 YEDEK TAM EKRAN BOYUNDA: %60 iken alt bilgi ilk ekrana giriyor,
                 vitrin gelince aşağı fırlıyordu (telefonda CLS 0,295 ölçüldü).
               */
-              <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
+              <Suspense fallback={<AnaSayfaYedegi />}>
                 <AnaSayfaVitrini
                   ogrenci={isLoggedIn ? activeStudent : null}
                   fotografVar={sosyalAvatarYolu === undefined && !activeStudent?.avatarUrl ? null : Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}
