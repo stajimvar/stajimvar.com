@@ -370,7 +370,7 @@ interface MatchedInternshipsViewProps {
    * yalnız başlık ve giriş cümlesi adresin konusunu söylüyor. Verilmezse
    * ana sayfanın metni.
    */
-  giris?: { baslik: string; aciklama: string };
+  giris?: { baslik: string; aciklama: string; kisa: string };
   /**
    * İLK KARTLARIN ARDINDAKİ İÇERİK (15 Ekim 2026)
    *
@@ -3339,9 +3339,16 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   büyük arama kutusuyla başlıyor; başlık kartı görselden
                   kalktı, h1 ve açıklama DOM'da (ön render'daki h1 ile aynı).
                 */
-                  'pb-2 pt-3 sm:pb-0 sm:pt-0 lg:sr-only'
+                  'relative -mx-4 px-4 pb-2 pt-4 sm:mx-0 sm:px-0 sm:pb-0 sm:pt-0 lg:sr-only'
             }
           >
+            {!anaGiris && (
+              /* Telefonda başlığın sağında çok açık mavi yay; süs, görsel dosyası yok. */
+              <span
+                aria-hidden
+                className="pointer-events-none absolute right-0 top-0 h-full w-44 bg-[radial-gradient(circle_at_0%_-40%,transparent_68%,#dbeafe_69%,#eff6ff_100%)] [mask-image:linear-gradient(to_bottom,black_35%,transparent)] sm:hidden"
+              />
+            )}
             {anaGiris && (
               /*
                 Fotoğraf kullanıcının gönderdiği görselden (public/anasayfa-gorselleri,
@@ -3410,9 +3417,13 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 </button>
               </>
             )}
-            <p className={anaGiris ? 'sr-only' : 'mt-0.5 text-sm leading-5 text-gray-600 lg:mt-1.5'}>
+            <p className={anaGiris ? 'sr-only' : 'mt-0.5 hidden text-sm leading-5 text-gray-600 lg:mt-1.5 lg:block'}>
             {giris?.aciklama ?? 'Şirketlerin kariyer sayfalarından derlenen ve StajımVar’da yayımlanan staj ilanlarını keşfet.'}
             </p>
+            {giris && (
+              /* Telefonda üç satırlık açıklama yerine tek cümle: ilk kart yukarı çıkıyor. */
+              <p className="relative mt-0.5 truncate text-sm leading-5 text-gray-600 lg:hidden">{giris.kisa}</p>
+            )}
             </div>
             {anaGiris && heroTurleri.length > 0 && (
               <ul aria-label="İlan türü" className="relative flex gap-2 overflow-x-auto px-4 pb-4 pt-1 [scrollbar-width:none] sm:px-7 sm:pb-6 lg:hidden">
@@ -4034,7 +4045,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           */}
           <div ref={siralamaCubuguRef} className="scroll-mt-24">
           <SirketSeridi
-            sinif="lg:hidden"
+            /* Telefonda alt çizgi yok: ilk kart çizgiye yapışık duruyordu; ayrımı boşluk yapıyor. */
+            sinif="lg:hidden max-sm:space-y-1 max-sm:border-b-0 max-sm:pb-3"
             sagda={
               <div className="relative">
                 <label htmlFor="ilan-siralama" className="sr-only">
@@ -4311,7 +4323,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               {sayfali && gorunenIlanlar.length === 0 && (
                 <p className="py-6 text-center text-sm text-gray-500">İlanlar yükleniyor…</p>
               )}
-              <div className={`flex flex-col gap-1.5 sm:gap-3 lg:gap-2.5 ${izgaraGorunumu ? IZGARA_LISTESI : ''}`}>
+              <div className={`flex flex-col gap-1.5 sm:gap-3 lg:gap-2.5 ${anaGiris ? '' : 'max-sm:-mx-1.5 max-sm:gap-2.5'} ${izgaraGorunumu ? IZGARA_LISTESI : ''}`}>
                 {gorunenIlanlar.map(({ listing, match, hasApplied }, index) => (
                 <React.Fragment key={listing.id}>
                   {/*
@@ -4340,6 +4352,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     yuzey
                     satir={satirGorunumu}
                     yatay={yatayKart}
+                    sade={!anaGiris}
                     cografyaEtiketi={seciliBolge === 'tumu'}
                   />
                   {ilkKartlarSonrasi && index === Math.min(ANASAYFA_ILK_KART, gosterilenIlanlar.length) - 1 && ilkKartlarSonrasi}

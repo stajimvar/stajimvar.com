@@ -194,7 +194,7 @@ test('masaüstü düzeni korunuyor: her yüzey değeri sm ile geri dönüyor', (
     Kaydet sağ üst köşede; eylem orta sütunun son satırında sağda (26
     Eylül 2026). İkisi de örtünün üstünde.
   */
-  assert.match(ilan, /<div className="absolute right-2 top-2 z-10">/);
+  assert.match(ilan, /<div className=\{`absolute right-2 top-2 z-10\$\{M\(/);
   assert.match(ilan, /className=\{?[`"]relative z-10 ml-auto shrink-0[`"$]/);
 });
 

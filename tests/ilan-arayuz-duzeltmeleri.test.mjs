@@ -133,7 +133,7 @@ test('ilan kartı ve detayı tarihi merkezî biçimlendiriciden alıyor', () => 
     ['kart', kart],
     ['detay', detay],
   ]) {
-    assert.match(kaynak, /import \{ tarihMetni \} from '\.\.\/lib\/tarih\.mjs'/, ad);
+    assert.match(kaynak, /import \{ (?:kisaTarihMetni, )?tarihMetni \} from '\.\.\/lib\/tarih\.mjs'/, ad);
     assert.doesNotMatch(kaynak, /toLocaleDateString/, `${ad}: elle biçimlendirme kalmamalı`);
   }
 });

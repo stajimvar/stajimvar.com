@@ -4809,7 +4809,7 @@ export default function App() {
                 ilFacets={globalListings.country === 'TR' ? globalListings.page.facets.iller : undefined}
                 hasMoreCountriesPage={globalListings.page.hasMore}
                 onLoadMoreCountriesPage={globalListings.loadMore}
-                giris={stajIlanlariAdresi ? { baslik: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].h1, aciklama: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].aciklama } : undefined}
+                giris={stajIlanlariAdresi ? { baslik: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].h1, aciklama: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].aciklama, kisa: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].kisa } : undefined}
                 /* Ana sayfa: ön render'daki "Tüm staj ilanları → · İstanbul staj ilanları →" satırı, aynı yerde (ilk kartların ardında). */
                 ilkKartlarSonrasi={stajIlanlariAdresi ? undefined : <AnaSayfaIlanBaglantilari onNavigate={navigate} />}
                 /*

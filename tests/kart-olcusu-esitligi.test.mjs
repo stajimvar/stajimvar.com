@@ -139,7 +139,7 @@ test('FIRSAT KARTI TELEFONDA İLAN KARTIYLA TEK TİP, GENİŞ EKRANDA DİKEY AKI
     fırsat kartı değişmedi.
   */
   assert.ok(kart.includes('relative z-10 -mr-2 -mt-2 shrink-0'), 'fırsat kartı kaydet yeri');
-  assert.ok(ilan.includes('<div className="absolute right-2 top-2 z-10">'), 'ilan kartı kaydet yeri');
+  assert.ok(ilan.includes('<div className={`absolute right-2 top-2 z-10${M('), 'ilan kartı kaydet yeri');
   assert.doesNotMatch(kart, /hidden sm:flex sm:flex-col/, 'masaüstü ızgara kartı geri gelmiş');
   assert.doesNotMatch(kart, /<h2 className="line-clamp-2/, 'başlık kırpılıyor');
 
