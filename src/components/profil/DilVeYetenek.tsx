@@ -127,14 +127,20 @@ export const YetenekVeIlgi: React.FC<BolumProps> = ({ t, degistir, hata }) => {
   const ilgiHata = hata('ilgi-sec-ara');
   const ilgiDolu = t.ilgiler.length >= ILGI_SINIRI;
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <h3 className="text-sm font-bold text-gray-900">Yetenekler</h3>
-        <p className={IPUCU}>
-          Dokunarak seç ya da kaldır; listede olmayanı arama kutusuna yazıp ekle. {t.yetenekler.length > 0 && `${t.yetenekler.length} seçili.`}
-        </p>
+    <div className="space-y-4 lg:space-y-3">
+      <div>
         <EtiketSecici
           kimlik="yetenek-sec"
+          ilkGrupAcik
+          baslik={
+            <>
+              <h3 className="text-sm font-bold text-gray-900">
+                Yetenekler
+                {t.yetenekler.length > 0 && <span className="font-medium text-gray-600"> · {t.yetenekler.length} seçili</span>}
+              </h3>
+              <p className="text-xs text-gray-600">Dokunarak seç ya da kaldır; listede olmayanı yazıp ekle.</p>
+            </>
+          }
           gruplar={YETENEK_GRUP_ADLARI}
           secili={t.yetenekler}
           onSec={(ad) =>
@@ -144,11 +150,18 @@ export const YetenekVeIlgi: React.FC<BolumProps> = ({ t, degistir, hata }) => {
           aramaYeri="Yetenek ara ya da ekle"
         />
       </div>
-      <div className="space-y-2">
-        <h3 className="text-sm font-bold text-gray-900">İlgi alanları</h3>
-        <p className={IPUCU}>CV’nin sol sütununda görünür; istersen CV ayarlarından gizleyebilirsin.</p>
+      <div className="border-t border-gray-100 pt-3">
         <EtiketSecici
           kimlik="ilgi-sec"
+          baslik={
+            <>
+              <h3 className="text-sm font-bold text-gray-900">
+                İlgi alanları
+                {t.ilgiler.length > 0 && <span className="font-medium text-gray-600"> · {t.ilgiler.length} seçili</span>}
+              </h3>
+              <p className="text-xs text-gray-600">CV’nin sol sütununda görünür; istersen CV ayarlarından gizleyebilirsin.</p>
+            </>
+          }
           gruplar={[{ baslik: 'Öneriler', ogeler: ILGI_ALANLARI }]}
           secili={t.ilgiler}
           onSec={(ad) =>
