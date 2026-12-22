@@ -393,9 +393,10 @@ const KategoriKartlari: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
       : []),
   ].filter((k) => k.deger > 0);
 
+  /* Fırsat kartları sonradan ikinci satırı açıyor (lg–xl arası üç sütun); yeri baştan ayrılıyor. */
   /* İnce kartlar (18 Aralık 2026): ilk ekranda bannerlara yer kalsın. */
   return (
-    <nav aria-label="Kategoriler" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+    <nav aria-label="Kategoriler" className={`grid content-start grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 ${firsatlarHazir ? '' : 'lg:max-xl:min-h-32'}`}>
       {kartlar.map(({ etiket, birim, deger, href, ikon: Ikon, renk }) => (
         <a
           key={href}
@@ -508,6 +509,11 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
 
   if (kutucuklar.length === 0) return null;
   /*
+    YER BAŞTAN İKİ SATIR (22 Aralık 2026): fırsatlar gelince ikinci satır
+    açılıyor ve altındaki ilanlar 52 px iniyordu (CLS 0,035 ölçüldü).
+    2 × 44 px kutucuk + 8 px aralık = 96 px (`min-h-24`).
+  */
+  /*
     TEK SATIR IZGARA (22 Aralık 2026, kullanıcı isteği): ikon ve etiket yan
     yana, kutucuk 44 px (dokunma hedefinin alt sınırı). 12 px + 16 px ikon:
     en uzun etiket "Tüm Fırsatlar" 600 ağırlıkta Arial ile (Roboto'ya yakın
@@ -516,7 +522,7 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
     (~98 px) taşıyordu. Kaydırma/kesme yok: whitespace-nowrap.
   */
   return (
-    <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className="grid grid-cols-3 gap-2">
+    <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className={`grid grid-cols-3 gap-2 content-start ${firsatlarHazir ? '' : 'min-h-24'}`}>
       {kutucuklar.map(({ etiket, href, ikon: Ikon, ikonRengi, zemin }) => (
         <a
           key={href}

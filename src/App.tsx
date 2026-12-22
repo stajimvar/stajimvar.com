@@ -4741,7 +4741,11 @@ export default function App() {
               arama motoru ana sayfada yine ilan listesini okuyor.
             */}
             {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && anaSayfaVitriniGoster && (
-              <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+              /*
+                YEDEK TAM EKRAN BOYUNDA: %60 iken alt bilgi ilk ekrana giriyor,
+                vitrin gelince aşağı fırlıyordu (telefonda CLS 0,295 ölçüldü).
+              */
+              <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
                 <AnaSayfaVitrini
                   ogrenci={isLoggedIn ? activeStudent : null}
                   fotografVar={sosyalAvatarYolu === undefined && !activeStudent?.avatarUrl ? null : Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}

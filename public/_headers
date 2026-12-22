@@ -19,6 +19,40 @@
 /kurum-logolari/*
   Cache-Control: public, max-age=86400
 
+# 22 Aralık 2026: bunlarda kural yoktu (canlıda görseller 4 saat, manifest 0
+# saniye geliyordu). Bir gün dolunca bir hafta boyunca eldeki kopya hemen
+# gösteriliyor, yenisi arkada soruluyor. Adlarında özet yok: `immutable`
+# YAZILMAZ, değişen logo tarayıcıda kalırdı.
+/anasayfa-gorselleri/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/isveren-logolari/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/ilan-gorselleri/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/kulup-gorselleri/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/rehber-bannerlari/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/favicon*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/icon-*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/logo.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 # Ön render yardımcı dosyaları (kenar çiziminin kabuğu, herkese açık
 # Supabase ayarı, özet ve veri eksikleri raporu) — arama motoru için içerik
 # değil. 12 Ekim 2026.
