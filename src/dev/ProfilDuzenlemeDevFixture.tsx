@@ -1,5 +1,6 @@
 import React from 'react';
 import { ProfilDuzenleme } from '../components/ProfilDuzenleme';
+import { FotografKimligi } from '../components/profil/FotografKimligi';
 import { CvOnizleme } from '../components/CvPage';
 import type { SkillQuiz, StudentProfile } from '../types';
 import { ORNEK_OGRENCI } from './ornek-ogrenci';
@@ -15,8 +16,20 @@ import { ORNEK_OGRENCI } from './ornek-ogrenci';
  * `?hata=1` kaydı başarısız yapar — hata durumunun ekranını görmek için.
  * Üretim paketine girmiyor.
  */
+/* Uygulamadaki fotoğraf parçasının dolu hâli (kamera + kaldır); sosyal sorgu yok. */
+const OrnekKimlik: React.FC<{ ogrenci: StudentProfile; fotografKartiEk?: React.ReactNode }> = ({ ogrenci, fotografKartiEk }) => (
+  <FotografKimligi ad={ogrenci.fullName} yol={null} yedekAdres={ogrenci.avatarUrl} onDegistir={() => undefined} ek={fotografKartiEk}>
+    <button type="button" className="inline-flex min-h-11 items-center text-xs font-semibold text-gray-600 lg:min-h-6">
+      Fotoğrafı kaldır
+    </button>
+  </FotografKimligi>
+);
+
 export const ProfilDuzenlemeDevFixture: React.FC = () => {
-  const [ogrenci, setOgrenci] = React.useState<StudentProfile>(ORNEK_OGRENCI);
+  const [ogrenci, setOgrenci] = React.useState<StudentProfile>(() =>
+    /* `?cv=1`: yüklü belge kartı. */
+    new URLSearchParams(window.location.search).get('cv') === '1' ? { ...ORNEK_OGRENCI, cvPath: 'ornek/cv.pdf' } : ORNEK_OGRENCI,
+  );
   const hataModu = new URLSearchParams(window.location.search).get('hata') === '1';
   /* `?tam=1`: önizleme yok, düzenleme ekranı uygulamadaki gibi tam genişlikte. */
   const tam = new URLSearchParams(window.location.search).get('tam') === '1';
@@ -41,6 +54,7 @@ export const ProfilDuzenlemeDevFixture: React.FC = () => {
             onGeri={() => undefined}
             onCvOlustur={() => undefined}
             fotografVar={Boolean(ogrenci.avatarUrl)}
+            fotografKarti={<OrnekKimlik ogrenci={ogrenci} />}
             onHesabiSil={() => undefined}
             /* Bu iki bölüm uygulamada dışarıdan geliyor; menü satırları görünsün diye yer tutuyor. */
             quizzes={[{ id: 'q1', skillName: 'Örnek test', badgeName: 'badge-ornek', questions: [] } as unknown as SkillQuiz]}

@@ -13,7 +13,7 @@ const IKONLU = `${ALAN} pl-10`;
 const Ikonlu: React.FC<{ ikon: React.ReactNode; children: React.ReactNode }> = ({ ikon, children }) => (
   <div className="relative">
     {children}
-    <span aria-hidden className="pointer-events-none absolute left-3 top-0 flex h-11 items-center text-blue-600 [&>svg]:h-[18px] [&>svg]:w-[18px]">
+    <span aria-hidden className="pointer-events-none absolute left-3 top-0 flex h-11 items-center lg:h-10 text-blue-600 [&>svg]:h-[18px] [&>svg]:w-[18px]">
       {ikon}
     </span>
   </div>
@@ -33,8 +33,8 @@ export const KisiselBilgiler: React.FC<BolumProps & { eposta: string }> = ({ t, 
   const tamAd = [k.ad.trim(), k.soyad.trim()].filter(Boolean).join(' ');
   const duzgun = tamAd ? adYazimi(tamAd) : '';
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Alan id="ad" etiket="Ad" hata={hata('ad')}>
           <Ikonlu ikon={<User />}>
             <input
@@ -78,7 +78,7 @@ export const KisiselBilgiler: React.FC<BolumProps & { eposta: string }> = ({ t, 
         </button>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Alan id="sehir" etiket="Şehir" hata={hata('sehir')}>
           <Ikonlu ikon={<MapPin />}>
             <AutocompleteField
@@ -110,12 +110,12 @@ export const KisiselBilgiler: React.FC<BolumProps & { eposta: string }> = ({ t, 
       </div>
 
       <div>
-        <span className="mb-1.5 block text-sm font-semibold text-gray-900">E-posta</span>
+        <span className="mb-1 block text-sm font-semibold text-gray-900">E-posta</span>
         <Ikonlu ikon={<Mail />}>
-          <p className="min-h-11 break-all rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-10 text-sm text-gray-700">
+          <p className="min-h-11 break-all rounded-xl border border-gray-200 bg-gray-50 py-2.5 lg:min-h-10 lg:py-2 pl-10 pr-10 text-sm text-gray-700">
             {eposta || '—'}
           </p>
-          <Lock aria-hidden className="absolute right-3 top-3.5 h-4 w-4 text-gray-500" />
+          <Lock aria-hidden className="absolute right-3 top-3.5 h-4 lg:top-3 w-4 text-gray-500" />
         </Ikonlu>
         <p className={IPUCU}>Giriş yaptığın e-posta; buradan değiştirilemez. CV’nde bu adres yazar.</p>
       </div>
@@ -136,12 +136,12 @@ export const KisiselBilgiler: React.FC<BolumProps & { eposta: string }> = ({ t, 
         <Ikonlu ikon={<Pencil />}>
           <textarea
             id="bio"
-            rows={4}
+            rows={3}
             maxLength={HAKKIMDA_UZUNLUGU}
             value={k.hakkimda}
             onChange={(e) => yaz('hakkimda', e.target.value)}
             placeholder="Örn. Giyim üretim teknolojisi öğrencisiyim; üretim planlamaya ve kalite kontrole ilgi duyuyorum."
-            className={`${IKONLU} py-2.5`}
+            className={`${IKONLU} field-sizing-content min-h-20 py-2.5`}
           />
         </Ikonlu>
       </Alan>
@@ -161,7 +161,7 @@ export const Baglantilar: React.FC<BolumProps> = ({ t, degistir, hata }) => {
   const b = t.baglanti;
   const yaz = (alan: keyof typeof b, deger: string) => degistir((o) => ({ ...o, baglanti: { ...o.baglanti, [alan]: deger } }));
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Alan id="baglanti-linkedin" etiket={<>LinkedIn <IstegeBagli /></>} hata={hata('baglanti-linkedin')}>
         <Ikonlu ikon={<Link2 />}>
           <input

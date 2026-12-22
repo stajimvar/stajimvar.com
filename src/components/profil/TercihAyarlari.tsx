@@ -28,7 +28,7 @@ export const TercihAyarlari: React.FC<Pick<BolumProps, 't' | 'degistir'>> = ({ t
   const hedefDegistir = (rol: string) =>
     yaz({ hedefler: p.hedefler.includes(rol) ? p.hedefler.filter((r) => r !== rol) : [...p.hedefler, rol] });
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div>
         <span className={ETIKET}>Aradığın pozisyon</span>
         {p.hedefler.length > 0 && (
@@ -99,7 +99,7 @@ export const TercihAyarlari: React.FC<Pick<BolumProps, 't' | 'degistir'>> = ({ t
         </select>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className={ETIKET} htmlFor="calisma-sekli">
             Çalışma şekli
@@ -124,7 +124,7 @@ export const TercihAyarlari: React.FC<Pick<BolumProps, 't' | 'degistir'>> = ({ t
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className={ETIKET} htmlFor="arayuz-dili">
             Arayüz dili

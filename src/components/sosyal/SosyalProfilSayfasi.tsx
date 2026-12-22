@@ -1321,8 +1321,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const fotografParcasi = duzenlemeKipi && duzenlemeParcasi === 'fotograf';
   if (fotografParcasi && (!oturumHazir || profilDurumu === 'yukleniyor')) {
     return (
-      <div aria-hidden className="flex flex-col items-center gap-3">
-        <span className="h-24 w-24 shrink-0 animate-pulse rounded-full bg-gray-100" />
+      <div aria-hidden className="flex items-center gap-3">
+        <span className="h-18 w-18 shrink-0 animate-pulse rounded-full bg-gray-100" />
         <span className="h-4 w-40 animate-pulse rounded bg-gray-100" />
       </div>
     );
@@ -1813,7 +1813,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
               type="button"
               onClick={fotografiKaldir}
               disabled={fotografKaldirmaDurumu === 'gonderiliyor'}
-              className={`-my-1 inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-gray-600 hover:underline disabled:opacity-40 ${ODAK_HALKASI}`}
+              className={`inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-gray-600 hover:underline disabled:opacity-40 lg:min-h-6 ${ODAK_HALKASI}`}
             >
               {fotografKaldirmaDurumu === 'gonderiliyor' ? 'Kaldırılıyor…' : 'Fotoğrafı kaldır'}
             </button>
