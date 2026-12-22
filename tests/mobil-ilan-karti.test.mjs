@@ -285,7 +285,10 @@ test('konum ve çalışma biçimi bir satırda, etiketler altında, eylem sağ a
   assert.match(kod, /\{sonBasvuru && \(\s*<p className=\{?[`"]mt-2 flex items-center gap-1\.5 text-xs leading-4 text-gray-600[`"$]/);
   const ortaBasi = kod.search(/className=\{?[`"]min-w-0 flex-1[`"$]/);
   assert.ok(ortaBasi > 0, 'orta sütun bulunamadı');
-  const orta = kod.slice(ortaBasi, kod.indexOf('<div className="absolute right-2 top-2 z-10">'));
+  /* Telefonun `sade` bloğu ayrı testte; burada ondan sonraki ortak alt blok. */
+  const altBlok = kod.indexOf('mt-1 flex min-w-0 flex-wrap items-end');
+  assert.ok(altBlok > ortaBasi, 'alt blok orta sütunda');
+  const orta = kod.slice(kod.lastIndexOf('<div', altBlok), kod.indexOf('<div className={`absolute right-2 top-2 z-10'));
   assert.match(orta, /<div className=\{?[`"]mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2[`"$][^>]*>\s*<div className=\{?[`"]min-w-0 flex-1 basis-28[`"$]/);
   /* Sıra: konum → etiketler → son başvuru → eylem. */
   const sira = ['{(konumMetni || calismaMetni) && (', '{(yurtdisi || turkiyeEtiketi || tipEtiketi) && (', '{sonBasvuru && (', 'ilanını incele'].map((x) => orta.indexOf(x));
@@ -296,5 +299,35 @@ test('konum ve çalışma biçimi bir satırda, etiketler altında, eylem sağ a
   /* Kaydet köşede; başlık ve şirket onun altına girmesin diye pr-10. */
   assert.match(kod, /text-slate-900 pr-10["$]/);
   assert.match(kod, /break-words pr-10 text-sm leading-5 text-gray-700/);
-  assert.equal((kod.match(/onClick=\{ilanaGit\}/g) || []).length, 2);
+  assert.equal((kod.match(/onClick=\{ilanaGit\}/g) || []).length, 3, 'başlık, ortak düğme, telefon düğmesi');
+});
+
+test('/staj-ilanlari telefon kartı: tek satır bilgi, tek satır tarih ve eylem; başka yüzeyde yok', () => {
+  /* 22 Aralık 2026 tasarımı: 390 pikselde tarih ile düğme yan yana sığmayıp ikiye bölünüyordu. */
+  const kod = yorumsuz(KART);
+  const sade = kod.slice(kod.indexOf('data-sade-satir="bilgi"'), kod.indexOf('mt-1 flex min-w-0 flex-wrap items-end'));
+  assert.ok(sade.length > 0);
+  assert.doesNotMatch(sade, /flex-wrap|·/, 'satır sarmıyor, sarkan nokta yok');
+  assert.match(sade, /<span className="truncate">\{metin\}<\/span>/);
+  assert.match(sade, /kisaTarihMetni\(listing\.applicationDeadline\)/);
+  assert.match(sade, /min-h-11/, 'dokunma alanı 44 piksel');
+  /* Tür yalnız veriden; başlıktan tahmin yok. */
+  assert.match(kod, /\{ metin: tipEtiketi, Ikon: Layers/);
+  /* Yeni sınıfların tamamı lg altında; masaüstü kartı değişmiyor. */
+  for (const [, sinif] of kod.matchAll(/\$\{M\('([^']+)'\)\}/g)) {
+    for (const s of sinif.split(' ')) assert.match(s, /^max-/, s);
+  }
+  const gorunum = oku('src/components/MatchedInternshipsView.tsx');
+  assert.match(gorunum, /yatay=\{yatayKart\}\s*sade=\{!anaGiris\}/);
+});
+
+test('/staj-ilanlari başlığı telefonda tek cümle; uzun açıklama masaüstünde ve ön renderda duruyor', async () => {
+  const { STAJ_ILANLARI_METNI } = await import('../src/lib/staj-ilanlari-metni.mjs');
+  for (const m of Object.values(STAJ_ILANLARI_METNI)) {
+    assert.ok(m.kisa.length <= 45, m.kisa);
+    assert.ok(m.aciklama.length > m.kisa.length);
+  }
+  const gorunum = oku('src/components/MatchedInternshipsView.tsx');
+  assert.match(gorunum, /truncate text-sm leading-5 text-gray-600 lg:hidden">\s*\{[^}]*giris\.kisa\}/);
+  assert.match(gorunum, /\{giris\?\.aciklama \?\?/);
 });

@@ -127,14 +127,14 @@ test('masaüstü üst bölümü yalnız lg ve üstünde; telefonda şerit olduğ
   assert.match(gorunum, /id="ilan-arama-genis"/);
   assert.match(gorunum, /id="ilan-siralama-genis"/);
   assert.equal(gorunum.split('ilan listeleniyor').length, 2, 'sayaç yalnız ekran okuyucuda');
-  assert.match(gorunum, /<div ref=\{siralamaCubuguRef\} className="scroll-mt-24">\s*<SirketSeridi\s*sinif="lg:hidden"/);
+  assert.match(gorunum, /<div ref=\{siralamaCubuguRef\} className="scroll-mt-24">\s*<SirketSeridi\s*(?:\/\*[^*]*\*\/\s*)?sinif="lg:hidden /);
   /* Üst bölüm şeridin (ve kaydırma hedefinin) önünde: "listeye git" listenin başına iniyor. */
-  assert.ok(gorunum.indexOf('id="ilan-arama-genis"') < gorunum.indexOf('sinif="lg:hidden"'));
+  assert.ok(gorunum.indexOf('id="ilan-arama-genis"') < gorunum.indexOf('sinif="lg:hidden '));
   /* Başlık kartı masaüstünde görselden kalktı ama h1 DOM'da. */
-  assert.match(gorunum, /'pb-2 pt-3 sm:pb-0 sm:pt-0 lg:sr-only'/);
+  assert.match(gorunum, /'relative -mx-4 px-4 pb-2 pt-4 sm:mx-0 sm:px-0 sm:pb-0 sm:pt-0 lg:sr-only'/);
   /* Tek arama kutusu, sol panelde; orta üst bölümde ikincisi yok. */
   assert.equal(gorunum.split('id="ilan-arama-genis"').length, 2);
-  const ustBolum = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('sinif="lg:hidden"'));
+  const ustBolum = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('sinif="lg:hidden '));
   assert.doesNotMatch(ustBolum, /type="search"/);
   assert.ok(gorunum.indexOf('id="ilan-arama-genis"') < gorunum.indexOf('baslik="Bölüm"'), 'arama süzgeç panelinde');
   /* Sıra: haplar, görünüm, sıralama; eklenme tarihi burada değil, panelde. */
@@ -185,7 +185,7 @@ test('son başvuru süzgeci sayılıyor, temizleniyor; rozet panelin bütün sü
 
 test('"Sana Uygun" hapı: yalnız girişli öğrenciye, Yurt Dışı ile görünüm arasında, yerinde süzüyor', () => {
   assert.match(gorunum, /const uygunHapiVar = Boolean\(giris && student\?\.id && !kendiSirketId\);/);
-  const ust = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('sinif="lg:hidden"'));
+  const ust = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('sinif="lg:hidden '));
   const yerler = ['aria-label="Bölge"', 'aria-label="Sana Uygun İlanlar"', 'aria-label="Görünüm"'].map((x) => ust.indexOf(x));
   assert.ok(yerler[0] > 0 && yerler[0] < yerler[1] && yerler[1] < yerler[2], `sıra: ${yerler}`);
   assert.match(ust, /\{uygunHapiVar && \(/);
@@ -196,7 +196,7 @@ test('"Sana Uygun" hapı: yalnız girişli öğrenciye, Yurt Dışı ile görün
   /* Sayılıyor, temizleniyor, boş sonuç ekranında adıyla kaldırılıyor; kayıtlı arama onu bilmiyor. */
   assert.match(gorunum.match(/const acikSuzgecSayisi =[\s\S]+?;\n/)[0], /uygunAcik \? 1 : 0/);
   assert.match(gorunum.match(/const suzgecleriTemizle = \(\) => \{[\s\S]+?\n {2}\};/)[0], /setUygunSecili\(false\)/);
-  assert.match(gorunum, /ekle\(uygunAcik, 'Sana uygun', 'uygun'/);
+  assert.match(gorunum, /ekle\(uygunAcik, UYGUN_ETIKETI, 'uygun'/);
   /* Profil yetersizken "ilan yok" değil, neden yazılı. */
   assert.match(gorunum, /\{uygunAcik && !uygunluk \? \(/);
   assert.match(gorunum, /bölümün ya da şehrin gerekli/);
@@ -226,4 +226,19 @@ test('yatay kart: yeni öğeler yalnız lg ve üstünde, rozet ve eklenme yalnı
   }
   assert.match(gorunum, /yatay=\{yatayKart\}/);
   assert.match(gorunum, /const yatayKart = !anaGiris && gorunum === 'satir';/);
+});
+
+test('telefonda "Senin İçin" hapı masaüstüyle aynı durumu kullanıyor; bölge hapı görünümden çıkarıyor', () => {
+  assert.match(gorunum, /uygun=\{uygunHapiVar \? \{ acik: uygunAcik, onDegis: \(\) => setUygunSecili\(\(o\) => !o\) \} : undefined\}/);
+  assert.match(gorunum, /onBolge=\{\(b\) => \{\s*setUygunSecili\(false\);\s*bolgeSec\(b\);/);
+  assert.match(gorunum, /uygunAcik && uygunluk \? 'Profiline uygun ilanlar\.' : giris\.kisa/);
+  const serit = readFileSync(new URL('../src/components/SirketSeridi.tsx', import.meta.url), 'utf8');
+  assert.match(serit, /\{uygun && \(\s*<li>/, 'girişsiz ziyaretçide çizilmiyor');
+  assert.match(serit, /secili=\{uygun\.acik\}/);
+  assert.match(serit, /aktif && onCevir && !uygun\?\.acik/);
+  /* Kısa görünen ad, erişilebilir tam ad. */
+  assert.match(serit, /uygun && b\.id === 'tumu'\s*\? 'Tümü'/);
+  assert.match(serit, /tamAd: 'Tüm ilanlar'/);
+  /* Aynı süzgeç telefonda ikinci kez (etkin filtre çipi) çizilmiyor. */
+  assert.match(gorunum, /f\.etiket === UYGUN_ETIKETI \? 'max-lg:hidden'/);
 });

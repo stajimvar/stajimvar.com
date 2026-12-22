@@ -123,7 +123,12 @@ export const SirketSeridi: React.FC<{
   sagda?: React.ReactNode;
   /** Kaba eklenen sınıf (/staj-ilanlari masaüstünde `lg:hidden`: orada bölge hapları üst bölümde). */
   sinif?: string;
-}> = ({ sirketler, secili, toplam, onSec, bolge, onBolge, donuk = null, donukSayi = null, onCevir, sagda, sinif }) => (
+  /**
+   * "Senin İçin" hapı (22 Aralık 2026): masaüstündeki "Sana Uygun" ile aynı
+   * durum. Yalnız girişli öğrencide veriliyor; o zaman bölge hapları daralıyor.
+   */
+  uygun?: { acik: boolean; onDegis: () => void };
+}> = ({ sirketler, secili, toplam, onSec, bolge, onBolge, donuk = null, donukSayi = null, onCevir, sagda, sinif, uygun }) => (
   /*
     Telefonda ekranın iki kenarına yaslı bant; altındaki ince çizgi
     ilanların başladığı yeri gösteriyor. Geniş ekranda sütunun içinde
@@ -137,7 +142,7 @@ export const SirketSeridi: React.FC<{
     {/* YatayKaydirma kendi dış kabını çiziyor; büyüyen ve daralabilen kap burada. */}
     <div className="min-w-0 flex-1">
     <YatayKaydirma className={SATIR}>
-      <ul aria-label="Bölge" className={HAP_SERIDI}>
+      <ul aria-label="Bölge" className={uygun ? 'flex min-w-max items-center gap-1.5 max-[23.6875rem]:gap-1' : HAP_SERIDI}>
         {BOLGELER.map((b) => {
           /* "Tüm ilanlar" bir şirket seçiliyken seçili sayılmıyor: liste daralmış. */
           const aktif = bolge === b.id && (b.id !== 'tumu' || secili.length === 0);
@@ -157,14 +162,35 @@ export const SirketSeridi: React.FC<{
             <li key={b.id}>
               <HapFiltre
                 secili={aktif}
-                onClick={() => (aktif && onCevir ? onCevir(anahtar) : onBolge(b.id))}
+                dar={Boolean(uygun)}
+                /* "Senin İçin" açıkken bölge hapı sayı göstermiyor, o görünümden çıkarıyor. */
+                onClick={() => (aktif && onCevir && !uygun?.acik ? onCevir(anahtar) : onBolge(b.id))}
                 ariaLabel={ad}
               >
-                {donukMu ? `${b.etiket} · ${sayiMetni(donukSayi)}` : b.etiket}
+                {/* Dört hapta sayı adın yerine geçiyor: yanına yazılınca satır taşıyordu. */}
+                {donukMu
+                  ? uygun
+                    ? `${sayiMetni(donukSayi)} ilan`
+                    : `${b.etiket} · ${sayiMetni(donukSayi)}`
+                  : uygun && b.id === 'tumu'
+                    ? 'Tümü'
+                    : b.etiket}
               </HapFiltre>
             </li>
           );
         })}
+        {uygun && (
+          <li>
+            <HapFiltre
+              dar
+              secili={uygun.acik}
+              onClick={uygun.onDegis}
+              ariaLabel="Senin İçin: profiline uygun ilanlar"
+            >
+              Senin İçin
+            </HapFiltre>
+          </li>
+        )}
       </ul>
     </YatayKaydirma>
     </div>

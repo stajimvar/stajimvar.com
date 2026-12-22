@@ -13,6 +13,7 @@ import {
   Star,
   ArrowUpRight,
   Briefcase,
+  Layers,
   FileText, AlertTriangle} from 'lucide-react';
 import { InternshipListing, MatchBreakdown } from '../types';
 import { ListingLogo } from './ListingLogo';
@@ -27,7 +28,7 @@ import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
 import { ILAN_TIPI_ETIKETI } from '../lib/ilan-hedefi.mjs';
 import { KART_EYLEMI } from '../lib/kart-cta';
 import { ILAN_KAYNAGI } from '../lib/urun-metni';
-import { tarihMetni } from '../lib/tarih.mjs';
+import { kisaTarihMetni, tarihMetni } from '../lib/tarih.mjs';
 import { eklenmeMetni } from '../lib/zaman';
 import { yeniIlanMi } from '../lib/ilanlar-yan-sutun.mjs';
 import { YUZEY } from '../ui/tokens';
@@ -140,6 +141,13 @@ interface InternshipCardProps {
    * hepsi `lg:` önekli, yeni öğeler `hidden lg:…`.
    */
   yatay?: boolean;
+  /**
+   * /staj-ilanlari telefon ve tablet kartı (22 Aralık 2026 tasarımı), yalnız
+   * `lg` altında: küçük logo, ince ayraç, tek satır bilgi, tek satır tarih ve
+   * eylem. Eski düzende tarih ile düğme 390 pikselde yan yana sığmayıp iki
+   * satıra bölünüyordu. Yeni sınıflar `max-lg:`, yeni öğeler `lg:hidden`.
+   */
+  sade?: boolean;
 }
 
 export const InternshipCard: React.FC<InternshipCardProps> = ({
@@ -157,10 +165,12 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
   cografyaEtiketi = false,
   satir = false,
   yatay = false,
+  sade = false,
 }) => {
   /* Kompakt satırın sınıfları yalnız `satir` verilince; hepsi `xl:` önekli. */
   const S = (sinif: string) => (satir ? ` ${sinif}` : '');
   const Y = (sinif: string) => (yatay ? ` ${sinif}` : '');
+  const M = (sinif: string) => (sade ? ` ${sinif}` : '');
   /* Yalnız veride varsa: tarih yoksa rozet de eklenme satırı da yok. */
   const yeni = yatay && yeniIlanMi(listing.postedAt);
   const eklenme = yatay ? eklenmeMetni(listing.postedAt, Boolean(listing.postedAtDogrulandi)) : null;
@@ -271,6 +281,13 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
     .join(', ');
   const calismaMetni = calismaEtiketi(aciklanmisCalisma(listing));
   const turkiyeEtiketi = cografyaEtiketi && ilanCografyasi(listing) === COGRAFYA.TURKIYE;
+  /* Şehri yazmayan Türkiye ilanında satır konumsuz kalmasın; ülke veriden biliniyor. */
+  const sadeKonum = konumMetni || (turkiyeEtiketi ? 'Türkiye' : '');
+  const sadeBilgiler = [
+    { metin: sadeKonum, Ikon: MapPin, sinif: 'min-w-0' },
+    { metin: calismaMetni, Ikon: Briefcase, sinif: 'shrink-0' },
+    { metin: tipEtiketi, Ikon: Layers, sinif: 'min-w-0' },
+  ].filter((b) => b.metin);
   const kayitMetni = girisGerekli
     ? 'Kaydetmek için giriş yap'
     : kayitli
@@ -282,20 +299,22 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
       id={`internship-card-${listing.id}`}
       className={`group relative flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300 focus-within:ring-2 focus-within:ring-blue-600 ${
         yuzey ? '' : 'sm:hover:border-blue-400'
-      }${S('xl:px-4 xl:py-2.5')}${
+      }${S('xl:px-4 xl:py-2.5')}${M('max-lg:p-2.5 max-lg:shadow-xs')}${
         /* Son masaüstü tasarımı (17 Aralık 2026): öne çıkarılan ilan vurgulu. Yalnız `featured` ilanda. */
         satir && listing.featured ? ' xl:border-blue-300 xl:bg-blue-50/40 xl:ring-1 xl:ring-blue-100' : ''
       }`}
     >
-      <div className={`flex min-w-0 items-start gap-3${S('xl:items-center xl:gap-4')}`}>
+      <div className={`flex min-w-0 items-start gap-3${S('xl:items-center xl:gap-4')}${M('max-lg:gap-2.5')}`}>
         {/* ---- SOL: logo ---- */}
         <div className="shrink-0" title={listing.companyName}>
           <ListingLogo
             name={listing.companyName}
             logoUrl={listing.companyLogo || undefined}
-            className={`!h-20 !w-20 !rounded-xl !p-2 !text-2xl${S('xl:!h-14 xl:!w-14 xl:!text-lg')}${Y('lg:!rounded-full lg:!p-3 lg:shadow-xs')}`}
+            className={`!h-20 !w-20 !rounded-xl !p-2 !text-2xl${S('xl:!h-14 xl:!w-14 xl:!text-lg')}${Y('lg:!rounded-full lg:!p-3 lg:shadow-xs')}${M('max-lg:!h-15 max-lg:!w-15 max-lg:!p-1 max-lg:!text-lg max-[23.6875rem]:!h-13 max-[23.6875rem]:!w-13')}`}
           />
         </div>
+
+        {sade && <span aria-hidden className="w-px shrink-0 self-stretch bg-gray-200 lg:hidden" />}
 
         {/* ---- ORTA: bilgiler ---- */}
         <div
@@ -303,7 +322,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
             'xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end xl:gap-x-5 xl:gap-y-1 xl:pr-10',
           )}`}
         >
-          <h3 className={`break-words text-base font-semibold leading-[22px] text-slate-900 pr-10${S('xl:col-start-1 xl:row-start-1 xl:pr-0')}`}>
+          <h3 className={`break-words text-base font-semibold leading-[22px] text-slate-900 pr-10${S('xl:col-start-1 xl:row-start-1 xl:pr-0')}${M('max-lg:line-clamp-2 max-lg:pr-9 max-lg:text-[15px] max-lg:leading-5')}`}>
             {satir && listing.featured && (
               <span className="mr-2 hidden items-center gap-1 rounded-full bg-blue-600 px-2 py-0.5 align-middle text-[11px] font-bold text-white xl:inline-flex">
                 <Star aria-hidden className="h-3 w-3 fill-white" />
@@ -323,15 +342,66 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
               </span>
             )}
           </h3>
-          <p className={`mt-0.5 break-words pr-10 text-sm leading-5 text-gray-700${S('xl:col-start-1 xl:row-start-2 xl:mt-0 xl:pr-0')}`}>
+          <p className={`mt-0.5 break-words pr-10 text-sm leading-5 text-gray-700${S('xl:col-start-1 xl:row-start-2 xl:mt-0 xl:pr-0')}${M('max-lg:truncate max-lg:pr-9 max-lg:text-[13px]')}`}>
             {listing.companyName}
             {listing.department && <span className="text-gray-500"> · {listing.department}</span>}
             {/* 17 Aralık 2026 masaüstü tasarımı: kompakt satırda tür şirketin yanında ("Şirket • Staj"). */}
             {satir && tipEtiketi && <span className="hidden text-gray-500 xl:inline"> • {tipEtiketi}</span>}
           </p>
 
+          {sade && (
+            <div className="lg:hidden">
+              {sadeBilgiler.length > 0 && (
+                <p data-sade-satir="bilgi" className="mt-1 flex min-w-0 items-center gap-2 text-xs leading-5 text-gray-600">
+                  {sadeBilgiler.map(({ metin, Ikon, sinif }, i) => (
+                    <React.Fragment key={i}>
+                      {i > 0 && <span aria-hidden className="h-3 w-px shrink-0 bg-gray-300" />}
+                      <span className={`inline-flex items-center gap-1 ${sinif}`} title={metin ?? undefined}>
+                        <Ikon aria-hidden className="h-3.5 w-3.5 shrink-0 text-gray-500" />
+                        <span className="truncate">{metin}</span>
+                      </span>
+                    </React.Fragment>
+                  ))}
+                </p>
+              )}
+              {/*
+                Uzun ay adı düğmeyle yan yana ancak geniş telefonda sığıyor;
+                altında kısa ay ("21 Ara 2027"), 380 pikselin altında simge de
+                yok. Tarihi olmayan kartta düğme aynı yerde, sağda.
+              */}
+              <div data-sade-satir="tarih" className="mt-1 flex h-8 items-center justify-between gap-1.5">
+                <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-xs leading-4 text-gray-600">
+                  {sonBasvuru && (
+                    <>
+                      <Calendar aria-hidden className="h-3.5 w-3.5 shrink-0 text-gray-500 max-[23.6875rem]:hidden" />
+                      <span>
+                        Son başvuru:{' '}
+                        <strong className="font-semibold text-gray-800">
+                          <span className="min-[430px]:hidden">{kisaTarihMetni(listing.applicationDeadline)}</span>
+                          <span className="hidden min-[430px]:inline">{sonBasvuru}</span>
+                        </strong>
+                      </span>
+                    </>
+                  )}
+                </p>
+                {/* Görünen kutu 32, dokunma alanı 44 piksel: kart alçak kalıyor, hedef küçülmüyor. */}
+                <a
+                  href={ilanAdresi}
+                  onClick={ilanaGit}
+                  aria-label={`${listing.title} ilanını incele`}
+                  className="group/incele relative z-10 -my-1.5 inline-flex min-h-11 shrink-0 items-center outline-none"
+                >
+                  <span className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white transition-colors group-hover/incele:bg-blue-700 group-focus-visible/incele:outline-2 group-focus-visible/incele:outline-offset-2 group-focus-visible/incele:outline-blue-600">
+                    İlanı İncele
+                    <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                  </span>
+                </a>
+              </div>
+            </div>
+          )}
+
           {/* ---- ALT BLOK: solda konum/tür ve kaynak, sağ altta eylem ---- */}
-          <div className={`mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2${S('xl:contents')}`}>
+          <div className={`mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2${S('xl:contents')}${M('max-lg:hidden')}`}>
             <div className={`min-w-0 flex-1 basis-28${S('xl:col-start-1 xl:row-start-3 xl:mt-1 xl:flex xl:flex-wrap xl:items-center xl:gap-x-6 xl:gap-y-1')}`}>
               {/*
                 KART TASARIMI (16 Aralık 2026, kullanıcının gönderdiği tasarım):
@@ -455,7 +525,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
         </div>
 
         {/* ---- SAĞ ÜST: kaydet ---- */}
-        <div className="absolute right-2 top-2 z-10">
+        <div className={`absolute right-2 top-2 z-10${M('max-lg:right-0.5 max-lg:top-0.5')}`}>
           {onToggleKayit ? (
             <button
               type="button"
