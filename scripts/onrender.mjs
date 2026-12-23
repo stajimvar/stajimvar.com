@@ -47,6 +47,7 @@ import { guvenliDisAdres } from '../src/lib/guvenli-url.mjs';
 import { kunye, YAZAR } from '../src/lib/rehber-kunye.mjs';
 import { PANO_BOYUTLARI, panoGorseli, panoIlkGorselHtml, rehberKapagi } from '../src/lib/lcp-gorselleri.mjs';
 import { ilkBoyamaSirasi, sayfaKritigi } from '../src/lib/seo/kritik-css.mjs';
+import { rotaBetigi, rotaDosyalari } from '../src/lib/seo/rota-onyukleme.mjs';
 import { ANASAYFA_PANOSU } from '../src/lib/anasayfa-panosu.mjs';
 /*
   ORTAK MODÜLLER (12 Ekim 2026): metin araçları, ilan sayfası ve sayfa HTML
@@ -959,10 +960,25 @@ if (!ACILIS_ISKELETI) {
   ölçüm: lib/seo/kritik-css). Vite'ın çıktısına elle dokunulmuyor; kenardaki
   ara katman da aynı kabuğu okuduğu için ilan ve şehir sayfaları da kapsamda.
 */
+/* Gecikmeli rota parçaları ana paketle birlikte istensin (lib/rota-parcalari). */
+function rotaOnyuklemesi() {
+  const varliklar = path.join(dist, 'assets');
+  /* Kabuğu elle kurulmuş geçici kökte (testler) varlık yok; önyükleme de yok. */
+  if (!fs.existsSync(varliklar)) return '';
+  const oku = (ad) => fs.readFileSync(path.join(varliklar, ad), 'utf8');
+  const dosyalar = fs.readdirSync(varliklar);
+  const ilkler = [...hamKabuk.matchAll(/(?:src|href)="\/assets\/([^"]+\.js)"/g)].map((m) => m[1]);
+  return rotaBetigi(
+    rotaDosyalari(dosyalar, oku, ilkler),
+    dosyalar.filter((d) => /^supabase(-istemcisi)?-.{8}\.js$/.test(d) && !ilkler.includes(d)),
+  );
+}
+
 let tamStil = '';
 const kabuk = ilkBoyamaSirasi(
   hamKabuk.replace(/<div id="root">[\s\S]*?<\/div>(?=\s*<\/body>)/, '<div id="root"></div>'),
   (adres) => (tamStil += fs.readFileSync(path.join(dist, adres), 'utf8')),
+  rotaOnyuklemesi(),
 );
 if (!kabuk) {
   console.error('ön render DURDU: dist/index.html içinde modül betiği bulunamadı.');

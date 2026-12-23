@@ -201,8 +201,9 @@ export function yorumsuz(html) {
  *
  * @param {string} html   dist/index.html
  * @param {(adres: string) => string} cssOku  "/assets/x.css" → içerik
+ * @param {string} [ek]  stilin önüne konacak etiket (rota önyüklemesi)
  */
-export function ilkBoyamaSirasi(html, cssOku) {
+export function ilkBoyamaSirasi(html, cssOku, ek = '') {
   const stiller = html.match(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g) ?? [];
   const betikler = html.match(/[ \t]*<(?:script type="module"[^>]*><\/script>|link rel="modulepreload"[^>]*>)\n?/g);
   if (!betikler) return null;
@@ -214,6 +215,7 @@ export function ilkBoyamaSirasi(html, cssOku) {
   sonuc = yorumsuz(sonuc)
     .replace(/<style>[\s\S]*?<\/style>/g, (s) => s.replace(/\/\*[\s\S]*?\*\/\s*/g, () => ''));
   sonuc = sonuc.replace('</head>', () => `  <style data-kritik>${kritikCss(css, govde)}</style>\n  </head>`);
-  const son = [...stiller, ...betikler].map((e) => `    ${e.trim()}\n`).join('');
+  /* `ek` stilden ÖNCE: satır içi betik, üstündeki stil dosyası inene kadar çalışmaz (1,2 sn gecikiyordu). */
+  const son = (ek ? `    ${ek}\n` : '') + [...stiller, ...betikler].map((e) => `    ${e.trim()}\n`).join('');
   return sonuc.replace(/[ \t]*<\/body>/, () => `${son}  </body>`);
 }

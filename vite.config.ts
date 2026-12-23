@@ -142,7 +142,10 @@ export default defineConfig(({ command, mode }) => {
             artık giriş dosyasından ayrı, sabit adlı bir "cekirdek" parçasında.
             Gerekçe ve ölçüm o dosyanın başında.
           */
-          manualChunks: paketBolucu(path.resolve(__dirname, 'index.html')),
+          manualChunks: paketBolucu(
+            path.resolve(__dirname, 'index.html').replace(/\\/g, '/'),
+            [path.resolve(__dirname, 'src/components/anasayfa/AnaSayfaVitrini.tsx').replace(/\\/g, '/')],
+          ),
         },
       },
     },

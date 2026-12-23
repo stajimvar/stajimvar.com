@@ -47,7 +47,6 @@ import {
 } from './types';
 import { AnaSayfaYedegi } from './components/anasayfa/AnaSayfaYedegi';
 import { Header } from './components/Header';
-import { MatchedInternshipsView } from './components/MatchedInternshipsView';
 import { useGlobalListingPreferences } from './components/useGlobalListingPreferences';
 
 import Footer from './components/Footer';
@@ -106,10 +105,8 @@ const FIRSAT_LISTE_YOLLARI = new Set([
   '/bana-uygun',
   '/kaydedilen-firsatlar',
 ]);
-import { OpportunitiesHomeSection } from './components/OpportunitiesHomeSection';
+import { tembel } from './lib/tembel';
 import { useGenisEkran } from './components/sosyal/useGenisEkran';
-import { AnaSayfaBolumleri, AnaSayfaIlanBaglantilari, AnaSayfaTanitim } from './components/AnaSayfaBolumleri';
-import { AnaSayfaAramaKutusu } from './components/AnaSayfaArama';
 import { ANASAYFA_SIRKET_BASINA_KART } from './lib/anasayfa-arama.mjs';
 import { basvuruSonucMesaji, basvuruYolu } from './lib/basvuru-yolu.mjs';
 import { basvuruKopyasi } from './lib/basvuru-kopyasi.mjs';
@@ -161,9 +158,51 @@ import { listeTanimi } from './lib/seo/sehir-sayfalari.mjs';
   metnini HER ziyaretçinin ana paketine sokuyordu. Sayfa yalnız şirket
   hesabında açılıyor.
 */
-/* Masaüstü ana sayfa vitrini (17 Aralık 2026): yalnız lg+ ve "/" — telefon paketine girmesin. */
-const AnaSayfaVitrini = React.lazy(() =>
-  import('./components/anasayfa/AnaSayfaVitrini').then((m) => ({ default: m.AnaSayfaVitrini })),
+/*
+  İLAN LİSTESİ VE VİTRİN AYRI PARÇALARDA (23 Aralık 2026): liste ekranı
+  veri tablolarıyla birlikte ana paketin en büyük parçasıydı ama yalnız
+  /staj-ilanlari çiziyor. İkisi de kendi adresinde HTML'den isteniyor ve
+  main.tsx ilk çizimden önce bekliyor (lib/rota-parcalari): yeni bekleme yok.
+*/
+const vitrin = tembel(() => import('./components/anasayfa/AnaSayfaVitrini').then((m) => m.AnaSayfaVitrini));
+const AnaSayfaVitrini = vitrin.Bilesen;
+const ilanListesi = tembel(() => import('./components/MatchedInternshipsView').then((m) => m.MatchedInternshipsView));
+const MatchedInternshipsView = ilanListesi.Bilesen;
+const OpportunitiesHomeSection = React.lazy(() =>
+  import('./components/OpportunitiesHomeSection').then((m) => ({ default: m.OpportunitiesHomeSection })),
+);
+
+const AnaSayfaBolumleri = React.lazy(() =>
+  import('./components/AnaSayfaBolumleri').then((m) => ({ default: m.AnaSayfaBolumleri })),
+);
+const AnaSayfaIlanBaglantilari = React.lazy(() =>
+  import('./components/AnaSayfaBolumleri').then((m) => ({ default: m.AnaSayfaIlanBaglantilari })),
+);
+const AnaSayfaTanitim = React.lazy(() =>
+  import('./components/AnaSayfaBolumleri').then((m) => ({ default: m.AnaSayfaTanitim })),
+);
+const AnaSayfaAramaKutusu = React.lazy(() =>
+  import('./components/AnaSayfaArama').then((m) => ({ default: m.AnaSayfaAramaKutusu })),
+);
+
+/** İlk çizimden önce beklenecek parça; öteki adreslerde `null`. */
+export function ilkRotaParcasi(yol: string): Promise<void> | null {
+  const temiz = yol.replace(/\/+$/, '') || '/';
+  if (temiz === '/') return vitrin.onden();
+  if (temiz === '/staj-ilanlari') return ilanListesi.onden();
+  return null;
+}
+
+/** Katalog ya da liste parçası gelene kadar duran iskelet. */
+const IlanlarYukleniyor = () => (
+  <div className="w-full space-y-4 py-10" role="status" aria-live="polite">
+    <div className="h-40 rounded-3xl bg-gray-100 animate-pulse"/>
+    <div className="h-28 rounded-2xl bg-gray-100 animate-pulse"/>
+    <div className="h-28 rounded-2xl bg-gray-100 animate-pulse"/>
+    <p className="text-center text-xs text-gray-500">
+      İlanlar yükleniyor…
+    </p>
+  </div>
 );
 const SirketAgim = React.lazy(() =>
   import('./sirket/SirketAgim').then((m) => ({ default: m.SirketAgim }))
@@ -769,9 +808,14 @@ export default function App() {
     });
     /* Sayfanın kendi yükü bitsin diye boş an bekleniyor; Safari'de requestIdleCallback yok. */
     const bosta = typeof window.requestIdleCallback === 'function';
+    /* İlan listesi de: ana sayfadan /staj-ilanlari'na geçiş ana pakettekiyken olduğu gibi beklemesiz. */
+    const indir = () => {
+      void ilanParcasiniOndenIndir();
+      if (ondenYuklemeSerbest()) void ilanListesi.sessizce('MatchedInternshipsView');
+    };
     const k = bosta
-      ? window.requestIdleCallback(() => void ilanParcasiniOndenIndir(), { timeout: 4000 })
-      : window.setTimeout(() => void ilanParcasiniOndenIndir(), 2000);
+      ? window.requestIdleCallback(indir, { timeout: 4000 })
+      : window.setTimeout(indir, 2000);
     return () => {
       birak();
       if (bosta) window.cancelIdleCallback(k);
@@ -4767,16 +4811,7 @@ export default function App() {
           />
         ) : (
           <>
-            {icerikSekmesi === 'internships' && globalListings.phase === 'loading' && (
-              <div className="w-full space-y-4 py-10" role="status" aria-live="polite">
-                <div className="h-40 rounded-3xl bg-gray-100 animate-pulse"/>
-                <div className="h-28 rounded-2xl bg-gray-100 animate-pulse"/>
-                <div className="h-28 rounded-2xl bg-gray-100 animate-pulse"/>
-                <p className="text-center text-xs text-gray-500">
-                  İlanlar yükleniyor…
-                </p>
-              </div>
-            )}
+            {icerikSekmesi === 'internships' && globalListings.phase === 'loading' && <IlanlarYukleniyor />}
 
             {icerikSekmesi === 'internships' && globalListings.phase === 'error' && (
               <div className="w-full my-10 rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
@@ -4827,7 +4862,7 @@ export default function App() {
             )}
 
             {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && !anaSayfaVitriniGoster && (
-              <>
+              <Suspense fallback={<IlanlarYukleniyor />}>
               {/*
                 FIRSAT ŞERİDİ İLANLARIN ALTINDA
 
@@ -4926,7 +4961,7 @@ export default function App() {
               */}
               {!stajIlanlariAdresi && <AnaSayfaBolumleri onNavigate={navigate} />}
               {!stajIlanlariAdresi && <AnaSayfaTanitim onNavigate={navigate} />}
-              </>
+              </Suspense>
             )}
 
             {icerikSekmesi === 'badges' && activeStudent && (
