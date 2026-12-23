@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../src/lib/ilan-kart-etiketleri.mjs';
+import { gosterilecekBasvuru, gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../src/lib/ilan-kart-etiketleri.mjs';
 
 /* Ana sayfa ilan kartı etiketleri (23 Aralık 2026): yalnız gerçek veri. */
 const SIMDI = new Date('2026-12-23T09:00:00Z');
@@ -16,12 +16,12 @@ test('Yeni: son 7 gün', () => {
 });
 
 test('kalan süre: bugün, 7 gün, 8 gün, uzak, geçmiş', () => {
-  assert.deepEqual(sonBasvuruDurumu('2026-12-23', SIMDI), { metin: '23 Ara', yakin: true, kalanMetni: 'Bugün son gün!' });
-  assert.deepEqual(sonBasvuruDurumu('2026-12-30', SIMDI), { metin: '30 Ara', yakin: true, kalanMetni: '7 gün kaldı' });
-  assert.deepEqual(sonBasvuruDurumu('2026-12-31', SIMDI), { metin: '31 Ara', yakin: false, kalanMetni: '8 gün kaldı' });
-  assert.deepEqual(sonBasvuruDurumu('2027-12-23', SIMDI), { metin: '23 Ara 2027', yakin: false, kalanMetni: null });
+  assert.deepEqual(sonBasvuruDurumu('2026-12-23', SIMDI), { metin: '23 Ara', yakin: true, kalanMetni: 'Bugün son gün!', bugun: true });
+  assert.deepEqual(sonBasvuruDurumu('2026-12-30', SIMDI), { metin: '30 Ara', yakin: true, kalanMetni: '7 gün kaldı', bugun: false });
+  assert.deepEqual(sonBasvuruDurumu('2026-12-31', SIMDI), { metin: '31 Ara', yakin: false, kalanMetni: '8 gün kaldı', bugun: false });
+  assert.deepEqual(sonBasvuruDurumu('2027-12-23', SIMDI), { metin: '23 Ara 2027', yakin: false, kalanMetni: null, bugun: false });
   /* Geçmiş tarih "Bugün son gün!" demesin. */
-  assert.deepEqual(sonBasvuruDurumu('2026-12-15', SIMDI), { metin: '15 Ara', yakin: false, kalanMetni: null });
+  assert.deepEqual(sonBasvuruDurumu('2026-12-15', SIMDI), { metin: '15 Ara', yakin: false, kalanMetni: null, bugun: false });
   assert.equal(sonBasvuruDurumu('', SIMDI), null);
 });
 
@@ -31,9 +31,16 @@ test('gün İstanbul saatine göre: UTC 21:30, İstanbul ertesi gün', () => {
 
 test('en fazla iki etiket, önem sırasıyla; uzun dönem yalnız açık alandan', () => {
   const ilan = { featured: true, applicationDeadline: '2026-12-24', postedAt: '2026-12-22T00:00:00Z', ilanTipi: 'uzun_donem' };
-  assert.deepEqual(idler(ilan, { uyum: 90 }), ['one-cikan', 'son-cagri']);
+  assert.deepEqual(idler(ilan), ['one-cikan', 'son-cagri']);
   assert.deepEqual(idler({ ilanTipi: 'uzun_donem' }), ['uzun-donem']);
   assert.deepEqual(idler({ term: 'Long-term 2026' }), ['uzun-donem']);
+});
+
+test("başvuru sayısı ancak 10'u geçince", () => {
+  assert.equal(gosterilecekBasvuru(0), null);
+  assert.equal(gosterilecekBasvuru(10), null);
+  assert.equal(gosterilecekBasvuru(11), 11);
+  assert.equal(gosterilecekBasvuru(undefined), null);
 });
 
 test('uyum: misafirde, yeteneksiz profilde, şartsız ilanda ve düşük puanda yok', () => {

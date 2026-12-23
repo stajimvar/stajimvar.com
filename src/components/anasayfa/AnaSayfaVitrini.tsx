@@ -40,7 +40,7 @@ import { anaSayfaBannerlari } from '../../lib/anasayfa-bannerlari.mjs';
 import { profilDolulugu } from '../../lib/cv-hazirlik.mjs';
 import { seninIcinSec } from '../../lib/senin-icin.mjs';
 import { tarihMetni } from '../../lib/tarih.mjs';
-import { gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../../lib/ilan-kart-etiketleri.mjs';
+import { gosterilecekBasvuru, gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../../lib/ilan-kart-etiketleri.mjs';
 import { calculateInternshipMatch } from '../../utils/matchingEngine';
 import { listingSlug } from '../../lib/slug';
 import { ODAK_HALKASI } from '../../lib/renk-token';
@@ -711,21 +711,21 @@ const CALISMA_IKONU: Record<string, typeof Wifi> = { Remote: Wifi, Hybrid: Lapto
 const ETIKET_GORUNUMU: Record<string, { ikon: typeof Wifi; renk: string }> = {
   'one-cikan': { ikon: Star, renk: 'bg-blue-600 text-white' },
   'son-cagri': { ikon: Clock, renk: 'bg-rose-50 text-rose-700' },
-  'sana-uygun': { ikon: Target, renk: 'bg-emerald-50 text-emerald-800' },
   yeni: { ikon: Zap, renk: 'bg-violet-50 text-violet-700' },
   'uzun-donem': { ikon: CalendarRange, renk: 'bg-amber-50 text-amber-800' },
 };
 
 const HAP = 'inline-flex max-w-full items-center gap-1 rounded-full px-2 py-1';
 
-/* Uyum halkası: çevre 100 birim (r = 15,915), dolu kısım doğrudan yüzde. */
-const UyumHalkasi: React.FC<{ yuzde: number }> = ({ yuzde }) => (
-  <span role="img" aria-label={`Profilinle uyum yüzde ${yuzde}`} className="relative grid h-11 w-11 place-items-center">
-    <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden>
-      <circle cx="18" cy="18" r="15.915" fill="none" strokeWidth="3" className="stroke-slate-200" />
-      <circle cx="18" cy="18" r="15.915" fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${yuzde} 100`} className="stroke-emerald-600" />
-    </svg>
-    <span aria-hidden className="text-[11px] font-bold text-slate-900">%{yuzde}</span>
+const UyumCubugu: React.FC<{ yuzde: number }> = ({ yuzde }) => (
+  <span role="img" aria-label={`Sana uygunluk yüzde ${yuzde}`} className="flex min-w-40 flex-1 items-center gap-1.5">
+    <span aria-hidden className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-emerald-800">
+      <Target className="h-3 w-3" /> Sana Uygunluk
+    </span>
+    <span aria-hidden className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200">
+      <span className="block h-full rounded-full bg-emerald-600" style={{ width: `${yuzde}%` }} />
+    </span>
+    <span aria-hidden className="font-bold text-slate-900">%{yuzde}</span>
   </span>
 );
 
@@ -736,7 +736,9 @@ const UyumHalkasi: React.FC<{ yuzde: number }> = ({ yuzde }) => (
 
   Ölçü ekrana değil KARTIN genişliğine bağlı (@container): 1280 px'te kart
   iki sütunda telefondakinden dar kalıyor. Dar kartta logo küçülüyor ve
-  haplar logonun altına, tam genişliğe iniyor.
+  haplar logonun altına, tam genişliğe iniyor. Kalan süre hapı eklenince
+  satır logonun yanındaki 241 px'e (375 px ekran) sığmıyor; o kartta da
+  haplar tam genişlikte, süre ikinci satıra düşmüyor.
 
   Kaydet düğmesi bağlantının İÇİNDE değil yanında (iç içe etkileşimli öğe
   olmasın). `simdi` yalnız testte saati sabitlemek için.
@@ -753,7 +755,23 @@ export const IlanKarti: React.FC<{
 }> = ({ ilan, tik, kayitli, onKaydet, onayli = false, uyum = null, vurgulu = false, simdi }) => {
   const href = `/ilan/${listingSlug(ilan)}`;
   const son = sonBasvuruDurumu(ilan.applicationDeadline, simdi);
-  const etiketler = ilanEtiketleri(ilan, { simdi, uyum });
+  const etiketler = ilanEtiketleri(ilan, { simdi });
+  const basvuru = gosterilecekBasvuru(ilan.applicantsCount);
+  /* "Bugün son gün!" tarihin kendisi; yanına bugünün tarihi yazılmıyor. */
+  const tarihHapi = son && !son.bugun;
+  const sureHapi = Boolean(son?.kalanMetni);
+  /* Haplar logonun yanında mı, tam genişlikte mi (yukarıdaki not). Başvuru sayısı da
+     aynı satırdaysa 430 px'te de yan sütuna sığmıyor, hep tam genişlik. */
+  const yerlesim = !sureHapi
+    ? { logo: '@[17rem]:row-span-2', haplar: '@[17rem]:col-span-1 @[17rem]:col-start-2' }
+    : basvuru != null && uyum == null
+      ? { logo: '', haplar: '' }
+      : { logo: '@[24rem]:row-span-2', haplar: '@[24rem]:col-span-1 @[24rem]:col-start-2' };
+  const basvuruMetni = basvuru != null && (
+    <span data-basvuru className="ml-auto inline-flex items-center gap-1 whitespace-nowrap font-semibold text-blue-700">
+      <Users className="h-3 w-3" aria-hidden /> {sayi(basvuru)} başvuru
+    </span>
+  );
   /* Gri hap mavi zeminde kayboluyor; vurgulu kartta beyaz. */
   const hap = `${HAP} ${vurgulu ? 'bg-white' : 'bg-slate-100'}`;
   return (
@@ -768,7 +786,7 @@ export const IlanKarti: React.FC<{
         <ListingLogo
           name={ilan.companyName}
           logoUrl={ilan.companyLogo}
-          className="!h-11 !w-11 @[17rem]:row-span-2 @[17rem]:self-center @[17rem]:!h-14 @[17rem]:!w-14 @[21rem]:!h-16 @[21rem]:!w-16"
+          className={`!h-11 !w-11 self-center @[17rem]:!h-14 @[17rem]:!w-14 @[21rem]:!h-16 @[21rem]:!w-16 ${yerlesim.logo}`}
         />
         <div className="flex min-w-0 gap-2">
           <div className="min-w-0 flex-1 self-center">
@@ -794,10 +812,10 @@ export const IlanKarti: React.FC<{
               )}
             </p>
           </div>
-          {/* Kaydet düğmesinin yeri; uyum halkası onun altında. */}
-          <div className="-mr-1.5 flex w-11 shrink-0 flex-col items-center pt-8">{uyum != null && <UyumHalkasi yuzde={uyum} />}</div>
+          {/* Kaydet düğmesinin yeri. */}
+          <div className="w-8 shrink-0" />
         </div>
-        <div className="col-span-2 flex flex-wrap items-center gap-1 text-[11px] font-medium text-slate-600 @[17rem]:col-span-1 @[17rem]:col-start-2">
+        <div className={`col-span-2 flex flex-wrap items-center gap-1 text-[11px] font-medium text-slate-600 ${yerlesim.haplar}`}>
           {ilan.city && (
             <span className={hap}>
               <MapPin className="h-3 w-3 shrink-0" aria-hidden /> <span className="truncate">{ilan.city}</span>
@@ -809,25 +827,25 @@ export const IlanKarti: React.FC<{
               {CALISMA_SEKLI[ilan.workType]}
             </span>
           )}
-          {son && (
+          {tarihHapi && (
             <span className={hap}>
               <Clock className="h-3 w-3 shrink-0" aria-hidden /> <span className="sr-only">Son başvuru: </span>
               {son.metin}
             </span>
           )}
-          {/* Sağ altta tek bilgi: kalan süre varsa o, yoksa gerçek başvuru sayısı. */}
-          {son?.kalanMetni ? (
-            <span data-kalan className={`ml-auto inline-flex items-center gap-1 whitespace-nowrap font-semibold ${son.yakin ? 'text-rose-700' : 'text-blue-700'}`}>
+          {son?.kalanMetni && (
+            <span data-kalan className={`${HAP} whitespace-nowrap font-semibold ${son.yakin ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700'}`}>
               <CalendarClock className="h-3 w-3" aria-hidden /> {son.kalanMetni}
             </span>
-          ) : (
-            ilan.applicantsCount > 0 && (
-              <span data-basvuru className="ml-auto inline-flex items-center gap-1 whitespace-nowrap font-semibold text-blue-700">
-                <Users className="h-3 w-3" aria-hidden /> {sayi(ilan.applicantsCount)} başvuru
-              </span>
-            )
           )}
+          {uyum == null && basvuruMetni}
         </div>
+        {uyum != null && (
+          <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+            <UyumCubugu yuzde={uyum} />
+            {basvuruMetni}
+          </div>
+        )}
       </a>
       <button
         type="button"
