@@ -81,18 +81,18 @@ test('Ana sayfa kategori ızgarası: sayı yok, her kutucuk gerçek rota, uydurm
   const vitrin = oku('src/components/anasayfa/AnaSayfaVitrini.tsx');
   const bas = vitrin.indexOf('const KategoriIzgarasi');
   const blok = vitrin.slice(bas, vitrin.indexOf('/* Sağ sütun', bas));
-  assert.match(blok, /grid grid-cols-3 gap-2/);
+  assert.match(blok, /grid grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)_minmax\(0,1\.15fr\)\]/);
   /* Sıra: Staj İlanları, Yurt Dışı, Burslar / Programlar, Yarışmalar, Tüm Fırsatlar. */
   const etiketler = [...blok.matchAll(/etiket: '([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(etiketler, ['Staj İlanları', 'Yurt Dışı', 'Burslar', 'Programlar', 'Yarışmalar', 'Tüm Fırsatlar']);
   assert.doesNotMatch(blok, /kategori=kariyer-etkinlikleri'|'Etkinlikler'/);
   /* Tek satır kutucuk: 44 px dokunma hedefi, ikon ve etiket yan yana, etiket kesilmez. */
-  assert.match(blok, /flex min-h-11 items-center justify-center gap-1 rounded-2xl border px-0\.5 text-center/);
-  assert.match(blok, /whitespace-nowrap text-xs font-semibold/);
+  assert.match(blok, /flex min-h-11 items-center justify-center gap-0\.5 rounded-full border text-center/);
+  assert.match(blok, /whitespace-nowrap text-\[11px\] font-semibold/);
   assert.doesNotMatch(blok, /truncate|flex-col items-center/);
-  assert.match(blok, /rounded-2xl border/);
-  assert.match(blok, /className=\{`h-4 w-4 shrink-0 /);
-  assert.match(blok, /border-blue-100 bg-blue-50/);
+  /* Altı hap tek açık mavi kapta; Staj İlanları dolu mavi. */
+  assert.match(blok, /<nav [^>]*rounded-3xl border border-blue-100 bg-blue-50/);
+  assert.match(blok, /etiket: 'Staj İlanları'[^}]*bg-blue-600 text-white/);
   assert.match(blok, /\.filter\(\(k\) => k\.var\)/);
   for (const href of [
     "'/staj-ilanlari'",

@@ -2,12 +2,14 @@ import React from 'react';
 import { AnaSayfaPanosu } from './AnaSayfaPanosu';
 import {
   ArrowRight,
+  BadgeCheck,
   Bell,
   BookOpen,
   Bookmark,
   Briefcase,
   Building2,
   CalendarClock,
+  CalendarRange,
   Clock,
   Globe2,
   GraduationCap,
@@ -18,12 +20,16 @@ import {
   Plane,
   Search,
   SlidersHorizontal,
+  Star,
+  Target,
   Trophy,
+  Users,
   Wifi,
+  Zap,
 } from 'lucide-react';
 import type { InternshipListing, StudentProfile } from '../../types';
 import type { PublishedListingsCatalogPage } from '../../lib/queries';
-import { fetchPopulerIlanlar, fetchSonBasvuruIlanlari } from '../../lib/queries/anasayfa';
+import { fetchOnayliSirketler, fetchPopulerIlanlar, fetchSonBasvuruIlanlari } from '../../lib/queries/anasayfa';
 import { ilanBellegi } from '../../lib/ilan-ayrinti';
 import { fetchOpportunities, fetchSavedListingIds, toggleSavedListing, type Opportunity } from '../../lib/opportunities';
 import { firsatKategorisi } from '../../lib/firsat-kategori.mjs';
@@ -33,8 +39,9 @@ import { anaSayfaDuyurulari } from '../../lib/anasayfa-takvimi.mjs';
 import { anaSayfaBannerlari } from '../../lib/anasayfa-bannerlari.mjs';
 import { profilDolulugu } from '../../lib/cv-hazirlik.mjs';
 import { seninIcinSec } from '../../lib/senin-icin.mjs';
-import { kisaTarihMetni, tarihMetni } from '../../lib/tarih.mjs';
-import { calendarDay, daysUntilDeadline } from '../../lib/opportunity-domain.mjs';
+import { tarihMetni } from '../../lib/tarih.mjs';
+import { gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../../lib/ilan-kart-etiketleri.mjs';
+import { calculateInternshipMatch } from '../../utils/matchingEngine';
 import { listingSlug } from '../../lib/slug';
 import { ODAK_HALKASI } from '../../lib/renk-token';
 import { ANA_SAYFA_H1 } from '../../lib/seo/staj-ilanlari-basligi.mjs';
@@ -499,7 +506,7 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
   tik,
 }) => {
   const kutucuklar = [
-    { etiket: 'Staj İlanları', var: sayilar.toplam > 0, href: '/staj-ilanlari', ikon: Briefcase, ikonRengi: 'text-blue-600', zemin: 'border-blue-100 bg-blue-50' },
+    { etiket: 'Staj İlanları', var: sayilar.toplam > 0, href: '/staj-ilanlari', ikon: Briefcase, ikonRengi: 'text-white', zemin: 'border-blue-600 bg-blue-600 text-white' },
     { etiket: 'Yurt Dışı', var: sayilar.yurtDisi > 0, href: '/staj-ilanlari?bolge=yurtdisi', ikon: Globe2, ikonRengi: 'text-sky-600', zemin: '' },
     ...(firsatlarHazir
       ? [
@@ -519,28 +526,28 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
     2 × 44 px kutucuk + 8 px aralık = 96 px (`min-h-24`).
   */
   /*
-    TEK SATIR IZGARA (22 Aralık 2026, kullanıcı isteği): ikon ve etiket yan
-    yana, kutucuk 44 px (dokunma hedefinin alt sınırı). 12 px + 16 px ikon:
-    en uzun etiket "Tüm Fırsatlar" 600 ağırlıkta Arial ile (Roboto'ya yakın
-    genişlik, Chromium canvas) 13 px'te 82, 12 px'te 76 px ölçüldü. 390 px ekranda kutucuk içi
-    ~108 px; 13 px + 18 px ikon 104 px ile ancak sığıyor, 360 px ekranda
-    (~98 px) taşıyordu. Kaydırma/kesme yok: whitespace-nowrap.
+    TEK KAP, ÜÇ SÜTUN (23 Aralık 2026, kullanıcı maketi): altı hap açık mavi
+    tek kabın içinde, yükseklik 44 px. Üçüncü sütun biraz geniş: en uzun
+    etiket "Tüm Fırsatlar" orada ve 320 px'te eşit sütuna sığmıyor. Oran
+    sabit (içeriğe göre değil), yoksa fırsatlar gelince sütunlar kayardı.
   */
   return (
-    <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className={`grid grid-cols-3 gap-2 content-start ${firsatlarHazir ? '' : 'min-h-24'}`}>
-      {kutucuklar.map(({ etiket, href, ikon: Ikon, ikonRengi, zemin }) => (
-        <a
-          key={href}
-          href={href}
-          onClick={tik(href)}
-          className={`flex min-h-11 items-center justify-center gap-1 rounded-2xl border px-0.5 text-center shadow-sm transition hover:border-blue-200 ${
-            zemin || 'border-slate-200 bg-white'
-          } ${ODAK_HALKASI}`}
-        >
-          <Ikon className={`h-4 w-4 shrink-0 ${ikonRengi}`} aria-hidden />
-          <span className="whitespace-nowrap text-xs font-semibold leading-tight text-slate-800">{etiket}</span>
-        </a>
-      ))}
+    <nav aria-label="Kategoriler" data-testid="kategori-izgarasi" className="rounded-3xl border border-blue-100 bg-blue-50/70 p-1.5 min-[360px]:p-2">
+      <div className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.15fr)] gap-x-1.5 gap-y-2 content-start ${firsatlarHazir ? '' : 'min-h-24'}`}>
+        {kutucuklar.map(({ etiket, href, ikon: Ikon, ikonRengi, zemin }) => (
+          <a
+            key={href}
+            href={href}
+            onClick={tik(href)}
+            className={`flex min-h-11 items-center justify-center gap-0.5 rounded-full border text-center shadow-sm transition min-[360px]:gap-1 min-[390px]:gap-1.5 ${
+              zemin || 'border-slate-200 bg-white text-slate-800 hover:border-blue-200'
+            } ${ODAK_HALKASI}`}
+          >
+            <Ikon className={`h-3.5 w-3.5 shrink-0 min-[360px]:h-4 min-[360px]:w-4 ${ikonRengi}`} aria-hidden />
+            <span className="whitespace-nowrap text-[11px] font-semibold leading-tight min-[360px]:text-xs min-[390px]:text-[13px]">{etiket}</span>
+          </a>
+        ))}
+      </div>
     </nav>
   );
 };
@@ -699,81 +706,126 @@ const Duyurular: React.FC<{
 /* ------------------------------------------------------------------ */
 
 const CALISMA_SEKLI: Record<string, string> = { Remote: 'Uzaktan', Hybrid: 'Hibrit', 'On-site': 'Ofiste' };
-/* Çalışma modeli ikonu yalnız telefonda (lg:hidden): geniş ekran kartı değişmesin. */
 const CALISMA_IKONU: Record<string, typeof Wifi> = { Remote: Wifi, Hybrid: Laptop, 'On-site': Building2 };
 
-/*
-  SON BAŞVURU ÇİPİ — NE ZAMAN KIRMIZI
-  Çip her ilanda kırmızı ve yılsızdı: 21 Aralık 2026'da son başvurusu
-  21 Aralık 2027 olan ilan "21 Ara" kırmızı görünüyor, bugün bitiyor
-  sanılıyordu. Kırmızı artık yalnız 0-7 gün kala; bu sınır
-  zaman-tupu.mjs ('yaklasiyor'), burs-kesif.mjs ('yakin') ve
-  firsat-degerlendirme.mjs deadlineTone ('yakin') ile aynı 7 gün —
-  hiçbiri onu dışa aktarılan bir sabit olarak vermediği için burada
-  adlandırıldı. Gün hesabı daysUntilDeadline'da (İstanbul takvim günü).
-  Yıl, son başvuru bu takvim yılında değilse yazılıyor; yoksa gelecek
-  yılın aynı günü bugünle karışıyor.
-*/
-const SON_BASVURU_YAKIN_GUN = 7;
+const ETIKET_GORUNUMU: Record<string, { ikon: typeof Wifi; renk: string }> = {
+  'one-cikan': { ikon: Star, renk: 'bg-blue-600 text-white' },
+  'son-cagri': { ikon: Clock, renk: 'bg-rose-50 text-rose-700' },
+  'sana-uygun': { ikon: Target, renk: 'bg-emerald-50 text-emerald-800' },
+  yeni: { ikon: Zap, renk: 'bg-violet-50 text-violet-700' },
+  'uzun-donem': { ikon: CalendarRange, renk: 'bg-amber-50 text-amber-800' },
+};
 
-export function sonBasvuruCipi(sonBasvuru: string | null | undefined, simdi: Date = new Date()) {
-  if (!sonBasvuru) return null;
-  const sonGun = calendarDay(sonBasvuru);
-  const bugun = calendarDay(simdi);
-  const ayniYil = sonGun != null && bugun != null && new Date(sonGun).getUTCFullYear() === new Date(bugun).getUTCFullYear();
-  const metin = kisaTarihMetni(sonBasvuru, { yil: !ayniYil });
-  if (!metin) return null;
-  const kalan = daysUntilDeadline(sonBasvuru, simdi);
-  return { metin, yakin: kalan != null && kalan <= SON_BASVURU_YAKIN_GUN };
-}
+const HAP = 'inline-flex max-w-full items-center gap-1 rounded-full px-2 py-1';
+
+/* Uyum halkası: çevre 100 birim (r = 15,915), dolu kısım doğrudan yüzde. */
+const UyumHalkasi: React.FC<{ yuzde: number }> = ({ yuzde }) => (
+  <span role="img" aria-label={`Profilinle uyum yüzde ${yuzde}`} className="relative grid h-11 w-11 place-items-center">
+    <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden>
+      <circle cx="18" cy="18" r="15.915" fill="none" strokeWidth="3" className="stroke-slate-200" />
+      <circle cx="18" cy="18" r="15.915" fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${yuzde} 100`} className="stroke-emerald-600" />
+    </svg>
+    <span aria-hidden className="text-[11px] font-bold text-slate-900">%{yuzde}</span>
+  </span>
+);
 
 /*
-  İlan kartı: sağ üstte kaydet. Düğme bağlantının İÇİNDE değil yanında
-  (iç içe etkileşimli öğe olmasın); sitenin saved_listings kaydını kullanır.
-  `simdi` yalnız testte saati sabitlemek için.
+  İLAN KARTI (23 Aralık 2026, kullanıcı maketi). Etiket, tik, kalan süre ve
+  başvuru sayısı yalnız verisi varsa çiziliyor (lib/ilan-kart-etiketleri);
+  olmayan parça yer de tutmuyor.
+
+  Ölçü ekrana değil KARTIN genişliğine bağlı (@container): 1280 px'te kart
+  iki sütunda telefondakinden dar kalıyor. Dar kartta logo küçülüyor ve
+  haplar logonun altına, tam genişliğe iniyor.
+
+  Kaydet düğmesi bağlantının İÇİNDE değil yanında (iç içe etkileşimli öğe
+  olmasın). `simdi` yalnız testte saati sabitlemek için.
 */
-export const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik; kayitli: boolean; onKaydet: () => void; simdi?: Date }> = ({
-  ilan,
-  tik,
-  kayitli,
-  onKaydet,
-  simdi,
-}) => {
+export const IlanKarti: React.FC<{
+  ilan: InternshipListing;
+  tik: Tik;
+  kayitli: boolean;
+  onKaydet: () => void;
+  onayli?: boolean;
+  uyum?: number | null;
+  vurgulu?: boolean;
+  simdi?: Date;
+}> = ({ ilan, tik, kayitli, onKaydet, onayli = false, uyum = null, vurgulu = false, simdi }) => {
   const href = `/ilan/${listingSlug(ilan)}`;
-  const son = sonBasvuruCipi(ilan.applicationDeadline, simdi);
+  const son = sonBasvuruDurumu(ilan.applicationDeadline, simdi);
+  const etiketler = ilanEtiketleri(ilan, { simdi, uyum });
+  /* Gri hap mavi zeminde kayboluyor; vurgulu kartta beyaz. */
+  const hap = `${HAP} ${vurgulu ? 'bg-white' : 'bg-slate-100'}`;
   return (
-    <div className="relative h-full">
+    <div className="@container relative h-full">
       <a
         href={href}
         onClick={tik(href)}
-        className={`flex h-full flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-3 pr-10 shadow-sm transition lg:gap-2.5 lg:p-3.5 lg:pr-10 lg:shadow-none hover:border-blue-200 hover:shadow-md ${ODAK_HALKASI}`}
+        className={`grid h-full grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3 gap-y-2 rounded-2xl border p-3 shadow-sm transition hover:border-blue-300 hover:shadow-md ${
+          vurgulu ? 'border-blue-200 bg-blue-50' : 'border-slate-200 bg-white'
+        } ${ODAK_HALKASI}`}
       >
-        <div className="flex items-start gap-3">
-          <ListingLogo name={ilan.companyName} logoUrl={ilan.companyLogo} className="!h-11 !w-11" />
-          <div className="min-w-0">
-            <p className="line-clamp-2 text-sm font-bold leading-snug text-slate-900">{ilan.title}</p>
-            <p className="mt-0.5 truncate text-xs text-slate-500">{ilan.companyName}</p>
+        <ListingLogo
+          name={ilan.companyName}
+          logoUrl={ilan.companyLogo}
+          className="!h-11 !w-11 @[17rem]:row-span-2 @[17rem]:self-center @[17rem]:!h-14 @[17rem]:!w-14 @[21rem]:!h-16 @[21rem]:!w-16"
+        />
+        <div className="flex min-w-0 gap-2">
+          <div className="min-w-0 flex-1 self-center">
+            {etiketler.length > 0 && (
+              <div className="mb-1 flex flex-wrap gap-1">
+                {etiketler.map((e) => {
+                  const { ikon: Ikon, renk } = ETIKET_GORUNUMU[e.id];
+                  return (
+                    <span key={e.id} data-etiket={e.id} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${renk}`}>
+                      <Ikon className="h-3 w-3" aria-hidden /> {e.etiket}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+            <p className="line-clamp-3 break-words text-sm font-bold leading-snug text-slate-900 @[17rem]:line-clamp-2 @[21rem]:text-[15px]">{ilan.title}</p>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-600">
+              <span className="truncate">{ilan.companyName}</span>
+              {onayli && (
+                <span role="img" aria-label="Onaylı şirket" title="Onaylı şirket" className="shrink-0">
+                  <BadgeCheck className="h-4 w-4 fill-blue-600 text-white" aria-hidden />
+                </span>
+              )}
+            </p>
           </div>
+          {/* Kaydet düğmesinin yeri; uyum halkası onun altında. */}
+          <div className="-mr-1.5 flex w-11 shrink-0 flex-col items-center pt-8">{uyum != null && <UyumHalkasi yuzde={uyum} />}</div>
         </div>
-        <div className="flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-600">
+        <div className="col-span-2 flex flex-wrap items-center gap-1 text-[11px] font-medium text-slate-600 @[17rem]:col-span-1 @[17rem]:col-start-2">
           {ilan.city && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5">
-              <MapPin className="h-3 w-3" aria-hidden /> {ilan.city}
+            <span className={hap}>
+              <MapPin className="h-3 w-3 shrink-0" aria-hidden /> <span className="truncate">{ilan.city}</span>
             </span>
           )}
           {CALISMA_SEKLI[ilan.workType] && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 lg:inline">
-              {React.createElement(CALISMA_IKONU[ilan.workType], { className: 'h-3 w-3 lg:hidden', 'aria-hidden': true })}
+            <span className={hap}>
+              {React.createElement(CALISMA_IKONU[ilan.workType], { className: 'h-3 w-3 shrink-0', 'aria-hidden': true })}
               {CALISMA_SEKLI[ilan.workType]}
             </span>
           )}
           {son && (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${son.yakin ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}
-            >
-              <Clock className="h-3 w-3" aria-hidden /> <span className="sr-only">Son başvuru: </span>
+            <span className={hap}>
+              <Clock className="h-3 w-3 shrink-0" aria-hidden /> <span className="sr-only">Son başvuru: </span>
               {son.metin}
             </span>
+          )}
+          {/* Sağ altta tek bilgi: kalan süre varsa o, yoksa gerçek başvuru sayısı. */}
+          {son?.kalanMetni ? (
+            <span data-kalan className={`ml-auto inline-flex items-center gap-1 whitespace-nowrap font-semibold ${son.yakin ? 'text-rose-700' : 'text-blue-700'}`}>
+              <CalendarClock className="h-3 w-3" aria-hidden /> {son.kalanMetni}
+            </span>
+          ) : (
+            ilan.applicantsCount > 0 && (
+              <span data-basvuru className="ml-auto inline-flex items-center gap-1 whitespace-nowrap font-semibold text-blue-700">
+                <Users className="h-3 w-3" aria-hidden /> {sayi(ilan.applicantsCount)} başvuru
+              </span>
+            )
           )}
         </div>
       </a>
@@ -782,9 +834,9 @@ export const IlanKarti: React.FC<{ ilan: InternshipListing; tik: Tik; kayitli: b
         onClick={onKaydet}
         aria-pressed={kayitli}
         aria-label={kayitli ? `${ilan.title}: kaydedildi, kayıttan çıkar` : `${ilan.title}: ilanı kaydet`}
-        className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-blue-700 ${ODAK_HALKASI}`}
+        className={`absolute right-1 top-0.5 grid h-11 w-11 place-items-center rounded-full text-slate-500 transition hover:text-blue-700 ${ODAK_HALKASI}`}
       >
-        <Bookmark className={`h-4.5 w-4.5 ${kayitli ? 'fill-blue-600 text-blue-600' : ''}`} aria-hidden />
+        <Bookmark className={`h-5 w-5 ${kayitli ? 'fill-blue-600 text-blue-600' : ''}`} aria-hidden />
       </button>
     </div>
   );
@@ -842,29 +894,45 @@ const OneCikanIlanlar: React.FC<{
       { id: 'senin-icin', etiket: 'Senin İçin', ilanlar: seninIcin },
       { id: 'yeni', etiket: 'Yeni İlanlar', ilanlar: katalog.listings.slice(0, ONE_CIKAN_ADEDI) },
       { id: 'populer', etiket: 'Popüler', ilanlar: populer },
-      { id: 'son-basvuru', etiket: 'Son Başvurusu Yaklaşan', ilanlar: sonBasvuru?.slice(0, ONE_CIKAN_ADEDI) ?? null },
+      { id: 'son-basvuru', etiket: 'Son Başvuru', ilanlar: sonBasvuru?.slice(0, ONE_CIKAN_ADEDI) ?? null },
     ] as Array<{ id: SekmeId; etiket: string; ilanlar: InternshipListing[] | null }>
   ).filter((s) => s.ilanlar && s.ilanlar.length >= 2);
+
+  /* Onaylı şirket tiki: iki liste de geldikten sonra tek sorgu, sekme değişince yenisi yok. */
+  const [onaylilar, setOnaylilar] = React.useState<Set<string>>(() => new Set());
+  const sirketAnahtari =
+    populer && sonBasvuru
+      ? [...new Set(sekmeler.flatMap((s) => s.ilanlar!.map((i) => i.companyId)).filter(Boolean))].sort().join(',')
+      : '';
+  React.useEffect(() => {
+    if (!sirketAnahtari) return;
+    let iptal = false;
+    fetchOnayliSirketler(sirketAnahtari.split(',')).then((v) => !iptal && setOnaylilar(v));
+    return () => {
+      iptal = true;
+    };
+  }, [sirketAnahtari]);
 
   const [secili, setSecili] = React.useState<SekmeId | null>(null);
   const aktif = sekmeler.find((s) => s.id === secili) ?? sekmeler[0];
   if (!aktif) return null;
 
   return (
-    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" aria-labelledby="one-cikan-baslik">
-      <div className="flex items-center justify-between gap-4">
+    <section className="@container flex flex-col" aria-labelledby="one-cikan-baslik">
+      <div className="flex items-center justify-between gap-3">
         <h2 id="one-cikan-baslik" className="text-lg font-bold text-slate-900">
           Öne Çıkan İlanlar
         </h2>
         <a
           href="/staj-ilanlari"
           onClick={tik('/staj-ilanlari')}
-          className={`inline-flex items-center gap-1 rounded-lg text-sm font-semibold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg text-[13px] font-semibold text-blue-700 hover:text-blue-800 min-[360px]:text-sm ${ODAK_HALKASI}`}
         >
           Tüm İlanları Gör <ArrowRight className="h-4 w-4" aria-hidden />
         </a>
       </div>
-      <div className="mt-3 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-slate-200 [scrollbar-width:none]" role="tablist" aria-label="İlan listeleri">
+      {/* Dört sekme 320 px'e kaydırmadan sığıyor. */}
+      <div className="flex justify-between gap-1 whitespace-nowrap border-b border-slate-200" role="tablist" aria-label="İlan listeleri">
         {sekmeler.map((s) => (
           <button
             key={s.id}
@@ -874,8 +942,8 @@ const OneCikanIlanlar: React.FC<{
             aria-selected={s.id === aktif.id}
             aria-controls="one-cikan-panel"
             onClick={() => setSecili(s.id)}
-            className={`-mb-px min-h-10 border-b-2 px-3 text-sm font-semibold transition ${
-              s.id === aktif.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'
+            className={`-mb-px min-h-11 border-b-[3px] px-1 text-xs transition min-[360px]:text-[13px] min-[390px]:px-2 sm:text-sm ${
+              s.id === aktif.id ? 'border-blue-600 font-bold text-slate-900' : 'border-transparent font-medium text-slate-600 hover:text-slate-900'
             } ${ODAK_HALKASI}`}
           >
             {s.etiket}
@@ -886,15 +954,18 @@ const OneCikanIlanlar: React.FC<{
         id="one-cikan-panel"
         role="tabpanel"
         aria-labelledby={`sekme-${aktif.id}`}
-        className="mt-3 grid content-start grid-cols-1 gap-2.5 sm:grid-cols-2"
+        className="mt-3 grid content-start grid-cols-1 gap-2.5 @md:grid-cols-2"
       >
-        {aktif.ilanlar!.slice(0, ONE_CIKAN_ADEDI).map((ilan) => (
+        {aktif.ilanlar!.slice(0, ONE_CIKAN_ADEDI).map((ilan, i) => (
           <IlanKarti
             key={ilan.id}
             ilan={ilan}
             tik={tik}
             kayitli={kayitlilar.has(String(ilan.id))}
             onKaydet={() => kaydet(String(ilan.id))}
+            onayli={Boolean(ilan.companyId && onaylilar.has(ilan.companyId))}
+            uyum={gosterilecekUyum(ogrenci, ilan, calculateInternshipMatch)}
+            vurgulu={i === 0 && ilan.featured === true}
           />
         ))}
       </div>

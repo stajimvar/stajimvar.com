@@ -54,6 +54,18 @@ export async function fetchSonBasvuruIlanlari(adet = 4): Promise<InternshipListi
 }
 
 /**
+ * Verilen şirketlerden yönetici onaylı olanlar (`companies.verified`, herkese
+ * açık sütun). Katalog RPC'si bu alanı taşımıyor; tek küçük sorgu, yalnız
+ * kartta görünen şirketler için. Hata olursa tik çizilmiyor.
+ */
+export async function fetchOnayliSirketler(idler: string[]): Promise<Set<string>> {
+  if (idler.length === 0) return new Set();
+  const { data, error } = await supabase.from('companies').select('id').eq('verified', true).in('id', idler);
+  if (error || !data) return new Set();
+  return new Set((data as Array<{ id: string }>).map((s) => s.id));
+}
+
+/**
  * KULÜP SAYFASI "SEKTÖR FIRSATLARI" (21 Aralık 2026): kulübün sektörüne
  * bağlı (`alan_idleri`) yayındaki en yeni ilanlar. Uydurma ilan yok;
  * sektörde ilan yoksa boş liste ve kart çizilmiyor.
