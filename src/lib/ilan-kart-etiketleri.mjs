@@ -16,6 +16,18 @@ export const KALAN_GUN_PENCERESI = 30;
 /* /staj-ilanlari'daki "yüksek uyum" süzgeciyle aynı eşik (matchesCategory). */
 export const SANA_UYGUN_ESIGI = 80;
 
+/*
+  BAŞVURU SAYISI ANCAK 10'U GEÇİNCE (23 Aralık 2026, kullanıcı kararı):
+  "2 başvuru" ilanı ilgisiz gösteriyor. 10 dahil değil, 11'de başlıyor.
+  Yalnız herkese açık yüzey; işveren paneli gerçek sayıyı hep görüyor.
+*/
+export const BASVURU_SAYISI_ESIGI = 10;
+
+/** Herkese gösterilecek başvuru sayısı ya da null. */
+export function gosterilecekBasvuru(adet) {
+  return Number.isFinite(adet) && adet > BASVURU_SAYISI_ESIGI ? adet : null;
+}
+
 /* Üçüncü etiket 320 px'te ikinci satıra iniyor ve başlığın önüne geçiyor. */
 export const EN_FAZLA_ETIKET = 2;
 
@@ -40,7 +52,7 @@ export function sonBasvuruDurumu(sonBasvuru, simdi = new Date()) {
   let kalanMetni = null;
   if (kalan === 0) kalanMetni = 'Bugün son gün!';
   else if (kalan != null && kalan <= KALAN_GUN_PENCERESI) kalanMetni = `${kalan} gün kaldı`;
-  return { metin, yakin, kalanMetni };
+  return { metin, yakin, kalanMetni, bugun: kalan === 0 };
 }
 
 /**
@@ -60,13 +72,13 @@ export function gosterilecekUyum(ogrenci, ilan, hesapla) {
  *
  * "Uzaktan" yok: çalışma şekli hapında zaten yazıyor. "Uzun Dönem" ilanın
  * türünden ya da işverenin seçtiği dönemden; serbest `duration` metni
- * ("90 iş günü", "3-12 ay") yorumlanmıyor.
+ * ("90 iş günü", "3-12 ay") yorumlanmıyor. Uyum da etiket değil: kartın
+ * altındaki "Sana Uygunluk" çubuğu aynı şeyi yüzdesiyle söylüyor.
  */
-export function ilanEtiketleri(ilan, { simdi = new Date(), uyum = null } = {}) {
+export function ilanEtiketleri(ilan, { simdi = new Date() } = {}) {
   const etiketler = [];
   if (ilan.featured === true) etiketler.push({ id: 'one-cikan', etiket: 'Öne Çıkan' });
   if (sonBasvuruDurumu(ilan.applicationDeadline, simdi)?.yakin) etiketler.push({ id: 'son-cagri', etiket: 'Son Çağrı' });
-  if (uyum != null) etiketler.push({ id: 'sana-uygun', etiket: 'Sana Uygun' });
   if (yeniIlanMi(ilan.postedAt, simdi)) etiketler.push({ id: 'yeni', etiket: 'Yeni' });
   if (ilan.ilanTipi === 'uzun_donem' || ilan.term === 'Long-term 2026') etiketler.push({ id: 'uzun-donem', etiket: 'Uzun Dönem' });
   return etiketler.slice(0, EN_FAZLA_ETIKET);

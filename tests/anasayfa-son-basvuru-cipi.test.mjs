@@ -95,15 +95,27 @@ test('gelecek yıl: yıl görünür, kırmızı ve kalan süre yok', () => {
 
 test('verisi olmayan parça çizilmez: etiket, tik, halka, başvuru sayısı', () => {
   const h = ciz(ilan(''), SIMDI);
-  assert.doesNotMatch(h, /Son başvuru|data-etiket|Onaylı şirket|uyum|data-basvuru|data-kalan/);
+  assert.doesNotMatch(h, /Son başvuru|data-etiket|Onaylı şirket|uygunluk|data-basvuru|data-kalan/);
 });
 
-test('tik, uyum halkası ve başvuru sayısı verisiyle çiziliyor; yüzde etikette tekrar yok', () => {
-  const h = ciz({ ...ilan(''), applicantsCount: 12 }, SIMDI, { onayli: true, uyum: 92 });
-  assert.match(h, /aria-label="Onaylı şirket"/);
-  assert.match(h, /12 başvuru/);
-  assert.match(h, /data-etiket="sana-uygun"[^>]*>.*?<\/svg> Sana Uygun<\/span>/);
-  assert.match(h, /aria-label="Profilinle uyum yüzde 92"/);
+test('tik, uygunluk çubuğu, başvuru sayısı ve kalan süre birlikte; "Sana Uygun" etiketi yok', () => {
+  const h = ciz({ ...ilan('2026-12-24'), applicantsCount: 11 }, SIMDI, { onayli: true, uyum: 92 });
+  assert.equal(h.split('aria-label="Onaylı şirket"').length - 1, 1);
+  assert.equal(h.split('11 başvuru').length - 1, 1);
+  assert.equal(kalan(h)[2], '3 gün kaldı');
+  assert.match(h, /aria-label="Sana uygunluk yüzde 92"/);
+  assert.match(h, /width:92%/);
+  assert.doesNotMatch(h, /data-etiket="sana-uygun"/);
+});
+
+test('10 başvuruda sayı yazmaz', () => {
+  assert.doesNotMatch(ciz({ ...ilan(''), applicantsCount: 10 }, SIMDI), /data-basvuru|10 başvuru/);
+});
+
+test('bugün son gün: tarih hapı tekrar etmez', () => {
+  const h = ciz(ilan('2026-12-21'), SIMDI);
+  assert.equal(kalan(h)[2], 'Bugün son gün!');
+  assert.equal(tarih(h), undefined);
 });
 
 test('konum ve çalışma modeli hapları ikonlu; Uzaktan etikette tekrarlanmaz', () => {
