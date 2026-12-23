@@ -28,9 +28,9 @@ async function ciziciyiKur() {
       "import { renderToStaticMarkup } from 'react-dom/server';",
       `import { IlanKarti } from ${kaynak('src/components/anasayfa/AnaSayfaVitrini.tsx')};`,
       'const bos = () => {};',
-      'export const ciz = (ilan, simdi) =>',
+      'export const ciz = (ilan, simdi, ek = {}) =>',
       '  renderToStaticMarkup(React.createElement(IlanKarti, {',
-      '    ilan, simdi, tik: () => bos, kayitli: false, onKaydet: bos,',
+      '    ilan, simdi, tik: () => bos, kayitli: false, onKaydet: bos, ...ek,',
       '  }));',
       '',
     ].join('\n')
@@ -68,41 +68,49 @@ const ilan = (applicationDeadline) => ({
   workType: 'Hybrid',
   applicationDeadline,
 });
-const cip = (html) => html.match(/<span class="inline-flex items-center gap-1 rounded-full px-2 py-0\.5 ([^"]+)">(.*?)<\/span><\/div>/);
+/* Kırmızı "Son Çağrı" etiketinde ve kalan sürede; tarih hapı hep nötr (23 Aralık 2026 kartı). */
+const tarih = (html) => html.match(/Son başvuru: <\/span>([^<]+)</)?.[1];
+const kalan = (html) => html.match(/data-kalan="true" class="([^"]+)">.*?<\/svg> ([^<]+)</);
 
-test('3 gün kala çip kırmızı, aynı yıl → yılsız', () => {
-  const m = cip(ciz(ilan('2026-12-24'), SIMDI));
-  assert.ok(m);
-  assert.equal(m[1], 'bg-rose-50 text-rose-700');
-  assert.match(m[2], /Son başvuru: <\/span>24 Ara$/);
+test('3 gün kala: Son Çağrı, kırmızı kalan süre, aynı yıl → yılsız', () => {
+  const h = ciz(ilan('2026-12-24'), SIMDI);
+  assert.equal(tarih(h), '24 Ara');
+  assert.match(h, /data-etiket="son-cagri"/);
+  assert.match(kalan(h)[1], /text-rose-700/);
+  assert.equal(kalan(h)[2], '3 gün kaldı');
 });
 
-test('7 gün kala hâlâ kırmızı, 8 gün kala nötr', () => {
-  assert.equal(cip(ciz(ilan('2026-12-28'), SIMDI))[1], 'bg-rose-50 text-rose-700');
-  assert.equal(cip(ciz(ilan('2026-12-29'), SIMDI))[1], 'bg-slate-100 text-slate-600');
+test('7 gün kala hâlâ kırmızı, 8 gün kala değil', () => {
+  assert.match(ciz(ilan('2026-12-28'), SIMDI), /rose/);
+  const h = ciz(ilan('2026-12-29'), SIMDI);
+  assert.doesNotMatch(h, /rose|son-cagri/);
+  assert.equal(kalan(h)[2], '8 gün kaldı');
 });
 
-test('30 gün kala nötr (yer/çalışma şekli çipleriyle aynı)', () => {
-  const m = cip(ciz(ilan('2027-01-20'), SIMDI));
-  assert.equal(m[1], 'bg-slate-100 text-slate-600');
+test('gelecek yıl: yıl görünür, kırmızı ve kalan süre yok', () => {
+  const h = ciz(ilan('2027-12-21'), SIMDI);
+  assert.equal(tarih(h), '21 Ara 2027');
+  assert.doesNotMatch(h, /rose|data-kalan/);
 });
 
-test('gelecek yıl: yıl görünür, kırmızı değil', () => {
-  const m = cip(ciz(ilan('2027-12-21'), SIMDI));
-  assert.equal(m[1], 'bg-slate-100 text-slate-600');
-  assert.match(m[2], /Son başvuru: <\/span>21 Ara 2027$/);
+test('verisi olmayan parça çizilmez: etiket, tik, halka, başvuru sayısı', () => {
+  const h = ciz(ilan(''), SIMDI);
+  assert.doesNotMatch(h, /Son başvuru|data-etiket|Onaylı şirket|uyum|data-basvuru|data-kalan/);
 });
 
-test('son başvuru yoksa çip çizilmez', () => {
-  assert.doesNotMatch(ciz(ilan(''), SIMDI), /Son başvuru/);
+test('tik, uyum halkası ve başvuru sayısı verisiyle çiziliyor; yüzde etikette tekrar yok', () => {
+  const h = ciz({ ...ilan(''), applicantsCount: 12 }, SIMDI, { onayli: true, uyum: 92 });
+  assert.match(h, /aria-label="Onaylı şirket"/);
+  assert.match(h, /12 başvuru/);
+  assert.match(h, /data-etiket="sana-uygun"[^>]*>.*?<\/svg> Sana Uygun<\/span>/);
+  assert.match(h, /aria-label="Profilinle uyum yüzde 92"/);
 });
 
-test('telefon kartı: konum ve çalışma modeli çipleri ikonlu, model ikonu geniş ekranda gizli', () => {
-  const html = ciz(ilan('2027-03-01'), SIMDI);
-  assert.match(html, /<svg[^>]*lucide-map-pin[^>]*>.*?<\/svg> İstanbul<\/span>/);
-  assert.match(html, /<svg[^>]*lucide-laptop[^>]*h-3 w-3 lg:hidden[^>]*>.*?<\/svg>Hibrit<\/span>/);
-  for (const [tur, ikon, metin] of [['Remote', 'wifi', 'Uzaktan'], ['On-site', 'building', 'Ofiste']]) {
+test('konum ve çalışma modeli hapları ikonlu; Uzaktan etikette tekrarlanmaz', () => {
+  for (const [tur, ikon, metin] of [['Hybrid', 'laptop', 'Hibrit'], ['Remote', 'wifi', 'Uzaktan'], ['On-site', 'building', 'Ofiste']]) {
     const h = ciz({ ...ilan(null), workType: tur }, SIMDI);
+    assert.match(h, /lucide-map-pin/);
     assert.match(h, new RegExp(`lucide-${ikon}[^>]*>.*?</svg>${metin}</span>`));
+    assert.equal(h.split(metin).length - 1, 1);
   }
 });
