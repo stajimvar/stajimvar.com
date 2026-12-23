@@ -622,11 +622,11 @@ export const OpportunitiesPage: React.FC<{
   const listeDaraldi = aktifSuzgecSayisi > 0;
 
   /*
-    KATALOG SAYILARI — ÜST KARTTAKİ KISAYOLLAR VE DÖRTLÜ SAYAÇ
+    KATALOG SAYILARI — ÜST KARTTAKİ KISAYOLLAR
 
     Açık kataloğun kategori dağılımı (süzgeçten bağımsız): sayaç "bu sitede
     kaç burs var" sorusunu cevaplıyor. Kaydı olmayan kategori ne kısayolda
-    ne sayaçta çiziliyor — tıklayınca boş liste veren bir düğme güven
+    ne sayıda çiziliyor — tıklayınca boş liste veren bir düğme güven
     kaybettiriyor (şeritteki kuralın aynısı).
   */
   const katalogKategorileri = React.useMemo(() => {
@@ -739,7 +739,7 @@ export const OpportunitiesPage: React.FC<{
             (ui/tokens · LISTE_BLOGU). Negatif kenar boşluğu yok;
             listeye düşen bir margin de yok.
           */}
-          <div className="space-y-4">
+          <div className="space-y-3">
           {/*
             BAŞLIK KARTI — İLANLAR SAYFASIYLA AYNI (2 Kasım 2026, kullanıcı
             isteği). Sınıflar MatchedInternshipsView'daki kartın aynısı:
@@ -751,36 +751,52 @@ export const OpportunitiesPage: React.FC<{
           <section className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-900 via-blue-700 to-blue-500 p-4 text-white shadow-lg shadow-blue-900/15 sm:mt-0 sm:p-6">
             <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
             <span aria-hidden className="pointer-events-none absolute -bottom-16 left-1/3 h-36 w-36 rounded-full bg-sky-300/20" />
-            {/*
-              İLLÜSTRASYON SÜS (`aria-hidden`): kep ve kitaplar. Başlık ile
-              kısayolların arasında, alt köşede; dar ekranda (< 360 px) yer
-              kalmadığı için çizilmiyor.
-            */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute bottom-3 right-[7.25rem] h-16 w-16 max-[359px]:hidden sm:bottom-auto sm:right-44 sm:top-1/2 sm:h-24 sm:w-24 sm:-translate-y-1/2"
-            >
-              <span className="absolute bottom-0 left-0 h-3 w-full rounded-md bg-blue-100 shadow-md sm:h-4" />
-              <span className="absolute bottom-3 left-1 h-3 w-[90%] rounded-md bg-white shadow-md sm:bottom-4 sm:h-4" />
-              <GraduationCap className="absolute -top-1 left-0 h-full w-full text-white drop-shadow-lg" strokeWidth={1.4} />
-              <span className="absolute right-1 top-1/2 h-4 w-1 rounded-full bg-amber-300 sm:h-6" />
-            </div>
             <div className="relative flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <h1 className="max-w-[10.5rem] text-[21px] font-extrabold leading-[1.15] tracking-tight sm:max-w-xs sm:text-[28px]">
+                <h1 className="text-[21px] font-extrabold leading-[1.15] tracking-tight sm:max-w-xs sm:text-[28px]">
                   {ROTA_BASLIGI[path] ?? 'Burs, program ve kariyer fırsatlarını keşfet.'}
                 </h1>
-                <p className="mt-2 max-w-[9.5rem] text-xs leading-4 text-blue-50 sm:max-w-xs sm:text-sm sm:leading-5">
-                  Burslar, öğrenci programları, yarışmalar ve daha fazlası tek yerde.
-                </p>
+                <div className="mt-2 flex items-end gap-2">
+                  <p className="min-w-0 flex-1 text-xs leading-4 text-blue-50 sm:max-w-64 sm:text-sm sm:leading-5">
+                    Burslar, öğrenci programları, yarışmalar ve daha fazlası tek yerde.
+                  </p>
+                  {/*
+                    İLLÜSTRASYON SÜS (`aria-hidden`): kep ve kitaplar. Telefonda
+                    açıklamanın yanında, akışın içinde: köşeye sabitken kısayolların
+                    altına giriyordu. Dar ekranda (< 360 px) yer yok, çizilmiyor;
+                    1024-1279 arasında da orta sütun dar, başlığın üstüne biniyordu.
+                  */}
+                  <div
+                    aria-hidden
+                    className="pointer-events-none relative h-12 w-12 shrink-0 max-[359px]:hidden sm:absolute sm:right-40 sm:top-1/2 sm:h-24 sm:w-24 sm:-translate-y-1/2 lg:max-xl:hidden"
+                  >
+                    <span className="absolute bottom-0 left-0 h-2 w-full rounded-md bg-blue-100 shadow-md sm:h-4" />
+                    <span className="absolute bottom-2 left-1 h-2 w-[90%] rounded-md bg-white shadow-md sm:bottom-4 sm:h-4" />
+                    <GraduationCap className="absolute -top-1 left-0 h-full w-full text-white drop-shadow-lg" strokeWidth={1.4} />
+                    <span className="absolute right-1 top-1/2 h-3 w-1 rounded-full bg-amber-300 sm:h-6" />
+                  </div>
+                </div>
               </div>
               {/*
                 KISAYOLLAR — haplarla AYNI durum (`filters.kategori`). Kaydı
                 olmayan kategori çizilmiyor (katalogKategorileri).
+
+                SAYILAR KISAYOLUN İÇİNDE (23 Aralık 2026, kullanıcı isteği):
+                banner'ın altındaki ayrı sayaç kartı kalktı, aynı açık katalog
+                sayısı burada. Yüklenirken iskelet ("0" ile "henüz bilmiyoruz"
+                aynı cümle değil; yeri de baştan ayrılıyor). Arşivde sayı yok:
+                sayı açık kataloğu anlatıyor.
               */}
-              {katalogKategorileri.length > 0 && (
-                <ul className="relative flex w-[6.5rem] shrink-0 flex-col gap-1.5 sm:w-32">
-                  {katalogKategorileri.map(({ id }) => {
+              {state === 'loading' && (
+                <div role="status" aria-label="Kategori sayıları yükleniyor" className="flex w-[7.25rem] shrink-0 flex-col gap-1.5 sm:w-32">
+                  {[1, 2, 3].map((x) => (
+                    <div key={x} aria-hidden className="h-11 animate-pulse rounded-xl bg-white/25" />
+                  ))}
+                </div>
+              )}
+              {state !== 'loading' && katalogKategorileri.length > 0 && (
+                <ul className="relative flex w-[7.25rem] shrink-0 flex-col gap-1.5 sm:w-32">
+                  {katalogKategorileri.map(({ id, adet }) => {
                     const Ikon = KATEGORI_IKONLARI[id] ?? Layers;
                     const secili = filters.kategori === id;
                     return (
@@ -789,12 +805,17 @@ export const OpportunitiesPage: React.FC<{
                           type="button"
                           aria-pressed={secili}
                           onClick={() => set({ kategori: secili ? '' : id, kaynak: '' })}
-                          className={`flex min-h-10 w-full cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-left text-xs font-semibold shadow-sm transition-colors sm:text-sm ${ODAK_HALKASI} ${
+                          className={`flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-left text-xs font-semibold shadow-sm transition-colors sm:text-sm ${ODAK_HALKASI} ${
                             secili ? 'bg-slate-900 text-white' : 'bg-white/95 text-slate-800 hover:bg-white'
                           }`}
                         >
                           <Ikon className={`h-4 w-4 shrink-0 ${secili ? 'text-white' : 'text-blue-700'}`} />
-                          <span className="truncate">{KATEGORI_TEKIL_ADLARI[id]}</span>
+                          <span className="truncate">
+                            {!filters.arsiv && (
+                              <span className="font-extrabold tabular-nums">{adet.toLocaleString('tr-TR')} </span>
+                            )}
+                            {KATEGORI_TEKIL_ADLARI[id]}
+                          </span>
                         </button>
                       </li>
                     );
@@ -804,36 +825,6 @@ export const OpportunitiesPage: React.FC<{
             </div>
           </section>
 
-          {/*
-            KATALOG SAYACI — her kategori için açık kayıt sayısı. Yüklenirken
-            iskelet: "0" ile "henüz bilmiyoruz" aynı cümle değil. Arşivde yok
-            (sayılar açık kataloğu anlatıyor).
-          */}
-          {!filters.arsiv && state === 'loading' ? (
-            <div role="status" aria-label="Kategori sayıları yükleniyor" className="grid grid-cols-3 gap-2 rounded-2xl border border-gray-200 bg-white p-3">
-              {[1, 2, 3].map((x) => (
-                <div key={x} aria-hidden className="mx-auto h-16 w-16 rounded-lg bg-gray-100 animate-pulse" />
-              ))}
-            </div>
-          ) : !filters.arsiv && state === 'ready' && katalogKategorileri.length > 0 ? (
-            <ul
-              className="grid divide-x divide-gray-100 rounded-2xl border border-gray-200 bg-white py-3 shadow-xs"
-              style={{ gridTemplateColumns: `repeat(${katalogKategorileri.length}, minmax(0, 1fr))` }}
-            >
-              {katalogKategorileri.map(({ id, adet }) => {
-                const Ikon = KATEGORI_IKONLARI[id] ?? Layers;
-                return (
-                  <li key={id} className="flex min-w-0 flex-col items-center px-1 text-center">
-                    <Ikon aria-hidden className="h-5 w-5 text-blue-600" />
-                    <span className="mt-1 text-xl font-extrabold leading-6 text-slate-900 tabular-nums">
-                      {adet.toLocaleString('tr-TR')}
-                    </span>
-                    <span className="truncate text-xs font-medium text-gray-600">{KATEGORI_TEKIL_ADLARI[id]}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
           {/*
             LİSTE/TAKVİM GEÇİŞİ KALDIRILDI
 

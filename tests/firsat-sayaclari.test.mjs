@@ -119,3 +119,13 @@ test('şerit yalnızca geniş ekranda, telefonda kopyası yok', () => {
     'şerit bilgi kutusunun üstünde olmalı'
   );
 });
+
+test('banner kısayolları sayıyı kendi içinde taşıyor, altında ayrı kart yok', () => {
+  const banner = firsatlar.slice(firsatlar.indexOf('KISAYOLLAR — haplarla'), firsatlar.indexOf('LİSTE/TAKVİM GEÇİŞİ'));
+  assert.ok(banner.length > 0, 'banner kısayolları bulunamadı');
+  /* Sayı açık katalogdan; arşivde yazılmıyor, yüklenirken iskelet var. */
+  assert.match(banner, /katalogKategorileri\.map\(\(\{ id, adet \}\)/);
+  assert.match(banner, /!filters\.arsiv && \([\s\S]*?adet\.toLocaleString\('tr-TR'\)/);
+  assert.match(banner, /state === 'loading' && \([\s\S]*?aria-label="Kategori sayıları yükleniyor"/);
+  assert.equal(firsatlar.split('katalogKategorileri.map(').length - 1, 1, 'sayılar ikinci kez çiziliyor');
+});
