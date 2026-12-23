@@ -10,6 +10,7 @@ import {
   Building2,
   CalendarClock,
   CalendarRange,
+  CheckCircle2,
   Clock,
   Globe2,
   GraduationCap,
@@ -27,7 +28,7 @@ import {
   Wifi,
   Zap,
 } from 'lucide-react';
-import type { InternshipListing, StudentProfile } from '../../types';
+import type { ApplicationRecord, InternshipListing, StudentProfile } from '../../types';
 import type { PublishedListingsCatalogPage } from '../../lib/queries';
 import { fetchOnayliSirketler, fetchPopulerIlanlar, fetchSonBasvuruIlanlari } from '../../lib/queries/anasayfa';
 import { ilanBellegi } from '../../lib/ilan-ayrinti';
@@ -40,7 +41,7 @@ import { anaSayfaBannerlari } from '../../lib/anasayfa-bannerlari.mjs';
 import { profilDolulugu } from '../../lib/cv-hazirlik.mjs';
 import { seninIcinSec } from '../../lib/senin-icin.mjs';
 import { tarihMetni } from '../../lib/tarih.mjs';
-import { gosterilecekBasvuru, gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../../lib/ilan-kart-etiketleri.mjs';
+import { basvurulduMu, gosterilecekBasvuru, gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../../lib/ilan-kart-etiketleri.mjs';
 import { calculateInternshipMatch } from '../../utils/matchingEngine';
 import { listingSlug } from '../../lib/slug';
 import { ODAK_HALKASI } from '../../lib/renk-token';
@@ -83,6 +84,8 @@ interface AnaSayfaVitriniProps {
   */
   fotografVar: boolean | null;
   katalog: PublishedListingsCatalogPage;
+  /** App'in başvuru listesi; ilan detayındaki "Başvurdun" ile aynı kaynak. */
+  basvurular: ApplicationRecord[];
   onNavigate: (to: string) => void;
   onGirisYap: () => void;
   onKayitOl: () => void;
@@ -153,6 +156,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   ogrenci,
   fotografVar,
   katalog,
+  basvurular,
   onNavigate,
   onGirisYap,
   onKayitOl,
@@ -290,6 +294,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
                 katalog={katalog}
                 populer={populer}
                 sonBasvuru={sonBasvuru}
+                basvurular={basvurular}
                 tik={tik}
                 onGirisYap={onGirisYap}
               />
@@ -717,6 +722,12 @@ const ETIKET_GORUNUMU: Record<string, { ikon: typeof Wifi; renk: string }> = {
 
 const HAP = 'inline-flex max-w-full items-center gap-1 rounded-full px-2 py-1';
 
+const Basvuruldu: React.FC<{ sinif: string }> = ({ sinif }) => (
+  <span data-basvuruldu className={`${sinif} shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-1.5 text-[11px] font-medium leading-4 text-emerald-800`}>
+    <CheckCircle2 className="h-3 w-3" aria-hidden /> Başvuruldu
+  </span>
+);
+
 const UyumCubugu: React.FC<{ yuzde: number }> = ({ yuzde }) => (
   <span role="img" aria-label={`Sana uygunluk yüzde ${yuzde}`} className="flex min-w-40 flex-1 items-center gap-1.5">
     <span aria-hidden className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-emerald-800">
@@ -751,11 +762,12 @@ export const IlanKarti: React.FC<{
   onayli?: boolean;
   uyum?: number | null;
   vurgulu?: boolean;
+  basvuruldu?: boolean;
   simdi?: Date;
-}> = ({ ilan, tik, kayitli, onKaydet, onayli = false, uyum = null, vurgulu = false, simdi }) => {
+}> = ({ ilan, tik, kayitli, onKaydet, onayli = false, uyum = null, vurgulu = false, basvuruldu = false, simdi }) => {
   const href = `/ilan/${listingSlug(ilan)}`;
   const son = sonBasvuruDurumu(ilan.applicationDeadline, simdi);
-  const etiketler = ilanEtiketleri(ilan, { simdi });
+  const etiketler = ilanEtiketleri(ilan, { simdi }).slice(0, basvuruldu ? 1 : 2);
   const basvuru = gosterilecekBasvuru(ilan.applicantsCount);
   /* "Bugün son gün!" tarihin kendisi; yanına bugünün tarihi yazılmıyor. */
   const tarihHapi = son && !son.bugun;
@@ -790,12 +802,18 @@ export const IlanKarti: React.FC<{
         />
         <div className="flex min-w-0 gap-2">
           <div className="min-w-0 flex-1 self-center">
-            {etiketler.length > 0 && (
-              <div className="mb-1 flex flex-wrap gap-1">
+            {/*
+              "Başvuruldu" şirket satırında: kendi satırını açsa etiketsiz kart
+              uzardı. Dar kartta (1280 px) o satırda yer yok; orada etiket
+              satırına geçiyor ve diğer etiketin yerini alıyor.
+            */}
+            {(etiketler.length > 0 || basvuruldu) && (
+              <div className={`mb-1 flex flex-wrap gap-1 ${etiketler.length === 0 ? '@[17rem]:hidden' : ''}`}>
+                {basvuruldu && <Basvuruldu sinif="inline-flex @[17rem]:hidden" />}
                 {etiketler.map((e) => {
                   const { ikon: Ikon, renk } = ETIKET_GORUNUMU[e.id];
                   return (
-                    <span key={e.id} data-etiket={e.id} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${renk}`}>
+                    <span key={e.id} data-etiket={e.id} className={`${basvuruldu ? 'hidden @[17rem]:inline-flex' : 'inline-flex'} items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${renk}`}>
                       <Ikon className="h-3 w-3" aria-hidden /> {e.etiket}
                     </span>
                   );
@@ -810,6 +828,7 @@ export const IlanKarti: React.FC<{
                   <BadgeCheck className="h-4 w-4 fill-blue-600 text-white" aria-hidden />
                 </span>
               )}
+              {basvuruldu && <Basvuruldu sinif="hidden @[17rem]:inline-flex" />}
             </p>
           </div>
           {/* Kaydet düğmesinin yeri. */}
@@ -865,9 +884,10 @@ const OneCikanIlanlar: React.FC<{
   katalog: PublishedListingsCatalogPage;
   populer: InternshipListing[] | null;
   sonBasvuru: InternshipListing[] | null;
+  basvurular: ApplicationRecord[];
   tik: Tik;
   onGirisYap: () => void;
-}> = ({ ogrenci, katalog, populer, sonBasvuru, tik, onGirisYap }) => {
+}> = ({ ogrenci, katalog, populer, sonBasvuru, basvurular, tik, onGirisYap }) => {
   /* Kaydedilen ilanlar (saved_listings, yalnız kendi satırları). Misafir kaydet'e basınca giriş açılır. */
   const kullaniciId = ogrenci?.id ?? null;
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(() => new Set());
@@ -984,6 +1004,7 @@ const OneCikanIlanlar: React.FC<{
             onayli={Boolean(ilan.companyId && onaylilar.has(ilan.companyId))}
             uyum={gosterilecekUyum(ogrenci, ilan, calculateInternshipMatch)}
             vurgulu={i === 0 && ilan.featured === true}
+            basvuruldu={basvurulduMu(ilan, ogrenci?.id, basvurular)}
           />
         ))}
       </div>

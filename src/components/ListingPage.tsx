@@ -11,6 +11,7 @@ import type { InternshipListing } from '../types';
 import { ilanBellegi } from '../lib/ilan-ayrinti';
 import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
 import { ListingLogo } from './ListingLogo';
+import { TakvimeEkle } from './TakvimeEkle';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
 import { basvuruKapanisNedeni, ETIKET_ILAN_KAPALI, ETIKET_SURE_DOLDU } from '../lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from '../lib/kontrol-nabzi.mjs';
@@ -685,7 +686,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                     piksel) bir alt satıra iniyor. Başlık ezilip hapa yer
                     açmıyor, hap da başlığın üstüne binmiyor.
                   */}
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <div className="relative mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <h1 className="min-w-0 max-w-full text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight tracking-tight text-gray-950 break-words">
                       {listing.title}
                     </h1>
@@ -708,6 +709,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                         </>
                       )}
                     </button>
+                    {!kapanis && <TakvimeEkle ilan={listing} />}
                   </div>
                   {/*
                     RESMÎ İLAN ADI
