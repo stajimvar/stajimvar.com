@@ -4849,6 +4849,7 @@ export default function App() {
                   ogrenci={isLoggedIn ? activeStudent : null}
                   fotografVar={sosyalAvatarYolu === undefined && !activeStudent?.avatarUrl ? null : Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}
                   katalog={globalListings.page}
+                  basvurular={applications}
                   onNavigate={navigate}
                   onGirisYap={() => handleOpenLogin()}
                   onKayitOl={handleOpenRegister}

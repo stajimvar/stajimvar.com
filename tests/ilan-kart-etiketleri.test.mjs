@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gosterilecekBasvuru, gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../src/lib/ilan-kart-etiketleri.mjs';
+import { basvurulduMu, gosterilecekBasvuru, gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../src/lib/ilan-kart-etiketleri.mjs';
 
 /* Ana sayfa ilan kartı etiketleri (23 Aralık 2026): yalnız gerçek veri. */
 const SIMDI = new Date('2026-12-23T09:00:00Z');
@@ -34,6 +34,23 @@ test('en fazla iki etiket, önem sırasıyla; uzun dönem yalnız açık alandan
   assert.deepEqual(idler(ilan), ['one-cikan', 'son-cagri']);
   assert.deepEqual(idler({ ilanTipi: 'uzun_donem' }), ['uzun-donem']);
   assert.deepEqual(idler({ term: 'Long-term 2026' }), ['uzun-donem']);
+});
+
+test('Başvuruldu yalnız kendi, geri çekilmemiş, site içi başvuruda', () => {
+  const ilan = { id: 'i1', applicationMethod: 'internal' };
+  const kayit = (ek) => [{ listingId: 'i1', studentId: 'u1', status: 'submitted', ...ek }];
+  assert.equal(basvurulduMu(ilan, 'u1', kayit()), true);
+  assert.equal(basvurulduMu(ilan, 'u1', kayit({ status: 'rejected' })), true);
+  assert.equal(basvurulduMu(ilan, 'u1', kayit({ status: 'withdrawn' })), false);
+  assert.equal(basvurulduMu(ilan, 'u1', kayit({ listingId: 'i2' })), false);
+  /* Hesap değişince eski kişinin listesi bir an kalsa da. */
+  assert.equal(basvurulduMu(ilan, 'u2', kayit()), false);
+  /* Yükleniyor / okunamadı: App listeyi boş tutuyor. */
+  assert.equal(basvurulduMu(ilan, 'u1', []), false);
+  assert.equal(basvurulduMu(ilan, 'u1', undefined), false);
+  assert.equal(basvurulduMu(ilan, undefined, kayit()), false);
+  /* Dış ilandaki takip kaydı başvuru değil. */
+  assert.equal(basvurulduMu({ id: 'i1', applicationMethod: 'external', applyUrl: 'https://ornek.com/is' }, 'u1', kayit()), false);
 });
 
 test("başvuru sayısı ancak 10'u geçince", () => {

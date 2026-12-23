@@ -5,6 +5,7 @@
  * tutmayan etiket hiç çizilmiyor. Kural burada ve testli
  * (tests/ilan-kart-etiketleri), bileşen yalnız sonucu çiziyor.
  */
+import { basvuruYolu } from './basvuru-yolu.mjs';
 import { calendarDay, daysUntilDeadline } from './opportunity-domain.mjs';
 import { SON_BASVURU_YAKIN_GUN, yeniIlanMi } from './ilanlar-yan-sutun.mjs';
 import { kisaTarihMetni } from './tarih.mjs';
@@ -26,6 +27,18 @@ export const BASVURU_SAYISI_ESIGI = 10;
 /** Herkese gösterilecek başvuru sayısı ya da null. */
 export function gosterilecekBasvuru(adet) {
   return Number.isFinite(adet) && adet > BASVURU_SAYISI_ESIGI ? adet : null;
+}
+
+/**
+ * Öğrenci bu ilana StajımVar üzerinden başvurdu mu.
+ *
+ * Yalnız kendi başvuru kaydından. Geri çekilen başvuru sayılmıyor; dış
+ * ilanda kayıt öğrencinin takip notu, başvuru değil (ListingPage ile aynı
+ * koşul). Liste yüklenirken ya da okunamazsa boş geliyor: etiket yok.
+ */
+export function basvurulduMu(ilan, ogrenciId, basvurular) {
+  if (!ogrenciId || !basvurular?.length || basvuruYolu(ilan).anaEylem !== 'platform-ici') return false;
+  return basvurular.some((b) => b.listingId === ilan.id && b.studentId === ogrenciId && b.status !== 'withdrawn');
 }
 
 /* Üçüncü etiket 320 px'te ikinci satıra iniyor ve başlığın önüne geçiyor. */
