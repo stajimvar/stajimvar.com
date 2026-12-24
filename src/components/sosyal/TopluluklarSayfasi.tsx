@@ -5,6 +5,8 @@ import { KULUP_GORSELI_OLANLAR, KULUP_KATEGORILERI, kulupAramaEslesir, kulupKate
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { KulupSayfasi } from './KulupSayfasi';
+import { KuluplerMobil } from './KuluplerMobil';
+import { useGenisEkran } from './useGenisEkran';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   SosyalHata,
@@ -93,6 +95,8 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   onGirisGerekli,
 }) => {
   const [liste, setListe] = React.useState<AlanToplulugu[]>([]);
+  /* Telefon ve tablet (lg altı) kendi yerleşimini çiziyor: KuluplerMobil. */
+  const genisEkran = useGenisEkran();
   const [durum, setDurum] = React.useState<Durum>('yukleniyor');
   const [deneme, setDeneme] = React.useState(0);
 
@@ -308,6 +312,64 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
     onNavigate(yol);
   };
 
+  /*
+    KULÜP KURALLARI — afişteki düğmenin hedefi. Yalnız sitede GERÇEKTEN
+    uygulanan kurallar (sunucu kuralları ve kararlar); vaat yok.
+  */
+  const kurallar = (
+    <section id="kulup-kurallari" aria-labelledby="kulup-kurallari-baslik" className={`${KART} scroll-mt-24 space-y-2`}>
+      <h2 id="kulup-kurallari-baslik" className="text-lg font-extrabold text-gray-900">Kulüp kuralları</h2>
+      <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-gray-700">
+        <li>Bölümünün alanına açık kulübe katılabilirsin; diğer kulüpleri inceleyebilirsin.</li>
+        <li>Üyelik profil görünürlüğünden ayrı: katılmak ya da ayrılmak profilini değiştirmez.</li>
+        <li>Kulüp üyesiyken paylaşırken kitle olarak “Alan grubum”u seçebilirsin; o paylaşımı aynı alandaki kulüp üyeleri görür.</li>
+        <li>Her kulübe katılan ilk 50 öğrenci kalıcı “Kurucu Üye” rozeti alır.</li>
+        <li>Saygılı ol: rahatsız eden paylaşımı şikâyet edebilir, kişiyi engelleyebilirsin; şikâyetleri StajımVar inceler.</li>
+      </ul>
+    </section>
+  );
+
+  /* TELEFON VE TABLET (24 Aralık 2026, kullanıcı isteği): karşılama, faydalar, arama, süzgeç, yatay kartlar. */
+  if (!genisEkran) {
+    return (
+      <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI}>
+        <div className="space-y-6">
+          <KuluplerMobil
+            liste={liste}
+            gorunenler={gorunenler}
+            kategori={kategori}
+            setKategori={setKategori}
+            arama={arama}
+            setArama={setArama}
+            islemdeki={islemdeki}
+            kurucuMu={(sektorId) => kurucu.get(sektorId)?.kurucuMuyum === true}
+            onKatil={uyelikDegistir}
+            git={git}
+            mesajlar={
+              <>
+                {liste.length === 0 && (
+                  <p className={`${KART} text-sm leading-relaxed text-gray-600`}>Şu anda açık bir kulüp yok.</p>
+                )}
+                {liste.length > 0 && !uygunVarMi && (
+                  <p role="status" className={`${KART} text-sm leading-relaxed text-gray-600`}>
+                    Bölümün için kulüp henüz tanımlı değil. Kulüpleri inceleyebilirsin; katılmak bölümüne açık kulüpte mümkün.
+                  </p>
+                )}
+                {islemHatasi && (
+                  <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">{islemHatasi}</p>
+                )}
+                {liste.length > 0 && gorunenler.length === 0 && (
+                  <p className={`${KART} text-sm text-gray-600`}>Bu aramaya uyan kulüp yok.</p>
+                )}
+              </>
+            }
+          />
+          {kurallar}
+        </div>
+      </SayfaKabugu>
+    );
+  }
+
   return (
     <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI}>
       <div className="space-y-6">
@@ -476,20 +538,7 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
           </ul>
         </section>
 
-        {/*
-          KULÜP KURALLARI — afişteki düğmenin hedefi. Yalnız sitede GERÇEKTEN
-          uygulanan kurallar (sunucu kuralları ve kararlar); vaat yok.
-        */}
-        <section id="kulup-kurallari" aria-labelledby="kulup-kurallari-baslik" className={`${KART} scroll-mt-24 space-y-2`}>
-          <h2 id="kulup-kurallari-baslik" className="text-lg font-extrabold text-gray-900">Kulüp kuralları</h2>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-gray-700">
-            <li>Bölümünün alanına açık kulübe katılabilirsin; diğer kulüpleri inceleyebilirsin.</li>
-            <li>Üyelik profil görünürlüğünden ayrı: katılmak ya da ayrılmak profilini değiştirmez.</li>
-            <li>Kulüp üyesiyken paylaşırken kitle olarak “Alan grubum”u seçebilirsin; o paylaşımı aynı alandaki kulüp üyeleri görür.</li>
-            <li>Her kulübe katılan ilk 50 öğrenci kalıcı “Kurucu Üye” rozeti alır.</li>
-            <li>Saygılı ol: rahatsız eden paylaşımı şikâyet edebilir, kişiyi engelleyebilirsin; şikâyetleri StajımVar inceler.</li>
-          </ul>
-        </section>
+        {kurallar}
       </div>
     </SayfaKabugu>
   );

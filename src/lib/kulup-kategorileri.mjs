@@ -75,3 +75,41 @@ export const KULUP_GORSELI_OLANLAR = new Set([
   // Aynı gün ayrı gönderilen dört görsel (640×340):
   'otomotiv-mobilite', 'spor-ve-rekreasyon', 'makine-imalat', 'elektrik-elektronik-enerji',
 ]);
+
+/**
+ * KULÜP KISA AÇIKLAMALARI (24 Aralık 2026, mobil kulüpler sayfası):
+ * kartta kulüp adının altındaki tek satır. Veritabanında açıklama alanı
+ * yok; metin yalnız alanın KONUSUNU söylüyor, kulübün bir özelliğini
+ * (etkinlik, proje, sayı) vaat etmiyor. Listede olmayan yeni kulüp
+ * adından türetilen genel cümleyi alıyor.
+ */
+export const KULUP_ACIKLAMALARI = {
+  'bilisim-yazilim': 'Yazılım geliştirme, veri, yapay zekâ ve siber güvenlik.',
+  'elektrik-elektronik-enerji': 'Elektrik, elektronik, gömülü sistemler ve enerji.',
+  'mekatronik-otomasyon': 'Mekatronik, robotik, kontrol ve endüstriyel otomasyon.',
+  'finans-bankacilik-sigorta': 'Bankacılık, finans, yatırım, muhasebe ve sigorta.',
+  'ticaret-pazarlama-eticaret': 'Satış, pazarlama, marka yönetimi ve e-ticaret.',
+  'ekonomi-isletme-yonetim': 'İşletme, ekonomi, insan kaynakları ve yönetim.',
+  'lojistik-havacilik-denizcilik': 'Lojistik, tedarik zinciri, havacılık ve denizcilik.',
+  'turizm-konaklama': 'Turizm, otelcilik, konaklama ve misafir deneyimi.',
+  'makine-imalat': 'Makine tasarımı, üretim ve imalat süreçleri.',
+  'otomotiv-mobilite': 'Otomotiv, elektrikli araçlar ve ulaşım teknolojileri.',
+  'insaat-mimarlik-yapi': 'İnşaat, mimarlık, iç mimarlık ve yapı sektörü.',
+  'kimya-malzeme-maden': 'Kimya, malzeme bilimi, metalurji ve madencilik.',
+  'endustri-operasyon-yonetimi': 'Endüstri mühendisliği, üretim planlama ve operasyon.',
+  'is-sagligi-guvenligi-kalite': 'İş sağlığı ve güvenliği, kalite ve standartlar.',
+  'tekstil-moda-hazir-giyim': 'Tekstil, moda tasarımı ve hazır giyim üretimi.',
+  'medya-iletisim-yaratici': 'Medya, iletişim, görsel tasarım ve yaratıcı içerik.',
+  'saglik-ilac': 'Sağlık hizmetleri, eczacılık ve ilaç sektörü.',
+  'psikoloji-sosyal-bilimler': 'Psikoloji, sosyoloji ve sosyal bilimler.',
+  'egitim-cocuk-gelisimi': 'Öğretmenlik, eğitim bilimleri ve çocuk gelişimi.',
+  'hukuk-adalet': 'Hukuk, avukatlık ve adalet sistemi.',
+  'kamu-siyaset-uluslararasi-iliskiler': 'Kamu yönetimi, siyaset bilimi ve uluslararası ilişkiler.',
+  'gida-tarim-hayvancilik': 'Gıda mühendisliği, tarım ve hayvancılık.',
+  'cevre-surdurulebilirlik': 'Çevre, iklim ve sürdürülebilirlik.',
+  'spor-ve-rekreasyon': 'Spor bilimleri, antrenörlük ve rekreasyon.',
+};
+
+export function kulupAciklamasi(slug, ad) {
+  return KULUP_ACIKLAMALARI[slug] ?? `${ad} alanına ilgi duyan öğrenciler.`;
+}
