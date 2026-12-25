@@ -2,8 +2,9 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
-import { BASLIK } from '../src/bilesenler/HesapFormu';
 import { IskeletListesi } from '../src/bilesenler/Iskelet';
+import { LOGO_BASLIK } from '../src/bilesenler/Logo';
+import { SayfaBasligi } from '../src/bilesenler/SayfaBasligi';
 import { PaylasimFotografi } from '../src/bilesenler/PaylasimKarti';
 import { bosluk, kose, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
@@ -44,7 +45,7 @@ export default function KaydedilenPaylasimlar() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Kaydedilen gönderiler')} />
+      <Stack.Screen options={LOGO_BASLIK('Kaydedilen gönderiler')} />
       {oturum.durum === 'misafir' ? (
         <Text style={[yazi.govde, s.bos]}>Kaydettiğin gönderileri görmek için giriş yap.</Text>
       ) : durum.durum === 'yukleniyor' ? (
@@ -60,7 +61,7 @@ export default function KaydedilenPaylasimlar() {
           contentContainerStyle={s.icerik}
           ItemSeparatorComponent={() => <View style={{ height: bosluk.m }} />}
           refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
-          ListHeaderComponent={<Text style={[yazi.ikincil, s.not]}>Kaydettiklerini yalnızca sen görüyorsun; paylaşımın sahibi bile göremiyor.</Text>}
+          ListHeaderComponent={<SayfaBasligi baslik="Kaydedilen gönderiler" alt="Kaydettiklerini yalnızca sen görüyorsun; paylaşımın sahibi bile göremiyor." />}
           ListEmptyComponent={
             <Text style={[yazi.govde, s.bos]}>
               Şu anda görüntülenebilen bir kaydın yok. Kaydettiğin bir paylaşım sonradan arşivlenmiş ya da sana kapanmışsa bu listede olmaz.
@@ -93,7 +94,6 @@ export default function KaydedilenPaylasimlar() {
 const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin },
   icerik: { padding: bosluk.l, paddingBottom: bosluk.xl, flexGrow: 1 },
-  not: { marginBottom: bosluk.l },
   bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xxl, paddingHorizontal: bosluk.l },
   satir: {
     flexDirection: 'row', gap: bosluk.m, padding: bosluk.m, borderRadius: kose.m,

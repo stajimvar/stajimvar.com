@@ -3,9 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
-import { BASLIK } from '../src/bilesenler/HesapFormu';
 import { SecimPenceresi } from '../src/bilesenler/SecimPenceresi';
 import { Simge, type SimgeAdi } from '../src/bilesenler/Simge';
+import { LOGO_BASLIK } from '../src/bilesenler/Logo';
 import { giriseGit, webAdresineGit } from '../src/bilesenler/yonlendirme';
 import { KULUP_GORSELI_OLANLAR, KULUP_KATEGORILERI, kulupAciklamasi, kulupAramaEslesir, kulupKategorisi } from '../src/ortak/ortak';
 import { bosluk, golge, kose, yazi } from '../src/tema/olcu';
@@ -60,7 +60,7 @@ export default function KuluplerEkrani() {
   const oturum = useOturum();
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Kulüpler')} />
+      <Stack.Screen options={LOGO_BASLIK('Kulüpler')} />
       {oturum.durum === 'yukleniyor' ? (
         <Bekle />
       ) : oturum.durum === 'misafir' ? (
