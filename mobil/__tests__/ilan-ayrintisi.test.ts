@@ -4,6 +4,8 @@
  * Sahte istemci; ağ yok, yazma yok.
  */
 import { basvuruYolu, toInternshipListing } from '../src/ortak/ortak';
+import { basvurmadanOnce } from '../src/veri/basvurmadan-once';
+import { aciklanmisCalisma, DIL_ADLARI, kararSeridi } from '../src/veri/karar-seridi';
 import { bellektekiSatir, hataTuru, katalogSayfasi, tekIlanSatiri } from '../src/veri/katalog';
 
 jest.mock('expo-secure-store', () => ({}));
@@ -57,4 +59,31 @@ test('eksik alanlar dönüştürücüde boş kalır, uydurma değer yok', () => 
   expect(ilan.description).toBe('');
   expect(ilan.stipend.isPaid).toBeNull();
   expect(ilan.mandatoryStajAccepted).toBeNull();
+});
+
+/*
+  AYRIŞMA BEKÇİSİ: bu iki kural Intl.DisplayNames yüzünden ortak kapıdan
+  gelemiyor. Test Node'da koştuğu için web dosyası burada yüklenebiliyor.
+*/
+test('karar şeridi ve başvurmadan önce: web işlevleriyle aynı sonuç', () => {
+  const web = require('../../src/lib/karar-seridi.mjs');
+  const { basvurmadanOnce: webOnce } = require('../../src/lib/seo/ilan-sayfasi.mjs');
+  const ornekler = [
+    { city: 'İstanbul', country_code: 'TR', work_type: 'On-site', origin: 'manual', original_language: 'tr' },
+    { city: 'Turkey - Istanbul', country_code: 'TR', work_type: 'On-site', origin: 'employer_posted', is_paid: true, stipend_text: '20.000 TL & yemek' },
+    { city: 'Geneva', country_code: 'CH', work_type: 'Hybrid', original_language: 'en', is_paid: false, application_deadline: '2099-01-05' },
+    { city: null, country_code: 'DE', work_type: 'Remote', original_language: 'de', is_paid: true },
+    { city: null, country_code: null, work_type: null },
+  ];
+  for (const o of ornekler) {
+    const ilan = toInternshipListing(satir('p', o) as never);
+    expect(kararSeridi(ilan)).toEqual(web.kararSeridi(ilan));
+    expect(aciklanmisCalisma(ilan)).toBe(web.aciklanmisCalisma(ilan));
+    const son = kararSeridi(ilan).find((x) => x.etiket === 'Son başvuru' && !x.yok)?.deger ?? null;
+    const mobil = basvurmadanOnce({ ulke: o.country_code, ucretli: o.is_paid ?? null, ucretMetni: o.stipend_text, sonBasvuru: son })
+      .map((m) => `<li>${m.map((p) => { const t = p.metin.replace(/&/g, '&amp;'); return p.href ? `<a href="${p.href}">${t}</a>` : p.kalin ? `<strong>${t}</strong>` : t; }).join('')}</li>`)
+      .join('');
+    expect(webOnce(o)).toBe(`<h2>Başvurmadan önce</h2><ul class="sv-once">${mobil}</ul>`);
+  }
+  for (const [kod, ad] of Object.entries(DIL_ADLARI)) expect(web.kararSeridi({ originalLanguage: kod })[3].deger).toBe(ad);
 });

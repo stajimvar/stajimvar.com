@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 import { AyarGrubu, AyarSatiri } from '../src/bilesenler/AyarSatiri';
-import { BASLIK } from '../src/bilesenler/HesapFormu';
+import { LOGO_BASLIK } from '../src/bilesenler/Logo';
+import { SayfaBasligi } from '../src/bilesenler/SayfaBasligi';
 import { bosluk } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 
@@ -17,7 +18,8 @@ import { renk } from '../src/tema/renkler';
 export default function KaydedilenlerMenusu() {
   return (
     <ScrollView style={s.sayfa} contentContainerStyle={s.icerik}>
-      <Stack.Screen options={BASLIK('Kaydedilenler')} />
+      <Stack.Screen options={LOGO_BASLIK('Kaydedilenler')} />
+      <SayfaBasligi baslik="Kaydedilenler" />
       <AyarGrubu>
         <AyarSatiri metin="Kaydedilen İlanlar" hedef="/kaydedilenler" simge="bookmark-outline" aciklama="Kaydettiğin staj ve iş ilanları" />
         <AyarSatiri metin="Kaydedilen Gönderiler" hedef="/kaydedilen-paylasimlar" simge="albums-outline" aciklama="Toplulukta kaydettiğin paylaşımlar" />

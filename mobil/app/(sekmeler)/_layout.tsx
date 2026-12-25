@@ -3,6 +3,7 @@ import { router, Tabs, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Logo } from '../../src/bilesenler/Logo';
 import { Simge, type SimgeAdi } from '../../src/bilesenler/Simge';
 import { giriseGit } from '../../src/bilesenler/yonlendirme';
 import { renk } from '../../src/tema/renkler';
@@ -29,19 +30,6 @@ const simge = (ad: SimgeAdi) =>
       </View>
     );
   };
-
-/*
-  Marka web Logo.tsx gibi YAZI, görsel değil: sistem yazı tipi (webin yığını da
-  Roboto / San Francisco), 28 piksel, 900, harf aralığı -0,03em. Web pikseli
-  sabit; büyük yazı ayarında 56'lık başlıktan taşmasın diye ölçeklenmiyor.
-*/
-function Logo() {
-  return (
-    <Text style={s.logo} allowFontScaling={false} numberOfLines={1} accessibilityRole="header" accessibilityLabel="StajımVar">
-      Stajım<Text style={s.logoVar}>Var</Text>
-    </Text>
-  );
-}
 
 /*
   Okunmamış sayısı sunucudan (liste 30 satırla sınırlı). Sekme her
@@ -223,8 +211,6 @@ export default function SekmeDuzeni() {
 
 /* Logo 988×338; başlık yüksekliğine sığan genişlik. */
 const s = StyleSheet.create({
-  logo: { fontSize: 28, lineHeight: 36, fontWeight: '900', letterSpacing: -0.84, color: '#101828', includeFontPadding: false, textAlignVertical: 'center' },
-  logoVar: { color: renk.vurgu },
   zil: { width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center' },
   basili: { opacity: 0.6 },
   sekmeKutusu: { width: 48, height: 28, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

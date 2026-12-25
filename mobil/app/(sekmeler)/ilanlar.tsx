@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, FlatList, Image, Platform, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BaglantiHatasi, HATA_METNI } from '../../src/bilesenler/BaglantiHatasi';
 import { useBasvurular, useKayitlar, useOnayliSirketler, type KayitGorunumu } from '../../src/bilesenler/ilan-durumu';
@@ -7,13 +7,15 @@ import { IlanKarti } from '../../src/bilesenler/IlanKarti';
 import { IlanSeridi } from '../../src/bilesenler/IlanSeridi';
 import { IskeletListesi } from '../../src/bilesenler/Iskelet';
 import { Simge } from '../../src/bilesenler/Simge';
+import { SuzgecPaneli } from '../../src/bilesenler/SuzgecPaneli';
 import { ilaniAc } from '../../src/bilesenler/yonlendirme';
-import { basvurulduMu, tamKatalogGerekir, VARSAYILAN_SIRALAMA, type SiralamaDegeri, type StudentProfile } from '../../src/ortak/ortak';
+import { basvurulduMu, BOLUM_YOK, IL_YOK_CUMLESI, tamKatalogGerekir, VARSAYILAN_SIRALAMA, type SiralamaDegeri, type StudentProfile } from '../../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { aramaKutusu, BOSALTMA_ERTELEMESI_MS, denemeliSayfa, ilanEslestirici, SAYFA_SURESI_MS, type AramaKutusuDurumu } from '../../src/veri/birlesik-arama';
 import { useOturum } from '../../src/veri/hesap';
 import { bolgedekiler, bolgeMi, ilanlariSuz, seritSirketleri, uygunlukOlculebilir, type Bolge } from '../../src/veri/ilan-karti';
+import { acikSuzgecSayisi, BOS_SECIM, bolumeGoreDiz, panelSuz, sektorleriOku, type PanelSecimi, type Sektor } from '../../src/veri/ilan-suzgeci';
 import { supabaseAl } from '../../src/veri/istemci';
 import { ilanListesi, katalogSayfasi, type IlanOzeti, type Kapsam, type ListeDurumu } from '../../src/veri/katalog';
 import { tamProfilOku } from '../../src/veri/profil';
@@ -28,6 +30,9 @@ import { tamProfilOku } from '../../src/veri/profil';
     Web gibi Türkiye ile açılır; ?bolge= ile değişir.
   · Yurtdışı, şirket, Senin İçin ve "En yeni" dışındaki sıralama bütün
     katalogla doğru: seçilince kalan sayfalar aramadaki yoldan yüklenir.
+  · Süzgeç paneli başlığın solundaki simgeden (web telefon başlığı); kurallar
+    src/veri/ilan-suzgeci.ts. Panel açıkken bütün katalog yükleniyor: seçenek
+    sayıları ilk sayfadan sayılsaydı eksik olurdu.
   · ?odak=arama (B5b): arama kutusu odaklanır.
   · ?q= (ana sayfa v3): birleşik aramadan "Tümünü gör", şirket ya da şehir;
     metin kutuya yazılır ve aşağıdaki aynı arama çalışır (ikinci arama yolu yok).
@@ -71,9 +76,12 @@ const IlanSatiri = memo(function IlanSatiri(p: {
   onKaydet: (id: string) => void;
   onayli: boolean;
   basvuruldu: boolean;
+  /** Bölüm seçiliyken "Bölüm kaynakta yok" grubunun ilk kartı. */
+  baslik: string | null;
 }) {
   return (
     <View style={s.yatay}>
+      {p.baslik ? <Text style={s.grupBasligi} accessibilityRole="header">{p.baslik}</Text> : null}
       <IlanKarti ilan={p.ilan} onPress={() => ilaniAc(p.ilan.id)} kayit={p.kayit} onKaydet={() => p.onKaydet(p.ilan.id)} onayli={p.onayli} basvuruldu={p.basvuruldu} />
     </View>
   );
@@ -84,7 +92,9 @@ const BOS_METNI: Record<Bolge, string> = {
   yurtdisi: 'Şu an yayında yurt dışı ilanı yok.',
 };
 const kapsami = (b: Bolge): Kapsam => (b === 'turkiye' ? 'TR' : 'all');
+type IlanListesi = FlatList<IlanOzeti>;
 const BOS_LISTE: IlanOzeti[] = [];
+const BOS_SERIT: ReturnType<typeof seritSirketleri> = [];
 
 export default function IlanlarSekmesi() {
   /* `an`: Ana Sayfa her dokunuşta yeni değer gönderir; aynı kapsama ikinci geliş de uygulanır. */
@@ -94,6 +104,8 @@ export default function IlanlarSekmesi() {
   const [sirketler, setSirketler] = useState<string[]>([]);
   const [siralama, setSiralama] = useState<SiralamaDegeri>(VARSAYILAN_SIRALAMA);
   const [uygunSecili, setUygunSecili] = useState(false);
+  const [panel, setPanel] = useState<PanelSecimi>(BOS_SECIM);
+  const [panelAcik, setPanelAcik] = useState(false);
   const [durum, setDurum] = useState<ListeDurumu>({ durum: 'yukleniyor', kapsam: kapsami(gelenBolge) });
   const liste = useMemo(
     () => ilanListesi((s) => denemeliSayfa(() => katalogSayfasi(supabaseAl(), s, SAYFA_SURESI_MS)), setDurum, kapsami(gelenBolge)),
@@ -107,6 +119,8 @@ export default function IlanlarSekmesi() {
     setBolge(gelenBolge);
     setSirketler([]);
     setUygunSecili(false);
+    setPanel(BOS_SECIM);
+    setPanelAcik(false);
     liste.kapsam(kapsami(gelenBolge));
   }, [liste, gelenBolge, parametre.an]);
 
@@ -114,6 +128,8 @@ export default function IlanlarSekmesi() {
     (b: Bolge) => {
       setBolge(b);
       setUygunSecili(false);
+      /* Şehir Türkiye'nin, ülke ötekilerin süzgeci; bölge değişince görünmeyen bir seçim listeyi boşaltmasın. */
+      setPanel((o) => ({ ...o, il: 'all', ulke: 'all' }));
       /* "Tümü" şirket seçimini de kaldırıyor (web bolgeSec). */
       if (b === 'tumu') setSirketler([]);
       const d = liste.durum();
@@ -123,6 +139,47 @@ export default function IlanlarSekmesi() {
     [liste],
   );
   const sirketSec = useCallback((ad: string) => setSirketler((o) => (o.includes(ad) ? o.filter((x) => x !== ad) : [...o, ad])), []);
+  const panelDegis = useCallback((degisen: Partial<PanelSecimi>) => setPanel((o) => ({ ...o, ...degisen })), []);
+  const panelSayisi = acikSuzgecSayisi(panel, sirketler);
+  const suzgecleriTemizle = useCallback(() => {
+    setPanel(BOS_SECIM);
+    setSirketler([]);
+  }, []);
+  const listeRef = useRef<IlanListesi>(null);
+  const navigation = useNavigation();
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerLeft: () => (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={panelSayisi > 0 ? `Süzgeçler, ${panelSayisi} açık` : 'Süzgeçler'}
+          accessibilityState={{ expanded: panelAcik }}
+          onPress={() => {
+            setPanelAcik((o) => !o);
+            listeRef.current?.scrollToOffset({ offset: 0, animated: false });
+          }}
+          style={({ pressed }) => [s.suzgecDugmesi, pressed && s.basili]}
+        >
+          <Simge ad="suzgec" boyut={24} renk={panelAcik ? renk.vurgu : renk.metin} />
+          {panelSayisi > 0 ? (
+            <View style={s.rozet}>
+              <Text style={s.rozetMetni} allowFontScaling={false}>{panelSayisi}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      ),
+    });
+  }, [navigation, panelAcik, panelSayisi]);
+  /* Alan adları panel ilk açılınca bir kez; okunamadıysa sonraki açılışta yeniden denenir. */
+  const [sektorler, setSektorler] = useState<Sektor[]>([]);
+  useEffect(() => {
+    if (!panelAcik || sektorler.length > 0) return;
+    let canli = true;
+    sektorleriOku(supabaseAl()).then((x) => canli && x.length > 0 && setSektorler(x), () => undefined);
+    return () => {
+      canli = false;
+    };
+  }, [panelAcik, sektorler.length]);
 
   const oturum = useOturum();
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
@@ -208,8 +265,8 @@ export default function IlanlarSekmesi() {
   }, [kutu.anahtar]);
   const aramaVar = aranan.length > 0;
   /* Süzme istemcide: sunucu yalnız bölgeyi (Türkiye) ve tarih sırasını biliyor. */
-  const suzgecVar = bolge === 'yurtdisi' || sirketler.length > 0 || uygunAcik;
-  const tumuGerek = aramaVar || suzgecVar || tamKatalogGerekir(siralama);
+  const suzgecVar = bolge === 'yurtdisi' || panelSayisi > 0 || uygunAcik;
+  const tumuGerek = aramaVar || suzgecVar || panelAcik || tamKatalogGerekir(siralama);
   const anlik = durum.durum === 'veri' ? durum.sayfa.anlik : null;
   /* Arama ya da süzgeç açıkken kalan sayfalar; kapsam değişince ya da yenilenince (yeni anlık görüntü) yeniden. */
   useEffect(() => {
@@ -221,11 +278,16 @@ export default function IlanlarSekmesi() {
   const yuklenen = durum.durum === 'veri' ? durum.ilanlar : BOS_LISTE;
   /* Şerit seçili bölgenin şirketlerinden: başka bölgeninki dokununca boş liste açardı. */
   const serit = useMemo(() => seritSirketleri(bolgedekiler(yuklenen, bolge)), [yuklenen, bolge]);
-  const gorunen = useMemo(() => {
+  /* Panel öncesi küme: seçenek sayıları da buradan (arama ve "Senin İçin" dahil, panel süzgeçleri hariç). */
+  const onceki = useMemo(() => {
     if (uygunAcik && (!ogrenci || uygunSorunu)) return BOS_LISTE;
     const bulunan = aramaVar ? eslestir(yuklenen, aranan) : yuklenen;
-    return ilanlariSuz(bulunan, { bolge, sirketler, siralama, ogrenci: ogrenci ?? null });
-  }, [yuklenen, aranan, aramaVar, eslestir, bolge, sirketler, siralama, uygunAcik, ogrenci, uygunSorunu]);
+    return ilanlariSuz(bulunan, { bolge, sirketler: [], siralama, ogrenci: ogrenci ?? null });
+  }, [yuklenen, aranan, aramaVar, eslestir, bolge, siralama, uygunAcik, ogrenci, uygunSorunu]);
+  const { liste: gorunen, bolumsuzIlk } = useMemo(
+    () => bolumeGoreDiz(panelSayisi > 0 ? panelSuz(onceki, panel, sirketler) : onceki, panel.bolum, siralama),
+    [onceki, panel, sirketler, panelSayisi, siralama],
+  );
   const taraniyor = tumuGerek && durum.durum === 'veri' && durum.sayfa.dahaVar && !durum.ekHata;
   const profilOkunuyor = uygunAcik && ogrenci === undefined;
   /* null: henüz bilinmiyor · undefined: ölçülemiyor (hata, yarım tarama, eksik profil); satırda sayı yok. */
@@ -280,11 +342,27 @@ export default function IlanlarSekmesi() {
           ) : null}
         </View>
       </View>
+      {panelAcik && durum.durum === 'veri' ? (
+        <SuzgecPaneli
+          ilanlar={onceki}
+          bolge={bolge}
+          secim={panel}
+          onSecim={panelDegis}
+          sirketler={sirketler}
+          onSirket={sirketSec}
+          sektorler={sektorler}
+          acikSayi={panelSayisi}
+          onTemizle={suzgecleriTemizle}
+          taraniyor={taraniyor}
+          adet={adet}
+          onKapat={() => setPanelAcik(false)}
+        />
+      ) : null}
       <IlanSeridi
         bolge={bolge}
         onBolge={bolgeSec}
         uygun={ogrenciId ? { acik: uygunAcik, onDegis: () => setUygunSecili((o) => !o) } : undefined}
-        sirketler={serit}
+        sirketler={panelAcik ? BOS_SERIT : serit}
         secili={sirketler}
         onSec={sirketSec}
         adet={adet}
@@ -302,9 +380,10 @@ export default function IlanlarSekmesi() {
         onKaydet={degistir}
         onayli={onaylilar.has(item.ham.companyId ?? '')}
         basvuruldu={basvurulduMu(item.ham, ogrenciId, basvurular)}
+        baslik={item.id === bolumsuzIlk ? BOLUM_YOK : null}
       />
     ),
-    [gorunum, degistir, onaylilar, ogrenciId, basvurular],
+    [gorunum, degistir, onaylilar, ogrenciId, basvurular, bolumsuzIlk],
   );
 
   const bos =
@@ -321,12 +400,13 @@ export default function IlanlarSekmesi() {
     ) : taraniyor || (tumuGerek && durum.ekHata) ? undefined : (
       /* Tarama sürerken ya da yarım kaldıysa "sonuç yok" denmez; altta durum/hata yazıyor. */
       <Text style={[yazi.govde, s.bos]}>
-        {aramaVar ? 'Aramana uyan ilan yok.' : uygunAcik || sirketler.length > 0 ? 'Bu seçime uyan ilan yok.' : BOS_METNI[bolge]}
+        {panel.il !== 'all' && panelSayisi === 1 && !aramaVar ? IL_YOK_CUMLESI : aramaVar && panelSayisi === 0 ? 'Aramana uyan ilan yok.' : uygunAcik || panelSayisi > 0 ? 'Bu seçime uyan ilan yok.' : BOS_METNI[bolge]}
       </Text>
     );
 
   return (
     <FlatList
+      ref={listeRef}
       style={s.sayfa}
       data={gorunen}
       keyboardShouldPersistTaps="handled"
@@ -400,6 +480,11 @@ const s = StyleSheet.create({
   liste: { paddingBottom: bosluk.xl },
   yatay: { paddingHorizontal: 10 },
   ayrac: { height: 10 },
+  basili: { opacity: 0.6 },
+  suzgecDugmesi: { width: 44, height: 44, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
+  rozet: { position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
+  rozetMetni: { color: renk.vurguMetin, fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  grupBasligi: { paddingTop: bosluk.s, paddingBottom: 10, fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.ikincil },
   bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xxl, paddingHorizontal: bosluk.xl },
   alt: { paddingVertical: bosluk.l },
   son: { textAlign: 'center' },

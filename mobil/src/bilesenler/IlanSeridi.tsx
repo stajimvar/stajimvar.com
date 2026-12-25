@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { adSatirlari, SIRALAMA_SECENEKLERI, sirketUclusu, UCLU, VARSAYILAN_SIRALAMA, type SiralamaDegeri } from '../ortak/ortak';
 import { bosluk, kose } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import { sayiMetni } from '../veri/ilan-bicimi';
 import { BOLGELER, type Bolge, type SeritSirketi } from '../veri/ilan-karti';
+import { SecimPenceresi } from './Secim';
 import { Simge } from './Simge';
 import { SirketLogosu } from './SirketLogosu';
 
@@ -106,11 +106,12 @@ export function IlanSeridi({
         </Pressable>
       </View>
 
-      <SiralamaSecimi
+      <SecimPenceresi
+        baslik="İlanları sırala"
         acik={secimAcik}
         kapat={() => setSecimAcik(false)}
         secili={secenek.deger}
-        secenekler={SIRALAMA_SECENEKLERI.map((x) => ({ deger: x.deger, ad: adi(x, false) }))}
+        secenekler={SIRALAMA_SECENEKLERI.map((x) => ({ id: x.deger, etiket: adi(x, false) }))}
         onSec={onSiralama}
       />
     </View>
@@ -171,52 +172,6 @@ function Uclu({ sirketler, secili, onSec }: { sirketler: SeritSirketi[]; secili:
   );
 }
 
-/*
-  Webde telefonun kendi seçim kutusu açılıyor; React Native çekirdeğinde
-  karşılığı yok (paket istiyor). Alttan açılan basit liste: Android geri
-  tuşu ve dışına dokunma kapatıyor.
-*/
-function SiralamaSecimi({
-  acik,
-  kapat,
-  secili,
-  secenekler,
-  onSec,
-}: {
-  acik: boolean;
-  kapat: () => void;
-  secili: SiralamaDegeri;
-  secenekler: Array<{ deger: SiralamaDegeri; ad: string }>;
-  onSec: (d: SiralamaDegeri) => void;
-}) {
-  const { bottom } = useSafeAreaInsets();
-  return (
-    <Modal visible={acik} transparent animationType="fade" onRequestClose={kapat} statusBarTranslucent navigationBarTranslucent>
-      <Pressable style={s.perde} onPress={kapat} accessibilityRole="button" accessibilityLabel="Sıralamayı kapat" />
-      <View style={[s.secim, { paddingBottom: bottom + bosluk.m }]} accessibilityViewIsModal>
-        <Text style={s.secimBasligi} accessibilityRole="header">
-          İlanları sırala
-        </Text>
-        {secenekler.map((x) => (
-          <Pressable
-            key={x.deger}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: x.deger === secili }}
-            onPress={() => {
-              onSec(x.deger);
-              kapat();
-            }}
-            style={({ pressed }) => [s.secimSatiri, pressed && s.basili]}
-          >
-            <Text style={[s.secimMetni, x.deger === secili && s.secimEtkin]}>{x.ad}</Text>
-            {x.deger === secili ? <Simge ad="check" boyut={20} renk={renk.vurgu} /> : null}
-          </Pressable>
-        ))}
-      </View>
-    </Modal>
-  );
-}
-
 const s = StyleSheet.create({
   kap: { gap: bosluk.s },
   satir: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -245,10 +200,4 @@ const s = StyleSheet.create({
   adetSayi: { fontWeight: '700', color: renk.metin },
   siralama: { gap: 4, paddingLeft: 14, paddingRight: 10 },
   siralamaMetni: { fontSize: 13, lineHeight: 18, color: renk.ikincil },
-  perde: { flex: 1, backgroundColor: 'rgba(15, 23, 43, 0.45)' },
-  secim: { paddingTop: bosluk.l, paddingHorizontal: bosluk.l, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: renk.yuzey },
-  secimBasligi: { fontSize: 16, lineHeight: 24, fontWeight: '700', color: renk.metin, marginBottom: 4 },
-  secimSatiri: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: bosluk.m },
-  secimMetni: { flexShrink: 1, fontSize: 15, lineHeight: 21, color: renk.metin },
-  secimEtkin: { fontWeight: '700', color: renk.vurguKoyu },
 });

@@ -16,6 +16,7 @@ const MCI = {
   bina: 'office-building-outline',
   dizustu: 'laptop',
   onayli: 'check-decagram',
+  suzgec: 'tune-variant',
   takvimSaat: 'calendar-clock-outline',
 } as const;
 const ION = {

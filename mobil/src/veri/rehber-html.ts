@@ -584,3 +584,27 @@ export function baglantiHedefi(href: unknown): BaglantiHedefi | null {
   if (/^https:\/\/[^\s/]+/i.test(a)) return { tur: 'dis', adres: a };
   return null;
 }
+
+export type BolumFotografi = { adres: string; alt: string; oran: number | null; baslik: string; ozet: string };
+
+/**
+ * Web'de öğrenci rehberinin bölüm fotoğrafları kısa cevabın altında kart
+ * olarak duruyor, gövdede tekrar edilmiyor (GuidePages · gorselUstte). Gövde
+ * HTML'inde aynı kart: fotoğraf, "Temsili görsel" notu, kalın başlık ve özet.
+ * Kalıba uymayan görsel gövdede kalır.
+ */
+export function govdeyiAyir(bloklar: Blok[]): { fotograflar: BolumFotografi[]; govde: Blok[] } {
+  const fotograflar: BolumFotografi[] = [];
+  const govde: Blok[] = [];
+  for (let i = 0; i < bloklar.length; i += 1) {
+    const b = bloklar[i];
+    const not = bloklar[i + 1];
+    const yaziBlogu = bloklar[i + 2];
+    if (b.tur === 'gorsel' && b.adres.includes('/rehber-gorselleri/ogrenci/') && not?.tur === 'not' && yaziBlogu?.tur === 'not' && yaziBlogu.parcalar[0]?.kalin) {
+      const [ilk, ...gerisi] = yaziBlogu.parcalar;
+      fotograflar.push({ adres: b.adres, alt: b.alt, oran: b.oran, baslik: ilk.metin.trim(), ozet: parcaMetni(gerisi).trim() });
+      i += 2;
+    } else govde.push(b);
+  }
+  return { fotograflar, govde };
+}

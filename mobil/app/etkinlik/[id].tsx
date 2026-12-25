@@ -1,12 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
-import { BASLIK } from '../../src/bilesenler/HesapFormu';
+import { LOGO_BASLIK } from '../../src/bilesenler/Logo';
 import { Rozet } from '../../src/bilesenler/Rozet';
+import { Simge, type SimgeAdi } from '../../src/bilesenler/Simge';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import {
@@ -31,7 +31,6 @@ import { hataTuru, type KatalogHataTuru } from '../../src/veri/katalog';
   ve paylaş simgeleri yok: arka uçları yok.
 */
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; etkinlik: Etkinlik | null };
-type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
 
 export default function EtkinlikAyrintisi() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,7 +50,7 @@ export default function EtkinlikAyrintisi() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Etkinlik Detayı')} />
+      <Stack.Screen options={LOGO_BASLIK('Etkinlik Detayı')} />
       {durum.durum === 'yukleniyor' ? (
         <View style={s.orta}>
           <ActivityIndicator color={renk.vurgu} accessibilityLabel="Etkinlik yükleniyor" />
@@ -114,13 +113,13 @@ function Ayrinti({ e }: { e: Etkinlik }) {
         </View>
 
         <View style={s.kart}>
-          {tarih ? <Satir simge="calendar-outline" metin={tarih} /> : null}
-          {yer ? <Satir simge="location-outline" metin={yer} /> : null}
-          {e.adres && e.bicim !== 'online' ? <Satir simge="map-outline" metin={e.adres} /> : null}
-          {kitle ? <Satir simge="people-outline" metin={kitle} /> : null}
-          {ucret ? <Satir simge="pricetag-outline" metin={ucret} /> : null}
-          {sonKayit ? <Satir simge="time-outline" metin={sonKayit} /> : null}
-          {e.duzenleyen ? <Satir simge="business-outline" metin={`Düzenleyen: ${e.duzenleyen}`} /> : null}
+          {tarih ? <Satir simge="calendar" metin={tarih} /> : null}
+          {yer ? <Satir simge="map-pin" metin={yer} /> : null}
+          {e.adres && e.bicim !== 'online' ? <Satir simge="map" metin={e.adres} /> : null}
+          {kitle ? <Satir simge="users" metin={kitle} /> : null}
+          {ucret ? <Satir simge="tag" metin={ucret} /> : null}
+          {sonKayit ? <Satir simge="clock" metin={sonKayit} /> : null}
+          {e.duzenleyen ? <Satir simge="bina" metin={`Düzenleyen: ${e.duzenleyen}`} /> : null}
         </View>
 
         {paragraflar.length ? (
@@ -148,7 +147,7 @@ function Ayrinti({ e }: { e: Etkinlik }) {
             style={({ pressed }) => [s.dugme, pressed && s.basili]}
           >
             <Text style={s.dugmeMetni}>{eylem.etiket}</Text>
-            <Ionicons name="open-outline" size={18} color={renk.vurguMetin} />
+            <Simge ad="external-link" boyut={17} renk={renk.vurguMetin} />
           </Pressable>
         </View>
       ) : null}
@@ -160,7 +159,7 @@ function Ayrinti({ e }: { e: Etkinlik }) {
 function Satir({ simge, metin }: { simge: SimgeAdi; metin: string }) {
   return (
     <View style={s.satir}>
-      <Ionicons name={simge} size={18} color={renk.vurgu} />
+      <Simge ad={simge} boyut={18} renk={renk.vurgu} />
       <Text style={[yazi.govde, s.satirMetni]} selectable>
         {metin}
       </Text>
@@ -176,11 +175,11 @@ const s = StyleSheet.create({
   gorsel: { width: '100%', aspectRatio: 16 / 9, borderRadius: kose.l, backgroundColor: renk.iskelet },
   ust: { gap: bosluk.s },
   rozet: { flexDirection: 'row' },
-  kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.kenar, padding: bosluk.l, gap: bosluk.m },
+  kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, padding: bosluk.l, gap: bosluk.m },
   satir: { flexDirection: 'row', alignItems: 'flex-start', gap: bosluk.s },
   satirMetni: { flex: 1 },
   aciklama: { gap: bosluk.m },
-  altKutu: { backgroundColor: renk.yuzey, borderTopWidth: 1, borderTopColor: renk.kenar, paddingHorizontal: bosluk.l, paddingTop: bosluk.m, gap: bosluk.s },
+  altKutu: { backgroundColor: renk.yuzey, borderTopWidth: 1, borderTopColor: renk.griKenar, paddingHorizontal: bosluk.l, paddingTop: bosluk.m, gap: bosluk.s },
   mesaj: { textAlign: 'center' },
   dugme: {
     flexDirection: 'row',

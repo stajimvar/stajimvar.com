@@ -1,39 +1,45 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pano, type PanoBanneri } from '../../src/bilesenler/anasayfa/Pano';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
+import { RehberKarti } from '../../src/bilesenler/RehberKarti';
+import { Simge, type SimgeAdi } from '../../src/bilesenler/Simge';
+import { webAdresineGit } from '../../src/bilesenler/yonlendirme';
+import { gosterilecekBannerlar, PANO_ARALIGI, rehberBannerGorseli } from '../../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
-import { logoPaleti, renk } from '../../src/tema/renkler';
-import { sayiMetni } from '../../src/veri/ilan-bicimi';
+import { renk } from '../../src/tema/renkler';
+import { SITE_ADRESI } from '../../src/veri/ilan-bicimi';
 import { hataTuru, type KatalogHataTuru } from '../../src/veri/katalog';
-import { aramaYeterliMi, konuSayilari, rehberAra, rehberleriOku, type Rehber } from '../../src/veri/rehber';
-import { RehberKarti } from '../rehber/konu/[konu]';
+import { aramaYeterliMi, konuBul, konuRehberleri, konuSayilari, rehberAra, rehberleriOku, VARSAYILAN_KONU, type Rehber } from '../../src/veri/rehber';
 
 /*
-  REHBER (mobil B6-3; 25 Aralık 2026'dan beri alt menü sekmesi, adres aynı): arama kutusu ve konular, alt alta. Konu kartları
-  fırsat kategorileriyle aynı dil (app/firsatlar/index.tsx); rehberi
-  olmayan konu çizilmez. Yatay çip satırı yok (kullanıcı kuralı): konu
-  seçimi bu ekranın kendisi. Arama yazınca konu kartlarının yerini 77
-  rehberin tamamındaki sonuçlar alır; temizlenince konular geri gelir.
+  REHBER — web RehberMerkezi'nin telefon düzeni: fırsat panosu, konu menüsü,
+  seçili konunun kartları (açılışta Staj). Menü webde yana kayıyor; burada
+  sarıyor (yatay kayan satır yok, ürün kuralı). Arama web gibi başlıktaki
+  simgeden açılıyor ve bütün konularda arıyor. Yol haritası kartları yok:
+  götürdükleri sayfalar (işveren dizini, araçlar) uygulamada yok.
 */
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; rehberler: Rehber[] };
 
-/* Simge dairesi: logo yedeği paletinden (yeni renk yok). */
-const TON: Record<string, (typeof logoPaleti)[number]> = {
-  cv: logoPaleti[0],
-  burs: logoPaleti[3],
-  staj: logoPaleti[1],
-  yurtdisi: logoPaleti[5],
-  universite: logoPaleti[2],
-  yurt: logoPaleti[4],
-  kariyer: logoPaleti[0],
+const KONU_SIMGESI: Record<string, SimgeAdi> = {
+  staj: 'kep', cv: 'file-text', burs: 'layers', yurtdisi: 'ucak', universite: 'book', yurt: 'home', kariyer: 'briefcase',
 };
+const BOS: Rehber[] = [];
 
 export default function RehberEkrani() {
+  const { konu: adresKonusu } = useLocalSearchParams<{ konu?: string }>();
+  const navigation = useNavigation();
   const [durum, setDurum] = useState<Durum>({ durum: 'yukleniyor' });
   const [yenileniyor, setYenileniyor] = useState(false);
+  const [konu, setKonu] = useState<string>(konuBul(adresKonusu)?.id ?? VARSAYILAN_KONU);
+  const [aramaAcik, setAramaAcik] = useState(false);
   const [sorgu, setSorgu] = useState('');
+
+  useEffect(() => {
+    const k = konuBul(adresKonusu);
+    if (k) setKonu(k.id);
+  }, [adresKonusu]);
 
   const yukle = useCallback((yenileme = false) => {
     if (yenileme) setYenileniyor(true);
@@ -46,92 +52,121 @@ export default function RehberEkrani() {
       )
       .finally(() => setYenileniyor(false));
   }, []);
-
   useEffect(() => {
     yukle();
   }, [yukle]);
 
-  return (
-    <View style={s.sayfa}>
-      {durum.durum === 'hata' ? (
-        <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} sunucuMetni="Rehberler şu an yüklenemedi." />
-      ) : (
-        <ScrollView
-          contentContainerStyle={s.icerik}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerLeft: () => (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={aramaAcik ? 'Aramayı kapat' : 'Rehberlerde ara'}
+          accessibilityState={{ expanded: aramaAcik }}
+          onPress={() => {
+            setSorgu('');
+            setAramaAcik(!aramaAcik);
+          }}
+          style={({ pressed }) => [s.baslikDugmesi, pressed && s.basili]}
         >
-          <Text style={[yazi.govde, s.giris]}>Staj, burs, CV ve öğrenci hayatı için hazırlanan rehberler.</Text>
-          <View style={s.aramaKutusu}>
-            <Ionicons name="search" size={20} color={renk.soluk} />
-            <TextInput
-              value={sorgu}
-              onChangeText={setSorgu}
-              placeholder="Rehberlerde ara"
-              placeholderTextColor={renk.soluk}
-              style={s.aramaGirdisi}
-              returnKeyType="search"
-              autoCorrect={false}
-              accessibilityLabel="Rehberlerde ara"
-            />
-            {sorgu ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={() => setSorgu('')} style={s.temizle}>
-                <Ionicons name="close" size={20} color={renk.ikincil} />
-              </Pressable>
-            ) : null}
-          </View>
-          {durum.durum === 'yukleniyor' ? <Iskelet /> : sorgu.trim() ? <Sonuclar rehberler={durum.rehberler} sorgu={sorgu} /> : <Konular rehberler={durum.rehberler} />}
-        </ScrollView>
+          <Simge ad={aramaAcik ? 'x' : 'search'} boyut={24} renk={renk.metin} />
+        </Pressable>
+      ),
+    });
+  }, [navigation, aramaAcik]);
+
+  const hepsi = durum.durum === 'veri' ? durum.rehberler : BOS;
+  const aranan = sorgu.trim();
+  const liste = useMemo(() => (aranan ? rehberAra(hepsi, aranan) : konuRehberleri(hepsi, konu)), [hepsi, aranan, konu]);
+  const konular = useMemo(() => konuSayilari(hepsi), [hepsi]);
+  const bannerlar = useMemo<PanoBanneri[]>(
+    () =>
+      (gosterilecekBannerlar() as { id: string; dosya: string; slug: string; alt: string }[]).map((b) => ({
+        id: b.id,
+        alt: b.alt,
+        href: `/firsatlar/${b.slug}`,
+        gorsel: `${SITE_ADRESI}${rehberBannerGorseli(b.dosya).darSrc}`,
+      })),
+    [],
+  );
+
+  const ust = (
+    <View style={s.ust}>
+      {aramaAcik ? (
+        <View style={s.arama}>
+          <Simge ad="search" boyut={20} renk={renk.silik} />
+          {/* Kontrolsüz kutu: Android klavyesinde her tuşta value yazmak girdiyi bozuyor (ilanlar.tsx). */}
+          <TextInput
+            autoFocus
+            defaultValue=""
+            onChangeText={setSorgu}
+            placeholder="Rehberlerde ara"
+            placeholderTextColor={renk.soluk}
+            style={s.girdi}
+            returnKeyType="search"
+            autoCorrect={false}
+            accessibilityLabel="Rehberlerde ara"
+          />
+        </View>
+      ) : (
+        <Pano bannerlar={bannerlar} oran={3} aralik={PANO_ARALIGI} git={webAdresineGit} />
       )}
+      {konular.length > 0 && !aranan ? (
+        <View style={s.menu} accessibilityLabel="Rehber kategorileri">
+          {konular.map((k) => {
+            const secili = k.id === konu;
+            return (
+              <Pressable
+                key={k.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: secili }}
+                onPress={() => setKonu(k.id)}
+                style={({ pressed }) => [s.konu, secili && s.konuSecili, pressed && s.basili]}
+              >
+                <Simge ad={KONU_SIMGESI[k.id]} boyut={17} renk={renk.vurgu} />
+                <Text style={[s.konuMetni, secili && s.konuMetniSecili]}>{k.menu}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      {durum.durum === 'veri' && liste.length > 0 ? (
+        <Text style={s.adet} accessibilityLiveRegion="polite">
+          <Text style={s.adetKoyu}>{aranan ? 'Sonuçlar' : konuBul(konu)?.menu}</Text> · {liste.length} rehber
+        </Text>
+      ) : null}
     </View>
   );
-}
 
-function Sonuclar({ rehberler, sorgu }: { rehberler: Rehber[]; sorgu: string }) {
-  const sonuclar = useMemo(() => rehberAra(rehberler, sorgu), [rehberler, sorgu]);
-  if (!aramaYeterliMi(sorgu)) return <Text style={[yazi.ikincil, s.bilgi]}>Aramak için en az 2 harf yaz.</Text>;
-  if (sonuclar.length === 0) return <Text style={[yazi.ikincil, s.bilgi]}>Bu aramayla eşleşen rehber yok.</Text>;
   return (
-    <>
-      <Text style={[yazi.ikincil, s.bilgi]} accessibilityLiveRegion="polite">
-        {sayiMetni(sonuclar.length)} rehber
-      </Text>
-      {sonuclar.map((r) => (
-        <RehberKarti key={r.slug} rehber={r} />
-      ))}
-    </>
+    <FlatList
+      style={s.sayfa}
+      data={liste}
+      keyExtractor={(r) => r.slug}
+      ListHeaderComponent={ust}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={s.icerik}
+      ItemSeparatorComponent={Ayrac}
+      renderItem={({ item }) => <RehberKarti rehber={item} />}
+      initialNumToRender={6}
+      refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
+      ListEmptyComponent={
+        durum.durum === 'yukleniyor' ? (
+          <Iskelet />
+        ) : durum.durum === 'hata' ? (
+          <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} sunucuMetni="Rehberler şu an yüklenemedi." />
+        ) : (
+          <Text style={[yazi.govde, s.bos]}>
+            {!aranan ? 'Bu konuda şu an rehber yok.' : aramaYeterliMi(aranan) ? `“${aranan}” için rehber bulunamadı.` : 'Aramak için en az 2 harf yaz.'}
+          </Text>
+        )
+      }
+    />
   );
 }
 
-function Konular({ rehberler }: { rehberler: Rehber[] }) {
-  const konular = konuSayilari(rehberler);
-  if (konular.length === 0) return <Text style={[yazi.govde, s.bos]}>Şu an gösterilecek rehber yok.</Text>;
-  return (
-    <>
-      {konular.map((k) => {
-        const adet = `${sayiMetni(k.adet)} rehber`;
-        const ton = TON[k.id] ?? logoPaleti[0];
-        return (
-          <Pressable
-            key={k.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${k.etiket}, ${adet}`}
-            onPress={() => router.push({ pathname: '/rehber/konu/[konu]', params: { konu: k.id } })}
-            style={({ pressed }) => [s.kart, pressed && s.basili]}
-          >
-            <View style={[s.simge, { backgroundColor: ton.zemin }]}>
-              <Ionicons name={k.ikon} size={24} color={ton.metin} />
-            </View>
-            <View style={s.metinler}>
-              <Text style={yazi.kartBasligi}>{k.etiket}</Text>
-              <Text style={yazi.ikincil}>{adet}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={renk.soluk} />
-          </Pressable>
-        );
-      })}
-    </>
-  );
+function Ayrac() {
+  return <View style={s.ayrac} />;
 }
 
 /* Kartla aynı ölçüde düz kutular; sahte metin ya da sayı yok. */
@@ -147,37 +182,21 @@ function Iskelet() {
 
 const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin },
-  icerik: { padding: bosluk.l, gap: bosluk.m, paddingBottom: bosluk.xxl },
-  giris: { color: renk.ikincil },
-  aramaKutusu: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: bosluk.s,
-    backgroundColor: renk.yuzey,
-    borderWidth: 1,
-    borderColor: renk.kenar,
-    borderRadius: kose.m,
-    paddingLeft: bosluk.m,
-  },
-  aramaGirdisi: { flex: 1, minHeight: 46, fontSize: 15, color: renk.metin },
-  temizle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  kart: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: bosluk.m,
-    minHeight: 76,
-    paddingVertical: bosluk.m,
-    paddingHorizontal: bosluk.l,
-    backgroundColor: renk.yuzey,
-    borderWidth: 1,
-    borderColor: renk.kenar,
-    borderRadius: kose.l,
-  },
-  simge: { width: 48, height: 48, borderRadius: kose.tam, alignItems: 'center', justifyContent: 'center' },
-  metinler: { flex: 1, gap: 2 },
-  bilgi: { paddingHorizontal: 2 },
+  icerik: { padding: bosluk.l, paddingBottom: bosluk.xxl },
+  ust: { gap: 14, paddingBottom: bosluk.m },
+  ayrac: { height: bosluk.m },
+  baslikDugmesi: { width: 44, height: 44, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
+  arama: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14, borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey },
+  girdi: { flex: 1, minHeight: 46, paddingVertical: 0, paddingRight: 10, fontSize: 16, color: renk.metin },
+  menu: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  konu: { flexGrow: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12, borderRadius: kose.m, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey },
+  konuSecili: { borderColor: '#BEDBFF', backgroundColor: renk.vurguZemin },
+  konuMetni: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.metinKoyu },
+  konuMetniSecili: { color: renk.vurguKoyu },
+  adet: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: renk.ikincil },
+  adetKoyu: { fontWeight: '800', color: renk.metin },
   iskeletler: { gap: bosluk.m },
-  iskelet: { height: 76, borderRadius: kose.l, backgroundColor: renk.iskelet },
-  bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xxl, paddingHorizontal: bosluk.l },
+  iskelet: { height: 124, borderRadius: kose.l, backgroundColor: renk.iskelet },
+  bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xl },
   basili: { opacity: 0.85 },
 });

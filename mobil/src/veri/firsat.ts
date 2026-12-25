@@ -9,62 +9,15 @@
  *   bağlı, içe alınamıyor. Liste filtresi, sırası ve satır dönüştürücüsü
  *   onunla aynı; dönüştürücü yalnız ortak saf fonksiyonların
  *   (opportunityCta, opportunityAmount, firsatDurumu, firsatRozetleri,
- *   deadlineLabel, firsatSirala) ve ekranların okuduğu alanları taşıyor,
+ *   deadlineLabel, tupMetni) ve ekranların okuduğu alanları taşıyor,
  *   adları web'deki camelCase adlarla aynı.
  * · Web hata olunca sade bir cümle fırlatıyor; mobilde "yüklenemedi" ile
  *   "bağlantı yok" ayrı ekran metni (hataTuru), bu yüzden ham ileti
  *   translateError'dan geçip fırlatılıyor (kayitli.ts ile aynı).
  */
-import { deadlineLabel, firsatDurumu, firsatSirala, opportunityAmount, istanbulBugun, mobilKategoriTurleri, translateError } from '../ortak/ortak';
+import { deadlineLabel, firsatDurumu, opportunityAmount, istanbulBugun, translateError } from '../ortak/ortak';
 import { supabaseAl } from './istemci';
 import { logoAdresi, sonBasvuruEtiketi } from './ilan-bicimi';
-
-/*
-  KATEGORİLER — mobilKategoriTurleri'nden (src/lib/firsat-kategori.mjs,
-  11 Aralık 2026 kullanıcı kararı). Tek fark: "Burslar ve KYK" mobilde iki
-  kart; KYK ayrı, kalan burs türleri "Diğer Burslar". Yeni tür ya da
-  kategori burada uydurulmuyor; etkinlik türleri (kariyer günü/fuarı)
-  ortak haritada zaten kategorisiz.
-*/
-export const FIRSAT_KATEGORILERI = [
-  { kimlik: 'kyk', etiket: 'KYK', ikon: 'school-outline', turler: ['kyk'] },
-  {
-    kimlik: 'diger-burslar',
-    etiket: 'Diğer Burslar',
-    ikon: 'layers-outline',
-    turler: mobilKategoriTurleri('burslar-kyk').filter((t: string) => t !== 'kyk'),
-  },
-  { kimlik: 'destek-genclik', etiket: 'Destekler ve Gençlik', ikon: 'people-outline', turler: mobilKategoriTurleri('destek-genclik') },
-  { kimlik: 'yurt-disi', etiket: 'Yurt Dışı', ikon: 'airplane-outline', turler: mobilKategoriTurleri('yurt-disi') },
-  { kimlik: 'yarismalar', etiket: 'Yarışmalar', ikon: 'trophy-outline', turler: mobilKategoriTurleri('yarismalar') },
-] as const;
-
-export type FirsatKategorisi = (typeof FIRSAT_KATEGORILERI)[number]['kimlik'];
-export type FirsatSayilari = Record<FirsatKategorisi, number>;
-
-/*
-  BURSLAR EKRANININ İKİ PARÇASI (ana sayfa v2, kullanıcı kararı 14 Aralık
-  2026): "Burslar | Diğer Fırsatlar". Kategori yeni değil, yalnız
-  gruplanıyor; her kategori tam bir parçada. Yurt Dışı "Burslar"da:
-  kullanıcı kararı; türü 'international' (değişim ve yurt dışı programları
-  dahil). Destek/gençlik programları ile yarışmalar burs değil.
-*/
-export const BURS_SEKMELERI = [
-  { kimlik: 'burslar', etiket: 'Burslar', kategoriler: ['kyk', 'diger-burslar', 'yurt-disi'] },
-  { kimlik: 'diger', etiket: 'Diğer Fırsatlar', kategoriler: ['destek-genclik', 'yarismalar'] },
-] as const satisfies ReadonlyArray<{ kimlik: string; etiket: string; kategoriler: readonly FirsatKategorisi[] }>;
-
-export type BursSekmesi = (typeof BURS_SEKMELERI)[number]['kimlik'];
-
-/** Parçanın kategorileri, FIRSAT_KATEGORILERI sırasıyla. */
-export function sekmeKategorileri(sekme: BursSekmesi) {
-  const kimlikler: readonly string[] = BURS_SEKMELERI.find((t) => t.kimlik === sekme)?.kategoriler ?? [];
-  return FIRSAT_KATEGORILERI.filter((k) => kimlikler.includes(k.kimlik));
-}
-
-export function kategoriBul(kimlik: unknown) {
-  return FIRSAT_KATEGORILERI.find((k) => k.kimlik === kimlik) ?? null;
-}
 
 export type Firsat = {
   id: string;
@@ -78,6 +31,23 @@ export type Firsat = {
   description: string;
   eligibility: string;
   requiredDocuments: string[];
+  educationLevels: string[];
+  eligibleDepartments: string[];
+  eligibleClassYears: string[];
+  cities: string[];
+  countries: string[];
+  languageRequirements: string[];
+  /* Kısıt damgaları: boş liste yalnız damga doluyken "şart yok" demek (burs-uygunluk). */
+  citiesVerifiedAt?: string;
+  minimumGpa?: number;
+  academicYear?: string;
+  ageMin?: number;
+  ageMax?: number;
+  incomeRequirement?: string;
+  eventMode?: string;
+  venueName?: string;
+  sourceCheckedAt?: string;
+  lastCheckedAt?: string;
   amountStatus?: string;
   amountVerifiedAt?: string;
   amountMin?: number;
@@ -89,7 +59,6 @@ export type Firsat = {
   repayable?: boolean;
   applicationStartAt?: string;
   applicationDeadline?: string;
-  /* Yalnız ana sayfa takviminde okunuyor (kariyer etkinliğinin başlangıcı). */
   startsAt?: string;
   applicationUrl?: string;
   sourceUrl: string;
@@ -99,8 +68,11 @@ export type Firsat = {
   verifiedAt?: string;
 };
 
-export const FIRSAT_SECIMI =
-  'id,slug,title,organization_name,organization_logo_url,opportunity_type,short_description,description,eligibility,required_documents,amount_status,amount_verified_at,amount_min,amount_max,currency,payment_period,amount_period_label,amount_note,repayable,application_start_at,application_deadline,application_url,source_url,status,published_at,verified_at';
+/* Listenin (kart, süzgeç, sıralama) okuduğu sütunlar; uzun metinler yalnız ayrıntıda. */
+export const LISTE_SECIMI =
+  'id,slug,title,organization_name,organization_logo_url,opportunity_type,short_description,cities,countries,amount_status,amount_verified_at,amount_min,amount_max,currency,payment_period,amount_period_label,amount_note,repayable,application_start_at,application_deadline,application_url,source_url,event_mode,starts_at,status,published_at,verified_at';
+
+export const FIRSAT_SECIMI = `${LISTE_SECIMI},description,eligibility,required_documents,education_levels,eligible_departments,eligible_class_years,language_requirements,cities_verified_at,minimum_gpa,academic_year,age_min,age_max,income_requirement,venue_name,source_checked_at,last_checked_at`;
 
 const yoksa = <T>(d: T | null | undefined) => (d == null ? undefined : d);
 const sayi = (d: unknown) => (d == null ? undefined : Number(d));
@@ -118,6 +90,22 @@ export const firsata = (row: any): Firsat => ({
   description: row.description ?? '',
   eligibility: row.eligibility ?? '',
   requiredDocuments: metinler(row.required_documents),
+  educationLevels: metinler(row.education_levels),
+  eligibleDepartments: metinler(row.eligible_departments),
+  eligibleClassYears: Array.isArray(row.eligible_class_years) ? row.eligible_class_years.map(String) : [],
+  cities: metinler(row.cities),
+  countries: metinler(row.countries),
+  languageRequirements: metinler(row.language_requirements),
+  citiesVerifiedAt: yoksa(row.cities_verified_at),
+  minimumGpa: sayi(row.minimum_gpa),
+  academicYear: yoksa(row.academic_year),
+  ageMin: sayi(row.age_min),
+  ageMax: sayi(row.age_max),
+  incomeRequirement: yoksa(row.income_requirement),
+  eventMode: yoksa(row.event_mode),
+  venueName: yoksa(row.venue_name),
+  sourceCheckedAt: yoksa(row.source_checked_at),
+  lastCheckedAt: yoksa(row.last_checked_at),
   amountStatus: yoksa(row.amount_status),
   amountVerifiedAt: yoksa(row.amount_verified_at),
   amountMin: sayi(row.amount_min),
@@ -146,20 +134,14 @@ const hata = (mesaj: string) => new Error(translateError(mesaj));
 */
 const acikYayin = (bugun: string) => `application_deadline.is.null,application_deadline.gte.${bugun}`;
 
-/** Açık yayındaki fırsatların kategori sayıları; tanınmayan tür sayılmaz. */
-export async function firsatSayilari(istemci = supabaseAl(), bugun = istanbulBugun()): Promise<FirsatSayilari> {
-  const { data, error } = await istemci
-    .from('opportunities')
-    .select('id, opportunity_type')
-    .eq('status', 'published')
-    .or(acikYayin(bugun));
+/** Fırsatlar listesi: web fetchOpportunities; `arsiv` ise fetchExpiredOpportunities (yeniden eskiye). */
+export async function listeFirsatlari(arsiv = false, istemci = supabaseAl(), bugun = istanbulBugun()): Promise<Firsat[]> {
+  const taban = istemci.from('opportunities').select(LISTE_SECIMI);
+  const { data, error } = await (arsiv
+    ? taban.eq('status', 'expired').order('application_deadline', { ascending: false, nullsFirst: false })
+    : taban.eq('status', 'published').or(acikYayin(bugun)).order('application_deadline', { ascending: true, nullsFirst: false }));
   if (error) throw hata(error.message);
-  const sayilar = Object.fromEntries(FIRSAT_KATEGORILERI.map((k) => [k.kimlik, 0])) as FirsatSayilari;
-  for (const satir of (data ?? []) as { opportunity_type: string }[]) {
-    const kategori = FIRSAT_KATEGORILERI.find((k) => (k.turler as readonly string[]).includes(satir.opportunity_type));
-    if (kategori) sayilar[kategori.kimlik] += 1;
-  }
-  return sayilar;
+  return ((data ?? []) as unknown[]).map(firsata);
 }
 
 /*
@@ -176,21 +158,6 @@ export async function acikFirsatlar(istemci = supabaseAl(), bugun = istanbulBugu
     .order('application_deadline', { ascending: true, nullsFirst: false });
   if (error) throw hata(error.message);
   return ((data ?? []) as unknown[]).map(firsata);
-}
-
-/** Kategorinin açık fırsatları, web'in varsayılan liste sırasıyla (kişiselleştirme yok). */
-export async function kategoriFirsatlari(kategori: FirsatKategorisi, istemci = supabaseAl(), bugun = istanbulBugun()): Promise<Firsat[]> {
-  const turler = kategoriBul(kategori)?.turler ?? [];
-  const { data, error } = await istemci
-    .from('opportunities')
-    .select(FIRSAT_SECIMI)
-    .eq('status', 'published')
-    .in('opportunity_type', [...turler])
-    .or(acikYayin(bugun))
-    .order('application_deadline', { ascending: true, nullsFirst: false });
-  if (error) throw hata(error.message);
-  /* OpportunitiesPage: firsatSirala(liste, { ogrenci: null, mod: '' }) — profil yokken web'in sırası. */
-  return firsatSirala(((data ?? []) as unknown[]).map(firsata), { ogrenci: null, mod: '' }) as Firsat[];
 }
 
 /*
@@ -220,18 +187,22 @@ export async function aramaIcinFirsatlar(istemci = supabaseAl(), bugun = istanbu
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 /**
  * Tek fırsat: yayında ya da süresi dolmuş (kaydedilenlerden ve eski
- * bağlantıdan açılabiliyor). Yoksa null. Kimlik uuid değilse sunucuya
- * gitmeden null: geçersiz uuid PostgREST'te "yüklenemedi" hatası olurdu,
- * oysa doğru cümle "bulunamadı".
+ * bağlantıdan açılabiliyor). Yoksa null. Web adresleri (rehber panosu,
+ * paylaşılan bağlantı) slug taşıyor; ikisi de değilse sunucuya gitmeden
+ * null: geçersiz uuid PostgREST'te "yüklenemedi" hatası olurdu, oysa doğru
+ * cümle "bulunamadı".
  */
 export async function firsatAyrintisi(id: string, istemci = supabaseAl()): Promise<Firsat | null> {
-  if (!UUID.test(id)) return null;
+  const sutun = UUID.test(id) ? 'id' : SLUG.test(id) ? 'slug' : null;
+  if (!sutun) return null;
   const { data, error } = await istemci
     .from('opportunities')
     .select(FIRSAT_SECIMI)
-    .eq('id', id)
+    .eq(sutun, id)
     .in('status', ['published', 'expired'])
     .maybeSingle();
   if (error) throw hata(error.message);
@@ -270,7 +241,7 @@ export async function kaydedilenFirsatlar(kullaniciId: string, istemci = supabas
   if (kayitlar.error) throw hata(kayitlar.error.message);
   const idler = ((kayitlar.data ?? []) as { opportunity_id: string }[]).map((k) => k.opportunity_id);
   if (idler.length === 0) return [];
-  const firsatlar = await istemci.from('opportunities').select(FIRSAT_SECIMI).in('id', idler).in('status', ['published', 'expired']);
+  const firsatlar = await istemci.from('opportunities').select(LISTE_SECIMI).in('id', idler).in('status', ['published', 'expired']);
   if (firsatlar.error) throw hata(firsatlar.error.message);
   const sira = new Map(idler.map((id, i) => [id, i]));
   return ((firsatlar.data ?? []) as unknown[])
