@@ -4,12 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
+import { DevamListesi } from '../../src/bilesenler/DevamListesi';
 import { useFirsatKayitlari } from '../../src/bilesenler/ilan-durumu';
 import { LOGO_BASLIK } from '../../src/bilesenler/Logo';
 import { Simge } from '../../src/bilesenler/Simge';
 import { SirketLogosu } from '../../src/bilesenler/SirketLogosu';
 import {
-  aciklamaBloklari, aciklamaYapili, firsatDurumu, opportunityCta, OPPORTUNITY_STATUS_LABELS, opportunityStatus,
+  aciklamaBloklari, aciklamaYapili, firsatDurumu, firsatEylemleri, opportunityCta, OPPORTUNITY_STATUS_LABELS, opportunityStatus,
   opportunityTypeLabel, tarihMetni, TUP_RENKLERI, tupDolulugu, tupDurumu, tupErisilebilirAd, tupMetni, turkiyeGeneliMi,
 } from '../../src/ortak/ortak';
 import { bosluk, golge, kose, yazi } from '../../src/tema/olcu';
@@ -213,6 +214,7 @@ function Ayrinti({ f }: { f: Firsat }) {
             Koşullar ve tarihler kurum tarafından değiştirilebilir; başvurmadan önce resmî kaynağı kontrol et.
           </Text>
         </View>
+        <DevamListesi eylemler={firsatEylemleri(f.opportunityType)} />
       </ScrollView>
 
       {mesaj || (cta && !kapandi) ? (

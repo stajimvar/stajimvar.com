@@ -187,18 +187,22 @@ export async function aramaIcinFirsatlar(istemci = supabaseAl(), bugun = istanbu
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 /**
  * Tek fırsat: yayında ya da süresi dolmuş (kaydedilenlerden ve eski
- * bağlantıdan açılabiliyor). Yoksa null. Kimlik uuid değilse sunucuya
- * gitmeden null: geçersiz uuid PostgREST'te "yüklenemedi" hatası olurdu,
- * oysa doğru cümle "bulunamadı".
+ * bağlantıdan açılabiliyor). Yoksa null. Web adresleri (rehber panosu,
+ * paylaşılan bağlantı) slug taşıyor; ikisi de değilse sunucuya gitmeden
+ * null: geçersiz uuid PostgREST'te "yüklenemedi" hatası olurdu, oysa doğru
+ * cümle "bulunamadı".
  */
 export async function firsatAyrintisi(id: string, istemci = supabaseAl()): Promise<Firsat | null> {
-  if (!UUID.test(id)) return null;
+  const sutun = UUID.test(id) ? 'id' : SLUG.test(id) ? 'slug' : null;
+  if (!sutun) return null;
   const { data, error } = await istemci
     .from('opportunities')
     .select(FIRSAT_SECIMI)
-    .eq('id', id)
+    .eq(sutun, id)
     .in('status', ['published', 'expired'])
     .maybeSingle();
   if (error) throw hata(error.message);

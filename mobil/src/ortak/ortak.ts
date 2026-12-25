@@ -226,3 +226,7 @@ export { TUP_RENKLERI, tupDolulugu, tupDurumu, tupErisilebilirAd, tupMetni } fro
 export { turkiyeGeneliMi } from '../../../src/lib/burs-kesif.mjs';
 export { aciklamaYapili } from '../../../src/lib/firsat-aciklama.mjs';
 export { kisaTarihMetni } from '../../../src/lib/tarih.mjs';
+/* Rehber telefon görünümü (25 Aralık 2026): pano, kapak adresi ve "Buradan devam et". */
+export { gosterilecekBannerlar, PANO_ARALIGI } from '../../../src/lib/rehber-bannerlari.mjs';
+export { rehberBannerGorseli, rehberKapagi } from '../../../src/lib/lcp-gorselleri.mjs';
+export { firsatEylemleri, rehberEylemleri } from '../../../src/lib/rehber-eylemleri.mjs';

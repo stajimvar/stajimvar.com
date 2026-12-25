@@ -19,9 +19,17 @@ import { webAdresineGit } from '../yonlendirme';
   değil, parmak panonun üstünde. Görünmeyen görsel ancak sırası yaklaşınca
   bağlanıyor.
 */
-const ADET = ANASAYFA_PANOSU.length;
+export type PanoBanneri = { id: string; alt: string; href: string; gorsel: string };
+const ANA_SAYFA: PanoBanneri[] = ANASAYFA_PANOSU.map((b) => ({ ...b, gorsel: `${SITE_ADRESI}/anasayfa-gorselleri/pano-${b.id}-1000.webp` }));
 
-export function Pano() {
+/* Rehber de aynı panoyu kendi bannerları ve 3:1 oranıyla kullanıyor. */
+export function Pano({
+  bannerlar = ANA_SAYFA,
+  oran = 20 / 7,
+  aralik = ANASAYFA_PANO_ARALIGI,
+  git: ac = webAdresineGit,
+}: { bannerlar?: PanoBanneri[]; oran?: number; aralik?: number; git?: (href: string) => void } = {}) {
+  const ADET = bannerlar.length;
   const { width } = useWindowDimensions();
   const en = width - 2 * bosluk.l;
   const [sira, setSira] = useState(0);
@@ -57,9 +65,12 @@ export function Pano() {
 
   useEffect(() => {
     if (sabit || tutuluyor || !odakta) return;
-    const t = setTimeout(() => gitRef.current((sira + 1) % ADET), ANASAYFA_PANO_ARALIGI);
+    if (ADET < 2) return;
+    const t = setTimeout(() => gitRef.current((sira + 1) % ADET), aralik);
     return () => clearTimeout(t);
-  }, [sabit, tutuluyor, odakta, sira]);
+  }, [sabit, tutuluyor, odakta, sira, ADET, aralik]);
+
+  if (ADET === 0) return null;
 
   return (
     <View>
@@ -68,7 +79,7 @@ export function Pano() {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        style={[s.serit, { width: en, height: (en * 7) / 20 }]}
+        style={[s.serit, { width: en, height: en / oran }]}
         onScrollBeginDrag={() => setTutuluyor(true)}
         onMomentumScrollEnd={(e) => {
           const i = Math.max(0, Math.min(ADET - 1, Math.round(e.nativeEvent.contentOffset.x / en)));
@@ -77,11 +88,11 @@ export function Pano() {
           setEnIleri((o) => Math.max(o, i + 1));
         }}
       >
-        {ANASAYFA_PANOSU.map((b, i) => (
-          <Pressable key={b.id} accessibilityRole="link" accessibilityLabel={`${i + 1} / ${ADET}: ${b.alt}`} onPress={() => webAdresineGit(b.href)} style={{ width: en }}>
+        {bannerlar.map((b, i) => (
+          <Pressable key={b.id} accessibilityRole="link" accessibilityLabel={`${i + 1} / ${ADET}: ${b.alt}`} onPress={() => ac(b.href)} style={{ width: en }}>
             {i <= enIleri ? (
               <Image
-                source={{ uri: `${SITE_ADRESI}/anasayfa-gorselleri/pano-${b.id}-1000.webp` }}
+                source={{ uri: b.gorsel }}
                 resizeMode="cover"
                 accessibilityIgnoresInvertColors
                 style={s.gorsel}
@@ -92,7 +103,7 @@ export function Pano() {
       </ScrollView>
       {/* Noktalar 24 dp; yatayda ve dikeyde hitSlop ile büyüyor, asıl gezinme kaydırmayla. */}
       <View style={s.noktalar}>
-        {ANASAYFA_PANOSU.map((b, i) => (
+        {bannerlar.map((b, i) => (
           <Pressable
             key={b.id}
             accessibilityRole="button"

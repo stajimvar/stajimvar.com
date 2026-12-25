@@ -91,8 +91,12 @@ test('ayrıntı: published|expired; yoksa ya da kimlik geçersizse null', async 
   expect(z.in).toHaveBeenCalledWith('status', ['published', 'expired']);
   expect(await firsatAyrintisi(ID, { from: () => zincir({ data: null, error: null }) } as never)).toBeNull();
   const from = jest.fn();
-  expect(await firsatAyrintisi('olmayan', { from } as never)).toBeNull();
+  expect(await firsatAyrintisi('Olmayan kimlik', { from } as never)).toBeNull();
   expect(from).not.toHaveBeenCalled();
+  /* Web adresi slug taşıyor (rehber panosu). */
+  const y = zincir({ data: satir({}), error: null });
+  await firsatAyrintisi('tubitak-2213-a', { from: () => y } as never);
+  expect(y.eq).toHaveBeenCalledWith('slug', 'tubitak-2213-a');
 });
 
 test('kaydet: insert kendi satırı; 23505 yutulur, başka hata fırlatılır', async () => {

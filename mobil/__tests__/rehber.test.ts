@@ -3,8 +3,10 @@
  * Sahte fetch; ağ yok. Kayıtlar el yapımı, yalnız gereken alanlar.
  */
 import { hataTuru } from '../src/veri/katalog';
+import { govdeyiAyir, type Blok } from '../src/veri/rehber-html';
 import {
   aramaYeterliMi,
+  okumaDakika,
   bellektekiRehberler,
   konuBul,
   konuRehberleri,
@@ -74,14 +76,14 @@ test('geçersiz yanıt gövdesi hata; tür "sunucu"', () => {
   expect(hataTuru(hata)).toBe('sunucu');
 });
 
-test('konu sayıları: yalnız dolu konular, web bölüm sırasıyla; işveren konusu yok', () => {
+test('konu sayıları: yalnız dolu konular, web menü sırasıyla; işveren konusu yok', () => {
   const { rehberler } = rehberVerisi(GOVDE);
   expect(konuSayilari(rehberler).map((k) => [k.id, k.adet])).toEqual([
+    ['staj', 2],
     ['cv', 1],
     ['burs', 1],
-    ['staj', 2],
   ]);
-  expect(REHBER_KONULARI.map((k) => k.id)).toEqual(['cv', 'burs', 'staj', 'yurtdisi', 'universite', 'yurt', 'kariyer']);
+  expect(REHBER_KONULARI.map((k) => k.id)).toEqual(['staj', 'cv', 'burs', 'yurtdisi', 'universite', 'yurt', 'kariyer']);
   expect(konuBul('isveren')).toBeNull();
   expect(konuBul('staj')?.etiket).toBe('Staj');
 });
@@ -161,4 +163,23 @@ test('hata türleri: bağlantı, sunucu (HTTP ve bozuk gövde), zaman aşımı',
   expect(await yakala(rehberleriOku({ getir: asili, sure: 10 }))).toBe('zaman-asimi');
   expect(sinyal!.aborted).toBe(true);
   expect(bellektekiRehberler()).toBeNull();
+});
+
+test('okuma süresi: 200 kelime/dk, en az 1; bölüm fotoğrafı kartı gövdeden ayrılır ve sayılmaz', () => {
+  const p = (n: number) => `<p>${'kelime '.repeat(n)}</p>`;
+  const foto =
+    '<figure><img src="/rehber-gorselleri/ogrenci/1.webp" alt="A" width="16" height="9"/><figcaption>Temsili görsel</figcaption></figure>';
+  const sure = (html: string) => okumaDakika(rehberVerisi({ surum: 'x', rehberler: [kayit('a', 'staj', { html })] }).rehberler[0]);
+  expect([sure(p(5)), sure(p(299)), sure(p(301)), sure(p(620))]).toEqual([1, 1, 2, 3]);
+  expect(sure(foto)).toBe(1);
+  const bloklar: Blok[] = [
+    { tur: 'baslik', parcalar: [{ metin: 'B' }] },
+    { tur: 'gorsel', adres: 'https://stajimvar.com/rehber-gorselleri/ogrenci/1.webp', oran: 16 / 9, alt: 'A' },
+    { tur: 'not', parcalar: [{ metin: 'Temsili görsel' }] },
+    { tur: 'not', parcalar: [{ metin: 'Kart', kalin: true }, { metin: '\nÖzet.' }] },
+    { tur: 'gorsel', adres: 'https://stajimvar.com/rehber-gorseller/x.webp', oran: null, alt: '' },
+  ];
+  const { fotograflar, govde } = govdeyiAyir(bloklar);
+  expect(fotograflar).toEqual([{ adres: 'https://stajimvar.com/rehber-gorselleri/ogrenci/1.webp', alt: 'A', oran: 16 / 9, baslik: 'Kart', ozet: 'Özet.' }]);
+  expect(govde.map((b) => b.tur)).toEqual(['baslik', 'gorsel']);
 });

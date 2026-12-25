@@ -1,18 +1,19 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
-import { BASLIK } from '../../src/bilesenler/HesapFormu';
-import { Rozet } from '../../src/bilesenler/Rozet';
+import { DevamListesi } from '../../src/bilesenler/DevamListesi';
+import { LOGO_BASLIK } from '../../src/bilesenler/Logo';
+import { Simge, type SimgeAdi } from '../../src/bilesenler/Simge';
+import { webAdresineGit } from '../../src/bilesenler/yonlendirme';
+import { rehberEylemleri, tarihMetni } from '../../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { hataTuru, type KatalogHataTuru } from '../../src/veri/katalog';
 import { semaGorseli } from '../../src/veri/rehber-semalari';
-import { bellektekiRehberler, konuBul, rehberBul, rehberleriOku, type Rehber } from '../../src/veri/rehber';
-import { baglantiHedefi, metinParcalari, parcaMetni, rehberBloklari, SITE, type Blok, type Parca } from '../../src/veri/rehber-html';
-import { gunTarihi, guncellemeMetni } from './konu/[konu]';
+import { bellektekiRehberler, konuBul, okumaDakika, rehberBul, rehberKapakAdresi, rehberleriOku, type Rehber } from '../../src/veri/rehber';
+import { baglantiHedefi, govdeyiAyir, metinParcalari, parcaMetni, rehberBloklari, SITE, type Blok, type Parca } from '../../src/veri/rehber-html';
 
 /*
   REHBER OKUMA (mobil B6-3) — web okuma sayfasının sırası (GuidePages ·
@@ -27,7 +28,9 @@ import { gunTarihi, guncellemeMetni } from './konu/[konu]';
   · Bağlantı: /rehber/<slug> öğrenci rehberiyse uygulama içinde; öteki
     göreli adresler stajimvar.com'da, https dış adresler cihazın
     tarayıcısında. Başka şema açılmıyor.
-  · Paylaş/kaydet yok (kapsam dışı). Uzun metin seçilebilir.
+  · Bölüm fotoğrafları kısa cevabın altında kart; içindekiler, numaralı
+    başlıklar ve açılır sorular webin telefon düzeni (25 Aralık 2026).
+  · Kaydet yok: uygulamada rehber kaydı okuyan ekran yok.
 */
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; rehber: Rehber | null };
 
@@ -49,7 +52,7 @@ export default function RehberOkuma() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Rehber')} />
+      <Stack.Screen options={LOGO_BASLIK('Rehber')} />
       {durum.durum === 'yukleniyor' ? (
         <View style={s.orta}>
           <ActivityIndicator color={renk.vurgu} accessibilityLabel="Rehber yükleniyor" />
@@ -75,7 +78,9 @@ function baglantiAc(href: string) {
   const hedef = baglantiHedefi(href);
   if (!hedef) return;
   if (hedef.tur === 'dis') {
-    disAc(hedef.adres);
+    /* Site içi adresin uygulamada ekranı varsa orada (ilanlar, burslar…), yoksa tarayıcıda. */
+    if (href.trim().startsWith('/')) webAdresineGit(href.trim());
+    else disAc(hedef.adres);
     return;
   }
   const liste = bellektekiRehberler();
@@ -84,53 +89,109 @@ function baglantiAc(href: string) {
 }
 
 function Okuma({ r }: { r: Rehber }) {
-  const bloklar = useMemo(() => rehberBloklari(r.html), [r.html]);
+  const { fotograflar, govde } = useMemo(() => govdeyiAyir(rehberBloklari(r.html)), [r.html]);
+  const basliklar = useMemo(() => govde.flatMap((b, i) => (b.tur === 'baslik' ? [{ i, metin: parcaMetni(b.parcalar).trim() }] : [])), [govde]);
+  /* Yazar başlıkları kendi numaraladıysa bizim sayımız eklenmiyor ("1. 1. …" olurdu). */
+  const kendiNumarasi = basliklar.some((b) => /^\d+[.)]\s/.test(b.metin));
   const konu = konuBul(r.konu);
-  const tarih = guncellemeMetni(r.guncelleme);
+  const tarih = r.guncelleme ? tarihMetni(r.guncelleme) || null : null;
   const kaynakVar = r.kaynaklar.length > 0;
   /* Açıklama yalnız doluysa ve özeti birebir tekrar etmiyorsa (kullanıcı kararı, B6-3). */
   const aciklama = r.aciklama.trim() && r.aciklama.trim() !== r.ozet.trim() ? r.aciklama.trim() : null;
+
+  const kaydirici = useRef<ComponentRef<typeof ScrollView>>(null);
+  const govdeY = useRef(0);
+  const baslikY = useRef<Record<number, number>>({});
+  const bolumeGit = (i: number) => {
+    const y = baslikY.current[i];
+    if (y !== undefined) kaydirici.current?.scrollTo({ y: govdeY.current + y - bosluk.m, animated: true });
+  };
+
   return (
-    <ScrollView contentContainerStyle={s.icerik}>
-      <View style={s.kart}>
-        {konu ? (
-          <View style={s.rozetler}>
-            <Rozet metin={konu.etiket} tur="vurgu" />
-          </View>
-        ) : null}
-        <Text style={yazi.ekranBasligi} accessibilityRole="header" selectable>{r.baslik}</Text>
-        {r.ozet ? <Text style={[yazi.govde, s.ikincil]} selectable>{r.ozet}</Text> : null}
+    <ScrollView ref={kaydirici} contentContainerStyle={s.icerik}>
+      <Pressable accessibilityRole="link" onPress={() => router.navigate({ pathname: '/rehber', params: { konu: r.konu } })} style={({ pressed }) => [s.geri, pressed && s.basili]}>
+        <Simge ad="arrow-left" boyut={16} renk={renk.vurguKoyu} />
+        <Text style={s.geriMetni}>Tüm rehberler</Text>
+      </Pressable>
+      <View style={s.giris}>
+        {konu ? <Text style={s.konu} accessibilityLabel={konu.etiket}>{konu.etiket.toLocaleUpperCase('tr')}</Text> : null}
+        <Text style={s.baslik} accessibilityRole="header" selectable>{r.baslik}</Text>
+        {r.ozet ? <Text style={s.ozet} selectable>{r.ozet}</Text> : null}
+        <View style={s.kunye}>
+          <Kunye simge="clock" metin={`${okumaDakika(r)} dk okuma`} />
+          {basliklar.length > 0 ? <Kunye simge="list" metin={`${basliklar.length} bölüm`} /> : null}
+          {tarih ? <Kunye simge="calendar" metin={tarih} /> : null}
+        </View>
         {aciklama ? <Text style={yazi.ikincil} selectable>{aciklama}</Text> : null}
-        {tarih ? <Text style={yazi.ikincil}>{tarih}</Text> : null}
       </View>
+      <Temsili adres={rehberKapakAdresi(r.slug)} alt="" oran={16 / 9} yuvarlak />
 
       {r.hizliCevap ? (
         <View style={[s.kart, s.kisaCevap]}>
           <View style={s.kisaCevapBaslik}>
-            <Ionicons name="bulb-outline" size={18} color={renk.vurgu} importantForAccessibility="no" />
+            <Simge ad="info" boyut={17} renk={renk.vurgu} />
             <Text style={s.kisaCevapEtiket} accessibilityRole="header">Kısa cevap</Text>
           </View>
-          <Satir parcalar={metinParcalari(r.hizliCevap)} stil={yazi.govde} />
+          <Satir parcalar={metinParcalari(r.hizliCevap)} stil={s.metin} />
         </View>
       ) : null}
 
-      {bloklar.length ? (
-        <View style={s.kart}>
-          {bloklar.map((b, i) => (
-            <BlokCiz key={i} b={b} slug={r.slug} ilk={i === 0} />
+      {fotograflar.map((f) => (
+        <View key={f.adres} style={s.fotoKart}>
+          <Temsili adres={f.adres} alt={f.alt} oran={f.oran ?? 16 / 9} />
+          <View style={s.fotoMetin}>
+            <Text style={s.fotoBaslik} selectable>{f.baslik}</Text>
+            {f.ozet ? <Text style={s.fotoOzet} selectable>{f.ozet}</Text> : null}
+          </View>
+        </View>
+      ))}
+
+      {/* Dört başlıktan az yazıda içindekiler gereksiz (web RehberOkuma). */}
+      {basliklar.length >= 4 ? (
+        <Acilir ust={<Text style={s.acilirBaslik}>İçindekiler · {basliklar.length} bölüm</Text>} simge="list">
+          {basliklar.map((b, n) => (
+            <Pressable key={b.i} accessibilityRole="link" onPress={() => bolumeGit(b.i)} style={({ pressed }) => [s.icindekiler, pressed && s.basili]}>
+              {kendiNumarasi ? null : (
+                <View style={s.kucukNumara}>
+                  <Text style={s.kucukNumaraMetni}>{n + 1}</Text>
+                </View>
+              )}
+              <Text style={s.icindekilerMetni}>{b.metin}</Text>
+            </Pressable>
           ))}
+        </Acilir>
+      ) : null}
+
+      {govde.length ? (
+        <View style={s.govde} onLayout={(e) => (govdeY.current = e.nativeEvent.layout.y)}>
+          {govde.map((b, i) => {
+            const sira = basliklar.findIndex((x) => x.i === i);
+            if (sira < 0) return <BlokCiz key={i} b={b} slug={r.slug} />;
+            return (
+              <View key={i} style={[s.bolumBasligi, i > 0 && s.baslikUst]} onLayout={(e) => (baslikY.current[i] = e.nativeEvent.layout.y)}>
+                {kendiNumarasi ? null : (
+                  <View style={s.numara}>
+                    <Text style={s.numaraMetni}>{sira + 1}</Text>
+                  </View>
+                )}
+                <Text style={s.bolumMetni} accessibilityRole="header" selectable>{basliklar[sira].metin}</Text>
+              </View>
+            );
+          })}
         </View>
       ) : null}
 
       {r.sss.length ? (
-        <Bolum baslik="Sık sorulanlar">
+        <View style={s.sss}>
+          <Text style={s.altBaslik} accessibilityRole="header">Sık sorulanlar</Text>
           {r.sss.map((x, i) => (
-            <View key={i} style={[s.sss, i > 0 && s.ayirici]}>
-              <Text style={yazi.kartBasligi} selectable>{x.soru}</Text>
-              <Satir parcalar={metinParcalari(x.cevap)} stil={[yazi.govde, s.ikincil]} />
-            </View>
+            <Acilir key={i} ust={<Text style={s.soru}>{x.soru}</Text>}>
+              <View style={s.cevap}>
+                <Satir parcalar={metinParcalari(x.cevap)} stil={s.metin} />
+              </View>
+            </Acilir>
           ))}
-        </Bolum>
+        </View>
       ) : null}
 
       {!kaynakVar && r.dayanak ? (
@@ -143,7 +204,7 @@ function Okuma({ r }: { r: Rehber }) {
         <Bolum baslik="Resmî kaynaklar">
           {r.kaynaklar.map((k, i) => {
             const guvenli = /^https:\/\//i.test(k.adres);
-            const meta = [k.kurum, k.tur === 'belge' ? 'Doğrudan sayfa' : 'Kurumun ana sayfası', gunTarihi(r.guncelleme) ? `Erişim: ${gunTarihi(r.guncelleme)}` : null]
+            const meta = [k.kurum, k.tur === 'belge' ? 'Doğrudan sayfa' : 'Kurumun ana sayfası', tarih ? `Erişim: ${tarih}` : null]
               .filter(Boolean)
               .join(' · ');
             return (
@@ -156,7 +217,7 @@ function Okuma({ r }: { r: Rehber }) {
                     style={({ pressed }) => [s.kaynakBag, pressed && s.basili]}
                   >
                     <Text style={[s.bag, s.kaynakEtiket]}>{k.etiket}</Text>
-                    <Ionicons name="open-outline" size={16} color={renk.vurgu} importantForAccessibility="no" />
+                    <Simge ad="external-link" boyut={15} renk={renk.vurgu} />
                   </Pressable>
                 ) : (
                   <Text style={[yazi.govde, s.kaynakEtiket]} selectable>{k.etiket}</Text>
@@ -179,14 +240,51 @@ function Okuma({ r }: { r: Rehber }) {
               style={({ pressed }) => [s.dugme, pressed && s.basili]}
             >
               <Text style={s.dugmeMetni}>{r.sonrakiAdim.etiket}</Text>
-              <Ionicons name="chevron-forward" size={18} color={renk.vurguMetin} importantForAccessibility="no" />
+              <Simge ad="arrow-right" boyut={17} renk={renk.vurguMetin} />
             </Pressable>
           ) : (
             <Text style={yazi.kartBasligi}>{r.sonrakiAdim.etiket}</Text>
           )}
         </Bolum>
       ) : null}
+      <DevamListesi eylemler={rehberEylemleri(r.slug)} />
     </ScrollView>
+  );
+}
+
+function Kunye({ simge, metin }: { simge: SimgeAdi; metin: string }) {
+  return (
+    <View style={s.kunyeOgesi}>
+      <Simge ad={simge} boyut={15} renk={renk.ikincil} />
+      <Text style={s.kunyeMetni}>{metin}</Text>
+    </View>
+  );
+}
+
+/* Üretilmiş fotoğraf: webdeki gibi üstünde "Temsili görsel" yazıyor. Yüklenemezse hiç çizilmez. */
+function Temsili({ adres, alt, oran, yuvarlak }: { adres: string; alt: string; oran: number; yuvarlak?: boolean }) {
+  const [hata, setHata] = useState(false);
+  if (hata) return null;
+  return (
+    <View style={yuvarlak && s.yuvarlak}>
+      <Image source={{ uri: adres }} resizeMode="cover" onError={() => setHata(true)} style={[s.gorselZemini, s.gorselBoyu, { aspectRatio: oran }]} accessible={Boolean(alt)} accessibilityLabel={alt || undefined} />
+      <Text style={s.temsili}>Temsili görsel</Text>
+    </View>
+  );
+}
+
+/* Web <details>: kapalı başlar, dokununca açılır. */
+function Acilir({ ust, simge, children }: { ust: ReactNode; simge?: SimgeAdi; children: ReactNode }) {
+  const [acik, setAcik] = useState(false);
+  return (
+    <View style={s.acilir}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: acik }} onPress={() => setAcik(!acik)} style={({ pressed }) => [s.acilirUst, pressed && s.basili]}>
+        {simge ? <Simge ad={simge} boyut={17} renk={renk.vurgu} /> : null}
+        <View style={s.maddeMetni}>{ust}</View>
+        <Simge ad={acik ? 'chevron-up' : 'chevron-down'} boyut={18} renk={renk.silik} />
+      </Pressable>
+      {acik ? <View style={s.acilirGovde}>{children}</View> : null}
+    </View>
   );
 }
 
@@ -218,16 +316,16 @@ function Satir({ parcalar, stil }: { parcalar: Parca[]; stil: StyleProp<TextStyl
   );
 }
 
-function BlokCiz({ b, slug, ilk }: { b: Blok; slug: string; ilk: boolean }) {
+function BlokCiz({ b, slug }: { b: Blok; slug: string }) {
   switch (b.tur) {
     case 'baslik':
       return (
-        <Text style={[yazi.bolumBasligi, !ilk && s.baslikUst]} accessibilityRole="header" selectable>
+        <Text style={yazi.bolumBasligi} accessibilityRole="header" selectable>
           {parcaMetni(b.parcalar)}
         </Text>
       );
     case 'paragraf':
-      return <Satir parcalar={b.parcalar} stil={yazi.govde} />;
+      return <Satir parcalar={b.parcalar} stil={s.metin} />;
     case 'not':
       return <Satir parcalar={b.parcalar} stil={yazi.ikincil} />;
     case 'liste':
@@ -235,9 +333,11 @@ function BlokCiz({ b, slug, ilk }: { b: Blok; slug: string; ilk: boolean }) {
         <View style={s.liste}>
           {b.maddeler.map((m, i) => (
             <View key={i} style={s.madde}>
-              <Text style={[yazi.govde, s.isaret]} importantForAccessibility="no">{b.sirali ? `${m.numara}.` : '•'}</Text>
+              <View style={b.sirali ? s.adim : s.onay}>
+                {b.sirali ? <Text style={s.adimMetni}>{m.numara}</Text> : <Simge ad="check" boyut={12} renk={renk.vurgu} />}
+              </View>
               <View style={s.maddeMetni}>
-                <Satir parcalar={m.parcalar} stil={yazi.govde} />
+                <Satir parcalar={m.parcalar} stil={s.metin} />
               </View>
             </View>
           ))}
@@ -337,7 +437,7 @@ function DisBaglanti({ etiket, adres }: { etiket: string; adres: string }) {
       style={({ pressed }) => [s.kaynakBag, pressed && s.basili]}
     >
       <Text style={s.bag}>{etiket}</Text>
-      <Ionicons name="open-outline" size={16} color={renk.vurgu} importantForAccessibility="no" />
+      <Simge ad="external-link" boyut={15} renk={renk.vurgu} />
     </Pressable>
   );
 }
@@ -364,16 +464,14 @@ const s = StyleSheet.create({
   orta: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: bosluk.xl },
   ortaMetin: { color: renk.ikincil, textAlign: 'center' },
   icerik: { padding: bosluk.l, gap: bosluk.m, paddingBottom: bosluk.xxl },
-  kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.kenar, padding: bosluk.l, gap: bosluk.m },
-  rozetler: { flexDirection: 'row' },
+  kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, padding: bosluk.l, gap: bosluk.m },
   ikincil: { color: renk.ikincil },
-  kisaCevap: { backgroundColor: renk.vurguZemin, borderColor: renk.vurguZemin, gap: bosluk.s },
+  kisaCevap: { backgroundColor: '#F5F9FF', borderColor: renk.vurguKenar, gap: bosluk.s },
   kisaCevapBaslik: { flexDirection: 'row', alignItems: 'center', gap: bosluk.s },
   kisaCevapEtiket: { fontSize: 14, fontWeight: '700', color: renk.vurguKoyu },
   baslikUst: { marginTop: bosluk.m },
   liste: { gap: bosluk.s },
   madde: { flexDirection: 'row', gap: bosluk.s },
-  isaret: { minWidth: 20, color: renk.vurgu, fontWeight: '700' },
   maddeMetni: { flex: 1, minWidth: 0 },
   gorsel: { borderRadius: kose.m, backgroundColor: renk.iskelet },
   /*
@@ -384,14 +482,13 @@ const s = StyleSheet.create({
     kalıpla (uri'de içsel boy yok ama kural tek yerde).
   */
   gorselBoyu: { width: '100%', height: undefined, maxWidth: '100%', alignSelf: 'stretch' },
-  semaKabi: { width: '100%', overflow: 'hidden', borderRadius: kose.m, borderWidth: 1, borderColor: renk.kenar, backgroundColor: renk.yuzey },
+  semaKabi: { width: '100%', overflow: 'hidden', borderRadius: kose.m, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey },
   kutu: { backgroundColor: renk.zemin, borderRadius: kose.m, padding: bosluk.m, gap: bosluk.xs },
-  tabloSatiri: { borderWidth: 1, borderColor: renk.kenar, borderRadius: kose.m, padding: bosluk.m, gap: bosluk.xs },
+  tabloSatiri: { borderWidth: 1, borderColor: renk.griKenar, borderRadius: kose.m, padding: bosluk.m, gap: bosluk.xs },
   hucreEtiketi: { fontWeight: '700', color: renk.ikincil },
-  kod: { backgroundColor: renk.zemin, borderRadius: kose.m, borderWidth: 1, borderColor: renk.kenar, padding: bosluk.m },
+  kod: { backgroundColor: renk.zemin, borderRadius: kose.m, borderWidth: 1, borderColor: renk.griKenar, padding: bosluk.m },
   kodMetni: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }), fontSize: 13, lineHeight: 19, color: renk.metin },
-  sss: { gap: bosluk.xs },
-  ayirici: { borderTopWidth: 1, borderTopColor: renk.kenar, paddingTop: bosluk.m },
+  ayirici: { borderTopWidth: 1, borderTopColor: renk.griKenar, paddingTop: bosluk.m },
   kaynak: { gap: 2 },
   kaynakBag: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs, minHeight: 44, alignSelf: 'flex-start' },
   kaynakEtiket: { flexShrink: 1 },
@@ -409,5 +506,42 @@ const s = StyleSheet.create({
     backgroundColor: renk.vurgu,
   },
   dugmeMetni: { color: renk.vurguMetin, fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  geri: { minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6 },
+  geriMetni: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.vurguKoyu },
+  giris: { gap: 8 },
+  konu: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: kose.tam, overflow: 'hidden', backgroundColor: renk.vurguZemin, fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.4, color: renk.vurguKoyu },
+  baslik: { fontSize: 24, lineHeight: 31, fontWeight: '800', letterSpacing: -0.5, color: renk.metin },
+  ozet: { fontSize: 16, lineHeight: 24, color: renk.ikincil },
+  kunye: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
+  kunyeOgesi: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  kunyeMetni: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: renk.ikincil },
+  yuvarlak: { borderRadius: kose.l, overflow: 'hidden' },
+  gorselZemini: { backgroundColor: renk.gri },
+  temsili: { position: 'absolute', right: 8, bottom: 8, paddingHorizontal: 10, paddingVertical: 2, borderRadius: kose.tam, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.9)', fontSize: 12, lineHeight: 16, fontWeight: '600', color: renk.metinKoyu },
+  fotoKart: { borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey, overflow: 'hidden' },
+  fotoMetin: { gap: 4, padding: bosluk.l },
+  fotoBaslik: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: renk.metin },
+  fotoOzet: { fontSize: 15, lineHeight: 23, color: renk.ikincil },
+  metin: { fontSize: 16, lineHeight: 27, color: renk.metinKoyu },
+  acilir: { borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey },
+  acilirUst: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: bosluk.l, paddingVertical: 12 },
+  acilirBaslik: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.metin },
+  acilirGovde: { paddingBottom: bosluk.m },
+  icindekiler: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: bosluk.l },
+  icindekilerMetni: { flex: 1, fontSize: 14, lineHeight: 20, color: renk.metinKoyu },
+  kucukNumara: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: renk.vurguZemin },
+  kucukNumaraMetni: { fontSize: 11, lineHeight: 15, fontWeight: '700', color: renk.vurguKoyu },
+  govde: { gap: bosluk.l, padding: 20, borderRadius: 24, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey },
+  bolumBasligi: { flexDirection: 'row', alignItems: 'center', gap: bosluk.m },
+  bolumMetni: { flex: 1, fontSize: 19, lineHeight: 25, fontWeight: '800', color: renk.metin },
+  numara: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: renk.vurgu, backgroundImage: 'linear-gradient(135deg, #2563EB, #60A5FA)' },
+  numaraMetni: { fontSize: 15, lineHeight: 20, fontWeight: '800', color: renk.vurguMetin },
+  adim: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: renk.vurgu },
+  adimMetni: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: renk.vurguMetin },
+  onay: { width: 21, height: 21, marginTop: 3, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: renk.vurguKenar },
+  sss: { gap: 10, marginTop: bosluk.m },
+  altBaslik: { fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4, color: renk.metin },
+  soru: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: renk.metin },
+  cevap: { paddingHorizontal: bosluk.l },
   basili: { opacity: 0.85 },
 });

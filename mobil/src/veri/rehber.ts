@@ -15,9 +15,10 @@
  * · Sıra JSON'un sırası: web de rehber merkezinde aynı diziyi süzüp
  *   olduğu gibi listeliyor (RehberMerkezi.tsx · konu sekmesi).
  */
-import { EN_AZ_HARF, ogrenciRehberleri, sadelestir } from '../ortak/ortak';
+import { EN_AZ_HARF, ogrenciRehberleri, rehberKapagi, sadelestir } from '../ortak/ortak';
 import { SITE_ADRESI } from './ilan-bicimi';
 import { ZAMAN_ASIMI_MS, ZamanAsimi } from './katalog';
+import { govdeyiAyir, rehberBloklari } from './rehber-html';
 
 export const REHBER_VERI_ADRESI = `${SITE_ADRESI}/mobil/rehber-veri.json`;
 
@@ -43,20 +44,47 @@ export type Rehber = {
 };
 
 /*
-  KONULAR — web'in src/data/rehberler.tsx KONULAR etiketleri (TSX, mobile
-  içe alınamıyor; rehber-kaynak testi metni birebir karşılaştırıyor).
-  Sıra web rehber merkezinin bölüm sırası (RehberMerkezi.tsx ·
-  KONU_BOLUMU_SIRASI). 'isveren' konusu bilerek yok.
+  KONULAR — `etiket` web'in src/data/rehberler.tsx KONULAR metni, `menu` ve
+  sıra RehberMerkezi.tsx KATEGORI_MENUSU'nden (ikisi de TSX, mobile içe
+  alınamıyor; rehber-kaynak testi birebir karşılaştırıyor).
+  'isveren' konusu bilerek yok.
 */
 export const REHBER_KONULARI = [
-  { id: 'cv', etiket: 'CV ve başvuru', ikon: 'document-text-outline' },
-  { id: 'burs', etiket: 'Burs ve KYK', ikon: 'school-outline' },
-  { id: 'staj', etiket: 'Staj', ikon: 'briefcase-outline' },
-  { id: 'yurtdisi', etiket: 'Yurtdışı', ikon: 'airplane-outline' },
-  { id: 'universite', etiket: 'Üniversite hayatı', ikon: 'library-outline' },
-  { id: 'yurt', etiket: 'Yurt ve barınma', ikon: 'home-outline' },
-  { id: 'kariyer', etiket: 'İlk iş ve kariyer', ikon: 'trending-up-outline' },
+  { id: 'staj', etiket: 'Staj', menu: 'Staj' },
+  { id: 'cv', etiket: 'CV ve başvuru', menu: 'CV ve Mülakat' },
+  { id: 'burs', etiket: 'Burs ve KYK', menu: 'Burs ve KYK' },
+  { id: 'yurtdisi', etiket: 'Yurtdışı', menu: 'Yurt Dışı' },
+  { id: 'universite', etiket: 'Üniversite hayatı', menu: 'Üniversite Hayatı' },
+  { id: 'yurt', etiket: 'Yurt ve barınma', menu: 'Yurt ve Barınma' },
+  { id: 'kariyer', etiket: 'İlk iş ve kariyer', menu: 'İlk İş ve Kariyer' },
 ] as const;
+
+/** Web merkezinin açılış konusu. */
+export const VARSAYILAN_KONU = 'staj';
+
+/** Kapak: web'in aynı fotoğrafı, WebP (AVIF eski Android sürümlerinde açılmıyor). */
+export const rehberKapakAdresi = (slug: string) => `${SITE_ADRESI}${rehberKapagi(slug, 'webp')}`;
+
+const sureler = new WeakMap<Rehber, number>();
+const kelimeler = (d: unknown): number =>
+  typeof d === 'string'
+    ? d.split(/\s+/).filter(Boolean).length
+    : Array.isArray(d)
+      ? d.reduce((t: number, x) => t + kelimeler(x), 0)
+      : d && typeof d === 'object'
+        ? Object.entries(d).reduce((t, [ad, x]) => t + (METIN_DEGIL.has(ad) ? 0 : kelimeler(x)), 0)
+        : 0;
+const METIN_DEGIL = new Set(['tur', 'adres', 'yol', 'alt', 'numara']);
+
+/** Web rehberOkumaDakika: gövdenin kelimesi / 200, en az 1; bölüm fotoğrafı yazıları sayılmaz. */
+export function okumaDakika(r: Rehber): number {
+  let dk = sureler.get(r);
+  if (dk === undefined) {
+    dk = Math.max(1, Math.round(kelimeler(govdeyiAyir(rehberBloklari(r.html)).govde) / 200));
+    sureler.set(r, dk);
+  }
+  return dk;
+}
 
 export type RehberKonusu = (typeof REHBER_KONULARI)[number];
 
@@ -166,7 +194,7 @@ export function rehberBelleginiBosalt() {
   yolda = null;
 }
 
-/** Dolu konular, web bölüm sırasıyla ve rehber sayısıyla. Rehberi olmayan konu yok. */
+/** Dolu konular, web menü sırasıyla ve rehber sayısıyla. Rehberi olmayan konu yok. */
 export function konuSayilari(rehberler: Rehber[]): Array<RehberKonusu & { adet: number }> {
   return REHBER_KONULARI.map((k) => ({ ...k, adet: rehberler.filter((r) => r.konu === k.id).length })).filter((k) => k.adet > 0);
 }
