@@ -1,5 +1,7 @@
 import React from 'react';
 import {
+  BadgeCheck,
+  Check,
   MapPin,
   Calendar,
   DollarSign,
@@ -28,6 +30,7 @@ import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
 import { ILAN_TIPI_ETIKETI } from '../lib/ilan-hedefi.mjs';
 import { KART_EYLEMI } from '../lib/kart-cta';
 import { ILAN_KAYNAGI } from '../lib/urun-metni';
+import { sonBasvuruDurumu } from '../lib/ilan-kart-etiketleri.mjs';
 import { kisaTarihMetni, tarihMetni } from '../lib/tarih.mjs';
 import { eklenmeMetni } from '../lib/zaman';
 import { yeniIlanMi } from '../lib/ilanlar-yan-sutun.mjs';
@@ -148,6 +151,10 @@ interface InternshipCardProps {
    * satıra bölünüyordu. Yeni sınıflar `max-lg:`, yeni öğeler `lg:hidden`.
    */
   sade?: boolean;
+  /** Şirket yönetici onaylı (`companies.verified`). Tik yalnız `sade` telefon kartında. */
+  onayli?: boolean;
+  /** Öğrenci StajımVar'dan başvurdu (lib/ilan-kart-etiketleri · basvurulduMu). Yalnız `sade` telefon kartında. */
+  basvuruldu?: boolean;
 }
 
 export const InternshipCard: React.FC<InternshipCardProps> = ({
@@ -166,6 +173,8 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
   satir = false,
   yatay = false,
   sade = false,
+  onayli = false,
+  basvuruldu = false,
 }) => {
   /* Kompakt satırın sınıfları yalnız `satir` verilince; hepsi `xl:` önekli. */
   const S = (sinif: string) => (satir ? ` ${sinif}` : '');
@@ -288,6 +297,12 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
     { metin: calismaMetni, Ikon: Briefcase, sinif: 'shrink-0' },
     { metin: tipEtiketi, Ikon: Layers, sinif: 'min-w-0' },
   ].filter((b) => b.metin);
+  /* Telefon hapındaki tarih İstanbul gününden; yıl yalnız bu yıl değilse (sonBasvuruDurumu). */
+  const telefonTarihi = sade ? sonBasvuruDurumu(listing.applicationDeadline)?.metin : null;
+  const telefonHaplari = [
+    ...sadeBilgiler,
+    { metin: telefonTarihi ? `Son başvuru: ${telefonTarihi}` : null, Ikon: Calendar },
+  ].filter((b) => b.metin);
   const kayitMetni = girisGerekli
     ? 'Kaydetmek için giriş yap'
     : kayitli
@@ -314,7 +329,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
           />
         </div>
 
-        {sade && <span aria-hidden className="w-px shrink-0 self-stretch bg-gray-200 lg:hidden" />}
+        {sade && <span aria-hidden className="w-px shrink-0 self-stretch bg-gray-200 max-sm:hidden lg:hidden" />}
 
         {/* ---- ORTA: bilgiler ---- */}
         <div
@@ -342,15 +357,43 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
               </span>
             )}
           </h3>
-          <p className={`mt-0.5 break-words pr-10 text-sm leading-5 text-gray-700${S('xl:col-start-1 xl:row-start-2 xl:mt-0 xl:pr-0')}${M('max-lg:truncate max-lg:pr-9 max-lg:text-[13px]')}`}>
+          <p className={`mt-0.5 break-words pr-10 text-sm leading-5 text-gray-700${S('xl:col-start-1 xl:row-start-2 xl:mt-0 xl:pr-0')}${M('max-lg:truncate max-lg:pr-9 max-lg:text-[13px] max-sm:whitespace-normal')}`}>
             {listing.companyName}
+            {sade && onayli && (
+              <span className="sm:hidden">
+                {' '}
+                <BadgeCheck aria-hidden className="inline h-4 w-4 fill-blue-600 align-[-3px] text-white" />
+                <span className="sr-only"> (onaylı şirket)</span>
+              </span>
+            )}
             {listing.department && <span className="text-gray-500"> · {listing.department}</span>}
             {/* 17 Aralık 2026 masaüstü tasarımı: kompakt satırda tür şirketin yanında ("Şirket • Staj"). */}
             {satir && tipEtiketi && <span className="hidden text-gray-500 xl:inline"> • {tipEtiketi}</span>}
           </p>
 
+          {/*
+            TELEFON (25 Aralık 2026 tasarımı): gri bilgi hapları, uzunu alta
+            geçiyor. Düğme yok; kartın tamamı başlıktaki bağlantı.
+          */}
+          {sade && (telefonHaplari.length > 0 || basvuruldu) && (
+            <ul aria-label="Kısa bilgiler" data-telefon-haplari className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs leading-4 text-slate-700 sm:hidden">
+              {telefonHaplari.map(({ metin, Ikon }, i) => (
+                <li key={i} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg bg-gray-100 px-2 py-1">
+                  <Ikon aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                  <span className="min-w-0 break-words">{metin}</span>
+                </li>
+              ))}
+              {basvuruldu && (
+                <li className="ml-auto inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 font-semibold text-emerald-700">
+                  <Check aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                  Başvuruldu
+                </li>
+              )}
+            </ul>
+          )}
+
           {sade && (
-            <div className="lg:hidden">
+            <div className="hidden sm:block lg:hidden">
               {sadeBilgiler.length > 0 && (
                 <p data-sade-satir="bilgi" className="mt-1 flex min-w-0 items-center gap-2 text-xs leading-5 text-gray-600">
                   {sadeBilgiler.map(({ metin, Ikon, sinif }, i) => (

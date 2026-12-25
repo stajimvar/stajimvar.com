@@ -212,5 +212,15 @@
       "pano-topluluk-2000.avif",
       "pano-topluluk-2000.webp"
     ]
+  },
+  "ilanlar-laptop": {
+    "alt": "",
+    "etiket": "İlanlar sayfası telefon başlığı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 25 Aralık 2026'da gönderdiği telefon İlanlar tasarımından yalnız laptop ve bardak kırpıldı, kenarları saydamlaştırıldı; yazılar HTML.",
+    "dosyalar": [
+      "ilanlar-laptop-272.avif",
+      "ilanlar-laptop-272.webp"
+    ]
   }
 }
