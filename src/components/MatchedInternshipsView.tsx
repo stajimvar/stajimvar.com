@@ -139,6 +139,9 @@ import { STAJ_PROGRAMLARI } from '../data/stajProgramlari';
 import { dizini, uygunIsverenler } from '../lib/isveren-dizini.mjs';
 import { useIsverenDizini } from '../lib/isveren-olcum';
 import { SirketSeridi, type IlanBolgesi } from './SirketSeridi';
+import { MobilIlanGirisi, MobilIlanSeridi } from './MobilIlanUstu';
+import { basvurulduMu } from '../lib/ilan-kart-etiketleri.mjs';
+import { fetchOnayliSirketler } from '../lib/queries/anasayfa';
 import { ListingLogo } from './ListingLogo';
 import { listingSlug } from '../lib/slug';
 import { tarihMetni as sayacTarihi } from '../lib/site-sayaclari.mjs';
@@ -1189,6 +1192,25 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     sütun). Yalnız ana sayfada ve geniş ekranda; seçim tarayıcıda.
   */
   const [gorunum, setGorunum] = useState<'satir' | 'izgara'>('satir');
+  /*
+    MAVİ TİK — `companies.verified` (25 Aralık 2026). Katalog bu alanı
+    taşımıyor; ana sayfa vitrinindeki sorgu kullanılıyor. Tik yalnız telefon
+    kartında olduğu için geniş ekranda istek atılmıyor. Her şirket bir kez
+    soruluyor; okunamazsa tik yok.
+  */
+  const [onayliSirketler, setOnayliSirketler] = useState<Set<string>>(() => new Set());
+  const sorulanSirketler = useRef(new Set<string>());
+  useEffect(() => {
+    if (!giris || !window.matchMedia('(max-width: 639.98px)').matches) return;
+    const yeniler = [...new Set(gorunenIlanlar.map((x) => x.listing.companyId))].filter(
+      (id): id is string => Boolean(id) && !sorulanSirketler.current.has(id as string),
+    );
+    if (yeniler.length === 0) return;
+    yeniler.forEach((id) => sorulanSirketler.current.add(id));
+    fetchOnayliSirketler(yeniler).then((gelen) => {
+      if (gelen.size > 0) setOnayliSirketler((o) => new Set([...o, ...gelen]));
+    });
+  }, [giris, gorunenIlanlar]);
   /* Kayıtlı seçim boyamadan sonra okunuyor: ön render ile ilk boyama aynı kalsın. */
   useEffect(() => {
     try {
@@ -3345,13 +3367,6 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   'relative -mx-4 px-4 pb-2 pt-4 sm:mx-0 sm:px-0 sm:pb-0 sm:pt-0 lg:sr-only'
             }
           >
-            {!anaGiris && (
-              /* Telefonda başlığın sağında çok açık mavi yay; süs, görsel dosyası yok. */
-              <span
-                aria-hidden
-                className="pointer-events-none absolute right-0 top-0 h-full w-44 bg-[radial-gradient(circle_at_0%_-40%,transparent_68%,#dbeafe_69%,#eff6ff_100%)] [mask-image:linear-gradient(to_bottom,black_35%,transparent)] sm:hidden"
-              />
-            )}
             {anaGiris && (
               /*
                 Fotoğraf kullanıcının gönderdiği görselden (public/anasayfa-gorselleri,
@@ -3386,7 +3401,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   : 'contents'
               }
             >
-            <h1 className="text-lg font-extrabold leading-6 tracking-tight text-slate-900 sm:text-xl sm:leading-7 lg:text-[28px] lg:leading-9">
+            <h1 className="text-lg font-extrabold leading-6 tracking-tight text-slate-900 max-sm:sr-only sm:text-xl sm:leading-7 lg:text-[28px] lg:leading-9">
             {giris?.baslik ?? ANA_SAYFA_H1}
             </h1>
             {anaGiris && (
@@ -3424,11 +3439,12 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             {giris?.aciklama ?? 'Şirketlerin kariyer sayfalarından derlenen ve StajımVar’da yayımlanan staj ilanlarını keşfet.'}
             </p>
             {giris && (
-              /* Telefonda üç satırlık açıklama yerine tek cümle: ilk kart yukarı çıkıyor. */
-              <p className="relative mt-0.5 truncate text-sm leading-5 text-gray-600 lg:hidden">
+              /* Tablette üç satırlık açıklama yerine tek cümle; telefonun girişi MobilIlanGirisi. */
+              <p className="relative mt-0.5 max-sm:hidden truncate text-sm leading-5 text-gray-600 lg:hidden">
                 {uygunAcik && uygunluk ? 'Profiline uygun ilanlar.' : giris.kisa}
               </p>
             )}
+            {!anaGiris && <MobilIlanGirisi arama={searchQuery} onArama={aramaDegisti} />}
             </div>
             {anaGiris && heroTurleri.length > 0 && (
               <ul aria-label="İlan türü" className="relative flex gap-2 overflow-x-auto px-4 pb-4 pt-1 [scrollbar-width:none] sm:px-7 sm:pb-6 lg:hidden">
@@ -4050,8 +4066,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           */}
           <div ref={siralamaCubuguRef} className="scroll-mt-24">
           <SirketSeridi
-            /* Telefonda alt çizgi yok: ilk kart çizgiye yapışık duruyordu; ayrımı boşluk yapıyor. */
-            sinif="lg:hidden max-sm:space-y-1 max-sm:border-b-0 max-sm:pb-3"
+            /* Yalnız tablet: telefonda aynı durum MobilIlanSeridi'nde (25 Aralık 2026). */
+            sinif="lg:hidden max-sm:hidden"
             sagda={
               <div className="relative">
                 <label htmlFor="ilan-siralama" className="sr-only">
@@ -4092,6 +4108,23 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             donuk={donukAnahtar}
             donukSayi={donukSayi}
             onCevir={kureCevir}
+          />
+          <MobilIlanSeridi
+            bolge={seciliBolge}
+            onBolge={(b) => {
+              setUygunSecili(false);
+              bolgeSec(b);
+            }}
+            uygun={uygunHapiVar ? { acik: uygunAcik, onDegis: () => setUygunSecili((o) => !o) } : undefined}
+            sirketler={seritSirketleri}
+            secili={selectedCompanies}
+            onSec={sirketSec}
+            /* Profil yetersizken liste ölçülemiyor; "0 ilan" demek yanlış olurdu. */
+            sayi={uygunAcik && !uygunluk ? undefined : sonucSayisi}
+            siralama={sortBy}
+            onSiralama={siralamaDegistir}
+            /* "Senin İçin" ve bölüm süzgeci varsayılan sıranın önüne geçiyor; o an "En yeni" yazmak yanlış olurdu. */
+            varsayilanAdi={uygunAcik ? 'Sana uygun' : acikBolumler.length > 0 ? 'Bölüme uygun' : 'En yeni'}
           />
           </div>
           </>
@@ -4366,6 +4399,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     satir={satirGorunumu}
                     yatay={yatayKart}
                     sade={!anaGiris}
+                    onayli={!anaGiris && Boolean(listing.companyId && onayliSirketler.has(listing.companyId))}
+                    basvuruldu={!anaGiris && basvurulduMu(listing, student?.id, applications)}
                     cografyaEtiketi={seciliBolge === 'tumu'}
                   />
                   {ilkKartlarSonrasi && index === Math.min(ANASAYFA_ILK_KART, gosterilenIlanlar.length) - 1 && ilkKartlarSonrasi}

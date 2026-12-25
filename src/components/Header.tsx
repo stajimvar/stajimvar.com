@@ -838,6 +838,8 @@ export const Header: React.FC<HeaderProps> = ({
     Diğer sayfalarda (/staj-ilanlari dahil) simge yerinde.
   */
   const anaSayfaKendiAramasiVar = bulunulanYol === '/' && activeTab === 'internships' && !profilKisiAramasi;
+  /* /staj-ilanlari telefonunda arama kutusu sayfanın kendisinde (MobilIlanUstu); tablette simge duruyor. */
+  const telefondaSayfaKutusuVar = stajIlanlarindaMi && !profilKisiAramasi;
   const aramaDugmesi = sayfaAramasi || profilKisiAramasi ? (
     <button
       type="button"
@@ -853,7 +855,7 @@ export const Header: React.FC<HeaderProps> = ({
       }}
       aria-label={aramaAcik ? 'Aramayı kapat' : (sayfaAramasi?.yerTutucu ?? 'Kişi ara')}
       aria-expanded={aramaAcik}
-      className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-gray-100 lg:hidden"
+      className={`relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-gray-100 lg:hidden ${telefondaSayfaKutusuVar ? 'max-sm:hidden' : ''}`}
     >
       {aramaAcik ? <X className="h-6 w-6" /> : <Search className="h-6 w-6" />}
     </button>
@@ -1833,7 +1835,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         )}
         {aramaAcik && sayfaAramasi && (
-          <div className="py-2 lg:hidden">
+          <div className={`py-2 lg:hidden ${telefondaSayfaKutusuVar ? 'max-sm:hidden' : ''}`}>
             <label className="relative block">
               <span className="sr-only">{sayfaAramasi.yerTutucu}</span>
               <Search
