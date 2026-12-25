@@ -381,7 +381,7 @@ export const REHBERLER: Rehber[] = [
     icerik: (
       <>
         <P>
-          Zorunlu staj, mezun olabilmek için müfredat gereği yapmak zorunda olduğun stajdır.
+          Zorunlu staj, mezun olabilmek için müfredat gereği yapmak zorunda olduğun stajdır.{' '}
           <a href="/rehber/gonullu-staj-rehberi" className="text-blue-600 hover:underline font-semibold">Gönüllü stajdan</a> farkı sadece "mecburi" olması değil: belge akışı, sigorta ve ücret
           konularında farklı kurallara tabi.
         </P>

@@ -277,9 +277,11 @@ export function ilaniNormalize(kayit) {
     /* Doğrulanmış il (varsa); şehir süzgeci lib/ilan-ili ile okuyor. */
     il: metin(sec('il', 'il')) || null,
     /* Üç değerli: true / false / null. `?? null` şart — `|| null`
-       false'u da null yapardı ve "açık ücretsiz" kaybolurdu. */
+       false'u da null yapardı ve "açık ücretsiz" kaybolurdu.
+       Ürün nesnesinde (toInternshipListing) değer `stipend.isPaid`te;
+       okunmayınca ücret süzgeci listede her ilanı eliyordu. */
     isPaid: (() => {
-      const v = k.is_paid !== undefined ? k.is_paid : k.isPaid;
+      const v = [k.is_paid, k.isPaid, k.stipend?.isPaid].find((x) => x !== undefined);
       return v === true || v === false ? v : null;
     })(),
     mandatoryStajAccepted: Boolean(sec('mandatory_staj_accepted', 'mandatoryStajAccepted')),
