@@ -105,6 +105,7 @@ const AkisSatiri = memo(function AkisSatiri({
   begeni,
   kayitli,
   hata,
+  yorumAdedi,
   benimMi,
   gorselEtkin,
   onBegen,
@@ -115,6 +116,7 @@ const AkisSatiri = memo(function AkisSatiri({
   begeni: BegeniDurumu | undefined;
   kayitli: boolean;
   hata: string | undefined;
+  yorumAdedi: number | undefined;
   benimMi: boolean;
   gorselEtkin: boolean;
   onBegen: (id: string) => void;
@@ -133,6 +135,8 @@ const AkisSatiri = memo(function AkisSatiri({
       onKaydet={() => onKaydet(paylasim.id)}
       onMenu={() => onMenu(paylasim)}
       onAc={() => router.push({ pathname: '/paylasim/[id]', params: { id: paylasim.id } })}
+      onYorum={() => router.push({ pathname: '/paylasim/[id]', params: { id: paylasim.id, yorum: '1' } })}
+      yorumAdedi={yorumAdedi}
     />
   );
 });
@@ -292,6 +296,7 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
             begeni={etk.begeniler.get(item.id)}
             kayitli={etk.kayitlilar.has(item.id)}
             hata={etk.hatalar.get(item.id)}
+            yorumAdedi={etk.yorumSayilari.get(item.id)}
             benimMi={item.yazarId === kullaniciId}
             gorselEtkin={istenebilir.has(item.id)}
             onBegen={begeniDegistir}
@@ -302,7 +307,7 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
         {index === oneriYeri ? <OneriSeridi {...oneriler} /> : null}
       </>
     ),
-    [etk.begeniler, etk.kayitlilar, etk.hatalar, istenebilir, kullaniciId, begeniDegistir, kayitDegistir, menuyuAc, oneriYeri, oneriler],
+    [etk.begeniler, etk.kayitlilar, etk.hatalar, etk.yorumSayilari, istenebilir, kullaniciId, begeniDegistir, kayitDegistir, menuyuAc, oneriYeri, oneriler],
   );
 
   /* Yeni paylaşım süzgecin dışında kalıp "gitmedi" sanılmasın. */
@@ -421,12 +426,12 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
 }
 
 /*
-  TÜR SÜZGECİ — yüklü paylaşımlarda, istek atmadan (web de böyle). Beş hap
-  kaydırmadan tek satıra yayılıyor (kullanıcı kuralı); büyük yazı ölçeğinde
-  alt satıra iniyor, kesilmiyor.
+  TÜR SÜZGECİ — yüklü paylaşımlarda, istek atmadan (web de böyle). Haplar
+  kaydırmadan yayılıyor (kullanıcı kuralı); sığmayan alt satıra iniyor,
+  kesilmiyor. "Soru & Cevap" web AgimSayfasi'ndaki süzgeç adı.
 */
 function TurSuzgeci({ secili, onSec }: { secili: Suzgec; onSec: (x: Suzgec) => void }) {
-  const secenekler: { id: Suzgec; ad: string }[] = [{ id: 'tumu', ad: 'Tümü' }, ...PAYLASIM_TURLERI.map((t) => ({ id: t.deger, ad: t.cogul }))];
+  const secenekler: { id: Suzgec; ad: string }[] = [{ id: 'tumu', ad: 'Tümü' }, ...PAYLASIM_TURLERI.map((t) => ({ id: t.deger, ad: t.deger === 'soru' ? 'Soru & Cevap' : t.cogul }))];
   return (
     <View style={s.suzgec}>
       {secenekler.map((x) => {

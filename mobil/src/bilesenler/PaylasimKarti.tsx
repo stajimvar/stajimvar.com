@@ -6,6 +6,7 @@ import { begeniyiTersle, etkilesimGecisi } from '../ortak/ortak';
 import { bosluk, golge, kose, yazi } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import { SITE_ADRESI } from '../veri/ilan-bicimi';
+import { begeniHaberiniIsle, etkilesimDinle, etkilesimDuyur } from '../veri/etkilesim-yayini';
 import { yazarHedefi } from '../veri/kisi';
 import {
   begen,
@@ -24,6 +25,7 @@ import {
   type BegeniDurumu,
   type PaylasimGorseli,
 } from '../veri/topluluk';
+import { yorumSayilariGetir } from '../veri/yorum';
 import { KarsiGorseli } from './KarsiGorseli';
 import { Simge } from './Simge';
 
@@ -31,9 +33,10 @@ import { Simge } from './Simge';
   PAYLAŞIM KARTI (mobil B6-5) — web AkisKarti'nın karşılığı.
 
   WEBİN TELEFON KARTI (25 Aralık 2026): kişi (altında alan · zaman) → tür
-  hapı ve metin → görsel → beğen, paylaş, kaydet. Metin görselin ÜSTÜNDE;
-  yalnız yazı paylaşımında kart metinden ibaret. Yorum eylemi uygulamada
-  yok (veri katmanı yok); web'deki yorum düğmesi bu yüzden çizilmiyor.
+  hapı ve metin → görsel → beğen, yorum, paylaş, kaydet. Metin görselin
+  ÜSTÜNDE; yalnız yazı paylaşımında kart metinden ibaret. Yorum düğmesi
+  ayrıntıdaki yorumlara götürüyor: kartın içinde açılan bir liste, kayan
+  akışın ortasında ikinci bir klavye alanı demekti.
 
   Akışta yalnız İLK görsel ve seri paylaşımda "1/N" rozeti: kart içi
   yatay kaydırma bilerek yok (sade tut). Ayrıntıda bütün görseller alt alta.
@@ -118,6 +121,12 @@ const BEGENI_YOK: BegeniDurumu = { begendimMi: false, adet: 0 };
  * ref'te: aynı kart ikinci kez istek atmaz. `sifirla` (ilk okuma, aşağı
  * çekme) nesli artırır; eski nesilden dönen sayı yazılmaz.
  *
+ * YORUM SAYISI bütün sayfa için tek RPC (web); ayrıntıda sorulmaz, orada
+ * sayı okunan yorum listesinden geliyor.
+ *
+ * BAŞKA EKRANDA ATILAN beğeni, kayıt ve yorum `etkilesim-yayini` ile
+ * duyuluyor: ayrıntıdan dönünce alttaki kart yeniden okumadan doğru.
+ *
  * Eylem işlevleri (begeniDegistir, kayitDegistir, sayilariIste) kimliği
  * argüman alıyor ve sabit: memo'lu akış kartı her beğenide bütün listeyi
  * yeniden çizmesin.
@@ -127,6 +136,27 @@ export function useEtkilesim(kullaniciId: string | null, secenek: { sayilarGorun
   const [begeniler, setBegeniler] = useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = useState<Set<string>>(new Set());
   const [hatalar, setHatalar] = useState<Map<string, string>>(new Map());
+  const [yorumSayilari, setYorumSayilari] = useState<Map<string, number>>(new Map());
+  const kimlik = useRef<object>({}).current;
+  useEffect(
+    () =>
+      etkilesimDinle((h) => {
+        if (h.kaynak === kimlik) return;
+        const { postId, begendimMi, kayitli, yorumAdedi } = h;
+        if (begendimMi !== undefined) setBegeniler((m) => begeniHaberiniIsle(m, postId, begendimMi));
+        if (kayitli !== undefined) {
+          setKayitlilar((m) => {
+            if (m.has(postId) === kayitli) return m;
+            const y = new Set(m);
+            if (kayitli) y.add(postId);
+            else y.delete(postId);
+            return y;
+          });
+        }
+        if (yorumAdedi !== undefined) setYorumSayilari((m) => (m.get(postId) === yorumAdedi ? m : new Map(m).set(postId, yorumAdedi)));
+      }),
+    [kimlik],
+  );
   const kilitler = useRef(new Set<string>());
   const begeniRef = useRef(begeniler);
   begeniRef.current = begeniler;
@@ -186,9 +216,11 @@ export function useEtkilesim(kullaniciId: string | null, secenek: { sayilarGorun
       }
       const benim = nesil.current;
       if (!gorunurlukle) sayilariIste(idler);
-      const [b, k] = await Promise.all([
+      const [b, k, yorum] = await Promise.all([
         begendiklerimiGetir(idler, kullaniciId).catch(() => null),
         kaydetmeDurumuGetir(idler, kullaniciId).catch(() => new Set<string>()),
+        /* Okunamazsa sayı yazılmaz; düğme yine yorumlara götürür. */
+        gorunurlukle ? yorumSayilariGetir(idler).catch(() => null) : null,
       ]);
       if (benim !== nesil.current) return;
       /* Kendi beğenim okunamadıysa o kartlarda sayı da dolu simge de çizilmez (eskisi gibi). */
@@ -210,6 +242,7 @@ export function useEtkilesim(kullaniciId: string | null, secenek: { sayilarGorun
         }
         return y;
       });
+      if (yorum) setYorumSayilari((m) => (sifirla ? yorum : new Map([...m, ...yorum])));
       setKayitlilar((m) => (sifirla ? k : new Set([...[...m].filter((x) => !idler.includes(x)), ...k])));
     },
     [kullaniciId, gorunurlukle, sayilariIste],
@@ -240,7 +273,10 @@ export function useEtkilesim(kullaniciId: string | null, secenek: { sayilarGorun
         yaz: (d: BegeniDurumu) => setBegeniler((m) => new Map(m).set(postId, d)),
         kilitle: kilitle(postId),
         hataYaz: hataYaz(postId),
-        istek: () => (onceki.begendimMi ? begeniyiKaldir(postId, kullaniciId) : begen(postId, kullaniciId)),
+        istek: async () => {
+          await (onceki.begendimMi ? begeniyiKaldir(postId, kullaniciId) : begen(postId, kullaniciId));
+          etkilesimDuyur({ postId, kaynak: kimlik, begendimMi: !onceki.begendimMi });
+        },
         hataMetni: onceki.begendimMi ? 'Beğenin kaldırılamadı; beğenin duruyor.' : 'Beğenin kaydedilemedi; paylaşımı beğenmedin.',
       });
     },
@@ -264,14 +300,17 @@ export function useEtkilesim(kullaniciId: string | null, secenek: { sayilarGorun
           }),
         kilitle: kilitle(postId),
         hataYaz: hataYaz(postId),
-        istek: () => (onceki ? kaydiKaldir(postId, kullaniciId) : kaydet(postId, kullaniciId)),
+        istek: async () => {
+          await (onceki ? kaydiKaldir(postId, kullaniciId) : kaydet(postId, kullaniciId));
+          etkilesimDuyur({ postId, kaynak: kimlik, kayitli: !onceki });
+        },
         hataMetni: onceki ? 'Kaydın kaldırılamadı; paylaşım kayıtlarında duruyor.' : 'Paylaşım kaydedilemedi; kayıtlarında bir değişiklik olmadı.',
       });
     },
     [kullaniciId],
   );
 
-  return { begeniler, kayitlilar, hatalar, durumuOku, sayilariIste, begeniDegistir, kayitDegistir };
+  return { begeniler, kayitlilar, hatalar, yorumSayilari, durumuOku, sayilariIste, begeniDegistir, kayitDegistir };
 }
 
 /* ------------------------------------------------------------------ kart */
@@ -287,6 +326,8 @@ export function PaylasimKarti({
   onKaydet,
   onMenu,
   onAc,
+  yorumAdedi,
+  onYorum,
   gorselEtkin = true,
   yazarBaglantisi = true,
 }: {
@@ -302,6 +343,10 @@ export function PaylasimKarti({
   onMenu: () => void;
   /** Akışta görsele ve açıklamaya dokununca ayrıntı; ayrıntıda verilmez. */
   onAc?: () => void;
+  /** Bilinmiyorsa verilmez; sıfır yazılmaz (web). */
+  yorumAdedi?: number;
+  /** Akışta ayrıntının yorumlarını açar, ayrıntıda yorumlara kaydırır. */
+  onYorum: () => void;
   /** Akışta ekran dışındaki kart görsel indirmez (PaylasimFotografi.etkin). */
   gorselEtkin?: boolean;
   /** Profil listesinde false: kullanıcı zaten o profilde, bağlantı aynı ekranı açardı. */
@@ -417,6 +462,15 @@ export function PaylasimKarti({
           <Ionicons name={begendim ? 'heart' : 'heart-outline'} size={26} color={begendim ? '#EC003F' : renk.ikincil} />
           {/* Sıfır beğeni yazılmıyor: "0" ile "sana verilmiyor" ayrılamaz (web). */}
           {adet > 0 ? <Text style={s.sayi}>{adet}</Text> : null}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Yorumlar${yorumAdedi ? `, ${yorumAdedi} yorum` : ''}`}
+          onPress={onYorum}
+          style={({ pressed }) => [s.ikonDugme, s.begen, pressed && s.basili]}
+        >
+          <Simge ad="message-circle" boyut={24} renk={renk.ikincil} />
+          {yorumAdedi ? <Text style={s.sayi}>{yorumAdedi}</Text> : null}
         </Pressable>
         {paylas ? (
           <Pressable

@@ -6,6 +6,8 @@ import { renk } from '../tema/renkler';
 import { baglantiKur, kisiOnerileriGetir, type OnerilenKisi } from '../veri/kisi-onerileri';
 import { SosyalHata } from '../veri/topluluk';
 import { KarsiGorseli } from './KarsiGorseli';
+import { Simge } from './Simge';
+import { webAdresineGit } from './yonlendirme';
 
 /*
   "TANIŞABİLECEĞİN KİŞİLER" — web OneriSeridi'nin telefon kartları. Uygulamada
@@ -13,8 +15,8 @@ import { KarsiGorseli } from './KarsiGorseli';
   Öneri ilk kez görünür olunca (`etkin`) bir kez okunuyor. Durum şeritte değil
   ekranda (useKisiOnerileri): şerit akış hücresinde, uzağa kaydırınca sökülüyor;
   geri gelince ne yeniden okusun ne gönderilen isteği unutsun. Kimse yoksa ya da
-  okunamadıysa hiçbir şey çizilmiyor. "Tümünü gör" yok: web'in keşfet
-  sayfasının uygulamada karşılığı yok.
+  okunamadıysa hiçbir şey çizilmiyor. "Tümünü gör" web'deki gibi Keşfet'e
+  gidiyor; uygulamada o ekran yok, site açılıyor ve simgesi bunu söylüyor.
 */
 type Istek = 'gonderiliyor' | 'gonderildi' | { hata: string };
 
@@ -57,9 +59,21 @@ export function OneriSeridi({ kisiler, istekler, kur }: ReturnType<typeof useKis
   if (!kisiler.length) return null;
   return (
     <View style={s.kap}>
-      <Text style={s.baslik} accessibilityRole="header">
-        Tanışabileceğin kişiler
-      </Text>
+      <View style={s.ust}>
+        <Text style={s.baslik} accessibilityRole="header">
+          Tanışabileceğin kişiler
+        </Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Tanışabileceğin kişiler: tümünü gör"
+          accessibilityHint="stajimvar.com'da açılır"
+          onPress={() => webAdresineGit('/agim/kesfet')}
+          style={({ pressed }) => [s.tumu, pressed && s.basili]}
+        >
+          <Text style={s.tumuMetni}>Tümünü gör</Text>
+          <Simge ad="external-link" boyut={14} renk={renk.vurguKoyu} />
+        </Pressable>
+      </View>
       <FlatList
         horizontal
         data={kisiler}
@@ -113,7 +127,11 @@ export function OneriSeridi({ kisiler, istekler, kur }: ReturnType<typeof useKis
 
 const s = StyleSheet.create({
   kap: { marginTop: bosluk.m, gap: bosluk.s },
-  baslik: { paddingHorizontal: 14, fontSize: 16, lineHeight: 24, fontWeight: '800', color: renk.metin },
+  /* Dar ekranda ya da büyük yazıda bağlantı başlığın altına iner. */
+  ust: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: bosluk.s, paddingHorizontal: 14 },
+  tumu: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tumuMetni: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.vurguKoyu },
+  baslik: { fontSize: 16, lineHeight: 24, fontWeight: '800', color: renk.metin },
   liste: { paddingHorizontal: 10, paddingBottom: 2, gap: 10 },
   kart: { width: 208, padding: bosluk.l, gap: bosluk.m, borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey, justifyContent: 'space-between', ...golge },
   kisi: { alignItems: 'center' },

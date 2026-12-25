@@ -60,6 +60,8 @@ const ProfilKarti = memo(function ProfilKarti({
         onKaydet={() => etk.kayitDegistir(p.id)}
         onMenu={() => onMenu(p)}
         onAc={() => router.push({ pathname: '/paylasim/[id]', params: { id: p.id } })}
+        onYorum={() => router.push({ pathname: '/paylasim/[id]', params: { id: p.id, yorum: '1' } })}
+        yorumAdedi={etk.yorumSayilari.get(p.id)}
       />
     </View>
   );
@@ -155,7 +157,7 @@ export function ProfilListesi({
         <ProfilKarti paylasim={item.kartlar[0]} yazar={yazar} yazarId={yazarId} etk={etk} benimMi={benimMi} etkin={istenebilir.has(item.kartlar[0].id)} onMenu={menuyuAc} />
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gorunum, kare, istenebilir, yazar, yazarId, benimMi, menuyuAc, etk.begeniler, etk.kayitlilar, etk.hatalar],
+    [gorunum, kare, istenebilir, yazar, yazarId, benimMi, menuyuAc, etk.begeniler, etk.kayitlilar, etk.hatalar, etk.yorumSayilari],
   );
 
   return (

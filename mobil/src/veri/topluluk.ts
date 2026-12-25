@@ -18,8 +18,7 @@
  * 20270320010000 — web de böyle yazıyor). Beğeni/kayıt kendi
  * satırına insert/delete, engel `blocks`, şikâyet `reports` insert.
  *
- * YORUM YOK: web'de de yorum tablosu ve eylemi yok (AkisKarti'daki
- * "YORUM EYLEMİ YOK" notu); burada da yok.
+ * YORUMLAR ayrı dosyada (yorum.ts), bağlantı düğmesi baglanti.ts'te.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { gecenSure, uygunsuzMetinMi } from '../ortak/ortak';
@@ -50,7 +49,7 @@ type SunucuHatasi = { code?: string; message?: string; details?: string };
   `baglanti` koduyla ayrılıyor ki liste ekranı "İnternet bağlantısı yok"
   ile "yüklenemedi"yi ayrı yazsın.
 */
-function genelHata(baglam: string, error: SunucuHatasi | null | undefined): SosyalHata {
+export function genelHata(baglam: string, error: SunucuHatasi | null | undefined): SosyalHata {
   const ag = hataTuru(new Error(error?.message ?? '')) === 'baglanti';
   return new SosyalHata(`${baglam}. Bağlantını kontrol edip yeniden dene.`, ag ? 'baglanti' : 'sunucu');
 }
@@ -674,6 +673,8 @@ export interface SecilenGorsel {
   boyut: number | null;
   genislik: number;
   yukseklik: number;
+  /** "Görselde ne var?": ekran okuyucu metni, isteğe bağlı. */
+  alt?: string;
 }
 
 /**
@@ -796,7 +797,7 @@ export async function paylasimOlustur(
         .upload(yol, govde, { contentType: g.mimeType as string, upsert: false });
       if (yuklemeHatasi) throw new SosyalHata(`Fotoğraf yüklenemedi (${i + 1}/${toplam}). Bağlantını kontrol edip yeniden dene.`, 'yukleme');
       yuklenenler.push(yol);
-      medya.push({ sira: i + 1, storage_path: yol, genislik: g.genislik, yukseklik: g.yukseklik, alt: null });
+      medya.push({ sira: i + 1, storage_path: yol, genislik: g.genislik, yukseklik: g.yukseklik, alt: g.alt?.trim() || null });
       girdi.ilerleme?.(i + 1, toplam);
     }
     if (girdi.tur) await turYaz(postId, girdi.tur, istemci);

@@ -56,6 +56,8 @@ type Hazirlik =
   | { durum: 'hata'; tur: KatalogHataTuru }
   | { durum: 'hazir'; profil: KendiSosyalProfilim | null; uyelik: 'hazir' | 'hata'; uyeMiyim: boolean };
 
+/* Web'in alt metin alanıyla aynı üst sınır. */
+const ALT_METIN_SINIRI = 200;
 type Onizleme = SecilenGorsel & { anahtar: string };
 
 const KITLELER: { id: PaylasimKitlesi; etiket: string; aciklama: string }[] = [
@@ -249,6 +251,16 @@ export default function PaylasimOlusturEkrani() {
                   </Text>
                 </View>
               </View>
+              <TextInput
+                value={g.alt ?? ''}
+                onChangeText={(alt) => setSecilenler((l) => l.map((x) => (x.anahtar === g.anahtar ? { ...x, alt } : x)))}
+                maxLength={ALT_METIN_SINIRI}
+                editable={!gonderiliyor}
+                placeholder="Görselde ne var? (isteğe bağlı)"
+                placeholderTextColor={renk.soluk}
+                accessibilityLabel={`${i + 1}. fotoğrafta ne var? İsteğe bağlı, ekran okuyucu için`}
+                style={s.altMetin}
+              />
               <View style={s.siraDugmeleri}>
                 <SiraDugmesi simge="arrow-up" metin="Yukarı" etiket={`${i + 1}. fotoğrafı yukarı taşı`} kapali={kilitli || i === 0} onPress={() => tasi(i, -1)} />
                 <SiraDugmesi simge="arrow-down" metin="Aşağı" etiket={`${i + 1}. fotoğrafı aşağı taşı`} kapali={kilitli || i === secilenler.length - 1} onPress={() => tasi(i, 1)} />
@@ -418,6 +430,10 @@ const s = StyleSheet.create({
   gorselUst: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   gorselResim: { width: 56, height: 56, borderRadius: kose.s, backgroundColor: renk.iskelet },
   gorselAdi: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: renk.metin },
+  altMetin: {
+    minHeight: 44, borderWidth: 1, borderColor: renk.kenar, borderRadius: kose.s, paddingHorizontal: bosluk.m,
+    fontSize: 14, color: renk.metin, backgroundColor: renk.yuzey,
+  },
   siraDugmeleri: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   sira: { flexGrow: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: kose.tam, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey, paddingHorizontal: 10 },
   siraKapali: { opacity: 0.4 },

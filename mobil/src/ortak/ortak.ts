@@ -182,7 +182,7 @@ export {
 } from '../../../src/lib/ilan-siralama.mjs';
 export { COGRAFYA, ilanCografyasi } from '../../../src/lib/ilan-cografyasi.mjs';
 export { ilanKonumEtiketi } from '../../../src/lib/sehir.ts';
-export { tarihMetni } from '../../../src/lib/tarih.mjs';
+export { kisaTarihMetni, tarihMetni } from '../../../src/lib/tarih.mjs';
 export { calculateInternshipMatch } from '../../../src/utils/matchingEngine.ts';
 export type { InternshipListing } from '../../../src/types.ts';
 /*
@@ -190,7 +190,7 @@ export type { InternshipListing } from '../../../src/types.ts';
   süzgeci (sunucudaki uygunsuz_metin_mi ile aynı kural), kişi önerilerinin
   küçük gruplarla sorulması, kulüp kategorileri ve kısa açıklamaları. Saf.
 */
-export { uygunsuzMetinMi } from '../../../src/lib/uygunsuz-ad.mjs';
+export { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../../../src/lib/uygunsuz-ad.mjs';
 export { gruplaSec } from '../../../src/lib/oneri-secimi.mjs';
 export {
   KULUP_GORSELI_OLANLAR,
