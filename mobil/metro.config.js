@@ -19,7 +19,10 @@ const kacir = (s) => s.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
 /* "Sana Uygunluk" yüzdesinin web hesabı (src/utils/matchingEngine.ts); klasörde tek dosya, yalnız tür içe aktarıyor. */
 const eslesmeKlasoru = path.resolve(__dirname, '../src/utils');
 
-config.watchFolders = [ortakKlasor, eslesmeKlasoru];
+/* Bölüm adları (src/data/bolum-adlari.mjs): ilan özeti ve süzgeç panelinin seçenekleri. */
+const veriKlasoru = path.resolve(__dirname, '../src/data');
+
+config.watchFolders = [ortakKlasor, eslesmeKlasoru, veriKlasoru];
 /* Ortak dosyalara Babel'in eklediği yardımcılar (@babel/runtime) mobilin paketlerinden çözülsün. */
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 config.resolver.blockList = [
