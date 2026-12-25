@@ -1,11 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
-import { KapsamSecici } from '../../src/bilesenler/KapsamSecici';
+import { OneriSeridi, useKisiOnerileri } from '../../src/bilesenler/OneriSeridi';
 import { usePaylasimEylemleri } from '../../src/bilesenler/PaylasimEylemleri';
 import { PaylasimIskeleti, PaylasimKarti, useEtkilesim } from '../../src/bilesenler/PaylasimKarti';
+import { Simge } from '../../src/bilesenler/Simge';
+import { YaziPaylasimKutusu } from '../../src/bilesenler/YaziPaylasimKutusu';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { istenecekKimlikler } from '../../src/veri/akis-yukleme';
@@ -15,37 +16,33 @@ import {
   akisEskiMi,
   akisiGetir,
   ekranHataTuru,
+  kendiSosyalProfilimiGetir,
+  PAYLASIM_TURLERI,
   resmiSesiAc,
   SosyalHata,
-  toplulugaKatil,
-  topluluklariGetir,
-  topluluktanAyril,
   type AkisPaylasimi,
-  type AlanToplulugu,
   type BegeniDurumu,
+  type KendiSosyalProfilim,
+  type PaylasimTuru,
 } from '../../src/veri/topluluk';
 
 /*
-  TOPLULUK (mobil B6-5): web'in Ağım akışı ve Alan grupları sayfası.
+  TOPLULUK (mobil B6-5; webin telefon görünümü 25 Aralık 2026).
 
-  · Misafire içerik yok: paylaşımlar ve gruplar yalnız giriş yapmış
-    kullanıcıya açık (web PaylasimSayfasi / TopluluklarSayfasi).
-  · Üstte tek parça seçici (Akış / Topluluklar): yatay çip satırı yok
-    (kullanıcı kuralı). Yanında "Paylaş"; ön koşul oluşturma ekranında
-    okunup orada anlatılıyor.
+  · Misafire içerik yok: paylaşımlar yalnız giriş yapmış kullanıcıya açık.
+  · Sıra web AgimSayfasi'ndaki gibi: hızlı paylaşım, tür süzgeci, kartlar;
+    ikinci karttan sonra "Tanışabileceğin kişiler". Web'in üstündeki
+    bağlantı daireleri yok: bağlantı yönetimi ekranı uygulamada yok.
+  · Kulüpler ayrı ekran (/topluluklar, web'deki gibi); buradaki satır oraya
+    götürüyor. Eskiden bu sekmede ikinci dilimdi.
   · Akış sunucu imleciyle sayfalı; aşağı çekme ilk sayfayı yeniden okur.
     Paylaşım tamamlanınca sekmeye dönüşte akış bir kez baştan okunur
     (akisEskiMi); her odakta okumak kaydırma yerini sıfırlardı.
 */
-type Bolum = 'akis' | 'topluluklar';
-const BOLUMLER: { id: Bolum; etiket: string }[] = [
-  { id: 'akis', etiket: 'Akış' },
-  { id: 'topluluklar', etiket: 'Topluluklar' },
-];
+type Suzgec = 'tumu' | PaylasimTuru;
 
 export default function ToplulukSekmesi() {
   const oturum = useOturum();
-  const [bolum, setBolum] = useState<Bolum>('akis');
 
   if (oturum.durum === 'yukleniyor') {
     return (
@@ -71,21 +68,7 @@ export default function ToplulukSekmesi() {
 
   return (
     <View style={s.sayfa}>
-      <View style={s.ustSatir}>
-        <View style={s.esnek}>
-          <KapsamSecici<Bolum> secili={bolum} onSec={setBolum} secenekler={BOLUMLER} />
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Fotoğraf paylaş"
-          onPress={() => router.push('/paylasim-olustur')}
-          style={({ pressed }) => [s.paylasDugme, pressed && s.basili]}
-        >
-          <Ionicons name="add" size={20} color={renk.vurguMetin} />
-          <Text style={s.paylasMetni}>Paylaş</Text>
-        </Pressable>
-      </View>
-      {bolum === 'akis' ? <Akis kullaniciId={oturum.kullaniciId} /> : <Topluluklar />}
+      <Akis key={oturum.kullaniciId} kullaniciId={oturum.kullaniciId} />
     </View>
   );
 }
@@ -108,9 +91,13 @@ type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } |
     o kartı yeniden çizer.
 */
 const ONDEN_ISTENEN = 2;
+/* Kişi önerileri kaçıncı karttan sonra (web); akış daha kısaysa son karttan sonra. */
+const ONERI_SIRASI = 2;
 const anahtar = (p: AkisPaylasimi) => p.id;
 const GORUNURLUK_AYARI = { itemVisiblePercentThreshold: 10, minimumViewTime: 100 };
-const AyiriciCizgi = () => <View style={{ height: bosluk.l }} />;
+const AyiriciCizgi = () => <View style={{ height: bosluk.m }} />;
+
+const BOS_LISTE: AkisPaylasimi[] = [];
 
 const AkisSatiri = memo(function AkisSatiri({
   paylasim,
@@ -163,6 +150,20 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
   const etk = useEtkilesim(kullaniciId, { sayilarGorunurlukle: true });
   const { durumuOku, sayilariIste, begeniDegistir, kayitDegistir } = etk;
   const [istenebilir, setIstenebilir] = useState<Set<string>>(new Set());
+  const [suzgec, setSuzgec] = useState<Suzgec>('tumu');
+  /* Kutudaki fotoğraf, paylaşım ön koşulu ve önerilerin alanı aynı satırdan; ekran ömründe bir okuma. */
+  const [profilim, setProfilim] = useState<KendiSosyalProfilim | null | undefined>(undefined);
+  const [oneriGorundu, setOneriGorundu] = useState(false);
+  useEffect(() => {
+    let canli = true;
+    kendiSosyalProfilimiGetir(kullaniciId).then(
+      (p) => canli && setProfilim(p),
+      () => canli && setProfilim(null),
+    );
+    return () => {
+      canli = false;
+    };
+  }, [kullaniciId]);
   /* Üst üste okumalarda yalnız en son isteğin sonucu yazılır (mesajlar.tsx kalıbı). */
   const sira = useRef(0);
 
@@ -250,8 +251,11 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
     },
   });
 
-  /* Her çizimde yeni dizi FlatList'in görünürlük kaydını sıfırlıyordu; yalnız liste ya da gizliler değişince. */
-  const gorunen = useMemo(() => liste.filter((p) => !gizliler.has(p.id)), [liste, gizliler]);
+  /* Her çizimde yeni dizi FlatList'in görünürlük kaydını sıfırlıyordu; yalnız liste, gizliler ya da süzgeç değişince. */
+  const gorunen = useMemo(
+    () => liste.filter((p) => !gizliler.has(p.id) && (suzgec === 'tumu' || p.tur === suzgec)),
+    [liste, gizliler, suzgec],
+  );
   const gorunenRef = useRef(gorunen);
   gorunenRef.current = gorunen;
   const sayilariIsteRef = useRef(sayilariIste);
@@ -267,27 +271,44 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
       gorunenRef.current.map((p) => p.id),
       ONDEN_ISTENEN,
     );
+    if (viewableItems.some((v) => (v.index ?? 0) >= ONERI_SIRASI - 1) || gorunenRef.current.length < ONERI_SIRASI) setOneriGorundu(true);
     if (!idler.length) return;
     setIstenebilir((k) => (idler.every((id) => k.has(id)) ? k : new Set([...k, ...idler])));
     sayilariIsteRef.current(idler);
   }).current;
 
+  /* Süzgeçliyken öneri yok: seçilen türün arasına başka bir şey girmesin. */
+  const oneriYeri = suzgec === 'tumu' ? Math.min(ONERI_SIRASI, gorunen.length) - 1 : -1;
+  const { kisiler, istekler, kur } = useKisiOnerileri(kullaniciId, profilim?.bolumId ?? null, oneriGorundu || (durum.durum === 'veri' && liste.length === 0));
+  /* Nesne yalnız öneri durumu değişince yenilensin: renderItem sabit kalsın. */
+  const oneriler = useMemo(() => ({ kisiler, istekler, kur }), [kisiler, istekler, kur]);
   const renderItem = useCallback(
-    ({ item }: { item: AkisPaylasimi }) => (
-      <AkisSatiri
-        paylasim={item}
-        begeni={etk.begeniler.get(item.id)}
-        kayitli={etk.kayitlilar.has(item.id)}
-        hata={etk.hatalar.get(item.id)}
-        benimMi={item.yazarId === kullaniciId}
-        gorselEtkin={istenebilir.has(item.id)}
-        onBegen={begeniDegistir}
-        onKaydet={kayitDegistir}
-        onMenu={menuyuAc}
-      />
+    ({ item, index }: { item: AkisPaylasimi; index: number }) => (
+      <>
+        <View style={s.kartKabi}>
+          <AkisSatiri
+            paylasim={item}
+            begeni={etk.begeniler.get(item.id)}
+            kayitli={etk.kayitlilar.has(item.id)}
+            hata={etk.hatalar.get(item.id)}
+            benimMi={item.yazarId === kullaniciId}
+            gorselEtkin={istenebilir.has(item.id)}
+            onBegen={begeniDegistir}
+            onKaydet={kayitDegistir}
+            onMenu={menuyuAc}
+          />
+        </View>
+        {index === oneriYeri ? <OneriSeridi {...oneriler} /> : null}
+      </>
     ),
-    [etk.begeniler, etk.kayitlilar, etk.hatalar, istenebilir, kullaniciId, begeniDegistir, kayitDegistir, menuyuAc],
+    [etk.begeniler, etk.kayitlilar, etk.hatalar, istenebilir, kullaniciId, begeniDegistir, kayitDegistir, menuyuAc, oneriYeri, oneriler],
   );
+
+  /* Yeni paylaşım süzgecin dışında kalıp "gitmedi" sanılmasın. */
+  const paylasildi = () => {
+    setSuzgec('tumu');
+    yukle('sessiz');
+  };
 
   const sesiAc = () => {
     setSesHatasi(null);
@@ -297,24 +318,18 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
     );
   };
 
-  if (durum.durum === 'yukleniyor') {
-    return (
-      <View style={s.icerik} accessible accessibilityLabel="Yükleniyor">
-        <PaylasimIskeleti />
-      </View>
-    );
-  }
-  if (durum.durum === 'hata') {
-    return <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle('ilk')} sunucuMetni="Akış şu an yüklenemedi." />;
-  }
-
-
+  /*
+    Dört durum da aynı listenin içinde: yükleme bitince ya da hata
+    düzelince paylaşım kutusu yeniden bağlanmıyor, yazılan metin kaybolmuyor.
+  */
+  const hazir = durum.durum === 'veri';
   return (
     <>
       <FlatList
-        data={gorunen}
+        data={hazir ? gorunen : BOS_LISTE}
         keyExtractor={anahtar}
-        contentContainerStyle={s.icerik}
+        contentContainerStyle={s.liste}
+        keyboardShouldPersistTaps="handled"
         ItemSeparatorComponent={AyiriciCizgi}
         renderItem={renderItem}
         onViewableItemsChanged={gorunurlukDegisti}
@@ -327,23 +342,58 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle('cekme')} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
         ListHeaderComponent={
-          sessiz ? (
-            <View style={s.sessizSatiri}>
-              <Text style={[yazi.ikincil, s.esnek]}>StajımVar'ın resmî içerikleri sessizde.</Text>
-              <Pressable accessibilityRole="button" onPress={sesiAc} style={({ pressed }) => [s.metinDugme, pressed && s.basili]}>
-                <Text style={s.metinDugmeYazi}>Sesi aç</Text>
-              </Pressable>
-              {sesHatasi ? <Text style={s.hata}>{sesHatasi}</Text> : null}
-            </View>
-          ) : undefined
+          <View style={s.bas}>
+            <YaziPaylasimKutusu profil={profilim} onTamamlandi={paylasildi} />
+            <TurSuzgeci secili={suzgec} onSec={setSuzgec} />
+            <Pressable accessibilityRole="link" onPress={() => router.push('/topluluklar')} style={({ pressed }) => [s.kulupler, pressed && s.basili]}>
+              <Simge ad="users" boyut={20} renk={renk.vurgu} />
+              <Text style={s.kulupMetni}>Kulüpler</Text>
+              <Simge ad="chevron-right" boyut={18} renk={renk.soluk} />
+            </Pressable>
+            {sessiz ? (
+              <View style={s.sessizSatiri}>
+                <Text style={[yazi.ikincil, s.esnek]}>StajımVar'ın resmî içerikleri sessizde.</Text>
+                <Pressable accessibilityRole="button" onPress={sesiAc} style={({ pressed }) => [s.metinDugme, pressed && s.basili]}>
+                  <Text style={s.metinDugmeYazi}>Sesi aç</Text>
+                </Pressable>
+                {sesHatasi ? <Text style={s.hata}>{sesHatasi}</Text> : null}
+              </View>
+            ) : null}
+          </View>
         }
         ListEmptyComponent={
-          <View style={s.bos}>
-            <Text style={[yazi.govde, s.bosBaslik]}>Akışın henüz boş</Text>
-            <Text style={[yazi.ikincil, s.bosMetin]}>
-              Akışın, mesleki alanındaki öğrencilerin paylaşımlarından ve takip ettiğin şirketlerden oluşuyor.
-            </Text>
-          </View>
+          durum.durum === 'yukleniyor' ? (
+            <View style={s.kartKabi} accessible accessibilityLabel="Yükleniyor">
+              <PaylasimIskeleti />
+            </View>
+          ) : durum.durum === 'hata' ? (
+            <View style={s.hataAlani}>
+              <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle('ilk')} sunucuMetni="Akış şu an yüklenemedi." />
+            </View>
+          ) : suzgec !== 'tumu' ? (
+            <View style={s.bos}>
+              {/* Sayfalı akış: devamı varsa "hiç yok" denemez, yalnız yüklenenler biliniyor. */}
+              <Text style={[yazi.govde, s.bosBaslik]}>{sonMu ? 'Bu türde henüz paylaşım yok.' : 'Yüklenen paylaşımlarda bu tür yok.'}</Text>
+              {!sonMu ? (
+                <Pressable accessibilityRole="button" disabled={dahaYukleniyor} onPress={dahaYukle} style={({ pressed }) => [s.metinDugme, pressed && s.basili]}>
+                  <Text style={s.metinDugmeYazi}>Daha eskileri yükle</Text>
+                </Pressable>
+              ) : null}
+              <Pressable accessibilityRole="button" onPress={() => setSuzgec('tumu')} style={({ pressed }) => [s.metinDugme, pressed && s.basili]}>
+                <Text style={s.metinDugmeYazi}>Tüm paylaşımlara dön</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              <View style={s.bos}>
+                <Text style={[yazi.govde, s.bosBaslik]}>Akışın henüz boş</Text>
+                <Text style={[yazi.ikincil, s.bosMetin]}>
+                  Akışın, mesleki alanındaki öğrencilerin paylaşımlarından ve takip ettiğin şirketlerden oluşuyor.
+                </Text>
+              </View>
+              <OneriSeridi {...oneriler} />
+            </>
+          )
         }
         ListFooterComponent={
           dahaYukleniyor ? (
@@ -363,121 +413,32 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
   );
 }
 
-/* --------------------------------------------------------- topluluklar */
-
-type GrupDurumu = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; liste: AlanToplulugu[] };
-
 /*
-  Web TopluluklarSayfasi'nın listesi: ad, üye sayısı (yalnız üyeye ve
-  yalnız geldiyse), Katıl/Ayrıl (yalnız uygun ya da üye olunan grupta).
-  İYİMSER GÜNCELLEME YOK: katıl/ayrıl sonrası liste sunucudan yeniden
-  okunur; üye sayısı istemcide artırılmaz (web'deki gerekçe). Web'in grup
-  ayrıntı sayfası listede olmayan bir bilgi göstermediği için ayrı ekran yok.
+  TÜR SÜZGECİ — yüklü paylaşımlarda, istek atmadan (web de böyle). Beş hap
+  kaydırmadan tek satıra yayılıyor (kullanıcı kuralı); büyük yazı ölçeğinde
+  alt satıra iniyor, kesilmiyor.
 */
-function Topluluklar() {
-  const [durum, setDurum] = useState<GrupDurumu>({ durum: 'yukleniyor' });
-  const [islemdeki, setIslemdeki] = useState<string | null>(null);
-  const [islemHatasi, setIslemHatasi] = useState<string | null>(null);
-  const [yenileniyor, setYenileniyor] = useState(false);
-
-  const yukle = useCallback((bicim: 'ilk' | 'sessiz' | 'cekme') => {
-    if (bicim === 'ilk') setDurum({ durum: 'yukleniyor' });
-    if (bicim === 'cekme') setYenileniyor(true);
-    return topluluklariGetir()
-      .then(
-        (liste) => setDurum({ durum: 'veri', liste }),
-        (e) => setDurum((d) => (bicim !== 'ilk' && d.durum === 'veri' ? d : { durum: 'hata', tur: ekranHataTuru(e) })),
-      )
-      .finally(() => setYenileniyor(false));
-  }, []);
-
-  useEffect(() => {
-    void yukle('ilk');
-  }, [yukle]);
-
-  const uyelikDegistir = async (t: AlanToplulugu) => {
-    if (islemdeki) return;
-    setIslemdeki(t.sektorId);
-    setIslemHatasi(null);
-    try {
-      if (t.uyeMiyim) await topluluktanAyril(t.sektorId);
-      else await toplulugaKatil(t.sektorId);
-      await yukle('sessiz');
-    } catch (e) {
-      setIslemHatasi(e instanceof SosyalHata ? e.message : 'İşlem tamamlanamadı. Yeniden deneyebilirsin.');
-    } finally {
-      setIslemdeki(null);
-    }
-  };
-
-  if (durum.durum === 'yukleniyor') {
-    return (
-      <View style={s.orta}>
-        <ActivityIndicator color={renk.vurgu} accessibilityLabel="Yükleniyor" />
-      </View>
-    );
-  }
-  if (durum.durum === 'hata') {
-    return <BaglantiHatasi tur={durum.tur} onTekrar={() => void yukle('ilk')} sunucuMetni="Alan grupları alınamadı. Üyeliğinde bir değişiklik olmadı." />;
-  }
-
-  const uygunVarMi = durum.liste.some((t) => t.uygunMu);
-
+function TurSuzgeci({ secili, onSec }: { secili: Suzgec; onSec: (x: Suzgec) => void }) {
+  const secenekler: { id: Suzgec; ad: string }[] = [{ id: 'tumu', ad: 'Tümü' }, ...PAYLASIM_TURLERI.map((t) => ({ id: t.deger, ad: t.cogul }))];
   return (
-    <FlatList
-      data={durum.liste}
-      keyExtractor={(t) => t.sektorId}
-      contentContainerStyle={s.icerik}
-      ItemSeparatorComponent={() => <View style={{ height: bosluk.s }} />}
-      refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => void yukle('cekme')} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
-      ListHeaderComponent={
-        <View style={s.grupBasi}>
-          <Text style={yazi.bolumBasligi} accessibilityRole="header">
-            Alan grupları
-          </Text>
-          <Text style={yazi.ikincil}>
-            Bölümünün alanına açık gruba katılabilirsin. Üyelik profil görünürlüğünden ayrı: katılmak ya da ayrılmak profilini değiştirmiyor.
-          </Text>
-          {durum.liste.length > 0 && !uygunVarMi ? <Text style={[yazi.ikincil, s.not]}>Bölümün için grup henüz tanımlı değil.</Text> : null}
-          {islemHatasi ? (
-            <Text style={s.hata} accessibilityLiveRegion="polite">
-              {islemHatasi}
-            </Text>
-          ) : null}
-        </View>
-      }
-      ListEmptyComponent={<Text style={[yazi.ikincil, s.not]}>Şu anda açık bir alan grubu yok.</Text>}
-      renderItem={({ item: t }) => {
-        const suruyor = islemdeki === t.sektorId;
-        const etiket = t.uyeMiyim ? (suruyor ? 'Ayrılıyor…' : 'Ayrıl') : suruyor ? 'Katılıyor…' : 'Katıl';
+    <View style={s.suzgec}>
+      {secenekler.map((x) => {
+        const aktif = x.id === secili;
         return (
-          <View style={s.grupSatiri}>
-            <View style={s.grupSimgesi} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Ionicons name="people-outline" size={20} color={renk.ikincil} />
-            </View>
-            <View style={s.esnek}>
-              <Text style={yazi.kartBasligi} numberOfLines={2}>
-                {t.ad}
-              </Text>
-              {/* Sayı yalnız üyede ve yalnız geldiyse; null iken satır yok (web). */}
-              {t.uyeMiyim && t.uyeSayisi !== null ? <Text style={yazi.kucuk}>{t.uyeSayisi} üye</Text> : null}
-            </View>
-            {/* Uygun olmayan grupta düğme hiç çizilmiyor: her basışta reddedilecek eylem yok (web). */}
-            {t.uyeMiyim || t.uygunMu ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${t.ad}: ${etiket}`}
-                disabled={islemdeki !== null}
-                onPress={() => void uyelikDegistir(t)}
-                style={({ pressed }) => [t.uyeMiyim ? s.ikinciKucuk : s.anaKucuk, (pressed || islemdeki !== null) && s.basili]}
-              >
-                <Text style={t.uyeMiyim ? s.ikinciKucukMetni : s.anaKucukMetni}>{etiket}</Text>
-              </Pressable>
-            ) : null}
-          </View>
+          <Pressable
+            key={x.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: aktif }}
+            onPress={() => onSec(x.id)}
+            style={({ pressed }) => [s.hap, aktif && s.hapEtkin, pressed && s.basili]}
+          >
+            <Text style={[s.hapMetni, aktif && s.hapMetniEtkin]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+              {x.ad}
+            </Text>
+          </Pressable>
         );
-      }}
-    />
+      })}
+    </View>
   );
 }
 
@@ -487,36 +448,35 @@ const s = StyleSheet.create({
   misafir: { padding: bosluk.xl, gap: bosluk.l, backgroundColor: renk.zemin, flexGrow: 1 },
   anaDugme: { minHeight: 50, borderRadius: kose.m, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
   anaDugmeMetni: { color: renk.vurguMetin, fontSize: 16, fontWeight: '700' },
-  ustSatir: { flexDirection: 'row', alignItems: 'center', gap: bosluk.s, paddingHorizontal: bosluk.l, paddingTop: bosluk.l },
   esnek: { flex: 1, minWidth: 0 },
-  paylasDugme: {
-    minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: bosluk.m,
-    borderRadius: kose.m, backgroundColor: renk.vurgu,
-  },
-  paylasMetni: { color: renk.vurguMetin, fontSize: 15, fontWeight: '700' },
   basili: { opacity: 0.6 },
-  icerik: { padding: bosluk.l, paddingBottom: bosluk.xl, flexGrow: 1 },
-  bos: { paddingTop: bosluk.xxl, paddingHorizontal: bosluk.l, gap: bosluk.xs },
+  liste: { paddingBottom: bosluk.xl, flexGrow: 1 },
+  bas: { gap: bosluk.m, marginBottom: bosluk.m },
+  kartKabi: { marginHorizontal: 10 },
+  hataAlani: { minHeight: 260 },
+  suzgec: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingHorizontal: 10 },
+  hap: {
+    flexGrow: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6,
+    borderRadius: kose.tam, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey,
+  },
+  hapEtkin: { borderColor: renk.vurgu, backgroundColor: renk.vurgu },
+  hapMetni: { fontSize: 12, lineHeight: 16, fontWeight: '600', color: renk.metinKoyu },
+  hapMetniEtkin: { color: renk.vurguMetin },
+  kulupler: {
+    minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 10, paddingHorizontal: 14,
+    borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey,
+  },
+  kulupMetni: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.metin },
+  bos: { alignItems: 'center', paddingTop: bosluk.xl, paddingHorizontal: bosluk.l, gap: bosluk.xs },
   bosBaslik: { textAlign: 'center', fontWeight: '700' },
   bosMetin: { textAlign: 'center' },
   altGosterge: { paddingVertical: bosluk.l },
   dahaHata: { alignItems: 'center', paddingVertical: bosluk.l, gap: bosluk.xs },
   sessizSatiri: {
-    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: bosluk.s, marginBottom: bosluk.l,
-    padding: bosluk.m, borderRadius: kose.m, backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar,
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: bosluk.s, marginHorizontal: 10,
+    paddingHorizontal: 14, paddingVertical: 4, borderRadius: kose.l, backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.griKenar,
   },
   metinDugme: { minHeight: 44, justifyContent: 'center', paddingHorizontal: bosluk.s },
   metinDugmeYazi: { color: renk.vurguKoyu, fontSize: 15, fontWeight: '700' },
   hata: { color: '#B91C1C', fontSize: 14, fontWeight: '600', width: '100%' },
-  grupBasi: { gap: bosluk.s, marginBottom: bosluk.l },
-  not: { paddingVertical: bosluk.s },
-  grupSatiri: {
-    minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: bosluk.m, padding: bosluk.m,
-    borderRadius: kose.m, backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar,
-  },
-  grupSimgesi: { width: 40, height: 40, borderRadius: kose.m, backgroundColor: renk.zemin, alignItems: 'center', justifyContent: 'center' },
-  anaKucuk: { minHeight: 44, paddingHorizontal: bosluk.l, borderRadius: kose.tam, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
-  anaKucukMetni: { color: renk.vurguMetin, fontSize: 14, fontWeight: '700' },
-  ikinciKucuk: { minHeight: 44, paddingHorizontal: bosluk.l, borderRadius: kose.tam, borderWidth: 1, borderColor: renk.kenar, alignItems: 'center', justifyContent: 'center' },
-  ikinciKucukMetni: { color: renk.metin, fontSize: 14, fontWeight: '700' },
 });

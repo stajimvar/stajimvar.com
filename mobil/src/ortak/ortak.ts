@@ -185,3 +185,17 @@ export { ilanKonumEtiketi } from '../../../src/lib/sehir.ts';
 export { tarihMetni } from '../../../src/lib/tarih.mjs';
 export { calculateInternshipMatch } from '../../../src/utils/matchingEngine.ts';
 export type { InternshipListing } from '../../../src/types.ts';
+/*
+  Topluluk ve kulüpler telefon görünümü (25 Aralık 2026): paylaşım metni
+  süzgeci (sunucudaki uygunsuz_metin_mi ile aynı kural), kişi önerilerinin
+  küçük gruplarla sorulması, kulüp kategorileri ve kısa açıklamaları. Saf.
+*/
+export { uygunsuzMetinMi } from '../../../src/lib/uygunsuz-ad.mjs';
+export { gruplaSec } from '../../../src/lib/oneri-secimi.mjs';
+export {
+  KULUP_GORSELI_OLANLAR,
+  KULUP_KATEGORILERI,
+  kulupAciklamasi,
+  kulupAramaEslesir,
+  kulupKategorisi,
+} from '../../../src/lib/kulup-kategorileri.mjs';

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { begeniyiTersle, etkilesimGecisi } from '../ortak/ortak';
-import { bosluk, kose, yazi } from '../tema/olcu';
+import { bosluk, golge, kose, yazi } from '../tema/olcu';
 import { renk } from '../tema/renkler';
+import { SITE_ADRESI } from '../veri/ilan-bicimi';
 import { yazarHedefi } from '../veri/kisi';
 import {
   begen,
@@ -16,6 +17,7 @@ import {
   kaydet,
   kaydetmeDurumuGetir,
   kaydiKaldir,
+  PAYLASIM_TURLERI,
   paylasimZamani,
   yazarAdi,
   type AkisPaylasimi,
@@ -23,16 +25,19 @@ import {
   type PaylasimGorseli,
 } from '../veri/topluluk';
 import { KarsiGorseli } from './KarsiGorseli';
+import { Simge } from './Simge';
 
 /*
   PAYLAŞIM KARTI (mobil B6-5) — web AkisKarti'nın karşılığı.
 
-  Sıra web'le aynı (26 Eylül 2026 kararı): kişi → görsel → beğen/kaydet →
-  sayı → @ad + açıklama → zaman. YORUM EYLEMİ YOK (web'de de yok).
+  WEBİN TELEFON KARTI (25 Aralık 2026): kişi (altında alan · zaman) → tür
+  hapı ve metin → görsel → beğen, paylaş, kaydet. Metin görselin ÜSTÜNDE;
+  yalnız yazı paylaşımında kart metinden ibaret. Yorum eylemi uygulamada
+  yok (veri katmanı yok); web'deki yorum düğmesi bu yüzden çizilmiyor.
 
   Akışta yalnız İLK görsel ve seri paylaşımda "1/N" rozeti: kart içi
   yatay kaydırma bilerek yok (sade tut). Ayrıntıda bütün görseller alt alta.
-  Yazar fotoğrafı yerine baş harf / şirket logosu (KarsiGorseli'nin gerekçesi).
+  Yazarın fotoğrafı yalnız görseli istenebilir kartta iniyor (gorselEtkin).
 
   YAZARA DOKUNUŞ (Profil v4): ad ve baş harf tek bağlantı. Kendi
   paylaşımında kendi Profil sekmesi (router.navigate: sekme yığına ikinci
@@ -300,26 +305,46 @@ export function PaylasimKarti({
   gorselEtkin?: boolean;
 }) {
   const ad = yazarAdi(paylasim.yazar);
-  const altSatir = [paylasim.yazar.bolumAdi, paylasim.yazar.sektorAdi].filter(Boolean).join(' · ');
   const begendim = begeni?.begendimMi ?? false;
   const adet = begeni?.adet ?? 0;
   const kapak = paylasim.gorseller[0] ?? null;
   const zaman = paylasimZamani(paylasim.olusturmaAni);
+  const altSatir = [paylasim.resmiMi ? null : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), zaman].filter(Boolean).join(' · ');
+  const tur = PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket;
   const hedef = yazarHedefi(benimMi, paylasim.yazar.kullaniciAdi);
   const yazaraGit = hedef
     ? () => (hedef.tur === 'kendi' ? router.navigate('/profil') : router.push({ pathname: '/kisi/[kullaniciAdi]', params: { kullaniciAdi: hedef.kullaniciAdi } }))
     : undefined;
+  /* Web'deki gibi yazarın profil bağlantısı paylaşılıyor: paylaşımın kendisi yalnız yetkisi olana açık. */
+  const paylas = paylasim.yazar.kullaniciAdi
+    ? () => {
+        const adres = `${SITE_ADRESI}/profil/${encodeURIComponent(paylasim.yazar.kullaniciAdi as string)}`;
+        Share.share({ message: adres }).catch(() => undefined);
+      }
+    : undefined;
 
   const govde = (
     <>
-      {ayrinti ? (
+      {tur || paylasim.aciklama ? (
+        <View style={s.metin}>
+          {tur ? <Text style={s.tur}>{tur}</Text> : null}
+          {paylasim.aciklama ? (
+            <Text style={kapak ? s.fotoAciklamasi : s.aciklama} numberOfLines={ayrinti || !kapak ? undefined : FOTO_METNI_SATIRI}>
+              {paylasim.aciklama}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {!kapak ? null : ayrinti ? (
         <View style={s.dikey}>
           {paylasim.gorseller.map((g) => (
-            <PaylasimFotografi key={g.sira} gorsel={g} kendiOrani etkin={gorselEtkin} />
+            <View key={g.sira} style={s.gorselKabi}>
+              <PaylasimFotografi gorsel={g} kendiOrani etkin={gorselEtkin} />
+            </View>
           ))}
         </View>
-      ) : kapak ? (
-        <View>
+      ) : (
+        <View style={s.gorselKabi}>
           <PaylasimFotografi gorsel={kapak} etkin={gorselEtkin} />
           {paylasim.gorselSayisi > 1 ? (
             <View style={s.adetRozeti} accessibilityElementsHidden importantForAccessibility="no">
@@ -327,7 +352,7 @@ export function PaylasimKarti({
             </View>
           ) : null}
         </View>
-      ) : null}
+      )}
     </>
   );
 
@@ -341,7 +366,7 @@ export function PaylasimKarti({
           onPress={yazaraGit}
           style={({ pressed }) => [s.yazar, pressed && yazaraGit ? s.basili : null]}
         >
-          <KarsiGorseli ad={ad} logo={paylasim.yazar.logoAdresi} boyut={40} />
+          <KarsiGorseli ad={ad} logo={paylasim.yazar.logoAdresi} yol={paylasim.yazar.avatarYolu} etkin={gorselEtkin} boyut={44} />
           <View style={s.kimlik}>
             <View style={s.adSatiri}>
               <Text style={s.ad} numberOfLines={1}>
@@ -355,8 +380,9 @@ export function PaylasimKarti({
               <View style={s.resmiEtiket}>
                 <Text style={s.resmiEtiketMetni}>StajımVar'dan · Resmî içerik</Text>
               </View>
-            ) : altSatir ? (
-              <Text style={yazi.kucuk} numberOfLines={1}>
+            ) : null}
+            {altSatir ? (
+              <Text style={s.altSatir} numberOfLines={1}>
                 {altSatir}
               </Text>
             ) : null}
@@ -370,7 +396,7 @@ export function PaylasimKarti({
       </View>
 
       {onAc ? (
-        <Pressable accessibilityRole="link" accessibilityLabel={`${ad} paylaşımını aç${paylasim.gorselSayisi > 1 ? `, ${paylasim.gorselSayisi} fotoğraf` : ''}`} onPress={onAc}>
+        <Pressable accessibilityRole="link" accessibilityLabel={`${ad} paylaşımını aç${tur ? `, ${tur}` : ''}${paylasim.aciklama ? `. ${paylasim.aciklama}` : ''}${paylasim.gorselSayisi > 1 ? `, ${paylasim.gorselSayisi} fotoğraf` : ''}`} onPress={onAc}>
           {govde}
         </Pressable>
       ) : (
@@ -380,13 +406,26 @@ export function PaylasimKarti({
       <View style={s.eylemler}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={begendim ? 'Beğeniyi kaldır' : 'Beğen'}
+          accessibilityLabel={`${begendim ? 'Beğeniyi kaldır' : 'Beğen'}${adet > 0 ? `, ${adet} beğeni` : ''}`}
           accessibilityState={{ selected: begendim }}
           onPress={onBegen}
-          style={({ pressed }) => [s.ikonDugme, pressed && s.basili]}
+          style={({ pressed }) => [s.ikonDugme, s.begen, pressed && s.basili]}
         >
-          <Ionicons name={begendim ? 'heart' : 'heart-outline'} size={26} color={begendim ? '#E11D48' : renk.metin} />
+          <Ionicons name={begendim ? 'heart' : 'heart-outline'} size={26} color={begendim ? '#EC003F' : renk.ikincil} />
+          {/* Sıfır beğeni yazılmıyor: "0" ile "sana verilmiyor" ayrılamaz (web). */}
+          {adet > 0 ? <Text style={s.sayi}>{adet}</Text> : null}
         </Pressable>
+        {paylas ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Paylaş"
+            accessibilityHint="Yazarın profil bağlantısını paylaşır"
+            onPress={paylas}
+            style={({ pressed }) => [s.ikonDugme, pressed && s.basili]}
+          >
+            <Simge ad="send" boyut={23} renk={renk.ikincil} />
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={kayitli ? 'Kaydı kaldır' : 'Kaydet'}
@@ -394,26 +433,15 @@ export function PaylasimKarti({
           onPress={onKaydet}
           style={({ pressed }) => [s.ikonDugme, s.sagda, pressed && s.basili]}
         >
-          <Ionicons name={kayitli ? 'bookmark' : 'bookmark-outline'} size={24} color={renk.metin} />
+          <Simge ad={kayitli ? 'kayitliDolu' : 'bookmark'} boyut={24} renk={kayitli ? renk.vurgu : renk.ikincil} />
         </Pressable>
       </View>
 
-      <View style={s.alt}>
-        {hata ? (
-          <Text style={s.hata} accessibilityLiveRegion="polite">
-            {hata}
-          </Text>
-        ) : null}
-        {/* Sıfır beğeni yazılmıyor: "0" ile "sana verilmiyor" ayrılamaz (web). */}
-        {adet > 0 ? <Text style={s.sayi}>{adet} beğeni</Text> : null}
-        {paylasim.aciklama ? (
-          <Text style={yazi.govde} numberOfLines={ayrinti ? undefined : 3} onPress={onAc}>
-            <Text style={s.aciklamaAdi}>{paylasim.yazar.kullaniciAdi ? `@${paylasim.yazar.kullaniciAdi}` : ad} </Text>
-            {paylasim.aciklama}
-          </Text>
-        ) : null}
-        {zaman ? <Text style={yazi.kucuk}>{zaman}</Text> : null}
-      </View>
+      {hata ? (
+        <Text style={s.hata} accessibilityLiveRegion="polite">
+          {hata}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -423,40 +451,53 @@ export function PaylasimIskeleti() {
   return (
     <View style={s.kart} importantForAccessibility="no-hide-descendants">
       <View style={s.ust}>
-        <View style={[s.iskelet, { width: 40, height: 40, borderRadius: 20 }]} />
+        <View style={[s.iskelet, { width: 44, height: 44, borderRadius: 22 }]} />
         <View style={[s.kimlik, { gap: bosluk.s }]}>
           <View style={[s.iskelet, { width: '45%', height: 14 }]} />
           <View style={[s.iskelet, { width: '30%' }]} />
         </View>
       </View>
-      <View style={[s.cerceve, { aspectRatio: 4 / 5 }]} />
+      <View style={s.gorselKabi}>
+        <View style={[s.cerceve, { aspectRatio: 4 / 5 }]} />
+      </View>
     </View>
   );
 }
 
+/* Web fotoğraflı gönderide metni kısa önizlemeyle veriyor; tamamı ayrıntıda. Yazı gönderisi (en çok 280) hep tam. */
+const FOTO_METNI_SATIRI = 2;
+
 const s = StyleSheet.create({
-  kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.kenar, overflow: 'hidden' },
-  ust: { flexDirection: 'row', alignItems: 'center', gap: bosluk.m, paddingLeft: bosluk.m, paddingRight: bosluk.xs, paddingVertical: bosluk.s },
-  /* Yazar bağlantısı: baş harf + ad; ⋯ dışarıda kalsın diye esnek, 44 dp'den yüksek. */
+  kart: { backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, ...golge },
+  ust: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs, paddingLeft: 14, paddingRight: bosluk.xs, paddingTop: 12, paddingBottom: 8 },
+  /* Yazar bağlantısı: foto + ad; ⋯ dışarıda kalsın diye esnek, 44 dp'den yüksek. */
   yazar: { flex: 1, minWidth: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: bosluk.m },
   kimlik: { flex: 1, minWidth: 0, gap: 2 },
   adSatiri: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
-  ad: { ...yazi.kartBasligi, fontSize: 15, flexShrink: 1 },
+  ad: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: renk.metin, flexShrink: 1 },
+  altSatir: { fontSize: 12, lineHeight: 16, color: renk.ikincil },
   resmiEtiket: { alignSelf: 'flex-start', backgroundColor: renk.vurguZemin, borderRadius: kose.tam, paddingHorizontal: 6, paddingVertical: 2 },
   resmiEtiketMetni: { fontSize: 11, lineHeight: 14, fontWeight: '700', color: renk.vurguKoyu },
-  ikonDugme: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  ikonDugme: { minWidth: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  begen: { flexDirection: 'row', gap: 6, paddingHorizontal: 9 },
   sagda: { marginLeft: 'auto' },
   basili: { opacity: 0.6 },
+  metin: { paddingHorizontal: 14, paddingBottom: bosluk.xs, gap: 6 },
+  tur: {
+    alignSelf: 'flex-start', overflow: 'hidden', borderRadius: 10, backgroundColor: renk.vurguZemin, paddingHorizontal: 10, paddingVertical: 2,
+    fontSize: 12, lineHeight: 16, fontWeight: '700', color: renk.vurguKoyu,
+  },
+  aciklama: { fontSize: 16, lineHeight: 24, color: renk.metin },
+  fotoAciklamasi: { fontSize: 14, lineHeight: 22, color: renk.metin },
+  gorselKabi: { marginHorizontal: 14, marginTop: bosluk.xs, borderRadius: kose.m, overflow: 'hidden' },
   cerceve: { width: '100%', backgroundColor: renk.zemin, alignItems: 'center', justifyContent: 'center' },
   gorsel: { width: '100%', height: '100%' },
   gorselHata: { ...yazi.ikincil },
-  dikey: { gap: 2 },
+  dikey: { gap: bosluk.s },
   adetRozeti: { position: 'absolute', top: bosluk.m, right: bosluk.m, backgroundColor: 'rgba(2,6,23,0.6)', borderRadius: kose.tam, paddingHorizontal: bosluk.s, paddingVertical: 2 },
-  adetRozetiMetni: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '700' },
-  eylemler: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: bosluk.xs },
-  alt: { paddingHorizontal: bosluk.l, paddingBottom: bosluk.l, gap: bosluk.xs },
-  sayi: { ...yazi.ikincil, color: renk.metin, fontWeight: '700' },
-  aciklamaAdi: { fontWeight: '700' },
-  hata: { color: '#B91C1C', fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  adetRozetiMetni: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  eylemler: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: bosluk.xs, paddingBottom: bosluk.xs },
+  sayi: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.ikincil },
+  hata: { paddingHorizontal: 14, paddingBottom: bosluk.m, color: '#B91C1C', fontSize: 13, lineHeight: 18, fontWeight: '600' },
   iskelet: { height: 12, borderRadius: 6, backgroundColor: renk.iskelet },
 });
