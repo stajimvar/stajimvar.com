@@ -309,6 +309,9 @@ const StajIlanlariIcerik = React.lazy(() =>
   import('./components/StajIlanlariIcerik').then((m) => ({ default: m.StajIlanlariIcerik }))
 );
 /* Açık ilanların sayfalı tam listesi (/staj-ilanlari/sayfa/<n>) — bkz. lib/seo/ilan-arsivi.mjs. */
+const YazStajiIlanlari = React.lazy(() =>
+  import('./components/YazStajiIlanlari').then((m) => ({ default: m.YazStajiIlanlari }))
+);
 const SehirIlanlari = React.lazy(() =>
   import('./components/SehirIlanlari').then((m) => ({ default: m.SehirIlanlari }))
 );
@@ -4308,6 +4311,18 @@ export default function App() {
   /* Şehir ve konu sayfası (listeTanimi): lib/seo/sehir-ilanlari, kenarda da çiziliyor. */
   const sehirEslesmesi = temizYol.match(/^\/staj-ilanlari\/([a-z-]+)(?:\/sayfa\/([1-9]\d{0,3}))?$/);
   if (sehirEslesmesi && listeTanimi(sehirEslesmesi[1])) {
+    /* Yaz stajının kendi görünümü var (süzgeç, kaydetme); veri kuralı ve metin yine ortak. */
+    if (sehirEslesmesi[1] === 'yaz-staji') {
+      return icerikSayfasi(
+        <YazStajiIlanlari
+          sayfa={Number(sehirEslesmesi[2] ?? 1)}
+          ogrenciId={student?.id ?? null}
+          onGirisGerekli={() => handleOpenLogin()}
+          onBack={goHome}
+          onNavigate={navigate}
+        />,
+      );
+    }
     return icerikSayfasi(
       <SehirIlanlari slug={sehirEslesmesi[1]} sayfa={Number(sehirEslesmesi[2] ?? 1)} onBack={goHome} onNavigate={navigate} />,
     );

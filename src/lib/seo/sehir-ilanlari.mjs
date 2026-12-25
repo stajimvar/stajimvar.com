@@ -165,8 +165,9 @@ const SITE = 'https://stajimvar.com';
  * (yaz stajı) yalnız veriden sayılan sayıları söylüyor: kaç ilan, kaç
  * şirket, kaçının başlığı hedef yılı açıkça yazıyor.
  *
- * @returns {null | {kirinti: string, h1: string, baslik: string, aciklama: string, giris: string, bos: string, rehber: null | Array<[string, string, string]>}}
+ * @returns {null | {kirinti: string, h1: string, baslik: string, aciklama: string, giris: string, bos: string, rehber: null | Array<[string, string, string]>, h1On?: string, yil?: number, sayilar?: Array<[number, string]>}}
  *   rehber: [önce, bağlantı metni, adres] + ... — yalnız konu sayfasının ilk sayfasında.
+ *   h1On, yil, sayilar: yalnız konu sayfasında.
  */
 export function listeMetni(slug, { sayfa = 1, toplamSayfa = 1, liste = [], bugun = istanbulBugun() } = {}) {
   const tanim = listeTanimi(slug);
@@ -204,10 +205,18 @@ export function listeMetni(slug, { sayfa = 1, toplamSayfa = 1, liste = [], bugun
     aciklama:
       `Başlığında yaz dönemi geçen ${adet} açık staj ilanı (${yilli} tanesi ${yil} yazı için), ${sirketSayisi} şirketten. ` +
       `Başvuru şirketin kendi sayfasında${sayfaEki}.`,
+    /* H1'in parçaları: uygulama yılı mavi yazıyor, ön render h1'i düz basıyor. */
+    h1On: ilkSayfa ? 'Yaz Stajı İlanları' : 'Yaz stajı ilanları',
+    yil,
     giris:
-      `Başlığında yaz dönemi geçen ${adet} açık staj ilanı, ${sirketSayisi} şirketten; ${yilli} tanesinin başlığı ${yil} yazını açıkça yazıyor. ` +
-      'Başvuru şirketin kendi sayfasında yapılıyor; son başvurusu geçen ve yayından kalkan ilan listeden çıkıyor.' +
-      (toplamSayfa > 1 ? ` Sayfa ${sayfa}/${toplamSayfa}.` : ''),
+      'Başlığında yaz dönemi geçen açık staj ilanları tek yerde. Başvuru şirketin kendi sayfasında yapılıyor.' +
+      (!ilkSayfa ? ` Sayfa ${sayfa}/${toplamSayfa}.` : ''),
+    /* Üç sayı girişten çıkıp ayrı satıra geçti (25 Aralık 2026 tasarımı); hepsi listeden. */
+    sayilar: [
+      [adet, 'açık ilan'],
+      [sirketSayisi, 'şirket'],
+      [yilli, `${yil} yaz dönemi`],
+    ],
     bos: 'Şu anda açık yaz stajı ilanı yok.',
     rehber: ilkSayfa
       ? [
@@ -251,6 +260,9 @@ export function sehirSayfasi({ slug, sayfa = 1, ilanlar, etiketler, bugun = ista
   const yol = sehirYolu(slug, sayfa);
   const metin = listeMetni(slug, { sayfa, toplamSayfa, liste, bugun });
   const { baslik, aciklama } = metin;
+  const sayiSatiri = metin.sayilar
+    ? `<p>${metin.sayilar.map(([n, ad]) => `<strong>${n}</strong> ${kacir(ad)}`).join(' · ')}</p>`
+    : '';
   const rehberSatiri = metin.rehber
     ? `<p>${metin.rehber.map(([once, bag, adres]) => kacir(once) + (adres ? `<a href="${adres}">${kacir(bag)}</a>` : '')).join('')}</p>`
     : '';
@@ -280,9 +292,15 @@ export function sehirSayfasi({ slug, sayfa = 1, ilanlar, etiketler, bugun = ista
     `<nav aria-label="Sayfa yolu" class="sv-kirinti"><a href="/staj-ilanlari">Staj ilanları</a> › ${kacir(metin.kirinti)}</nav>` +
     `<h1>${kacir(metin.h1)}</h1>` +
     `<p>${kacir(metin.giris)}</p>` +
+    sayiSatiri +
     rehberSatiri +
+    /*
+      Konu sayfasında dağılım yok: `work_type`ın veritabanı varsayılanı
+      "On-site" ve uygulama artık beyan edilmemiş biçimi "Belirtilmemiş"
+      diye sayıyor (lib/yaz-staji-suzgec); burada "Ofisten 155" çelişirdi.
+    */
     /* Düz bilgi satırı: `.sv-alt` mavi vurgu, bağlantı gibi görünüyordu (telefonda görüldü). */
-    (dagilim ? `<p>Çalışma şekli: ${kacir(dagilim)}</p>` : '') +
+    (dagilim && !metin.sayilar ? `<p>Çalışma şekli: ${kacir(dagilim)}</p>` : '') +
     (dilim.length
       ? ilanKartlariHtml(dilim, etiketler)
       : `<p>${kacir(metin.bos)}</p>`) +
