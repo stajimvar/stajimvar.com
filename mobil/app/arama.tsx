@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { BASLIK } from '../src/bilesenler/HesapFormu';
+import { LOGO_BASLIK } from '../src/bilesenler/Logo';
+import { Simge, type SimgeAdi } from '../src/bilesenler/Simge';
 import { SirketLogosu } from '../src/bilesenler/SirketLogosu';
 import { ilanlaraGit } from '../src/bilesenler/yonlendirme';
 import { bosluk, kose, yazi } from '../src/tema/olcu';
@@ -52,8 +52,6 @@ import { rehberAra, rehberleriOku, type Rehber } from '../src/veri/rehber';
   yükleniyor…", bir sayfa kalıcı düşerse eldeki eşleşmeler kalır ve
   yalnız küçük bir "Tekrar dene" satırı çıkar.
 */
-type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
-
 /* Uygulama ömrü boyunca tek katalog kaynağı: ekran kapanıp açılınca katalog ikinci kez çekilmez (5 dk). */
 let ortakKatalog: ReturnType<typeof katalogKaynagi> | null = null;
 function katalogAl() {
@@ -136,10 +134,10 @@ export default function AramaEkrani() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Ara')} />
+      <Stack.Screen options={LOGO_BASLIK('Ara')} />
       <View style={s.ust}>
         <View style={s.aramaKutusu}>
-          <Ionicons name="search" size={20} color={renk.soluk} />
+          <Simge ad="search" boyut={20} renk={renk.silik} />
           <TextInput
             key={kutu.anahtar}
             ref={girdi}
@@ -155,7 +153,7 @@ export default function AramaEkrani() {
           />
           {metin ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={denetci.temizle} hitSlop={4} style={s.temizle}>
-              <Ionicons name="close-circle" size={20} color={renk.soluk} />
+              <Simge ad="x" boyut={18} renk={renk.soluk} />
             </Pressable>
           ) : null}
         </View>
@@ -209,7 +207,7 @@ export default function AramaEkrani() {
 
           <Bolum baslik="Şehirler" adet={sehirler.length} acik={acik.has('sehir')} onAc={() => ac('sehir')}>
             {(acik.has('sehir') ? sehirler : sehirler.slice(0, BOLUM_SINIRI)).map((ad) => (
-              <Satir key={ad} sol={<Simge ad="location-outline" />} baslik={ad} alt="Bu şehirdeki ilanları gör" onPress={() => ilanlaraGit({ q: ad })} />
+              <Satir key={ad} sol={<SimgeKutusu ad="map-pin" />} baslik={ad} alt="Bu şehirdeki ilanları gör" onPress={() => ilanlaraGit({ q: ad })} />
             ))}
           </Bolum>
 
@@ -238,7 +236,7 @@ export default function AramaEkrani() {
             {(acik.has('etkinlik') ? etkinlikler : etkinlikler.slice(0, BOLUM_SINIRI)).map((e) => (
               <Satir
                 key={e.id}
-                sol={<Simge ad="calendar-outline" />}
+                sol={<SimgeKutusu ad="calendar" />}
                 baslik={e.baslik}
                 alt={etkinlikTarihi(e) ?? ''}
                 onPress={() => router.push({ pathname: '/etkinlik/[id]', params: { id: e.id } })}
@@ -250,7 +248,7 @@ export default function AramaEkrani() {
             {(acik.has('rehber') ? rehberler : rehberler.slice(0, BOLUM_SINIRI)).map((r) => (
               <Satir
                 key={r.slug}
-                sol={<Simge ad="book-outline" />}
+                sol={<SimgeKutusu ad="book-open" />}
                 baslik={r.baslik}
                 alt={r.ozet}
                 onPress={() => router.push({ pathname: '/rehber/[slug]', params: { slug: r.slug } })}
@@ -312,7 +310,7 @@ function Bolum({
         {fazla && git ? (
           <Pressable accessibilityRole={tumu ? 'link' : 'button'} accessibilityLabel={`${baslik}: tümünü gör`} onPress={git} hitSlop={12} style={s.tumu}>
             <Text style={s.baglanti}>Tümünü gör</Text>
-            <Ionicons name="chevron-forward" size={16} color={renk.vurgu} />
+            <Simge ad="chevron-right" boyut={16} renk={renk.vurgu} />
           </Pressable>
         ) : null}
       </View>
@@ -321,10 +319,10 @@ function Bolum({
   );
 }
 
-function Simge({ ad }: { ad: SimgeAdi }) {
+function SimgeKutusu({ ad }: { ad: SimgeAdi }) {
   return (
     <View style={s.simge}>
-      <Ionicons name={ad} size={20} color={renk.vurgu} />
+      <Simge ad={ad} boyut={20} renk={renk.vurgu} />
     </View>
   );
 }
@@ -348,7 +346,7 @@ function Satir({ sol, baslik, alt, onPress }: { sol: ReactNode; baslik: string; 
           </Text>
         ) : null}
       </View>
-      <Ionicons name="chevron-forward" size={18} color={renk.soluk} />
+      <Simge ad="chevron-right" boyut={18} renk={renk.silik} />
     </Pressable>
   );
 }
@@ -362,11 +360,11 @@ const s = StyleSheet.create({
     gap: bosluk.s,
     backgroundColor: renk.yuzey,
     borderWidth: 1,
-    borderColor: renk.kenar,
-    borderRadius: kose.tam,
-    paddingLeft: bosluk.m,
+    borderColor: renk.griKenar,
+    borderRadius: kose.l,
+    paddingLeft: 14,
   },
-  aramaGirdisi: { flex: 1, minHeight: 48, fontSize: 15, color: renk.metin },
+  aramaGirdisi: { flex: 1, minHeight: 48, fontSize: 16, color: renk.metin },
   temizle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   yonlendirme: { paddingHorizontal: bosluk.l, paddingTop: bosluk.m },
   icerik: { padding: bosluk.l, paddingTop: bosluk.s, gap: bosluk.l, paddingBottom: bosluk.xxl },
@@ -377,7 +375,7 @@ const s = StyleSheet.create({
   bolum: { gap: bosluk.s },
   bolumUst: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: bosluk.s },
   tumu: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
-  kart: { backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar, borderRadius: kose.l, overflow: 'hidden' },
+  kart: { backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.griKenar, borderRadius: kose.l, overflow: 'hidden' },
   satir: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -386,7 +384,7 @@ const s = StyleSheet.create({
     paddingVertical: bosluk.s,
     paddingHorizontal: bosluk.m,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: renk.kenar,
+    borderBottomColor: renk.griKenar,
   },
   simge: { width: 40, height: 40, borderRadius: kose.m, backgroundColor: renk.vurguZemin, alignItems: 'center', justifyContent: 'center' },
   metinler: { flex: 1, minWidth: 0, gap: 2 },

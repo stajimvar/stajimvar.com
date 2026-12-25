@@ -1,10 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
-import { BASLIK } from '../src/bilesenler/HesapFormu';
+import { GirisGerek } from '../src/bilesenler/GirisGerek';
 import { IskeletListesi } from '../src/bilesenler/Iskelet';
+import { LOGO_BASLIK } from '../src/bilesenler/Logo';
+import { SayfaBasligi } from '../src/bilesenler/SayfaBasligi';
+import { Simge, type SimgeAdi } from '../src/bilesenler/Simge';
 import { bildirimleriGrupla } from '../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
@@ -26,8 +28,10 @@ import { hataTuru, type KatalogHataTuru } from '../src/veri/katalog';
   sonra mobilde karşılığı olan hedefe gider (mesaj bildirimleri B6-4'ten
   beri Mesajlar ekranına; paylaşım ve ağ bildirimleri B6-5'ten beri
   paylaşım ayrıntısına ya da Topluluk sekmesine). Karşılığı olmayan
-  hedefte (başkasının profili, şirket…) yalnız okundu olur; satırda ok
-  simgesi çizilmez.
+  hedefte (başkasının profili, şirket…) yalnız okundu olur.
+  Satır web'in telefon listesi: kartsız, solda tür simgesi, kalın başlık ve
+  metin tek paragrafta, sağda okunmamış noktası. Webdeki silme, satır içi
+  istek yanıtı ve kişi fotoğrafı burada yok.
   Ekrana her dönüşte ve aşağı çekince yenilenir; Realtime yok.
 */
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; bildirimler: Bildirim[] };
@@ -122,7 +126,7 @@ export default function Bildirimler() {
   if (oturum.durum === 'yukleniyor') {
     return (
       <View style={s.orta}>
-        <Stack.Screen options={BASLIK('Bildirimler')} />
+        <Stack.Screen options={LOGO_BASLIK('Bildirimler')} />
         <ActivityIndicator color={renk.vurgu} accessibilityLabel="Yükleniyor" />
       </View>
     );
@@ -130,13 +134,10 @@ export default function Bildirimler() {
 
   if (oturum.durum === 'misafir') {
     return (
-      <ScrollView contentContainerStyle={s.misafir}>
-        <Stack.Screen options={BASLIK('Bildirimler')} />
-        <Text style={yazi.govde}>Bildirimlerini görmek için giriş yap.</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/giris')} style={s.anaDugme}>
-          <Text style={s.anaDugmeMetni}>Giriş yap</Text>
-        </Pressable>
-      </ScrollView>
+      <View style={s.sayfa}>
+        <Stack.Screen options={LOGO_BASLIK('Bildirimler')} />
+        <GirisGerek baslik="Bildirimler" metin="Bildirimlerini görmek için giriş yap." />
+      </View>
     );
   }
 
@@ -148,7 +149,7 @@ export default function Bildirimler() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Bildirimler')} />
+      <Stack.Screen options={LOGO_BASLIK('Bildirimler')} />
       {durum.durum === 'yukleniyor' ? (
         <View style={s.icerik}>
           <IskeletListesi adet={3} />
@@ -162,8 +163,9 @@ export default function Bildirimler() {
           contentContainerStyle={s.icerik}
           stickySectionHeadersEnabled={false}
           ListHeaderComponent={
-            okunmamisVar || islemHatasi ? (
               <View style={s.ust}>
+                <View style={s.ustSatir}>
+                <View style={s.metinler}><SayfaBasligi baslik="Bildirimler" /></View>
                 {okunmamisVar ? (
                   <Pressable
                     accessibilityRole="button"
@@ -174,23 +176,44 @@ export default function Bildirimler() {
                     {tumuIsleniyor ? <ActivityIndicator color={renk.vurgu} /> : <Text style={s.tumuMetni}>Tümünü okundu yap</Text>}
                   </Pressable>
                 ) : null}
+                </View>
                 {islemHatasi ? (
                   <Text style={s.hata} accessibilityLiveRegion="polite">
                     {islemHatasi}
                   </Text>
                 ) : null}
               </View>
-            ) : undefined
           }
           renderSectionHeader={({ section }) => <Text style={s.grup} accessibilityRole="header">{section.title}</Text>}
           renderItem={({ item }) => <Satir bildirim={item} onPress={() => dokun(item)} />}
-          ItemSeparatorComponent={() => <View style={{ height: bosluk.s }} />}
           refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
-          ListEmptyComponent={<Text style={[yazi.govde, s.bos]}>Henüz bildirimin yok.</Text>}
+          ListEmptyComponent={<View style={s.bos}>
+              <View style={s.bosSimge}>
+                <Simge ad="bell" boyut={28} renk={renk.metin} />
+              </View>
+              <Text style={yazi.ikincil}>Henüz bildirimin yok.</Text>
+            </View>}
         />
       )}
     </View>
   );
+}
+
+/* Web BildirimMerkezi · turSimgesi; tanınmayan türde nötr belge simgesi. */
+const TUR_SIMGELERI: [SimgeAdi, string[]][] = [
+  ['calendar', ['gorusme_daveti', 'gorusme_guncellendi', 'son_basvuru_yaklasiyor', 'firsat_son_basvuru', 'ilan_suresi_doluyor']],
+  ['check-circle', ['teklif', 'teklif_kabul', 'ilan_yayinda', 'sirket_onaylandi', 'sahiplenme_onaylandi', 'sirket_dogrulandi']],
+  ['alert-circle', ['ilan_degisiklik_ret', 'sirket_reddedildi', 'sahiplenme_reddedildi', 'sirket_dogrulama_reddedildi', 'kayitli_ilan_kapandi', 'ilan_kapandi']],
+  ['briefcase', ['uygun_yeni_ilan', 'takip_ilan', 'yeni_basvuru']],
+  ['user-plus', ['baglanti_istegi', 'baglanti_kabul', 'takip']],
+  ['heart', ['paylasim_begeni', 'yorum_begeni']],
+  ['message-circle', ['paylasim_yorum', 'yorum_yanit', 'yeni_mesaj', 'mesaj_istegi']],
+  ['eye', ['basvuru_goruntulendi']],
+];
+function turSimgesi(tur: string): SimgeAdi {
+  if (tur.startsWith('ilan_yonetici_')) return 'alert-circle';
+  if (tur.startsWith('yonetici_')) return 'inbox';
+  return TUR_SIMGELERI.find(([, turler]) => turler.includes(tur))?.[0] ?? 'file-text';
 }
 
 function Satir({ bildirim: b, onPress }: { bildirim: Bildirim; onPress: () => void }) {
@@ -202,38 +225,41 @@ function Satir({ bildirim: b, onPress }: { bildirim: Bildirim; onPress: () => vo
       accessibilityRole={gidilir ? 'link' : 'button'}
       accessibilityLabel={etiket}
       onPress={onPress}
-      style={({ pressed }) => [s.satir, !b.okunduMu && s.satirOkunmamis, pressed && s.basili]}
+      style={({ pressed }) => [s.satir, pressed && s.basili]}
     >
-      <View style={[s.nokta, !b.okunduMu && s.noktaDolu]} />
-      <View style={s.metinler}>
-        <Text style={[yazi.govde, b.okunduMu ? s.baslikOkunmus : s.baslikOkunmamis]}>{b.baslik}</Text>
-        {b.govde ? <Text style={yazi.ikincil}>{b.govde}</Text> : null}
-        {zaman ? <Text style={yazi.kucuk}>{zaman}</Text> : null}
+      <View style={s.simge}>
+        <Simge ad={turSimgesi(b.tur)} boyut={22} renk={renk.vurgu} />
       </View>
-      {gidilir ? <Ionicons name="chevron-forward" size={18} color={renk.soluk} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+      <View style={s.metinler}>
+        <Text style={s.satirMetni}>
+          <Text style={s.satirBaslik}>{b.baslik}</Text>
+          {b.govde ? ` ${b.govde}` : ''}
+          {zaman ? <Text style={s.zaman}> {zaman}</Text> : null}
+        </Text>
+      </View>
+      {b.okunduMu ? null : <View style={s.nokta} />}
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  sayfa: { flex: 1, backgroundColor: renk.zemin },
+  sayfa: { flex: 1, backgroundColor: renk.yuzey },
   orta: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: renk.zemin },
   icerik: { padding: bosluk.l, paddingBottom: bosluk.xl, flexGrow: 1 },
-  misafir: { padding: bosluk.xl, gap: bosluk.l, backgroundColor: renk.zemin, flexGrow: 1 },
-  anaDugme: { minHeight: 50, borderRadius: kose.m, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
-  anaDugmeMetni: { color: renk.vurguMetin, fontSize: 16, fontWeight: '700' },
   ust: { gap: bosluk.s, marginBottom: bosluk.s },
-  tumuDugme: { alignSelf: 'flex-end', minHeight: 44, paddingHorizontal: bosluk.l, borderRadius: kose.m, backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar, justifyContent: 'center' },
-  tumuMetni: { color: renk.vurgu, fontSize: 15, fontWeight: '700' },
+  ustSatir: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  tumuDugme: { minHeight: 44, marginTop: -8, paddingHorizontal: bosluk.s, justifyContent: 'center' },
+  tumuMetni: { color: renk.vurgu, fontSize: 14, fontWeight: '700' },
   hata: { color: '#B91C1C', fontSize: 14 },
-  grup: { ...yazi.bolumBasligi, fontSize: 15, paddingTop: bosluk.l, paddingBottom: bosluk.s },
-  satir: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: bosluk.m, padding: bosluk.m, borderRadius: kose.m, backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar },
-  satirOkunmamis: { backgroundColor: renk.vurguZemin, borderColor: renk.vurguZemin },
-  nokta: { width: 8, height: 8, borderRadius: 4 },
-  noktaDolu: { backgroundColor: renk.vurgu },
-  metinler: { flex: 1, gap: 2 },
-  baslikOkunmus: { fontWeight: '400' },
-  baslikOkunmamis: { fontWeight: '700' },
+  grup: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: renk.metin, paddingTop: bosluk.m, paddingBottom: bosluk.xs },
+  satir: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: bosluk.m, paddingVertical: 10 },
+  simge: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: renk.vurguZemin },
+  nokta: { width: 9, height: 9, borderRadius: 5, backgroundColor: renk.vurgu },
+  metinler: { flex: 1, minWidth: 0 },
+  satirMetni: { fontSize: 15, lineHeight: 21, color: renk.metinKoyu },
+  satirBaslik: { fontWeight: '700', color: renk.metin },
+  zaman: { color: renk.soluk },
   basili: { opacity: 0.7 },
-  bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xxl, paddingHorizontal: bosluk.l },
+  bos: { alignItems: 'center', gap: bosluk.m, paddingTop: bosluk.xxl },
+  bosSimge: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: renk.metin, alignItems: 'center', justifyContent: 'center' },
 });
