@@ -12,6 +12,7 @@
  * public/logo.png            arayüzdeki amblem (daire dışı saydam)
  * public/favicon.png         sekme simgesi
  * public/apple-touch-icon.png iOS ana ekran (yazı logosu, assets/logo-yazi-kaynak.jpg)
+ * public/icon-yazi-*.png     Android ana ekran, manifest (yazı logosu)
  * public/icon-192/512.png    PWA (purpose: any)
  * public/icon-512-maskable   PWA (purpose: maskable)
  *
@@ -142,6 +143,10 @@ const uretilecek = [
   ['icon-192.png', () => daireAmblem(192)],
   ['icon-512.png', () => daireAmblem(512)],
   ['apple-touch-icon.png', () => yaziLogosu(180, 0.84)],
+  // Android ana ekranı (manifest). Maskable güvenli alanı çapı %80 daire; yazı içinde kalıyor.
+  ['icon-yazi-192.png', () => yaziLogosu(192, 0.84)],
+  ['icon-yazi-512.png', () => yaziLogosu(512, 0.84)],
+  ['icon-yazi-512-maskable.png', () => yaziLogosu(512, 0.72)],
   // Maskable'da güvenli alan ikonun %80'i; amblem %72'ye çekildi.
   ['icon-512-maskable.png', () => kareAmblem(512, 0.72)],
 ];
