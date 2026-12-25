@@ -24,7 +24,7 @@ import { hataTuru, type KatalogHataTuru } from '../src/veri/katalog';
   BİLDİRİMLER (mobil B6-1): web'in son 30 bildirimi, web'in zaman
   gruplarıyla. Dokunma önce okundu yazar (iyimser; hata olursa geri alır),
   sonra mobilde karşılığı olan hedefe gider (mesaj bildirimleri B6-4'ten
-  beri Mesajlar sekmesine; paylaşım ve ağ bildirimleri B6-5'ten beri
+  beri Mesajlar ekranına; paylaşım ve ağ bildirimleri B6-5'ten beri
   paylaşım ayrıntısına ya da Topluluk sekmesine). Karşılığı olmayan
   hedefte (başkasının profili, şirket…) yalnız okundu olur; satırda ok
   simgesi çizilmez.

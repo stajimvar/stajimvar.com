@@ -47,24 +47,12 @@ test('yatay kaydırma ya da çip satırı yok', () => {
   }
 });
 
-/*
-  ANA SAYFA v3 (14 Aralık 2026, kullanıcının yeni görseli): v2'de kalkan
-  kart "Burslar ve Diğer Fırsatlar" adıyla geri geldi ve sayfanın en
-  altında. /firsatlar kapısı hem hızlı menüdeki Burslar kutusunda hem bu
-  kartta. Kart da kutu da veriye bağlı değil: yüklenirken ve hatada da
-  çiziliyor (ana gövdede, durum dallarının dışında).
-*/
-test('ana sayfa: /firsatlar kapısı hızlı menüdeki Burslar kutusu ve en alttaki Burslar kartı', () => {
-  const k = kod('app/(sekmeler)/index.tsx');
-  const menu = k.slice(k.indexOf('const HIZLI_MENU'), k.indexOf('function HizliErisim('));
-  expect(menu).toMatch(/\{ etiket: 'Burslar', simge: '[^']+', git: \(\) => router\.push\('\/firsatlar'\) \}/);
-  const govde = k.slice(k.indexOf('<View style={s.bolumler}>'), k.indexOf('</ScrollView>'));
-  expect(govde).toMatch(/<HizliErisim \/>/);
-  expect(govde).toMatch(/<BurslarKarti \/>\s*<\/View>/);
-  expect(govde).not.toMatch(/durum\.durum === 'hata' \?/);
-  const kart = k.slice(k.indexOf('function BurslarKarti('), k.indexOf('const s = StyleSheet'));
-  expect(kart).toMatch(/router\.push\('\/firsatlar'\)/);
-  expect(kart).toContain('Burslar ve Diğer Fırsatlar');
+/* 25 Aralık 2026 (web telefon görünümü): giriş kategori kutucuklarında; içinde kayıt olmayan kutucuk çizilmiyor. */
+test('ana sayfa: Burslar ve Tüm Fırsatlar kutucukları /firsatlar adresine gidiyor', () => {
+  const k = kod('src/bilesenler/anasayfa/Bolumler.tsx');
+  expect(k).toMatch(/etiket: 'Burslar', var: var_\('burslar'\)[^\n]*webAdresineGit\('\/firsatlar\?kategori=burslar'\)/);
+  expect(k).toMatch(/etiket: 'Tüm Fırsatlar', var: Boolean\(firsatlar\?\.length\)[^\n]*webAdresineGit\('\/firsatlar'\)/);
+  expect(k).toMatch(/kutular\.filter\(\(k\) => k\.var\)/);
 });
 
 test('Burslar ekranı: başlık, iki parçalı seçici ve tek parça kategorileri', () => {

@@ -150,18 +150,18 @@ const { readFileSync } = require('fs') as { readFileSync: (yol: string, kod: str
 const { join } = require('path') as { join: (...p: string[]) => string };
 const kod = (yol: string) => readFileSync(join(__dirname, yol), 'utf8').replace(/\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}|^\s*\/\/.*$/gm, '');
 
-test('ekran: denetçi, eşleştirici ve denemeli sayfa bağlı; kapsam, sayfalama ve sıralama aynı yükleyiciden', () => {
+test('ekran: denetçi, eşleştirici ve denemeli sayfa bağlı; bölge, sayfalama ve sıralama aynı yükleyiciden', () => {
   const k = kod('../app/(sekmeler)/ilanlar.tsx');
-  expect(k).toMatch(/ilanListesi\(\(s\) => denemeliSayfa\(\(\) => katalogSayfasi\(supabaseAl\(\), s, SAYFA_SURESI_MS\)\), setDurum, baslangic\)/);
+  expect(k).toMatch(/ilanListesi\(\(s\) => denemeliSayfa\(\(\) => katalogSayfasi\(supabaseAl\(\), s, SAYFA_SURESI_MS\)\), setDurum, kapsami\(gelenBolge\)\)/);
   expect(k).toMatch(/aramaKutusu\(setKutu, ARAMA_GECIKMESI_MS, EN_AZ_HARF, BOSALTMA_ERTELEMESI_MS\)/);
   expect(k).toMatch(/import \{ aramaKutusu, BOSALTMA_ERTELEMESI_MS,/);
   expect(kod('../src/veri/birlesik-arama.ts')).toMatch(/export const BOSALTMA_ERTELEMESI_MS = 1500;/);
   expect(k).toMatch(/const ARAMA_GECIKMESI_MS = 250;/);
   expect(k).toMatch(/const EN_AZ_HARF = 1;/);
-  expect(k).toMatch(/aramaVar \? eslestir\(durum\.ilanlar, aranan\) : durum\.ilanlar/);
+  expect(k).toMatch(/aramaVar \? eslestir\(yuklenen, aranan\) : yuklenen/);
   expect(k).not.toMatch(/aramaSonuclari\(/);
-  /* Kapsam seçici, tumunuYukle ve kaldığı yerden "Tekrar dene" yerinde. */
-  for (const p of ['<KapsamSecici secili={durum.kapsam} onSec={kapsamSec} />', 'liste.tumunuYukle()', '(aramaVar ? liste.tumunuYukle() : liste.dahaFazla())']) {
+  /* Bölge hapları, tumunuYukle ve kaldığı yerden "Tekrar dene" yerinde. */
+  for (const p of ['onBolge={bolgeSec}', 'liste.tumunuYukle()', '(tumuGerek ? liste.tumunuYukle() : liste.dahaFazla())']) {
     expect([p, k.includes(p)]).toEqual([p, true]);
   }
 });
@@ -182,14 +182,18 @@ test('ekran: kutu kontrolsüz ve anahtarla yeniden kuruluyor; × denetçiye bağ
   expect(k).toMatch(/temizle: \{ width: 44, height: 44,/);
 });
 
-test('ekran: arama satırı FlatList dışında, her durumda kökün ilk çocuğu (yükleme → liste geçişinde yeniden kurulmaz)', () => {
+test('ekran: kutu liste başlığında ama bütün durumlar tek FlatList; durum değişince yeniden kurulmaz', () => {
   const k = kod('../app/(sekmeler)/ilanlar.tsx');
-  expect(k).toMatch(/return \(\s*<View style=\{s\.sayfa\}>\s*\{aramaSatiri\}\s*\{govde\}\s*<\/View>\s*\);\s*\}/);
-  /* Kutu yalnız aramaSatiri içinde; FlatList başlığı (ust) kutuyu taşımıyor. */
-  const ust = k.slice(k.indexOf('const ust = ('), k.indexOf('let govde'));
-  expect(ust).not.toMatch(/<TextInput/);
+  expect(k.match(/<FlatList/g)).toHaveLength(1);
   expect(k.match(/<TextInput/g)).toHaveLength(1);
+  const ust = k.slice(k.indexOf('const ust = ('), k.indexOf('const satirCiz'));
+  expect(ust).toMatch(/<TextInput/);
+  /* Başlık öğe olarak veriliyor: işlev verilseydi her çizimde yeni bileşen türü sayılıp kutu yeniden bağlanırdı. */
   expect(k).toMatch(/ListHeaderComponent=\{ust\}/);
+  /* Ekranın tek dönüşü FlatList; yükleme ve hata için ayrı dal yok. */
+  const ekran = k.slice(k.indexOf('export default function'), k.indexOf('function Ayrac'));
+  expect(ekran.match(/^  return \(/gm)).toHaveLength(1);
+  expect(ekran).toMatch(/ListEmptyComponent=\{bos\}/);
 });
 
 describe('İlanlar: temizle → yeni metin → liste süzülür; odak', () => {

@@ -27,8 +27,9 @@ import {
   ilaniNormalize,
   requestPublishedListingsCatalog,
   toInternshipListing,
+  type InternshipListing,
 } from '../ortak/ortak';
-import { calismaSekli, konumEtiketi, logoAdresi, tipEtiketi } from './ilan-bicimi';
+import { calismaSekli, damgaIso, konumEtiketi, logoAdresi, tipEtiketi } from './ilan-bicimi';
 import { LISTING_COLUMNS } from '../ortak/ortak';
 
 export const ZAMAN_ASIMI_MS = 15000;
@@ -48,6 +49,8 @@ export type IlanOzeti = {
   /** true: tarih kaynaktan (posted_at); false: eklenme tarihi — arayüz "yayın" demez. */
   yayinDogrulandi: boolean;
   tip: string | null;
+  /** Web'in ilan nesnesi (toInternshipListing): kart etiketi, uyum, sıralama ve bölge kuralları bunu okuyor. */
+  ham: InternshipListing;
   /** Web'in arama kuralları için kanonik kayıt (toInternshipListing → ilaniNormalize). */
   aranabilir: unknown;
 };
@@ -63,9 +66,17 @@ export type KatalogSatiri = {
 
 const metinVeyaNull = (d: unknown) => (typeof d === 'string' && d.trim() ? d : null);
 
+/* Hermes mikro saniyeli damgayı okuyamayabiliyor (ilan-bicimi · trGunu); web kuralları `new Date(postedAt)` diyor. */
+function webIlani(satir: KatalogSatiri): InternshipListing {
+  const ilan = toInternshipListing(satir as Parameters<typeof toInternshipListing>[0]);
+  const ms = Date.parse(damgaIso(ilan.postedAt));
+  return Number.isNaN(ms) ? ilan : { ...ilan, postedAt: new Date(ms).toISOString() };
+}
+
 /** Katalog satırından görüntü alanları (web kurallarıyla aynı). */
 export function ilanOzeti(satir: KatalogSatiri): IlanOzeti {
   const ad = satir.companies?.name;
+  const ham = webIlani(satir);
   return {
     id: String(satir.id ?? ''),
     baslik: typeof satir.title === 'string' ? satir.title : '',
@@ -79,7 +90,8 @@ export function ilanOzeti(satir: KatalogSatiri): IlanOzeti {
     yayin: metinVeyaNull(satir.posted_at) ?? metinVeyaNull(satir.created_at),
     yayinDogrulandi: metinVeyaNull(satir.posted_at) !== null,
     tip: tipEtiketi(satir.ilan_tipi),
-    aranabilir: ilaniNormalize(toInternshipListing(satir as Parameters<typeof toInternshipListing>[0])),
+    ham,
+    aranabilir: ilaniNormalize(ham),
   };
 }
 
@@ -94,14 +106,6 @@ export function aramaSonuclari(ilanlar: IlanOzeti[], sorgu: string): IlanOzeti[]
 }
 
 export type Kapsam = 'all' | 'TR' | 'remote';
-export const KAPSAMLAR: Array<{ id: Kapsam; etiket: string }> = [
-  { id: 'all', etiket: 'Tümü' },
-  { id: 'TR', etiket: 'Türkiye' },
-  { id: 'remote', etiket: 'Uzaktan' },
-];
-export function kapsamMi(d: unknown): d is Kapsam {
-  return d === 'all' || d === 'TR' || d === 'remote';
-}
 
 export type Imlec = { value: string; id: string };
 export type KatalogSayfasi = {

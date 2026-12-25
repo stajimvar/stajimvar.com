@@ -11,7 +11,7 @@ const oku = (yol) => readFileSync(join(__dirname, '..', yol), 'utf8');
 /* Yorumlar atılıyor: kural yorumlarda adı geçen yasak sözcükleri anlatabiliyor. */
 const kod = (yol) => oku(yol).replace(/\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}|^\s*\/\/.*$/gm, '');
 
-const DOSYALAR = ['src/veri/rehber.ts', 'src/veri/rehber-html.ts', 'app/rehber/index.tsx', 'app/rehber/konu/[konu].tsx', 'app/rehber/[slug].tsx'];
+const DOSYALAR = ['src/veri/rehber.ts', 'src/veri/rehber-html.ts', 'app/(sekmeler)/rehber.tsx', 'app/rehber/konu/[konu].tsx', 'app/rehber/[slug].tsx'];
 
 test('konu etiketleri web src/data/rehberler.tsx KONULAR ile birebir aynı; işveren konusu mobilde yok', () => {
   const web = readFileSync(join(__dirname, '../../src/data/rehberler.tsx'), 'utf8');
@@ -52,18 +52,10 @@ test('WebView, svg ya da HTML çizim paketi yok; yeni paket eklenmedi', () => {
   }
 });
 
-/*
-  ANA SAYFA v2 (14 Aralık 2026): hızlı menü beş kutu, Rehber beşinci ve
-  son. v2'de kutuların hepsi misafire açık; ayrı bir misafireAcik bayrağı
-  kalmadı, hedef doğrudan /rehber. Sıranın tamamı ana-sayfa.test.ts'te.
-*/
-test('ana sayfa: hızlı menüde son kutu Rehber, /rehber', () => {
-  const k = kod('app/(sekmeler)/index.tsx');
-  const hizli = k.slice(k.indexOf('const HIZLI_MENU'), k.indexOf('function HizliErisim('));
-  expect(hizli).toMatch(/\{ etiket: 'Rehber', simge: 'book-outline', git: \(\) => router\.push\('\/rehber'\) \}/);
-  const etiketler = [...hizli.matchAll(/\{ etiket: '([^']+)'/g)].map((m) => m[1]);
-  expect(etiketler[etiketler.length - 1]).toBe('Rehber');
-  expect(etiketler).toHaveLength(5);
+/* 25 Aralık 2026: Rehber alt menü sekmesi oldu (web gibi); /rehber adresi ve alt sayfaları aynı. */
+test('Rehber bir sekme; konu ve yazı ekranları yığında duruyor', () => {
+  expect(kod('app/(sekmeler)/_layout.tsx')).toMatch(/<Tabs\.Screen name="rehber" options=\{\{ title: 'Rehber'/);
+  expect(kod('app/(sekmeler)/rehber.tsx')).toMatch(/pathname: '\/rehber\/konu\/\[konu\]'/);
 });
 
 test('yatay kaydırma ya da çip satırı yok', () => {

@@ -65,6 +65,11 @@ export async function tamProfilOku(kullaniciId: string, istemci = supabaseAl()):
  * Profil satırı yoksa null.
  */
 export async function profilIlerlemesi(kullaniciId: string, istemci = supabaseAl()) {
+  return (await ogrenciVeIlerleme(kullaniciId, istemci))?.ilerleme ?? null;
+}
+
+/** Ana sayfa: aynı iki okumadan hem profil ("Senin İçin", uyum) hem ilerleme; ikinci kez istek atılmaz. */
+export async function ogrenciVeIlerleme(kullaniciId: string, istemci = supabaseAl()) {
   const [profil, sosyal] = await Promise.all([
     tamProfilOku(kullaniciId, istemci),
     istemci.from('social_profiles').select('avatar_path').eq('profile_id', kullaniciId).maybeSingle(),
@@ -72,7 +77,7 @@ export async function profilIlerlemesi(kullaniciId: string, istemci = supabaseAl
   if (sosyal.error) throw new Error(translateError(sosyal.error.message));
   if (!profil) return null;
   const avatarYolu = (sosyal.data as { avatar_path?: string | null } | null)?.avatar_path;
-  return profilDolulugu(profil, { fotografVar: Boolean(avatarYolu || profil.avatarUrl) });
+  return { ogrenci: profil, ilerleme: profilDolulugu(profil, { fotografVar: Boolean(avatarYolu || profil.avatarUrl) }) };
 }
 
 /*

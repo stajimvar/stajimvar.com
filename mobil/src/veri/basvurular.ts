@@ -44,6 +44,23 @@ export async function basvurulariOku(kullaniciId: string, istemci = supabaseAl()
   }));
 }
 
+/*
+  "BAŞVURULDU" ETİKETİ: kural web'in basvurulduMu'su (geri çekilen ve dış
+  ilandaki takip notu sayılmıyor); burada yalnız onun okuduğu üç alan.
+  İlan başlıkları gerekmediği için basvurulariOku'nun ikinci sorgusu yok.
+*/
+export type BasvuruKaydi = { listingId: string; studentId: string; status: string };
+
+export async function basvuruKayitlari(kullaniciId: string, istemci = supabaseAl()): Promise<BasvuruKaydi[]> {
+  const { data, error } = await istemci.from('applications').select('listing_id, student_id, status').eq('student_id', kullaniciId);
+  if (error) throw hata(error.message);
+  return ((data ?? []) as Array<{ listing_id: string; student_id: string; status: string }>).map((b) => ({
+    listingId: b.listing_id,
+    studentId: b.student_id,
+    status: b.status,
+  }));
+}
+
 export async function basvuruyuGeriCek(basvuruId: string, istemci = supabaseAl()): Promise<void> {
   const { error } = await istemci.from('applications').update({ status: 'withdrawn' }).eq('id', basvuruId);
   if (error) throw hata(error.message);
