@@ -23,6 +23,12 @@
  * başkasının profiliyle ortak ProfilUstBlogu; rol satırı ve işveren
  * kutusu profilden kalktı (panel notu Hesap ve Ayarlar'da); Profili
  * Düzenle + Özgeçmiş (CV) rol yerine student_profiles satırına bağlı.
+ *
+ * 25 Aralık 2026 (kullanıcı: "web sitesinin mobil arayüzü nasılsa öyle
+ * yap"): yerleşim webin telefon profiline eşitlendi — satır içi sayaçlar,
+ * hap anahtarlar, sekmeler Paylaşımlar | Medya | Hakkında, ortak liste
+ * (ProfilListesi) ve düzenleme ekranı (app/profil/duzenle.tsx). Yetki,
+ * rıza ve veri kuralları değişmedi.
  */
 const { readFileSync, existsSync } = require('fs');
 const { join } = require('path');
@@ -39,6 +45,9 @@ const OZET = kod('src/veri/profil-ozeti.ts');
 const TAMAMLAMA = kod('src/bilesenler/ProfilTamamlama.tsx');
 const PARCA = kod('src/bilesenler/ProfilParcalari.tsx');
 const KISI = kod('app/kisi/[kullaniciAdi].tsx');
+const LISTE = kod('src/bilesenler/ProfilListesi.tsx');
+const SEKMELER = kod('src/bilesenler/ProfilSekmeleri.tsx');
+const DUZENLE = kod('app/profil/duzenle.tsx');
 
 test('alt sekme çubuğu: beş sekme, webin telefon sırası (25 Aralık 2026)', () => {
   const sekmeler = [...DUZEN.matchAll(/<Tabs\.Screen\s+name="([^"]+)"/g)].map((m) => m[1]);
@@ -90,10 +99,10 @@ test('başlıktaki + yalnız paylaşabilene: aynı paylasabilir kapısı, /payla
   (kişinin takip ettiği) eklendi; Takipçi hâlâ ne okunuyor ne çiziliyor.
 */
 test('sayaçlar Paylaşım | Bağlantı | Takip, veriden; takipçi yok; iki profilde aynı bileşen', () => {
-  for (const k of [SEKME, OZET, PARCA, KISI]) expect(k).not.toMatch(/Takipçi|takipci/);
-  expect(PARCA).toMatch(/sayac\.paylasim != null \? \{ ad: 'Paylaşım', deger: sayac\.paylasim \} : null/);
-  expect(PARCA).toMatch(/sayac\.baglanti != null \? \{ ad: 'Bağlantı', deger: sayac\.baglanti \} : null/);
-  expect(PARCA).toMatch(/sayac\.takip != null \? \{ ad: 'Takip', deger: sayac\.takip \} : null/);
+  for (const k of [SEKME, OZET, PARCA, KISI, LISTE]) expect(k).not.toMatch(/Takipçi|takipci/);
+  expect(PARCA).toMatch(/sayac\.paylasim != null \? \{ ad: 'paylaşım', deger: sayac\.paylasim \} : null/);
+  expect(PARCA).toMatch(/sayac\.baglanti != null \? \{ ad: 'bağlantı', deger: sayac\.baglanti \} : null/);
+  expect(PARCA).toMatch(/sayac\.takip != null \? \{ ad: 'takip', deger: sayac\.takip \} : null/);
   /* RPC satır vermediyse (null) satır hiç çizilmez. */
   expect(PARCA).toMatch(/if \(!sayac\) return null;/);
   expect(OZET).toMatch(/takip: sayi\(satir\.takip\)/);
@@ -107,29 +116,49 @@ test('sayaçlar Paylaşım | Bağlantı | Takip, veriden; takipçi yok; iki prof
   for (const k of [SEKME, PARCA, KISI]) expect(k).not.toMatch(/>\s*\d+[^<>{}]*<\//);
 });
 
-test('Profili Düzenle temel bilgilere, Özgeçmiş (CV) yeni yığın ekranına', () => {
-  expect(SEKME).toMatch(/onPress=\{\(\) => router\.push\('\/profil\/temel-bilgiler'\)\}/);
-  expect(SEKME).toMatch(/>\s*Profili Düzenle\s*</);
+test('Profili düzenle düzenleme ekranına, Özgeçmiş kendi ekranına', () => {
+  expect(SEKME).toMatch(/onPress=\{\(\) => router\.push\('\/profil\/duzenle'\)\}/);
+  expect(SEKME).toMatch(/>\s*Profili düzenle\s*</);
   expect(SEKME).toMatch(/onPress=\{\(\) => router\.push\('\/profil\/cv'\)\}/);
-  expect(SEKME).toMatch(/>\s*Özgeçmiş \(CV\)\s*</);
+  expect(SEKME).toMatch(/>\s*Özgeçmiş\s*</);
 });
 
-test('üç profil içi sekme: Paylaşımlar | Hakkında | Eğitim (segment, tab rolü)', () => {
-  const sekmeler = [...SEKME.matchAll(/\{ ad: '(\w+)', metin: '([^']+)'/g)].map((m) => m[2]);
-  expect(sekmeler).toEqual(['Paylaşımlar', 'Hakkında', 'Eğitim']);
-  expect(SEKME).toMatch(/accessibilityRole="tablist"/);
-  expect(SEKME).toMatch(/accessibilityRole="tab"\s+accessibilityState=\{\{ selected: secili \}\}/);
+/* Uygulamanın yazabildiği üç bölüm içeride; ötekiler dış bağlantı olduğunu söylüyor. */
+test('düzenleme ekranı: yazılabilen bölümler uygulamada, ötekiler web işaretiyle; yüzde veriden', () => {
+  expect([...DUZENLE.matchAll(/hedef="([^"]+)"/g)].map((m) => m[1])).toEqual(['/profil/temel-bilgiler', '/profil/cv', '/calisma-tercihleri']);
+  for (const yol of ['profil/temel-bilgiler', 'profil/cv', 'calisma-tercihleri']) expect(existsSync(join(__dirname, '..', 'app', `${yol}.tsx`))).toBe(true);
+  expect(DUZENLE).toMatch(/hedef \? 'chevron-right' : 'external-link'/);
+  expect(DUZENLE).toMatch(/stajimvar\.com'da açılır/);
+  expect(DUZENLE).toMatch(/ogrenciVeIlerleme\(kullaniciId\)/);
+  expect(DUZENLE).toMatch(/>%\{oran\}</);
+  expect(DUZENLE).not.toMatch(/insert\(|update\(|upsert\(|delete\(|\.rpc\(|Yakında/);
 });
 
-/* v4: kare ve ölçüler ProfilParcalari'na taşındı (başkasının profiliyle ortak); kurallar aynı. */
+test('profil içi sekmeler: Paylaşımlar | Medya | Hakkında; eğitim Hakkında içinde; başkasında ilk ikisi', () => {
+  const adlar = (k) => [...k.matchAll(/\{ ad: '(\w+)', metin: '([^']+)'/g)].map((m) => m[2]);
+  expect(adlar(SEKME)).toEqual(['Paylaşımlar', 'Medya', 'Hakkında']);
+  expect(adlar(KISI)).toEqual(['Paylaşımlar', 'Medya']);
+  expect(SEKME).toMatch(/egitimSatirlari\(profil\)/);
+  expect(SEKMELER).toMatch(/accessibilityRole="tablist"/);
+  expect(SEKMELER).toMatch(/accessibilityRole="tab" accessibilityState=\{\{ selected: etkin \}\}/);
+  expect(SEKMELER).toMatch(/minHeight: 44/);
+  /* Paylaşım kutusu yalnız kendi profilinde. */
+  expect(SEKME).toMatch(/<YaziPaylasimKutusu/);
+  expect(KISI).not.toMatch(/YaziPaylasimKutusu/);
+});
+
+/* Kare ve ölçüler ProfilParcalari'nda, kayan liste ProfilListesi'nde: iki profilde aynı. */
 test('paylaşım ızgarası: 3 sütun kare, görünen kare indirir, dokununca ayrıntı; boş durum dürüst', () => {
   expect(PARCA).toMatch(/export const SUTUN = 3;/);
   expect(PARCA).toMatch(/Math\.floor\(\(genislik - ARA \* \(SUTUN - 1\)\) \/ SUTUN\)/);
-  for (const k of [SEKME, KISI]) {
-    expect(k).toMatch(/numColumns=\{SUTUN\}/);
-    expect(k).toMatch(/onViewableItemsChanged=\{gorunurlukDegisti\}/);
-    expect(k).toMatch(/etkin=\{istenebilir\.has\(item\.id\)\}/);
-  }
+  for (const k of [SEKME, KISI]) expect(k).toMatch(/<ProfilListesi/);
+  expect(LISTE).toMatch(/i \+= SUTUN/);
+  expect(LISTE).toMatch(/onViewableItemsChanged=\{gorunurlukDegisti\}/);
+  expect(LISTE).toMatch(/<PaylasimKaresi [^>]*etkin=\{istenebilir\.has\(p\.id\)\}/);
+  /* Akışla aynı kart; beğeni toplamı yalnız görünen kart için istenir. */
+  expect(LISTE).toMatch(/<PaylasimKarti/);
+  expect(LISTE).toMatch(/useEtkilesim\(kullaniciId, \{ sayilarGorunurlukle: true \}\)/);
+  expect(LISTE).toMatch(/gorselEtkin=\{etkin\}/);
   const kare = PARCA.slice(PARCA.indexOf('export const PaylasimKaresi = memo'));
   expect(kare.indexOf('if (!etkin) return;')).toBeGreaterThan(-1);
   expect(kare.indexOf('if (!etkin) return;')).toBeLessThan(kare.indexOf('gorselIndir(kapak)'));
@@ -149,7 +178,7 @@ test('profil fotoğrafı: oturumla indirme, imzalı adres yok; yedek baş harf; 
   expect(PARCA).toMatch(/gorselOnbellektenAl\(yol, SOSYAL_AVATAR_KOVASI\)/);
   expect(PARCA).toMatch(/basHarfler\(ad\)/);
   expect(PARCA).toMatch(/onError=\{\(\) => setBozuk\(true\)\}/);
-  for (const k of [SEKME, PARCA, KISI]) expect(k).not.toMatch(/createSignedUrl|getPublicUrl|ImagePicker|name="add-circle|name="camera/);
+  for (const k of [SEKME, PARCA, KISI, DUZENLE]) expect(k).not.toMatch(/createSignedUrl|getPublicUrl|ImagePicker|name="add-circle|name="camera/);
   /* v5: foto ve tik ortak üst blokta; ekranlar yolu ve resmiMi'yi veriyor. */
   expect(PARCA).toMatch(/<ProfilFotografi ad=\{ad\} yol=\{avatarYolu\} boyut=\{FOTO\} \/>/);
   expect(PARCA).toMatch(/\{resmiMi \? <Ionicons name="checkmark-circle"/);
@@ -187,32 +216,34 @@ test('Profil v5: rol satırı ve işveren kutusu profil ekranında yok', () => {
 /*
   v4'te iki düğme `isveren ? null : …` ile roldeydi. Profil v5: "Ne
   arıyorsun?" gibi VERİYE bağlı — kendi student_profiles satırı
-  (tamProfilOku) geldiyse, yönetici hesabında da; sırası: düğmeler,
-  Ne arıyorsun?, tamamlama.
+  (tamProfilOku) geldiyse, yönetici hesabında da. Sıra web'inki: arayış,
+  düğmeler, tamamlama.
 */
-test('Profil v5: Profili Düzenle + Özgeçmiş (CV) student_profiles satırına bağlı; sıra düğmeler → arayış → tamamlama', () => {
+test('Profili düzenle + Özgeçmiş student_profiles satırına bağlı; sıra arayış → düğmeler → tamamlama', () => {
   expect(SEKME).toMatch(/const profil = ogrenci\.durum === 'veri' \? ogrenci\.profil : null;/);
   expect(SEKME).toMatch(/\{profil \? \(\s*<View style=\{s\.dugmeler\}>/);
   expect(SEKME).not.toMatch(/\{isveren \? null : \(/);
   expect(SEKME).toMatch(/tamProfilOku\(kullaniciId\)/);
-  expect(SEKME.indexOf('<ArayisKarti')).toBeGreaterThan(SEKME.indexOf("router.push('/profil/cv')"));
-  expect(SEKME).toMatch(/<Ionicons name="pencil-outline"/);
-  expect(SEKME).toMatch(/<Ionicons name="document-text-outline"/);
+  expect(SEKME.indexOf("router.push('/profil/cv')")).toBeGreaterThan(SEKME.indexOf('<ArayisKarti'));
+  expect(SEKME.indexOf('<ProfilTamamlama')).toBeGreaterThan(SEKME.indexOf("router.push('/profil/cv')"));
   /* Dar ekranda metin küçülür, sığmazsa düğmeler alt alta (flexWrap). */
   expect(SEKME.match(/adjustsFontSizeToFit minimumFontScale=\{0\.8\}/g)).toHaveLength(2);
   expect(SEKME).toMatch(/dugmeler: \{ flexDirection: 'row', flexWrap: 'wrap'/);
 });
 
 /*
-  Profil v5 üst blok: foto solda; ad, @ ve sayaçlar sağda; bilgi
-  satırları fotonun ALTINDA tam genişlikte. Blok eylemsiz (başkasının
+  Üst blok: foto solda, ad ve @ yanında; altında biyografi, bilgi satırı,
+  sayaçlar, rozetler (webin telefon sırası). Blok eylemsiz (başkasının
   profili de kullanıyor).
 */
-test('Profil v5 üst blok: foto | ad, @, sayaçlar; satırlar altta; ad iki satır; eylem yok', () => {
+test('üst blok: foto | ad, @; altında biyografi → bilgiler → sayaçlar → rozet; eylem yok', () => {
   const blok = PARCA.slice(PARCA.indexOf('export function ProfilUstBlogu'), PARCA.indexOf('export function ProfilFotografi'));
   const kimlik = blok.slice(blok.indexOf('<View style={s.kimlik}>'), blok.indexOf('{bilgiVar ?'));
-  expect(kimlik).toMatch(/<ProfilFotografi[\s\S]*<View style=\{s\.kimlikMetin\}>[\s\S]*\{ad\}[\s\S]*@\{kullaniciAdi\}[\s\S]*<SayacSatiri/);
-  expect(kimlik).not.toMatch(/BilgiSatiri/);
+  expect(kimlik).toMatch(/<ProfilFotografi[\s\S]*<View style=\{s\.kimlikMetin\}>[\s\S]*\{ad\}[\s\S]*@\{kullaniciAdi\}/);
+  expect(kimlik).not.toMatch(/BilgiSatiri|SayacSatiri/);
+  const sira = ['{biyografi ?', '{bilgiVar ?', '<SayacSatiri', '{kurucuAdlari.length ?'].map((x) => blok.indexOf(x));
+  expect(sira.every((x) => x > 0)).toBe(true);
+  expect(sira).toEqual([...sira].sort((x, y) => x - y));
   const bilgiler = blok.slice(blok.indexOf('{bilgiVar ?'));
   expect([...bilgiler.matchAll(/<BilgiSatiri simge="([\w-]+)"/g)].map((m) => m[1])).toEqual(['school-outline', 'book-outline', 'location-outline', 'calendar-outline']);
   /* Olmayan satır çizilmez. */
@@ -220,8 +251,8 @@ test('Profil v5 üst blok: foto | ad, @, sayaçlar; satırlar altta; ad iki sat�
   expect(blok).toMatch(/<Text style=\{s\.ad\} numberOfLines=\{2\}/);
   expect(blok).not.toMatch(/Pressable|router\.|onPress/);
   for (const k of [SEKME, KISI]) expect(k).toMatch(/<ProfilUstBlogu/);
-  /* Sayaç: sayı üstte, etiket altta; dar sütunda etiket küçülür. */
-  expect(PARCA).toMatch(/<Text style=\{s\.sayacEtiket\} numberOfLines=\{1\} adjustsFontSizeToFit/);
+  /* Rozet yalnız kurucu_uyeler kaydından. */
+  expect(OZET).toMatch(/\.from\('kurucu_uyeler'\)/);
 });
 
 test('eski satır kartları profilden kalktı (Hesap ve Ayarlar\'a taşındı)', () => {
@@ -259,54 +290,36 @@ test('Ne arıyorsun?: anahtarlar web\'in yoluyla yazıyor; tercihler uygulama i�
   /* Tercih satırları: mobil rota; dış bağlantı ve web notu yok. */
   expect(ARAYIS).toMatch(/router\.push\(tur === 'staj' \? '\/tercihler\/staj' : '\/tercihler\/is'\)/);
   expect(ARAYIS).not.toMatch(/Linking|SITE_ADRESI|WEB_NOTU|open-outline|stajimvar\.com/);
-  /*
-    Kompakt Ne arıyorsun? (v5, 14 Aralık 2026, "daha az yer kaplasın"):
-    ayrı tercih satırları kalktı; bağlantı arayış satırının içinde küçük
-    "Tercihler ›", etiketi hangi tercih olduğunu söylüyor, yalnız o arayış
-    açıkken çiziliyor (web'deki gibi).
-  */
+  /* Web'deki gibi yalnız o arayış açıkken, "Tercihler ve gizlilik"in içinde. */
   expect(ARAYIS).toMatch(/accessibilityRole="link"/);
   expect(ARAYIS).toMatch(/const baslik = tur === 'staj' \? 'Staj tercihleri' : 'İş tercihleri';\s*return \(\s*<Pressable\s*accessibilityRole="link"\s*accessibilityLabel=\{baslik\}/);
-  expect(ARAYIS).toMatch(/\{acik \? <TercihBaglantisi tur=\{tur\} \/> : null\}/);
+  expect(ARAYIS).toMatch(/\{d\.stajArayan \? <TercihBaglantisi tur="staj" \/> : null\}\s*\{d\.isArayan \? <TercihBaglantisi tur="is" \/> : null\}/);
   expect(ARAYIS).toMatch(/tercih: \{ minHeight: 44,/);
   expect(ARAYIS).not.toMatch(/tercihSatirlari|TercihSatiri/);
   expect(existsSync(join(__dirname, '..', 'app', 'tercihler', '[tur].tsx'))).toBe(true);
 });
 
-/*
-  Kompakt Ne arıyorsun?: iki arayış iki ayrı kutu değil, ayraçlı tek grupta
-  tek satır; anahtar esnek metin alanının DIŞINDA (360 dp / büyük yazıda
-  "Tercihler ›" alta kaysa da anahtar sağda kalsın). Satır ve anahtar 48 dp.
-*/
-test('Ne arıyorsun?: iki arayış tek grupta tek satır; anahtar esnek alanın dışında', () => {
-  expect(ARAYIS).toMatch(/<View style=\{s\.grup\}>\s*\{bolum\('staj'\)\}\s*\{bolum\('is'\)\}\s*<\/View>/);
-  expect(ARAYIS).toMatch(/<View style=\{\[s\.bolum, tur === 'is' && s\.ayrac\]\}>/);
-  expect(ARAYIS).toMatch(/satir: \{ minHeight: 48, flexDirection: 'row'/);
-  expect(ARAYIS).toMatch(/satirMetni: \{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap'/);
-  expect(ARAYIS).toMatch(/anahtar: \{ minWidth: 48, minHeight: 48,/);
-  const satir = ARAYIS.slice(ARAYIS.indexOf('<View style={s.satir}>'), ARAYIS.indexOf("{acik && g.durum === 'soru'"));
-  /* Anahtar, satirMetni kabı kapandıktan SONRA: esnek alanın kardeşi. */
-  expect(satir).toMatch(/<View style=\{s\.satirMetni\}>[\s\S]*?<\/View>\s*<Anahtar /);
-  expect(satir).toMatch(/school-outline/);
-  /* Rızaya bağlı anahtar yalnız kendisinden çevrilir: başlık yazısında onPress yok, cevir tek yerden çağrılır. */
-  expect(satir).toMatch(/<Text style=\{s\.satirBaslik\} accessible=\{false\}>/);
-  expect(satir.match(/cevir\(tur\)/g)).toHaveLength(1);
-  expect(satir).toMatch(/<Anahtar [^>]*degistir=\{\(\) => void cevir\(tur\)\}/);
-  /* Açıklama cümleleri satırdan kalktı (Görünürlük metnine taşındı). */
-  expect(satir).not.toMatch(/listesinde görünürsün/);
-  expect(ARAYIS).toMatch(/<Text style=\{yazi\.kartBasligi\} accessibilityRole="header">\s*Ne arıyorsun\?/);
+/* Webin `kompakt` hâli: iki eşit hap, hapın tamamı anahtar; 36 dp + 4 + 4 hitSlop = 44 dp dokunma. */
+test('arayış: iki eşit hap anahtar; cevir tek yerden; uyarılar ve rızanın özü hep görünür', () => {
+  expect(ARAYIS).toMatch(/<View style=\{s\.haplar\}>\s*\{anahtar\('staj'\)\}\s*\{anahtar\('is'\)\}\s*<\/View>/);
+  expect(ARAYIS).toMatch(/hap: \{ flexGrow: 1, flexBasis: 140, minHeight: 36,/);
+  expect(ARAYIS).toMatch(/hitSlop=\{\{ top: 4, bottom: 4 \}\}/);
+  expect(ARAYIS.match(/cevir\(tur\)/g)).toHaveLength(1);
+  /* Güncellik sorusu, kapanma notu ve öz cümle katlanan bölümün DIŞINDA. */
+  const katlanan = ARAYIS.indexOf('{rizaAcik ? (');
+  for (const x of ["{uyarilar('staj')}", "{uyarilar('is')}", "{acikVar ? 'Açık: ' : 'Açarsan '}yalnız StajımVar’ın doğruladığı şirketler seni ilgili listede görür ve sana mesaj atabilir."]) {
+    expect([x, ARAYIS.indexOf(x) > 0 && ARAYIS.indexOf(x) < katlanan]).toEqual([x, true]);
+  }
 });
 
-test('Ne arıyorsun?: rıza metni "Görünürlük hakkında" arkasında, aynı kartta katlanır', () => {
+test('arayış: rıza metninin tamamı "Tercihler ve gizlilik" arkasında katlanır', () => {
   expect(ARAYIS).toMatch(/const \[rizaAcik, setRizaAcik\] = useState\(false\);/);
-  const satir = ARAYIS.slice(ARAYIS.indexOf('<Pressable\n        accessibilityRole="button"\n        accessibilityLabel="Görünürlük hakkında"'), ARAYIS.indexOf('{rizaAcik ? ('));
-  expect(satir).toMatch(/accessibilityRole="button"/);
-  expect(satir).toMatch(/accessibilityState=\{\{ expanded: rizaAcik \}\}/);
+  const satir = ARAYIS.slice(ARAYIS.indexOf('accessibilityState={{ expanded: rizaAcik }}'), ARAYIS.indexOf('{rizaAcik ? ('));
   expect(satir).toMatch(/onPress=\{\(\) => setRizaAcik\(\(x\) => !x\)\}/);
-  expect(satir).toMatch(/information-circle-outline/);
-  /* Kompakt Ne arıyorsun?: küçük ikincil bağlantı; 28 dp görünür + 8 + 8 hitSlop = 44 dp dokunma. */
+  expect(satir).toMatch(/rizaAcik \? 'Tercihleri gizle' : 'Tercihler ve gizlilik'/);
+  /* 28 dp görünür + 8 + 8 hitSlop = 44 dp dokunma. */
   expect(satir).toMatch(/hitSlop=\{\{ top: 8, bottom: 8, left: 8, right: 8 \}\}/);
-  expect(ARAYIS).toMatch(/gorunurluk: \{ minHeight: 28,/);
+  expect(ARAYIS).toMatch(/ayrinti: \{ minHeight: 28,/);
   /* Metin aynı kartın içinde, bağlantının hemen altında; kaldırılmadı. Web sabitiyle eşitlik arayis.test.ts'te. */
   const metin = ARAYIS.slice(ARAYIS.indexOf('{rizaAcik ? ('), ARAYIS.indexOf('function TercihBaglantisi'));
   /* Satırlardan çıkan açıklama metnin başında, rıza cümlesinden AYRI Text. */

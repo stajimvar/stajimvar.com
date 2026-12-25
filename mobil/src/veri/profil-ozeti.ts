@@ -40,6 +40,8 @@ export interface ProfilBasligi {
   katilmaAni: string | null;
   /** Web'in paylasabilirMi kapısı: boş ızgaradaki "Paylaş" düğmesi yalnız true iken. */
   paylasabilir: boolean;
+  /** Dolu ise şirket sayfası: yazı paylaşımının kitleleri ona kapalı. */
+  sirketId: string | null;
   /**
    * `social_profiles.avatar_path` — özel `sosyal-avatar` kovasında DEPOLAMA
    * YOLU, adres değil (web avatarYolu sözleşmesi). Ekran ProfilFotografi
@@ -59,7 +61,7 @@ export async function profilBasligiOku(kullaniciId: string, istemci: SupabaseCli
   const [sosyal, hesap] = await Promise.all([
     istemci
       .from('social_profiles')
-      .select('username, biyografi, resmi_mi, sector_id, yayinda_mi, avatar_path')
+      .select('username, biyografi, resmi_mi, sector_id, sirket_id, yayinda_mi, avatar_path')
       .eq('profile_id', kullaniciId)
       .maybeSingle()
       .then(
@@ -82,6 +84,7 @@ export async function profilBasligiOku(kullaniciId: string, istemci: SupabaseCli
     biyografi: dolu(sosyal?.biyografi),
     katilmaAni: dolu(hesap?.created_at),
     avatarYolu: dolu(sosyal?.avatar_path),
+    sirketId: dolu(sosyal?.sirket_id),
     paylasabilir: paylasabilirMi(
       sosyal ? { kullaniciAdi: sosyal.username ?? null, sektorId: sosyal.sector_id ?? null, yayindaMi: sosyal.yayinda_mi === true, sirketId: null } : null,
     ),
@@ -103,6 +106,24 @@ export function katilmaMetni(damga: string | null | undefined): string | null {
   const d = new Date(t + TURKIYE_FARKI_MS);
   const yil = d.getUTCFullYear();
   return `${AY_ADLARI[d.getUTCMonth()]} ${yil}'${yilBulunmaEki(yil)} katıldı`;
+}
+
+/**
+ * Kurucu Üye rozetleri (kulüp adları) — web'in kurucuRozetleriGetir'i.
+ * Görünürlük RLS'te; okunamazsa boş liste, rozet çizilmez.
+ */
+export async function kurucuRozetleri(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<string[]> {
+  try {
+    const { data, error } = await istemci
+      .from('kurucu_uyeler')
+      .select('sira, sectors!kurucu_uyeler_sector_id_fkey ( ad )')
+      .eq('profile_id', kullaniciId)
+      .order('verildi_at', { ascending: true });
+    if (error) return [];
+    return ((data ?? []) as any[]).map((s) => dolu(s.sectors?.ad)).filter((x): x is string => x !== null);
+  } catch {
+    return [];
+  }
 }
 
 /* ------------------------------------------------------------ sayaçlar */

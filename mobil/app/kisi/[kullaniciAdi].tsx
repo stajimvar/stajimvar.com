@@ -1,32 +1,34 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../../src/bilesenler/HesapFormu';
-import { ARA, FOTO, GORUNURLUK_AYARI, kareBoyu, PaylasimKaresi, ProfilUstBlogu, SUTUN, useIzgaraGorunurlugu } from '../../src/bilesenler/ProfilParcalari';
+import { ProfilListesi } from '../../src/bilesenler/ProfilListesi';
+import { FOTO, ProfilUstBlogu } from '../../src/bilesenler/ProfilParcalari';
+import { ProfilSekmeleri } from '../../src/bilesenler/ProfilSekmeleri';
+import type { SimgeAdi } from '../../src/bilesenler/Simge';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
 import type { KatalogHataTuru } from '../../src/veri/katalog';
 import { bolumSinifMetni, GORUNTULENEMIYOR, kisiOkulu, kisiProfiliOku, ogrenciKimligiCizilir, type KisiProfili } from '../../src/veri/kisi';
 import { katilmaMetni, paylasimlariGetir, profilSayaclariGetir, type ProfilSayaclari } from '../../src/veri/profil-ozeti';
-import { ekranHataTuru, type SosyalPaylasim } from '../../src/veri/topluluk';
+import { ekranHataTuru, type AkisPaylasimi, type SosyalPaylasim } from '../../src/veri/topluluk';
 
 /*
   BAŞKASININ PROFİLİ (mobil, salt okunur, 14 Aralık 2026) — topluluk
   akışında yazar adına dokununca açılır (PaylasimKarti).
 
   EYLEM YOK: bağlan, mesaj, takip et düğmesi çizilmiyor (kullanıcı
-  kararı). Bu ekran yalnız okur; sahibe özel hiçbir parça (düzenle, CV,
+  kararı); kartlardaki beğen/kaydet akıştakinin aynısı. Bu ekran yalnız okur; sahibe özel hiçbir parça (düzenle, CV,
   arayış anahtarı) DOM'a girmez.
 
   NE GÖSTERİLİYOR (yalnız RLS'in verdiği herkese açık alanlar,
   veri/kisi.ts): foto ya da baş harf, ad, doğrulama tiki (yalnız
   resmi_mi), @kullanıcı adı, okul (sosyal_okullari), bölüm · sınıf,
   şehir, katılma; Paylaşım | Bağlantı | Takip sayaçları (aynı RPC, aynı
-  bileşen); Hakkında yalnız herkese açık biyografi varsa; Paylaşımlar
-  ızgarası (dokununca /paylasim/[id]). Şirket sayfası ve resmî hesapta
+  bileşen); biyografi yalnız varsa, adın altında; Paylaşımlar (akış
+  kartları) ve Medya (ızgara) sekmeleri. Şirket sayfası ve resmî hesapta
   öğrenci kimliği (okul, bölüm, sınıf) çizilmez (web kuralı).
 
   DÖRT DURUM AYRI: yükleniyor (iskelet), alınamadı (Tekrar dene),
@@ -34,11 +36,16 @@ import { ekranHataTuru, type SosyalPaylasim } from '../../src/veri/topluluk';
   üçü bilerek AYNI cümle, "böyle biri var mı" sızmasın), ve profil.
   Misafir: profiller yalnız giriş yapmış kullanıcıya açık (web kararı).
 
-  PROFİL v5: üst blok kendi profilindekiyle AYNI bileşen (ProfilUstBlogu:
-  foto solda; ad, @, sayaçlar sağda; bilgi satırları altta). Blok eylem
-  taşımıyor; düğme, arayış ve başlıktaki "+" yalnız Profil sekmesinde.
-  Başlık mevcut yığın başlığı (BASLIK('Profil')).
+  Üst blok, sekmeler ve liste kendi profilindekiyle AYNI bileşenler; blok
+  eylem taşımıyor. Web'in ziyaretçi "Hakkında" sekmesi yok: içeriği
+  (kulüp ve ortak bağlantı kartları) uygulamada okunmuyor.
 */
+type Sekme = 'liste' | 'medya';
+const SEKMELER: { ad: Sekme; metin: string; simge: SimgeAdi }[] = [
+  { ad: 'liste', metin: 'Paylaşımlar', simge: 'edit' },
+  { ad: 'medya', metin: 'Medya', simge: 'image' },
+];
+
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'yok' } | { durum: 'veri'; profil: KisiProfili };
 type PaylasimDurumu = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; liste: SosyalPaylasim[] };
 
@@ -92,7 +99,7 @@ export default function KisiProfiliEkrani() {
   } else if (durum.durum === 'hata') {
     icerik = <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} sunucuMetni="Profil şu an yüklenemedi." />;
   } else if (durum.durum === 'veri') {
-    icerik = <KisiGorunumu key={durum.profil.profilId} profil={durum.profil} yenileniyor={yenileniyor} yenile={() => yukle(true)} />;
+    icerik = <KisiGorunumu key={durum.profil.profilId} kullaniciId={oturum.kullaniciId} profil={durum.profil} yenileniyor={yenileniyor} yenile={() => yukle(true)} />;
   } else {
     icerik = (
       <View style={s.kutu}>
@@ -116,9 +123,8 @@ export default function KisiProfiliEkrani() {
   biri düşerse yalnız onun parçası çizilmez (okul, sayaç) ya da kendi
   hata cümlesini yazar (ızgara). Aşağı çekme profili ve üçünü yeniler.
 */
-function KisiGorunumu({ profil, yenileniyor, yenile }: { profil: KisiProfili; yenileniyor: boolean; yenile: () => void }) {
-  const { width } = useWindowDimensions();
-  const kare = kareBoyu(width);
+function KisiGorunumu({ kullaniciId, profil, yenileniyor, yenile }: { kullaniciId: string; profil: KisiProfili; yenileniyor: boolean; yenile: () => void }) {
+  const [sekme, setSekme] = useState<Sekme>('liste');
   const [okul, setOkul] = useState<string | null>(null);
   const [sayac, setSayac] = useState<ProfilSayaclari | null>(null);
   const [paylasimlar, setPaylasimlar] = useState<PaylasimDurumu>({ durum: 'yukleniyor' });
@@ -138,10 +144,18 @@ function KisiGorunumu({ profil, yenileniyor, yenile }: { profil: KisiProfili; ye
   }, [profil, deneme]);
 
   const liste = paylasimlar.durum === 'veri' ? paylasimlar.liste : BOS;
-  const { istenebilir, gorunurlukDegisti } = useIzgaraGorunurlugu(liste);
-  const renderItem = useCallback(
-    ({ item }: { item: SosyalPaylasim }) => <PaylasimKaresi paylasim={item} boyut={kare} etkin={istenebilir.has(item.id)} />,
-    [kare, istenebilir],
+  const yazar = useMemo<AkisPaylasimi['yazar']>(
+    () => ({
+      kullaniciAdi: profil.kullaniciAdi,
+      gorunenAd: profil.gorunenAd,
+      sektorAdi: null,
+      bolumAdi: ogrenciKimligiCizilir(profil) ? profil.bolumAdi : null,
+      avatarYolu: profil.avatarYolu,
+      resmiMi: profil.resmiMi,
+      sirketId: profil.sirketId,
+      logoAdresi: null,
+    }),
+    [profil],
   );
 
   const gorunenAd = profil.gorunenAd ?? `@${profil.kullaniciAdi}`;
@@ -158,28 +172,15 @@ function KisiGorunumu({ profil, yenileniyor, yenile }: { profil: KisiProfili; ye
           resmiMi={profil.resmiMi}
           avatarYolu={profil.avatarYolu}
           sayac={sayac}
+          biyografi={profil.biyografi}
           okul={ogrenciKimligi && okul ? okul : ''}
           bolumSinif={bolumSinif}
           sehir={profil.sehir ?? ''}
           katilma={katilma}
         />
-
-        {profil.biyografi ? (
-          <View style={s.hakkinda}>
-            <Text style={yazi.kartBasligi} accessibilityRole="header">
-              Hakkında
-            </Text>
-            <Text style={yazi.govde}>{profil.biyografi}</Text>
-          </View>
-        ) : null}
       </View>
-
-      <View style={s.bolumBasligi}>
-        <Ionicons name="grid-outline" size={18} color={renk.vurgu} />
-        <Text style={s.bolumBasligiMetni} accessibilityRole="header">
-          Paylaşımlar
-        </Text>
-      </View>
+      <ProfilSekmeleri sekmeler={SEKMELER} secili={sekme} onSec={setSekme} />
+      <View style={s.ara} />
     </View>
   );
 
@@ -193,42 +194,29 @@ function KisiGorunumu({ profil, yenileniyor, yenile }: { profil: KisiProfili; ye
     ) : (
       <View style={s.sekmeIcerik}>
         {/* RLS yalnız sana açık olanları veriyor: "hiç paylaşımı yok" iddia edilmez. */}
-        <Text style={[yazi.govde, s.ortaMetin]}>Sana açık bir paylaşım yok.</Text>
+        <Text style={[yazi.ikincil, s.ortaMetin]}>{sekme === 'medya' ? 'Sana açık fotoğraflı bir paylaşım yok.' : 'Sana açık bir paylaşım yok.'}</Text>
       </View>
     );
 
   return (
-    <FlatList
-      style={s.sayfa}
-      data={liste}
-      keyExtractor={anahtar}
-      numColumns={SUTUN}
-      columnWrapperStyle={s.sutunlar}
-      ItemSeparatorComponent={AraCizgi}
-      renderItem={renderItem}
-      ListHeaderComponent={ust}
-      ListEmptyComponent={bos}
-      ListFooterComponent={<View style={{ height: bosluk.xl }} />}
-      onViewableItemsChanged={gorunurlukDegisti}
-      viewabilityConfig={GORUNURLUK_AYARI}
-      initialNumToRender={9}
-      windowSize={5}
-      refreshControl={
-        <RefreshControl
-          refreshing={yenileniyor}
-          onRefresh={() => {
-            yenile();
-            setDeneme((n) => n + 1);
-          }}
-          colors={[renk.vurgu]}
-          tintColor={renk.vurgu}
-        />
-      }
+    <ProfilListesi
+      kullaniciId={kullaniciId}
+      yazarId={profil.profilId}
+      yazar={yazar}
+      paylasimlar={liste}
+      gorunum={sekme}
+      ust={ust}
+      bos={bos}
+      yenileniyor={yenileniyor}
+      onYenile={() => {
+        yenile();
+        setDeneme((n) => n + 1);
+      }}
     />
   );
 }
 
-/* Gerçek üst blokla aynı yerleşim (v5: ad, @ ve sayaçlar fotonun yanında, satırlar altta); sahte metin yok, sabit (Iskelet.tsx'teki gerekçe). */
+/* Gerçek üst blokla aynı yerleşim (ad ve @ fotonun yanında, satırlar altta); sahte metin yok, sabit (Iskelet.tsx'teki gerekçe). */
 function ProfilIskeleti() {
   return (
     <View style={s.ust} accessible accessibilityLabel="Yükleniyor">
@@ -237,7 +225,6 @@ function ProfilIskeleti() {
         <View style={s.kimlikMetin}>
           <View style={[s.iskelet, { width: '70%', height: 18 }]} />
           <View style={[s.iskelet, { width: '45%' }]} />
-          <View style={[s.iskelet, { width: '100%', height: 40, borderRadius: kose.s }]} />
         </View>
       </View>
       <View style={s.kimlikMetin}>
@@ -250,8 +237,6 @@ function ProfilIskeleti() {
 }
 
 const BOS: SosyalPaylasim[] = [];
-const anahtar = (p: SosyalPaylasim) => p.id;
-const AraCizgi = () => <View style={{ height: ARA }} />;
 
 const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin },
@@ -261,29 +246,14 @@ const s = StyleSheet.create({
   anaDugmeMetni: { color: renk.vurguMetin, fontSize: 16, fontWeight: '700' },
 
   /* Kendi profilindeki kapla aynı (profil.tsx); bloğun iç ölçüleri ProfilUstBlogu'nda. */
-  ust: { backgroundColor: renk.yuzey, padding: bosluk.l, gap: bosluk.l },
+  ust: { backgroundColor: renk.yuzey, paddingHorizontal: bosluk.l, paddingTop: bosluk.m, paddingBottom: bosluk.s, gap: bosluk.m },
+  ara: { height: 10 },
   /* Yalnız iskelet için: gerçek blok ProfilParcalari'ndaki kimlik ölçüleriyle aynı. */
   kimlik: { flexDirection: 'row', alignItems: 'center', gap: bosluk.m },
   kimlikMetin: { flex: 1, minWidth: 0, gap: bosluk.s },
-  hakkinda: { gap: bosluk.xs },
-
-  bolumBasligi: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 48,
-    paddingHorizontal: bosluk.l,
-    backgroundColor: renk.yuzey,
-    borderBottomWidth: 1,
-    borderBottomColor: renk.kenar,
-    marginBottom: ARA,
-  },
-  bolumBasligiMetni: { fontSize: 14, fontWeight: '700', color: renk.vurgu },
-
   sekmeIcerik: { padding: bosluk.l, gap: bosluk.m, alignItems: 'stretch' },
   hataKutusu: { minHeight: 220 },
   ortaMetin: { textAlign: 'center', color: renk.ikincil },
-  sutunlar: { gap: ARA },
   iskelet: { height: 12, borderRadius: 6, backgroundColor: renk.iskelet },
   basili: { opacity: 0.8 },
 });

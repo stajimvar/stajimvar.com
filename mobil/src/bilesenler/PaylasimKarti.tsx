@@ -288,6 +288,7 @@ export function PaylasimKarti({
   onMenu,
   onAc,
   gorselEtkin = true,
+  yazarBaglantisi = true,
 }: {
   paylasim: AkisPaylasimi;
   begeni: BegeniDurumu | undefined;
@@ -303,6 +304,8 @@ export function PaylasimKarti({
   onAc?: () => void;
   /** Akışta ekran dışındaki kart görsel indirmez (PaylasimFotografi.etkin). */
   gorselEtkin?: boolean;
+  /** Profil listesinde false: kullanıcı zaten o profilde, bağlantı aynı ekranı açardı. */
+  yazarBaglantisi?: boolean;
 }) {
   const ad = yazarAdi(paylasim.yazar);
   const begendim = begeni?.begendimMi ?? false;
@@ -312,7 +315,7 @@ export function PaylasimKarti({
   const altSatir = [paylasim.resmiMi ? null : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), zaman].filter(Boolean).join(' · ');
   const tur = PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket;
   const hedef = yazarHedefi(benimMi, paylasim.yazar.kullaniciAdi);
-  const yazaraGit = hedef
+  const yazaraGit = hedef && yazarBaglantisi
     ? () => (hedef.tur === 'kendi' ? router.navigate('/profil') : router.push({ pathname: '/kisi/[kullaniciAdi]', params: { kullaniciAdi: hedef.kullaniciAdi } }))
     : undefined;
   /* Web'deki gibi yazarın profil bağlantısı paylaşılıyor: paylaşımın kendisi yalnız yetkisi olana açık. */

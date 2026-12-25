@@ -18,6 +18,7 @@ import {
   ekranHataTuru,
   kendiSosyalProfilimiGetir,
   PAYLASIM_TURLERI,
+  paylasabilirMi,
   resmiSesiAc,
   SosyalHata,
   type AkisPaylasimi,
@@ -343,7 +344,13 @@ function Akis({ kullaniciId }: { kullaniciId: string }) {
         refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle('cekme')} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
         ListHeaderComponent={
           <View style={s.bas}>
-            <YaziPaylasimKutusu profil={profilim} onTamamlandi={paylasildi} />
+            <YaziPaylasimKutusu
+              ad={profilim?.gorunenAd ?? profilim?.kullaniciAdi ?? 'Sen'}
+              avatarYolu={profilim?.avatarYolu ?? null}
+              izin={profilim === undefined ? undefined : paylasabilirMi(profilim)}
+              sirketMi={Boolean(profilim?.sirketId)}
+              onTamamlandi={paylasildi}
+            />
             <TurSuzgeci secili={suzgec} onSec={setSuzgec} />
             <Pressable accessibilityRole="link" onPress={() => router.push('/topluluklar')} style={({ pressed }) => [s.kulupler, pressed && s.basili]}>
               <Simge ad="users" boyut={20} renk={renk.vurgu} />

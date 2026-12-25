@@ -7,12 +7,10 @@ import {
   olusturmaAnahtari,
   PAYLASIM_CUMLELERI,
   PAYLASIM_TURLERI,
-  paylasabilirMi,
   SosyalHata,
   topluluklariGetir,
   yaziPaylas,
   YAZI_EN_FAZLA,
-  type KendiSosyalProfilim,
   type PaylasimKitlesi,
   type PaylasimTuru,
 } from '../veri/topluluk';
@@ -32,12 +30,19 @@ import { Simge } from './Simge';
   okunuyor: akış açılırken fazladan istek atılmasın.
 */
 export function YaziPaylasimKutusu({
-  profil,
+  ad,
+  avatarYolu,
+  izin,
+  sirketMi = false,
   onTamamlandi,
   yerTutucu = 'Ne düşünüyorsun?',
 }: {
-  /** undefined: henüz okunmadı · null: okunamadı ya da satır yok. */
-  profil: KendiSosyalProfilim | null | undefined;
+  ad: string;
+  avatarYolu: string | null;
+  /** Web'in paylasabilirMi kapısı; undefined: henüz okunmadı. */
+  izin: boolean | undefined;
+  /** Şirket sayfasının kitlesi ayrı; yazı paylaşımının kitleleri ona kapalı. */
+  sirketMi?: boolean;
   onTamamlandi: () => void;
   yerTutucu?: string;
 }) {
@@ -52,8 +57,8 @@ export function YaziPaylasimKutusu({
   /* Aynı metnin tekrar denemesi ikinci taslak açmasın; başarıdan sonra yeni anahtar. */
   const anahtar = useRef(olusturmaAnahtari());
 
-  const izinli = paylasabilirMi(profil ?? null) && !profil?.sirketId;
-  const engel = acik && profil !== undefined && !izinli;
+  const izinli = izin === true && !sirketMi;
+  const engel = acik && izin !== undefined && !izinli;
   const bos = metin.trim() === '';
 
   const kitleAc = () => {
@@ -83,11 +88,10 @@ export function YaziPaylasimKutusu({
     }
   };
 
-  const ad = profil?.gorunenAd ?? profil?.kullaniciAdi ?? 'Sen';
   return (
     <View style={s.kutu}>
       <View style={s.satir}>
-        <KarsiGorseli ad={ad} logo={null} yol={profil?.avatarYolu} boyut={44} />
+        <KarsiGorseli ad={ad} logo={null} yol={avatarYolu} boyut={44} />
         <TextInput
           value={metin}
           onChangeText={setMetin}
@@ -111,7 +115,7 @@ export function YaziPaylasimKutusu({
       </View>
       {engel ? (
         <Text style={s.not} accessibilityLiveRegion="polite">
-          {profil?.sirketId ? 'Şirket sayfasından yalnız fotoğraflı paylaşım yapılabiliyor; fotoğraf düğmesini kullan.' : PAYLASIM_CUMLELERI['toplulukta-degil']}
+          {sirketMi ? 'Şirket sayfasından yalnız fotoğraflı paylaşım yapılabiliyor; fotoğraf düğmesini kullan.' : PAYLASIM_CUMLELERI['toplulukta-degil']}
         </Text>
       ) : null}
       {acik && !engel ? (

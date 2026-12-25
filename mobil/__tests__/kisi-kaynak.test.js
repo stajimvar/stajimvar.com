@@ -19,7 +19,6 @@ const kod = (yol) => oku(yol).replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|^\s
 
 const KISI = kod('app/kisi/[kullaniciAdi].tsx');
 const KART = kod('src/bilesenler/PaylasimKarti.tsx');
-const ARAYIS = kod('src/bilesenler/ArayisKarti.tsx');
 const DUZEN = kod('app/(sekmeler)/_layout.tsx');
 
 test('rota dosyası yerinde', () => {
@@ -46,7 +45,8 @@ test('dört durum: iskelet, hata + Tekrar dene, görüntülenemiyor, profil; mis
 
 test('gösterilenler yalnız sorgunun alanları; Hakkında yalnız biyografi varsa; tik yalnız resmiMi', () => {
   expect(KISI).toMatch(/kisiProfiliOku\(ad\)/);
-  expect(KISI).toMatch(/\{profil\.biyografi \? \(/);
+  /* Biyografi ortak blokta; boşsa blok satırı çizmiyor. */
+  expect(KISI).toMatch(/biyografi=\{profil\.biyografi\}/);
   /* Profil v5: tik ve okul satırı ortak blokta; ekran resmiMi'yi ve (öğrenci kimliği çizilirse) okulu veriyor. */
   expect(KISI).toMatch(/resmiMi=\{profil\.resmiMi\}/);
   expect(KISI).toMatch(/okul=\{ogrenciKimligi && okul \? okul : ''\}/);
@@ -66,24 +66,6 @@ test('paylaşım kartı: yazar dokunuşu kendi profilinde /profil sekmesine, ba�
   expect(bag).not.toMatch(/Paylaşım seçenekleri/);
   expect(KART).toMatch(/disabled=\{!yazaraGit\}/);
   expect(KART).toMatch(/yazar: \{ flex: 1, minWidth: 0, minHeight: 44/);
-});
-
-/*
-  Kompakt Ne arıyorsun? (v5, 14 Aralık 2026, "daha az yer kaplasın"): v4'ün
-  iki sütunu (EN_AZ_SUTUN tabanı, flexBasis) kalktı; arayışlar tek grupta
-  alt alta tek satır. Taşma koruması artık satırın içinde: metin alanı
-  flex: 1 + flexWrap, "Tercihler ›" sığmazsa aynı satır grubunda alta iner.
-  Açıklama cümlesi kaybolmadı, Görünürlük metninin başında (ayrıntı
-  profil-kaynak.test.js'te).
-*/
-test('Ne arıyorsun?: tek grup, satır içi kaydırma; sütun tabanı yok', () => {
-  expect(ARAYIS).not.toMatch(/EN_AZ_SUTUN|sutunTabani|sutunlar/);
-  expect(ARAYIS).toMatch(/<View style=\{s\.grup\}>\s*\{bolum\('staj'\)\}\s*\{bolum\('is'\)\}\s*<\/View>/);
-  expect(ARAYIS).toMatch(/satirMetni: \{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap'/);
-  expect(ARAYIS).toMatch(/iş arayan öğrenciler listesinde görünürsün\./);
-  expect(ARAYIS).toMatch(/'Staj tercihleri' : 'İş tercihleri'/);
-  /* Tercih bağlantısı satırın içinde, anahtardan önce. */
-  expect(ARAYIS.indexOf('<TercihBaglantisi tur')).toBeLessThan(ARAYIS.indexOf('<Anahtar acik'));
 });
 
 /* Profil v5: aynı üst blok; düğme, arayış ve başlıktaki + burada yok; başlık mevcut yığın başlığı. */
