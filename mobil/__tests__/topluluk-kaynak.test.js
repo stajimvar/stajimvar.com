@@ -22,6 +22,7 @@ const DOSYALAR = [
   'src/bilesenler/PaylasimEylemleri.tsx',
   'src/bilesenler/YaziPaylasimKutusu.tsx',
   'app/(sekmeler)/topluluk.tsx',
+  'app/topluluklar.tsx',
   'app/paylasim/[id].tsx',
   'app/paylasim-olustur.tsx',
   'app/engellediklerim.tsx',
@@ -73,6 +74,7 @@ test('posts / post_media tablosuna istemciden yazma yok (tür etiketi dışında
     [
       'akis_paylasimlari',
       'engellediklerim',
+      'kurucu_durumum',
       'paylasim_begeni_sayisi',
       'sosyal_paylasim_baslat',
       'sosyal_paylasim_iptal',
@@ -155,6 +157,18 @@ test('bildirimden paylaşım ayrıntısına ve Topluluk sekmesine gidiliyor', ()
   const k = oku('app/bildirimler.tsx');
   expect(k).toMatch(/router\.push\(\{ pathname: '\/paylasim\/\[id\]', params: \{ id: hedef\.id \} \}\)/);
   expect(k).toMatch(/router\.navigate\('\/topluluk'\)/);
+});
+
+/* Kullanıcı kararı: kulüpte üye sayısı yok. Kurallar web'in metni; Ayrıl uygulamada kaybolmadı. */
+test('kulüpler: üye sayısı yok, kurallar web ile aynı, katıl/ayrıl duruyor', () => {
+  const k = kod('app/topluluklar.tsx');
+  expect(k).not.toMatch(/uyeSayisi|\} üye/);
+  expect(k).toMatch(/topluluktanAyril\(t\.sektorId\)/);
+  expect(k).toMatch(/toplulugaKatil\(t\.sektorId\)/);
+  const web = readFileSync(join(__dirname, '..', '..', 'src/components/sosyal/TopluluklarSayfasi.tsx'), 'utf8');
+  const kurallar = [...k.slice(k.indexOf('const KURALLAR'), k.indexOf('];', k.indexOf('const KURALLAR'))).matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  expect(kurallar).toHaveLength(5);
+  for (const x of kurallar) expect(web).toContain(x);
 });
 
 /* Y6: ekran dışındaki kart görsel indirmez; akış görsel ve beğeni toplamını görünürlükle ister. */

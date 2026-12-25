@@ -102,13 +102,15 @@ test('kayıt ve başvuru durumu: yalnız kendi satırları, tek sorgu', async ()
 test('web adresleri: karşılığı olan ekran, olmayan stajimvar.com; panodaki her adres çözülür', () => {
   expect(uygulamaHedefi('/staj-ilanlari')).toEqual({ tur: 'ilanlar' });
   expect(uygulamaHedefi('/agim')).toEqual({ tur: 'sekme', yol: '/topluluk' });
+  expect(uygulamaHedefi('/topluluklar')).toEqual({ tur: 'yigin', yol: '/topluluklar' });
+  expect(uygulamaHedefi('/topluluklar/saglik-ilac')).toEqual({ tur: 'web', adres: 'https://stajimvar.com/topluluklar/saglik-ilac' });
   expect(uygulamaHedefi('/rehber')).toEqual({ tur: 'sekme', yol: '/rehber' });
   expect(uygulamaHedefi('/rehber/staj-mulakati')).toEqual({ tur: 'yigin', yol: '/rehber/staj-mulakati' });
   expect(uygulamaHedefi('/firsatlar?kategori=yarismalar')).toEqual({ tur: 'yigin', yol: '/firsatlar/yarismalar' });
   expect(uygulamaHedefi('/firsatlar/kimlik-1')).toEqual({ tur: 'yigin', yol: '/firsat/kimlik-1' });
   expect(uygulamaHedefi('/ilan/kimlik-2')).toEqual({ tur: 'yigin', yol: '/ilan/kimlik-2' });
   expect(uygulamaHedefi('/staj-ilanlari/yaz-staji')).toEqual({ tur: 'web', adres: 'https://stajimvar.com/staj-ilanlari/yaz-staji' });
-  expect(ANASAYFA_PANOSU.map((b) => uygulamaHedefi(b.href).tur)).toEqual(['ilanlar', 'web', 'sekme', 'yigin', 'sekme']);
+  expect(ANASAYFA_PANOSU.map((b) => uygulamaHedefi(b.href).tur)).toEqual(['ilanlar', 'yigin', 'sekme', 'yigin', 'sekme']);
 });
 
 /* Düz okuma: tip denetimine Node tipleri eklemeden (kaynak-denetimi.test.js ile aynı yol). */

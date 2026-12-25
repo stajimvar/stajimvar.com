@@ -908,6 +908,13 @@ export async function topluluklariGetir(istemci: SupabaseClient = supabaseAl()):
   }));
 }
 
+/** Kurucu üyesi olduğum kulüpler (web'in kurucuDurumumuGetir'i); "Kurucu üyesin" yalnız bundan. */
+export async function kurucuKuluplerim(istemci: SupabaseClient = supabaseAl()): Promise<Set<string>> {
+  const { data, error } = await istemci.rpc('kurucu_durumum', {});
+  if (error) throw genelHata('Kurucu üye durumu alınamadı', error);
+  return new Set(((data ?? []) as any[]).filter((s) => s.kurucu_miyim === true).map((s) => String(s.sector_id)));
+}
+
 /* Web'in toplulukHatasi'yla aynı: ayrım `details`ten. */
 const TOPLULUK_CUMLELERI: Record<string, string> = {
   'bolum-alani-tanimsiz': 'Bölümün için grup henüz tanımlı değil.',
