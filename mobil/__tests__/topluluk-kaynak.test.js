@@ -2,7 +2,7 @@
  * Topluluk kaynak denetimi (mobil B6-5). Düz JS: tip denetimine Node
  * tipleri eklemeden dosya okunuyor (kaynak-denetimi.test.js ile aynı neden).
  *
- * Neyi koruyor: yorum (comment) eylemi yok (web'de de yok); paylaşım
+ * Neyi koruyor: paylaşım
  * görseli imzalı adresle açılmıyor; Hermes'te garantisi olmayan
  * crypto.randomUUID / URLSearchParams / Intl.DisplayNames yok; yeni görsel
  * paketi (expo-image-picker / image-manipulator) yok; `posts` tablosuna
@@ -20,6 +20,11 @@ const DOSYALAR = [
   'src/veri/gorsel-temizle.ts',
   'src/bilesenler/PaylasimKarti.tsx',
   'src/bilesenler/PaylasimEylemleri.tsx',
+  'src/bilesenler/Yorumlar.tsx',
+  'src/bilesenler/KisiEylemleri.tsx',
+  'src/bilesenler/KisiHakkinda.tsx',
+  'src/veri/yorum.ts',
+  'src/veri/baglanti.ts',
   'src/bilesenler/YaziPaylasimKutusu.tsx',
   'app/(sekmeler)/topluluk.tsx',
   'app/topluluklar.tsx',
@@ -29,9 +34,8 @@ const DOSYALAR = [
   'app/kaydedilen-paylasimlar.tsx',
 ];
 
-test.each(DOSYALAR)('%s: yorum eylemi, imzalı adres, crypto, yasak paket, yatay kaydırma yok', (yol) => {
+test.each(DOSYALAR)('%s: imzalı adres, crypto, yasak paket, yatay kaydırma yok', (yol) => {
   const k = kod(yol);
-  expect([yol, /comment|yorum/i.test(k)]).toEqual([yol, false]);
   expect([yol, /createSignedUrl|getPublicUrl/.test(k)]).toEqual([yol, false]);
   expect([yol, /crypto|URLSearchParams|DisplayNames/.test(k)]).toEqual([yol, false]);
   expect([yol, /expo-image-picker|expo-image-manipulator|ImagePicker|ImageManipulator/.test(k)]).toEqual([yol, false]);

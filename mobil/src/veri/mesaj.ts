@@ -15,6 +15,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
+import { uygunsuzMetinMi } from '../ortak/ortak';
 import { tarihDuzelt } from './bildirim';
 import { supabaseAl } from './istemci';
 import { hataTuru } from './katalog';
@@ -133,6 +134,7 @@ export const CUMLELER: Record<string, string> = {
   'istek-reddedildi': 'Bu kişiye şu anda yeni bir mesaj isteği gönderemezsin.',
   'istek-siniri': 'Bugün çok fazla yeni mesaj isteği gönderdin. Yarın yeniden deneyebilirsin.',
   'istek-bekliyor': `İsteğin kabul edilene kadar en çok ${ISTEK_MESAJ_SINIRI} mesaj gönderebilirsin.`,
+  'mesaj-uygunsuz': 'Mesajında uygunsuz bir ifade var. Düzeltip yeniden gönder.',
   'cok-hizli': 'Çok hızlı mesaj gönderiyorsun. Biraz bekleyip yeniden dene.',
   'istek-yok': 'Bu istek artık yok ya da zaten kabul edilmiş.',
   'davet-ilan-yok': 'Bu ilan yayında değil; davet yalnız yayındaki ilanlar için gönderilebilir.',
@@ -201,8 +203,17 @@ export async function mesajlariGetir(
   return ((data ?? []) as unknown[]).map(mesajCevir).reverse();
 }
 
+/** Bu kişiyle açılmış sohbetin kimliği; yoksa null (web sohbetKimligiGetir). */
+export async function sohbetKimligiGetir(karsiId: string, istemci: SupabaseClient = supabaseAl()): Promise<string | null> {
+  const { data, error } = await istemci.rpc('sohbet_kimligi', { p_karsi: karsiId });
+  if (error) throw mesajHatasi('Sohbet bulunamadı', error);
+  return (data as string | null) ?? null;
+}
+
 /** Dönen satır EKRANA EKLENECEK OLANIN KENDİSİ; iyimser kopya yok. */
 export async function mesajGonder(aliciId: string, metin: string, istemci: SupabaseClient = supabaseAl()): Promise<Mesaj> {
+  /* Web'le aynı küfür süzgeci; sunucu aynı kuralla ayrıca reddediyor. */
+  if (uygunsuzMetinMi(metin)) throw new MesajHatasi(CUMLELER['mesaj-uygunsuz'], 'mesaj-uygunsuz');
   const { data, error } = await istemci.rpc('mesaj_gonder', { p_alici: aliciId, p_metin: metin });
   if (error) throw mesajHatasi('Mesaj gönderilemedi', error);
   return mesajCevir(Array.isArray(data) ? data[0] : data);

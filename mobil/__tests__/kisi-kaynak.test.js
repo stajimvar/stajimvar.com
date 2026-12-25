@@ -3,8 +3,8 @@
  * tip denetimine Node tipleri eklemeden dosya okunuyor
  * (kaynak-denetimi.test.js ile aynı neden).
  *
- * Neyi koruyor: /kisi ekranı salt okunur (bağlan, mesaj, takip et yok;
- * yazma çağrısı yok), dört durum ayrı, görünmez profilin tek cümlesi;
+ * Neyi koruyor: /kisi ekranı kendisi yazmıyor, eylemler tek bileşende
+ * (KisiEylemleri) ve yalnız başkasında; takip et yok; dört durum ayrı, görünmez profilin tek cümlesi;
  * paylaşım kartında yazar dokunuşunun iki hedefi; "Ne arıyorsun?"
  * iki sütunun dar ekranda alt alta düşmesi; alt sekme listesi aynı.
  *
@@ -25,10 +25,11 @@ test('rota dosyası yerinde', () => {
   expect(existsSync(join(__dirname, '..', 'app', 'kisi', '[kullaniciAdi].tsx'))).toBe(true);
 });
 
-test('salt okunur: eylem düğmesi ve yazma çağrısı yok', () => {
+test('ekran yazmıyor: eylemler ayrı bileşende (KisiEylemleri) ve yalnız başkasında', () => {
   for (const yasak of [/Bağlan/, /Mesaj gönder|Mesaj at|>\s*Mesaj\s*</, /Takip et/, /baglantiKur|takipEt|insert\(|update\(|upsert\(|delete\(|\.rpc\(/, /Profili Düzenle|ArayisKarti|\/profil\/cv/]) {
     expect([String(yasak), yasak.test(KISI)]).toEqual([String(yasak), false]);
   }
+  expect(KISI).toMatch(/\{benimMi \? null : <KisiEylemleri /);
   /* Ekrandaki tek düğmeler: misafir için Giriş yap ve hata için Tekrar dene (BaglantiHatasi). */
   expect(KISI.match(/accessibilityRole="button"/g)).toHaveLength(1);
   expect(KISI).toMatch(/router\.push\('\/giris'\)/);
@@ -69,7 +70,7 @@ test('paylaşım kartı: yazar dokunuşu kendi profilinde /profil sekmesine, ba�
 });
 
 /* Profil v5: aynı üst blok; düğme, arayış ve başlıktaki + burada yok; başlık mevcut yığın başlığı. */
-test('Profil v5: başkasının profili aynı üst bloğu kullanıyor ve eylemsiz', () => {
+test('Profil v5: başkasının profili aynı üst bloğu kullanıyor', () => {
   expect(KISI).toMatch(/<ProfilUstBlogu\s+ad=\{gorunenAd\}/);
   expect(KISI).toMatch(/kullaniciAdi=\{profil\.gorunenAd \? profil\.kullaniciAdi : null\}/);
   expect(KISI).not.toMatch(/ProfilFotografi|SayacSatiri|PaylasimEkle|setOptions|headerLeft|paylasim-olustur|hesap-ayarlar/);

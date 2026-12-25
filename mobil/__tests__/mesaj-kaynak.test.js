@@ -18,6 +18,8 @@ const DOSYALAR = [
   'src/veri/mesaj.ts',
   'app/mesajlar.tsx',
   'app/sohbet/[id].tsx',
+  'app/sohbet/yeni.tsx',
+  'src/bilesenler/MesajYazmaKutusu.tsx',
   'app/(sekmeler)/_layout.tsx',
   'src/bilesenler/KarsiGorseli.tsx',
 ];
@@ -40,7 +42,7 @@ test('yalnız web\'in RPC yolları çağrılıyor', () => {
   const k = kod('src/veri/mesaj.ts');
   const rpcler = [...k.matchAll(/\.rpc\(\s*'([a-z_]+)'/g)].map((m) => m[1]).sort();
   expect(rpcler).toEqual(
-    ['gorusme_davetine_yanit', 'mesaj_gonder', 'mesaj_sayaclari', 'sohbet_istegini_kabul_et', 'sohbet_istegini_sil', 'sohbet_okundu', 'sohbetlerim'].sort(),
+    ['gorusme_davetine_yanit', 'mesaj_gonder', 'mesaj_sayaclari', 'sohbet_istegini_kabul_et', 'sohbet_istegini_sil', 'sohbet_kimligi', 'sohbet_okundu', 'sohbetlerim'].sort(),
   );
   expect([...k.matchAll(/\.from\(\s*'([a-z_]+)'/g)].map((m) => m[1])).toEqual(['mesajlar']);
 });

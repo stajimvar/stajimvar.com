@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../../src/bilesenler/HesapFormu';
+import { KisiEylemleri } from '../../src/bilesenler/KisiEylemleri';
+import { KisiHakkinda, useOrtakKulupler } from '../../src/bilesenler/KisiHakkinda';
 import { ProfilListesi } from '../../src/bilesenler/ProfilListesi';
 import { FOTO, ProfilUstBlogu } from '../../src/bilesenler/ProfilParcalari';
 import { ProfilSekmeleri } from '../../src/bilesenler/ProfilSekmeleri';
@@ -16,12 +18,14 @@ import { katilmaMetni, paylasimlariGetir, profilSayaclariGetir, type ProfilSayac
 import { ekranHataTuru, type AkisPaylasimi, type SosyalPaylasim } from '../../src/veri/topluluk';
 
 /*
-  BAŞKASININ PROFİLİ (mobil, salt okunur, 14 Aralık 2026) — topluluk
+  BAŞKASININ PROFİLİ (mobil, 14 Aralık 2026) — topluluk
   akışında yazar adına dokununca açılır (PaylasimKarti).
 
-  EYLEM YOK: bağlan, mesaj, takip et düğmesi çizilmiyor (kullanıcı
-  kararı); kartlardaki beğen/kaydet akıştakinin aynısı. Bu ekran yalnız okur; sahibe özel hiçbir parça (düzenle, CV,
-  arayış anahtarı) DOM'a girmez.
+  EYLEMLER (25 Aralık 2026, kullanıcı: "web nasılsa öyle"): bağlantı,
+  mesaj ve engelle web'in ziyaretçi satırıyla aynı, ayrı bileşende
+  (KisiEylemleri). 14 Aralık'taki "eylem yok" kararının yerine geçti;
+  takip et web'de de yok. Bu dosya yalnız okur; sahibe özel hiçbir parça
+  (düzenle, CV, arayış anahtarı) DOM'a girmez.
 
   NE GÖSTERİLİYOR (yalnız RLS'in verdiği herkese açık alanlar,
   veri/kisi.ts): foto ya da baş harf, ad, doğrulama tiki (yalnız
@@ -36,15 +40,17 @@ import { ekranHataTuru, type AkisPaylasimi, type SosyalPaylasim } from '../../sr
   üçü bilerek AYNI cümle, "böyle biri var mı" sızmasın), ve profil.
   Misafir: profiller yalnız giriş yapmış kullanıcıya açık (web kararı).
 
-  Üst blok, sekmeler ve liste kendi profilindekiyle AYNI bileşenler; blok
-  eylem taşımıyor. Web'in ziyaretçi "Hakkında" sekmesi yok: içeriği
-  (kulüp ve ortak bağlantı kartları) uygulamada okunmuyor.
+  Üst blok, sekmeler ve liste kendi profilindekiyle AYNI bileşenler.
+  "Hakkında" web'in ziyaretçi sekmesi: şehir ve ortak kulüpler
+  (KisiHakkinda). Kendi adresine gelen kullanıcıya eylem ve Hakkında yok.
 */
-type Sekme = 'liste' | 'medya';
+type Sekme = 'liste' | 'medya' | 'hakkinda';
 const SEKMELER: { ad: Sekme; metin: string; simge: SimgeAdi }[] = [
   { ad: 'liste', metin: 'Paylaşımlar', simge: 'edit' },
   { ad: 'medya', metin: 'Medya', simge: 'image' },
+  { ad: 'hakkinda', metin: 'Hakkında', simge: 'info' },
 ];
+const KENDI_SEKMELERIM = SEKMELER.slice(0, 2);
 
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'yok' } | { durum: 'veri'; profil: KisiProfili };
 type PaylasimDurumu = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; liste: SosyalPaylasim[] };
@@ -143,6 +149,9 @@ function KisiGorunumu({ kullaniciId, profil, yenileniyor, yenile }: { kullaniciI
     };
   }, [profil, deneme]);
 
+  const benimMi = kullaniciId === profil.profilId;
+  const kulupler = useOrtakKulupler(profil.profilId, sekme === 'hakkinda');
+
   const liste = paylasimlar.durum === 'veri' ? paylasimlar.liste : BOS;
   const yazar = useMemo<AkisPaylasimi['yazar']>(
     () => ({
@@ -178,14 +187,17 @@ function KisiGorunumu({ kullaniciId, profil, yenileniyor, yenile }: { kullaniciI
           sehir={profil.sehir ?? ''}
           katilma={katilma}
         />
+        {benimMi ? null : <KisiEylemleri benId={kullaniciId} profil={profil} ad={gorunenAd} />}
       </View>
-      <ProfilSekmeleri sekmeler={SEKMELER} secili={sekme} onSec={setSekme} />
+      <ProfilSekmeleri sekmeler={benimMi ? KENDI_SEKMELERIM : SEKMELER} secili={sekme} onSec={setSekme} />
       <View style={s.ara} />
     </View>
   );
 
   const bos =
-    paylasimlar.durum === 'yukleniyor' ? (
+    sekme === 'hakkinda' ? (
+      <KisiHakkinda sehir={profil.sehir} kulupler={kulupler} />
+    ) : paylasimlar.durum === 'yukleniyor' ? (
       <ActivityIndicator style={s.sekmeIcerik} color={renk.vurgu} accessibilityLabel="Paylaşımlar yükleniyor" />
     ) : paylasimlar.durum === 'hata' ? (
       <View style={s.hataKutusu}>
@@ -204,7 +216,7 @@ function KisiGorunumu({ kullaniciId, profil, yenileniyor, yenile }: { kullaniciI
       yazarId={profil.profilId}
       yazar={yazar}
       paylasimlar={liste}
-      gorunum={sekme}
+      gorunum={sekme === 'hakkinda' ? 'metin' : sekme}
       ust={ust}
       bos={bos}
       yenileniyor={yenileniyor}

@@ -14,6 +14,26 @@ import {
   type AkisPaylasimi,
 } from '../veri/topluluk';
 
+/** Engel onayı ve yazımı: paylaşım menüsü ile başkasının profilindeki ⋯ ortak kullanıyor. */
+export function engelOnayi(benId: string, hedefId: string, ad: string, onEngellendi: () => void) {
+  Alert.alert(
+    `${ad} engellensin mi?`,
+    'Birbirinizin profilini göremez ve mesajlaşamazsınız. Bağlantınız varsa kalkar; engeli kaldırsan da geri gelmez. Karşı tarafa bildirim gitmez. Engelini Profil › Engellediklerim’den kaldırabilirsin.',
+    [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Engelle',
+        style: 'destructive',
+        onPress: () => {
+          kullaniciyiEngelle(benId, hedefId).then(onEngellendi, (e) =>
+            Alert.alert('Engellenemedi', e instanceof SosyalHata ? e.message : 'Engellenemedi. Yeniden deneyebilirsin.'),
+          );
+        },
+      },
+    ],
+  );
+}
+
 /*
   PAYLAŞIM ⋯ MENÜSÜ (mobil B6-5): "Şikâyet et" ve "Kullanıcıyı engelle".
 
@@ -44,25 +64,7 @@ export function usePaylasimEylemleri({
   const [sikayet, setSikayet] = useState<AkisPaylasimi | null>(null);
 
   const engelle = (p: AkisPaylasimi) => {
-    if (!kullaniciId) return;
-    const ad = yazarAdi(p.yazar);
-    Alert.alert(
-      `${ad} engellensin mi?`,
-      'Birbirinizin profilini göremez ve mesajlaşamazsınız. Bağlantınız varsa kalkar; engeli kaldırsan da geri gelmez. Karşı tarafa bildirim gitmez. Engelini Profil › Engellediklerim’den kaldırabilirsin.',
-      [
-        { text: 'Vazgeç', style: 'cancel' },
-        {
-          text: 'Engelle',
-          style: 'destructive',
-          onPress: () => {
-            kullaniciyiEngelle(kullaniciId, p.yazarId).then(
-              () => onEngellendi(p.yazarId),
-              (e) => Alert.alert('Engellenemedi', e instanceof SosyalHata ? e.message : 'Engellenemedi. Yeniden deneyebilirsin.'),
-            );
-          },
-        },
-      ],
-    );
+    if (kullaniciId) engelOnayi(kullaniciId, p.yazarId, yazarAdi(p.yazar), () => onEngellendi(p.yazarId));
   };
 
   const sessizeAl = () => {

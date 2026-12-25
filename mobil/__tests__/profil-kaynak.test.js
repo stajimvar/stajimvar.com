@@ -134,10 +134,11 @@ test('düzenleme ekranı: yazılabilen bölümler uygulamada, ötekiler web işa
   expect(DUZENLE).not.toMatch(/insert\(|update\(|upsert\(|delete\(|\.rpc\(|Yakında/);
 });
 
-test('profil içi sekmeler: Paylaşımlar | Medya | Hakkında; eğitim Hakkında içinde; başkasında ilk ikisi', () => {
+test('profil içi sekmeler: Paylaşımlar | Medya | Hakkında; eğitim Hakkında içinde; başkasında aynı üçü, kendi adresinde Hakkında yok', () => {
   const adlar = (k) => [...k.matchAll(/\{ ad: '(\w+)', metin: '([^']+)'/g)].map((m) => m[2]);
   expect(adlar(SEKME)).toEqual(['Paylaşımlar', 'Medya', 'Hakkında']);
-  expect(adlar(KISI)).toEqual(['Paylaşımlar', 'Medya']);
+  expect(adlar(KISI)).toEqual(['Paylaşımlar', 'Medya', 'Hakkında']);
+  expect(KISI).toMatch(/sekmeler=\{benimMi \? KENDI_SEKMELERIM : SEKMELER\}/);
   expect(SEKME).toMatch(/egitimSatirlari\(profil\)/);
   expect(SEKMELER).toMatch(/accessibilityRole="tablist"/);
   expect(SEKMELER).toMatch(/accessibilityRole="tab" accessibilityState=\{\{ selected: etkin \}\}/);
