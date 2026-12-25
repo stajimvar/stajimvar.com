@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronDown, ChevronRight, Search, Sparkles } from 'lucide-react';
 import type { IlanBolgesi, SeritSirketi } from './SirketSeridi';
 import { SIRALAMA_SECENEKLERI, VARSAYILAN_SIRALAMA } from '../lib/ilan-siralama.mjs';
-import { sirketUclusu } from '../lib/sirket-uclusu.mjs';
+import { UCLU, adSatirlari, sirketUclusu } from '../lib/sirket-uclusu.mjs';
 import { ODAK_HALKASI } from '../lib/renk-token';
 
 /**
@@ -83,7 +83,7 @@ const hapSinifi = (secili: boolean) =>
 const UcluLogosu: React.FC<{ ad: string; logo?: string }> = ({ ad, logo }) => {
   const [kirik, setKirik] = React.useState(false);
   return (
-    <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white text-xs font-bold text-slate-600">
+    <span aria-hidden className="flex h-[22px] w-[22px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white text-xs font-bold text-slate-600">
       {logo && !kirik ? (
         <img src={logo} alt="" className="h-full w-full object-contain p-0.5" onError={() => setKirik(true)} />
       ) : (
@@ -109,7 +109,27 @@ export const MobilIlanSeridi: React.FC<{
   varsayilanAdi: string;
 }> = ({ bolge, onBolge, uygun, sirketler, secili, onSec, sayi, siralama, onSiralama, varsayilanAdi }) => {
   const [baslangic, setBaslangic] = React.useState(0);
-  const { gorunen, sonraki, okVar } = sirketUclusu(sirketler, secili, baslangic);
+  /*
+    ÜÇ MÜ İKİ Mİ — ölçülerek: üç hap yan yana durunca adlardan biri
+    kesiliyorsa o sayfada iki hap çiziliyor. Boyamadan önce karar veriliyor,
+    üçlü görünüp ikiye düşmüyor.
+  */
+  const satirRef = React.useRef<HTMLUListElement>(null);
+  const [olcum, setOlcum] = React.useState(0);
+  React.useEffect(() => {
+    const yenile = () => setOlcum((o) => o + 1);
+    window.addEventListener('resize', yenile);
+    document.fonts?.ready.then(yenile);
+    return () => window.removeEventListener('resize', yenile);
+  }, []);
+  const anahtar = `${olcum}|${sirketUclusu(sirketler, secili, baslangic).gorunen.map((s) => s.ad).join('|')}`;
+  const [ikili, setIkili] = React.useState<string | null>(null);
+  const { gorunen, sonraki, okVar } = sirketUclusu(sirketler, secili, baslangic, ikili === anahtar ? UCLU - 1 : UCLU);
+  React.useLayoutEffect(() => {
+    if (ikili === anahtar) return;
+    const adlar = [...(satirRef.current?.querySelectorAll<HTMLElement>('[data-ad-satiri]') ?? [])];
+    if (adlar.some((e) => e.scrollWidth > e.clientWidth)) setIkili(anahtar);
+  }, [anahtar, ikili]);
   const siralamaAdi = (s: (typeof SIRALAMA_SECENEKLERI)[number]) => (s.deger === VARSAYILAN_SIRALAMA ? varsayilanAdi : s.kisa);
   const secenek = SIRALAMA_SECENEKLERI.find((s) => s.deger === siralama) ?? SIRALAMA_SECENEKLERI[0];
 
@@ -145,21 +165,27 @@ export const MobilIlanSeridi: React.FC<{
 
       {gorunen.length > 0 && (
         <div className="flex items-center gap-1.5">
-          <ul aria-label="Şirket" className="grid min-w-0 flex-1 grid-cols-3 gap-1.5">
+          <ul ref={satirRef} aria-label="Şirket" className="flex min-w-0 flex-1 gap-1">
             {gorunen.map((s) => {
               const aktif = secili.includes(s.ad);
               return (
-                <li key={s.ad} className="flex min-w-0">
+                <li key={s.ad} className="flex min-w-0 flex-auto">
                   <button
                     type="button"
                     aria-pressed={aktif}
                     aria-label={`${s.ad}, ${s.adet} ilan`}
                     title={s.ad}
                     onClick={() => onSec(s.ad)}
-                    className={`${hapSinifi(aktif)} w-full gap-1 pl-1 pr-1.5 !justify-start`}
+                    className={`${hapSinifi(aktif)} w-full gap-1 px-1`}
                   >
                     <UcluLogosu key={s.logo ?? ''} ad={s.ad} logo={s.logo} />
-                    <span className="line-clamp-2 min-w-0 break-words text-left text-[11px] leading-[14px] hyphens-auto">{s.ad}</span>
+                    <span className="min-w-0 text-left text-[11px] leading-[14px] tracking-tight">
+                      {adSatirlari(s.ad).map((satir) => (
+                        <span key={satir} data-ad-satiri className="block truncate">
+                          {satir}
+                        </span>
+                      ))}
+                    </span>
                   </button>
                 </li>
               );
