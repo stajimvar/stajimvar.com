@@ -35,7 +35,7 @@ export interface SohbetOzeti {
   karsiId: string;
   karsiKullaniciAdi: string | null;
   karsiGorunenAd: string | null;
-  /** Depolama YOLU (sosyal-avatar, özel kova). Mobilde çizilmiyor; gerekçe KarsiGorseli.tsx başlığında. */
+  /** Depolama YOLU (sosyal-avatar, özel kova); KarsiGorseli oturumla indiriyor, imzalı adres yok. */
   karsiAvatarYolu: string | null;
   karsiLogoAdresi: string | null;
   karsiResmiMi: boolean;

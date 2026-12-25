@@ -135,7 +135,8 @@ export default function PaylasimAyrintisi() {
 const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin },
   orta: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  icerik: { padding: bosluk.l, paddingBottom: bosluk.xxl },
+  /* Akış kartıyla aynı yan pay. */
+  icerik: { padding: 10, paddingBottom: bosluk.xxl },
   kutu: { margin: bosluk.l, padding: bosluk.l, gap: bosluk.s, borderRadius: kose.l, backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar },
   kalin: { fontWeight: '700' },
   bilgi: { marginBottom: bosluk.m },

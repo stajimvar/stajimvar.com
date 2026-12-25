@@ -123,6 +123,15 @@ test('seçici yalnız mevcut expo-document-picker; üç görsel türü ve çoklu
   expect(bagimliliklar).not.toContain('expo-image-manipulator');
 });
 
+test('paylaşım oluşturma: tür isteğe bağlı ve şirkette yok; üye olmayana alan grubu kapalı', () => {
+  const k = kod('app/paylasim-olustur.tsx');
+  expect(k).toMatch(/PAYLASIM_TURLERI\.map/);
+  expect(k).toMatch(/tur: sabit \? null : tur,/);
+  expect(k).toMatch(/const uyelikYok = k\.id === 'alan-toplulugum' && !hazirlik\.uyeMiyim;/);
+  expect(k).toMatch(/disabled=\{kilitli \|\| uyelikYok\}/);
+  expect(k).toMatch(/router\.push\('\/topluluklar'\)/);
+});
+
 test('Topluluk: hızlı paylaşım, tür süzgeci, kulüpler yolu; ⋯ yalnız başkasının paylaşımında', () => {
   const t = kod('app/(sekmeler)/topluluk.tsx');
   expect(t.indexOf('<YaziPaylasimKutusu')).toBeLessThan(t.indexOf('<TurSuzgeci secili'));
