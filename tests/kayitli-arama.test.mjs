@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { toInternshipListing } from '../src/lib/queries/mappers.ts';
 
 import {
   FILTRE_SURUMU,
@@ -89,6 +90,17 @@ test('is_paid=null ne ücretli ne ücretsiz filtresine giriyor', () => {
   assert.equal(aramaEslesiyorMu(ilan({ is_paid: false }), { pay: 'unpaid' }), true);
   /* `ilaniNormalize` false'u null'a çevirmiyor. */
   assert.equal(ilaniNormalize({ is_paid: false }).isPaid, false);
+});
+
+test('ücret filtresi gerçek ürün nesnesinde (stipend.isPaid) de üç değerli', () => {
+  const urun = (is_paid) =>
+    ilaniNormalize(toInternshipListing({ id: 'a1', title: 'Stajyer', is_paid, required_skills: [], companies: { name: 'Örnek A.Ş.' } }));
+  const sonuc = (is_paid) => ['paid', 'unpaid', 'all'].map((pay) => aramaEslesiyorMu(urun(is_paid), { pay }));
+  assert.deepEqual(sonuc(true), [true, false, true]);
+  assert.deepEqual(sonuc(false), [false, true, true]);
+  assert.deepEqual(sonuc(null), [false, false, true]);
+  /* Veritabanı satırında is_paid belirleyici: null, başka alanla doldurulmuyor. */
+  assert.equal(ilaniNormalize({ is_paid: null, stipend: { isPaid: true } }).isPaid, null);
 });
 
 test('bölüm filtresi eleme yapıyor, öne çıkarma değil', () => {
