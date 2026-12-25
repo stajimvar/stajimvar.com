@@ -1,11 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
 import { DuyuruKarti } from '../src/bilesenler/DuyuruKarti';
-import { BASLIK } from '../src/bilesenler/HesapFormu';
+import { LOGO_BASLIK } from '../src/bilesenler/Logo';
+import { SayfaBasligi } from '../src/bilesenler/SayfaBasligi';
+import { Simge } from '../src/bilesenler/Simge';
 import { bosluk, kose, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { gundemOku, type Gundem } from '../src/veri/gundem';
@@ -48,7 +49,7 @@ export default function GundemEkrani() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Gündem')} />
+      <Stack.Screen options={LOGO_BASLIK('Gündem')} />
       {oturum.durum === 'misafir' ? (
         <Misafir />
       ) : durum.durum === 'hata' ? (
@@ -110,12 +111,7 @@ function Icerik({ gundem, rol }: { gundem: Gundem; rol: Rol | null }) {
   const tumu = gundem.tumuAdresi;
   return (
     <>
-      <View style={s.ust}>
-        <Text style={yazi.bolumBasligi} accessibilityRole="header">
-          {gundem.universite}
-        </Text>
-        <Text style={yazi.ikincil}>Resmî duyurular · son 30 gün</Text>
-      </View>
+      <SayfaBasligi baslik="Gündem" alt={`${gundem.universite} · resmî duyurular, son 30 gün`} />
       {gundem.duyurular.length === 0 ? (
         <Text style={[yazi.govde, s.bosKisa]}>{gundem.kaynakOkundu ? 'Son 30 günde duyuru yok.' : 'Duyuru kaynağı henüz okunamadı.'}</Text>
       ) : (
@@ -129,7 +125,7 @@ function Icerik({ gundem, rol }: { gundem: Gundem; rol: Rol | null }) {
           style={({ pressed }) => [s.tumu, pressed && s.basili]}
         >
           <Text style={s.tumuMetni}>Tüm duyurular</Text>
-          <Ionicons name="open-outline" size={18} color={renk.vurgu} />
+          <Simge ad="external-link" boyut={16} renk={renk.vurgu} />
         </Pressable>
       ) : null}
     </>
@@ -150,7 +146,6 @@ function Iskelet() {
 const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin },
   icerik: { flexGrow: 1, padding: bosluk.l, gap: bosluk.m, paddingBottom: bosluk.xxl },
-  ust: { gap: 2, marginBottom: bosluk.xs },
   ortala: { flex: 1, alignItems: 'center', gap: bosluk.l },
   bos: { textAlign: 'center', color: renk.ikincil, paddingTop: bosluk.xxl, paddingHorizontal: bosluk.l },
   bosKisa: { color: renk.ikincil },

@@ -6,6 +6,7 @@
  * burada yalnız mobil ilan özetine uygulanıyorlar.
  */
 import {
+  calismaEtiketi,
   COGRAFYA,
   ilanCografyasi,
   ilanKarsilastirici,
@@ -16,6 +17,7 @@ import {
   type SiralamaDegeri,
   type StudentProfile,
 } from '../ortak/ortak';
+import { aciklanmisCalisma } from './karar-seridi';
 import { ULKE_ADLARI } from './ilan-bicimi';
 import type { IlanOzeti } from './katalog';
 
@@ -43,7 +45,7 @@ export function kartHaplari(ilan: IlanOzeti, simdi?: Date): KartHapi[] {
   const son = sonBasvuruDurumu(ilan.ham.applicationDeadline, simdi)?.metin;
   const haplar: Array<{ simge: KartHapi['simge']; metin: string | null }> = [
     { simge: 'map-pin', metin: kartKonumu(ilan) },
-    { simge: 'briefcase', metin: ilan.calisma },
+    { simge: 'briefcase', metin: calismaEtiketi(aciklanmisCalisma(ilan.ham)) },
     { simge: 'layers', metin: ilan.tip },
     { simge: 'calendar', metin: son ? `Son başvuru: ${son}` : null },
   ];

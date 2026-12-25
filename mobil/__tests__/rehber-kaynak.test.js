@@ -11,7 +11,7 @@ const oku = (yol) => readFileSync(join(__dirname, '..', yol), 'utf8');
 /* Yorumlar atılıyor: kural yorumlarda adı geçen yasak sözcükleri anlatabiliyor. */
 const kod = (yol) => oku(yol).replace(/\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}|^\s*\/\/.*$/gm, '');
 
-const DOSYALAR = ['src/veri/rehber.ts', 'src/veri/rehber-html.ts', 'app/(sekmeler)/rehber.tsx', 'app/rehber/konu/[konu].tsx', 'app/rehber/[slug].tsx'];
+const DOSYALAR = ['src/veri/rehber.ts', 'src/veri/rehber-html.ts', 'app/(sekmeler)/rehber.tsx', 'app/rehber/konu/[konu].tsx', 'app/rehber/[slug].tsx', 'src/bilesenler/RehberKarti.tsx'];
 
 test('konu etiketleri web src/data/rehberler.tsx KONULAR ile birebir aynı; işveren konusu mobilde yok', () => {
   const web = readFileSync(join(__dirname, '../../src/data/rehberler.tsx'), 'utf8');
@@ -24,17 +24,15 @@ test('konu etiketleri web src/data/rehberler.tsx KONULAR ile birebir aynı; işv
   expect(REHBER_KONULARI.map((k) => k.id).sort()).toEqual(ogrenciKonulari.sort());
 });
 
-/*
-  19 Aralık 2026: web rehber merkezindeki konu bölümleri (KONU_BOLUMU_SIRASI)
-  kalktı; konular artık KATEGORI_MENUSU'nde. Uygulamanın kendi sırası
-  değişmedi; sınanan, iki tarafın AYNI konuları sunması.
-*/
-test('konular web rehber merkezinin kategori menüsüyle aynı', () => {
+/* 25 Aralık 2026: uygulama web menüsünün kendisini çiziyor; ad, sıra ve açılış konusu da aynı. */
+test('konular web rehber merkezinin kategori menüsüyle aynı ad ve sırada', () => {
   const web = readFileSync(join(__dirname, '../../src/components/RehberMerkezi.tsx'), 'utf8');
   const blok = web.slice(web.indexOf('const KATEGORI_MENUSU'), web.indexOf('] as const;', web.indexOf('const KATEGORI_MENUSU')));
-  const webKonulari = [...blok.matchAll(/id: '([a-z]+)'/g)].map((m) => m[1]);
-  const { REHBER_KONULARI } = require('../src/veri/rehber');
-  expect(REHBER_KONULARI.map((k) => k.id).sort()).toEqual(webKonulari.sort());
+  const webKonulari = [...blok.matchAll(/id: '([a-z]+)', etiket: '([^']+)'/g)].map((m) => [m[1], m[2]]);
+  const { REHBER_KONULARI, VARSAYILAN_KONU } = require('../src/veri/rehber');
+  expect(webKonulari.length).toBeGreaterThanOrEqual(7);
+  expect(REHBER_KONULARI.map((k) => [k.id, k.menu])).toEqual(webKonulari);
+  expect(web).toContain(`const VARSAYILAN_KONU: KonuId = '${VARSAYILAN_KONU}';`);
 });
 
 test('işveren rehberi gösterilmiyor: süzgeç web fonksiyonu, veri katmanında uygulanıyor', () => {
@@ -53,9 +51,9 @@ test('WebView, svg ya da HTML çizim paketi yok; yeni paket eklenmedi', () => {
 });
 
 /* 25 Aralık 2026: Rehber alt menü sekmesi oldu (web gibi); /rehber adresi ve alt sayfaları aynı. */
-test('Rehber bir sekme; konu ve yazı ekranları yığında duruyor', () => {
+test('Rehber bir sekme; konu onun seçimi, eski konu adresi oraya yönleniyor', () => {
   expect(kod('app/(sekmeler)/_layout.tsx')).toMatch(/<Tabs\.Screen name="rehber" options=\{\{ title: 'Rehber'/);
-  expect(kod('app/(sekmeler)/rehber.tsx')).toMatch(/pathname: '\/rehber\/konu\/\[konu\]'/);
+  expect(kod('app/rehber/konu/[konu].tsx')).toMatch(/<Redirect href=\{\{ pathname: '\/rehber', params: \{ konu:/);
 });
 
 test('yatay kaydırma ya da çip satırı yok', () => {

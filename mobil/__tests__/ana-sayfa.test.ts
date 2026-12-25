@@ -104,10 +104,12 @@ test('web adresleri: karşılığı olan ekran, olmayan stajimvar.com; panodaki 
   expect(uygulamaHedefi('/agim')).toEqual({ tur: 'sekme', yol: '/topluluk' });
   expect(uygulamaHedefi('/rehber')).toEqual({ tur: 'sekme', yol: '/rehber' });
   expect(uygulamaHedefi('/rehber/staj-mulakati')).toEqual({ tur: 'yigin', yol: '/rehber/staj-mulakati' });
-  expect(uygulamaHedefi('/firsatlar?kategori=yarismalar')).toEqual({ tur: 'yigin', yol: '/firsatlar/yarismalar' });
+  expect(uygulamaHedefi('/firsatlar?kategori=yarismalar')).toEqual({ tur: 'yigin', yol: '/firsatlar?kategori=yarismalar' });
   expect(uygulamaHedefi('/firsatlar/kimlik-1')).toEqual({ tur: 'yigin', yol: '/firsat/kimlik-1' });
   expect(uygulamaHedefi('/ilan/kimlik-2')).toEqual({ tur: 'yigin', yol: '/ilan/kimlik-2' });
-  expect(uygulamaHedefi('/staj-ilanlari/yaz-staji')).toEqual({ tur: 'web', adres: 'https://stajimvar.com/staj-ilanlari/yaz-staji' });
+  expect(uygulamaHedefi('/staj-ilanlari/yaz-staji')).toEqual({ tur: 'yigin', yol: '/yaz-staji' });
+  expect(uygulamaHedefi('/burslar')).toEqual({ tur: 'yigin', yol: '/firsatlar?kategori=burslar' });
+  expect(uygulamaHedefi('/')).toEqual({ tur: 'ilanlar' });
   expect(ANASAYFA_PANOSU.map((b) => uygulamaHedefi(b.href).tur)).toEqual(['ilanlar', 'web', 'sekme', 'yigin', 'sekme']);
 });
 

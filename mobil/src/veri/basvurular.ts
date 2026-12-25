@@ -17,6 +17,10 @@ export type Basvuru = {
   ilanId: string;
   durum: string;
   basvuruAni: string | null;
+  /** 'internal' ise başvuru şirkete StajımVar üzerinden ulaştı; ötekiler yalnız takip kaydı. */
+  yontem: string | null;
+  goruntulenme: string | null;
+  gorusmeYaniti: string | null;
   ilan: { baslik: string; sirket: string; logo: string | null } | null;
 };
 
@@ -40,6 +44,9 @@ export async function basvurulariOku(kullaniciId: string, istemci = supabaseAl()
     ilanId: String(k.listingId),
     durum: String(k.status),
     basvuruAni: k.appliedAt ?? null,
+    yontem: k.applicationMethod ?? null,
+    goruntulenme: k.ilkGoruntulenmeAt ?? null,
+    gorusmeYaniti: k.interviewResponse ?? null,
     ilan: bilgi.get(String(k.listingId)) ?? null,
   }));
 }
@@ -64,4 +71,18 @@ export async function basvuruKayitlari(kullaniciId: string, istemci = supabaseAl
 export async function basvuruyuGeriCek(basvuruId: string, istemci = supabaseAl()): Promise<void> {
   const { error } = await istemci.from('applications').update({ status: 'withdrawn' }).eq('id', basvuruId);
   if (error) throw hata(error.message);
+}
+
+/** Web ApplicationsTrackerView sekmeleri; aynı süzme kuralı (yanıtlanmış teklif de Teklifler'de). */
+export const BASVURU_SEKMELERI = [
+  { id: 'tumu', etiket: 'Tümü', durumlar: null },
+  { id: 'inceleme', etiket: 'İncelenenler', durumlar: ['under_review', 'submitted'] },
+  { id: 'mulakat', etiket: 'Mülakatlar', durumlar: ['interview_scheduled', 'technical_assessment'] },
+  { id: 'teklif', etiket: 'Teklifler', durumlar: ['offer_extended', 'offer_accepted', 'offer_declined'] },
+] as const;
+export type BasvuruSekmesi = (typeof BASVURU_SEKMELERI)[number]['id'];
+
+export function sekmedekiler(basvurular: Basvuru[], sekme: BasvuruSekmesi): Basvuru[] {
+  const durumlar: readonly string[] | null = BASVURU_SEKMELERI.find((x) => x.id === sekme)?.durumlar ?? null;
+  return durumlar ? basvurular.filter((b) => durumlar.includes(b.durum)) : basvurular;
 }

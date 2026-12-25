@@ -9,7 +9,7 @@
 export { basvuruYolu } from '../../../src/lib/basvuru-yolu.mjs';
 /* Başvurularım (mobil B4-5): web'in başvuru dönüştürücüsü, durum adları ve geri çekme kuralı. */
 export { toApplicationRecord } from '../../../src/lib/queries/mappers.ts';
-export { DURUM_ADI, OGRENCI_CUMLESI, ogrenciGeriCekebilir } from '../../../src/lib/basvuru-durumu.mjs';
+export { DURUM_ADI, gorusmeOgrenciCumlesi, ogrenciDurumCumlesi, ogrenciGeriCekebilir } from '../../../src/lib/basvuru-durumu.mjs';
 /* Arama (mobil B3b): web'in arama kuralları tek kaynak. */
 export { aramaEslesiyorMu, filtreleriDogrula, ilaniNormalize } from '../../../src/lib/kayitli-arama.mjs';
 /*
@@ -185,3 +185,48 @@ export { ilanKonumEtiketi } from '../../../src/lib/sehir.ts';
 export { tarihMetni } from '../../../src/lib/tarih.mjs';
 export { calculateInternshipMatch } from '../../../src/utils/matchingEngine.ts';
 export type { InternshipListing } from '../../../src/types.ts';
+/*
+  İlan ayrıntısı (25 Aralık 2026, web ListingPage telefon düzeni): ücret,
+  staj türü, sigorta ve dönem satırları, takvim etkinliği, dış bağlantının
+  yazısı, StajımVar özeti, bölüm ve şehir bağlantıları. karar-seridi.mjs ve
+  seo/ilan-sayfasi.mjs yok (Intl.DisplayNames): src/veri/karar-seridi.ts.
+*/
+export { konumCoz } from '../../../src/lib/konum-coz.mjs';
+export { calismaEtiketi } from '../../../src/lib/sehir.ts';
+export { acikDonem, bugunIstanbul, DONEM_YOK, kaynaktakiDonem, sigortaMetni, stajTuruSatirlari, ucretMetniHesapla } from '../../../src/lib/staj-turu.mjs';
+export { googleTakvimAdresi, sonBasvuruEtkinligi } from '../../../src/lib/takvim-etkinligi.mjs';
+export { ilanHedefi } from '../../../src/lib/ilan-hedefi.mjs';
+export { bilgiKutusu, EDITOR_OZETI_NOTU, editorOzeti } from '../../../src/lib/ilan-editor-ozeti.mjs';
+export { basvuruKapanisNedeni, ETIKET_ILAN_KAPALI, ETIKET_SURE_DOLDU } from '../../../src/lib/basvuru-devam.mjs';
+export { ilanBolumBaglantilari } from '../../../src/lib/ilan-bolum-baglantisi.mjs';
+export { ilanSehirBaglantisi } from '../../../src/lib/seo/sehir-sayfalari.mjs';
+export { sonKontrolMetni } from '../../../src/lib/zaman.ts';
+export { listingSlug, slugify } from '../../../src/lib/slug.ts';
+/*
+  İlanlar süzgeç paneli (25 Aralık 2026): seçenek ve eleme kuralları web
+  MatchedInternshipsView ile aynı modüllerden.
+*/
+export { alanaUyuyorMu, alanSecenekleri } from '../../../src/lib/ilan-alan-suzgeci.mjs';
+export { ilanIli } from '../../../src/lib/ilan-ili.mjs';
+export { IL_YOK_CUMLESI, ilSecenekleri } from '../../../src/lib/anasayfa-arama.mjs';
+export { BOLUM_YOK, bolumeGoreAyir } from '../../../src/lib/ilan-bolumu.mjs';
+export { bolumeGoreSirala, bolumunAlani } from '../../../src/lib/bolum-eslestirme.mjs';
+export { BOLUM_ADLARI } from '../../../src/data/bolum-adlari.mjs';
+/* Yaz stajı ekranı: hangi ilan ve hangi yıl (web /staj-ilanlari/yaz-staji ile tek kural). */
+export { baslikYillari, yazStajiIlaniMi, yazStajiYili, yilYazanSayisi } from '../../../src/lib/seo/yaz-staji.mjs';
+/*
+  Fırsatlar telefon görünümü (25 Aralık 2026): web OpportunitiesPage ve
+  OpportunityDetailPage'in kategori, öne çıkan, arama, durum ve tarih kuralları.
+*/
+export { FIRSAT_KATEGORILERI, KATEGORI_ETIKETLERI, yurtDisiFirsatMi } from '../../../src/lib/firsat-kategori.mjs';
+export { oneCikanFirsatlar } from '../../../src/lib/one-cikan-firsatlar.mjs';
+export { firsatAramaEslesiyor } from '../../../src/lib/firsat-aramasi.mjs';
+export { daysUntilDeadline, OPPORTUNITY_STATUS_LABELS, opportunityStatus } from '../../../src/lib/opportunity-domain.mjs';
+export { TUP_RENKLERI, tupDolulugu, tupDurumu, tupErisilebilirAd, tupMetni } from '../../../src/lib/zaman-tupu.mjs';
+export { turkiyeGeneliMi } from '../../../src/lib/burs-kesif.mjs';
+export { aciklamaYapili } from '../../../src/lib/firsat-aciklama.mjs';
+export { kisaTarihMetni } from '../../../src/lib/tarih.mjs';
+/* Rehber telefon görünümü (25 Aralık 2026): pano, kapak adresi ve "Buradan devam et". */
+export { gosterilecekBannerlar, PANO_ARALIGI } from '../../../src/lib/rehber-bannerlari.mjs';
+export { rehberBannerGorseli, rehberKapagi } from '../../../src/lib/lcp-gorselleri.mjs';
+export { firsatEylemleri, rehberEylemleri } from '../../../src/lib/rehber-eylemleri.mjs';
