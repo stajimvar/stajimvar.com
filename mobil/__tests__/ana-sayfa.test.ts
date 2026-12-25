@@ -5,7 +5,7 @@
  * Sahte istemci; ağ yok. Ekran denetimi kaynak metinden (render yok).
  */
 import { ANASAYFA_PANOSU } from '../src/ortak/ortak';
-import { anaSayfaOzeti, anaSayfaVerisi, onayliSirketler, populerIlanlar, sonBasvuruIlanlari } from '../src/veri/ana-sayfa';
+import { anaSayfaOzeti, anaSayfaVerisi, onayliSirketler, populerIlanlar, sonBasvuruIlanlari, tembelYukleyici, type TembelDurum } from '../src/veri/ana-sayfa';
 import { basvuruKayitlari } from '../src/veri/basvurular';
 import { ilanOzeti, type KatalogSayfasi } from '../src/veri/katalog';
 import { kayitliKimlikler } from '../src/veri/kayitli';
@@ -47,14 +47,39 @@ test('veri: katalog için bir RPC isteği, kapsam all; düşerse hata yükselir'
   await expect(anaSayfaVerisi({ rpc: dusen } as never)).rejects.toThrow(/Network request failed/);
 });
 
-test('Popüler ve Son Başvuru: web sorgularının süzgeci, 6 ilan; hata boş liste', async () => {
+test('Popüler ve Son Başvuru: web sorgularının süzgeci, 6 ilan; hata yükselir', async () => {
   const p = sahte({ data: [satir(1)], error: null });
   expect((await populerIlanlar(p.istemci)).map((i) => i.id)).toEqual(['id-1']);
   expect(p.cagri).toEqual(expect.arrayContaining([['eq', 'status', 'published'], ['gt', 'applicants_count', 0], ['order', 'applicants_count', { ascending: false }], ['limit', 6]]));
   const b = sahte({ data: [], error: null });
   await sonBasvuruIlanlari(b.istemci);
   expect(b.cagri).toEqual(expect.arrayContaining([['gte', 'application_deadline', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)], ['order', 'application_deadline', { ascending: true }]]));
-  expect(await populerIlanlar(sahte({ data: null, error: { message: 'x' } }).istemci)).toEqual([]);
+  await expect(populerIlanlar(sahte({ data: null, error: { message: 'x' } }).istemci)).rejects.toThrow('x');
+});
+
+test('tembel sekme: istenmeden okunmaz, ikinci dokunuş istek açmaz, hatadan sonra yalnız "tekrar" okur', async () => {
+  const getir = jest.fn<Promise<number[]>, []>().mockRejectedValueOnce(new Error('x')).mockResolvedValueOnce([1]).mockRejectedValueOnce(new Error('y'));
+  const yazilan: Array<TembelDurum<number[]>> = [];
+  const t = tembelYukleyici(getir, (d) => yazilan.push(d));
+  await t.yenile();
+  expect(getir).toHaveBeenCalledTimes(0);
+  await Promise.all([t.iste(), t.iste()]);
+  await t.iste();
+  expect(getir).toHaveBeenCalledTimes(1);
+  expect(yazilan.map((d) => d?.durum)).toEqual(['yukleniyor', 'hata']);
+  await t.tekrar();
+  await t.iste();
+  expect(getir).toHaveBeenCalledTimes(2);
+  /* Yenileme düşerse eldeki liste kalıyor. */
+  await t.yenile();
+  expect(getir).toHaveBeenCalledTimes(3);
+  expect(yazilan.at(-1)).toEqual({ durum: 'veri', veri: [1] });
+});
+
+test('ana sayfa: açılış yüklemesi Popüler ve Son Başvuru sorgusunu çağırmıyor', () => {
+  const k = ANA();
+  expect(parca(k, 'const yukle = useCallback(', 'useEffect(() => {')).not.toMatch(/populerIlanlar|sonBasvuruIlanlari|\.iste\(/);
+  expect(k.match(/\.iste\(\)/g)).toHaveLength(2);
 });
 
 test('onaylı şirketler: yalnız verified, bir kez okunur; düşen istek bellekte kalmaz', async () => {

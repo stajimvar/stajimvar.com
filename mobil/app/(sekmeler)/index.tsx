@@ -16,7 +16,7 @@ import { Pano } from '../../src/bilesenler/anasayfa/Pano';
 import { anaSayfaBannerlari, anaSayfaDuyurulari, istanbulBugun, kariyerTakvimi, tarihMetni } from '../../src/ortak/ortak';
 import { bosluk } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
-import { anaSayfaVerisi, onayliSirketler, populerIlanlar, sonBasvuruIlanlari, type AnaSayfaVerisi } from '../../src/veri/ana-sayfa';
+import { anaSayfaVerisi, onayliSirketler, populerIlanlar, sonBasvuruIlanlari, tembelYukleyici, type AnaSayfaVerisi, type TembelDurum } from '../../src/veri/ana-sayfa';
 import { acikFirsatlar, type Firsat } from '../../src/veri/firsat';
 import { useOturum } from '../../src/veri/hesap';
 import { supabaseAl } from '../../src/veri/istemci';
@@ -29,19 +29,34 @@ import { ogrenciVeIlerleme } from '../../src/veri/profil';
   pano, arama, kategoriler, öne çıkan ilanlar, karşılama ya da profil
   kartı, dönem bannerları, Kariyerini Geliştir, Duyurular, Kariyer Takvimi.
 
-  Katalog hatası yalnız ilan bölümünü etkiler. Fırsat ve ek ilan sorguları
-  düşerse o veriye bağlı bölüm çizilmez; "yok" denmez.
+  Katalog hatası yalnız ilan bölümünü etkiler. Fırsat sorgusu düşerse o
+  veriye bağlı bölüm çizilmez; "yok" denmez.
+
+  Popüler ve Son Başvuru açılışta okunmuyor, sekmesine ilk dokununca
+  okunuyor. Son Başvuru listesi aşağıdaki Duyurular ve Kariyer Takvimi'nin
+  de verisi; en yakın tarihler eksik kalmasın diye sayfa ilk kaydırıldığında
+  da isteniyor (iki yol tek isteği paylaşıyor).
 */
 type Durum = YuklemeSonucu<AnaSayfaVerisi> | { durum: 'yukleniyor' };
 type OgrenciSonucu = { kullaniciId: string; veri: Awaited<ReturnType<typeof ogrenciVeIlerleme>> };
+
+const BOS_LISTE: IlanOzeti[] = [];
 
 export default function AnaSayfa() {
   const yukleyici = useMemo(() => ilanYukleyici(() => anaSayfaVerisi(supabaseAl())), []);
   const [durum, setDurum] = useState<Durum>({ durum: 'yukleniyor' });
   const [yenileniyor, setYenileniyor] = useState(false);
   const [firsatlar, setFirsatlar] = useState<Firsat[] | null>(null);
-  const [populer, setPopuler] = useState<IlanOzeti[]>([]);
-  const [sonBasvuru, setSonBasvuru] = useState<IlanOzeti[]>([]);
+  const [populer, setPopuler] = useState<TembelDurum<IlanOzeti[]>>(null);
+  const [sonBasvuruDurumu, setSonBasvuru] = useState<TembelDurum<IlanOzeti[]>>(null);
+  const tembel = useMemo(
+    () => ({
+      populer: tembelYukleyici(() => populerIlanlar(supabaseAl()), setPopuler),
+      'son-basvuru': tembelYukleyici(() => sonBasvuruIlanlari(supabaseAl()), setSonBasvuru),
+    }),
+    [],
+  );
+  const sonBasvuru = sonBasvuruDurumu?.durum === 'veri' ? sonBasvuruDurumu.veri : BOS_LISTE;
   const oturum = useOturum();
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
   const ogrenciId = oturum.durum === 'giris' && oturum.rol === 'student' ? oturum.kullaniciId : null;
@@ -51,6 +66,8 @@ export default function AnaSayfa() {
       if (yenileme) {
         setYenileniyor(true);
         void onayliSirketler(supabaseAl(), true);
+        void tembel.populer.yenile();
+        void tembel['son-basvuru'].yenile();
       } else setDurum({ durum: 'yukleniyor' });
       yukleyici.yukle().then((sonuc) => {
         setYenileniyor(false);
@@ -59,11 +76,8 @@ export default function AnaSayfa() {
         setDurum((onceki) => (yenileme && sonuc.durum === 'hata' && onceki.durum === 'veri' ? onceki : sonuc));
       });
       acikFirsatlar().then(setFirsatlar, () => setFirsatlar((o) => o ?? []));
-      const ek = (is: Promise<IlanOzeti[]>, yaz: (v: IlanOzeti[]) => void) => is.then((v) => v.length > 0 && yaz(v), () => undefined);
-      void ek(populerIlanlar(supabaseAl()), setPopuler);
-      void ek(sonBasvuruIlanlari(supabaseAl()), setSonBasvuru);
     },
-    [yukleyici],
+    [yukleyici, tembel],
   );
 
   useEffect(() => {
@@ -124,6 +138,7 @@ export default function AnaSayfa() {
     <ScrollView
       style={s.sayfa}
       contentContainerStyle={s.icerik}
+      onScrollBeginDrag={() => void tembel['son-basvuru'].iste()}
       refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
     >
       <Pano />
@@ -137,7 +152,9 @@ export default function AnaSayfa() {
       <OneCikanIlanlar
         durum={durum}
         populer={populer}
-        sonBasvuru={sonBasvuru}
+        sonBasvuru={sonBasvuruDurumu}
+        onSekme={(id) => void tembel[id].iste()}
+        onSekmeTekrar={(id) => void tembel[id].tekrar()}
         ogrenci={ogrenci}
         ogrenciBekleniyor={oturum.durum === 'yukleniyor' || (ogrenciId !== null && !okunan)}
         kullaniciId={kullaniciId}

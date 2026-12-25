@@ -6,11 +6,11 @@
  * · Ekler: web queries/anasayfa.ts'teki iki küçük sorgu (Popüler, Son
  *   Başvuru), onaylı şirketler ve açık fırsatlar. O dosya tarayıcı
  *   istemcisine bağlı olduğu için sorgular burada ince kopya; süzgeç ve sıra
- *   aynı. Her ek kendi başına düşebilir: düşen bölüm çizilmez, sayfa kalır.
+ *   aynı. Popüler ve Son Başvuru açılışta okunmuyor (tembelYukleyici).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { istanbulBugun, LISTING_COLUMNS } from '../ortak/ortak';
-import { ilanOzeti, katalogSayfasi, ZAMAN_ASIMI_MS, type IlanOzeti, type KatalogSatiri, type KatalogSayfasi } from './katalog';
+import { ilanOzeti, ilanYukleyici, katalogSayfasi, ZAMAN_ASIMI_MS, type IlanOzeti, type KatalogSatiri, type KatalogSayfasi, type YuklemeSonucu } from './katalog';
 
 /** Web AnaSayfaVitrini ONE_CIKAN_ADEDI: her sekmede altı kart. */
 export const ONE_CIKAN_ADEDI = 6;
@@ -29,6 +29,32 @@ export async function anaSayfaVerisi(istemci: SupabaseClient, sure = ZAMAN_ASIMI
   return anaSayfaOzeti(await katalogSayfasi(istemci, { kapsam: 'all' }, sure));
 }
 
+export type TembelDurum<T> = YuklemeSonucu<T> | { durum: 'yukleniyor' } | null;
+
+/**
+ * İlk ihtiyaçta okunan veri. `iste` yalnız hiç okunmadıysa istek açar; hata
+ * sonrası yeniden deneme `tekrar` ile. `yenile` yalnız daha önce istenmişse
+ * okur ve düşerse eldeki listeyi korur. null: henüz istenmedi.
+ */
+export function tembelYukleyici<T>(getir: () => Promise<T>, yaz: (d: TembelDurum<T>) => void) {
+  const yukleyici = ilanYukleyici(getir);
+  let durum: TembelDurum<T> = null;
+  const ayarla = (d: TembelDurum<T>) => yaz((durum = d));
+  const oku = async () => {
+    const sonuc = await yukleyici.yukle();
+    if (sonuc && !(sonuc.durum === 'hata' && durum?.durum === 'veri')) ayarla(sonuc);
+  };
+  const tekrar = () => {
+    ayarla({ durum: 'yukleniyor' });
+    return oku();
+  };
+  return {
+    iste: async () => (durum ? undefined : tekrar()),
+    tekrar,
+    yenile: async () => (durum ? oku() : undefined),
+  };
+}
+
 const SECIM = `${LISTING_COLUMNS}, companies ( name, logo_url )`;
 const ozetle = (d: unknown) => ((d ?? []) as KatalogSatiri[]).map(ilanOzeti);
 
@@ -42,7 +68,8 @@ export async function populerIlanlar(istemci: SupabaseClient): Promise<IlanOzeti
     .order('applicants_count', { ascending: false })
     .order('posted_at', { ascending: false, nullsFirst: false })
     .limit(ONE_CIKAN_ADEDI);
-  return error ? [] : ozetle(data);
+  if (error) throw new Error(error.message);
+  return ozetle(data);
 }
 
 /** Son başvurusu bugün ya da sonra olanlar, en yakın önce (web fetchSonBasvuruIlanlari; gün İstanbul'a göre). */
@@ -54,7 +81,8 @@ export async function sonBasvuruIlanlari(istemci: SupabaseClient): Promise<IlanO
     .gte('application_deadline', istanbulBugun())
     .order('application_deadline', { ascending: true })
     .limit(ONE_CIKAN_ADEDI);
-  return error ? [] : ozetle(data);
+  if (error) throw new Error(error.message);
+  return ozetle(data);
 }
 
 /*

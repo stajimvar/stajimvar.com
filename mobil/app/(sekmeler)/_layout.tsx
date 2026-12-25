@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Simge, type SimgeAdi } from '../../src/bilesenler/Simge';
 import { giriseGit } from '../../src/bilesenler/yonlendirme';
@@ -30,16 +30,16 @@ const simge = (ad: SimgeAdi) =>
     );
   };
 
+/*
+  Marka web Logo.tsx gibi YAZI, görsel değil: sistem yazı tipi (webin yığını da
+  Roboto / San Francisco), 28 piksel, 900, harf aralığı -0,03em. Web pikseli
+  sabit; büyük yazı ayarında 56'lık başlıktan taşmasın diye ölçeklenmiyor.
+*/
 function Logo() {
   return (
-    <Image
-      source={require('../../assets/logo-yazi.png')}
-      style={s.logo}
-      resizeMode="contain"
-      accessibilityRole="image"
-      accessibilityLabel="StajımVar"
-      accessibilityIgnoresInvertColors
-    />
+    <Text style={s.logo} allowFontScaling={false} numberOfLines={1} accessibilityRole="header" accessibilityLabel="StajımVar">
+      Stajım<Text style={s.logoVar}>Var</Text>
+    </Text>
   );
 }
 
@@ -223,7 +223,8 @@ export default function SekmeDuzeni() {
 
 /* Logo 988×338; başlık yüksekliğine sığan genişlik. */
 const s = StyleSheet.create({
-  logo: { width: 120, height: 41 },
+  logo: { fontSize: 28, lineHeight: 36, fontWeight: '900', letterSpacing: -0.84, color: '#101828', includeFontPadding: false, textAlignVertical: 'center' },
+  logoVar: { color: renk.vurgu },
   zil: { width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center' },
   basili: { opacity: 0.6 },
   sekmeKutusu: { width: 48, height: 28, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
