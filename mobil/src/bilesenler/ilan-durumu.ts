@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onayliSirketler } from '../veri/ana-sayfa';
 import { basvuruKayitlari, type BasvuruKaydi } from '../veri/basvurular';
+import { firsatKaydet, firsatKaydiniKaldir, kayitliFirsatKimlikleri } from '../veri/firsat';
 import { supabaseAl } from '../veri/istemci';
 import { ilaniKaydet, kaydiKaldir, kayitliKimlikler } from '../veri/kayitli';
 import { giriseGit } from './yonlendirme';
@@ -19,34 +20,49 @@ export type KayitGorunumu = 'misafir' | 'kayitli' | 'kayitsiz' | 'bilinmiyor';
   simge çizilmez ('bilinmiyor'): bilinmeyen durum "kaydedilmemiş" gibi
   gösterilmez. Misafirde simge girişe götürür.
 */
-export function useKayitlar(kullaniciId: string | null) {
+type KayitDeposu = {
+  oku: (kullaniciId: string) => Promise<Set<string>>;
+  ekle: (kullaniciId: string, id: string) => Promise<unknown>;
+  kaldir: (kullaniciId: string, id: string) => Promise<unknown>;
+};
+const ILANLAR: KayitDeposu = { oku: (k) => kayitliKimlikler(k), ekle: (k, id) => ilaniKaydet(k, id), kaldir: (k, id) => kaydiKaldir(k, id) };
+const FIRSATLAR: KayitDeposu = {
+  oku: async (k) => new Set(await kayitliFirsatKimlikleri(k)),
+  ekle: (k, id) => firsatKaydet(k, id),
+  kaldir: (k, id) => firsatKaydiniKaldir(k, id),
+};
+
+/** Fırsat kartları: aynı kural, saved_opportunities tablosu. */
+export const useFirsatKayitlari = (kullaniciId: string | null) => useKayitlar(kullaniciId, FIRSATLAR);
+
+export function useKayitlar(kullaniciId: string | null, depo: KayitDeposu = ILANLAR) {
   const [kayit, setKayit] = useState<{ kullaniciId: string; idler: Set<string> } | null>(null);
   useFocusEffect(
     useCallback(() => {
       if (!kullaniciId) return;
       let canli = true;
-      kayitliKimlikler(kullaniciId).then(
+      depo.oku(kullaniciId).then(
         (idler) => canli && setKayit({ kullaniciId, idler }),
         () => canli && setKayit(null),
       );
       return () => {
         canli = false;
       };
-    }, [kullaniciId]),
+    }, [kullaniciId, depo]),
   );
   const bilinen = kullaniciId && kayit?.kullaniciId === kullaniciId ? kayit.idler : null;
   const bilinenRef = useRef(bilinen);
   bilinenRef.current = bilinen;
   const mesgul = useRef(false);
 
-  /* Kimlik değişmeyen işlev: listedeki memo'lu satırlar kaydet'e basılınca topluca yeniden çizilmesin. */
+  /* false yalnız istek düştüğünde: ayrıntı ekranı nedenini yazıyor. Kimlik değişmeyen işlev: listedeki memo'lu satırlar kaydet'e basılınca topluca yeniden çizilmesin. */
   const degistir = useCallback(
-    async (ilanId: string) => {
+    async (ilanId: string): Promise<boolean> => {
       if (!kullaniciId) {
         giriseGit();
-        return;
+        return true;
       }
-      if (!bilinenRef.current || mesgul.current) return;
+      if (!bilinenRef.current || mesgul.current) return true;
       const kayitliydi = bilinenRef.current.has(ilanId);
       const yaz = (ekle: boolean) =>
         setKayit((o) => {
@@ -59,16 +75,18 @@ export function useKayitlar(kullaniciId: string | null) {
       mesgul.current = true;
       yaz(!kayitliydi);
       try {
-        if (kayitliydi) await kaydiKaldir(kullaniciId, ilanId);
-        else await ilaniKaydet(kullaniciId, ilanId);
+        if (kayitliydi) await depo.kaldir(kullaniciId, ilanId);
+        else await depo.ekle(kullaniciId, ilanId);
+        return true;
       } catch {
         /* İstek düştü: görünüm geri alınır. */
         yaz(kayitliydi);
+        return false;
       } finally {
         mesgul.current = false;
       }
     },
-    [kullaniciId],
+    [kullaniciId, depo],
   );
 
   const gorunum = (id: string): KayitGorunumu => (!kullaniciId ? 'misafir' : !bilinen ? 'bilinmiyor' : bilinen.has(id) ? 'kayitli' : 'kayitsiz');

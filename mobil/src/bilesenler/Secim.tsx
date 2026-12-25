@@ -79,12 +79,12 @@ export function SecimKutusu<T extends string>(p: { baslik: string; secili: T; se
 }
 
 /** Onay kutusu ya da tek seçim satırı, sağda ilan sayısı (web SecenekSatiri). */
-export function SecenekSatiri({ tip, etiket, adet, secili, onPress }: { tip: 'checkbox' | 'radio'; etiket: string; adet?: number; secili: boolean; onPress: () => void }) {
+export function SecenekSatiri({ tip, etiket, adet, birim = 'ilan', secili, onPress }: { tip: 'checkbox' | 'radio'; etiket: string; adet?: number; birim?: string; secili: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole={tip}
       accessibilityState={{ checked: secili }}
-      accessibilityLabel={adet === undefined ? etiket : `${etiket}, ${adet} ilan`}
+      accessibilityLabel={adet === undefined ? etiket : `${etiket}, ${adet} ${birim}`}
       onPress={onPress}
       style={({ pressed }) => [s.secenek, pressed && s.basili]}
     >

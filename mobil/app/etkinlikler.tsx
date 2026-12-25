@@ -1,10 +1,11 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
-import { BASLIK } from '../src/bilesenler/HesapFormu';
+import { LOGO_BASLIK } from '../src/bilesenler/Logo';
 import { Rozet } from '../src/bilesenler/Rozet';
+import { SayfaBasligi } from '../src/bilesenler/SayfaBasligi';
+import { Simge } from '../src/bilesenler/Simge';
 import { bosluk, kose, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { etkinlikTarihi, etkinlikYeri, yayindakiEtkinlikler, type Etkinlik } from '../src/veri/etkinlik';
@@ -44,7 +45,7 @@ export default function Etkinlikler() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Etkinlikler')} />
+      <Stack.Screen options={LOGO_BASLIK('Etkinlikler')} />
       {durum.durum === 'hata' ? (
         <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} sunucuMetni="Etkinlikler şu an yüklenemedi." />
       ) : durum.durum === 'yukleniyor' ? (
@@ -54,6 +55,7 @@ export default function Etkinlikler() {
       ) : (
         <FlatList
           data={durum.etkinlikler}
+          ListHeaderComponent={<SayfaBasligi baslik="Etkinlikler" />}
           keyExtractor={(e) => e.id}
           contentContainerStyle={s.icerik}
           ItemSeparatorComponent={() => <View style={{ height: bosluk.m }} />}
@@ -91,8 +93,8 @@ function EtkinlikKarti({ etkinlik }: { etkinlik: Etkinlik }) {
         <Text style={yazi.kartBasligi} numberOfLines={2}>
           {etkinlik.baslik}
         </Text>
-        {tarih ? <Satir simge="calendar-outline" metin={tarih} /> : null}
-        {yer ? <Satir simge="location-outline" metin={yer} /> : null}
+        {tarih ? <Satir simge="calendar" metin={tarih} /> : null}
+        {yer ? <Satir simge="map-pin" metin={yer} /> : null}
       </View>
     </Pressable>
   );
@@ -115,15 +117,15 @@ function KartGorseli({ adres }: { adres: string | null }) {
   }
   return (
     <View style={[s.gorsel, s.gorselYok]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <Ionicons name="calendar-outline" size={28} color={renk.vurgu} />
+      <Simge ad="calendar" boyut={26} renk={renk.vurgu} />
     </View>
   );
 }
 
-function Satir({ simge, metin }: { simge: 'calendar-outline' | 'location-outline'; metin: string }) {
+function Satir({ simge, metin }: { simge: 'calendar' | 'map-pin'; metin: string }) {
   return (
     <View style={s.satir}>
-      <Ionicons name={simge} size={14} color={renk.soluk} />
+      <Simge ad={simge} boyut={14} renk={renk.silik} />
       <Text style={[yazi.kucuk, s.satirMetni]} numberOfLines={1}>
         {metin}
       </Text>
@@ -150,7 +152,7 @@ const s = StyleSheet.create({
     padding: bosluk.m,
     backgroundColor: renk.yuzey,
     borderWidth: 1,
-    borderColor: renk.kenar,
+    borderColor: renk.griKenar,
     borderRadius: kose.l,
   },
   gorsel: { width: 96, height: 96, borderRadius: kose.m, backgroundColor: renk.iskelet },

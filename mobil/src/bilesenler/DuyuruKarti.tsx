@@ -1,9 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { bosluk, kose, yazi } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import { duyuruZamani, tarihKutusu, type Duyuru } from '../veri/gundem';
+import { Simge } from './Simge';
 
 /*
   DUYURU KARTI (Ana Sayfa "Gündemden Öne Çıkanlar" ve Gündem ekranı ortak).
@@ -31,7 +31,7 @@ export function DuyuruKarti({ duyuru, kaynak }: { duyuru: Duyuru; kaynak: string
         </View>
       ) : (
         <View style={s.tarih}>
-          <Ionicons name="newspaper-outline" size={22} color={renk.vurgu} />
+          <Simge ad="file-text" boyut={21} renk={renk.vurgu} />
         </View>
       )}
       <View style={s.metinler}>
@@ -43,7 +43,7 @@ export function DuyuruKarti({ duyuru, kaynak }: { duyuru: Duyuru; kaynak: string
         </Text>
         {zaman ? <Text style={yazi.kucuk}>{zaman}</Text> : null}
       </View>
-      <Ionicons name="open-outline" size={18} color={renk.soluk} />
+      <Simge ad="external-link" boyut={16} renk={renk.silik} />
     </Pressable>
   );
 }
@@ -57,7 +57,7 @@ const s = StyleSheet.create({
     padding: bosluk.m,
     backgroundColor: renk.yuzey,
     borderWidth: 1,
-    borderColor: renk.kenar,
+    borderColor: renk.griKenar,
     borderRadius: kose.l,
   },
   tarih: {

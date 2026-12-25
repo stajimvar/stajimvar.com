@@ -11,13 +11,6 @@ import { SITE_ADRESI } from './ilan-bicimi';
 
 export type Hedef = { tur: 'ilanlar' } | { tur: 'sekme'; yol: string } | { tur: 'yigin'; yol: string } | { tur: 'web'; adres: string };
 
-/* Mobilde "Programlar" tek kategori değil; açık kayıtların çoğu ve Erasmus'un tamamı yurt dışı programı. */
-const FIRSAT_YOLU: Record<string, string> = {
-  burslar: '/firsatlar',
-  programlar: '/firsatlar/yurt-disi',
-  yarismalar: '/firsatlar/yarismalar',
-};
-
 export function uygulamaHedefi(href: string): Hedef {
   const [yol, sorgu = ''] = href.split('?');
   if (yol === '/staj-ilanlari') return { tur: 'ilanlar' };
@@ -26,7 +19,7 @@ export function uygulamaHedefi(href: string): Hedef {
   if (yol === '/agim') return { tur: 'sekme', yol: '/topluluk' };
   if (yol === '/firsatlar') {
     const kategori = /(?:^|&)kategori=([a-z-]+)/.exec(sorgu)?.[1] ?? '';
-    return { tur: 'yigin', yol: FIRSAT_YOLU[kategori] ?? '/firsatlar' };
+    return { tur: 'yigin', yol: kategori ? `/firsatlar?kategori=${kategori}` : '/firsatlar' };
   }
   const firsat = /^\/firsatlar\/([^/]+)$/.exec(yol);
   if (firsat) return { tur: 'yigin', yol: `/firsat/${firsat[1]}` };

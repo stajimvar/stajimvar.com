@@ -4,14 +4,11 @@
  */
 import { istanbulBugun } from '../src/ortak/ortak';
 import {
-  FIRSAT_KATEGORILERI,
   firsata,
   firsatAyrintisi,
   firsatKaydet,
   firsatKaydiniKaldir,
-  firsatSayilari,
-  kategoriBul,
-  kategoriFirsatlari,
+  listeFirsatlari,
   kaydedilenFirsatlar,
   dogrulanmisTutar,
   dogrulanmisUygunluk,
@@ -41,18 +38,6 @@ const satir = (ek: Record<string, unknown>) => ({
   ...ek,
 });
 
-test('kategoriler: beş kart, KYK ile diğer burslar ayrı; vakıf ve etkinlik yok', () => {
-  expect(FIRSAT_KATEGORILERI.map((k) => k.kimlik)).toEqual(['kyk', 'diger-burslar', 'destek-genclik', 'yurt-disi', 'yarismalar']);
-  expect(kategoriBul('kyk')?.turler).toEqual(['kyk']);
-  expect([...(kategoriBul('diger-burslar')?.turler ?? [])].sort()).toEqual(['scholarship', 'student_support']);
-  expect(kategoriBul('yurt-disi')?.turler).toEqual(['international']);
-  const tum = FIRSAT_KATEGORILERI.flatMap((k) => [...k.turler]);
-  expect(tum).not.toContain('career_day');
-  expect(tum).not.toContain('career_fair');
-  expect(new Set(tum).size).toBe(tum.length);
-  expect(kategoriBul('vakif')).toBeNull();
-});
-
 test('istanbulBugun web bugunTR ile aynı günü veriyor (gece yarısı sınırı dahil)', () => {
   const bugunTR = (d: Date) =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -62,46 +47,20 @@ test('istanbulBugun web bugunTR ile aynı günü veriyor (gece yarısı sınır�
   expect(istanbulBugun(new Date('2026-12-12T21:00:00Z'))).toBe('2026-12-13');
 });
 
-test('sayılar: açık yayın süzgeci, tek sorgu, tanınmayan tür sayılmaz, sıfırlar korunur', async () => {
-  const z = zincir({
-    data: [
-      { id: '1', opportunity_type: 'kyk' },
-      { id: '2', opportunity_type: 'kyk' },
-      { id: '3', opportunity_type: 'scholarship' },
-      { id: '4', opportunity_type: 'student_support' },
-      { id: '5', opportunity_type: 'international' },
-      { id: '6', opportunity_type: 'career_fair' },
-      { id: '7', opportunity_type: 'bilinmeyen' },
-    ],
-    error: null,
-  });
+test('liste: web fetchOpportunities süzgeci ve sırası; arşiv yalnız süresi dolanlar, yeniden eskiye', async () => {
+  const z = zincir({ data: [satir({ cities: ['İzmir', '', null], countries: null, event_mode: 'online' })], error: null });
   const from = jest.fn(() => z);
-  const sayilar = await firsatSayilari({ from } as never, '2026-12-13');
-  expect(from).toHaveBeenCalledTimes(1);
-  expect(from).toHaveBeenCalledWith('opportunities');
+  const [f] = await listeFirsatlari(false, { from } as never, '2026-12-13');
+  expect(from.mock.calls).toEqual([['opportunities']]);
   expect(z.eq).toHaveBeenCalledWith('status', 'published');
-  expect(z.or).toHaveBeenCalledWith('application_deadline.is.null,application_deadline.gte.2026-12-13');
-  expect(sayilar).toEqual({ kyk: 2, 'diger-burslar': 2, 'destek-genclik': 0, 'yurt-disi': 1, yarismalar: 0 });
-});
-
-test('kategori listesi: tür süzgeci + web filtreleri ve web sırası', async () => {
-  const z = zincir({
-    data: [
-      satir({ id: 'a', title: 'Takvimsiz', application_deadline: null, published_at: null }),
-      satir({ id: 'b', title: 'Geç', application_deadline: '2027-03-01' }),
-      satir({ id: 'c', title: 'Yakın', application_deadline: '2026-12-20' }),
-      satir({ id: 'd', title: 'Yeni', application_deadline: null, published_at: '2026-12-10T08:00:00+00:00' }),
-    ],
-    error: null,
-  });
-  const liste = await kategoriFirsatlari('diger-burslar', { from: () => z } as never, '2026-12-13');
-  expect(z.eq).toHaveBeenCalledWith('status', 'published');
-  expect(z.in).toHaveBeenCalledWith('opportunity_type', expect.arrayContaining(['scholarship', 'student_support']));
-  expect((z.in.mock.calls[0] as unknown[][])[1]).not.toContain('kyk');
   expect(z.or).toHaveBeenCalledWith('application_deadline.is.null,application_deadline.gte.2026-12-13');
   expect(z.order).toHaveBeenCalledWith('application_deadline', { ascending: true, nullsFirst: false });
-  /* firsatSirala varsayılanı: tarihi olanlar yakından uzağa, sonra yeni, sonra diğer. */
-  expect(liste.map((f) => f.id)).toEqual(['c', 'b', 'd', 'a']);
+  expect([f.cities, f.countries, f.eventMode]).toEqual([['İzmir'], [], 'online']);
+  const a = zincir({ data: [], error: null });
+  await listeFirsatlari(true, { from: () => a } as never, '2026-12-13');
+  expect(a.eq).toHaveBeenCalledWith('status', 'expired');
+  expect(a.or).not.toHaveBeenCalled();
+  expect(a.order).toHaveBeenCalledWith('application_deadline', { ascending: false, nullsFirst: false });
 });
 
 test('dönüştürücü: web adları, sayılar, logo yedeği', () => {
@@ -185,7 +144,7 @@ test('son başvuru rozeti: kapandı, yakın, uzak, tarihsiz', () => {
 });
 
 test('hata: ham ileti çevrilip fırlatılır', async () => {
-  await expect(firsatSayilari({ from: () => zincir({ data: null, error: { message: 'TypeError: Network request failed' } }) } as never)).rejects.toThrow(
+  await expect(listeFirsatlari(false, { from: () => zincir({ data: null, error: { message: 'TypeError: Network request failed' } }) } as never)).rejects.toThrow(
     'Bağlantı kurulamadı',
   );
 });

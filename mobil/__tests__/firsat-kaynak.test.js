@@ -17,6 +17,8 @@ const DOSYALAR = [
   'app/firsatlar/[kategori].tsx',
   'app/firsat/[id].tsx',
   'app/kaydedilen-firsatlar.tsx',
+  'src/bilesenler/FirsatKarti.tsx',
+  'src/bilesenler/FirsatSuzgecPaneli.tsx',
 ];
 
 test('opportunities tablosuna yazma yok; yalnız saved_opportunities insert/delete', () => {
@@ -55,15 +57,14 @@ test('ana sayfa: Burslar ve Tüm Fırsatlar kutucukları /firsatlar adresine gid
   expect(k).toMatch(/kutular\.filter\(\(k\) => k\.var\)/);
 });
 
-test('Burslar ekranı: başlık, iki parçalı seçici ve tek parça kategorileri', () => {
+/* 25 Aralık 2026 (web telefon görünümü): kategori ayrı ekran değil, Fırsatlar'ın süzgeci. */
+test('Fırsatlar: kategori yalnız kutucuklarda, arama ve sıralama panelde tekrar yok, eski adres yönleniyor', () => {
   const k = kod('app/firsatlar/index.tsx');
-  expect(k).toMatch(/BASLIK\('Burslar'\)/);
-  expect(k).toMatch(/BURS_SEKMELERI\.map/);
-  expect(k).toMatch(/sekmeKategorileri\(sekme\)\.filter\(\(k\) => sayilar\[k\.kimlik\] > 0\)/);
-  expect(k).toMatch(/useState<BursSekmesi>\('burslar'\)/);
-  expect(k).toMatch(/accessibilityRole="tab"/);
-  /* Rota ve kategori ekranına gidiş aynı. */
-  expect(k).toMatch(/router\.push\(\{ pathname: '\/firsatlar\/\[kategori\]', params: \{ kategori: k\.kimlik \} \}\)/);
+  expect(k.match(/degis\(\{ kategori:/g)).toHaveLength(1);
+  const panel = kod('src/bilesenler/FirsatSuzgecPaneli.tsx');
+  expect(panel).not.toMatch(/siralama|Fırsat ara|kategori:/);
+  expect(panel).toMatch(/s\.kategori === 'burslar' \?/);
+  expect(kod('app/firsatlar/[kategori].tsx')).toMatch(/<Redirect href=\{\{ pathname: '\/firsatlar', params: \{ kategori:/);
 });
 
 /*
@@ -87,7 +88,7 @@ test('Hesap ve Ayarlar\'da Fırsatlarım (kaydedilen fırsatlar) Kaydedilenler s
 
 test('fırsat ekranları sunucu hatasında kendi cümlesini gösterir', () => {
   expect(oku('app/firsatlar/index.tsx')).toMatch(/sunucuMetni="Fırsatlar şu an yüklenemedi\."/);
-  expect(oku('app/firsatlar/[kategori].tsx')).toMatch(/sunucuMetni="Fırsatlar şu an yüklenemedi\."/);
+  expect(oku('app/kaydedilen-firsatlar.tsx')).toMatch(/sunucuMetni="Fırsatlar şu an yüklenemedi\."/);
 });
 
 /*

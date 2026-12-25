@@ -214,3 +214,15 @@ export { bolumeGoreSirala, bolumunAlani } from '../../../src/lib/bolum-eslestirm
 export { BOLUM_ADLARI } from '../../../src/data/bolum-adlari.mjs';
 /* Yaz stajı ekranı: hangi ilan ve hangi yıl (web /staj-ilanlari/yaz-staji ile tek kural). */
 export { baslikYillari, yazStajiIlaniMi, yazStajiYili, yilYazanSayisi } from '../../../src/lib/seo/yaz-staji.mjs';
+/*
+  Fırsatlar telefon görünümü (25 Aralık 2026): web OpportunitiesPage ve
+  OpportunityDetailPage'in kategori, öne çıkan, arama, durum ve tarih kuralları.
+*/
+export { FIRSAT_KATEGORILERI, KATEGORI_ETIKETLERI, yurtDisiFirsatMi } from '../../../src/lib/firsat-kategori.mjs';
+export { oneCikanFirsatlar } from '../../../src/lib/one-cikan-firsatlar.mjs';
+export { firsatAramaEslesiyor } from '../../../src/lib/firsat-aramasi.mjs';
+export { daysUntilDeadline, OPPORTUNITY_STATUS_LABELS, opportunityStatus } from '../../../src/lib/opportunity-domain.mjs';
+export { TUP_RENKLERI, tupDolulugu, tupDurumu, tupErisilebilirAd, tupMetni } from '../../../src/lib/zaman-tupu.mjs';
+export { turkiyeGeneliMi } from '../../../src/lib/burs-kesif.mjs';
+export { aciklamaYapili } from '../../../src/lib/firsat-aciklama.mjs';
+export { kisaTarihMetni } from '../../../src/lib/tarih.mjs';
