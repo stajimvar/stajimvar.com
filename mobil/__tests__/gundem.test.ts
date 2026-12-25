@@ -108,14 +108,11 @@ const { readFileSync } = require('fs') as { readFileSync: (yol: string, kod: str
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { join } = require('path') as { join: (...p: string[]) => string };
 
-test('kaynak: universite_duyurulari tablosuna doğrudan okuma yok; ekranlar misafir cümlesini taşıyor', () => {
+test('kaynak: universite_duyurulari tablosuna doğrudan okuma yok; ekran misafir cümlesini taşıyor', () => {
   const veri = readFileSync(join(__dirname, '../src/veri/gundem.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   expect(veri).not.toMatch(/\.from\(/);
   expect(veri).toMatch(/\.rpc\('kampusum', \{\}\)/);
-  for (const yol of ['../app/gundem.tsx', '../app/(sekmeler)/index.tsx']) {
-    const k = readFileSync(join(__dirname, yol), 'utf8');
-    expect([yol, k.includes('Giriş yaptığında üniversitenin resmî duyuruları burada görünür.')]).toEqual([yol, true]);
-  }
+  expect(readFileSync(join(__dirname, '../app/gundem.tsx'), 'utf8')).toContain('Giriş yaptığında üniversitenin resmî duyuruları burada görünür.');
   expect(readFileSync(join(__dirname, '../app/gundem.tsx'), 'utf8')).toMatch(/BASLIK\('Gündem'\)/);
 });
 
@@ -126,16 +123,6 @@ test('kaynak: universite_duyurulari tablosuna doğrudan okuma yok; ekranlar misa
   ve rolü okunamayan hesap eski cümleyi korur (karar rol + veriye göre).
 */
 test('okul yok: şirket hesabına ayrı cümle, diğer rollerde öğrenci cümlesi korunuyor', () => {
-  const SIRKET = 'Gündem, öğrenci hesaplarında üniversitenin resmî duyurularını gösterir.';
-  const ana = readFileSync(join(__dirname, '../app/(sekmeler)/index.tsx'), 'utf8');
-  const ozet = ana.slice(ana.indexOf('function GundemOzeti('), ana.indexOf('function GundemSeridi('));
-  const okulYok = ozet.slice(ozet.indexOf("g.durum === 'okul-yok' ?"), ozet.indexOf("g.durum === 'kaynak-yok' ?"));
-  expect(okulYok).toMatch(/oturum\.rol === 'company' \? \(/);
-  expect(okulYok.indexOf(SIRKET)).toBeGreaterThan(okulYok.indexOf("oturum.rol === 'company'"));
-  expect(okulYok.indexOf('Profiline üniversiteni eklediğinde okulunun resmî duyuruları burada görünür.')).toBeGreaterThan(okulYok.indexOf(SIRKET));
-  /* Yalnız şirket ayrılıyor: yönetici ya da öğrenci rolü bu dalda adıyla anılmıyor. */
-  expect(okulYok).not.toMatch(/'admin'|'student'/);
-
   const ekran = readFileSync(join(__dirname, '../app/gundem.tsx'), 'utf8');
   expect(ekran).toMatch(/if \(gundem\.durum === 'okul-yok' && rol === 'company'\) \{\s*return <Text[^>]*>Gündem, öğrenci hesaplarında üniversitenin resmî duyurularını gösterir\.<\/Text>;/);
   expect(ekran).toContain('Profilinde üniversite yazmıyor. Eklediğinde okulunun resmî duyuruları burada görünür.');

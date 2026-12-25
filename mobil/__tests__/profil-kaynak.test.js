@@ -40,14 +40,9 @@ const TAMAMLAMA = kod('src/bilesenler/ProfilTamamlama.tsx');
 const PARCA = kod('src/bilesenler/ProfilParcalari.tsx');
 const KISI = kod('app/kisi/[kullaniciAdi].tsx');
 
-test('alt sekme çubuğu aynen: beş sekme, aynı sıra ve simgeler', () => {
+test('alt sekme çubuğu: beş sekme, webin telefon sırası (25 Aralık 2026)', () => {
   const sekmeler = [...DUZEN.matchAll(/<Tabs\.Screen\s+name="([^"]+)"/g)].map((m) => m[1]);
-  expect(sekmeler).toEqual(['index', 'ilanlar', 'topluluk', 'mesajlar', 'profil']);
-  const basliklar = [...DUZEN.matchAll(/title: '([^']+)'/g)].map((m) => m[1]);
-  expect(basliklar).toEqual(['Ana Sayfa', 'İlanlar', 'Topluluk', 'Mesajlar', 'Profil']);
-  for (const [dolu, cizgi] of [['home', 'home-outline'], ['briefcase', 'briefcase-outline'], ['people', 'people-outline'], ['chatbubbles', 'chatbubbles-outline'], ['person', 'person-outline']]) {
-    expect([dolu, DUZEN.includes(`simge('${dolu}', '${cizgi}')`)]).toEqual([dolu, true]);
-  }
+  expect(sekmeler).toEqual(['index', 'ilanlar', 'topluluk', 'rehber', 'profil']);
 });
 
 /*
@@ -56,20 +51,17 @@ test('alt sekme çubuğu aynen: beş sekme, aynı sıra ve simgeler', () => {
 */
 test('Profil v5 başlığı: + | logo | ☰, zil yok; öteki sekmelerde zil aynen', () => {
   /* Genel başlıkta zil aynen (öteki sekmeler). */
-  expect(DUZEN).toMatch(/screenOptions=\{\{\s*headerRight: kullaniciId \? \(\) => <Zil kullaniciId=\{kullaniciId\} \/> : undefined,/);
+  expect(DUZEN).toMatch(/screenOptions=\{\{\s*headerTitle: Logo,\s*headerTitleAlign: 'center',\s*headerRight: \(\) => <BaslikSag kullaniciId=\{kullaniciId\} \/>,/);
   const profilEkrani = DUZEN.slice(DUZEN.indexOf('name="profil"'), DUZEN.indexOf('</Tabs>'));
-  expect(profilEkrani).toMatch(/headerTitle: Logo,\s*headerTitleAlign: 'center',/);
   /* Misafirde ☰ yok; profil başlığında zil yerine yalnız menü. */
   expect(profilEkrani).toMatch(/headerRight: kullaniciId \? ProfilMenusu : undefined/);
   expect(profilEkrani).not.toMatch(/Zil/);
-  const menu = DUZEN.slice(DUZEN.indexOf('function ProfilMenusu'), DUZEN.indexOf('function usePaylasabilir('));
+  const menu = DUZEN.slice(DUZEN.indexOf('function ProfilMenusu'), DUZEN.indexOf('function BaslikSag('));
   expect(menu).not.toMatch(/Zil/);
   expect(menu).toMatch(/accessibilityLabel="Hesap ve Ayarlar"/);
   expect(menu).toMatch(/router\.push\('\/hesap-ayarlar'\)/);
   expect(menu).toMatch(/<Ionicons name="menu-outline"/);
   expect(DUZEN).not.toMatch(/settings-outline|ProfilBasligiSag/);
-  /* Ana Sayfa başlığı aynen logo (ana sayfa v3 başlığı ayrı: ana-sayfa.test.ts). */
-  expect(DUZEN).toMatch(/name="index"\s+options=\{\{\s*title: 'Ana Sayfa',\s*tabBarAccessibilityLabel: 'Ana Sayfa',\s*headerTitle: Logo,\s*headerTitleAlign: 'center',/);
 });
 
 /*

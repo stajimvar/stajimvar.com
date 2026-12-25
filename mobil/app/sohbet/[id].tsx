@@ -316,7 +316,7 @@ export default function SohbetEkrani() {
         <Stack.Screen options={BASLIK('Sohbet')} />
         <Text style={yazi.bolumBasligi}>Sohbet bulunamadı</Text>
         <Text style={yazi.ikincil}>Bu sohbet artık yok ya da sana açık değil.</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.navigate('/mesajlar')} style={s.ikinciDugme}>
+        <Pressable accessibilityRole="button" onPress={() => router.dismissTo('/mesajlar')} style={s.ikinciDugme}>
           <Text style={s.ikinciDugmeMetni}>Mesajlara dön</Text>
         </Pressable>
       </ScrollView>

@@ -152,3 +152,36 @@ export { yilBulunmaEki } from '../../../src/lib/tarih.mjs';
 */
 export { kullaniciAdiNormalize } from '../../../src/lib/sosyal-kullanici-adi.mjs';
 export { ogrenciKimligiGorunurMu } from '../../../src/lib/sosyal-profil-kimligi.mjs';
+/*
+  Telefon görünümü (25 Aralık 2026): ana sayfa ve İlanlar web'le aynı
+  kurallardan çiziliyor — kart etiketleri, "Başvuruldu", başvuru sayısı eşiği,
+  uyum eşiği, banner ve duyuru takvimi, şirket üçlüsü, "Senin İçin" ve
+  sıralama. Hepsi saf; Intl yalnız DateTimeFormat. ulke-adi.ts ve
+  karar-seridi.mjs bilerek yok: ikisi de Intl.DisplayNames kuruyor, Hermes'te yok.
+*/
+export {
+  basvurulduMu,
+  gosterilecekBasvuru,
+  gosterilecekUyum,
+  ilanEtiketleri,
+  sonBasvuruDurumu,
+} from '../../../src/lib/ilan-kart-etiketleri.mjs';
+export { ANASAYFA_PANO_ARALIGI, ANASAYFA_PANOSU } from '../../../src/lib/anasayfa-panosu.mjs';
+export { anaSayfaBannerlari } from '../../../src/lib/anasayfa-bannerlari.mjs';
+export { anaSayfaDuyurulari } from '../../../src/lib/anasayfa-takvimi.mjs';
+export { kariyerTakvimi } from '../../../src/lib/kariyer-takvimi.mjs';
+export { firsatKategorisi } from '../../../src/lib/firsat-kategori.mjs';
+export { adSatirlari, sirketUclusu, UCLU } from '../../../src/lib/sirket-uclusu.mjs';
+export { seninIcinSec, uygunlukOlcer } from '../../../src/lib/senin-icin.mjs';
+export {
+  ilanKarsilastirici,
+  SIRALAMA_SECENEKLERI,
+  tamKatalogGerekir,
+  VARSAYILAN_SIRALAMA,
+  type SiralamaDegeri,
+} from '../../../src/lib/ilan-siralama.mjs';
+export { COGRAFYA, ilanCografyasi } from '../../../src/lib/ilan-cografyasi.mjs';
+export { ilanKonumEtiketi } from '../../../src/lib/sehir.ts';
+export { tarihMetni } from '../../../src/lib/tarih.mjs';
+export { calculateInternshipMatch } from '../../../src/utils/matchingEngine.ts';
+export type { InternshipListing } from '../../../src/types.ts';

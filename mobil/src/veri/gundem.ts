@@ -41,9 +41,6 @@ export type Gundem =
       kaynakOkundu: boolean;
     };
 
-/** Ana sayfada gösterilen en çok duyuru (sunucu zaten en çok 4 veriyor). */
-export const ANA_SAYFA_DUYURU_ADEDI = 3;
-
 const metin = (d: unknown): string | null => (typeof d === 'string' && d.trim() ? d.trim() : null);
 
 /** RPC yanıtından ekran durumu; web kampusCoz + KampusumPaneli dallanmasının mobil karşılığı. */

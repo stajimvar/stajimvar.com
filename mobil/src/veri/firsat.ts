@@ -89,6 +89,8 @@ export type Firsat = {
   repayable?: boolean;
   applicationStartAt?: string;
   applicationDeadline?: string;
+  /* Yalnız ana sayfa takviminde okunuyor (kariyer etkinliğinin başlangıcı). */
+  startsAt?: string;
   applicationUrl?: string;
   sourceUrl: string;
   status: string;
@@ -127,6 +129,7 @@ export const firsata = (row: any): Firsat => ({
   repayable: row.repayable == null ? undefined : Boolean(row.repayable),
   applicationStartAt: yoksa(row.application_start_at),
   applicationDeadline: yoksa(row.application_deadline),
+  startsAt: yoksa(row.starts_at),
   applicationUrl: yoksa(row.application_url),
   sourceUrl: row.source_url ?? '',
   status: row.status,
@@ -157,6 +160,22 @@ export async function firsatSayilari(istemci = supabaseAl(), bugun = istanbulBug
     if (kategori) sayilar[kategori.kimlik] += 1;
   }
   return sayilar;
+}
+
+/*
+  ANA SAYFA (25 Aralık 2026): web'in fetchOpportunities'i ile aynı süzgeç ve
+  sıra, yalnız ana sayfanın okuduğu sütunlar. `description` banner kuralının
+  (erasmusFirsatiMi) baktığı alan olduğu için burada.
+*/
+export async function acikFirsatlar(istemci = supabaseAl(), bugun = istanbulBugun()): Promise<Firsat[]> {
+  const { data, error } = await istemci
+    .from('opportunities')
+    .select('id,slug,title,organization_name,opportunity_type,short_description,description,application_deadline,starts_at')
+    .eq('status', 'published')
+    .or(acikYayin(bugun))
+    .order('application_deadline', { ascending: true, nullsFirst: false });
+  if (error) throw hata(error.message);
+  return ((data ?? []) as unknown[]).map(firsata);
 }
 
 /** Kategorinin açık fırsatları, web'in varsayılan liste sırasıyla (kişiselleştirme yok). */

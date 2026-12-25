@@ -1,15 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
-import { KapsamSecici } from '../../src/bilesenler/KapsamSecici';
-import { KarsiGorseli } from '../../src/bilesenler/KarsiGorseli';
-import { ayniGunMu, gunAyraci, saatMetni, sonMesajOnizlemesi } from '../../src/ortak/ortak';
-import { bosluk, kose, yazi } from '../../src/tema/olcu';
-import { renk } from '../../src/tema/renkler';
-import { useOturum } from '../../src/veri/hesap';
-import { hataTuru, type KatalogHataTuru } from '../../src/veri/katalog';
+import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
+import { BASLIK } from '../src/bilesenler/HesapFormu';
+import { KapsamSecici } from '../src/bilesenler/KapsamSecici';
+import { KarsiGorseli } from '../src/bilesenler/KarsiGorseli';
+import { ayniGunMu, gunAyraci, saatMetni, sonMesajOnizlemesi } from '../src/ortak/ortak';
+import { bosluk, kose, yazi } from '../src/tema/olcu';
+import { renk } from '../src/tema/renkler';
+import { useOturum } from '../src/veri/hesap';
+import { hataTuru, type KatalogHataTuru } from '../src/veri/katalog';
 import {
   anDamgasi,
   gelenKutusunuDinle,
@@ -21,7 +22,7 @@ import {
   useOnPlanda,
   type SohbetKutusu,
   type SohbetOzeti,
-} from '../../src/veri/mesaj';
+} from '../src/veri/mesaj';
 
 /*
   MESAJLAR (mobil B6-4): web'in SohbetListesi'nin karşılığı.
@@ -47,7 +48,21 @@ const BOS: Record<SohbetKutusu, { baslik: string; metin: string }> = {
 
 const kutuyaCevir = (k: unknown): SohbetKutusu => (k === 'istekler' ? 'istekler' : 'gelen');
 
-export default function MesajlarSekmesi() {
+/*
+  Sekme değil yığın ekranı (25 Aralık 2026): web telefonda olduğu gibi
+  Topluluk başlığındaki simgeden, bildirimden ya da sohbetten açılıyor.
+  Başlık ve geri düğmesi oturum durumundan bağımsız her zaman var.
+*/
+export default function MesajlarEkrani() {
+  return (
+    <>
+      <Stack.Screen options={BASLIK('Mesajlar')} />
+      <MesajlarIcerigi />
+    </>
+  );
+}
+
+function MesajlarIcerigi() {
   const oturum = useOturum();
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
   const parametre = useLocalSearchParams<{ kutu?: string }>();

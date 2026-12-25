@@ -94,8 +94,8 @@ test('Profil v5: başkasının profili aynı üst bloğu kullanıyor ve eylemsiz
   expect(KISI).toMatch(/<Stack\.Screen options=\{BASLIK\('Profil'\)\} \/>/);
 });
 
-test('alt sekme listesi ve sırası değişmedi', () => {
-  expect([...DUZEN.matchAll(/<Tabs\.Screen\s+name="([^"]+)"/g)].map((m) => m[1])).toEqual(['index', 'ilanlar', 'topluluk', 'mesajlar', 'profil']);
+test('/kisi sekme değil', () => {
+  expect([...DUZEN.matchAll(/<Tabs\.Screen\s+name="([^"]+)"/g)].map((m) => m[1])).toEqual(['index', 'ilanlar', 'topluluk', 'rehber', 'profil']);
   /* /kisi bir sekme değil, yığın ekranı. */
   expect(DUZEN).not.toMatch(/kisi/);
 });

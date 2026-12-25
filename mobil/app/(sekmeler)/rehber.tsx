@@ -1,18 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
-import { BASLIK } from '../../src/bilesenler/HesapFormu';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { logoPaleti, renk } from '../../src/tema/renkler';
 import { sayiMetni } from '../../src/veri/ilan-bicimi';
 import { hataTuru, type KatalogHataTuru } from '../../src/veri/katalog';
 import { aramaYeterliMi, konuSayilari, rehberAra, rehberleriOku, type Rehber } from '../../src/veri/rehber';
-import { RehberKarti } from './konu/[konu]';
+import { RehberKarti } from '../rehber/konu/[konu]';
 
 /*
-  REHBER (mobil B6-3): arama kutusu ve konular, alt alta. Konu kartları
+  REHBER (mobil B6-3; 25 Aralık 2026'dan beri alt menü sekmesi, adres aynı): arama kutusu ve konular, alt alta. Konu kartları
   fırsat kategorileriyle aynı dil (app/firsatlar/index.tsx); rehberi
   olmayan konu çizilmez. Yatay çip satırı yok (kullanıcı kuralı): konu
   seçimi bu ekranın kendisi. Arama yazınca konu kartlarının yerini 77
@@ -54,7 +53,6 @@ export default function RehberEkrani() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Rehber')} />
       {durum.durum === 'hata' ? (
         <BaglantiHatasi tur={durum.tur} onTekrar={() => yukle()} sunucuMetni="Rehberler şu an yüklenemedi." />
       ) : (

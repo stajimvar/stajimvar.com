@@ -1,31 +1,27 @@
 /**
- * ANA SAYFA VERİSİ — SALT OKUNUR (mobil B2c, B5b ile sadeleşti; 12 Aralık 2026)
+ * ANA SAYFA VERİSİ — SALT OKUNUR (25 Aralık 2026, web telefon görünümü)
  *
- * Tek katalog RPC isteği ('all' kapsamı, İlanlar ile aynı kaynak):
- *   · toplam ilan / şirket / şehir: sunucunun total, companyTotal, cityTotal
- *   · Son ilanlar: ilk sayfanın ilk ilanları (sunucunun sırasıyla)
- * B5b'de Keşfet kutuları (Türkiye / Uzaktan) kalktı; onlar için açılan
- * ikinci 'remote' isteği ve ülke dağılımı okuması da gereksizleşti.
- * 0 olan sayı ekranda yazılmaz (Ana Sayfa kuralı); tahmin yok.
+ * · Ana istek: katalog RPC'sinin ilk sayfası ('all'). Yeni İlanlar ve Senin
+ *   İçin sekmeleri, Staj İlanları ve Yurt Dışı kutucukları buradan.
+ * · Ekler: web queries/anasayfa.ts'teki iki küçük sorgu (Popüler, Son
+ *   Başvuru), onaylı şirketler ve açık fırsatlar. O dosya tarayıcı
+ *   istemcisine bağlı olduğu için sorgular burada ince kopya; süzgeç ve sıra
+ *   aynı. Her ek kendi başına düşebilir: düşen bölüm çizilmez, sayfa kalır.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { katalogSayfasi, ZAMAN_ASIMI_MS, type IlanOzeti, type KatalogSayfasi } from './katalog';
+import { istanbulBugun, LISTING_COLUMNS } from '../ortak/ortak';
+import { ilanOzeti, katalogSayfasi, ZAMAN_ASIMI_MS, type IlanOzeti, type KatalogSatiri, type KatalogSayfasi } from './katalog';
 
-export const YENI_ILAN_ADEDI = 5;
+/** Web AnaSayfaVitrini ONE_CIKAN_ADEDI: her sekmede altı kart. */
+export const ONE_CIKAN_ADEDI = 6;
 
-export type AnaSayfaVerisi = {
-  toplam: number;
-  sirketToplam: number;
-  sehirToplam: number;
-  yeniler: IlanOzeti[];
-};
+export type AnaSayfaVerisi = { toplam: number; yurtDisi: number; ilanlar: IlanOzeti[] };
 
 export function anaSayfaOzeti(tum: KatalogSayfasi): AnaSayfaVerisi {
   return {
     toplam: tum.toplam,
-    sirketToplam: tum.sirketToplam,
-    sehirToplam: tum.sehirToplam,
-    yeniler: tum.ilanlar.slice(0, YENI_ILAN_ADEDI),
+    yurtDisi: tum.ulkeler.filter((u) => u.code.toUpperCase() !== 'TR' && u.code !== 'remote').reduce((t, u) => t + u.count, 0),
+    ilanlar: tum.ilanlar,
   };
 }
 
@@ -33,21 +29,51 @@ export async function anaSayfaVerisi(istemci: SupabaseClient, sure = ZAMAN_ASIMI
   return anaSayfaOzeti(await katalogSayfasi(istemci, { kapsam: 'all' }, sure));
 }
 
-/*
-  KARŞILAMA (ana sayfa v2): saat İstanbul'a göre — telefonun saat dilimi
-  yurt dışında başka olsa da site Türkiye saatiyle konuşuyor. Türkiye
-  2016'dan beri sabit UTC+3 (ilan-bicimi.ts TR_FARK_MS ile aynı varsayım);
-  Intl saat dilimi verisine bağlı kalmıyor. Üç selam (kullanıcı kararı):
-  05–11 "Günaydın", 12–17 "İyi günler", gerisi "İyi akşamlar".
-*/
-export function selamlama(simdi: Date = new Date()): 'Günaydın' | 'İyi günler' | 'İyi akşamlar' {
-  const saat = (simdi.getUTCHours() + 3) % 24;
-  if (saat >= 5 && saat < 12) return 'Günaydın';
-  if (saat >= 12 && saat < 18) return 'İyi günler';
-  return 'İyi akşamlar';
+const SECIM = `${LISTING_COLUMNS}, companies ( name, logo_url )`;
+const ozetle = (d: unknown) => ((d ?? []) as KatalogSatiri[]).map(ilanOzeti);
+
+/** En çok başvuru alan yayındaki ilanlar; sıfır başvurulu ilan "popüler" sayılmaz (web fetchPopulerIlanlar). */
+export async function populerIlanlar(istemci: SupabaseClient): Promise<IlanOzeti[]> {
+  const { data, error } = await istemci
+    .from('listings')
+    .select(SECIM)
+    .eq('status', 'published')
+    .gt('applicants_count', 0)
+    .order('applicants_count', { ascending: false })
+    .order('posted_at', { ascending: false, nullsFirst: false })
+    .limit(ONE_CIKAN_ADEDI);
+  return error ? [] : ozetle(data);
 }
 
-/** Profildeki tam addan ilk ad; ad yoksa null (karşılama satırı çizilmez). */
-export function ilkAd(ad: string): string | null {
-  return ad.trim().split(/\s+/)[0] || null;
+/** Son başvurusu bugün ya da sonra olanlar, en yakın önce (web fetchSonBasvuruIlanlari; gün İstanbul'a göre). */
+export async function sonBasvuruIlanlari(istemci: SupabaseClient): Promise<IlanOzeti[]> {
+  const { data, error } = await istemci
+    .from('listings')
+    .select(SECIM)
+    .eq('status', 'published')
+    .gte('application_deadline', istanbulBugun())
+    .order('application_deadline', { ascending: true })
+    .limit(ONE_CIKAN_ADEDI);
+  return error ? [] : ozetle(data);
+}
+
+/*
+  ONAYLI ŞİRKETLER (companies.verified, herkese açık). Web görünen kartların
+  şirketlerini soruyor; burada onaylıların tamamı bir kez okunuyor ve iki
+  ekran paylaşıyor: liste kaydıkça yeni istek açılmasın. Düşerse bellekte
+  tutulmaz, tik çizilmez.
+*/
+let onayli: Promise<Set<string>> | null = null;
+export function onayliSirketler(istemci: SupabaseClient, yenile = false): Promise<Set<string>> {
+  if (onayli && !yenile) return onayli;
+  const is: Promise<Set<string>> = (async () => {
+    const { data, error } = await istemci.from('companies').select('id').eq('verified', true);
+    if (error) throw new Error(error.message);
+    return new Set(((data ?? []) as Array<{ id: string }>).map((s) => s.id));
+  })().catch(() => {
+    if (onayli === is) onayli = null;
+    return new Set<string>();
+  });
+  onayli = is;
+  return is;
 }
