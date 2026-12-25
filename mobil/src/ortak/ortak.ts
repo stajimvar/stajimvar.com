@@ -202,3 +202,13 @@ export { ilanBolumBaglantilari } from '../../../src/lib/ilan-bolum-baglantisi.mj
 export { ilanSehirBaglantisi } from '../../../src/lib/seo/sehir-sayfalari.mjs';
 export { sonKontrolMetni } from '../../../src/lib/zaman.ts';
 export { listingSlug, slugify } from '../../../src/lib/slug.ts';
+/*
+  İlanlar süzgeç paneli (25 Aralık 2026): seçenek ve eleme kuralları web
+  MatchedInternshipsView ile aynı modüllerden.
+*/
+export { alanaUyuyorMu, alanSecenekleri } from '../../../src/lib/ilan-alan-suzgeci.mjs';
+export { ilanIli } from '../../../src/lib/ilan-ili.mjs';
+export { IL_YOK_CUMLESI, ilSecenekleri } from '../../../src/lib/anasayfa-arama.mjs';
+export { BOLUM_YOK, bolumeGoreAyir } from '../../../src/lib/ilan-bolumu.mjs';
+export { bolumeGoreSirala, bolumunAlani } from '../../../src/lib/bolum-eslestirme.mjs';
+export { BOLUM_ADLARI } from '../../../src/data/bolum-adlari.mjs';
