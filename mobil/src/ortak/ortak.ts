@@ -212,3 +212,5 @@ export { IL_YOK_CUMLESI, ilSecenekleri } from '../../../src/lib/anasayfa-arama.m
 export { BOLUM_YOK, bolumeGoreAyir } from '../../../src/lib/ilan-bolumu.mjs';
 export { bolumeGoreSirala, bolumunAlani } from '../../../src/lib/bolum-eslestirme.mjs';
 export { BOLUM_ADLARI } from '../../../src/data/bolum-adlari.mjs';
+/* Yaz stajı ekranı: hangi ilan ve hangi yıl (web /staj-ilanlari/yaz-staji ile tek kural). */
+export { baslikYillari, yazStajiIlaniMi, yazStajiYili, yilYazanSayisi } from '../../../src/lib/seo/yaz-staji.mjs';

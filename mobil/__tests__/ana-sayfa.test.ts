@@ -107,7 +107,7 @@ test('web adresleri: karşılığı olan ekran, olmayan stajimvar.com; panodaki 
   expect(uygulamaHedefi('/firsatlar?kategori=yarismalar')).toEqual({ tur: 'yigin', yol: '/firsatlar/yarismalar' });
   expect(uygulamaHedefi('/firsatlar/kimlik-1')).toEqual({ tur: 'yigin', yol: '/firsat/kimlik-1' });
   expect(uygulamaHedefi('/ilan/kimlik-2')).toEqual({ tur: 'yigin', yol: '/ilan/kimlik-2' });
-  expect(uygulamaHedefi('/staj-ilanlari/yaz-staji')).toEqual({ tur: 'web', adres: 'https://stajimvar.com/staj-ilanlari/yaz-staji' });
+  expect(uygulamaHedefi('/staj-ilanlari/yaz-staji')).toEqual({ tur: 'yigin', yol: '/yaz-staji' });
   expect(ANASAYFA_PANOSU.map((b) => uygulamaHedefi(b.href).tur)).toEqual(['ilanlar', 'web', 'sekme', 'yigin', 'sekme']);
 });
 
