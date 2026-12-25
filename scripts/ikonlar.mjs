@@ -10,7 +10,7 @@
  * ÜRETİLENLER
  * -----------
  * public/logo.png            arayüzdeki amblem (daire dışı saydam)
- * public/favicon.png         sekme simgesi
+ * public/favicon*.png        sekme simgesi ve Google sonucu (yazı logosu)
  * public/apple-touch-icon.png iOS ana ekran (yazı logosu, assets/logo-yazi-kaynak.jpg)
  * public/icon-yazi-*.png     Android ana ekran, manifest (yazı logosu)
  * public/icon-192/512.png    PWA (purpose: any)
@@ -139,7 +139,9 @@ async function yaziLogosu(boyut, doluluk) {
 
 const uretilecek = [
   ['logo.png', () => daireAmblem(512)],
-  ['favicon.png', () => daireAmblem(32)],
+  ['favicon.png', () => yaziLogosu(32, 0.96)],
+  ['favicon-48.png', () => yaziLogosu(48, 0.96)],
+  ['favicon-96.png', () => yaziLogosu(96, 0.96)],
   ['icon-192.png', () => daireAmblem(192)],
   ['icon-512.png', () => daireAmblem(512)],
   ['apple-touch-icon.png', () => yaziLogosu(180, 0.84)],
