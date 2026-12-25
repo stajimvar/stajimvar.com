@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router, Stack } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../src/bilesenler/HesapFormu';
 import { Simge, type SimgeAdi } from '../src/bilesenler/Simge';
@@ -70,6 +70,8 @@ let onizlemeSayaci = 0;
 export default function PaylasimOlusturEkrani() {
   const oturum = useOturum();
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
+  const kok = useRef<ComponentRef<typeof View>>(null);
+  const [ustKenar, setUstKenar] = useState(0);
   const [hazirlik, setHazirlik] = useState<Hazirlik>({ durum: 'yukleniyor' });
   const [secilenler, setSecilenler] = useState<Onizleme[]>([]);
   const [aciklama, setAciklama] = useState('');
@@ -217,179 +219,182 @@ export default function PaylasimOlusturEkrani() {
   const dolu = secilenler.length >= EN_FAZLA_FOTOGRAF;
 
   return (
-    <View style={s.sayfa}>
+    <View ref={kok} style={s.sayfa} onLayout={() => kok.current?.measureInWindow((_x: number, y: number) => setUstKenar(y))}>
       {baslik}
-      <ScrollView contentContainerStyle={s.icerik} keyboardShouldPersistTaps="handled">
-        <View style={s.kart}>
-          <View style={s.secimSatiri}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: kilitli || dolu, busy: hazirlaniyor }}
-              onPress={fotografSec}
-              disabled={kilitli || dolu}
-              style={({ pressed }) => [s.secim, (pressed || kilitli || dolu) && s.basili]}
-            >
-              {hazirlaniyor ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="image" boyut={16} renk={renk.vurguKoyu} />}
-              <Text style={s.secimMetni}>{secilenler.length ? 'Fotoğraf ekle' : 'Fotoğraf seç'}</Text>
-            </Pressable>
-            <Text style={s.kucuk}>
-              {secilenler.length} / {EN_FAZLA_FOTOGRAF} fotoğraf
-            </Text>
-          </View>
-          <Text style={s.kucuk}>JPEG, PNG ya da WebP · her biri en çok 5 MB</Text>
-          {/* Seçim yokken boş kutu yok: doldurulacak sabit sayıda yer varmış gibi görünürdü. */}
-          {secilenler.map((g, i) => (
-            <View key={g.anahtar} style={s.gorsel}>
-              <View style={s.gorselUst}>
-                <Image source={{ uri: g.uri }} style={s.gorselResim} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors />
-                <View style={s.esnek}>
-                  <Text style={s.gorselAdi}>
-                    {i + 1}. fotoğraf{i === 0 ? ' (kapak)' : ''}
-                  </Text>
-                  <Text style={s.kucuk}>
-                    {g.genislik}×{g.yukseklik} piksel
-                  </Text>
+      {/* Birden çok fotoğrafta "Görselde ne var?" ve açıklama ekranın altına iniyor; klavyenin arkasında kalmasın. */}
+      <KeyboardAvoidingView style={s.sayfa} behavior="padding" keyboardVerticalOffset={ustKenar}>
+        <ScrollView contentContainerStyle={s.icerik} keyboardShouldPersistTaps="handled">
+          <View style={s.kart}>
+            <View style={s.secimSatiri}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: kilitli || dolu, busy: hazirlaniyor }}
+                onPress={fotografSec}
+                disabled={kilitli || dolu}
+                style={({ pressed }) => [s.secim, (pressed || kilitli || dolu) && s.basili]}
+              >
+                {hazirlaniyor ? <ActivityIndicator size="small" color={renk.vurgu} /> : <Simge ad="image" boyut={16} renk={renk.vurguKoyu} />}
+                <Text style={s.secimMetni}>{secilenler.length ? 'Fotoğraf ekle' : 'Fotoğraf seç'}</Text>
+              </Pressable>
+              <Text style={s.kucuk}>
+                {secilenler.length} / {EN_FAZLA_FOTOGRAF} fotoğraf
+              </Text>
+            </View>
+            <Text style={s.kucuk}>JPEG, PNG ya da WebP · her biri en çok 5 MB</Text>
+            {/* Seçim yokken boş kutu yok: doldurulacak sabit sayıda yer varmış gibi görünürdü. */}
+            {secilenler.map((g, i) => (
+              <View key={g.anahtar} style={s.gorsel}>
+                <View style={s.gorselUst}>
+                  <Image source={{ uri: g.uri }} style={s.gorselResim} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors />
+                  <View style={s.esnek}>
+                    <Text style={s.gorselAdi}>
+                      {i + 1}. fotoğraf{i === 0 ? ' (kapak)' : ''}
+                    </Text>
+                    <Text style={s.kucuk}>
+                      {g.genislik}×{g.yukseklik} piksel
+                    </Text>
+                  </View>
+                </View>
+                <TextInput
+                  value={g.alt ?? ''}
+                  onChangeText={(alt) => setSecilenler((l) => l.map((x) => (x.anahtar === g.anahtar ? { ...x, alt } : x)))}
+                  maxLength={ALT_METIN_SINIRI}
+                  editable={!gonderiliyor}
+                  placeholder="Görselde ne var? (isteğe bağlı)"
+                  placeholderTextColor={renk.soluk}
+                  accessibilityLabel={`${i + 1}. fotoğrafta ne var? İsteğe bağlı, ekran okuyucu için`}
+                  style={s.altMetin}
+                />
+                <View style={s.siraDugmeleri}>
+                  <SiraDugmesi simge="arrow-up" metin="Yukarı" etiket={`${i + 1}. fotoğrafı yukarı taşı`} kapali={kilitli || i === 0} onPress={() => tasi(i, -1)} />
+                  <SiraDugmesi simge="arrow-down" metin="Aşağı" etiket={`${i + 1}. fotoğrafı aşağı taşı`} kapali={kilitli || i === secilenler.length - 1} onPress={() => tasi(i, 1)} />
+                  <SiraDugmesi
+                    simge="trash-2"
+                    metin="Kaldır"
+                    etiket={`${i + 1}. fotoğrafı kaldır`}
+                    kapali={kilitli}
+                    onPress={() => setSecilenler((l) => l.filter((x) => x.anahtar !== g.anahtar))}
+                  />
                 </View>
               </View>
-              <TextInput
-                value={g.alt ?? ''}
-                onChangeText={(alt) => setSecilenler((l) => l.map((x) => (x.anahtar === g.anahtar ? { ...x, alt } : x)))}
-                maxLength={ALT_METIN_SINIRI}
-                editable={!gonderiliyor}
-                placeholder="Görselde ne var? (isteğe bağlı)"
-                placeholderTextColor={renk.soluk}
-                accessibilityLabel={`${i + 1}. fotoğrafta ne var? İsteğe bağlı, ekran okuyucu için`}
-                style={s.altMetin}
-              />
-              <View style={s.siraDugmeleri}>
-                <SiraDugmesi simge="arrow-up" metin="Yukarı" etiket={`${i + 1}. fotoğrafı yukarı taşı`} kapali={kilitli || i === 0} onPress={() => tasi(i, -1)} />
-                <SiraDugmesi simge="arrow-down" metin="Aşağı" etiket={`${i + 1}. fotoğrafı aşağı taşı`} kapali={kilitli || i === secilenler.length - 1} onPress={() => tasi(i, 1)} />
-                <SiraDugmesi
-                  simge="trash-2"
-                  metin="Kaldır"
-                  etiket={`${i + 1}. fotoğrafı kaldır`}
-                  kapali={kilitli}
-                  onPress={() => setSecilenler((l) => l.filter((x) => x.anahtar !== g.anahtar))}
-                />
+            ))}
+          </View>
+
+          <View style={s.kart}>
+            <Text style={s.kartBasligi}>Açıklama</Text>
+            <TextInput
+              value={aciklama}
+              onChangeText={setAciklama}
+              multiline
+              maxLength={ACIKLAMA_SINIRI}
+              editable={!gonderiliyor}
+              accessibilityLabel="Açıklama"
+              style={s.girdi}
+            />
+            <Text style={[s.kucuk, s.sayac]}>
+              {aciklama.length} / {ACIKLAMA_SINIRI}
+            </Text>
+          </View>
+
+          {!sirketMi ? (
+            <>
+              <View style={s.kart}>
+                <Text style={s.kartBasligi}>
+                  Paylaşım türü <Text style={s.istegeBagli}>(isteğe bağlı)</Text>
+                </Text>
+                <View style={s.turler} accessibilityLabel="Paylaşım türü">
+                  {PAYLASIM_TURLERI.map((t) => {
+                    const secili = tur === t.deger;
+                    return (
+                      <Pressable
+                        key={t.deger}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: secili, disabled: kilitli }}
+                        disabled={kilitli}
+                        /* Seçili türe yeniden dokunmak seçimi kaldırır (web'deki davranış). */
+                        onPress={() => setTur(secili ? null : t.deger)}
+                        style={({ pressed }) => [s.tur, secili && s.turSecili, pressed && s.basili]}
+                      >
+                        <Text style={[s.turMetni, secili && s.turMetniSecili]}>{t.etiket}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
-            </View>
-          ))}
-        </View>
 
-        <View style={s.kart}>
-          <Text style={s.kartBasligi}>Açıklama</Text>
-          <TextInput
-            value={aciklama}
-            onChangeText={setAciklama}
-            multiline
-            maxLength={ACIKLAMA_SINIRI}
-            editable={!gonderiliyor}
-            accessibilityLabel="Açıklama"
-            style={s.girdi}
-          />
-          <Text style={[s.kucuk, s.sayac]}>
-            {aciklama.length} / {ACIKLAMA_SINIRI}
-          </Text>
-        </View>
-
-        {!sirketMi ? (
-          <>
-            <View style={s.kart}>
-              <Text style={s.kartBasligi}>
-                Paylaşım türü <Text style={s.istegeBagli}>(isteğe bağlı)</Text>
-              </Text>
-              <View style={s.turler} accessibilityLabel="Paylaşım türü">
-                {PAYLASIM_TURLERI.map((t) => {
-                  const secili = tur === t.deger;
+              <View style={s.kart} accessibilityRole="radiogroup">
+                <Text style={s.kartBasligi}>Kimler görebilir?</Text>
+                {KITLELER.map((k) => {
+                  /* Üye olmayanda kapalı ama görünür: neden kapalı olduğu altta yazıyor. */
+                  const uyelikYok = k.id === 'alan-toplulugum' && !hazirlik.uyeMiyim;
+                  const secili = kitle === k.id;
                   return (
                     <Pressable
-                      key={t.deger}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: secili, disabled: kilitli }}
-                      disabled={kilitli}
-                      /* Seçili türe yeniden dokunmak seçimi kaldırır (web'deki davranış). */
-                      onPress={() => setTur(secili ? null : t.deger)}
-                      style={({ pressed }) => [s.tur, secili && s.turSecili, pressed && s.basili]}
+                      key={k.id}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: secili, disabled: kilitli || uyelikYok }}
+                      accessibilityLabel={`${k.etiket}. ${k.aciklama}`}
+                      disabled={kilitli || uyelikYok}
+                      onPress={() => setKitle(k.id)}
+                      style={({ pressed }) => [s.kitle, secili && s.kitleSecili, (pressed || uyelikYok) && s.basili]}
                     >
-                      <Text style={[s.turMetni, secili && s.turMetniSecili]}>{t.etiket}</Text>
+                      <View style={[s.radyo, secili && s.radyoSecili]}>{secili ? <View style={s.radyoIc} /> : null}</View>
+                      <View style={s.esnek}>
+                        <Text style={s.kitleAdi}>{k.etiket}</Text>
+                        <Text style={s.kucuk}>{k.aciklama}</Text>
+                      </View>
                     </Pressable>
                   );
                 })}
+                {!hazirlik.uyeMiyim ? (
+                  <>
+                    <Text style={s.kucuk}>
+                      {hazirlik.uyelik === 'hata'
+                        ? 'Grup üyeliğin okunamadı; "Alan grubum" bu yüzden kapalı. Paylaşımın bağlantılarına açılabilir.'
+                        : '"Alan grubum" alan grubuna katılınca açılıyor.'}
+                    </Text>
+                    <Pressable accessibilityRole="link" disabled={kilitli} onPress={() => router.push('/topluluklar')} style={({ pressed }) => [s.gruplar, pressed && s.basili]}>
+                      <Text style={s.gruplarMetni}>Alan grupları</Text>
+                    </Pressable>
+                  </>
+                ) : null}
               </View>
-            </View>
+            </>
+          ) : null}
 
-            <View style={s.kart} accessibilityRole="radiogroup">
-              <Text style={s.kartBasligi}>Kimler görebilir?</Text>
-              {KITLELER.map((k) => {
-                /* Üye olmayanda kapalı ama görünür: neden kapalı olduğu altta yazıyor. */
-                const uyelikYok = k.id === 'alan-toplulugum' && !hazirlik.uyeMiyim;
-                const secili = kitle === k.id;
-                return (
-                  <Pressable
-                    key={k.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: secili, disabled: kilitli || uyelikYok }}
-                    accessibilityLabel={`${k.etiket}. ${k.aciklama}`}
-                    disabled={kilitli || uyelikYok}
-                    onPress={() => setKitle(k.id)}
-                    style={({ pressed }) => [s.kitle, secili && s.kitleSecili, (pressed || uyelikYok) && s.basili]}
-                  >
-                    <View style={[s.radyo, secili && s.radyoSecili]}>{secili ? <View style={s.radyoIc} /> : null}</View>
-                    <View style={s.esnek}>
-                      <Text style={s.kitleAdi}>{k.etiket}</Text>
-                      <Text style={s.kucuk}>{k.aciklama}</Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-              {!hazirlik.uyeMiyim ? (
-                <>
-                  <Text style={s.kucuk}>
-                    {hazirlik.uyelik === 'hata'
-                      ? 'Grup üyeliğin okunamadı; "Alan grubum" bu yüzden kapalı. Paylaşımın bağlantılarına açılabilir.'
-                      : '"Alan grubum" alan grubuna katılınca açılıyor.'}
-                  </Text>
-                  <Pressable accessibilityRole="link" disabled={kilitli} onPress={() => router.push('/topluluklar')} style={({ pressed }) => [s.gruplar, pressed && s.basili]}>
-                    <Text style={s.gruplarMetni}>Alan grupları</Text>
-                  </Pressable>
-                </>
-              ) : null}
-            </View>
-          </>
-        ) : null}
+          {hata ? (
+            <Text style={s.hata} accessibilityLiveRegion="polite">
+              {hata}
+            </Text>
+          ) : null}
+          {ilerleme ? (
+            <Text style={[yazi.ikincil, s.kalin]} accessibilityLiveRegion="polite">
+              {ilerleme.yuklenen < ilerleme.toplam ? `Fotoğraflar yükleniyor… ${ilerleme.yuklenen} / ${ilerleme.toplam}` : 'Paylaşım tamamlanıyor…'}
+            </Text>
+          ) : null}
 
-        {hata ? (
-          <Text style={s.hata} accessibilityLiveRegion="polite">
-            {hata}
-          </Text>
-        ) : null}
-        {ilerleme ? (
-          <Text style={[yazi.ikincil, s.kalin]} accessibilityLiveRegion="polite">
-            {ilerleme.yuklenen < ilerleme.toplam ? `Fotoğraflar yükleniyor… ${ilerleme.yuklenen} / ${ilerleme.toplam}` : 'Paylaşım tamamlanıyor…'}
-          </Text>
-        ) : null}
-
-        <View style={s.eylemler}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: kilitli || secilenler.length === 0 }}
-            disabled={kilitli || secilenler.length === 0}
-            onPress={gonder}
-            style={({ pressed }) => [s.anaDugme, s.esnek, (pressed || kilitli || secilenler.length === 0) && s.basili]}
-          >
-            <Text style={s.anaDugmeMetni}>{gonderiliyor ? 'Paylaşılıyor…' : 'Paylaş'}</Text>
-          </Pressable>
-          {/* Gönderim sırasında kilitli: yarıda çıkmak sunucuda taslak bırakırdı. */}
-          <Pressable
-            accessibilityRole="button"
-            disabled={kilitli}
-            onPress={() => (router.canGoBack() ? router.back() : router.navigate('/topluluk'))}
-            style={({ pressed }) => [s.vazgec, (pressed || kilitli) && s.basili]}
-          >
-            <Text style={s.vazgecMetni}>Vazgeç</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
+          <View style={s.eylemler}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: kilitli || secilenler.length === 0 }}
+              disabled={kilitli || secilenler.length === 0}
+              onPress={gonder}
+              style={({ pressed }) => [s.anaDugme, s.esnek, (pressed || kilitli || secilenler.length === 0) && s.basili]}
+            >
+              <Text style={s.anaDugmeMetni}>{gonderiliyor ? 'Paylaşılıyor…' : 'Paylaş'}</Text>
+            </Pressable>
+            {/* Gönderim sırasında kilitli: yarıda çıkmak sunucuda taslak bırakırdı. */}
+            <Pressable
+              accessibilityRole="button"
+              disabled={kilitli}
+              onPress={() => (router.canGoBack() ? router.back() : router.navigate('/topluluk'))}
+              style={({ pressed }) => [s.vazgec, (pressed || kilitli) && s.basili]}
+            >
+              <Text style={s.vazgecMetni}>Vazgeç</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -439,7 +444,7 @@ const s = StyleSheet.create({
   siraKapali: { opacity: 0.4 },
   siraMetni: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: renk.metinKoyu },
   turler: { flexDirection: 'row', flexWrap: 'wrap', gap: bosluk.s },
-  tur: { minHeight: 44, justifyContent: 'center', borderRadius: kose.tam, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey, paddingHorizontal: bosluk.l },
+  tur: { minHeight: 44, justifyContent: 'center', borderRadius: kose.tam, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey, paddingHorizontal: bosluk.m },
   turSecili: { borderColor: renk.vurgu, backgroundColor: renk.vurgu },
   turMetni: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: renk.metinKoyu },
   turMetniSecili: { color: renk.vurguMetin },

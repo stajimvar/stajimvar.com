@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../../src/bilesenler/HesapFormu';
 import { MesajYazmaKutusu } from '../../src/bilesenler/MesajYazmaKutusu';
+import { useAltBosluk } from '../../src/bilesenler/useAltBosluk';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
@@ -29,7 +29,7 @@ export default function YeniSohbet() {
   const { kisi } = useLocalSearchParams<{ kisi: string }>();
   const oturum = useOturum();
   const benId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
-  const altBosluk = useSafeAreaInsets().bottom;
+  const altBosluk = useAltBosluk();
   const [durum, setDurum] = useState<Durum>({ tur: 'yukleniyor' });
   const [metin, setMetin] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);

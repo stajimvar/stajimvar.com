@@ -29,7 +29,7 @@ test('ekran yazmıyor: eylemler ayrı bileşende (KisiEylemleri) ve yalnız baş
   for (const yasak of [/Bağlan/, /Mesaj gönder|Mesaj at|>\s*Mesaj\s*</, /Takip et/, /baglantiKur|takipEt|insert\(|update\(|upsert\(|delete\(|\.rpc\(/, /Profili Düzenle|ArayisKarti|\/profil\/cv/]) {
     expect([String(yasak), yasak.test(KISI)]).toEqual([String(yasak), false]);
   }
-  expect(KISI).toMatch(/\{benimMi \? null : <KisiEylemleri /);
+  expect(KISI).toMatch(/\{ogrenciZiyareti \? <KisiEylemleri /);
   /* Ekrandaki tek düğmeler: misafir için Giriş yap ve hata için Tekrar dene (BaglantiHatasi). */
   expect(KISI.match(/accessibilityRole="button"/g)).toHaveLength(1);
   expect(KISI).toMatch(/router\.push\('\/giris'\)/);

@@ -12,12 +12,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../../src/bilesenler/HesapFormu';
 import { KarsiGorseli } from '../../src/bilesenler/KarsiGorseli';
 import { MesajYazmaKutusu } from '../../src/bilesenler/MesajYazmaKutusu';
 import { ayniGunMu, gorulduMu, gunAyraci, istekHakki, saatMetni } from '../../src/ortak/ortak';
+import { useAltBosluk } from '../../src/bilesenler/useAltBosluk';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
@@ -77,7 +77,7 @@ export default function SohbetEkrani() {
   const oturum = useOturum();
   const benId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
   const onPlanda = useOnPlanda();
-  const altBosluk = useSafeAreaInsets().bottom;
+  const altBosluk = useAltBosluk();
 
   const [asama, setAsama] = useState<Asama>({ tur: 'yukleniyor' });
   const [ozet, setOzet] = useState<SohbetOzeti | null>(null);

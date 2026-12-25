@@ -101,7 +101,8 @@ export function KisiHakkinda({ sehir, kulupler }: { sehir: string | null; kulupl
 const s = StyleSheet.create({
   kap: { gap: 10, marginHorizontal: 10 },
   kart: { padding: bosluk.l, gap: bosluk.s, borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey, ...golge },
-  ust: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
+  /* 44'lük dokunma alanı başlığı aşağı itmesin: iki kart aynı üst payda başlıyor. */
+  ust: { marginVertical: -10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   baslik: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: renk.metin },
   tumu: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
   tumuMetni: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.vurguKoyu },

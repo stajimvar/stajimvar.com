@@ -1,12 +1,12 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../../src/bilesenler/HesapFormu';
 import { usePaylasimEylemleri } from '../../src/bilesenler/PaylasimEylemleri';
 import { PaylasimKarti, useEtkilesim } from '../../src/bilesenler/PaylasimKarti';
 import { useYorumlar, YorumSatiri, YorumYazma } from '../../src/bilesenler/Yorumlar';
+import { useAltBosluk } from '../../src/bilesenler/useAltBosluk';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
@@ -43,7 +43,7 @@ export default function PaylasimAyrintisi() {
   const yrm = useYorumlar(typeof id === 'string' ? id : null);
   const { yenile: yorumlariOku, yorumlar } = yrm;
   const sirali = useMemo(() => yorumSirasi(yorumlar ?? []), [yorumlar]);
-  const altBosluk = useSafeAreaInsets().bottom;
+  const altBosluk = useAltBosluk();
   const kok = useRef<ComponentRef<typeof View>>(null);
   const [ustKenar, setUstKenar] = useState(0);
   const liste = useRef<FlatList<PaylasimYorumu>>(null);

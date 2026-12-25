@@ -466,9 +466,10 @@ const s = StyleSheet.create({
   bas: { gap: bosluk.m, marginBottom: bosluk.m },
   kartKabi: { marginHorizontal: 10 },
   hataAlani: { minHeight: 260 },
-  suzgec: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingHorizontal: 10 },
+  /* Paylar 360 dp'de beş hapı tek satırda tutacak kadar: 6'lık payda "Etkinlikler" tek başına alt satıra düşüyordu. */
+  suzgec: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, paddingHorizontal: 10 },
   hap: {
-    flexGrow: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6,
+    flexGrow: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
     borderRadius: kose.tam, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey,
   },
   hapEtkin: { borderColor: renk.vurgu, backgroundColor: renk.vurgu },

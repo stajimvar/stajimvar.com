@@ -7,6 +7,7 @@ import { bosluk, kose } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import type { ProfilSayaclari } from '../veri/profil-ozeti';
 import { gorselIndir, gorselOnbellektenAl, SOSYAL_AVATAR_KOVASI, type SosyalPaylasim } from '../veri/topluluk';
+import { KarsiGorseli } from './KarsiGorseli';
 import { Simge } from './Simge';
 
 type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
@@ -36,6 +37,7 @@ export function ProfilUstBlogu({
   kullaniciAdi,
   resmiMi,
   avatarYolu,
+  logo = null,
   sayac,
   biyografi,
   kurucuAdlari = [],
@@ -51,6 +53,8 @@ export function ProfilUstBlogu({
   avatarYolu: string | null;
   sayac: ProfilSayaclari | null;
   biyografi: string | null;
+  /** Şirket sayfasında fotoğrafın yerine logo. */
+  logo?: string | null;
   /** Kurucu Üye rozetinin kulüpleri; yalnız gerçek kayıttan (kurucu_uyeler). */
   kurucuAdlari?: string[];
   okul: string;
@@ -62,7 +66,7 @@ export function ProfilUstBlogu({
   return (
     <View style={s.ustBlok}>
       <View style={s.kimlik}>
-        <ProfilFotografi ad={ad} yol={avatarYolu} boyut={FOTO} />
+        {logo ? <KarsiGorseli ad={ad} logo={logo} boyut={FOTO} /> : <ProfilFotografi ad={ad} yol={avatarYolu} boyut={FOTO} />}
         <View style={s.kimlikMetin}>
           <View style={s.adSatiri}>
             <Text style={s.ad} numberOfLines={2} accessibilityRole="header">

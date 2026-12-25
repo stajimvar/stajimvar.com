@@ -215,7 +215,7 @@ function Kulupler() {
                   <KulupGorseli kulup={benimki} stil={s.benimkiGorsel} />
                   <View style={s.esnek}>
                     <Text style={s.benimkiUst}>{benimki.uyeMiyim ? 'Kulübün' : 'Bölümüne açık kulüp'}</Text>
-                    <Text style={s.benimkiAd} numberOfLines={2}>
+                    <Text style={s.benimkiAd} numberOfLines={3}>
                       {benimki.ad}
                     </Text>
                   </View>
@@ -421,7 +421,7 @@ const s = StyleSheet.create({
   },
   afis: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '42%', height: '100%' },
   eritme: { position: 'absolute', top: 0, bottom: 0, right: '22%', width: '24%', backgroundImage: 'linear-gradient(to right, #FFFFFF, rgba(255,255,255,0.8), rgba(255,255,255,0))' },
-  karsilamaMetni: { width: '64%', paddingLeft: bosluk.l, paddingRight: bosluk.s, paddingTop: bosluk.l, paddingBottom: bosluk.m },
+  karsilamaMetni: { width: '60%', paddingLeft: bosluk.l, paddingRight: bosluk.s, paddingTop: bosluk.l, paddingBottom: bosluk.m },
   rozet: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: kose.tam, backgroundColor: renk.vurguKenar },
   rozetMetni: { fontSize: 11, lineHeight: 16, fontWeight: '700', color: renk.vurguKoyu },
   karsilamaBasligi: { marginTop: bosluk.s, fontSize: 19, lineHeight: 24, fontWeight: '800', color: renk.metin },

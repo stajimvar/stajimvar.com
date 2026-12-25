@@ -151,6 +151,8 @@ export function KisiEylemleri({ benId, profil, ad }: { benId: string; profil: Ki
                 { simge: 'user-check', etiket: 'Bağlantıdasın, bağlantıyı kaldır' },
               )
             : null}
+          {/* Cümle düğmenin yerinde: tam satır alıp ⋯'nın solunda duruyor, boş satır bırakmıyor. */}
+          {g?.tur === 'cumle' ? <Text style={s.cumle}>{g.metin}</Text> : null}
         </View>
         <Pressable
           accessibilityRole="button"
@@ -167,7 +169,6 @@ export function KisiEylemleri({ benId, profil, ad }: { benId: string; profil: Ki
           {dugme('Reddet', () => void calistir(() => baglantiYanitla(benId, hedefId, 'red')), { simge: 'x' })}
         </View>
       ) : null}
-      {g?.tur === 'cumle' ? <Text style={s.cumle}>{g.metin}</Text> : null}
       {g?.tur === 'cumle' && g.profileGit ? (
         <Pressable accessibilityRole="link" onPress={() => router.navigate('/profil')} style={({ pressed }) => [s.baglanti, pressed && s.basili]}>
           <Text style={s.baglantiMetni}>Profiline git</Text>
@@ -196,7 +197,7 @@ const s = StyleSheet.create({
   metin: { flexShrink: 1, fontSize: 14, lineHeight: 18, fontWeight: '700', color: renk.metinKoyu, textAlign: 'center' },
   doluMetin: { color: renk.vurguMetin },
   nokta: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: renk.nokta, alignItems: 'center', justifyContent: 'center' },
-  cumle: { fontSize: 14, lineHeight: 20, color: renk.ikincil },
+  cumle: { flexBasis: '100%', fontSize: 14, lineHeight: 20, color: renk.ikincil },
   baglanti: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
   baglantiMetni: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.vurguKoyu, textDecorationLine: 'underline' },
   hata: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: '#B91C1C' },

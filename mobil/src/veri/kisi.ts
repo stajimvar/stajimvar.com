@@ -48,10 +48,12 @@ export interface KisiProfili {
   sirketId: string | null;
   /** Özel `sosyal-avatar` kovasında depolama yolu; adres değil. */
   avatarYolu: string | null;
+  /** Şirket sayfasının logosu (herkese açık adres); akıştaki kartla aynı kaynak. */
+  logoAdresi: string | null;
 }
 
 export const KISI_ALANLARI =
-  'profile_id, username, gorunen_ad, biyografi, sinif_etiketi, sehir, resmi_mi, sirket_id, avatar_path, created_at, departments ( ad )';
+  'profile_id, username, gorunen_ad, biyografi, sinif_etiketi, sehir, resmi_mi, sirket_id, avatar_path, created_at, departments ( ad ), companies!social_profiles_sirket_id_fkey ( logo_url )';
 
 const dolu = (d: unknown): string | null => (typeof d === 'string' && d.trim() ? d.trim() : null);
 
@@ -68,6 +70,7 @@ export function kisiSatiriCevir(satir: any): KisiProfili {
     resmiMi: satir.resmi_mi === true,
     sirketId: satir.sirket_id ?? null,
     avatarYolu: dolu(satir.avatar_path),
+    logoAdresi: dolu(satir.companies?.logo_url),
   };
 }
 

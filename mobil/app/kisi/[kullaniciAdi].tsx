@@ -42,7 +42,8 @@ import { ekranHataTuru, type AkisPaylasimi, type SosyalPaylasim } from '../../sr
 
   Üst blok, sekmeler ve liste kendi profilindekiyle AYNI bileşenler.
   "Hakkında" web'in ziyaretçi sekmesi: şehir ve ortak kulüpler
-  (KisiHakkinda). Kendi adresine gelen kullanıcıya eylem ve Hakkında yok.
+  (KisiHakkinda). Kendi adresinde ve şirket sayfasında eylem ve
+  Hakkında yok.
 */
 type Sekme = 'liste' | 'medya' | 'hakkinda';
 const SEKMELER: { ad: Sekme; metin: string; simge: SimgeAdi }[] = [
@@ -50,7 +51,7 @@ const SEKMELER: { ad: Sekme; metin: string; simge: SimgeAdi }[] = [
   { ad: 'medya', metin: 'Medya', simge: 'image' },
   { ad: 'hakkinda', metin: 'Hakkında', simge: 'info' },
 ];
-const KENDI_SEKMELERIM = SEKMELER.slice(0, 2);
+const IKI_SEKME = SEKMELER.slice(0, 2);
 
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'yok' } | { durum: 'veri'; profil: KisiProfili };
 type PaylasimDurumu = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; liste: SosyalPaylasim[] };
@@ -149,7 +150,11 @@ function KisiGorunumu({ kullaniciId, profil, yenileniyor, yenile }: { kullaniciI
     };
   }, [profil, deneme]);
 
-  const benimMi = kullaniciId === profil.profilId;
+  /*
+    Şirket sayfasında bağlantı, mesaj ve öğrenci Hakkında'sı yok (web orada
+    ayrı bir görünüm çiziyor); "bölümünü girsin" cümlesi şirkete anlamsızdı.
+  */
+  const ogrenciZiyareti = kullaniciId !== profil.profilId && !profil.sirketId;
   const kulupler = useOrtakKulupler(profil.profilId, sekme === 'hakkinda');
 
   const liste = paylasimlar.durum === 'veri' ? paylasimlar.liste : BOS;
@@ -162,7 +167,7 @@ function KisiGorunumu({ kullaniciId, profil, yenileniyor, yenile }: { kullaniciI
       avatarYolu: profil.avatarYolu,
       resmiMi: profil.resmiMi,
       sirketId: profil.sirketId,
-      logoAdresi: null,
+      logoAdresi: profil.logoAdresi,
     }),
     [profil],
   );
@@ -180,6 +185,7 @@ function KisiGorunumu({ kullaniciId, profil, yenileniyor, yenile }: { kullaniciI
           kullaniciAdi={profil.gorunenAd ? profil.kullaniciAdi : null}
           resmiMi={profil.resmiMi}
           avatarYolu={profil.avatarYolu}
+          logo={profil.logoAdresi}
           sayac={sayac}
           biyografi={profil.biyografi}
           okul={ogrenciKimligi && okul ? okul : ''}
@@ -187,9 +193,9 @@ function KisiGorunumu({ kullaniciId, profil, yenileniyor, yenile }: { kullaniciI
           sehir={profil.sehir ?? ''}
           katilma={katilma}
         />
-        {benimMi ? null : <KisiEylemleri benId={kullaniciId} profil={profil} ad={gorunenAd} />}
+        {ogrenciZiyareti ? <KisiEylemleri benId={kullaniciId} profil={profil} ad={gorunenAd} /> : null}
       </View>
-      <ProfilSekmeleri sekmeler={benimMi ? KENDI_SEKMELERIM : SEKMELER} secili={sekme} onSec={setSekme} />
+      <ProfilSekmeleri sekmeler={ogrenciZiyareti ? SEKMELER : IKI_SEKME} secili={sekme} onSec={setSekme} />
       <View style={s.ara} />
     </View>
   );
