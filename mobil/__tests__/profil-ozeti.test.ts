@@ -179,12 +179,12 @@ describe('başlık', () => {
     expect(i.t.profiles.eq).toHaveBeenCalledWith('id', 'u1');
     /* v4: avatar_path depolama yolu olarak geliyor (adres değil); ekran oturumla indiriyor. */
     expect(i.t.social_profiles.select).toHaveBeenCalledWith(expect.stringContaining('avatar_path'));
-    expect(b).toEqual({ kullaniciAdi: 'ada', resmiMi: false, biyografi: 'Moda', katilmaAni: '2026-08-10T09:00:00Z', avatarYolu: 'u1/avatar.jpg', paylasabilir: true });
+    expect(b).toEqual({ kullaniciAdi: 'ada', resmiMi: false, biyografi: 'Moda', katilmaAni: '2026-08-10T09:00:00Z', avatarYolu: 'u1/avatar.jpg', sirketId: null, paylasabilir: true });
   });
 
   test('biri okunamazsa yalnız onun alanları boş; tik yalnız resmi_mi === true', async () => {
     const b = await profilBasligiOku('u1', istemci({ data: null, error: { message: 'x' } }, { data: { created_at: '2026-08-10T09:00:00Z' }, error: null }) as never);
-    expect(b).toEqual({ kullaniciAdi: null, resmiMi: false, biyografi: null, katilmaAni: '2026-08-10T09:00:00Z', avatarYolu: null, paylasabilir: false });
+    expect(b).toEqual({ kullaniciAdi: null, resmiMi: false, biyografi: null, katilmaAni: '2026-08-10T09:00:00Z', avatarYolu: null, sirketId: null, paylasabilir: false });
     const r = await profilBasligiOku('u1', istemci({ data: { resmi_mi: 'true', yayinda_mi: true }, error: null }, { data: null, error: null }) as never);
     expect(r.resmiMi).toBe(false);
     expect(r.paylasabilir).toBe(false);

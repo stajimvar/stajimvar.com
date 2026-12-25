@@ -166,7 +166,7 @@ function MesajlarIcerigi() {
         <KapsamSecici<SohbetKutusu> secili={kutu} onSec={setKutu} secenekler={secenekler} />
       </View>
       {durum.durum === 'yukleniyor' ? (
-        <View style={s.icerik} accessible accessibilityLabel="Yükleniyor">
+        <View style={s.liste} accessible accessibilityLabel="Yükleniyor">
           {[0, 1, 2].map((i) => (
             <SatirIskeleti key={i} />
           ))}
@@ -177,9 +177,8 @@ function MesajlarIcerigi() {
         <FlatList
           data={durum.sohbetler}
           keyExtractor={(x) => x.sohbetId}
-          contentContainerStyle={s.icerik}
+          contentContainerStyle={s.liste}
           renderItem={({ item }) => <SohbetSatiri sohbet={item} />}
-          ItemSeparatorComponent={() => <View style={{ height: bosluk.s }} />}
           refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle('cekme')} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
           ListEmptyComponent={
             <View style={s.bos}>
@@ -224,7 +223,7 @@ function SohbetSatiri({ sohbet }: { sohbet: SohbetOzeti }) {
       onPress={() => router.push({ pathname: '/sohbet/[id]', params: { id: sohbet.sohbetId } })}
       style={({ pressed }) => [s.satir, pressed && s.basili]}
     >
-      <KarsiGorseli ad={ad ?? '?'} logo={sohbet.karsiLogoAdresi} boyut={48} />
+      <KarsiGorseli ad={ad ?? '?'} logo={sohbet.karsiLogoAdresi} yol={sohbet.karsiAvatarYolu} boyut={48} />
       <View style={s.metinler}>
         <View style={s.ustSatir}>
           <Text style={[s.ad, okunmamis ? s.adOkunmamis : null]} numberOfLines={1}>
@@ -245,9 +244,8 @@ function SohbetSatiri({ sohbet }: { sohbet: SohbetOzeti }) {
             {onizleme ?? ''}
           </Text>
           {okunmamis ? (
-            <View style={s.rozet}>
-              <Text style={s.rozetMetni}>{okunmamis}</Text>
-            </View>
+            /* Web'deki gibi nokta; sayı satırın erişilebilirlik etiketinde. */
+            <View style={s.nokta} />
           ) : null}
         </View>
       </View>
@@ -258,7 +256,7 @@ function SohbetSatiri({ sohbet }: { sohbet: SohbetOzeti }) {
 /* Gerçek satırla aynı ölçü; sahte metin yok, sabit (Iskelet.tsx'teki gerekçe). */
 function SatirIskeleti() {
   return (
-    <View style={[s.satir, s.iskeletAraligi]} importantForAccessibility="no-hide-descendants">
+    <View style={s.satir} importantForAccessibility="no-hide-descendants">
       <View style={s.iskeletDaire} />
       <View style={[s.metinler, { gap: bosluk.s }]}>
         <View style={[s.iskeletCubuk, { width: '45%', height: 14 }]} />
@@ -269,34 +267,33 @@ function SatirIskeleti() {
 }
 
 const s = StyleSheet.create({
-  sayfa: { flex: 1, backgroundColor: renk.zemin },
+  /* Web telefonda liste kartsız ve beyaz: satırlar kenardan kenara. */
+  sayfa: { flex: 1, backgroundColor: renk.yuzey },
   orta: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: renk.zemin },
   misafir: { padding: bosluk.xl, gap: bosluk.l, backgroundColor: renk.zemin, flexGrow: 1 },
   anaDugme: { minHeight: 50, borderRadius: kose.m, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
   anaDugmeMetni: { color: renk.vurguMetin, fontSize: 16, fontWeight: '700' },
-  secici: { paddingHorizontal: bosluk.l, paddingTop: bosluk.l },
-  icerik: { padding: bosluk.l, paddingBottom: bosluk.xl, flexGrow: 1 },
+  secici: { paddingHorizontal: bosluk.l, paddingVertical: bosluk.m },
+  liste: { paddingBottom: bosluk.xl, flexGrow: 1 },
   satir: {
-    minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: bosluk.m, padding: bosluk.m,
-    borderRadius: kose.m, backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar,
+    minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: bosluk.m,
+    paddingHorizontal: bosluk.l, paddingVertical: bosluk.m, backgroundColor: renk.yuzey,
   },
-  basili: { opacity: 0.7 },
+  basili: { backgroundColor: renk.zemin },
   metinler: { flex: 1, minWidth: 0, gap: 2 },
   ustSatir: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
-  ad: { ...yazi.kartBasligi, fontSize: 15, flexShrink: 1 },
+  ad: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.metin, flexShrink: 1 },
   adOkunmamis: { fontWeight: '800' },
-  zaman: { ...yazi.kucuk, color: renk.ikincil, marginLeft: 'auto', paddingLeft: bosluk.s },
+  zaman: { fontSize: 12, lineHeight: 16, color: renk.soluk, marginLeft: 'auto', paddingLeft: bosluk.s },
   altSatir: { flexDirection: 'row', alignItems: 'center', gap: bosluk.s },
-  onizleme: { ...yazi.ikincil, flex: 1 },
+  onizleme: { fontSize: 14, lineHeight: 20, color: renk.ikincil, flex: 1 },
   onizlemeOkunmamis: { color: renk.metin, fontWeight: '700' },
   istekEtiketi: { borderWidth: 1, borderColor: renk.kenar, borderRadius: kose.tam, paddingHorizontal: bosluk.s, paddingVertical: 2 },
   istekEtiketiMetni: { fontSize: 11, lineHeight: 14, fontWeight: '700', color: renk.ikincil },
-  rozet: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
-  rozetMetni: { color: renk.vurguMetin, fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  nokta: { width: 10, height: 10, borderRadius: 5, backgroundColor: renk.vurgu },
   bos: { paddingTop: bosluk.xxl, paddingHorizontal: bosluk.l, gap: bosluk.xs },
   bosBaslik: { textAlign: 'center', fontWeight: '700' },
   bosMetin: { textAlign: 'center' },
-  iskeletAraligi: { marginBottom: bosluk.s },
   iskeletDaire: { width: 48, height: 48, borderRadius: 24, backgroundColor: renk.iskelet },
   iskeletCubuk: { height: 12, borderRadius: 6, backgroundColor: renk.iskelet },
 });

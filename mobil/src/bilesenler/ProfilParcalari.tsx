@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { memo, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { memo, useEffect, useState, type ComponentProps } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { basHarfler } from '../ortak/ortak';
-import { bosluk, kose, yazi } from '../tema/olcu';
+import { bosluk, kose } from '../tema/olcu';
 import { renk } from '../tema/renkler';
-import { istenecekKimlikler } from '../veri/akis-yukleme';
 import type { ProfilSayaclari } from '../veri/profil-ozeti';
 import { gorselIndir, gorselOnbellektenAl, SOSYAL_AVATAR_KOVASI, type SosyalPaylasim } from '../veri/topluluk';
+import { KarsiGorseli } from './KarsiGorseli';
+import { Simge } from './Simge';
 
 type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
 
@@ -22,23 +23,24 @@ type SimgeAdi = ComponentProps<typeof Ionicons>['name'];
 /* ------------------------------------------------------------ üst blok */
 
 /*
-  ÜST BLOK (Profil v5, referans görsel 14 Aralık 2026): solda büyük foto,
-  sağında ad, @kullanıcı adı ve sayaçlar; bilgi satırları fotonun ALTINDA
-  tam genişlikte. v4'te satırlar fotonun yanındaki dar sütundaydı; 360
-  dp'de okul adı o sütunda 228 dp'ye sıkışıyordu, şimdi 328 dp alıyor.
+  ÜST BLOK — webin telefon profili (ProfilKimlikKalibi, 25 Aralık 2026):
+  72'lik foto solda, ad ve @kullanıcı adı yanında; altında sırayla
+  biyografi, bilgi satırı (yan yana, sığmayan alta), sayaçlar ve rozetler.
   Eylem (düğme, arayış) bu bloğun içinde DEĞİL: başkasının profili aynı
   bloğu kullanıyor, sahibe özel parça buradan oraya sızmasın.
   Boş gelen satır çizilmez; değer üretmez, yalnız verileni dizer.
 */
-/* Foto çapı (halka dahil). 360 dp: 328 − 92 − 12 = 224 dp sağ sütun; üç sayaç ~74 dp (hesap, cihazda ölçülmedi). */
-export const FOTO = 92;
+export const FOTO = 72;
 
 export function ProfilUstBlogu({
   ad,
   kullaniciAdi,
   resmiMi,
   avatarYolu,
+  logo = null,
   sayac,
+  biyografi,
+  kurucuAdlari = [],
   okul,
   bolumSinif,
   sehir,
@@ -50,6 +52,11 @@ export function ProfilUstBlogu({
   resmiMi: boolean;
   avatarYolu: string | null;
   sayac: ProfilSayaclari | null;
+  biyografi: string | null;
+  /** Şirket sayfasında fotoğrafın yerine logo. */
+  logo?: string | null;
+  /** Kurucu Üye rozetinin kulüpleri; yalnız gerçek kayıttan (kurucu_uyeler). */
+  kurucuAdlari?: string[];
   okul: string;
   bolumSinif: string;
   sehir: string;
@@ -59,7 +66,7 @@ export function ProfilUstBlogu({
   return (
     <View style={s.ustBlok}>
       <View style={s.kimlik}>
-        <ProfilFotografi ad={ad} yol={avatarYolu} boyut={FOTO} />
+        {logo ? <KarsiGorseli ad={ad} logo={logo} boyut={FOTO} /> : <ProfilFotografi ad={ad} yol={avatarYolu} boyut={FOTO} />}
         <View style={s.kimlikMetin}>
           <View style={s.adSatiri}>
             <Text style={s.ad} numberOfLines={2} accessibilityRole="header">
@@ -69,19 +76,30 @@ export function ProfilUstBlogu({
             {resmiMi ? <Ionicons name="checkmark-circle" size={18} color={renk.vurgu} accessibilityLabel="Doğrulanmış hesap" /> : null}
           </View>
           {kullaniciAdi ? (
-            <Text style={yazi.ikincil} numberOfLines={1}>
+            <Text style={s.kullaniciAdi} numberOfLines={1}>
               @{kullaniciAdi}
             </Text>
           ) : null}
-          <SayacSatiri sayac={sayac} />
         </View>
       </View>
+      {biyografi ? <Text style={s.biyografi}>{biyografi}</Text> : null}
       {bilgiVar ? (
         <View style={s.bilgiler}>
           {okul ? <BilgiSatiri simge="school-outline" metin={okul} vurgu /> : null}
           {bolumSinif ? <BilgiSatiri simge="book-outline" metin={bolumSinif} /> : null}
           {sehir ? <BilgiSatiri simge="location-outline" metin={sehir} /> : null}
           {katilma ? <BilgiSatiri simge="calendar-outline" metin={katilma} /> : null}
+        </View>
+      ) : null}
+      <SayacSatiri sayac={sayac} />
+      {kurucuAdlari.length ? (
+        <View style={s.rozetler}>
+          {kurucuAdlari.map((k) => (
+            <View key={k} style={s.rozet}>
+              <Simge ad="award" boyut={14} renk={renk.uyari} />
+              <Text style={s.rozetMetni}>Kurucu Üye · {k}</Text>
+            </View>
+          ))}
         </View>
       ) : null}
     </View>
@@ -96,8 +114,8 @@ export function ProfilUstBlogu({
   İmzalı adres yok: web'in ölçümünde imza ömrü boyunca RLS yeniden
   sorulmadı (engel/bağlantı kaldırma sonrası eski imza 200 döndü).
   Yol yoksa, iniyorken, indirme düşerse ya da görsel çözülemezse baş
-  harf — boş bir daire ya da kırık görsel çizilmez. Mavi halka iki
-  durumda da aynı: foto gelince yerleşim kaymaz.
+  harf — boş bir daire ya da kırık görsel çizilmez. Ölçü iki durumda da
+  aynı: foto gelince yerleşim kaymaz.
   Dekoratif: ad hemen yanında yazılı.
 */
 export function ProfilFotografi({ ad, yol, boyut }: { ad: string; yol: string | null; boyut: number }) {
@@ -122,10 +140,10 @@ export function ProfilFotografi({ ad, yol, boyut }: { ad: string; yol: string | 
     };
   }, [yol]);
 
-  const ic = boyut - 2 * (HALKA + ARALIK);
+  const ic = boyut;
   return (
     <View
-      style={[s.halka, { width: boyut, height: boyut, borderRadius: boyut / 2 }]}
+      style={[s.daire, { width: boyut, height: boyut, borderRadius: boyut / 2 }]}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
     >
@@ -146,38 +164,29 @@ export function ProfilFotografi({ ad, yol, boyut }: { ad: string; yol: string | 
   );
 }
 
-const HALKA = 2;
-const ARALIK = 2;
-
 /* ------------------------------------------------------------ sayaçlar */
 
 /*
-  SAYAÇ SATIRI: Paylaşım | Bağlantı | Takip. "Takip" kişinin takip ettiği
+  SAYAÇ SATIRI: web'deki gibi satır içi, "6 paylaşım 3 bağlantı 1 takip". "Takip" kişinin takip ettiği
   sayı (RPC'nin `takip` sütunu, kullanıcı kararı 14 Aralık 2026); takipçi
   sayısı ne okunuyor ne çiziliyor. RPC satır vermediyse ya da hata
   verdiyse (sayac null) satır hiç çizilmez; tek bir bozuk değer yalnız o
-  sayacı düşürür ve kalanlar eşit esnekle tüm genişliği alır.
+  sayacı düşürür.
 */
 export function SayacSatiri({ sayac }: { sayac: ProfilSayaclari | null }) {
   if (!sayac) return null;
   const liste = [
-    sayac.paylasim != null ? { ad: 'Paylaşım', deger: sayac.paylasim } : null,
-    sayac.baglanti != null ? { ad: 'Bağlantı', deger: sayac.baglanti } : null,
-    sayac.takip != null ? { ad: 'Takip', deger: sayac.takip } : null,
+    sayac.paylasim != null ? { ad: 'paylaşım', deger: sayac.paylasim } : null,
+    sayac.baglanti != null ? { ad: 'bağlantı', deger: sayac.baglanti } : null,
+    sayac.takip != null ? { ad: 'takip', deger: sayac.takip } : null,
   ].filter((x): x is { ad: string; deger: number } => x !== null);
   if (!liste.length) return null;
   return (
     <View style={s.sayaclar}>
-      {liste.map((x, i) => (
-        <View key={x.ad} style={[s.sayac, i > 0 && s.sayacAyrac]} accessible accessibilityLabel={`${x.deger} ${x.ad}`}>
-          <Text style={s.sayacDeger} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {x.deger}
-          </Text>
-          {/* v5'te sayaçlar fotonun yanındaki ~224 dp'lik sütunda: büyük yazı ölçeğinde etiket kırılmasın, küçülsün. */}
-          <Text style={s.sayacEtiket} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-            {x.ad}
-          </Text>
-        </View>
+      {liste.map((x) => (
+        <Text key={x.ad} style={s.sayacEtiket}>
+          <Text style={s.sayacDeger}>{x.deger}</Text> {x.ad}
+        </Text>
       ))}
     </View>
   );
@@ -188,7 +197,7 @@ export function SayacSatiri({ sayac }: { sayac: ProfilSayaclari | null }) {
 export function BilgiSatiri({ simge, metin, vurgu }: { simge: SimgeAdi; metin: string; vurgu?: boolean }) {
   return (
     <View style={s.bilgiSatiri}>
-      <Ionicons name={simge} size={16} color={vurgu ? renk.vurgu : renk.ikincil} />
+      <Ionicons name={simge} size={16} color={renk.soluk} />
       <Text style={[s.bilgiMetni, vurgu && s.bilgiVurgu]} numberOfLines={2}>
         {metin}
       </Text>
@@ -201,32 +210,10 @@ export function BilgiSatiri({ simge, metin, vurgu }: { simge: SimgeAdi; metin: s
 /* Izgara: 3 sütun, kareler arası 2 dp; bir satır ötesi önden istenir. */
 export const SUTUN = 3;
 export const ARA = 2;
-const ONDEN_ISTENEN = SUTUN;
 export const GORUNURLUK_AYARI = { itemVisiblePercentThreshold: 10, minimumViewTime: 100 };
 
 /** Kare boyu ekran genişliğinden: 360 dp'de (360 − 2×2) / 3 = 118 dp. */
 export const kareBoyu = (genislik: number) => Math.floor((genislik - ARA * (SUTUN - 1)) / SUTUN);
-
-/**
- * Görünen karelerin (ve bir satır ötesinin) kimlikleri. Ekran dışındaki
- * kare indirme başlatmaz (topluluk akışıyla aynı kalıp, Y6 ölçümü).
- * FlatList onViewableItemsChanged'ın değişmesini desteklemiyor: ref'le sabit.
- */
-export function useIzgaraGorunurlugu(liste: SosyalPaylasim[]) {
-  const [istenebilir, setIstenebilir] = useState<Set<string>>(() => new Set());
-  const listeRef = useRef(liste);
-  listeRef.current = liste;
-  const gorunurlukDegisti = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
-    const idler = istenecekKimlikler(
-      viewableItems.map((v) => v.index),
-      listeRef.current.map((p) => p.id),
-      ONDEN_ISTENEN,
-    );
-    if (!idler.length) return;
-    setIstenebilir((k) => (idler.every((id) => k.has(id)) ? k : new Set([...k, ...idler])));
-  }).current;
-  return { istenebilir, gorunurlukDegisti };
-}
 
 /*
   IZGARA KARESİ. Görsel topluluk akışıyla aynı yoldan: gorselIndir (oturumla
@@ -281,28 +268,30 @@ export const PaylasimKaresi = memo(function PaylasimKaresi({ paylasim, boyut, et
 });
 
 const s = StyleSheet.create({
-  ustBlok: { gap: bosluk.m },
+  ustBlok: { gap: 10 },
   /* Ad iki satırda kesilir, simgeyi itmez (flex:1, minWidth:0). */
   kimlik: { flexDirection: 'row', alignItems: 'center', gap: bosluk.m },
   kimlikMetin: { flex: 1, minWidth: 0, gap: 2 },
   adSatiri: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
-  ad: { flexShrink: 1, fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
-  bilgiler: { gap: 6 },
+  ad: { flexShrink: 1, fontSize: 18, lineHeight: 23, fontWeight: '800', color: renk.metin },
+  kullaniciAdi: { fontSize: 14, lineHeight: 20, color: renk.ikincil },
+  biyografi: { fontSize: 14, lineHeight: 22, color: renk.metinKoyu },
+  bilgiler: { flexDirection: 'row', flexWrap: 'wrap', columnGap: bosluk.m, rowGap: 2 },
+  rozetler: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  rozet: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', borderRadius: kose.tam, borderWidth: 1, borderColor: '#FEE685', backgroundColor: renk.uyariZemin, paddingHorizontal: 10, paddingVertical: 4 },
+  rozetMetni: { flexShrink: 1, fontSize: 12, lineHeight: 16, fontWeight: '700', color: renk.uyari },
 
-  halka: { borderWidth: HALKA, borderColor: renk.vurgu, padding: ARALIK, backgroundColor: renk.yuzey, alignItems: 'center', justifyContent: 'center' },
+  daire: { overflow: 'hidden', backgroundColor: renk.vurguZemin, alignItems: 'center', justifyContent: 'center' },
   harfZemin: { backgroundColor: renk.vurguZemin, alignItems: 'center', justifyContent: 'center' },
   harf: { fontWeight: '800', color: renk.vurgu },
 
-  /* Sayaçlar eşit esnek: biri okunamazsa ötekiler tüm genişliği alır, boşluk kalmaz. */
-  sayaclar: { flexDirection: 'row', marginTop: bosluk.xs },
-  sayac: { flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: bosluk.xs, paddingHorizontal: 2 },
-  sayacAyrac: { borderLeftWidth: 1, borderLeftColor: renk.kenar },
-  sayacDeger: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: renk.metin },
-  sayacEtiket: { fontSize: 14, lineHeight: 19, color: renk.metin },
+  sayaclar: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 2 },
+  sayacDeger: { fontWeight: '800', color: renk.metin },
+  sayacEtiket: { fontSize: 14, lineHeight: 20, color: renk.ikincil },
 
-  bilgiSatiri: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  bilgiMetni: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 19, color: renk.metin },
-  bilgiVurgu: { color: renk.vurgu, fontWeight: '600' },
+  bilgiSatiri: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
+  bilgiMetni: { flexShrink: 1, minWidth: 0, fontSize: 13, lineHeight: 20, color: renk.ikincil },
+  bilgiVurgu: { color: renk.vurguKoyu, fontWeight: '500' },
 
   kare: { backgroundColor: renk.iskelet, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   kareGorsel: { width: '100%', height: '100%' },

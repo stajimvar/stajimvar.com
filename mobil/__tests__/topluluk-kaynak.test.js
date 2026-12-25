@@ -2,7 +2,7 @@
  * Topluluk kaynak denetimi (mobil B6-5). Düz JS: tip denetimine Node
  * tipleri eklemeden dosya okunuyor (kaynak-denetimi.test.js ile aynı neden).
  *
- * Neyi koruyor: yorum (comment) eylemi yok (web'de de yok); paylaşım
+ * Neyi koruyor: paylaşım
  * görseli imzalı adresle açılmıyor; Hermes'te garantisi olmayan
  * crypto.randomUUID / URLSearchParams / Intl.DisplayNames yok; yeni görsel
  * paketi (expo-image-picker / image-manipulator) yok; `posts` tablosuna
@@ -20,16 +20,22 @@ const DOSYALAR = [
   'src/veri/gorsel-temizle.ts',
   'src/bilesenler/PaylasimKarti.tsx',
   'src/bilesenler/PaylasimEylemleri.tsx',
+  'src/bilesenler/Yorumlar.tsx',
+  'src/bilesenler/KisiEylemleri.tsx',
+  'src/bilesenler/KisiHakkinda.tsx',
+  'src/veri/yorum.ts',
+  'src/veri/baglanti.ts',
+  'src/bilesenler/YaziPaylasimKutusu.tsx',
   'app/(sekmeler)/topluluk.tsx',
+  'app/topluluklar.tsx',
   'app/paylasim/[id].tsx',
   'app/paylasim-olustur.tsx',
   'app/engellediklerim.tsx',
   'app/kaydedilen-paylasimlar.tsx',
 ];
 
-test.each(DOSYALAR)('%s: yorum eylemi, imzalı adres, crypto, yasak paket, yatay kaydırma yok', (yol) => {
+test.each(DOSYALAR)('%s: imzalı adres, crypto, yasak paket, yatay kaydırma yok', (yol) => {
   const k = kod(yol);
-  expect([yol, /comment|yorum/i.test(k)]).toEqual([yol, false]);
   expect([yol, /createSignedUrl|getPublicUrl/.test(k)]).toEqual([yol, false]);
   expect([yol, /crypto|URLSearchParams|DisplayNames/.test(k)]).toEqual([yol, false]);
   expect([yol, /expo-image-picker|expo-image-manipulator|ImagePicker|ImageManipulator/.test(k)]).toEqual([yol, false]);
@@ -38,12 +44,31 @@ test.each(DOSYALAR)('%s: yorum eylemi, imzalı adres, crypto, yasak paket, yatay
   expect([yol, /console\./.test(k)]).toEqual([yol, false]);
 });
 
-test('posts / post_media tablosuna istemciden yazma yok; paylaşım yalnız RPC ile', () => {
+/*
+  Kullanıcı kuralı: yatay kaydırma yok; TEK istisna Topluluk'taki kişi
+  kartları (25 Aralık 2026). Bütün ekran ve bileşenlerde aranıyor.
+*/
+test('yana kaydırılan tek liste kişi önerileri', () => {
+  const { readdirSync } = require('fs');
+  const gez = (d) =>
+    readdirSync(join(__dirname, '..', d), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? gez(`${d}/${x.name}`) : /\.tsx$/.test(x.name) ? [`${d}/${x.name}`] : []));
+  const yatay = [...gez('app'), ...gez('src/bilesenler')].filter((y) => /(^|[\s{(])horizontal\b(?!-)/m.test(kod(y)));
+  /* Pano: ana sayfanın sayfa sayfa dönen görseli (1. parça), liste değil. */
+  expect(yatay.sort()).toEqual(['src/bilesenler/OneriSeridi.tsx', 'src/bilesenler/anasayfa/Pano.tsx']);
+});
+
+test('tür listesi web ile aynı', () => {
+  const al = (m) => /PAYLASIM_TURLERI = \[([\s\S]*?)\]/.exec(m)[1].replace(/\s+/g, ' ').trim();
+  expect(al(oku('src/veri/topluluk.ts'))).toBe(al(readFileSync(join(__dirname, '..', '..', 'src/lib/queries/sosyal.ts'), 'utf8')));
+});
+
+/* Tek istisna: kendi taslağının tür etiketi (web'in yolu, sütun izni 20270320010000). */
+test('posts / post_media tablosuna istemciden yazma yok (tür etiketi dışında); paylaşım yalnız RPC ile', () => {
   for (const yol of DOSYALAR) {
     const k = kod(yol);
     for (const m of k.matchAll(/\.from\(\s*['"]([a-z_]+)['"]\s*\)([\s\S]{0,300})/g)) {
       if (['posts', 'post_media'].includes(m[1])) {
-        expect([yol, m[1], /\.(insert|update|delete|upsert)\(/.test(m[2])]).toEqual([yol, m[1], false]);
+        expect([yol, m[1], /\.(insert|update|delete|upsert)\(/.test(m[2].replace("update({ tur }).eq('id', postId)", ''))]).toEqual([yol, m[1], false]);
       }
     }
   }
@@ -53,6 +78,7 @@ test('posts / post_media tablosuna istemciden yazma yok; paylaşım yalnız RPC 
     [
       'akis_paylasimlari',
       'engellediklerim',
+      'kurucu_durumum',
       'paylasim_begeni_sayisi',
       'sosyal_paylasim_baslat',
       'sosyal_paylasim_iptal',
@@ -67,7 +93,7 @@ test('posts / post_media tablosuna istemciden yazma yok; paylaşım yalnız RPC 
   for (const m of k.matchAll(/\.from\(\s*'([a-z_]+)'\s*\)([\s\S]{0,120})/g)) {
     if (/\.(insert|update|delete|upsert)\(/.test(m[2])) yazilan.add(m[1]);
   }
-  expect([...yazilan].sort()).toEqual(['blocks', 'post_likes', 'post_saves', 'reports', 'sosyal_resmi_sessiz'].sort());
+  expect([...yazilan].sort()).toEqual(['blocks', 'post_likes', 'post_saves', 'posts', 'reports', 'sosyal_resmi_sessiz'].sort());
 });
 
 test('paylaşım görseli oturumla iniyor (download → FileReader), kova adı tek yerde', () => {
@@ -101,8 +127,19 @@ test('seçici yalnız mevcut expo-document-picker; üç görsel türü ve çoklu
   expect(bagimliliklar).not.toContain('expo-image-manipulator');
 });
 
-test('Topluluk sekmesi tek parça seçici kullanıyor; ⋯ yalnız başkasının paylaşımında', () => {
-  expect(kod('app/(sekmeler)/topluluk.tsx')).toMatch(/<KapsamSecici<Bolum>/);
+test('paylaşım oluşturma: tür isteğe bağlı ve şirkette yok; üye olmayana alan grubu kapalı', () => {
+  const k = kod('app/paylasim-olustur.tsx');
+  expect(k).toMatch(/PAYLASIM_TURLERI\.map/);
+  expect(k).toMatch(/tur: sabit \? null : tur,/);
+  expect(k).toMatch(/const uyelikYok = k\.id === 'alan-toplulugum' && !hazirlik\.uyeMiyim;/);
+  expect(k).toMatch(/disabled=\{kilitli \|\| uyelikYok\}/);
+  expect(k).toMatch(/router\.push\('\/topluluklar'\)/);
+});
+
+test('Topluluk: hızlı paylaşım, tür süzgeci, kulüpler yolu; ⋯ yalnız başkasının paylaşımında', () => {
+  const t = kod('app/(sekmeler)/topluluk.tsx');
+  expect(t.indexOf('<YaziPaylasimKutusu')).toBeLessThan(t.indexOf('<TurSuzgeci secili'));
+  expect(t).toMatch(/router\.push\('\/topluluklar'\)/);
   expect(kod('src/bilesenler/PaylasimKarti.tsx')).toMatch(/\{!benimMi \? \(/);
   expect(kod('app/(sekmeler)/topluluk.tsx')).toMatch(/benimMi=\{item\.yazarId === kullaniciId\}/);
 });
@@ -133,6 +170,18 @@ test('bildirimden paylaşım ayrıntısına ve Topluluk sekmesine gidiliyor', ()
   const k = oku('app/bildirimler.tsx');
   expect(k).toMatch(/router\.push\(\{ pathname: '\/paylasim\/\[id\]', params: \{ id: hedef\.id \} \}\)/);
   expect(k).toMatch(/router\.navigate\('\/topluluk'\)/);
+});
+
+/* Kullanıcı kararı: kulüpte üye sayısı yok. Kurallar web'in metni; Ayrıl uygulamada kaybolmadı. */
+test('kulüpler: üye sayısı yok, kurallar web ile aynı, katıl/ayrıl duruyor', () => {
+  const k = kod('app/topluluklar.tsx');
+  expect(k).not.toMatch(/uyeSayisi|\} üye/);
+  expect(k).toMatch(/topluluktanAyril\(t\.sektorId\)/);
+  expect(k).toMatch(/toplulugaKatil\(t\.sektorId\)/);
+  const web = readFileSync(join(__dirname, '..', '..', 'src/components/sosyal/TopluluklarSayfasi.tsx'), 'utf8');
+  const kurallar = [...k.slice(k.indexOf('const KURALLAR'), k.indexOf('];', k.indexOf('const KURALLAR'))).matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  expect(kurallar).toHaveLength(5);
+  for (const x of kurallar) expect(web).toContain(x);
 });
 
 /* Y6: ekran dışındaki kart görsel indirmez; akış görsel ve beğeni toplamını görünürlükle ister. */

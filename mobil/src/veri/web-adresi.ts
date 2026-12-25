@@ -3,7 +3,7 @@
  *
  * Pano, banner, duyuru ve takvim satırlarının adresleri web'in ortak
  * modüllerinden geliyor (/staj-ilanlari, /firsatlar?kategori=…). Uygulamada
- * karşılığı olan ekran açılıyor; olmayan (kulüpler, araçlar)
+ * karşılığı olan ekran açılıyor; olmayan (kulüp sayfası, araçlar)
  * stajimvar.com'da: yakın duran başka bir listeye götürmek düğmede yazandan
  * farklı bir şey göstermek olurdu.
  */
@@ -18,6 +18,7 @@ export function uygulamaHedefi(href: string): Hedef {
   if (yol === '/staj-ilanlari/yaz-staji') return { tur: 'yigin', yol: '/yaz-staji' };
   if (yol === '/rehber') return { tur: 'sekme', yol: sorgu ? `/rehber?${sorgu}` : '/rehber' };
   if (yol === '/agim') return { tur: 'sekme', yol: '/topluluk' };
+  if (yol === '/topluluklar') return { tur: 'yigin', yol: '/topluluklar' };
   if (yol === '/burslar') return { tur: 'yigin', yol: '/firsatlar?kategori=burslar' };
   if (yol === '/yurtdisi-firsatlari') return { tur: 'yigin', yol: '/firsatlar?kategori=yurt-disi' };
   if (yol === '/firsatlar') {

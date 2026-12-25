@@ -49,6 +49,7 @@ describe('kisiProfiliOku', () => {
       resmiMi: false,
       sirketId: null,
       avatarYolu: 'p9/avatar.jpg',
+      logoAdresi: null,
     });
   });
 

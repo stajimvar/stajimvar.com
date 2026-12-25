@@ -182,9 +182,23 @@ export {
 } from '../../../src/lib/ilan-siralama.mjs';
 export { COGRAFYA, ilanCografyasi } from '../../../src/lib/ilan-cografyasi.mjs';
 export { ilanKonumEtiketi } from '../../../src/lib/sehir.ts';
-export { tarihMetni } from '../../../src/lib/tarih.mjs';
+export { kisaTarihMetni, tarihMetni } from '../../../src/lib/tarih.mjs';
 export { calculateInternshipMatch } from '../../../src/utils/matchingEngine.ts';
 export type { InternshipListing } from '../../../src/types.ts';
+/*
+  Topluluk ve kulüpler telefon görünümü (25 Aralık 2026): paylaşım metni
+  süzgeci (sunucudaki uygunsuz_metin_mi ile aynı kural), kişi önerilerinin
+  küçük gruplarla sorulması, kulüp kategorileri ve kısa açıklamaları. Saf.
+*/
+export { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../../../src/lib/uygunsuz-ad.mjs';
+export { gruplaSec } from '../../../src/lib/oneri-secimi.mjs';
+export {
+  KULUP_GORSELI_OLANLAR,
+  KULUP_KATEGORILERI,
+  kulupAciklamasi,
+  kulupAramaEslesir,
+  kulupKategorisi,
+} from '../../../src/lib/kulup-kategorileri.mjs';
 /*
   İlan ayrıntısı (25 Aralık 2026, web ListingPage telefon düzeni): ücret,
   staj türü, sigorta ve dönem satırları, takvim etkinliği, dış bağlantının
@@ -225,7 +239,6 @@ export { daysUntilDeadline, OPPORTUNITY_STATUS_LABELS, opportunityStatus } from 
 export { TUP_RENKLERI, tupDolulugu, tupDurumu, tupErisilebilirAd, tupMetni } from '../../../src/lib/zaman-tupu.mjs';
 export { turkiyeGeneliMi } from '../../../src/lib/burs-kesif.mjs';
 export { aciklamaYapili } from '../../../src/lib/firsat-aciklama.mjs';
-export { kisaTarihMetni } from '../../../src/lib/tarih.mjs';
 /* Rehber telefon görünümü (25 Aralık 2026): pano, kapak adresi ve "Buradan devam et". */
 export { gosterilecekBannerlar, PANO_ARALIGI } from '../../../src/lib/rehber-bannerlari.mjs';
 export { rehberBannerGorseli, rehberKapagi } from '../../../src/lib/lcp-gorselleri.mjs';

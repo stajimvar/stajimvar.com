@@ -10,14 +10,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BaglantiHatasi } from '../../src/bilesenler/BaglantiHatasi';
 import { BASLIK } from '../../src/bilesenler/HesapFormu';
 import { KarsiGorseli } from '../../src/bilesenler/KarsiGorseli';
-import { ayniGunMu, gorulduMu, gunAyraci, istekHakki, kalanKarakter, saatMetni } from '../../src/ortak/ortak';
+import { MesajYazmaKutusu } from '../../src/bilesenler/MesajYazmaKutusu';
+import { ayniGunMu, gorulduMu, gunAyraci, istekHakki, saatMetni } from '../../src/ortak/ortak';
+import { useAltBosluk } from '../../src/bilesenler/useAltBosluk';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
@@ -29,7 +29,6 @@ import {
   istegiKabulEt,
   istegiSil,
   karsiAdi,
-  MESAJ_EN_UZUN,
   MESAJ_SAYFASI,
   MesajHatasi,
   mesajGonder,
@@ -78,7 +77,7 @@ export default function SohbetEkrani() {
   const oturum = useOturum();
   const benId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
   const onPlanda = useOnPlanda();
-  const altBosluk = useSafeAreaInsets().bottom;
+  const altBosluk = useAltBosluk();
 
   const [asama, setAsama] = useState<Asama>({ tur: 'yukleniyor' });
   const [ozet, setOzet] = useState<SohbetOzeti | null>(null);
@@ -91,6 +90,7 @@ export default function SohbetEkrani() {
   const [davetHatasi, setDavetHatasi] = useState<{ id: string; metin: string } | null>(null);
   const [metin, setMetin] = useState('');
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  const gonderKilidi = useRef(false);
   const [gonderHatasi, setGonderHatasi] = useState<string | null>(null);
   /* Klavye kaçınması: ekran içeriğinin penceredeki üst kenarı (başlık yüksekliği). */
   const [ustKenar, setUstKenar] = useState(0);
@@ -193,7 +193,9 @@ export default function SohbetEkrani() {
 
   /* ------------------------------------------------ gönderim */
   const gonder = async () => {
-    if (!ozet || gonderiliyor || metin.trim().length === 0) return;
+    /* Kilit ref'te: hızlı iki dokunuş, düğme kapanmadan iki mesaj göndermesin. */
+    if (!ozet || gonderKilidi.current || metin.trim().length === 0) return;
+    gonderKilidi.current = true;
     setGonderiliyor(true);
     setGonderHatasi(null);
     try {
@@ -205,6 +207,7 @@ export default function SohbetEkrani() {
     } catch (e) {
       setGonderHatasi(cumle(e, 'Mesaj gönderilemedi. Yeniden deneyebilirsin.'));
     } finally {
+      gonderKilidi.current = false;
       setGonderiliyor(false);
     }
   };
@@ -336,8 +339,6 @@ export default function SohbetEkrani() {
     ozet.durum === 'acik' && sonKendi ? gorulduMu(anDamgasi(sonKendi.olusturmaAni), ozet.karsiOkunduAni ? anDamgasi(ozet.karsiOkunduAni) : null) : false;
   /* Ters liste: en yeni altta; FlatList inverted ile klavye ve yeni mesajda alt sabit kalır. */
   const ters = [...mesajlar].reverse();
-  const kalan = kalanKarakter(metin, MESAJ_EN_UZUN);
-  const bos = metin.trim().length === 0;
 
   return (
     <View
@@ -350,11 +351,21 @@ export default function SohbetEkrani() {
           ...BASLIK(ad),
           headerTitle: () => (
             <View style={s.baslik} accessible accessibilityRole="header" accessibilityLabel={ozet.karsiResmiMi ? `${ad}, resmî hesap` : ad}>
-              <KarsiGorseli ad={karsiAdi(ozet) ?? '?'} logo={ozet.karsiLogoAdresi} boyut={32} />
-              <Text style={s.baslikMetni} numberOfLines={1}>
-                {ad}
-              </Text>
-              {ozet.karsiResmiMi ? <Ionicons name="checkmark-circle" size={16} color={renk.vurgu} /> : null}
+              <KarsiGorseli ad={karsiAdi(ozet) ?? '?'} logo={ozet.karsiLogoAdresi} yol={ozet.karsiAvatarYolu} boyut={36} />
+              <View style={s.baslikMetinleri}>
+                <View style={s.baslikAdi}>
+                  <Text style={s.baslikMetni} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                    {ad}
+                  </Text>
+                  {ozet.karsiResmiMi ? <Ionicons name="checkmark-circle" size={14} color={renk.vurgu} /> : null}
+                </View>
+                {/* Görünen ad yoksa ad zaten @kullanıcı adı; iki kez yazılmaz. */}
+                {ozet.karsiGorunenAd && ozet.karsiKullaniciAdi ? (
+                  <Text style={s.baslikAlt} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                    @{ozet.karsiKullaniciAdi}
+                  </Text>
+                ) : null}
+              </View>
             </View>
           ),
         }}
@@ -436,56 +447,22 @@ export default function SohbetEkrani() {
         )}
 
         {/* ------------------------------------------ yazma kutusu */}
-        <View style={[s.yazma, { paddingBottom: bosluk.s + altBosluk }]}>
-          {kutuKapali ? (
-            <Text style={yazi.ikincil} accessibilityLiveRegion="polite">
-              {kutuKapali}
-            </Text>
-          ) : (
-            <>
-              {gonderHatasi ? (
-                <Text style={s.hata} accessibilityLiveRegion="polite">
-                  {gonderHatasi}
-                </Text>
-              ) : null}
-              <View style={s.yazmaSatiri}>
-                <TextInput
-                  value={metin}
-                  onChangeText={setMetin}
-                  multiline
-                  maxLength={MESAJ_EN_UZUN}
-                  editable={!gonderiliyor}
-                  placeholder="Mesaj yaz…"
-                  placeholderTextColor={renk.soluk}
-                  accessibilityLabel="Mesaj"
-                  style={s.girdi}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={gonderiliyor ? 'Gönderiliyor' : 'Gönder'}
-                  accessibilityState={{ disabled: gonderiliyor || bos, busy: gonderiliyor }}
-                  disabled={gonderiliyor || bos}
-                  onPress={() => void gonder()}
-                  style={({ pressed }) => [s.gonder, (gonderiliyor || bos) && s.gonderKapali, pressed && s.basili]}
-                >
-                  {gonderiliyor ? <ActivityIndicator color={renk.vurguMetin} /> : <Ionicons name="send" size={20} color={renk.vurguMetin} />}
-                </Pressable>
-              </View>
-              {kalan !== null ? (
-                <Text style={[s.kalan, kalan < 50 && s.kalanAz]} accessibilityLiveRegion="polite">
-                  {kalan} karakter kaldı
-                </Text>
-              ) : null}
-            </>
-          )}
-        </View>
+        <MesajYazmaKutusu
+          metin={metin}
+          setMetin={setMetin}
+          gonderiliyor={gonderiliyor}
+          hata={gonderHatasi}
+          kapali={kutuKapali}
+          onGonder={() => void gonder()}
+          altBosluk={altBosluk}
+        />
       </KeyboardAvoidingView>
     </View>
   );
 }
 
 /*
-  Balon: benimkiler sağda mavi, karşınınkiler solda beyaz. Görüşme
+  Balon: benimkiler sağda mavi, karşınınkiler solda gri. Görüşme
   davetinde başlık, ilana bağlantı ve durum; alıcıya bekleyen davette
   Kabul et / Reddet (yanıt sunucuda, gorusme_davetine_yanit).
 */
@@ -562,7 +539,7 @@ function Balon({
 }
 
 const s = StyleSheet.create({
-  sayfa: { flex: 1, backgroundColor: renk.zemin },
+  sayfa: { flex: 1, backgroundColor: renk.yuzey },
   orta: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: renk.zemin },
   bilgiSayfa: { padding: bosluk.xl, gap: bosluk.l, backgroundColor: renk.zemin, flexGrow: 1 },
   anaDugme: { minHeight: 50, borderRadius: kose.m, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
@@ -572,10 +549,13 @@ const s = StyleSheet.create({
   iskelet: { padding: bosluk.l, gap: bosluk.m },
   iskeletBalon: { height: 40, borderRadius: kose.l, backgroundColor: renk.iskelet },
   baslik: { flexDirection: 'row', alignItems: 'center', gap: bosluk.s, maxWidth: 260 },
-  baslikMetni: { ...yazi.kartBasligi, flexShrink: 1 },
+  baslikMetinleri: { flexShrink: 1, minWidth: 0 },
+  baslikAdi: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
+  baslikMetni: { flexShrink: 1, fontSize: 14, lineHeight: 18, fontWeight: '800', color: renk.metin },
+  baslikAlt: { fontSize: 12, lineHeight: 16, color: renk.ikincil },
   bant: { backgroundColor: renk.vurguZemin, padding: bosluk.l, gap: bosluk.m, borderBottomWidth: 1, borderBottomColor: renk.kenar },
   kalin: { fontWeight: '700' },
-  bilgiBandi: { backgroundColor: renk.yuzey, paddingHorizontal: bosluk.l, paddingVertical: bosluk.m, borderBottomWidth: 1, borderBottomColor: renk.kenar },
+  bilgiBandi: { backgroundColor: renk.zemin, paddingHorizontal: bosluk.l, paddingVertical: bosluk.m, borderBottomWidth: 1, borderBottomColor: renk.kenar },
   dugmeSatiri: { flexDirection: 'row', flexWrap: 'wrap', gap: bosluk.s, marginTop: bosluk.xs },
   kucukAna: { minHeight: 44, paddingHorizontal: bosluk.l, borderRadius: kose.tam, backgroundColor: renk.vurgu, justifyContent: 'center' },
   kucukAnaMetni: { color: renk.vurguMetin, fontSize: 15, fontWeight: '700' },
@@ -587,15 +567,15 @@ const s = StyleSheet.create({
   ortali: { textAlign: 'center' },
   liste: { paddingHorizontal: bosluk.m, paddingVertical: bosluk.l, gap: bosluk.xs },
   eskiNotu: { paddingVertical: bosluk.m },
-  gunAyraci: { ...yazi.kucuk, color: renk.ikincil, fontWeight: '600', textAlign: 'center', paddingVertical: bosluk.m },
-  goruldu: { ...yazi.kucuk, color: renk.ikincil, fontWeight: '600', textAlign: 'right', paddingRight: bosluk.xs },
+  gunAyraci: { fontSize: 12, lineHeight: 16, color: renk.soluk, fontWeight: '600', textAlign: 'center', paddingVertical: bosluk.m },
+  goruldu: { fontSize: 11, lineHeight: 14, color: renk.ikincil, fontWeight: '600', textAlign: 'right', paddingRight: bosluk.xs },
   balonSatiri: { flexDirection: 'row', marginVertical: 2 },
   sag: { justifyContent: 'flex-end' },
   sol: { justifyContent: 'flex-start' },
   balon: { maxWidth: '78%', borderRadius: kose.l, paddingHorizontal: bosluk.m + 2, paddingVertical: bosluk.s },
   balonBenim: { backgroundColor: renk.vurgu, borderBottomRightRadius: 6 },
-  balonKarsi: { backgroundColor: renk.yuzey, borderWidth: 1, borderColor: renk.kenar, borderBottomLeftRadius: 6 },
-  balonMetni: { ...yazi.govde },
+  balonKarsi: { backgroundColor: renk.gri, borderBottomLeftRadius: 6 },
+  balonMetni: { fontSize: 15, lineHeight: 21, color: renk.metin },
   benimMetin: { color: renk.vurguMetin },
   benimIkincil: { color: renk.vurguMetin },
   karsiIkincil: { color: renk.ikincil },
@@ -605,14 +585,4 @@ const s = StyleSheet.create({
   ilanBaglantisiMetni: { fontSize: 15, fontWeight: '700', color: renk.vurgu, textDecorationLine: 'underline' },
   davetDurumu: { fontSize: 13, fontWeight: '600', marginTop: bosluk.xs },
   saat: { fontSize: 11, lineHeight: 14, textAlign: 'right', marginTop: 2 },
-  yazma: { backgroundColor: renk.yuzey, borderTopWidth: 1, borderTopColor: renk.kenar, paddingHorizontal: bosluk.m, paddingTop: bosluk.s },
-  yazmaSatiri: { flexDirection: 'row', alignItems: 'flex-end', gap: bosluk.s },
-  girdi: {
-    flex: 1, minHeight: 44, maxHeight: 140, borderRadius: 22, borderWidth: 1, borderColor: renk.kenar, backgroundColor: renk.zemin,
-    paddingHorizontal: bosluk.l, paddingTop: 11, paddingBottom: 11, fontSize: 15, lineHeight: 21, color: renk.metin,
-  },
-  gonder: { width: 44, height: 44, borderRadius: 22, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
-  gonderKapali: { opacity: 0.4 },
-  kalan: { ...yazi.kucuk, color: renk.ikincil, textAlign: 'right', marginTop: bosluk.xs },
-  kalanAz: { color: '#B91C1C', fontWeight: '700' },
 });

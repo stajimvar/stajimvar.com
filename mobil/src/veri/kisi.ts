@@ -1,5 +1,5 @@
 /**
- * BAŞKASININ PROFİLİ (mobil, salt okunur) — web'in SosyalProfilSayfasi
+ * BAŞKASININ PROFİLİ (mobil; bu dosya yalnız okur) — web'in SosyalProfilSayfasi
  * ziyaretçi yolunun ince kopyası.
  *
  * YENİ TABLO, RPC YA DA POLİTİKA YOK:
@@ -23,7 +23,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { kullaniciAdiNormalize, ogrenciKimligiGorunurMu } from '../ortak/ortak';
 import { supabaseAl } from './istemci';
 import { hataTuru } from './katalog';
-import { SosyalHata } from './topluluk';
+import { kurucuRozetleri } from './profil-ozeti';
+import { genelHata, SosyalHata, topluluklariGetir } from './topluluk';
 
 /** Görünmeyen, engelli ya da olmayan profilin TEK cümlesi (üçü bilerek ayırt edilmiyor). */
 export const GORUNTULENEMIYOR = 'Bu profil görüntülenemiyor.';
@@ -47,10 +48,12 @@ export interface KisiProfili {
   sirketId: string | null;
   /** Özel `sosyal-avatar` kovasında depolama yolu; adres değil. */
   avatarYolu: string | null;
+  /** Şirket sayfasının logosu (herkese açık adres); akıştaki kartla aynı kaynak. */
+  logoAdresi: string | null;
 }
 
 export const KISI_ALANLARI =
-  'profile_id, username, gorunen_ad, biyografi, sinif_etiketi, sehir, resmi_mi, sirket_id, avatar_path, created_at, departments ( ad )';
+  'profile_id, username, gorunen_ad, biyografi, sinif_etiketi, sehir, resmi_mi, sirket_id, avatar_path, created_at, departments ( ad ), companies!social_profiles_sirket_id_fkey ( logo_url )';
 
 const dolu = (d: unknown): string | null => (typeof d === 'string' && d.trim() ? d.trim() : null);
 
@@ -67,6 +70,7 @@ export function kisiSatiriCevir(satir: any): KisiProfili {
     resmiMi: satir.resmi_mi === true,
     sirketId: satir.sirket_id ?? null,
     avatarYolu: dolu(satir.avatar_path),
+    logoAdresi: dolu(satir.companies?.logo_url),
   };
 }
 
@@ -123,4 +127,29 @@ export function yazarHedefi(benimMi: boolean, kullaniciAdi: string | null): Yaza
   if (benimMi) return { tur: 'kendi' };
   const ad = dolu(kullaniciAdi);
   return ad ? { tur: 'kisi', kullaniciAdi: ad } : null;
+}
+
+export interface OrtakKulup {
+  sektorId: string;
+  slug: string;
+  ad: string;
+  /** Kurucu Üye kaydı yalnız `kurucu_uyeler`den (web). */
+  kurucuMu: boolean;
+}
+
+/**
+ * ORTAK KULÜPLER — web'in ortakKulupleriGetir'i. `community_members` satırı
+ * yalnız aynı kulübün üyesine okunuyor: ortaklığı RLS kuruyor, istemci
+ * iki listeyi karşılaştırmıyor. Hata fırlar: "ortak kulüp yok" ile
+ * "okunamadı" karışmasın.
+ */
+export async function ortakKuluplerGetir(profilId: string, istemci: SupabaseClient = supabaseAl()): Promise<OrtakKulup[]> {
+  const [hepsi, { data, error }, kurucu] = await Promise.all([
+    topluluklariGetir(istemci),
+    istemci.from('community_members').select('sector_id').eq('profile_id', profilId),
+    kurucuRozetleri(profilId, istemci),
+  ]);
+  if (error) throw genelHata('Ortak kulüpler alınamadı', error);
+  const ortak = new Set(((data ?? []) as { sector_id: unknown }[]).map((x) => String(x.sector_id)));
+  return hepsi.filter((k) => ortak.has(k.sektorId)).map((k) => ({ sektorId: k.sektorId, slug: k.slug, ad: k.ad, kurucuMu: kurucu.includes(k.ad) }));
 }

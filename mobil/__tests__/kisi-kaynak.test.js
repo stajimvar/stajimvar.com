@@ -3,8 +3,8 @@
  * tip denetimine Node tipleri eklemeden dosya okunuyor
  * (kaynak-denetimi.test.js ile aynı neden).
  *
- * Neyi koruyor: /kisi ekranı salt okunur (bağlan, mesaj, takip et yok;
- * yazma çağrısı yok), dört durum ayrı, görünmez profilin tek cümlesi;
+ * Neyi koruyor: /kisi ekranı kendisi yazmıyor, eylemler tek bileşende
+ * (KisiEylemleri) ve yalnız başkasında; takip et yok; dört durum ayrı, görünmez profilin tek cümlesi;
  * paylaşım kartında yazar dokunuşunun iki hedefi; "Ne arıyorsun?"
  * iki sütunun dar ekranda alt alta düşmesi; alt sekme listesi aynı.
  *
@@ -19,17 +19,17 @@ const kod = (yol) => oku(yol).replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|^\s
 
 const KISI = kod('app/kisi/[kullaniciAdi].tsx');
 const KART = kod('src/bilesenler/PaylasimKarti.tsx');
-const ARAYIS = kod('src/bilesenler/ArayisKarti.tsx');
 const DUZEN = kod('app/(sekmeler)/_layout.tsx');
 
 test('rota dosyası yerinde', () => {
   expect(existsSync(join(__dirname, '..', 'app', 'kisi', '[kullaniciAdi].tsx'))).toBe(true);
 });
 
-test('salt okunur: eylem düğmesi ve yazma çağrısı yok', () => {
+test('ekran yazmıyor: eylemler ayrı bileşende (KisiEylemleri) ve yalnız başkasında', () => {
   for (const yasak of [/Bağlan/, /Mesaj gönder|Mesaj at|>\s*Mesaj\s*</, /Takip et/, /baglantiKur|takipEt|insert\(|update\(|upsert\(|delete\(|\.rpc\(/, /Profili Düzenle|ArayisKarti|\/profil\/cv/]) {
     expect([String(yasak), yasak.test(KISI)]).toEqual([String(yasak), false]);
   }
+  expect(KISI).toMatch(/\{ogrenciZiyareti \? <KisiEylemleri /);
   /* Ekrandaki tek düğmeler: misafir için Giriş yap ve hata için Tekrar dene (BaglantiHatasi). */
   expect(KISI.match(/accessibilityRole="button"/g)).toHaveLength(1);
   expect(KISI).toMatch(/router\.push\('\/giris'\)/);
@@ -46,7 +46,8 @@ test('dört durum: iskelet, hata + Tekrar dene, görüntülenemiyor, profil; mis
 
 test('gösterilenler yalnız sorgunun alanları; Hakkında yalnız biyografi varsa; tik yalnız resmiMi', () => {
   expect(KISI).toMatch(/kisiProfiliOku\(ad\)/);
-  expect(KISI).toMatch(/\{profil\.biyografi \? \(/);
+  /* Biyografi ortak blokta; boşsa blok satırı çizmiyor. */
+  expect(KISI).toMatch(/biyografi=\{profil\.biyografi\}/);
   /* Profil v5: tik ve okul satırı ortak blokta; ekran resmiMi'yi ve (öğrenci kimliği çizilirse) okulu veriyor. */
   expect(KISI).toMatch(/resmiMi=\{profil\.resmiMi\}/);
   expect(KISI).toMatch(/okul=\{ogrenciKimligi && okul \? okul : ''\}/);
@@ -68,26 +69,8 @@ test('paylaşım kartı: yazar dokunuşu kendi profilinde /profil sekmesine, ba�
   expect(KART).toMatch(/yazar: \{ flex: 1, minWidth: 0, minHeight: 44/);
 });
 
-/*
-  Kompakt Ne arıyorsun? (v5, 14 Aralık 2026, "daha az yer kaplasın"): v4'ün
-  iki sütunu (EN_AZ_SUTUN tabanı, flexBasis) kalktı; arayışlar tek grupta
-  alt alta tek satır. Taşma koruması artık satırın içinde: metin alanı
-  flex: 1 + flexWrap, "Tercihler ›" sığmazsa aynı satır grubunda alta iner.
-  Açıklama cümlesi kaybolmadı, Görünürlük metninin başında (ayrıntı
-  profil-kaynak.test.js'te).
-*/
-test('Ne arıyorsun?: tek grup, satır içi kaydırma; sütun tabanı yok', () => {
-  expect(ARAYIS).not.toMatch(/EN_AZ_SUTUN|sutunTabani|sutunlar/);
-  expect(ARAYIS).toMatch(/<View style=\{s\.grup\}>\s*\{bolum\('staj'\)\}\s*\{bolum\('is'\)\}\s*<\/View>/);
-  expect(ARAYIS).toMatch(/satirMetni: \{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap'/);
-  expect(ARAYIS).toMatch(/iş arayan öğrenciler listesinde görünürsün\./);
-  expect(ARAYIS).toMatch(/'Staj tercihleri' : 'İş tercihleri'/);
-  /* Tercih bağlantısı satırın içinde, anahtardan önce. */
-  expect(ARAYIS.indexOf('<TercihBaglantisi tur')).toBeLessThan(ARAYIS.indexOf('<Anahtar acik'));
-});
-
 /* Profil v5: aynı üst blok; düğme, arayış ve başlıktaki + burada yok; başlık mevcut yığın başlığı. */
-test('Profil v5: başkasının profili aynı üst bloğu kullanıyor ve eylemsiz', () => {
+test('Profil v5: başkasının profili aynı üst bloğu kullanıyor', () => {
   expect(KISI).toMatch(/<ProfilUstBlogu\s+ad=\{gorunenAd\}/);
   expect(KISI).toMatch(/kullaniciAdi=\{profil\.gorunenAd \? profil\.kullaniciAdi : null\}/);
   expect(KISI).not.toMatch(/ProfilFotografi|SayacSatiri|PaylasimEkle|setOptions|headerLeft|paylasim-olustur|hesap-ayarlar/);
