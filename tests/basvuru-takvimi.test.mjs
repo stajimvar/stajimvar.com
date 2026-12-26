@@ -31,7 +31,7 @@ test('önceki dönem 2027 tarihi gibi gösterilmiyor', () => {
   const { durumEtiketi, satirlar } = kayitSatirlari(k, '2026-12-26');
   assert.equal(durumEtiketi, '2027 tarihi henüz duyurulmadı');
   assert.equal(satirlar[0].etiket, 'Önceki dönem');
-  assert.match(satirlar[0].metin, /geçen yıl Mart ayında açılmıştı/);
+  assert.match(satirlar[0].metin, /önceki dönemde Mart ayında açılmıştı/);
   assert.ok(!satirlar.some((s) => s.etiket.startsWith('2027')));
 });
 
@@ -76,4 +76,32 @@ test('takvim sayfası ön renderda ve uygulamada aynı adreste', () => {
   const onrender = oku('scripts/onrender.mjs');
   assert.match(onrender, /'\/staj-takvimi': takvimHtml\(STAJ_TAKVIMI\)/);
   assert.match(oku('src/App.tsx'), /temizYol === '\/staj-takvimi'/);
+});
+
+test('şirket sayfası: takvim kaydı olan kurum program başlığı ve kaynaklı tarih taşıyor', async () => {
+  const { sirketTakvimKaydi, sirketProgramBasligi, sirketProgramHtml, sirketProgramAciklamasi } = await import(
+    '../src/lib/basvuru-takvimi.mjs'
+  );
+  const k = kayit({ sirketSlug: 'ornek', oncekiDonem: { kapanis: '2026-03-25', kaynak: 'https://ornek.com/2026' } });
+  assert.equal(sirketTakvimKaydi([k], 'ornek'), k);
+  assert.equal(sirketTakvimKaydi([k], 'baska'), null);
+  assert.equal(sirketProgramBasligi('Örnek').h1, 'Örnek staj programı 2027');
+  assert.match(sirketProgramHtml(k, '2026-12-26'), /href="https:\/\/ornek\.com\/2026"/);
+  assert.match(sirketProgramHtml(k, '2026-12-26'), /href="\/staj-takvimi"/);
+  assert.match(sirketProgramAciklamasi(k, '2026-12-26'), /2027 tarihi henüz duyurulmadı/);
+});
+
+test('takvimdeki her şirket bağlantısı büyük işverenler dizininde var', () => {
+  const takvim = oku('src/data/basvuruTakvimi.ts');
+  const dizin = oku('src/data/stajProgramlari.ts');
+  for (const [, slug] of takvim.matchAll(/sirketSlug: "([^"]+)"/g)) {
+    assert.match(dizin, new RegExp(`slug: '${slug}'`), `dizinde yok: ${slug}`);
+  }
+});
+
+test('şirket sayfası: bileşen ve ön render aynı takvim işlevlerini kullanıyor', () => {
+  assert.match(oku('src/components/IsverenKimlikSayfasi.tsx'), /sirketTakvimKaydi\(STAJ_TAKVIMI, program\.slug\)/);
+  const onrender = oku('scripts/onrender.mjs');
+  assert.match(onrender, /sirketTakvimKaydi\(STAJ_TAKVIMI, k\.slug\)/);
+  assert.match(onrender, /dizinDisi: !takvimKaydi/);
 });

@@ -193,7 +193,7 @@ export const STAJ_TAKVIMI: TakvimKaydi[] = [
     programUrl: "https://anbeankampus.co/vodafone/vodafone-long-term-internship-program-2/",
     kimler: "Lisans 2., 3., 4. sınıf veya yüksek lisans öğrencileri; haftada en az 3 tam gün (1'i ofiste), iyi İngilizce",
     stajDonemi: "6/12/18 ay; son dönem Ocak 2027'de başlıyor (6 ay: Ocak–Haziran 2027). Maslak, Network rolleri Ankara",
-    oncekiDonem: { kapanis: "2026-10-28", kaynak: "https://anbeankampus.co/vodafone/vodafone-long-term-internship-program-2/" },
+    donem2027: { kapanis: "2026-10-28", kaynak: "https://anbeankampus.co/vodafone/vodafone-long-term-internship-program-2/" },
     kontrol: '2026-12-26',
   },
   {

@@ -69,7 +69,7 @@ export function kayitSatirlari(kayit, bugun = bugunIso()) {
   if (eski) {
     const ay = oncekiAy(kayit);
     const fiil = kayit.oncekiDonem.acilis ? 'açılmıştı' : 'kapanmıştı';
-    const ek = durum === 'duyurulmadi' && ay !== null ? ` (geçen yıl ${AYLAR[ay]} ayında ${fiil})` : '';
+    const ek = durum === 'duyurulmadi' && ay !== null ? ` (önceki dönemde ${AYLAR[ay]} ayında ${fiil})` : '';
     satirlar.push({ etiket: 'Önceki dönem', metin: eski + ek, kaynak: kayit.oncekiDonem.kaynak });
   }
   if (kayit.kimler) satirlar.push({ etiket: 'Kimler başvurabilir (son ilana göre)', metin: kayit.kimler });
@@ -103,7 +103,7 @@ export function takvimGruplari(kayitlar, bugun = bugunIso()) {
     {
       anahtar: 'duyurulmadi',
       baslik: '2027 tarihi henüz duyurulmayanlar',
-      aciklama: 'Geçen yıl başvuru aldıkları sıraya göre. Tarihler geçen yılın; 2027 dönemi duyurulunca güncellenecek.',
+      aciklama: 'Önceki dönemde başvuru aldıkları sıraya göre. Gösterilen tarihler önceki dönemin; 2027 dönemi duyurulunca güncellenecek.',
       kayitlar: gruplar.duyurulmadi,
     },
     { anahtar: 'kapandi', baslik: '2027 başvurusu kapanan programlar', aciklama: 'Bu programlar 2027 stajyerini seçti.', kayitlar: gruplar.kapandi },
@@ -161,4 +161,51 @@ export function takvimHtml(kayitlar, bugun = bugunIso()) {
     '<p>Takvim, şirketlerin kendi sayfalarından ve başvuru aldıkları program sayfalarından derleniyor. ' +
     'Bir tarih değiştiyse <a href="/iletisim">bize yaz</a>.</p>';
   return html;
+}
+
+/* ------------------------------------------------------------------ */
+/*  ŞİRKET SAYFASI BLOĞU (26 Aralık 2026)                              */
+/*                                                                     */
+/*  /sirket/<slug> (dizin kaynaklı işveren sayfası) takvimde kaydı     */
+/*  olan kurum için programın başvuru dönemini gösteriyor. Bileşen     */
+/*  (IsverenKimlikSayfasi) ve ön render aynı işlevleri kullanıyor.     */
+/* ------------------------------------------------------------------ */
+
+/** Şirket slug'ına bağlı takvim kaydı ya da null. */
+export function sirketTakvimKaydi(kayitlar, sirketSlug) {
+  return kayitlar.find((k) => k.sirketSlug === sirketSlug) || null;
+}
+
+/** Takvim kaydı olan şirket sayfasının başlık ve h1'i. */
+export function sirketProgramBasligi(isveren) {
+  return {
+    baslik: `${isveren} Staj Programı 2027: Başvuru Tarihleri | StajımVar`,
+    h1: `${isveren} staj programı 2027`,
+  };
+}
+
+/** Meta açıklaması: durum ve en somut tarih. */
+export function sirketProgramAciklamasi(kayit, bugun = bugunIso()) {
+  const { durumEtiketi, satirlar } = kayitSatirlari(kayit, bugun);
+  const tarih = satirlar.find((s) => s.kaynak);
+  return `${kayit.isveren} ${kayit.program}: ${durumEtiketi.toLocaleLowerCase('tr-TR')}.` + (tarih ? ` ${tarih.etiket}: ${tarih.metin}.` : '');
+}
+
+/** Ön render için program bölümü. Bileşenin çizdiği metnin aynısı. */
+export function sirketProgramHtml(kayit, bugun = bugunIso()) {
+  const { durumEtiketi, satirlar } = kayitSatirlari(kayit, bugun);
+  return (
+    `<section><h2>${kacir(kayit.program)}</h2><p>${kacir(durumEtiketi)}</p><ul>` +
+    satirlar
+      .map(
+        (s) =>
+          `<li>${kacir(s.etiket)}: ${kacir(s.metin)}` +
+          (s.kaynak ? ` (<a href="${kacir(s.kaynak)}" rel="noopener">kaynak</a>)` : '') +
+          '</li>',
+      )
+      .join('') +
+    `</ul><p><a href="${kacir(kayit.programUrl)}" rel="noopener">Program sayfası</a> · ` +
+    '<a href="/staj-takvimi">2027 staj takvimi</a></p>' +
+    `<p>Son kontrol: ${kacir(tarihMetni(kayit.kontrol))}.</p></section>`
+  );
 }
