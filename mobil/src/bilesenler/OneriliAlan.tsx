@@ -7,7 +7,8 @@ import { s } from './HesapFormu';
 
 /*
   ÖNERİLİ METİN ALANI — web AutocompleteField'in karşılığı. Kapalı liste
-  değil: listede olmayan okul ya da bölüm yazılabilir.
+  değil: listede olmayan bölüm yazılabilir (okulda liste zorunlu; kural
+  veri/profil.ts'te).
 
   Öneriler alanın altında, akışın içinde: üste binen liste Android'de kabın
   dışına taşınca dokunuş almıyor. Klavye açıkken ilk dokunuşta seçilmesi için
@@ -38,12 +39,14 @@ export function OneriliAlan(p: {
   hata?: string;
   uyari?: string | null;
   onOdak?: () => void;
+  /** Özel eşleştirme (okul): 10 bin adı her tuşta katlamamak için hazır anahtarlarla arıyor. */
+  eslestir?: (aranan: string, enFazla: number) => string[];
 }) {
   const [odakta, setOdakta] = useState(false);
   /* Seçince kapanıyor, yazınca yeniden açılıyor; odak alanda kalıyor. */
   const [acik, setAcik] = useState(false);
   const goster = odakta && acik;
-  const oneriler = useMemo(() => (goster ? onerileriBul(p.deger, p.secenekler).filter((x) => x !== p.deger) : []), [goster, p.deger, p.secenekler]);
+  const oneriler = useMemo(() => (goster ? (p.eslestir?.(p.deger, ONERI_SINIRI) ?? onerileriBul(p.deger, p.secenekler)).filter((x) => x !== p.deger) : []), [goster, p.deger, p.secenekler, p.eslestir]);
 
   return (
     <View style={s.alan}>

@@ -26,6 +26,7 @@ import { UYGUNSUZ_AD_MESAJI, uygunsuzAdMi } from './uygunsuz-ad.mjs';
 
 import { adSoyadAyir } from './cv-hazirlik.mjs';
 import { sehirDuzelt, sehirSorunu } from './ogrenci-temel-bilgileri.mjs';
+import { okulDuzelt, okulSorunu } from './gercek-okul.mjs';
 import { deneyimHatasi, deneyimSirasi } from './deneyim.mjs';
 
 /* ------------------------------------------------------------ sabitler */
@@ -264,11 +265,12 @@ export function degisenBolumler(taslak, ogrenci) {
  * bölüm doğrulanıyor. Hata varsa yama yine dönüyor ama çağıran KAYDETMİYOR.
  *
  * `secenekler.yetenekTuru(ad)`  'program' | 'beceri' — yeni yeteneğin nereye yazılacağı
+ * `secenekler.dunyaOkullari`    yurt dışı okul listesi; yoksa (yüklenemedi) okul kontrolü sunucuya kalıyor
  */
 /**
  * @param {ProfilTaslagi} taslak
  * @param {any} ogrenci
- * @param {{ yetenekTuru?: (ad: string) => string }} [secenekler]
+ * @param {{ yetenekTuru?: (ad: string) => string, dunyaOkullari?: readonly string[] | null }} [secenekler]
  * @returns {{ yama: Record<string, any>, hatalar: TaslakHatasi[] }}
  */
 export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
@@ -326,11 +328,13 @@ export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
   if (degisti('egitimler')) {
     /* Ana okul yalnız kendisi değiştiyse yazılıyor (ek eğitim eklemek onu yeniden yazmasın). */
     const anaDegisti = !esit(taslak.egitimler.find((e) => e.ana), taban.egitimler.find((e) => e.ana));
+    const ekDegisti = !esit(taslak.egitimler.filter((e) => !e.ana), taban.egitimler.filter((e) => !e.ana));
+    const dunya = secenekler.dunyaOkullari;
     const ekler = [];
     for (const e of taslak.egitimler) {
       const on = e.ana ? '' : `egitim-${e.id}-`;
       const alanKimligi = (ad) => (e.ana ? { okul: 'universite', bolum: 'bolum', bas: 'baslangic-yili', son: 'mezuniyet-yili', gpa: 'gpa' }[ad] : `${on}${ad}`);
-      const okul = metin(e.okul);
+      const okul = okulDuzelt(e.okul, dunya);
       const bas = sayi(e.basYil);
       const son = e.suruyor ? null : sayi(e.sonYil);
       if (bas && son && son < bas) hata('egitim', alanKimligi('son'), 'Mezuniyet yılı başlangıçtan önce olamaz.');
@@ -347,6 +351,8 @@ export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
       }
       if (e.ana) {
         if (!anaDegisti) continue;
+        const okulHatasi = okulSorunu(okul, s.university, dunya);
+        if (okulHatasi) hata('egitim', 'universite', okulHatasi);
         yama.university = okul;
         yama.department = metin(e.bolum);
         if (e.sinif) yama.gradeLevel = e.sinif;
@@ -362,6 +368,14 @@ export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
       if (!dolu) continue; // eklenip hiç doldurulmamış kart: kaydedilmiyor
       if (!okul) hata('egitim', `${on}okul`, 'Okulun adını yaz ya da bu eğitimi kaldır.');
       if (okul.length > KAYIT_ADI_UZUNLUGU) hata('egitim', `${on}okul`, `Okul adı en çok ${KAYIT_ADI_UZUNLUGU} karakter olabilir.`);
+      /*
+        Kayıtlı eski ad burada muaf DEĞİL: sunucu ek eğitimleri silip yeniden
+        yazıyor (ogrenci_profilini_kaydet), eski adı göremiyor ve reddediyor.
+      */
+      else if (ekDegisti) {
+        const okulHatasi = okulSorunu(okul, null, dunya, e.duzey);
+        if (okulHatasi) hata('egitim', `${on}okul`, okulHatasi);
+      }
       if (metin(e.bolum).length > KAYIT_ADI_UZUNLUGU) hata('egitim', `${on}bolum`, `Bölüm adı en çok ${KAYIT_ADI_UZUNLUGU} karakter olabilir.`);
       ekler.push({
         id: e.id,
@@ -374,7 +388,7 @@ export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
         gpa,
       });
     }
-    if (!esit(taslak.egitimler.filter((e) => !e.ana), taban.egitimler.filter((e) => !e.ana))) {
+    if (ekDegisti) {
       yama.educations = ekler;
     }
   }

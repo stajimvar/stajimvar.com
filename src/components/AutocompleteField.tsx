@@ -9,7 +9,8 @@ import { Check } from 'lucide-react';
  * alan, kullanıcıya "bu site bozuk" dedirtiyordu.
  *
  * Kapalı liste değil: listede olmayan bir değer de yazılabilir. Öneriler
- * yalnızca yazmayı kısaltmak ve yazım birliği sağlamak için.
+ * yalnızca yazmayı kısaltmak ve yazım birliği sağlamak için. (Okulda liste
+ * zorunlu; kuralı bu alan değil `OkulAlani`nı kullanan form uyguluyor.)
  *
  * Türkçe arama: "mimar sinan" yazınca "Mimar Sinan Güzel Sanatlar
  * Üniversitesi" bulunur; "i" ile "ı", "s" ile "ş" ayrımı arama sırasında

@@ -235,6 +235,9 @@ export { BOLUM_ADLARI } from '../../../src/data/bolum-adlari.mjs';
 export { TR_CITIES, TR_DEPARTMENTS, TR_UNIVERSITIES } from '../../../src/data/turkeyData.ts';
 export { katla } from '../../../src/lib/il-bul.mjs';
 export { okulaGoreBolumler, okulBolumUyarisi } from '../../../src/lib/okul-bolumleri.mjs';
+/* Okul yalnız gerçek okul listesinden (26 Aralık 2026): web'le aynı kural ve aynı liste. */
+export { OKUL_ILETISIM, okulDuzelt, okulOnerileri, okulSorunu } from '../../../src/lib/gercek-okul.mjs';
+export { default as DUNYA_UNIVERSITELERI } from '../../../src/data/dunya-universiteleri.json';
 export { default as OKUL_BOLUMLERI } from '../../../src/data/universite-bolumleri.json';
 /* Yaz stajı ekranı: hangi ilan ve hangi yıl (web /staj-ilanlari/yaz-staji ile tek kural). */
 export { baslikYillari, yazStajiIlaniMi, yazStajiYili, yilYazanSayisi } from '../../../src/lib/seo/yaz-staji.mjs';

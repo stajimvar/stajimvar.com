@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BASLIK, s } from '../../src/bilesenler/HesapFormu';
 import { OneriliAlan } from '../../src/bilesenler/OneriliAlan';
-import { OKUL_BOLUMLERI, okulaGoreBolumler, okulBolumUyarisi, TR_CITIES, TR_DEPARTMENTS, TR_UNIVERSITIES } from '../../src/ortak/ortak';
+import { DUNYA_UNIVERSITELERI, OKUL_BOLUMLERI, OKUL_ILETISIM, okulaGoreBolumler, okulBolumUyarisi, okulOnerileri, TR_CITIES, TR_DEPARTMENTS, TR_UNIVERSITIES } from '../../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
@@ -14,9 +14,12 @@ import { profilOku, temelBilgileriKaydet, type TemelBilgiler } from '../../src/v
   alanlar (web'in OgrenciTemelBilgileri penceresiyle aynı kural ve aynı RPC).
 
   Üçü de öneriyor (26 Aralık 2026): "Hukukk" yazan öğrencinin bölümü alana
-  bağlanmıyor ve paylaşım yapamıyordu. Liste kapalı değil; okulun programları
-  arasında olmayan bölümde web'in yumuşak uyarısı çıkıyor.
+  bağlanmıyor ve paylaşım yapamıyordu. Okul yalnız listeden (Türkiye + dünya);
+  bölüm serbest, okulun programları arasında olmayan bölümde web'in yumuşak
+  uyarısı çıkıyor.
 */
+const okulBul = (aranan: string, enFazla: number) => okulOnerileri(aranan, DUNYA_UNIVERSITELERI, enFazla);
+
 export default function TemelBilgilerEkrani() {
   const oturum = useOturum();
   const [bilgi, setBilgi] = useState<TemelBilgiler | null>(null);
@@ -27,13 +30,18 @@ export default function TemelBilgilerEkrani() {
   const [ustKenar, setUstKenar] = useState(0);
   const kaydirma = useRef<ComponentRef<typeof ScrollView>>(null);
   const konum = useRef({ kart: 0, university: 0, department: 0, city: 0 });
+  const kayitliOkul = useRef('');
   const okul = bilgi?.university ?? '';
+  const okulYok = okul.trim().length >= 3 && okulBul(okul, 1).length === 0;
   const bolumler = useMemo(() => okulaGoreBolumler(OKUL_BOLUMLERI, okul, TR_DEPARTMENTS), [okul]);
 
   useEffect(() => {
     if (oturum.durum !== 'giris') return;
     profilOku(oturum.kullaniciId).then(
-      (p) => setBilgi({ university: p.okul, department: p.bolum, city: p.sehir }),
+      (p) => {
+        kayitliOkul.current = p.okul;
+        setBilgi({ university: p.okul, department: p.bolum, city: p.sehir });
+      },
       (e) => setHata(e instanceof Error ? e.message : 'Profil yüklenemedi.'),
     );
   }, [oturum]);
@@ -43,7 +51,7 @@ export default function TemelBilgilerEkrani() {
     setHata(null);
     setGonderiliyor(true);
     try {
-      const sonuc = await temelBilgileriKaydet(bilgi);
+      const sonuc = await temelBilgileriKaydet(bilgi, kayitliOkul.current);
       setHatalar(sonuc);
       if (Object.keys(sonuc).length === 0) router.back();
     } catch (e) {
@@ -69,6 +77,7 @@ export default function TemelBilgilerEkrani() {
         secenekler={secenekler}
         hata={hatalar[ad]}
         uyari={uyari}
+        eslestir={ad === 'university' ? okulBul : undefined}
         onOdak={() => one(ad)}
       />
     </View>
@@ -82,7 +91,7 @@ export default function TemelBilgilerEkrani() {
           {bilgi ? (
             <View style={k.kart} onLayout={(e) => (konum.current.kart = e.nativeEvent.layout.y)}>
               <Text style={yazi.ikincil}>Başvuru yapabilmek için üçü de gerekli.</Text>
-              {alan('university', 'Okul', TR_UNIVERSITIES)}
+              {alan('university', 'Okul', TR_UNIVERSITIES, okulYok ? `Okulun listede yoksa bize yaz: ${OKUL_ILETISIM}` : null)}
               {alan('department', 'Bölüm', bolumler, okulBolumUyarisi(OKUL_BOLUMLERI, okul, bilgi.department))}
               {alan('city', 'Yaşadığın şehir', TR_CITIES)}
               {hata ? <Text style={s.hata}>{hata}</Text> : null}

@@ -30,6 +30,7 @@ import { ODAK_HALKASI } from '../lib/renk-token';
 import { HARD_SKILLS_DICTIONARY } from '../data/skillsDictionary';
 import { YETENEK_GRUPLARI } from '../data/cv-secenekleri';
 import { profilDolulugu } from '../lib/cv-hazirlik.mjs';
+import { dunyaOkullariniYukle, useDunyaOkullari } from '../lib/dunyaOkullari';
 import { degisenBolumler, taslakKirliMi, taslakOlustur, taslaktanYama } from '../lib/profil-taslagi.mjs';
 import { BIRINCIL, IKINCIL } from './profil/form-siniflari';
 import { FotografKimligi } from './profil/FotografKimligi';
@@ -281,7 +282,9 @@ export const ProfilDuzenleme: React.FC<Props> = ({
       return turler.get(k) ?? (programlar.has(k) ? 'program' : 'beceri');
     };
   }, []);
-  const secenekler = useMemo(() => ({ yetenekTuru }), [yetenekTuru]);
+  /* Listeyi okul alanı ya da kayıt indiriyor; bu ekran açıldı diye indirilmiyor. */
+  const dunyaOkullari = useDunyaOkullari(false);
+  const secenekler = useMemo(() => ({ yetenekTuru, dunyaOkullari }), [yetenekTuru, dunyaOkullari]);
 
   /* Doğrulama mesajları ilk kayıt denemesinden sonra gösteriliyor; düzeltildikçe kalkıyor. */
   const [dogrulamaAcik, setDogrulamaAcik] = useState(false);
@@ -327,7 +330,14 @@ export const ProfilDuzenleme: React.FC<Props> = ({
   const kaydetHepsi = async (): Promise<boolean> => {
     if (kilit.current) return false;
     if (!taslak || !kirli) return true;
-    const { yama, hatalar: bulunan } = taslaktanYama(taslak, student, secenekler);
+    let dunya = dunyaOkullari;
+    if (!dunya && degisenBolumler(taslak, student).includes('egitimler')) {
+      kilit.current = true;
+      setDurum('kaydediliyor');
+      dunya = await dunyaOkullariniYukle();
+      kilit.current = false;
+    }
+    const { yama, hatalar: bulunan } = taslaktanYama(taslak, student, { ...secenekler, dunyaOkullari: dunya });
     setDogrulamaAcik(true);
     if (bulunan.length > 0) {
       setDurum('bos');
@@ -335,6 +345,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
       return false;
     }
     if (Object.keys(yama).length === 0) {
+      setDurum('bos');
       setTaslak(null);
       return true;
     }

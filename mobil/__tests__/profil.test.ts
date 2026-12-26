@@ -44,7 +44,7 @@ test('profil kartı özeti; CV yolu yalnız öğrencinin kendi klasöründeyse k
 
 test('temel bilgiler: eksikse web kuralıyla hata döner ve istek atılmaz', async () => {
   const i = istemci(null);
-  const hatalar = await temelBilgileriKaydet({ university: 'AB', department: '', city: 'İz' }, i as never);
+  const hatalar = await temelBilgileriKaydet({ university: 'AB', department: '', city: 'İz' }, '', i as never);
   expect(hatalar).toEqual({ university: 'Okulunu yaz.', department: 'Bölümünü yaz.' });
   expect(i.rpc).not.toHaveBeenCalled();
 });
@@ -57,14 +57,29 @@ test('şehir: sunucu kısıtıyla aynı kural; takılacak değer istek atılmada
   for (const x of ['zmir', 'berlin', 'İstanbul (Avrupa)']) expect([x, sehirSorunu(x)]).toEqual([x, expect.stringContaining('listeden seç')]);
   expect(TR_CITIES.filter((x) => !SEHIR_BICIMI.test(x))).toEqual([]);
   const i = istemci(null);
-  expect(await temelBilgileriKaydet({ university: 'ODTÜ', department: 'Hukuk', city: 'zmir' }, i as never)).toEqual({ city: sehirSorunu('zmir') });
+  expect(await temelBilgileriKaydet({ university: 'Ankara Üniversitesi', department: 'Hukuk', city: 'zmir' }, '', i as never)).toEqual({ city: sehirSorunu('zmir') });
   expect(i.rpc).not.toHaveBeenCalled();
 });
 
 test('temel bilgiler: web\'in RPC\'si ve profilKayitYuku yüküyle, kırpılmış değerlerle kaydedilir', async () => {
   const i = istemci(null);
-  expect(await temelBilgileriKaydet({ university: ' ODTÜ ', department: 'Bilgisayar ', city: ' hakkari' }, i as never)).toEqual({});
-  expect(i.rpc).toHaveBeenCalledWith('ogrenci_profilini_kaydet', { p: { ogrenci: { university: 'ODTÜ', department: 'Bilgisayar', city: 'Hakkâri' } } });
+  expect(await temelBilgileriKaydet({ university: ' ankara universitesi ', department: 'Bilgisayar ', city: ' hakkari' }, '', i as never)).toEqual({});
+  expect(i.rpc).toHaveBeenCalledWith('ogrenci_profilini_kaydet', { p: { ogrenci: { university: 'Ankara Üniversitesi', department: 'Bilgisayar', city: 'Hakkâri' } } });
+});
+
+test('okul yalnız listeden: uydurma ad istek atılmadan alan altında, kayıtlı eski ad ve yurt dışı okulu kabul', async () => {
+  const i = istemci(null);
+  const b = { department: 'Hukuk', city: 'İzmir' };
+  for (const x of ['Seks okulu', 'Uydurma Üniversitesi']) {
+    expect(await temelBilgileriKaydet({ ...b, university: x }, 'Kocaeli', i as never)).toEqual({ university: 'Okulunu listeden seç.' });
+  }
+  expect(i.rpc).not.toHaveBeenCalled();
+  for (const x of ['Kocaeli', 'university of bristol', 'Tabriz University', 'ODTÜ']) {
+    expect(await temelBilgileriKaydet({ ...b, university: x }, 'Kocaeli', i as never)).toEqual({});
+  }
+  expect(i.rpc.mock.calls.map((c) => c[1].p.ogrenci.university)).toEqual(['Kocaeli', 'University of Bristol', 'Tabriz University', 'Orta Doğu Teknik Üniversitesi']);
+  i.rpc.mockResolvedValueOnce({ error: { message: 'okul_listede_yok' } });
+  await expect(temelBilgileriKaydet({ ...b, university: 'Ege Üniversitesi' }, '', i as never)).rejects.toThrow('Okulunu listeden seç.');
 });
 
 test('CV görüntüleme kısa ömürlü imzalı adresle (CV_IMZA_OMRU = 600 sn)', async () => {

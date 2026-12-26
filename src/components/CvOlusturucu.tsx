@@ -1,7 +1,9 @@
 import React from 'react';
 import { ArrowLeft, Camera, Check, Eye, ImagePlus, Maximize2, Plus, X } from 'lucide-react';
 import type { StudentProfile, StudentSkill } from '../types';
-import { TR_UNIVERSITIES } from '../data/turkeyData';
+import { OkulAlani } from './OkulAlani';
+import { dunyaOkullariniYukle } from '../lib/dunyaOkullari';
+import { okulDuzelt, okulSorunu } from '../lib/gercek-okul.mjs';
 import { useOkulBolumleri } from '../lib/useOkulBolumleri';
 import { HARD_SKILLS_DICTIONARY } from '../data/skillsDictionary';
 import { ONERILEN_SOSYAL, POPULER_ARACLAR } from '../data/cv-secenekleri';
@@ -141,6 +143,7 @@ export const CvOlusturucu: React.FC<Props> = ({
   const [taslak, setTaslak] = React.useState<Taslak>(() => taslakYap(student));
   const [kayitDurumu, setKayitDurumu] = React.useState<'bos' | 'gonderiliyor' | 'hata'>('bos');
   const [eksikNotu, setEksikNotu] = React.useState(false);
+  const [okulHatasi, setOkulHatasi] = React.useState<string | null>(null);
   const [buyukOnizleme, setBuyukOnizleme] = React.useState(false);
   const [yeniProgram, setYeniProgram] = React.useState('');
   /* Fotoğraf adımındaki kırpılmış karenin önizleme adresi (kaydedilmemiş). */
@@ -208,8 +211,19 @@ export const CvOlusturucu: React.FC<Props> = ({
     }
     setEksikNotu(false);
     setKayitDurumu('gonderiliyor');
+    const dunya = await dunyaOkullariniYukle();
+    const university = okulDuzelt(aday.university, dunya);
+    const sorun = okulSorunu(university, student.university, dunya);
+    setOkulHatasi(sorun);
+    if (sorun) {
+      setKayitDurumu('bos');
+      document.getElementById('cv-universite')?.focus();
+      return;
+    }
+    /* Listedeki yazım taslağa da giriyor: kayıttan sonra "kaydedilmedi" görünmesin. */
+    setTaslak((t) => ({ ...t, university }));
     const tamam = await onKaydet({
-      university: aday.university,
+      university,
       department: aday.department,
       skills: taslak.skills,
       softSkills: taslak.softSkills,
@@ -335,14 +349,20 @@ export const CvOlusturucu: React.FC<Props> = ({
 
             <div>
               <label className={ETIKET} htmlFor="cv-universite">Üniversite</label>
-              <AutocompleteField
+              <OkulAlani
                 id="cv-universite"
                 value={taslak.university}
-                onChange={(v) => setTaslak((t) => ({ ...t, university: v }))}
-                options={TR_UNIVERSITIES}
-                placeholder="Yazmaya başla, listeden seç"
+                onChange={(v) => {
+                  setOkulHatasi(null);
+                  setTaslak((t) => ({ ...t, university: v }));
+                }}
                 className={ALAN}
               />
+              {okulHatasi && (
+                <p role="alert" className="mt-1 text-xs font-semibold text-red-700">
+                  {okulHatasi}
+                </p>
+              )}
             </div>
 
             <div>

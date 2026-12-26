@@ -6,9 +6,10 @@ import { TR_ILLERI } from '../lib/il-bul.mjs';
  * daha az yazıyor ve veri tutarlı giriliyor — "İTÜ", "ITU", "İstanbul Teknik
  * Ünv." aynı kaydı üç farklı şekilde doldurmuyor.
  *
- * Listeler `AutocompleteField` ile ÖNERİ olarak sunuluyor: kapalı seçim
- * değil, listede olmayan bir kurum veya bölüm de yazılabiliyor. Bu bilinçli —
- * kapalı liste, unuttuğumuz her okulu kaydolamaz hale getirirdi.
+ * Bölüm ve şehir ÖNERİ: listede olmayan da yazılabiliyor. ÜNİVERSİTE KAPALI
+ * (26 Aralık 2026, kullanıcı kararı): yalnız bu liste ve
+ * dunya-universiteleri.json kabul ediliyor (lib/gercek-okul.mjs). Buraya
+ * okul eklenince `gecerli_okullar` tablosuna da göçle eklenmeli.
  *
  * Bölüm listesi hem lisans hem ön lisans (MYO) programlarını içeriyor.
  * Ön lisans kısmı önemli: zorunlu staj yükümlülüğü en yoğun orada.

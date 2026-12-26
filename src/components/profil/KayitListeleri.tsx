@@ -1,7 +1,7 @@
 import React from 'react';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { AutocompleteField } from '../AutocompleteField';
-import { TR_UNIVERSITIES } from '../../data/turkeyData';
+import { OkulAlani } from '../OkulAlani';
 import { useOkulBolumUyarisi, useOkulBolumleri } from '../../lib/useOkulBolumleri';
 import { ACIKLAMA_UZUNLUGU, AY_ADLARI, DENEYIM_SINIRI, ayAnahtari, tarihAraligi } from '../../lib/deneyim.mjs';
 import { yeniKimlik } from '../../lib/profil-taslagi.mjs';
@@ -388,12 +388,11 @@ export const EgitimListesi: React.FC<BolumProps> = ({ t, degistir, hata, hataVar
           )}
           <div className="grid gap-3 lg:gap-2 xl:grid-cols-[1.45fr_1fr] xl:gap-x-3">
           <Alan id={kimlik(e, 'okul')} etiket="Okul / üniversite" hata={hata(kimlik(e, 'okul'))}>
-            <AutocompleteField
+            <OkulAlani
               id={kimlik(e, 'okul')}
               value={e.okul}
               onChange={(v) => yaz(e.id, { okul: v })}
-              options={TR_UNIVERSITIES}
-              placeholder="Yazmaya başla, listeden seç"
+              duzey={e.ana ? undefined : e.duzey}
               className={ALAN}
               klavyeDuzeni
             />

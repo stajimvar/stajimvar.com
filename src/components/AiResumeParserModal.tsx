@@ -10,6 +10,8 @@
 
   Silmeden önce sor: bu özellik gerçekten rafa mı kalktı?
 */
+import { dunyaOkullariniYukle } from '../lib/dunyaOkullari';
+import { okulDuzelt, okulListedeMi } from '../lib/gercek-okul.mjs';
 import { parseResume } from '../lib/resumeParser';
 import React, { useState } from 'react';
 import {
@@ -81,8 +83,11 @@ Zorunlu yaz stajı arayışındayım.`;
     }
   };
 
-  const handleApplyToProfile = () => {
+  const handleApplyToProfile = async () => {
     if (!extractedData) return;
+    /* Metinden çıkan okul listede yoksa yazılmıyor: sunucu bütün kaydı reddederdi. */
+    const dunya = await dunyaOkullariniYukle();
+    const okul = okulDuzelt(extractedData.university, dunya);
 
     const formattedSkills: StudentSkill[] = (extractedData.skills || []).map((s: any) => ({
       name: typeof s === 'string' ? s : s.name,
@@ -92,10 +97,11 @@ Zorunlu yaz stajı arayışındayım.`;
     }));
 
     onUpdateProfile({
-      fullName: extractedData.fullName || 'Öğrenci',
-      university: extractedData.university || 'Üniversite',
-      department: extractedData.department || 'Mühendislik',
-      gpa: extractedData.gpa || 3.5,
+      /* Bulunamayan alan yamaya girmiyor: yer tutucu, gerçek bilginin yerine yazılmasın. */
+      ...(extractedData.fullName && { fullName: extractedData.fullName }),
+      ...(okulListedeMi(okul, dunya) && { university: okul }),
+      ...(extractedData.department && { department: extractedData.department }),
+      ...(extractedData.gpa && { gpa: extractedData.gpa }),
       bio: extractedData.bio || resumeText.slice(0, 180),
       skills: formattedSkills.length > 0 ? formattedSkills : undefined,
       targetRoles: extractedData.targetRoles || ['Software Engineering Intern'],

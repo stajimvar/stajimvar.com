@@ -53,7 +53,7 @@ const yeniOgrenci = () => ({
 /** Temel bilgileri doldurur (ekrandaki alanlara yazmak gibi). */
 const temeliDoldur = (t) => {
   t.kisisel = { ad: 'Deniz', soyad: 'Yılmaz', sehir: 'İstanbul', telefon: '0555 123 45 67', hakkimda: 'Üretime ilgi duyan bir öğrenciyim.' };
-  t.egitimler[0] = { ...t.egitimler[0], okul: 'Ornek Üniversitesi', bolum: 'Giyim Üretim Teknolojisi', duzey: 'on_lisans', basYil: '2024', suruyor: true };
+  t.egitimler[0] = { ...t.egitimler[0], okul: 'Ege Üniversitesi', bolum: 'Giyim Üretim Teknolojisi', duzey: 'on_lisans', basYil: '2024', suruyor: true };
   t.diller = [{ id: 'yeni-dil-1', ad: 'Türkçe', seviye: 'Ana dil', dogrulandi: false }];
   return t;
 };
@@ -157,7 +157,7 @@ test('Senaryo 5 — iki deneyim ve iki eğitim kaydediliyor; deneyim en yeniden 
   assert.equal(yama.experiences[0].employmentType, 'yari_zamanli');
   assert.equal(yama.educations.length, 1);
   assert.equal(yama.educations[0].gpa, 88.5);
-  assert.equal(yama.university, 'Ornek Üniversitesi');
+  assert.equal(yama.university, 'Ege Üniversitesi');
   assert.equal(yama.educationOngoing, true);
 });
 
