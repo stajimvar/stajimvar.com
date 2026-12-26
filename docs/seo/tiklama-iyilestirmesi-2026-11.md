@@ -71,3 +71,22 @@ Bilerek dokunulmayanlar:
 
 26 Kasım sıçraması: 25–27 Kasım'daki 28 tıklamanın 27'si ana sayfaya,
 17'si "stajım var" marka aramasından geldi; bir sayfa değişikliğinden değil.
+
+## Görünen sayfalar turu (26 Aralık 2026)
+
+Search Console, 28 gün (27 Kas – 24 Ara): 117 tık, 521 gösterim. Tıkların
+59'u "stajım var" marka aramasından. 7 günde sıra ~1 görünen /staj-ilanlari,
+/stajyer-nasil-alinir, /hakkimizda ve staj sigortası yazısı, marka aramasındaki
+site bağlantıları (ör. staj sigortasının 12 gösteriminin 10'u "stajım var").
+Rehberler toplam: 203 gösterim, sıra 18,1 (önceki 28 gün: 35 gösterim, sıra 55,4).
+Erasmus rehberi 7 günde sıra 3,0 (20 Aralık başlığı); dokunulmadı.
+
+| Sayfa | Gösterim (28 g) | Sıra | Görünen sorgu | Değişiklik |
+|---|---|---|---|---|
+| /rehber/ulusal-staj-programi | 8 | 46,8 | "işkur staj başvuru" (41, 1 tık) | `seoBaslik`'e "İŞKUR staj başvurusu"; /staj-ilanlari SSS'inden bağlantı |
+| /rehber/zorunlu-staj-rehberi | 17 | 23,0 | "zorunlu staj formu", "zorunlu staj belgesi" | `seoBaslik` + `hizliCevap`tan açıklama |
+| /rehber/staj-defteri-nasil-doldurulur | 15 | 20,4 (önce 63,9) | "staj defteri/dosyası nasıl doldurulur" | `seoBaslik` ("staj dosyası", bölüm bölüm örnekler), açıklama, girişte "staj dosyası" adı; /staj-ilanlari'dan bağlantı |
+| /rehber/staj-nasil-bulunur | – | – | – | Ulusal Staj Programı için "sonbaharda başvuru alıyor" yanlıştı: 26 Ekim 2026 – 11 Ocak 2027 |
+
+11 Ocak 2027'den sonra: staj-nasil-bulunur'daki tarih cümlesi de Ulusal Staj
+Programı rehberiyle birlikte güncellenmeli.
