@@ -234,7 +234,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
               <ol className="list-decimal space-y-2 pl-5">
                 <li>Uygulamada hesabına giriş yap ve <strong>Profil</strong> sekmesine git.</li>
                 <li>
-                  <strong>Hesabımı sil</strong>&apos;e dokun.
+                  Sağ üstteki menüden <strong>Hesap ve Ayarlar</strong>&apos;ı aç; en alttaki{' '}
+                  <strong>Hesabımı Sil</strong>&apos;e dokun.
                 </li>
                 <li>
                   Onaylamak için <strong>SİL</strong> yaz ve silmeyi onayla.

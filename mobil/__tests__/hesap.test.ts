@@ -3,7 +3,7 @@
  * ağ yok, yazma yok. Kural: web'le aynı meta veri, aynı şifre kuralı, aynı
  * Türkçe hata metni.
  */
-import { cikisYap, epostaTemizle, girisYap, kayitOl, sifreSifirlamaIste } from '../src/veri/hesap';
+import { cikisYap, epostaTemizle, girisEksigi, girisYap, kayitOl, sifreSifirlamaIste } from '../src/veri/hesap';
 
 jest.mock('expo-secure-store', () => ({}));
 
@@ -14,6 +14,13 @@ function istemci(auth: Record<string, jest.Mock>, profil: unknown = { role: 'stu
   return { auth, from: jest.fn(() => zincir) } as never;
 }
 const oturum = { user: { id: 'u1', email: 'ada@test.local' } };
+
+test('giriş: boş alan sunucuya gitmeden söyleniyor', () => {
+  expect(girisEksigi('', '')).toBe('E-postanı yaz.');
+  expect(girisEksigi('  ', 'x')).toBe('E-postanı yaz.');
+  expect(girisEksigi('ada@test.local', '')).toBe('Şifreni yaz.');
+  expect(girisEksigi('ada@test.local', ' ')).toBeNull();
+});
 
 test('giriş: e-posta kırpılır, rol ve ad profiles satırından okunur', async () => {
   const signInWithPassword = jest.fn().mockResolvedValue({ data: { session: oturum }, error: null });

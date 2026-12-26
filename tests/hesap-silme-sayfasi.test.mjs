@@ -62,7 +62,9 @@ test('metin gerçek davranışı anlatıyor', () => {
 
   // Mobil adım.
   assert.match(metin, /<strong>Profil<\/strong>/);
-  assert.match(metin, /<strong>Hesabımı sil<\/strong>/);
+  assert.match(metin, /<strong>Hesap ve Ayarlar<\/strong>/);
+  assert.match(metin, /<strong>Hesabımı Sil<\/strong>/);
+  assert.match(oku('mobil/app/hesap-ayarlar.tsx'), /metin="Hesabımı Sil" hedef="\/hesap-sil"/);
 
   // Silinenler ve kalanlar işlevle aynı.
   assert.match(metin, /CV kopyaları/);

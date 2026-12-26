@@ -41,10 +41,15 @@ test('işveren rehberi gösterilmiyor: süzgeç web fonksiyonu, veri katmanında
   for (const yol of DOSYALAR) expect([yol, /'isveren'/.test(kod(yol))]).toEqual([yol, false]);
 });
 
-test('WebView, svg ya da HTML çizim paketi yok; yeni paket eklenmedi', () => {
+/*
+  react-native-webview 26 Aralık 2026'da kullanıcı onayıyla eklendi: yalnız
+  paylaşım fotoğrafının görsel denetimi (topluluk-kaynak testi başka yerde
+  kullanılmadığını denetliyor). Rehber yine WebView'siz çiziliyor.
+*/
+test('rehberde WebView, svg ya da HTML çizim paketi yok', () => {
   const paket = JSON.parse(oku('package.json'));
   const hepsi = Object.keys({ ...paket.dependencies, ...paket.devDependencies });
-  for (const ad of ['react-native-webview', 'react-native-svg', 'react-native-render-html']) expect(hepsi).not.toContain(ad);
+  for (const ad of ['react-native-svg', 'react-native-render-html']) expect(hepsi).not.toContain(ad);
   for (const yol of DOSYALAR) {
     expect([yol, /from '(react-native-webview|react-native-svg|react-native-render-html)'|WebView/.test(kod(yol))]).toEqual([yol, false]);
   }

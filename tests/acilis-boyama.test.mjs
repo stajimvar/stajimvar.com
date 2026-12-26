@@ -34,7 +34,8 @@ function sayfalar() {
       const tam = path.join(dizin, oge.name);
       /* _onrender/: kenar çiziminin BOŞ kabuğu ve raporlar — sayfa değil. */
       if (oge.isDirectory()) { if (oge.name !== '_onrender') gez(tam); }
-      else if (oge.name.endsWith('.html')) bulunan.push(tam);
+      /* gorsel-kontrol: mobilin görünmez WebView'i açıyor, boyanacak içeriği yok. */
+      else if (oge.name.endsWith('.html') && tam !== path.join(DIST, 'gorsel-kontrol.html')) bulunan.push(tam);
     }
   };
   gez(DIST);

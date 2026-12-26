@@ -51,6 +51,10 @@ async function profilBilgisi(istemci: SupabaseClient, oturum: Session): Promise<
 const GORUNMEZ = /[\u0000-\u001F\u007F​-‍⁠﻿]/g;
 export const epostaTemizle = (eposta: string): string => eposta.replace(GORUNMEZ, '').trim();
 
+/** Boş alan cümlesi; ikisi de doluysa null. Web'de bunu tarayıcının `required` denetimi yapıyor. */
+export const girisEksigi = (eposta: string, sifre: string): string | null =>
+  !epostaTemizle(eposta) ? 'E-postanı yaz.' : !sifre ? 'Şifreni yaz.' : null;
+
 export async function girisYap(eposta: string, sifre: string, istemci = supabaseAl()): Promise<Oturum> {
   const { data, error } = await istemci.auth.signInWithPassword({ email: epostaTemizle(eposta), password: sifre });
   if (error || !data.session) throw hata(error?.message ?? '');

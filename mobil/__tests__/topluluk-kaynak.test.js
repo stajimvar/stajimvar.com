@@ -18,6 +18,8 @@ const kod = (yol) => oku(yol).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/
 const DOSYALAR = [
   'src/veri/topluluk.ts',
   'src/veri/gorsel-temizle.ts',
+  'src/veri/gorsel-denetimi.ts',
+  'src/bilesenler/GorselKontrol.tsx',
   'src/bilesenler/PaylasimKarti.tsx',
   'src/bilesenler/PaylasimEylemleri.tsx',
   'src/bilesenler/Yorumlar.tsx',
@@ -105,7 +107,11 @@ test('paylaşım görseli oturumla iniyor (download → FileReader), kova adı t
 
 test('paylaşım akışı yüklemeden önce konum bilgisini temizliyor; 5 MB denetimi temizlenmiş baytta', () => {
   const k = kod('src/veri/topluluk.ts');
-  const govde = k.slice(k.indexOf('export async function paylasimOlustur'));
+  /* Okuma, temizlik ve sınır tek yardımcıda; denetim de yükleme de onun döndürdüğü baytı kullanıyor. */
+  const olustur = k.slice(k.indexOf('export async function paylasimOlustur'), k.indexOf('async function turYaz'));
+  expect(olustur).not.toMatch(/await baytOku\(/);
+  expect(olustur.indexOf('const temiz = await fotografiHazirla(')).toBeGreaterThan(-1);
+  const govde = k.slice(k.indexOf('async function fotografiHazirla'), k.indexOf('async function gorselleriDenetle')) + olustur;
   const okuma = govde.indexOf('await baytOku(');
   const temizle = govde.indexOf('konumBilgisiniTemizle(');
   const sinir = govde.indexOf('temiz.byteLength > KOVA_SINIRI');
@@ -114,6 +120,42 @@ test('paylaşım akışı yüklemeden önce konum bilgisini temizliyor; 5 MB den
   expect(okuma < temizle && temizle < sinir && sinir < yukle).toBe(true);
   expect(govde).toMatch(/Bu fotoğraf işlenemedi, başka bir fotoğraf seç\./);
   expect(kod('src/veri/gorsel-temizle.ts')).not.toMatch(/^import /m);
+});
+
+/* Uygunsuz görsel süzgeci: denetim taslaktan önce, ekran denetleyiciyi hep veriyor, başka ekranda WebView yok. */
+test('görsel denetimi: baslat\'tan önce; WebView yalnız paylaşım ekranında ve en az yetkiyle', () => {
+  const k = kod('src/veri/topluluk.ts');
+  const olustur = k.slice(k.indexOf('export async function paylasimOlustur'));
+  const denetim = olustur.indexOf('await gorselleriDenetle(');
+  expect(denetim).toBeGreaterThan(-1);
+  expect(denetim).toBeLessThan(olustur.indexOf("'sosyal_paylasim_baslat'"));
+  const ekran = kod('app/paylasim-olustur.tsx');
+  expect(ekran).toMatch(/denetle: async \(bayt, mime\) => kontrol\.current\?\.denetle\(bayt, mime\) \?\? 'calismadi'/);
+  expect(ekran).toMatch(/<GorselKontrol ref=\{kontrol\} \/>/);
+
+  const { readdirSync } = require('fs');
+  const gez = (d) =>
+    readdirSync(join(__dirname, '..', d), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? gez(`${d}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${d}/${x.name}`] : []));
+  const dosyalar = [...gez('app'), ...gez('src')];
+  expect(dosyalar.filter((y) => /react-native-webview/.test(kod(y)))).toEqual(['src/bilesenler/GorselKontrol.tsx']);
+  expect(dosyalar.filter((y) => /<GorselKontrol\b/.test(kod(y)))).toEqual(['app/paylasim-olustur.tsx']);
+
+  const w = kod('src/bilesenler/GorselKontrol.tsx');
+  for (const x of [
+    /originWhitelist=\{\[kontrolKokeni\(\)\]\}/,
+    /onShouldStartLoadWithRequest=\{\(istek\) => gezinmeSerbestMi\(istek\.url\)\}/,
+    /onRenderProcessGone=/,
+    /allowFileAccess=\{false\}/,
+    /thirdPartyCookiesEnabled=\{false\}/,
+    /domStorageEnabled=\{false\}/,
+    /onHttpError=\{dustu\}/,
+  ]) expect(w).toMatch(x);
+  /* Gizli kip uygulamanın bütün WebView çerezlerini siliyor; önbellek kapanırsa model her açılışta yeniden iner. */
+  expect(w).not.toMatch(/incognito|cacheEnabled/);
+  /* Oturum ya da kullanıcı bilgisi WebView'e yaklaşmıyor. */
+  expect(w + kod('src/veri/gorsel-denetimi.ts')).not.toMatch(/supabase|token|oturum|kullaniciId|headers/i);
+  /* Geliştirme adresi yalnız __DEV__ dalında: yayın derlemesinde dal siliniyor. */
+  expect(kod('src/veri/gorsel-denetimi.ts')).toMatch(/__DEV__ \? gelistirmeAdresi\(process\.env\.EXPO_PUBLIC_GORSEL_KONTROL_ADRESI\) : CANLI_ADRES/);
 });
 
 test('seçici yalnız mevcut expo-document-picker; üç görsel türü ve çoklu seçim', () => {

@@ -2,8 +2,8 @@
  * Profil ve CV durumu (mobil B4-2). Sahte istemci; ağ yok, yazma yok.
  * Kural: web'le aynı seçim/dönüştürücü, aynı RPC ve yük, aynı temel bilgi kuralı, CV yalnız kendi klasöründe.
  */
-import { profilDolulugu, STUDENT_SELECT } from '../src/ortak/ortak';
-import { cvAdresi, cvSil, cvYukle, ilerlemeHedefi, profilIlerlemesi, profilOku, tamProfilOku, temelBilgileriKaydet } from '../src/veri/profil';
+import { profilDolulugu, STUDENT_SELECT, TR_CITIES } from '../src/ortak/ortak';
+import { cvAdresi, cvSil, cvYukle, ilerlemeHedefi, profilIlerlemesi, profilOku, SEHIR_BICIMI, sehirSorunu, tamProfilOku, temelBilgileriKaydet } from '../src/veri/profil';
 
 jest.mock('expo-secure-store', () => ({}));
 
@@ -46,6 +46,20 @@ test('temel bilgiler: eksikse web kuralıyla hata döner ve istek atılmaz', asy
   const i = istemci(null);
   const hatalar = await temelBilgileriKaydet({ university: 'AB', department: '', city: 'İz' }, i as never);
   expect(hatalar).toEqual({ university: 'Okulunu yaz.', department: 'Bölümünü yaz.' });
+  expect(i.rpc).not.toHaveBeenCalled();
+});
+
+test('şehir: sunucu kısıtıyla aynı kural; takılacak değer istek atılmadan alan altında söyleniyor', async () => {
+  const { readFileSync } = require('fs') as { readFileSync: (yol: string, kod: string) => string };
+  const goc = readFileSync('../supabase/migrations/20260926130000_ogrenci_sehri.sql', 'utf8');
+  expect(/city ~ '([^']+)'/.exec(goc)?.[1]).toBe(SEHIR_BICIMI.source);
+  for (const x of ['İzmir', 'Ankara', 'Frankfurt am Main']) expect([x, sehirSorunu(x)]).toEqual([x, null]);
+  for (const x of ['zmir', 'ANKARA', 'İstanbul (Avrupa)']) expect([x, sehirSorunu(x)]).toEqual([x, expect.stringContaining('listeden seç')]);
+  /* Listedeki tek takılan il: "listeden seç" demek yanlış olurdu. */
+  expect(TR_CITIES.filter((x) => sehirSorunu(x))).toEqual(['Hakkâri']);
+  expect(sehirSorunu('Hakkâri')).toBe('Şapkasız yaz: Hakkari');
+  const i = istemci(null);
+  expect(await temelBilgileriKaydet({ university: 'ODTÜ', department: 'Hukuk', city: 'zmir' }, i as never)).toEqual({ city: sehirSorunu('zmir') });
   expect(i.rpc).not.toHaveBeenCalled();
 });
 

@@ -122,6 +122,20 @@ export default defineConfig(({ command, mode }) => {
     plugins: [react(), tailwindcss(), reklamMetaEtiketi()],
     build: {
       rollupOptions: {
+        /*
+          İKİ GİRİŞ: site ve mobil uygulamanın görünmez WebView'inin açtığı
+          /gorsel-kontrol. *-test.html sayfaları bilerek yok, üretime girmez.
+          Yalnız derlemede: `input` yazılınca geliştirme sunucusu bağımlılık
+          taramasını da bu iki dosyaya indirir, *-test.html'ler dışarıda kalırdı.
+        */
+        ...(command === 'build'
+          ? {
+              input: {
+                index: path.resolve(__dirname, 'index.html'),
+                'gorsel-kontrol': path.resolve(__dirname, 'gorsel-kontrol.html'),
+              },
+            }
+          : {}),
         output: {
           /*
             PAKETİ PARÇALARA BÖL.

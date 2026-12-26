@@ -4,7 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { Alan, BASLIK, s } from '../src/bilesenler/HesapFormu';
 import { yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
-import { girisYap } from '../src/veri/hesap';
+import { girisEksigi, girisYap } from '../src/veri/hesap';
 
 /*
   GİRİŞ (mobil B4-1): e-posta ve şifre, web'le aynı Supabase hesabı.
@@ -20,7 +20,9 @@ export default function GirisEkrani() {
 
   const gonder = async () => {
     if (gonderiliyor) return;
-    setHata(null);
+    const eksik = girisEksigi(eposta, sifre);
+    setHata(eksik);
+    if (eksik) return;
     setGonderiliyor(true);
     try {
       await girisYap(eposta, sifre);
