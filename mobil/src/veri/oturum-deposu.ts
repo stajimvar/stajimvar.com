@@ -23,7 +23,8 @@
  * OKUMA HATASI ≠ BOZUK KAYIT (güvenlik incelemesi, B2a): depo okurken
  * istisna fırlatırsa (iOS'ta cihaz kilitliyken, Android anahtar deposunun
  * geçici hatası) null dönülür ama HİÇBİR ŞEY SİLİNMEZ. Aksi hâlde geçici bir
- * hata kullanıcının oturumunu kalıcı olarak kapatırdı.
+ * hata kullanıcının oturumunu kalıcı olarak kapatırdı. Her okuma bir kez
+ * yeniden deneniyor; `oku` 'okunamadi' ile 'yok'u ayırıyor (oturum-izleyici).
  *
  * Bu dosya oturum içeriğini HİÇBİR yere yazdırmaz (console yasak, testli).
  */
@@ -43,7 +44,10 @@ export type GuvenliDepo = {
   deleteItemAsync(anahtar: string): Promise<void>;
 };
 
+export type DepoOkumasi = { durum: 'var'; deger: string } | { durum: 'yok' } | { durum: 'okunamadi' };
+
 export type OturumDeposu = {
+  oku(anahtar: string): Promise<DepoOkumasi>;
   getItem(anahtar: string): Promise<string | null>;
   setItem(anahtar: string, deger: string): Promise<void>;
   removeItem(anahtar: string): Promise<void>;
@@ -121,6 +125,14 @@ export function parcaliDepoOlustur(depo: GuvenliDepo = SecureStore): OturumDepos
     return sonuc;
   };
 
+  const okuDene = async (anahtar: string): Promise<string | null> => {
+    try {
+      return await depo.getItemAsync(anahtar);
+    } catch {
+      await new Promise((r) => setTimeout(r, 120));
+      return depo.getItemAsync(anahtar);
+    }
+  };
   const sessizSil = async (anahtar: string) => {
     try {
       await depo.deleteItemAsync(anahtar);
@@ -136,41 +148,48 @@ export function parcaliDepoOlustur(depo: GuvenliDepo = SecureStore): OturumDepos
     anahtar: string,
   ): Promise<{ ham: string | null; kunye: Kunye | null; okunamadi: boolean }> => {
     try {
-      const ham = await depo.getItemAsync(anahtar);
+      const ham = await okuDene(anahtar);
       return { ham, kunye: kunyeCoz(ham), okunamadi: false };
     } catch {
       return { ham: null, kunye: null, okunamadi: true };
     }
   };
 
-  return {
-    getItem: (anahtar) =>
-      sirayla(async () => {
-        anahtarDenetle(anahtar);
-        const { ham, kunye, okunamadi } = await kunyeOku(anahtar);
-        if (okunamadi || ham == null) return null;
-        if (!kunye) {
+  const oku = (anahtar: string): Promise<DepoOkumasi> =>
+    sirayla(async (): Promise<DepoOkumasi> => {
+      anahtarDenetle(anahtar);
+      const { ham, kunye, okunamadi } = await kunyeOku(anahtar);
+      if (okunamadi) return { durum: 'okunamadi' };
+      if (ham == null) return { durum: 'yok' };
+      if (!kunye) {
+        await sessizSil(anahtar);
+        return { durum: 'yok' };
+      }
+      const parcalar: string[] = [];
+      for (let i = 0; i < kunye.adet; i++) {
+        let parca: string | null = null;
+        try {
+          parca = await okuDene(parcaAnahtari(anahtar, kunye.nesil, i));
+        } catch {
+          /* Geçici okuma hatası: kayıt bozuk sayılmaz, silinmez. */
+          return { durum: 'okunamadi' };
+        }
+        if (parca == null) {
+          await nesliSil(anahtar, kunye.nesil, kunye.adet);
           await sessizSil(anahtar);
-          return null;
+          return { durum: 'yok' };
         }
-        const parcalar: string[] = [];
-        for (let i = 0; i < kunye.adet; i++) {
-          let parca: string | null = null;
-          try {
-            parca = await depo.getItemAsync(parcaAnahtari(anahtar, kunye.nesil, i));
-          } catch {
-            /* Geçici okuma hatası: kayıt bozuk sayılmaz, silinmez. */
-            return null;
-          }
-          if (parca == null) {
-            await nesliSil(anahtar, kunye.nesil, kunye.adet);
-            await sessizSil(anahtar);
-            return null;
-          }
-          parcalar.push(parca);
-        }
-        return parcalar.join('');
-      }),
+        parcalar.push(parca);
+      }
+      return { durum: 'var', deger: parcalar.join('') };
+    });
+
+  return {
+    oku,
+    getItem: async (anahtar) => {
+      const o = await oku(anahtar);
+      return o.durum === 'var' ? o.deger : null;
+    },
 
     setItem: (anahtar, deger) =>
       sirayla(async () => {

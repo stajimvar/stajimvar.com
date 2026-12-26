@@ -13,9 +13,13 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 import { ayariDogrula, oturumAnahtari } from './ayar';
+import { oturumAgi } from './oturum-agi';
 import { parcaliDepoOlustur } from './oturum-deposu';
+import { kayitliOturumCoz, type KayitliOturum } from './oturum-izleyici';
 
 let tekIstemci: SupabaseClient | null = null;
+/* İstemciyle aynı depo: okuma da onun sıralı kuyruğundan geçsin. */
+const depo = parcaliDepoOlustur();
 
 export function ayarOku() {
   /* process.env.EXPO_PUBLIC_* tam bu yazımla kalmalı: Expo derlemede değeri buraya yerleştiriyor. */
@@ -27,13 +31,14 @@ export function supabaseAl(): SupabaseClient {
   const ayar = ayarOku();
   const istemci = createClient(ayar.adres, ayar.anahtar, {
     auth: {
-      storage: parcaliDepoOlustur(),
+      storage: depo,
       storageKey: oturumAnahtari(ayar.adres),
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false,
       debug: false,
     },
+    global: { fetch: oturumAgi(ayar.anahtar) },
   });
   AppState.addEventListener('change', (durum) => {
     if (durum === 'active') istemci.auth.startAutoRefresh();
@@ -41,4 +46,9 @@ export function supabaseAl(): SupabaseClient {
   });
   tekIstemci = istemci;
   return istemci;
+}
+
+/** Depoda oturum kaydı var mı (belirteçsiz: yalnız kimlik ve e-posta). */
+export async function kayitliOturumOku(): Promise<KayitliOturum> {
+  return kayitliOturumCoz(await depo.oku(oturumAnahtari(ayarOku().adres)));
 }

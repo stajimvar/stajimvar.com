@@ -10,11 +10,12 @@
  *   (stajimvar.com); uygulamada ayrı yönlendirme ayarı gerekmez.
  * · Ham hata gösterilmez; Supabase mesajı web'deki gibi Türkçeleştirilir.
  */
-import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import { kayitSonucu, mevcutHesapMetni, ogrenciKayitMetaVerisi, sifreSorunu, translateError } from '../ortak/ortak';
 import { SITE_ADRESI } from './ilan-bicimi';
-import { supabaseAl } from './istemci';
+import { kayitliOturumOku, supabaseAl } from './istemci';
+import { oturumIzleyicisi, profilBilgisiOku } from './oturum-izleyici';
 
 export type Rol = 'student' | 'company' | 'admin';
 export type Oturum =
@@ -23,19 +24,6 @@ export type Oturum =
   | { durum: 'giris'; kullaniciId: string; eposta: string; ad: string; rol: Rol | null };
 
 const hata = (mesaj: string) => new Error(translateError(mesaj));
-
-/** profiles satırından rol ve ad; okunamazsa rol null (oturum yine açık). */
-async function profilBilgisi(istemci: SupabaseClient, oturum: Session): Promise<Oturum> {
-  const { data } = await istemci.from('profiles').select('role, full_name').eq('id', oturum.user.id).maybeSingle();
-  const rol = data?.role === 'student' || data?.role === 'company' || data?.role === 'admin' ? data.role : null;
-  return {
-    durum: 'giris',
-    kullaniciId: oturum.user.id,
-    eposta: oturum.user.email ?? '',
-    ad: (typeof data?.full_name === 'string' && data.full_name.trim()) || '',
-    rol,
-  };
-}
 
 /*
   E-POSTADAKİ GÖRÜNMEZ KARAKTERLER (14 Aralık 2026)
@@ -58,7 +46,10 @@ export const girisEksigi = (eposta: string, sifre: string): string | null =>
 export async function girisYap(eposta: string, sifre: string, istemci = supabaseAl()): Promise<Oturum> {
   const { data, error } = await istemci.auth.signInWithPassword({ email: epostaTemizle(eposta), password: sifre });
   if (error || !data.session) throw hata(error?.message ?? '');
-  return profilBilgisi(istemci, data.session);
+  const { id, email } = data.session.user;
+  /* Profil okunamazsa rol null: oturum yine açık. */
+  const profil = (await profilBilgisiOku(istemci, id)) ?? { rol: null, ad: '' };
+  return { durum: 'giris', kullaniciId: id, eposta: email ?? '', ...profil };
 }
 
 export type KayitSonucu = { dogrulamaGerekli: boolean; mevcutHesapMesaji: string | null };
@@ -90,33 +81,35 @@ export async function sifreSifirlamaIste(eposta: string, istemci = supabaseAl())
   if (error) throw hata(error.message);
 }
 
-export async function cikisYap(istemci = supabaseAl()): Promise<void> {
-  const { error } = await istemci.auth.signOut();
-  if (error) throw hata(error.message);
+/**
+ * Yalnız BU cihazdan çıkar (scope 'local', 26 Aralık 2026): varsayılan 'global'
+ * kişinin sitedeki ve öteki telefonundaki oturumunu da kapatıyordu.
+ *
+ * auth-js yerel oturumu sunucuya sormadan önce siliyor; çevrimdışıyken hata
+ * dönse de kişi çıkmış oluyor. Hata yalnız kayıt gerçekten duruyorsa söyleniyor.
+ */
+export async function cikisYap(istemci = supabaseAl(), kayitliOku = kayitliOturumOku): Promise<void> {
+  const mesaj = await istemci.auth.signOut({ scope: 'local' }).then(
+    ({ error }) => error?.message ?? null,
+    (e: unknown) => (e instanceof Error ? e.message : ''),
+  );
+  if (mesaj !== null && (await kayitliOku()).durum !== 'yok') throw hata(mesaj);
+  izleyici?.cikildi();
 }
 
-/** Geçerli oturum; giriş/çıkış olunca kendiliğinden güncellenir. */
+let izleyici: ReturnType<typeof oturumIzleyicisi> | null = null;
+function izleyiciAl() {
+  if (!izleyici) {
+    izleyici = oturumIzleyicisi(supabaseAl(), kayitliOturumOku);
+    AppState.addEventListener('change', (durum) => {
+      if (durum === 'active') izleyici?.oneGeldi();
+    });
+  }
+  return izleyici;
+}
+
+/** Geçerli oturum; giriş/çıkış olunca kendiliğinden güncellenir. Kural: oturum-izleyici.ts. */
 export function useOturum(): Oturum {
-  const [oturum, setOturum] = useState<Oturum>({ durum: 'yukleniyor' });
-  useEffect(() => {
-    const istemci = supabaseAl();
-    let canli = true;
-    const uygula = (s: Session | null) => {
-      if (!s) {
-        if (canli) setOturum({ durum: 'misafir' });
-        return;
-      }
-      profilBilgisi(istemci, s).then(
-        (o) => canli && setOturum(o),
-        () => canli && setOturum({ durum: 'giris', kullaniciId: s.user.id, eposta: s.user.email ?? '', ad: '', rol: null }),
-      );
-    };
-    istemci.auth.getSession().then(({ data }) => uygula(data.session));
-    const { data } = istemci.auth.onAuthStateChange((_olay, s) => uygula(s));
-    return () => {
-      canli = false;
-      data.subscription.unsubscribe();
-    };
-  }, []);
-  return oturum;
+  const i = izleyiciAl();
+  return useSyncExternalStore(i.abone, i.al, i.al);
 }

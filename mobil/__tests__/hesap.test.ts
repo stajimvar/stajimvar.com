@@ -104,10 +104,11 @@ test('şifre sıfırlama bağlantısı web\'deki /sifre-yenile sayfasına gider'
   await expect(sifreSifirlamaIste('a@b.c', istemci({ resetPasswordForEmail: sinir }))).rejects.toThrow(/çok fazla e-posta/);
 });
 
-test('çıkış: signOut çağrılır, hata Türkçeleşir', async () => {
+test('çıkış: yalnız bu cihaz; oturum depoda duruyorsa hata Türkçeleşir, gitmişse başarı', async () => {
   const signOut = jest.fn().mockResolvedValue({ error: null });
   await cikisYap(istemci({ signOut }));
-  expect(signOut).toHaveBeenCalled();
+  expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
   const hatali = jest.fn().mockResolvedValue({ error: { message: 'TypeError: Network request failed' } });
-  await expect(cikisYap(istemci({ signOut: hatali }))).rejects.toThrow('Bağlantı kurulamadı. İnternetini kontrol et.');
+  await expect(cikisYap(istemci({ signOut: hatali }), async () => ({ durum: 'var', kullaniciId: 'u1', eposta: '' }))).rejects.toThrow('Bağlantı kurulamadı. İnternetini kontrol et.');
+  await expect(cikisYap(istemci({ signOut: hatali }), async () => ({ durum: 'yok' }))).resolves.toBeUndefined();
 });
