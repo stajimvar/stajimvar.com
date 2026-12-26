@@ -49,14 +49,26 @@ async function tuvaleCiz(gorsel: Blob): Promise<HTMLCanvasElement> {
   return tuval;
 }
 
-/** Uygunsuz görünüyorsa true; model çalışmazsa false (yükleme durmaz). */
-export async function gorselUygunsuzMu(gorsel: Blob): Promise<boolean> {
+export type GorselDurumu = 'uygunsuz' | 'uygun' | 'model-calismadi';
+
+/** Üç durum ayrı: mobil (src/gorsel-kontrol/giris.ts) arızayı "uygun" diye bildirmiyor. */
+export async function gorselDurumu(gorsel: Blob): Promise<GorselDurumu> {
   try {
     const [model, tuval] = await Promise.all([modeliYukle(), tuvaleCiz(gorsel)]);
-    return uygunsuzGorselKarari(await model.classify(tuval));
+    return uygunsuzGorselKarari(await model.classify(tuval)) ? 'uygunsuz' : 'uygun';
   } catch {
-    return false;
+    return 'model-calismadi';
   }
+}
+
+/** Modeli önceden indirir; hata yutulur, ilk denetim yeniden dener. */
+export async function modeliHazirla(): Promise<void> {
+  await modeliYukle().catch(() => undefined);
+}
+
+/** Uygunsuz görünüyorsa true; model çalışmazsa false (yükleme durmaz). */
+export async function gorselUygunsuzMu(gorsel: Blob): Promise<boolean> {
+  return (await gorselDurumu(gorsel)) === 'uygunsuz';
 }
 
 /** Uygunsuzsa kullanıcıya gösterilecek cümleyle hata fırlatıyor. */

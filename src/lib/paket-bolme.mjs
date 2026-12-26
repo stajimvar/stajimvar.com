@@ -154,6 +154,21 @@ export function ilkIkonlar(modulIdleri, bilgi) {
   return new Set(kaynak.importedIds.filter((i) => dosyalar.has(duz(i).split('/lucide-react/dist/esm/')[1])));
 }
 
+/**
+ * İKİNCİ GİRİŞ (/gorsel-kontrol) ÇEKİRDEĞİ İNDİRMESİN (26 Aralık 2026)
+ *
+ * Görsel süzgeci iki girişte de var ve derleyicinin küçük yardımcılarına
+ * (dinamik içe aktarma, CommonJS) dayanıyor. Yardımcılar "cekirdek" ve
+ * "react" parçalarında kalsaydı mobilin açtığı o boş sayfa bütün uygulamayı
+ * indirip çalıştırırdı. İkisinin de statik bağımlılığı yok; döngü oluşmaz.
+ */
+export function ortakGirisParcasi(id) {
+  const y = duz(id);
+  if (/^\0?(vite\/(preload-helper|modulepreload-polyfill)|commonjsHelpers|__vite-browser-external)/.test(y)) return 'yardimcilar';
+  if (y.endsWith('/src/lib/gorsel-suzgeci.ts') || y.endsWith('/src/lib/gorsel-karari.mjs')) return 'gorsel-suzgeci';
+  return null;
+}
+
 /** Rollup `manualChunks` işlevi. Giriş grafiği ilk çağrıda bir kez hesaplanıyor. */
 export function paketBolucu(girisYolu, ilkEkranModulleri = []) {
   let harita = null;
@@ -172,6 +187,6 @@ export function paketBolucu(girisYolu, ilkEkranModulleri = []) {
       ikonlar = ilkIkonlar(giris, getModuleInfo);
     }
     if (ikonlar && duz(id).includes('/node_modules/lucide-react/dist/esm/icons/') && !ikonlar.has(id)) return 'ikonlar-diger';
-    return harita.get(id) ?? kutuphaneParcasi(id) ?? undefined;
+    return ortakGirisParcasi(id) ?? harita.get(id) ?? kutuphaneParcasi(id) ?? undefined;
   };
 }

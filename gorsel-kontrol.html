@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <!--
+      Mobil uygulamanın görünmez WebView'i açıyor (mobil/src/bilesenler/GorselKontrol.tsx).
+      connect-src 'none': fotoğraf bu sayfadan hiçbir yere gönderilemez; Cloudflare'in
+      HTML'e eklediği ölçüm betiği de burada çalışmaz.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <!-- Derleme denetimi her sayfada kendi kanonik adresini istiyor (seo-teknik-regresyon). -->
+    <link rel="canonical" href="https://stajimvar.com/gorsel-kontrol" />
+    <title>StajımVar</title>
+  </head>
+  <body>
+    <script type="module" src="/src/gorsel-kontrol/giris.ts"></script>
+  </body>
+</html>

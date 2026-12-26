@@ -21,8 +21,9 @@
  * YORUMLAR ayrı dosyada (yorum.ts), bağlantı düğmesi baglanti.ts'te.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { gecenSure, uygunsuzMetinMi } from '../ortak/ortak';
+import { gecenSure, UYGUNSUZ_GORSEL_MESAJI, uygunsuzMetinMi } from '../ortak/ortak';
 import { tarihDuzelt } from './bildirim';
+import type { GorselDenetleyici } from './gorsel-denetimi';
 import { konumBilgisiniTemizle } from './gorsel-temizle';
 import { EszamanlilikSiniri, VeriAdresiOnbellegi } from './akis-yukleme';
 import { yayinEtiketi } from './ilan-bicimi';
@@ -727,13 +728,50 @@ export interface PaylasimGirdisi {
   tur?: PaylasimTuru | null;
   dosyalar: SecilenGorsel[];
   ilerleme?: (yuklenen: number, toplam: number) => void;
+  /** Uygunsuz görsel süzgeci (GorselKontrol.tsx); paylaşım ekranı her zaman veriyor. */
+  denetle?: GorselDenetleyici;
+  /** Denetim bitti, taslak açılıyor (düğme metni). */
+  denetimBitti?: () => void;
 }
 
 /* CV yükleme kalıbı (profil.ts cvYukle): baytlar fetch(uri).arrayBuffer ile. */
 const varsayilanBaytOku = async (uri: string): Promise<ArrayBuffer> => (await fetch(uri)).arrayBuffer();
 
+/** Oku → konumu temizle → 5 MB denetimi. Denetim de yükleme de aynı baytı görüyor. */
+async function fotografiHazirla(g: SecilenGorsel, i: number, toplam: number, baytOku: (uri: string) => Promise<ArrayBuffer>): Promise<Uint8Array> {
+  let bayt: ArrayBuffer;
+  try {
+    bayt = await baytOku(g.uri);
+  } catch {
+    throw new SosyalHata(`Fotoğraf okunamadı (${i + 1}/${toplam}). Yeniden seç.`, 'okuma');
+  }
+  let temiz: Uint8Array;
+  try {
+    temiz = konumBilgisiniTemizle(new Uint8Array(bayt), g.mimeType);
+  } catch {
+    throw new SosyalHata('Bu fotoğraf işlenemedi, başka bir fotoğraf seç.', 'isleme');
+  }
+  /* Seçici boyutu bildirmediyse sınır gerçek (temizlenmiş) baytla burada, yüklemeden önce. */
+  if (temiz.byteLength > KOVA_SINIRI) throw new SosyalHata(`${i + 1}. fotoğraf 5 MB'tan büyük. Daha küçük bir fotoğraf seç.`, 'boyut');
+  return temiz;
+}
+
 /**
- * Paylaşım oluşturma — web'in paylasimOlustur'u: baslat → yükle → tamamla.
+ * Uygunsuz görsel süzgeci, web'in gorselleriDenetle'si: biri bile uygunsuzsa
+ * hiçbiri yüklenmez. Denetleyici çalışmazsa yükleme DURMAZ (web'deki karar:
+ * süzgecin arızası gerçek öğrencinin fotoğrafını durdurmamalı).
+ * Baytlar elde tutulmuyor, yüklemede yeniden okunuyor: 10 fotoğraf 50 MB olurdu.
+ */
+async function gorselleriDenetle(dosyalar: SecilenGorsel[], denetle: GorselDenetleyici, baytOku: (uri: string) => Promise<ArrayBuffer>): Promise<void> {
+  for (let i = 0; i < dosyalar.length; i += 1) {
+    const bayt = await fotografiHazirla(dosyalar[i], i, dosyalar.length, baytOku);
+    const sonuc = await denetle(bayt, dosyalar[i].mimeType as string).catch(() => 'calismadi' as const);
+    if (sonuc === 'uygunsuz') throw new SosyalHata(UYGUNSUZ_GORSEL_MESAJI, 'gorsel-uygunsuz');
+  }
+}
+
+/**
+ * Paylaşım oluşturma — web'in paylasimOlustur'u: denetle → baslat → yükle → tamamla.
  *
  * KÜÇÜLTME YOK, KONUM TEMİZLİĞİ VAR: web görseli canvas'a yeniden çizip
  * 1600 piksele indiriyor ve EXIF orada düşüyor. Mobilde görsel paketi yok;
@@ -757,6 +795,9 @@ export async function paylasimOlustur(
   const aciklama = girdi.aciklama.trim();
   /* Yüklemeden önce: sunucu aynı kuralla en sonda reddederdi (web'deki sıra). */
   if (uygunsuzMetinMi(aciklama)) throw new SosyalHata(PAYLASIM_CUMLELERI['paylasim-uygunsuz'], 'paylasim-uygunsuz');
+  /* Taslak açılmadan, hiçbir dosya yüklenmeden (web'deki sıra). */
+  if (girdi.denetle) await gorselleriDenetle(girdi.dosyalar, girdi.denetle, baytOku);
+  girdi.denetimBitti?.();
 
   const { data: taslak, error: baslatHatasi } = await istemci.rpc('sosyal_paylasim_baslat', {
     p_istemci_anahtari: girdi.istemciAnahtari,
@@ -775,20 +816,7 @@ export async function paylasimOlustur(
     for (let i = 0; i < toplam; i += 1) {
       const g = girdi.dosyalar[i];
       const uzanti = uzantiCevir(g.mimeType) as string;
-      let bayt: ArrayBuffer;
-      try {
-        bayt = await baytOku(g.uri);
-      } catch {
-        throw new SosyalHata(`Fotoğraf okunamadı (${i + 1}/${toplam}). Yeniden seç.`, 'okuma');
-      }
-      let temiz: Uint8Array;
-      try {
-        temiz = konumBilgisiniTemizle(new Uint8Array(bayt), g.mimeType);
-      } catch {
-        throw new SosyalHata('Bu fotoğraf işlenemedi, başka bir fotoğraf seç.', 'isleme');
-      }
-      /* Seçici boyutu bildirmediyse sınır gerçek (temizlenmiş) baytla burada, yüklemeden önce. */
-      if (temiz.byteLength > KOVA_SINIRI) throw new SosyalHata(`${i + 1}. fotoğraf 5 MB'tan büyük. Daha küçük bir fotoğraf seç.`, 'boyut');
+      const temiz = await fotografiHazirla(g, i, toplam, baytOku);
       /* CV kalıbı gibi ArrayBuffer gidiyor; temiz dizi kendi tamponunun tamamı değilse kesilir. */
       const govde = temiz.buffer.slice(temiz.byteOffset, temiz.byteOffset + temiz.byteLength) as ArrayBuffer;
       const yol = `${onek}${tekilDosyaAdi()}.${uzanti}`;

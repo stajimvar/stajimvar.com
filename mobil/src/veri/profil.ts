@@ -111,13 +111,27 @@ export async function profilOku(kullaniciId: string, istemci = supabaseAl()): Pr
   };
 }
 
+/* Sunucudaki student_profiles_city_bicimi kısıtının aynısı (20260926130000); testi göçle karşılaştırıyor. */
+export const SEHIR_BICIMI = /^[A-ZÇĞİÖŞÜ][a-zçğıiöşü]+(?:[ -][A-ZÇĞİÖŞÜ]?[a-zçğıiöşü]+)*$/;
+
+/** Kısıta takılacak şehir için alan altı cümlesi; uygunsa null. */
+export function sehirSorunu(sehir: string): string | null {
+  if (SEHIR_BICIMI.test(sehir)) return null;
+  /* Kısıt şapkalı harfi tanımıyor: listedeki "Hakkâri" de reddediliyor. */
+  const sapkasiz = sehir.replace(/[âîû]/g, (h) => ({ â: 'a', î: 'i', û: 'u' })[h] ?? h);
+  if (sapkasiz !== sehir && SEHIR_BICIMI.test(sapkasiz)) return `Şapkasız yaz: ${sapkasiz}`;
+  return 'Şehrini listeden seç ya da büyük harfle başlatıp yaz (ör. Ankara).';
+}
+
 /** Hata yoksa web'in RPC'siyle kaydeder; hata varsa alan → cümle döner, istek atılmaz. */
 export async function temelBilgileriKaydet(
   bilgi: TemelBilgiler,
   istemci = supabaseAl(),
 ): Promise<Partial<Record<keyof TemelBilgiler, string>>> {
   const temiz = { university: bilgi.university.trim(), department: bilgi.department.trim(), city: bilgi.city.trim() };
-  const hatalar = temelBilgiHatalari(temiz);
+  const hatalar: Partial<Record<keyof TemelBilgiler, string>> = temelBilgiHatalari(temiz);
+  const sehir = hatalar.city ? null : sehirSorunu(temiz.city);
+  if (sehir) hatalar.city = sehir;
   if (Object.keys(hatalar).length > 0) return hatalar;
   const { error } = await istemci.rpc('ogrenci_profilini_kaydet', { p: profilKayitYuku(temiz) });
   if (error) throw new Error(translateError(error.message));

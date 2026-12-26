@@ -171,9 +171,12 @@ test('telefonda boş başvuru kartı çizilmiyor', () => {
 test('hazirIlan yalnız geliştirme fikstüründe; uygulama vermiyor', () => {
   assert.ok(!/hazirIlan/.test(koddan(oku('src/App.tsx'))), 'App.tsx hazirIlan veriyor');
   assert.match(oku('src/dev/IlanDetayDevFixture.tsx'), /hazirIlan=\{durum\.ilan\}/);
-  /* Vite yalnız index.html'i derliyor; fikstür sayfası ek giriş değil. */
+  /* Vite yalnız siteyi ve mobilin görsel kontrol sayfasını derliyor; fikstür sayfası ek giriş değil. */
   const vite = oku('vite.config.ts');
-  assert.ok(!/ilan-detay-test\.html|input\s*:/.test(vite), 'fikstür üretim derlemesine eklenmiş');
+  const girdiler = /input: \{([^}]*)\}/.exec(vite)?.[1] ?? '';
+  assert.deepEqual([...girdiler.matchAll(/'([^']+\.html)'/g)].map((m) => m[1]), ['index.html', 'gorsel-kontrol.html'], 'fikstür üretim derlemesine eklenmiş');
+  assert.equal([...vite.matchAll(/input\s*:/g)].length, 1);
+  assert.ok(!/ilan-detay-test\.html/.test(vite), 'fikstür üretim derlemesine eklenmiş');
   /* src/dev dışındaki hiçbir kaynak fikstürü içe aktarmıyor. */
   const kok = new URL('../src/', import.meta.url);
   const tara = (dizin) => readdirSync(dizin).flatMap((ad) => {

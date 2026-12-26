@@ -191,6 +191,8 @@ export type { InternshipListing } from '../../../src/types.ts';
   küçük gruplarla sorulması, kulüp kategorileri ve kısa açıklamaları. Saf.
 */
 export { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../../../src/lib/uygunsuz-ad.mjs';
+/* Paylaşım fotoğrafı (26 Aralık 2026): ret cümlesi web'in süzgeciyle aynı yerden. */
+export { UYGUNSUZ_GORSEL_MESAJI } from '../../../src/lib/gorsel-karari.mjs';
 export { gruplaSec } from '../../../src/lib/oneri-secimi.mjs';
 export {
   KULUP_GORSELI_OLANLAR,
@@ -226,6 +228,14 @@ export { IL_YOK_CUMLESI, ilSecenekleri } from '../../../src/lib/anasayfa-arama.m
 export { BOLUM_YOK, bolumeGoreAyir } from '../../../src/lib/ilan-bolumu.mjs';
 export { bolumeGoreSirala, bolumunAlani } from '../../../src/lib/bolum-eslestirme.mjs';
 export { BOLUM_ADLARI } from '../../../src/data/bolum-adlari.mjs';
+/*
+  Okul, bölüm ve şehir önerileri (26 Aralık 2026): web'in listeleri, okulun
+  kendi programları önce (YÖK Atlas) ve okulda olmayan bölüm uyarısı.
+*/
+export { TR_CITIES, TR_DEPARTMENTS, TR_UNIVERSITIES } from '../../../src/data/turkeyData.ts';
+export { katla } from '../../../src/lib/il-bul.mjs';
+export { okulaGoreBolumler, okulBolumUyarisi } from '../../../src/lib/okul-bolumleri.mjs';
+export { default as OKUL_BOLUMLERI } from '../../../src/data/universite-bolumleri.json';
 /* Yaz stajı ekranı: hangi ilan ve hangi yıl (web /staj-ilanlari/yaz-staji ile tek kural). */
 export { baslikYillari, yazStajiIlaniMi, yazStajiYili, yilYazanSayisi } from '../../../src/lib/seo/yaz-staji.mjs';
 /*

@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
+import { GorselKontrol, type GorselKontrolKolu } from '../src/bilesenler/GorselKontrol';
 import { BASLIK } from '../src/bilesenler/HesapFormu';
 import { Simge, type SimgeAdi } from '../src/bilesenler/Simge';
 import { bosluk, kose, yazi } from '../src/tema/olcu';
@@ -48,6 +49,8 @@ import {
     yeni satır açmıyor.
   · İlk fotoğraf kapak; sıra Yukarı/Aşağı ile değişir (web'deki düğmeler).
   · Paylaşım türü isteğe bağlı; akıştaki süzgeç bunu okuyor.
+  · Uygunsuz görsel süzgeci paylaşmadan önce telefonda çalışıyor
+    (GorselKontrol.tsx); ilk fotoğraf seçilince bağlanıyor.
   · İlerleme gerçek sayıyla (yüklenen dosya / toplam); yüzde uydurulmuyor.
 */
 
@@ -79,6 +82,10 @@ export default function PaylasimOlusturEkrani() {
   const [tur, setTur] = useState<PaylasimTuru | null>(null);
   const [hazirlaniyor, setHazirlaniyor] = useState(false);
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  const [denetleniyor, setDenetleniyor] = useState(false);
+  /* Bir kez açılınca kalıyor: fotoğraf kaldırılıp yenisi seçilince model yeniden inmesin. */
+  const [denetimAcik, setDenetimAcik] = useState(false);
+  const kontrol = useRef<GorselKontrolKolu>(null);
   const [ilerleme, setIlerleme] = useState<{ yuklenen: number; toplam: number } | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const anahtar = useRef<string | null>(null);
@@ -123,6 +130,7 @@ export default function PaylasimOlusturEkrani() {
         yeni.push({ ...a, genislik: Math.round(width), yukseklik: Math.round(height), anahtar: `o${onizlemeSayaci}` });
       }
       setSecilenler((l) => [...l, ...yeni]);
+      setDenetimAcik(true);
     } catch {
       setHata('Fotoğraf okunamadı. Başka bir fotoğraf seç.');
     } finally {
@@ -147,7 +155,7 @@ export default function PaylasimOlusturEkrani() {
     }
     setHata(null);
     setGonderiliyor(true);
-    setIlerleme({ yuklenen: 0, toplam: secilenler.length });
+    setDenetleniyor(true);
     try {
       const sabit = hazirlik.profil?.sirketId ? ('sirket' as const) : null;
       const postId = await paylasimOlustur({
@@ -156,6 +164,11 @@ export default function PaylasimOlusturEkrani() {
         kitle: sabit ?? kitle,
         tur: sabit ? null : tur,
         dosyalar: secilenler.map(({ anahtar: _a, ...g }) => g),
+        denetle: async (bayt, mime) => kontrol.current?.denetle(bayt, mime) ?? 'calismadi',
+        denetimBitti: () => {
+          setDenetleniyor(false);
+          setIlerleme({ yuklenen: 0, toplam: secilenler.length });
+        },
         ilerleme: (yuklenen, toplam) => setIlerleme({ yuklenen, toplam }),
       });
       /* Başarı yalnız tamamla döndükten sonra; akış dönüşte baştan okunur. */
@@ -164,6 +177,7 @@ export default function PaylasimOlusturEkrani() {
     } catch (e) {
       setHata(e instanceof SosyalHata ? e.message : 'Paylaşım tamamlanamadı. Bağlantını kontrol edip yeniden dene.');
       setGonderiliyor(false);
+      setDenetleniyor(false);
       setIlerleme(null);
     }
   };
@@ -381,7 +395,9 @@ export default function PaylasimOlusturEkrani() {
               onPress={gonder}
               style={({ pressed }) => [s.anaDugme, s.esnek, (pressed || kilitli || secilenler.length === 0) && s.basili]}
             >
-              <Text style={s.anaDugmeMetni}>{gonderiliyor ? 'Paylaşılıyor…' : 'Paylaş'}</Text>
+              <Text style={[s.anaDugmeMetni, s.ortali]} accessibilityLiveRegion="polite">
+                {denetleniyor ? 'Fotoğraf kontrol ediliyor' : gonderiliyor ? 'Paylaşılıyor…' : 'Paylaş'}
+              </Text>
             </Pressable>
             {/* Gönderim sırasında kilitli: yarıda çıkmak sunucuda taslak bırakırdı. */}
             <Pressable
@@ -395,6 +411,7 @@ export default function PaylasimOlusturEkrani() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      {denetimAcik ? <GorselKontrol ref={kontrol} /> : null}
     </View>
   );
 }
@@ -466,6 +483,7 @@ const s = StyleSheet.create({
   basili: { opacity: 0.6 },
   anaDugme: { minHeight: 48, borderRadius: kose.tam, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
   anaDugmeMetni: { color: renk.vurguMetin, fontSize: 16, fontWeight: '700' },
+  ortali: { textAlign: 'center' },
   vazgec: { minHeight: 48, borderRadius: kose.tam, borderWidth: 1, borderColor: renk.nokta, backgroundColor: renk.yuzey, alignItems: 'center', justifyContent: 'center', paddingHorizontal: bosluk.xl },
   vazgecMetni: { color: renk.metinKoyu, fontSize: 15, fontWeight: '700' },
 });
