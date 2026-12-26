@@ -1363,7 +1363,13 @@ export const STAJ_REHBERLERI: Rehber[] = [
     slug: 'ulusal-staj-programi',
     guncelleme: '2026-12-20',
     baslik: 'Ulusal Staj Programı nedir, nasıl başvurulur?',
-    seoBaslik: 'Ulusal Staj Programı 2027: başvuru tarihi, şartlar, puan ve teklif süreci',
+    /*
+      26 Aralık 2026: Search Console'da bu yazıya tık getiren sorgu "işkur staj
+      başvuru" (sıra 41). Program 2027'den itibaren İŞKUR'da; başlık "İŞKUR"
+      kelimesini taşımıyordu. Tarih bilerek başlıkta değil (11 Ocak'tan sonra
+      eskimesin).
+    */
+    seoBaslik: 'Ulusal Staj Programı 2027: İŞKUR staj başvurusu, şartlar, puan ve teklif',
     ozet: 'İŞKUR\'un yürüttüğü kamu ve özel sektör staj programı: kimler başvurabilir, puan nasıl hesaplanır, teklif nasıl kabul edilir.',
     konu: 'staj',
     etiketler: ['Ulusal Staj Programı', 'İŞKUR', 'kamu stajı', 'yaz stajı', 'ATSP', 'staj teklifi', 'e-Devlet'],

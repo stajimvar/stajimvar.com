@@ -373,11 +373,17 @@ export const REHBERLER: Rehber[] = [
     ],
     sonrakiAdim: { etiket: 'Staj gününü hesapla', yol: '/araclar/staj-gunu-hesaplama', aciklama: 'Kaç iş günü kaldığını tarih vererek gör.' },
     baslik: 'Zorunlu staj rehberi',
+    /*
+      26 Aralık 2026: 28 günde 17 gösterim, ortalama sıra 23. Görünen sorgular
+      "zorunlu staj formu", "zorunlu staj belgesi", "staj belgesi nasıl alınır";
+      eski arama başlığı yalnız "Zorunlu staj rehberi" idi. Açıklama hizliCevap'tan.
+    */
+    seoBaslik: 'Zorunlu staj nasıl yapılır? Zorunlu staj formu, sigorta ve belgeler',
     ozet: 'Belge, sigorta, süre ve okulla olan süreç — sırayla.',
     kategori: 'ogrenci',
     aciklama:
-      'Zorunlu staj nasıl yapılır? Belgeler, sigorta yükümlülüğü, süre ve okul ' +
-      'staj birimiyle yürütülecek süreç adım adım.',
+      'Zorunlu stajda üç adım var: okuldan zorunlu staj formunu al, işyerine imzalat, ' +
+      'okula teslim et. Sigortayı çoğu üniversitede okul yapıyor.',
     icerik: (
       <>
         <P>
@@ -1371,15 +1377,22 @@ Uygun olursanız kısa bir görüşme yapabilir miyiz?
       'Staj defteri her gün ne yaptığını yazdığın bir kayıt; sonunda işyerinden imza ve kaşe, okuldan onay alıyor. En sık yapılan hata defteri stajın sonunda toplu doldurmak — imzayı alacak kişi o sırada izinde olabiliyor.',
     sonrakiAdim: { etiket: 'Staj gününü hesapla', yol: '/araclar/staj-gunu-hesaplama', aciklama: 'Defterde kaç iş günü doldurman gerektiğini gör.' },
     baslik: 'Staj defteri nasıl doldurulur',
+    /*
+      26 Aralık 2026: ortalama sıra 63,9'dan 20,4'e çıktı (28 gün, 15 gösterim).
+      Görünen sorgular "staj defteri nasıl doldurulur", "staj dosyası nasıl
+      doldurulur", "staj defteri doldurma". Yazıda bölüm bölüm örnek kayıt
+      tablosu var; başlık bunu ve "staj dosyası" adını söylemiyordu.
+    */
+    seoBaslik: 'Staj defteri (staj dosyası) nasıl doldurulur? Bölüm bölüm örnekler',
     ozet: 'Her gün ne yazılır, imza ve kaşe nereden alınır, en sık yapılan hata.',
     kategori: 'ogrenci',
     aciklama:
-      'Staj defteri nasıl doldurulur? Günlük yazım düzeni, imza ve kaşe süreci, ' +
-      'teslim öncesi kontrol listesi.',
+      'Staj defterine her gün ne yapıldı, nasıl yapıldı, ne öğrenildi yazılıyor. ' +
+      'Bölüm bölüm iyi ve zayıf kayıt örnekleri, imza, kaşe ve teslim.',
     icerik: (
       <>
         <P>
-          Staj defteri <a href="/rehber/zorunlu-staj-rehberi" className="text-blue-600 hover:underline font-semibold">stajın notunu belirleyen belge</a>. İşin kendisini iyi yapıp defteri
+          Staj defteri (bazı okullarda adı staj dosyası) <a href="/rehber/zorunlu-staj-rehberi" className="text-blue-600 hover:underline font-semibold">stajın notunu belirleyen belge</a>. İşin kendisini iyi yapıp defteri
           eksik teslim eden çok öğrenci var; sonuç çoğu zaman stajın tekrarı oluyor.
         </P>
 
@@ -2027,7 +2040,7 @@ Uygun olursanız kısa bir görüşme yapabilir miyiz?
           <a href="/rehber/yaz-staji-ne-zaman-basvurulur" className="text-blue-600 hover:underline font-semibold">yaz stajı başvuru takviminde</a>{' '}
           topladık. Kamu kurumları ve büyük şirketler için tek başvuruyla havuza giren{' '}
           <a href="/rehber/ulusal-staj-programi" className="text-blue-600 hover:underline font-semibold">Ulusal Staj Programı</a>{' '}
-          ise sonbaharda başvuru alıyor.
+          ise 2027 dönemi için 26 Ekim 2026'dan 11 Ocak 2027'ye kadar başvuru alıyor.
         </P>
 
         <Uyari>

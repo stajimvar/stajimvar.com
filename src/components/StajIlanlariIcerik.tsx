@@ -123,6 +123,7 @@ const STAJ_TURU_REHBERLERI: ReadonlyArray<readonly [string, string]> = [
   ['/rehber/uzaktan-staj-kabul-edilir-mi', 'Uzaktan staj kabul ediliyor mu?'],
   ['/rehber/staj-basvurusu-gerekli-belgeler', 'Staj başvurusu için gerekli belgeler'],
   ['/rehber/staj-nasil-bulunur', 'Staj nasıl bulunur?'],
+  ['/rehber/staj-defteri-nasil-doldurulur', 'Staj defteri nasıl doldurulur?'],
   ['/araclar/staj-ucreti-hesaplama', 'Staj ücreti hesaplama'],
 ];
 
@@ -152,6 +153,7 @@ const SIK_SORULANLAR: ReadonlyArray<readonly [string, string, ReadonlyArray<Bagl
     [
       ['/staj-ilanlari/yaz-staji', 'Açık yaz stajı ilanları'],
       ['/rehber/yaz-staji-ne-zaman-basvurulur', 'Yaz stajına ne zaman başvurulur?'],
+      ['/rehber/ulusal-staj-programi', 'Ulusal Staj Programı (İŞKUR)'],
     ],
   ],
   [
