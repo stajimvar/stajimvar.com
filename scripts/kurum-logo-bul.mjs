@@ -37,7 +37,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { gorseliIndir, icoyuAc, sayfayiAl } from './logo-araclari.mjs';
+import { gorseliIndir, icoyuAc, kodSuzgeci, sayfayiAl } from './logo-araclari.mjs';
 
 const KOK = path.resolve(import.meta.dirname, '..');
 const GIRDI = path.join(KOK, 'scripts', 'data', 'kurum-sayfalari.json');
@@ -136,7 +136,10 @@ async function adayiOlc(veri, tur, svgMi) {
   return { puan: boyutPuani + (KAYNAK_PUANI[tur] ?? 0) - kilitCezasi, en, boy };
 }
 
-const kurumlar = JSON.parse(fs.readFileSync(GIRDI, 'utf8'));
+const tumKurumlar = JSON.parse(fs.readFileSync(GIRDI, 'utf8'));
+const suzgec = kodSuzgeci(tumKurumlar.map((k) => k.kod), path.join(KOK, 'public', 'kurum-logolari'));
+const kurumlar = suzgec ? tumKurumlar.filter((k) => suzgec.has(k.kod)) : tumKurumlar;
+if (suzgec) console.log(`Süzgeç: ${kurumlar.length} kurum işleniyor (${[...suzgec].join(', ') || 'yok'})`);
 const bulunan = [];
 const bulunamayan = [];
 
@@ -181,7 +184,13 @@ for (const kurum of kurumlar) {
   }
 }
 
-fs.writeFileSync(CIKTI, JSON.stringify(bulunan, null, 2) + '\n');
+/*
+  Süzgeçle çalışınca işlenmeyen kurumların önceki adresleri korunuyor;
+  yoksa dosya yalnız bu koşunun bulduklarıyla ezilir ve eski kurumlar
+  listeden düşerdi.
+*/
+const oncekiler = suzgec && fs.existsSync(CIKTI) ? JSON.parse(fs.readFileSync(CIKTI, 'utf8')).filter((k) => !suzgec.has(k.kod)) : [];
+fs.writeFileSync(CIKTI, JSON.stringify([...oncekiler, ...bulunan], null, 2) + '\n');
 console.log(`\n${bulunan.length}/${kurumlar.length} kurum için logo adresi bulundu -> ${path.relative(KOK, CIKTI)}`);
 if (bulunamayan.length) {
   console.log('Bulunamayanlar:');

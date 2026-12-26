@@ -186,3 +186,28 @@ export async function dibiPngYap(ic) {
 
   return sharp(piksel, { raw: { width: en, height: boy, channels: 4 } }).png().toBuffer();
 }
+
+/**
+ * Hangi kurumlar işlenecek? (26 Aralık 2026)
+ *
+ * İki betik de varsayılan olarak TÜM kurumları baştan işliyor. Yeni birkaç
+ * kurum eklendiğinde bu, yayındaki onlarca logoyu yeniden indirip
+ * değiştirebiliyordu (kurum sitesini güncellemiş olabilir). `KURUM_KODLARI`
+ * ortam değişkeni işi daraltıyor:
+ *   - boş: hepsi (eski davranış)
+ *   - "eksik": public/kurum-logolari/ içinde dosyası olmayanlar
+ *   - "a,b,c": yalnız bu kodlar
+ *
+ * @param {string[]} kodlar  aday kodlar
+ * @param {string} hedefKlasor  public/kurum-logolari mutlak yolu
+ * @param {string | undefined} [secim]  process.env.KURUM_KODLARI
+ * @returns {Set<string> | null}  null: süzgeç yok, hepsi
+ */
+export function kodSuzgeci(kodlar, hedefKlasor, secim = process.env.KURUM_KODLARI) {
+  const s = (secim ?? '').trim();
+  if (!s) return null;
+  if (s === 'eksik') {
+    return new Set(kodlar.filter((kod) => !fs.existsSync(path.join(hedefKlasor, `${kod}.png`))));
+  }
+  return new Set(s.split(',').map((k) => k.trim()).filter(Boolean));
+}

@@ -1,0 +1,75 @@
+name: Kurum logolarını getir
+
+# NEDEN VAR (26 Aralık 2026)
+# --------------------------
+# Fırsat (burs, program, yarışma) kartlarının logosu kurumun KENDİ
+# sitesinden indiriliyor (scripts/kurum-logo-bul.mjs → kurum-logolari.mjs).
+# Bu betikler ağa çıkmak zorunda; geliştirme ortamı her kurum sitesine
+# erişemiyor. İş akışı betikleri GitHub'ın makinesinde koşturup bulunan
+# logoları AYNI DALA işliyor. Ana dala doğrudan yazmıyor: sonuç bir PR'da
+# gözle bakılıp onaylanınca birleşiyor.
+#
+# Kullanım:
+#   - Elle: Actions → "Kurum logolarını getir" → dal + kodlar (boş bırakılırsa
+#     "eksik": dosyası olmayan kurumlar).
+#   - Bir `logo-tamamla-*` dalında scripts/data/kurum-sayfalari.json
+#     değişince kendiliğinden koşar; kodları dalın kökündeki
+#     .kurum-logo-kodlari dosyasından okur (yoksa "eksik").
+
+on:
+  workflow_dispatch:
+    inputs:
+      kodlar:
+        description: 'Virgülle kurum kodları ya da "eksik"'
+        required: false
+        default: 'eksik'
+  push:
+    branches: ['logo-tamamla-**']
+    paths: ['scripts/data/kurum-sayfalari.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kurum-logo-getir-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  getir:
+    # Ana dalda koşmasın: sonuç her zaman incelemeden geçmeli.
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Kodları belirle
+        id: kod
+        env:
+          GIRDI: ${{ github.event.inputs.kodlar }}
+        run: |
+          if [ -n "$GIRDI" ]; then KOD="$GIRDI";
+          elif [ -f .kurum-logo-kodlari ]; then KOD="$(tr -d ' \n' < .kurum-logo-kodlari)";
+          else KOD="eksik"; fi
+          echo "kodlar=$KOD" >> "$GITHUB_OUTPUT"
+      - name: Logo adreslerini bul
+        env:
+          KURUM_KODLARI: ${{ steps.kod.outputs.kodlar }}
+        run: node scripts/kurum-logo-bul.mjs | tee kurum-logo-bul.log
+      - name: İndir ve ölçekle
+        env:
+          KURUM_KODLARI: ${{ steps.kod.outputs.kodlar }}
+        run: node scripts/kurum-logolari.mjs | tee kurum-logolari.log
+      - name: Sonucu dala işle
+        run: |
+          { echo '## Adres bulma'; echo '```'; cat kurum-logo-bul.log; echo '```'; echo '## İndirme'; echo '```'; cat kurum-logolari.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898269+github-actions[bot]@users.noreply.github.com"
+          git add public/kurum-logolari scripts/data/kurum-logo-adresleri.json
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "Kurum logoları: otomatik indirme (${{ steps.kod.outputs.kodlar }})" 
+          git push

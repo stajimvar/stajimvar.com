@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { gorseliIndir, icoyuAc } from './logo-araclari.mjs';
+import { gorseliIndir, icoyuAc, kodSuzgeci } from './logo-araclari.mjs';
 
 const KOK = path.resolve(import.meta.dirname, '..');
 const HEDEF = path.join(KOK, 'public', 'kurum-logolari');
@@ -339,7 +339,10 @@ const bulunanlar = fs.existsSync(BULUNAN_ADRESLER)
   : [];
 
 const elleGirilen = new Set(KURUMLAR.map((k) => k.kod));
-const tumKurumlar = [...KURUMLAR, ...bulunanlar.filter((k) => !elleGirilen.has(k.kod))].filter((k) => !ATLANANLAR.has(k.kod));
+const birlesik = [...KURUMLAR, ...bulunanlar.filter((k) => !elleGirilen.has(k.kod))].filter((k) => !ATLANANLAR.has(k.kod));
+/* Süzgeç (KURUM_KODLARI): logo-araclari.mjs → kodSuzgeci. */
+const suzgec = kodSuzgeci(birlesik.map((k) => k.kod), HEDEF);
+const tumKurumlar = suzgec ? birlesik.filter((k) => suzgec.has(k.kod)) : birlesik;
 
 fs.mkdirSync(HEDEF, { recursive: true });
 
