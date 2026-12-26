@@ -134,6 +134,17 @@ export const BasvuruTakvimiSayfasi: React.FC<{ onBack: () => void; onNavigate?: 
           </a>
           .
         </p>
+        <p className="text-sm text-gray-600">
+          Başvuruların hangi ayda kapandığının özeti:{' '}
+          <a
+            href="/staj-sezonu-2027"
+            onClick={icBaglanti(onNavigate, '/staj-sezonu-2027')}
+            className="font-semibold text-blue-700 hover:underline"
+          >
+            2027 staj sezonu raporu
+          </a>
+          .
+        </p>
       </div>
     </SayfaKabugu>
   );

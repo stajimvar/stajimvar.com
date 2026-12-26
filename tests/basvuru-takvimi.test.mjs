@@ -31,7 +31,7 @@ test('önceki dönem 2027 tarihi gibi gösterilmiyor', () => {
   const { durumEtiketi, satirlar } = kayitSatirlari(k, '2026-12-26');
   assert.equal(durumEtiketi, '2027 tarihi henüz duyurulmadı');
   assert.equal(satirlar[0].etiket, 'Önceki dönem');
-  assert.match(satirlar[0].metin, /önceki dönemde Mart ayında açılmıştı/);
+  assert.doesNotMatch(satirlar[0].metin, /önceki dönemde/);
   assert.ok(!satirlar.some((s) => s.etiket.startsWith('2027')));
 });
 

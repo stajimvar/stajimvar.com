@@ -381,6 +381,10 @@ const GomuluStajGunu = React.lazy(() =>
 const BasvuruTakvimiSayfasi = React.lazy(() =>
   import('./components/BasvuruTakvimi').then((m) => ({ default: m.BasvuruTakvimiSayfasi }))
 );
+/* 2027 staj sezonu raporu (26 Aralık 2026) — dondurulmuş veri, lib/staj-sezonu. */
+const StajSezonuRaporuSayfasi = React.lazy(() =>
+  import('./components/StajSezonuRaporu').then((m) => ({ default: m.StajSezonuRaporuSayfasi }))
+);
 const StajRaporuSayfasi = React.lazy(() =>
   import('./components/StajRaporu').then((m) => ({ default: m.StajRaporuSayfasi }))
 );
@@ -4420,6 +4424,9 @@ function Uygulama({
   }
   if (temizYol === '/staj-takvimi') {
     return icerikSayfasi(<BasvuruTakvimiSayfasi onBack={goHome} onNavigate={navigate} />);
+  }
+  if (temizYol === '/staj-sezonu-2027') {
+    return icerikSayfasi(<StajSezonuRaporuSayfasi onBack={goHome} onNavigate={navigate} />);
   }
   if (temizYol === '/staj-programlari') {
     return icerikSayfasi(
