@@ -1,5 +1,17 @@
 import { metinRehberi } from '../rehber-govde';
 import type { Rehber } from '../rehberler';
+import { YIL as ASGARI_YIL, NET_KURUS, ORAN, ONCEKI } from '../../lib/asgari-ucret.mjs';
+import { yuzdeKurus, kurusBicim } from '../../lib/para.mjs';
+
+/* Staj ücreti rehberindeki tutarlar lib/asgari-ucret.mjs'ten hesaplanıyor; rakam elle yazılmıyor. */
+const UCRET = {
+  net: kurusBicim(NET_KURUS),
+  kucuk: kurusBicim(yuzdeKurus(NET_KURUS, ORAN.kucukIsyeri)),
+  buyuk: kurusBicim(yuzdeKurus(NET_KURUS, ORAN.buyukIsyeri)),
+  oncekiNet: kurusBicim(ONCEKI.netKurus),
+  oncekiKucuk: kurusBicim(yuzdeKurus(ONCEKI.netKurus, ORAN.kucukIsyeri)),
+  oncekiBuyuk: kurusBicim(yuzdeKurus(ONCEKI.netKurus, ORAN.buyukIsyeri)),
+};
 
 /**
  * Staj ve stajyerlik rehberleri.
@@ -199,18 +211,19 @@ export const STAJ_REHBERLERI: Rehber[] = [
   metinRehberi({
     slug: 'staj-ucreti-nasil-hesaplanir',
     baslik: 'Staj ücreti nasıl hesaplanır?',
-    ozet: 'Ücret zorunlu mu, neye göre belirleniyor, devlet desteği nasıl işliyor.',
+    seoBaslik: `Staj ücreti ${ASGARI_YIL}: zorunlu stajda en az ne kadar ödenir?`,
+    ozet: `${ASGARI_YIL} alt sınırı, neye göre belirlendiği ve devlet desteğinin nasıl işlediği.`,
     konu: 'staj',
     etiketler: ['staj ücreti', 'maaş', 'asgari ücret', 'devlet desteği', 'staj ücreti 2027'],
     oneCikan: true,
     aciklama:
-      'Staj ücreti nasıl hesaplanır? Zorunlu stajda ücret yükümlülüğü, işletme büyüklüğüne göre ' +
-      'değişen oran ve devlet katkısının mekanizması.',
+      `${ASGARI_YIL} staj ücreti: zorunlu stajda en az ${UCRET.buyuk} TL (20 ve üzeri çalışan) ya da ${UCRET.kucuk} TL (20'den az). ` +
+      'Hesabın dayanağı, işletme büyüklüğüne göre oran ve devlet katkısı.',
     hizliCevap:
-      '[Zorunlu stajda](/rehber/zorunlu-staj-rehberi) ücret, asgari ücretin belirli bir oranı olarak hesaplanır ve oran işletmedeki ' +
-      'çalışan sayısına göre değişir. Bu ödemenin bir kısmı devlet tarafından karşılanabiliyor. ' +
-      'Oranlar ve asgari ücret her yıl değiştiği için sitede sabit rakam yazmıyoruz — güncel tutarı ' +
-      '[staj ücreti hesaplama aracıyla](/araclar/staj-ucreti-hesaplama) ve resmî kaynaktan kontrol et.',
+      `${ASGARI_YIL}'de [zorunlu stajda](/rehber/zorunlu-staj-rehberi) ödenecek en düşük aylık staj ücreti, 20 ve üzeri çalışanı olan ` +
+      `işyerinde ${UCRET.buyuk} TL, 20'den az çalışanı olan işyerinde ${UCRET.kucuk} TL. Bu tutarlar, 1 Ocak ${ASGARI_YIL}'den ` +
+      `itibaren geçerli net asgari ücretin (${UCRET.net} TL) yüzde 30'u ve yüzde 15'i (3308 sayılı Kanun m.25). İşveren daha ` +
+      'fazlasını ödeyebilir; kendi durumunu [staj ücreti hesaplama aracıyla](/araclar/staj-ucreti-hesaplama) gör.',
     bloklar: [
       {
         paragraflar: [
@@ -242,10 +255,25 @@ export const STAJ_REHBERLERI: Rehber[] = [
           'Kapsam dışı: staj yapacak işletme bulunamadığı için stajını kendi okulunda ya da üniversitesinde yapan öğrenciler bu alt sınıra dayanamıyor.',
           'Üst sınır yok: işveren daha fazlasını ödeyebilir.',
         ],
+      },
+      {
+        baslik: `${ASGARI_YIL} staj ücreti alt sınırı`,
+        paragraflar: [
+          `${ASGARI_YIL} net asgari ücreti ${UCRET.net} TL olarak belirlendi ve 1 Ocak ${ASGARI_YIL}'de yürürlüğe giriyor. ` +
+            'Zorunlu stajda ödenecek en düşük tutar bunun yüzde 15\'i ya da yüzde 30\'u. Tablodaki tutarlar tam bir ay için; ' +
+            'ay içinde daha az gün staj yaptıysan tutar gün sayısına göre azalır.',
+        ],
+        tablo: {
+          sutunlar: ['İşyeri', `${ONCEKI.yil} (aylık)`, `${ASGARI_YIL} (aylık)`],
+          satirlar: [
+            ['20 ve üzeri çalışan (yüzde 30)', `${UCRET.oncekiBuyuk} TL`, `${UCRET.buyuk} TL`],
+            ['20\'den az çalışan (yüzde 15)', `${UCRET.oncekiKucuk} TL`, `${UCRET.kucuk} TL`],
+            ['Net asgari ücret (hesabın tabanı)', `${UCRET.oncekiNet} TL`, `${UCRET.net} TL`],
+          ],
+        },
         uyari:
-          '2027 asgari ücreti henüz belirlenmedi (10 Aralık 2026 itibarıyla). Asgari Ücret Tespit Komisyonu ' +
-          'ilk toplantısını yaptı, ikincisini 15 Aralık 2026\'da yapacak. Yeni tutar ocakta yürürlüğe girdiğinde ' +
-          'staj ücretinin alt sınırı da aynı oranla değişir; ocak ve sonrasındaki staj günleri için yeni tutarla hesapla.',
+          `Aralık ${ONCEKI.yil}'deki staj günleri için eski tutar (${UCRET.oncekiNet} TL), 1 Ocak ${ASGARI_YIL} ve sonrası için ` +
+          'yeni tutar geçerli. Stajını kendi okulunda ya da üniversitesinde yapıyorsan bu alt sınır uygulanmıyor.',
       },
       {
         bolumFotografi: {
@@ -265,8 +293,8 @@ export const STAJ_REHBERLERI: Rehber[] = [
             'demek yetiyor.',
         ],
         uyari:
-          'Oranlar, üst sınırlar ve başvuru koşulları her yıl güncelleniyor. Bu sayfada rakam yazmıyoruz; ' +
-          'güncel tutar için resmî kaynağa bak.',
+          'Devlet katkısının oranı, üst sınırı ve başvuru koşulları her yıl güncelleniyor; işverenin başvuracağı ' +
+          'güncel koşul için resmî kaynağa bak.',
       },
       {
         bolumFotografi: {
@@ -326,9 +354,10 @@ export const STAJ_REHBERLERI: Rehber[] = [
           'Evet. 3308 sayılı Kanun m.25\'e göre zorunlu staj yapan öğrenciye net asgari ücretin en az yüzde 15\'i (yirmiden az personel) ya da yüzde 30\'u (yirmi ve üzeri personel) ödeniyor. Tutar o ay yürürlükteki net asgari ücrete göre hesaplanıyor.',
       },
       {
-        soru: '2027 staj ücreti ne kadar olacak?',
+        soru: `${ASGARI_YIL} staj ücreti ne kadar?`,
         cevap:
-          'Henüz belli değil. 2027 asgari ücreti 10 Aralık 2026 itibarıyla açıklanmadı; Asgari Ücret Tespit Komisyonu ikinci toplantısını 15 Aralık 2026\'da yapacak. Yeni net asgari ücret açıklanınca alt sınır onun yüzde 15\'i ya da yüzde 30\'u olacak.',
+          `Zorunlu stajda en az ${UCRET.buyuk} TL (20 ve üzeri çalışanı olan işyeri) ya da ${UCRET.kucuk} TL (20'den az çalışanı olan işyeri). ` +
+          `Bu tutarlar ${ASGARI_YIL} net asgari ücretinin (${UCRET.net} TL) yüzde 30'u ve yüzde 15'i; 1 Ocak ${ASGARI_YIL}'den itibaren geçerli.`,
       },
       {
         soru: 'Gönüllü stajda ücret ödenir mi?',
@@ -349,10 +378,11 @@ export const STAJ_REHBERLERI: Rehber[] = [
     kaynaklar: [
       { etiket: '3308 sayılı Mesleki Eğitim Kanunu, madde 25', adres: 'https://www.mevzuat.gov.tr/mevzuatmetin/1.5.3308.pdf', kurum: 'Mevzuat Bilgi Sistemi', tur: 'belge', destekledigi: 'Ücretin asgari ücretin NET tutarı üzerinden hesaplandığı; yirmiden az personelde %15, yirmi ve üzerinde %30 alt sınırı; okulda yapılan stajların kapsam dışı olduğu.' },
       { etiket: 'Asgari Ücret Tespit Komisyonu Kararı (2025/1) — Resmî Gazete, 26/12/2025', adres: 'https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-6.pdf', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: '2026 yılı net asgari ücretin 28.075,50 TL olarak belirlendiği.' },
-      { etiket: 'Asgari Ücret Tespit Komisyonu ikinci toplantısını 15 Aralık\'ta yapacak (09.12.2026)', adres: 'https://www.aa.com.tr/tr/gundem/asgari-ucret-tespit-komisyonu-ikinci-toplantisini-15-aralikta-yapacak/4152874', kurum: 'Anadolu Ajansı', tur: 'belge', destekledigi: '2027 asgari ücretinin 10 Aralık 2026 itibarıyla henüz belirlenmediği ve komisyonun 15 Aralık\'ta ikinci kez toplanacağı.' },
+      { etiket: 'Asgari Ücret Tespit Komisyonu Kararı (2026/1) — Resmî Gazete, 25/12/2026, sayı 33471', adres: 'https://www.resmigazete.gov.tr/eskiler/2026/12/20261225-6-1.pdf', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: '2027 yılı brüt asgari ücretin günlük 1.432,20 TL, aylık 42.966 TL olarak belirlendiği; 1 Ocak 2027\'den itibaren uygulanacağı.' },
+      { etiket: 'Çalışma ve Sosyal Güvenlik Bakanlığı — 2027 asgari ücret duyurusu (22.12.2026)', adres: 'https://csgb.gov.tr/cgm/haberler/22122026/', kurum: 'Çalışma ve Sosyal Güvenlik Bakanlığı', tur: 'belge', destekledigi: '2027 yılı net asgari ücretin 36.521,10 TL olduğu.' },
       { etiket: 'Çalışma ve Sosyal Güvenlik Bakanlığı — 2026 asgari ücret duyurusu', adres: 'https://www.csgb.gov.tr/cgm/haberler/23122025/', kurum: 'Çalışma ve Sosyal Güvenlik Bakanlığı', tur: 'belge', destekledigi: '2026 net ve brüt asgari ücret tutarlarının resmî duyurusu.' },
     ],
-    guncelleme: '2026-12-10',
+    guncelleme: '2026-12-26',
     inceleyen: 'StajımVar içerik ekibi',
     sonrakiAdim: {
       etiket: 'Staj ücretini hesapla',
