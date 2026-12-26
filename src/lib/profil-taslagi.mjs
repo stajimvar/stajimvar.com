@@ -25,6 +25,7 @@ import { UYGUNSUZ_AD_MESAJI, uygunsuzAdMi } from './uygunsuz-ad.mjs';
  */
 
 import { adSoyadAyir } from './cv-hazirlik.mjs';
+import { sehirDuzelt, sehirSorunu } from './ogrenci-temel-bilgileri.mjs';
 import { deneyimHatasi, deneyimSirasi } from './deneyim.mjs';
 
 /* ------------------------------------------------------------ sabitler */
@@ -51,6 +52,10 @@ export function dilSeviyeEtiketi(deger) {
 
 export const ILGI_SINIRI = 20;
 export const HAKKIMDA_UZUNLUGU = 600;
+/* Sunucudaki sınırlar (20261206010000; mezuniyet yılı 20270405020000). */
+export const KAYIT_ADI_UZUNLUGU = 160;
+export const SERTIFIKA_ADRES_UZUNLUGU = 500;
+export const MEZUNIYET_YILI_ARALIGI = [1950, 2040];
 const MEZUN = 'Yüksek Lisans / Mezun';
 
 /* --------------------------------------------------------- yardımcılar */
@@ -258,13 +263,12 @@ export function degisenBolumler(taslak, ogrenci) {
  * Taslak → kayıt yaması. Yalnız değişen bölümler yamaya giriyor; her
  * bölüm doğrulanıyor. Hata varsa yama yine dönüyor ama çağıran KAYDETMİYOR.
  *
- * `secenekler.sehirler`  geçerli il listesi (verilirse şehir buna göre denetleniyor)
  * `secenekler.yetenekTuru(ad)`  'program' | 'beceri' — yeni yeteneğin nereye yazılacağı
  */
 /**
  * @param {ProfilTaslagi} taslak
  * @param {any} ogrenci
- * @param {{ sehirler?: string[], yetenekTuru?: (ad: string) => string }} [secenekler]
+ * @param {{ yetenekTuru?: (ad: string) => string }} [secenekler]
  * @returns {{ yama: Record<string, any>, hatalar: TaslakHatasi[] }}
  */
 export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
@@ -283,10 +287,10 @@ export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
     if (!ad) hata('kisisel', 'ad', 'Adını yaz: profilinde ve CV’nde bu ad görünüyor.');
     else if (uygunsuzAdMi(ad)) hata('kisisel', 'ad', UYGUNSUZ_AD_MESAJI);
     if (soyad && uygunsuzAdMi(soyad)) hata('kisisel', 'soyad', UYGUNSUZ_AD_MESAJI);
-    const sehir = metin(k.sehir);
-    if (sehir && secenekler.sehirler && !secenekler.sehirler.includes(sehir)) {
-      hata('kisisel', 'sehir', 'Listeden bir il seç.');
-    }
+    const sehir = sehirDuzelt(k.sehir);
+    /* Temel bilgiler penceresiyle aynı kural: liste dışı (yurt dışı) şehir de yazılabiliyor. */
+    const sehirHatasi = sehir ? sehirSorunu(sehir) : null;
+    if (sehirHatasi) hata('kisisel', 'sehir', sehirHatasi);
     const telefon = metin(k.telefon);
     if (telefon && !TELEFON_DESENI.test(telefon)) {
       hata('kisisel', 'telefon', 'Telefonu yalnız rakamla yaz (ör. 0555 123 45 67).');
@@ -330,6 +334,11 @@ export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
       const bas = sayi(e.basYil);
       const son = e.suruyor ? null : sayi(e.sonYil);
       if (bas && son && son < bas) hata('egitim', alanKimligi('son'), 'Mezuniyet yılı başlangıçtan önce olamaz.');
+      /* Ana okulun yılı ayrı sütunda (student_profiles.graduation_year); üst sınırı ek eğitimden dar. */
+      const [enErken, enGec] = MEZUNIYET_YILI_ARALIGI;
+      if (e.ana && anaDegisti && son && (son < enErken || son > enGec)) {
+        hata('egitim', alanKimligi('son'), `Mezuniyet yılı ${enErken} ile ${enGec} arasında olmalı.`);
+      }
       const gpaMetni = metin(e.gpa).replace(',', '.');
       const gpa = gpaMetni ? Number(gpaMetni) : null;
       const gpaSiniri = e.ana ? 4 : 100;
@@ -352,6 +361,8 @@ export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
       const dolu = okul || metin(e.bolum) || e.duzey || e.basYil || e.sonYil || metin(e.gpa);
       if (!dolu) continue; // eklenip hiç doldurulmamış kart: kaydedilmiyor
       if (!okul) hata('egitim', `${on}okul`, 'Okulun adını yaz ya da bu eğitimi kaldır.');
+      if (okul.length > KAYIT_ADI_UZUNLUGU) hata('egitim', `${on}okul`, `Okul adı en çok ${KAYIT_ADI_UZUNLUGU} karakter olabilir.`);
+      if (metin(e.bolum).length > KAYIT_ADI_UZUNLUGU) hata('egitim', `${on}bolum`, `Bölüm adı en çok ${KAYIT_ADI_UZUNLUGU} karakter olabilir.`);
       ekler.push({
         id: e.id,
         school: okul,
@@ -512,9 +523,12 @@ export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
         hata('sertifika', `sertifika-${c.id}-ad`, 'Sertifikanın adını yaz ya da bu kaydı kaldır.');
         continue;
       }
+      if (ad.length > KAYIT_ADI_UZUNLUGU) hata('sertifika', `sertifika-${c.id}-ad`, `Sertifika adı en çok ${KAYIT_ADI_UZUNLUGU} karakter olabilir.`);
+      if (metin(c.kurum).length > KAYIT_ADI_UZUNLUGU) hata('sertifika', `sertifika-${c.id}-kurum`, `Kurum adı en çok ${KAYIT_ADI_UZUNLUGU} karakter olabilir.`);
       /* Sunucudaki CHECK ile aynı kural: yalnız http(s). `javascript:` CV'de tıklanabilir olurdu. */
       const url = adresDuzelt(c.url);
       if (url === null) hata('sertifika', `sertifika-${c.id}-url`, 'Doğrulama bağlantısı http ya da https ile başlayan bir adres olmalı.');
+      else if (url.length > SERTIFIKA_ADRES_UZUNLUGU) hata('sertifika', `sertifika-${c.id}-url`, `Bağlantı en çok ${SERTIFIKA_ADRES_UZUNLUGU} karakter olabilir. Daha kısa bir adres yaz ya da boş bırak.`);
       if (c.ay && !c.yil) hata('sertifika', `sertifika-${c.id}-yil`, 'Ayı seçtiysen yılı da seç.');
       liste.push({
         id: c.id,

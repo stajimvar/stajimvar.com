@@ -38,13 +38,54 @@ export function youtubeKimligi(adres) {
   const m =
     s.match(/^https:\/\/(?:www\.|m\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([A-Za-z0-9_-]{11})(?:[&#].*)?$/) ||
     s.match(/^https:\/\/youtu\.be\/([A-Za-z0-9_-]{11})(?:[?#].*)?$/) ||
-    s.match(/^https:\/\/(?:www\.)?youtube\.com\/(?:shorts|embed)\/([A-Za-z0-9_-]{11})(?:[?#/].*)?$/);
+    s.match(/^https:\/\/(?:www\.|m\.)?youtube\.com\/(?:shorts|embed)\/([A-Za-z0-9_-]{11})(?:[?#/].*)?$/);
   return m ? m[1] : null;
+}
+
+/**
+ * Yapıştırılan adresi veritabanı kısıtının kabul ettiği yazıma çevirir:
+ * https:// eklenir, http → https, izleme parametresi atılır, LinkedIn'deki
+ * Türkçe harfli ad yüzdeyle kodlanır. Tanınmayan adres olduğu gibi döner;
+ * hatayı `baglantiHatasi` söylüyor.
+ *
+ * @param {string} alan 'linkedin' | 'instagram' | 'video'
+ * @param {string | null | undefined} deger
+ * @returns {string}
+ */
+export function baglantiDuzelt(alan, deger) {
+  const s = String(deger ?? '').trim();
+  if (!s) return '';
+  if (alan === 'instagram' && /^@[A-Za-z0-9_.]{1,30}$/.test(s)) return `https://www.instagram.com/${s.slice(1)}`;
+  let u;
+  try {
+    u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s.replace(/^http:/i, 'https:') : `https://${s}`);
+  } catch {
+    return s;
+  }
+  if (u.protocol !== 'https:') return s;
+  const parca = u.pathname.split('/').filter(Boolean);
+  if (alan === 'linkedin') {
+    if (!/^([a-z]+\.)?linkedin\.com$/.test(u.hostname) || parca.length < 2) return s;
+    const alanAdi = /^([a-z]{2,3}\.)?linkedin\.com$/.test(u.hostname) ? u.hostname : 'www.linkedin.com';
+    /* URL Türkçe harfi zaten kodluyor; kısıtın tanımadığı ASCII işaretler (&, ') burada. */
+    const ad = parca[1].replace(/[^A-Za-z0-9_.%-]/g, (h) => `%${h.charCodeAt(0).toString(16).toUpperCase()}`);
+    return `https://${alanAdi}/${parca[0].toLowerCase()}/${ad}`;
+  }
+  if (alan === 'instagram') {
+    /* Tek parça = profil; /p/… ve /reel/… gönderi adresi, profil diye kaydedilmiyor. */
+    if (!/^((www|m)\.)?instagram\.com$/.test(u.hostname) || parca.length !== 1) return s;
+    return `https://www.instagram.com/${parca[0].replace(/^(@|%40)/, '')}`;
+  }
+  if (alan === 'video') {
+    const kimlik = youtubeKimligi(u.href);
+    if (kimlik) return `https://www.youtube.com/watch?v=${kimlik}`;
+  }
+  return s;
 }
 
 /** Form alanı hatası; boş alan geçerli (isteğe bağlı). */
 export function baglantiHatasi(alan, deger) {
-  const s = String(deger ?? '').trim();
+  const s = baglantiDuzelt(alan, deger);
   if (!s) return '';
   if (alan === 'linkedin' && !LINKEDIN_DESENI.test(s)) return 'LinkedIn şirket sayfası adresi olmalı (https://www.linkedin.com/company/…).';
   if (alan === 'instagram' && !INSTAGRAM_DESENI.test(s)) return 'Instagram profil adresi olmalı (https://www.instagram.com/…).';

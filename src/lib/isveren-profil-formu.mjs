@@ -11,10 +11,12 @@
  * görev/unvan. Geri kalanı (sektör, çalışan sayısı, şehir, VKN, tanıtım,
  * logo, telefon) isteğe bağlı ama doluysa biçimi denetleniyor.
  *
- * VKN: 10 haneli vergi kimlik numarası ya da şahıs şirketi için 11 haneli
- * T.C. kimlik numarası. Asıl kural veritabanında (vkn_gecerli); burada
- * yalnız biçim, kişi hatayı göndermeden görsün diye.
+ * VKN: 10 haneli vergi kimlik numarası, kontrol basamağıyla. Asıl kural
+ * veritabanında (vkn_gecerli); burada aynısı (vknGecerli), kişi hatayı
+ * göndermeden görsün diye. 11 haneli T.C. kimlik no eskiden burada geçiyor,
+ * sunucuda reddediliyordu.
  */
+import { vknGecerli } from './sirket-kademe.mjs';
 
 /** Şirket panelindeki listeyle aynı (src/sirket/SirketProfilFormu.tsx · BOYUTLAR). */
 export const CALISAN_SAYILARI = Object.freeze(['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+']);
@@ -29,7 +31,8 @@ export function webAdresi(ham) {
   try {
     const u = new URL(aday);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-    if (!u.hostname.includes('.')) return null;
+    /* Sunucu noktadan sonra da harf istiyor: "ornek." kısıta takılıyordu. */
+    if (!/\.[^.]+$/.test(u.hostname)) return null;
     return u.toString().replace(/\/$/, '');
   } catch {
     return null;
@@ -39,7 +42,7 @@ export function webAdresi(ham) {
 export function vknBicimi(ham) {
   const t = String(ham ?? '').replace(/\s+/g, '');
   if (!t) return '';
-  return /^\d{10,11}$/.test(t) ? t : null;
+  return /^\d{10}$/.test(t) ? t : null;
 }
 
 export function telefonBicimi(ham) {
@@ -63,7 +66,8 @@ export function profilFormunuDogrula(tur, d) {
   if (!t('gorev')) hatalar.gorev = 'Şirketteki görevini ya da unvanını yaz.';
 
   const vkn = vknBicimi(d?.vkn);
-  if (vkn === null) hatalar.vkn = 'VKN 10, şahıs şirketinde T.C. kimlik no 11 haneli olmalı.';
+  if (vkn === null) hatalar.vkn = 'VKN 10 haneli olmalı. Şahıs şirketinde boş bırakabilirsin.';
+  else if (vkn && !vknGecerli(vkn)) hatalar.vkn = 'Bu VKN doğrulanmıyor. Rakamları kontrol et ya da boş bırak.';
   const telefon = telefonBicimi(d?.telefon);
   if (telefon === null) hatalar.telefon = 'Telefon numarasını alan koduyla yaz.';
 

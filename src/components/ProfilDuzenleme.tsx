@@ -27,7 +27,6 @@ import {
 import type { CvGizliAlan, SkillQuiz, StudentProfile } from '../types';
 import { CvAlani } from './CvAlani';
 import { ODAK_HALKASI } from '../lib/renk-token';
-import { TR_CITIES } from '../data/turkeyData';
 import { HARD_SKILLS_DICTIONARY } from '../data/skillsDictionary';
 import { YETENEK_GRUPLARI } from '../data/cv-secenekleri';
 import { profilDolulugu } from '../lib/cv-hazirlik.mjs';
@@ -282,7 +281,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
       return turler.get(k) ?? (programlar.has(k) ? 'program' : 'beceri');
     };
   }, []);
-  const secenekler = useMemo(() => ({ sehirler: TR_CITIES, yetenekTuru }), [yetenekTuru]);
+  const secenekler = useMemo(() => ({ yetenekTuru }), [yetenekTuru]);
 
   /* Doğrulama mesajları ilk kayıt denemesinden sonra gösteriliyor; düzeltildikçe kalkıyor. */
   const [dogrulamaAcik, setDogrulamaAcik] = useState(false);

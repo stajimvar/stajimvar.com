@@ -53,6 +53,7 @@ export const SirketEklemeFormu: React.FC<{
     setDeger((o) => (o.sirketAdi ? o : { ...o, sirketAdi: onAd }));
   }, [onAd]);
 
+  /* Web alanları type="url" değil: tarayıcı "ornek.com"u webAdresi https:// eklemeden reddediyordu. */
   const yaz = (alan: Alan) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setDeger((o) => ({ ...o, [alan]: e.target.value }));
 
@@ -144,8 +145,8 @@ export const SirketEklemeFormu: React.FC<{
         <label className="block text-xs font-bold text-gray-700">
           Web sitesi
           <input
-            type="url"
             inputMode="url"
+            autoCapitalize="none"
             placeholder="https://"
             value={deger.webSitesi}
             onChange={yaz('webSitesi')}
@@ -156,8 +157,8 @@ export const SirketEklemeFormu: React.FC<{
         <label className="block text-xs font-bold text-gray-700">
           Kariyer sayfası
           <input
-            type="url"
             inputMode="url"
+            autoCapitalize="none"
             placeholder="https://"
             value={deger.kariyerSayfasi}
             onChange={yaz('kariyerSayfasi')}

@@ -650,8 +650,8 @@ export const SertifikaListesi: React.FC<BolumProps> = ({ t, degistir, hata, hata
                 className={ALAN}
               />
             </Alan>
-            <Alan id={`${on}-kurum`} etiket={<>Veren kurum <IstegeBagli /></>}>
-              <input id={`${on}-kurum`} value={c.kurum} onChange={(e) => yaz(c.id, { kurum: e.target.value })} className={ALAN} />
+            <Alan id={`${on}-kurum`} etiket={<>Veren kurum <IstegeBagli /></>} hata={hata(`${on}-kurum`)}>
+              <input id={`${on}-kurum`} aria-invalid={Boolean(hata(`${on}-kurum`)) || undefined} value={c.kurum} onChange={(e) => yaz(c.id, { kurum: e.target.value })} className={ALAN} />
             </Alan>
             </div>
             <div className="grid gap-3 min-[87.5rem]:grid-cols-[9rem_12rem_minmax(0,1fr)]">

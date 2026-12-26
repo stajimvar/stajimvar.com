@@ -103,8 +103,8 @@ const RE = {
   university: /([A-ZÇĞİÖŞÜ][\wçğıöşüÇĞİÖŞÜ.]*(?:\s+[A-ZÇĞİÖŞÜ][\wçğıöşüÇĞİÖŞÜ.]*){0,4}\s+Üniversitesi)/,
   // "3.42 / 4.00", "GNO: 3,42", "Ortalama 3.42"
   gpa: /(?:gno|ağırlıklı ortalama|ortalama|gpa|not ortalaması)\D{0,12}([0-4][.,]\d{1,2})/i,
-  gradYear: /(?:mezuniyet|graduation|beklenen mezuniyet)\D{0,20}(20\d{2})/i,
-  yearRange: /20\d{2}\s*[-–—]\s*(20\d{2})/,
+  gradYear: /(?:mezuniyet|graduation|beklenen mezuniyet)\D{0,20}((?:19[5-9]|20\d)\d)/i,
+  yearRange: /(?:19[5-9]|20\d)\d\s*[-–—]\s*((?:19[5-9]|20\d)\d)/,
 };
 
 const DEPARTMENT_KEYWORDS = [

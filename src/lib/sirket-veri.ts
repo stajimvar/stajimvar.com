@@ -14,7 +14,8 @@
  * ekranı göstermek için — arayüz kandırılabilir, RLS kandırılamaz.
  */
 
-import { faaliyetSehirleriAyir, yanHaklarAyir } from './sirket-sayfasi-ek.mjs';
+import { webAdresi } from './isveren-profil-formu.mjs';
+import { baglantiDuzelt, faaliyetSehirleriAyir, yanHaklarAyir } from './sirket-sayfasi-ek.mjs';
 import { kademeHesapla } from './sirket-kademe.mjs';
 
 /* --------------------------------------------------------- ekip rolü */
@@ -972,13 +973,14 @@ export async function sirketProfiliKaydet(companyId: string, deger: SirketProfil
       industry: temiz(deger.industry),
       size: temiz(deger.size),
       location: temiz(deger.location),
-      website_url: temiz(deger.websiteUrl),
+      /* "ornek.com" https'siz kaydedilirse bağlantı site içi yola gidiyor. */
+      website_url: webAdresi(deger.websiteUrl) || temiz(deger.websiteUrl),
       description: temiz(deger.description),
       hr_email: temiz(deger.hrEmail),
       yan_haklar: yanHaklarAyir(deger.yanHaklar).length ? yanHaklarAyir(deger.yanHaklar) : null,
-      linkedin_url: temiz(deger.linkedinUrl),
-      instagram_url: temiz(deger.instagramUrl),
-      tanitim_video_url: temiz(deger.videoUrl),
+      linkedin_url: temiz(baglantiDuzelt('linkedin', deger.linkedinUrl)),
+      instagram_url: temiz(baglantiDuzelt('instagram', deger.instagramUrl)),
+      tanitim_video_url: temiz(baglantiDuzelt('video', deger.videoUrl)),
       kurulus_yili: deger.kurulusYili.trim() ? Number(deger.kurulusYili.trim()) : null,
       sirket_kulturu: temiz(deger.kultur),
       faaliyet_sehirleri: faaliyetSehirleriAyir(deger.faaliyetSehirleri).length ? faaliyetSehirleriAyir(deger.faaliyetSehirleri) : null,
