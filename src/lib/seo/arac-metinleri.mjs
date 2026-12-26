@@ -12,7 +12,7 @@
  * lib/net-hesap.mjs'ten. Elle yazılmış bir sayı yok: kaynak değişince
  * metin de değişiyor.
  */
-import { YIL, NET_KURUS, ORAN } from '../asgari-ucret.mjs';
+import { YIL, NET_KURUS, ORAN, ONCEKI } from '../asgari-ucret.mjs';
 import { stajBitisi } from '../staj-gunu.mjs';
 import { satirNeti } from '../net-hesap.mjs';
 import { kurusBicim, yuzdeKurus } from '../para.mjs';
@@ -41,7 +41,7 @@ function stajUcreti() {
     liste([
       `Yirmiden az personel çalıştıran işyerinde net asgari ücretin en az <strong>%${ORAN.kucukIsyeri}</strong>'i.`,
       `Yirmi ve üzerinde personel çalıştıran işyerinde net asgari ücretin en az <strong>%${ORAN.buyukIsyeri}</strong>'u.`,
-      `Hesap, ${YIL} yılı net asgari ücreti (${kurusBicim(NET_KURUS)} TL) üzerinden yapılıyor; başka bir yıl için tutarı araçta değiştirebilirsin.`,
+      `Hesap, ${YIL} yılı net asgari ücreti (${kurusBicim(NET_KURUS)} TL) üzerinden yapılıyor; bu tutar 1 Ocak ${YIL}'den itibaren geçerli. ${ONCEKI.yil} günleri için ${kurusBicim(ONCEKI.netKurus)} TL ile hesaplanır; tutarı araçta değiştirebilirsin.`,
     ]) +
     h2(`Örnek: ${YIL} için`) +
     liste([

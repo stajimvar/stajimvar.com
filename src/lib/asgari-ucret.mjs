@@ -17,30 +17,40 @@
  */
 
 /** Yürürlükteki asgari ücretin ait olduğu yıl. */
-export const YIL = 2026;
+export const YIL = 2027;
 
 /**
  * Net ve brüt tutar, KURUŞ cinsinden tam sayı.
  *
- * Kuruş tutuluyor çünkü 2026 net tutarı tam da kuruşlu: 28.075,50 TL.
+ * Kuruş tutuluyor çünkü net tutar kuruşlu geliyor: 2026'da 28.075,50 TL,
+ * 2027'de 36.521,10 TL.
  * Lirayı ondalıkla tutmak, aracın düzeltilen hatasının kapıyı yeniden
  * aralaması demekti (bkz. lib/para.mjs).
  */
-export const NET_KURUS = 2_807_550;
-export const BRUT_KURUS = 3_303_000;
+export const NET_KURUS = 3_652_110;
+export const BRUT_KURUS = 4_296_600;
+
+/** Tutarın yürürlüğe girdiği gün. Bu günden önceki staj günleri ONCEKI ile hesaplanır. */
+export const YURURLUK = '2027-01-01';
+
+/**
+ * Bir önceki yılın tutarı. Yeni tutar 1 Ocak'ta yürürlüğe girdiği için aralık
+ * ayının son günlerinde araç ve rehber eski tutarı da söyleyebilmeli.
+ */
+export const ONCEKI = { yil: 2026, netKurus: 2_807_550, brutKurus: 3_303_000 };
 
 /** Bu rakamların resmî kaynaktan son doğrulandığı tarih. */
-export const DOGRULANDI = '2026-09-03';
+export const DOGRULANDI = '2026-12-26';
 
 /** Tutarın dayandığı resmî kaynaklar. */
 export const KAYNAK = {
   karar: {
-    etiket: 'Asgari Ücret Tespit Komisyonu Kararı (2025/1) — Resmî Gazete',
-    adres: 'https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-6.pdf',
+    etiket: 'Asgari Ücret Tespit Komisyonu Kararı (2026/1) — Resmî Gazete, 25/12/2026, sayı 33471',
+    adres: 'https://www.resmigazete.gov.tr/eskiler/2026/12/20261225-6-1.pdf',
   },
   duyuru: {
-    etiket: 'Çalışma ve Sosyal Güvenlik Bakanlığı duyurusu',
-    adres: 'https://www.csgb.gov.tr/cgm/haberler/23122025/',
+    etiket: 'Çalışma ve Sosyal Güvenlik Bakanlığı duyurusu (22/12/2026)',
+    adres: 'https://csgb.gov.tr/cgm/haberler/22122026/',
   },
 };
 

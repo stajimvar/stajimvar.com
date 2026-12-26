@@ -90,6 +90,7 @@ test('iki rehberin kaynakları kurum ana sayfası değil, doğrudan belge', () =
   assert.match(staj, /mevzuat\.gov\.tr\/mevzuatmetin\/1\.5\.6331\.pdf/);
   assert.match(staj, /mevzuat\.gov\.tr\/mevzuatmetin\/1\.5\.3308\.pdf/);
   assert.match(staj, /resmigazete\.gov\.tr\/eskiler\/2025\/12\/20251226-6\.pdf/);
+  assert.match(staj, /resmigazete\.gov\.tr\/eskiler\/2026\/12\/20261225-6-1\.pdf/);
 });
 
 test('mevzuata değen rehberlerde tarih ve gözden geçiren var', () => {
