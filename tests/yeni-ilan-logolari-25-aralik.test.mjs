@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const KOK = path.resolve(import.meta.dirname, '..');
-const GOC = readFileSync(path.join(KOK, 'supabase/migrations/20270403010000_yeni_ilan_logolari_25_aralik.sql'), 'utf8')
+const GOC = readFileSync(path.join(KOK, 'supabase/migrations/20270404010000_yeni_ilan_logolari_25_aralik.sql'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '');
 
 test('12 kurum: yalnız boş logo yazılıyor ve her dosya yayında', () => {
