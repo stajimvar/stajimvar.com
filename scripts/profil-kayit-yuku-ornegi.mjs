@@ -68,7 +68,7 @@ const kayitli = {
 const t = taslakOlustur(kayitli);
 t.kisisel = { ad: 'Deniz', soyad: 'Yılmaz', sehir: 'İstanbul', telefon: '0555 123 45 67', hakkimda: 'Istemci yuku' };
 t.baglanti = { linkedin: 'linkedin.com/in/deniz', portfolyo: 'ornek.test', github: 'deniz-ornek' };
-t.egitimler[0] = { ...t.egitimler[0], okul: 'Ornek Universitesi', bolum: 'Giyim Uretim Teknolojisi', duzey: 'on_lisans', basYil: '2024', suruyor: true, gpa: '3,25', sinif: '2. Sınıf' };
+t.egitimler[0] = { ...t.egitimler[0], okul: 'Ankara Üniversitesi', bolum: 'Giyim Uretim Teknolojisi', duzey: 'on_lisans', basYil: '2024', suruyor: true, gpa: '3,25', sinif: '2. Sınıf' };
 t.egitimler.push({ id: 'y-e', ana: false, okul: 'Ornek Lisesi', bolum: 'Sayisal', duzey: 'lise', basYil: '2019', sonYil: '2023', suruyor: false, gpa: '88,5', sinif: '' });
 t.deneyimler.push(
   { id: 'y-d1', position: 'Satis danismani', organization: 'Ornek Magaza', employmentType: 'yari_zamanli', startMonth: '8', startYear: '2023', endMonth: '', endYear: '', ongoing: true, description: 'Musteri iliskileri\nStok takibi' },

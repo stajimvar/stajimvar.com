@@ -89,7 +89,7 @@ select t.kimlik('fa000001-0000-4000-8000-000000000001');
 select public.ogrenci_profilini_kaydet(jsonb_build_object(
   'profil', jsonb_build_object('full_name', 'Deniz Ornek', 'phone', '05550000000'),
   'ogrenci', jsonb_build_object(
-    'bio', 'Yeni hakkimda', 'city', 'İstanbul', 'university', 'Ornek Universitesi',
+    'bio', 'Yeni hakkimda', 'city', 'İstanbul', 'university', 'Ankara Üniversitesi',
     'department', 'Giyim Uretim Teknolojisi', 'education_level', 'on_lisans',
     'education_start_year', 2024, 'education_ongoing', true,
     'interests', jsonb_build_array('Spor', 'Seyahat'), 'cv_gizli', jsonb_build_array('telefon')),
