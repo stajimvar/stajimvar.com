@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { AutocompleteField } from './AutocompleteField';
 import { TR_CITIES, TR_UNIVERSITIES } from '../data/turkeyData';
 import { useOkulBolumUyarisi, useOkulBolumleri } from '../lib/useOkulBolumleri';
-import { temelBilgiHatalari, type TemelBilgiler } from '../lib/ogrenci-temel-bilgileri.mjs';
+import { sehirDuzelt, temelBilgiHatalari, type TemelBilgiler } from '../lib/ogrenci-temel-bilgileri.mjs';
 
 /**
  * OKUL, BÖLÜM VE ŞEHİR ZORUNLU (17 Kasım 2026, kullanıcı kararı)
@@ -46,7 +46,7 @@ export const OgrenciTemelBilgileri: React.FC<{
       await onKaydet({
         university: bilgi.university.trim(),
         department: bilgi.department.trim(),
-        city: bilgi.city.trim(),
+        city: sehirDuzelt(bilgi.city),
       });
     } catch (err) {
       setHata(err instanceof Error ? err.message : 'Kaydedilemedi. Biraz sonra yeniden dene.');

@@ -32,10 +32,10 @@ test('web adresi: şemasız yazım tamamlanıyor, http(s) dışı ve noktasız r
   assert.equal(webAdresi('ornek'), null);
 });
 
-test('VKN 10, T.C. kimlik 11 hane; telefon alan koduyla', () => {
+test('VKN 10 hane (T.C. kimlik no sunucuda reddediliyor); telefon alan koduyla', () => {
   assert.equal(vknBicimi('1234567890'), '1234567890');
   assert.equal(vknBicimi('123 456 7890'), '1234567890');
-  assert.equal(vknBicimi('12345678901'), '12345678901');
+  assert.equal(vknBicimi('12345678901'), null);
   assert.equal(vknBicimi('12345'), null);
   assert.equal(vknBicimi(''), '');
   assert.equal(telefonBicimi('0 532 111 22 33'), '0 532 111 22 33');
@@ -237,4 +237,11 @@ test('panel sekme başlığı sayfanın adını söylüyor; "başvurmamış öğ
   for (const dosya of ['src/components/IsverenLanding.tsx', 'src/data/isveren-sss.ts']) {
     assert.doesNotMatch(oku(dosya), /listesi diye bir ekran yok/, dosya);
   }
+});
+
+test('sunucuda takılan VKN ve web adresi alan altında söyleniyor', () => {
+  const h = (d) => profilFormunuDogrula('yeni', { sirketAdi: 'x', webSitesi: 'x.com', gorev: 'y', ...d }).hatalar;
+  assert.match(h({ vkn: '1234567891' }).vkn, /boş bırak/);
+  assert.match(h({ vkn: '12345678901' }).vkn, /10 haneli/);
+  assert.ok(h({ webSitesi: 'ornek.' }).webSitesi);
 });

@@ -64,7 +64,7 @@ export { profilKayitYuku } from '../../../src/lib/queries/mappers.ts';
 /* Tam öğrenci profili (mobil B4-4b): web'in seçimi ve dönüştürücüsü. */
 export { STUDENT_SELECT, toStudentProfile, type StudentRowBundle } from '../../../src/lib/queries/mappers.ts';
 export type { StudentProfile } from '../../../src/types.ts';
-export { temelBilgiHatalari, temelBilgilerEksik } from '../../../src/lib/ogrenci-temel-bilgileri.mjs';
+export { SEHIR_BICIMI, sehirDuzelt, sehirSorunu, temelBilgiHatalari, temelBilgilerEksik } from '../../../src/lib/ogrenci-temel-bilgileri.mjs';
 export { CV_IMZA_OMRU, CV_TURU, cvDosyaAdi, cvProfilYolu, cvSorunu, cvYoluOgrenciyemi } from '../../../src/lib/cv-kurallari.mjs';
 /*
   Gerçek başvuru (mobil B4-4d): web'in gönderim yolu (CV kopyası → kayıt →

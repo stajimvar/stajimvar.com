@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { adSoyadAyir, profilDolulugu } from '../src/lib/cv-hazirlik.mjs';
-import { taslakOlustur, taslakKirliMi, taslaktanYama, degisenBolumler } from '../src/lib/profil-taslagi.mjs';
+import { readFileSync } from 'node:fs';
+import { MEZUNIYET_YILI_ARALIGI, taslakOlustur, taslakKirliMi, taslaktanYama, degisenBolumler } from '../src/lib/profil-taslagi.mjs';
 
 /*
   PROFİL TASLAĞI VE %100 KURALI — KULLANICININ SENARYOLARI (11 Ekim 2026)
@@ -17,9 +18,8 @@ const uygula = (s, yama) => ({
   ...yama,
   preferences: yama.preferences ? { ...s.preferences, ...yama.preferences } : s.preferences,
 });
-const SEHIRLER = ['İstanbul', 'Ankara', 'İzmir'];
 const PROGRAMLAR = new Set(['excel', 'figma', 'python', 'canva', 'microsoft office', 'adobe photoshop']);
-const secenek = { sehirler: SEHIRLER, yetenekTuru: (ad) => (PROGRAMLAR.has(ad.toLocaleLowerCase('tr-TR')) ? 'program' : 'beceri') };
+const secenek = { yetenekTuru: (ad) => (PROGRAMLAR.has(ad.toLocaleLowerCase('tr-TR')) ? 'program' : 'beceri') };
 
 /** Yeni kayıt olmuş, hiçbir şey doldurmamış öğrenci (mappers'ın verdiği biçim). */
 const yeniOgrenci = () => ({
@@ -226,7 +226,7 @@ test('geçersiz girişler: bağlantı, sertifika adresi, tekrar eden dil, şehir
   t.baglanti.portfolyo = 'ftp://ornek.com';
   t.sertifikalar.push({ id: 'yeni-c', ad: 'Sertifika', kurum: '', yil: '', ay: '', url: 'javascript:alert(1)' });
   t.diller.push({ id: 'a', ad: 'Türkçe', seviye: 'Ana dil' }, { id: 'b', ad: 'türkçe', seviye: 'B1' }, { id: 'c', ad: 'Almanca', seviye: '' });
-  t.kisisel.sehir = 'Paris';
+  t.kisisel.sehir = 'paris';
   t.kisisel.telefon = 'ara beni';
   const alanlar = taslaktanYama(t, s, secenek).hatalar.map((h) => h.alan).sort();
   assert.deepEqual(alanlar, [
@@ -276,4 +276,26 @@ test('veritabanı testindeki istemci yükü güncel (gerçek kodla üretilen yü
   const yuk = JSON.parse(uretilen);
   assert.deepEqual(Object.keys(yuk).sort(), ['deneyimler', 'diller', 'egitimler', 'ogrenci', 'profil', 'projeler', 'sertifikalar', 'yetenekler']);
   assert.ok(yuk.yetenekler.every((y) => !('verified' in y)), 'doğrulama istemciden gönderilmiyor');
+});
+
+test('sunucu kısıtına takılacak değerler: şehir yazımı düzeltiliyor, gerisi alan altında', () => {
+  const s = { ...yeniOgrenci(), city: 'Berlin' };
+  const t = taslakOlustur(s);
+  /* Yeni yurt dışı şehri de geçiyor. */
+  t.kisisel.sehir = 'Paris';
+  assert.deepEqual(taslaktanYama(t, s, secenek).hatalar, []);
+  t.kisisel.sehir = 'istanbul';
+  assert.equal(taslaktanYama(t, s, secenek).yama.city, 'İstanbul');
+
+  const u = 'x'.repeat(161);
+  t.egitimler[0] = { ...t.egitimler[0], suruyor: false, sonYil: '1998' };
+  assert.deepEqual(taslaktanYama(t, s, secenek).hatalar, []);
+  t.egitimler[0].sonYil = '2041';
+  const goc = readFileSync(new URL('../supabase/migrations/20270405020000_mezuniyet_yili_1950.sql', import.meta.url), 'utf8');
+  assert.deepEqual(/graduation_year between (\d+) and (\d+)/.exec(goc).slice(1).map(Number), MEZUNIYET_YILI_ARALIGI);
+  t.egitimler.push({ id: 'e', ana: false, okul: u, bolum: u, duzey: '', basYil: '', sonYil: '2015', suruyor: false, gpa: '', sinif: '' });
+  t.sertifikalar.push({ id: 'c', ad: u, kurum: u, yil: '', ay: '', url: `ornek.com/${'x'.repeat(500)}` });
+  assert.deepEqual(taslaktanYama(t, s, secenek).hatalar.map((h) => h.alan).sort(), [
+    'egitim-e-bolum', 'egitim-e-okul', 'mezuniyet-yili', 'sertifika-c-ad', 'sertifika-c-kurum', 'sertifika-c-url',
+  ]);
 });

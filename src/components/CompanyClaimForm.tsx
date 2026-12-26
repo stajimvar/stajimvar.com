@@ -76,6 +76,11 @@ export const CompanyClaimForm: React.FC<CompanyClaimFormProps> = ({
     e.preventDefault();
     if (!userId) return;
     setHata(null);
+    /* type="email" uzantısız adresi (ad@sirket) kabul ediyor, sunucu etmiyor (company_claims.work_email). */
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(eposta.trim())) {
+      setHata('Geçerli bir e-posta yazın (ör. ad@sirketiniz.com).');
+      return;
+    }
     setGonderiliyor(true);
     try {
       await createCompanyClaim({

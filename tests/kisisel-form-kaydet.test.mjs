@@ -10,7 +10,7 @@ import path from 'node:path';
   sorulmuyor) "Kaydet"e basınca hiçbir şey olmuyordu. Sebep React değildi
   — ad alanı `required` olduğu için tarayıcı doğrulaması formu
   gönderilmeden durduruyordu; işleyicideki şehir kontrolü de hiç
-  çalışamıyor, kullanıcı "Listeden bir il seç" uyarısını göremiyordu.
+  çalışamıyor, kullanıcı şehir uyarısını göremiyordu.
 
   11 Ekim 2026: kişisel bilgiler artık kendi formuyla değil, ekranın
   altındaki TEK "Tüm değişiklikleri kaydet" ile kaydediliyor. Aynı güvence
@@ -41,12 +41,10 @@ test('tarayıcı doğrulaması kaydı ele geçirmiyor: alanlarda required yok, f
   assert.match(DUZENLEME, /type="button"\s+onClick=\{\(\) => void kaydetHepsi\(\)\}/);
 });
 
-test('karar tek yerde: ad boşsa ve şehir listede değilse anlaşılır mesaj', () => {
+test('karar tek yerde: ad boşsa ve şehir yazımı kaydedilemezse anlaşılır mesaj', () => {
   const kisisel = TASLAK.slice(TASLAK.indexOf("if (degisti('kisisel'))"), TASLAK.indexOf("if (degisti('baglanti'))"));
   assert.match(kisisel, /if \(!ad\) hata\('kisisel', 'ad', 'Adını yaz: profilinde ve CV’nde bu ad görünüyor\.'\);/);
-  assert.match(kisisel, /if \(sehir && secenekler\.sehirler && !secenekler\.sehirler\.includes\(sehir\)\) \{/);
-  assert.match(kisisel, /Listeden bir il seç\./);
-  /* Ekran şehir listesini veriyor; hata varsa kayıt yapılmıyor ve alana gidiliyor. */
-  assert.match(DUZENLEME, /sehirler: TR_CITIES/);
+  assert.match(kisisel, /if \(sehirHatasi\) hata\('kisisel', 'sehir', sehirHatasi\);/);
+  /* Hata varsa kayıt yapılmıyor ve alana gidiliyor. */
   assert.match(DUZENLEME, /if \(bulunan\.length > 0\) \{\s*setDurum\('bos'\);\s*yereGit\(bulunan\[0\]\.bolum, bulunan\[0\]\.alan\);\s*return false;/);
 });
