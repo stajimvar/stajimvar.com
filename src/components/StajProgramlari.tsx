@@ -314,6 +314,21 @@ export const ProgramListesi: React.FC<{ onNavigate?: (p: string) => void }> = ({
 
   return (
     <>
+      <p className="text-sm text-gray-700">
+        Hangi programın ne zaman başvuru aldığını görmek için{' '}
+        <a
+          href="/staj-takvimi"
+          onClick={(e) => {
+            if (!onNavigate) return;
+            e.preventDefault();
+            onNavigate('/staj-takvimi');
+          }}
+          className="font-semibold text-blue-700 hover:underline"
+        >
+          2027 staj takvimine
+        </a>{' '}
+        bak.
+      </p>
       {sektorler.map((sektor) => {
         const liste = STAJ_PROGRAMLARI.filter((p) => p.sektor === sektor);
         return (

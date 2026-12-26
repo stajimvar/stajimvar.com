@@ -34,6 +34,7 @@
  * geçici bir ilk kare, tarayıcı için kalıcı içerik.
  */
 import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
+import { takvimHtml, takvimOzeti } from '../src/lib/basvuru-takvimi.mjs';
 import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
 import { konumCoz } from '../src/lib/konum-coz.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
@@ -1608,6 +1609,10 @@ async function main() {
     );
   };
 
+  const { STAJ_TAKVIMI } = await icerikDerle(
+    path.join(kok, 'src', 'data', 'basvuruTakvimi.ts'),
+    'basvuru-takvimi'
+  );
   const sabitler = [
     ['/rehber', 'Öğrenci rehberi | StajımVar', "Stajdan bursa, KYK'dan yurda; öğrencilikte ihtiyaç duyacağın bilgiler resmî kaynağıyla, adım adım.", 'Öğrenci rehberleri, tek listede.'],
     ['/bolumler', BOLUM_LISTESI_BASLIGI, `${bolumler.length} bölüm için: staj nerede yapılır, stajyer ne iş yapar, ne öğrenmeli.`, 'Bölüme göre staj'],
@@ -1627,6 +1632,8 @@ async function main() {
     ['/isveren', 'Stajyer İlanı Ver | Ücretsiz Şirket Hesabı | StajımVar', 'Staj ilanınızı ücretsiz yayınlayın. Başvurular şirket panelinize düşer; adayın özgeçmişini görür, görüşmeye davet eder ve teklif gönderirsiniz.', 'Doğru stajyeri daha kolay bulun.'],
     /* Rehber kendi adresine taşındı; /isveren artık ürünün kapısı. */
     ['/stajyer-nasil-alinir', 'Stajyer nasıl alınır? İşveren rehberi | StajımVar', 'Sigorta kimde, ücret zorunlu mu, okulla hangi evrak imzalanır — sırayla.', 'İlk stajyeriniz için yol haritası'],
+    /* 2027 başvuru takvimi (26 Aralık 2026): veri data/basvuruTakvimi.ts, metin lib/basvuru-takvimi.mjs. */
+    ['/staj-takvimi', 'Staj takvimi 2027: yaz stajı başvuru tarihleri | StajımVar', takvimOzeti(STAJ_TAKVIMI), 'Staj takvimi 2027'],
     ['/staj-programlari', 'Büyük işverenlerde staj başvurusu | StajımVar', 'Aselsan, TUSAŞ, Turkcell, Tüpraş ve diğerleri stajı kendi kariyer sayfasından alıyor. Doğrulanmış başvuru adresleri.', 'Büyük işverenlerde staj'],
     ['/isveren/ilan-ver', 'Stajyer ilanı ver | StajımVar', 'Staj ilanı yayınlamak ücretsiz. Şirket sayfanızı sahiplenin, ilanlarınızı kendiniz girin.', 'Stajyer ilanı ver'],
     ['/universite-kariyer-merkezleri', 'Üniversite kariyer merkezleri | StajımVar', 'Staj formu, sigorta yazısı ve onay imzası kendi okulundan çıkıyor. Kariyer merkezlerinin doğrulanmış adresleri.', 'Üniversite kariyer merkezleri'],
@@ -1691,6 +1698,7 @@ async function main() {
     '/rehber': merkezListeleri.rehberler,
     '/bolumler': merkezListeleri.bolumler,
     '/staj-programlari': merkezListeleri.programlar,
+    '/staj-takvimi': takvimHtml(STAJ_TAKVIMI),
     '/isveren/ilan-ver': merkezListeleri.isverenGirisi,
     '/universite-kariyer-merkezleri': merkezListeleri.kariyerMerkezleri,
   };

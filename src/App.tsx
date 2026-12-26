@@ -378,6 +378,9 @@ const GomuluStajGunu = React.lazy(() =>
   import('./components/GomuluStajGunu').then((m) => ({ default: m.GomuluStajGunu }))
 );
 /* Staj ilanları raporu (28 Kasım 2026) — canlı istatistik, lib/staj-raporu. */
+const BasvuruTakvimiSayfasi = React.lazy(() =>
+  import('./components/BasvuruTakvimi').then((m) => ({ default: m.BasvuruTakvimiSayfasi }))
+);
 const StajRaporuSayfasi = React.lazy(() =>
   import('./components/StajRaporu').then((m) => ({ default: m.StajRaporuSayfasi }))
 );
@@ -4373,6 +4376,9 @@ export default function App() {
   }
   if (temizYol === '/staj-raporu') {
     return icerikSayfasi(<StajRaporuSayfasi onBack={goHome} />);
+  }
+  if (temizYol === '/staj-takvimi') {
+    return icerikSayfasi(<BasvuruTakvimiSayfasi onBack={goHome} onNavigate={navigate} />);
   }
   if (temizYol === '/staj-programlari') {
     return icerikSayfasi(

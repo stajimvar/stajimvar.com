@@ -272,7 +272,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
           ],
         },
         uyari:
-          `Aralık ${ONCEKI.yil}'deki staj günleri için eski tutar (${UCRET.oncekiNet} TL), 1 Ocak ${ASGARI_YIL} ve sonrası için ` +
+          `${ONCEKI.yil} yılının aralık ayındaki staj günleri için eski tutar (${UCRET.oncekiNet} TL), 1 Ocak ${ASGARI_YIL} ve sonrası için ` +
           'yeni tutar geçerli. Stajını kendi okulunda ya da üniversitesinde yapıyorsan bu alt sınır uygulanmıyor.',
       },
       {
