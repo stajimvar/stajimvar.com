@@ -11,7 +11,6 @@
  */
 import { tarihMetni } from './tarih.mjs';
 
-const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
 /** Bugünün tarihi, YYYY-MM-DD (Türkiye saati). */
 export function bugunIso(simdi = new Date()) {
@@ -51,12 +50,6 @@ export function pencereMetni(p) {
   return null;
 }
 
-/** Önceki dönemin hangi ayda başladığı; sıralama ve "geçen yıl" cümlesi için. */
-function oncekiAy(kayit) {
-  const t = kayit.oncekiDonem?.acilis || kayit.oncekiDonem?.kapanis;
-  return t ? Number(t.slice(5, 7)) - 1 : null;
-}
-
 /**
  * Kayıt için okunacak satırlar. Bileşen ve ön render aynı satırları çiziyor.
  */
@@ -65,13 +58,9 @@ export function kayitSatirlari(kayit, bugun = bugunIso()) {
   const satirlar = [];
   const yeni = pencereMetni(kayit.donem2027);
   if (yeni) satirlar.push({ etiket: '2027 başvuru dönemi', metin: yeni, kaynak: kayit.donem2027.kaynak });
+  /* Etiket "Önceki dönem" zaten ne olduğunu söylüyor; ayrıca "(önceki dönemde Şubat ayında açılmıştı)" yazmak tekrardı. */
   const eski = pencereMetni(kayit.oncekiDonem);
-  if (eski) {
-    const ay = oncekiAy(kayit);
-    const fiil = kayit.oncekiDonem.acilis ? 'açılmıştı' : 'kapanmıştı';
-    const ek = durum === 'duyurulmadi' && ay !== null ? ` (önceki dönemde ${AYLAR[ay]} ayında ${fiil})` : '';
-    satirlar.push({ etiket: 'Önceki dönem', metin: eski + ek, kaynak: kayit.oncekiDonem.kaynak });
-  }
+  if (eski) satirlar.push({ etiket: 'Önceki dönem', metin: eski, kaynak: kayit.oncekiDonem.kaynak });
   if (kayit.kimler) satirlar.push({ etiket: 'Kimler başvurabilir (son ilana göre)', metin: kayit.kimler });
   if (kayit.stajDonemi) satirlar.push({ etiket: 'Staj dönemi', metin: kayit.stajDonemi });
   return { durum, durumEtiketi: DURUM_ETIKETI[durum], satirlar };
@@ -159,7 +148,8 @@ export function takvimHtml(kayitlar, bugun = bugunIso()) {
   }
   html +=
     '<p>Takvim, şirketlerin kendi sayfalarından ve başvuru aldıkları program sayfalarından derleniyor. ' +
-    'Bir tarih değiştiyse <a href="/iletisim">bize yaz</a>.</p>';
+    'Bir tarih değiştiyse <a href="/iletisim">bize yaz</a>.</p>' +
+    '<p>Başvuruların hangi ayda kapandığının özeti: <a href="/staj-sezonu-2027">2027 staj sezonu raporu</a>.</p>';
   return html;
 }
 
