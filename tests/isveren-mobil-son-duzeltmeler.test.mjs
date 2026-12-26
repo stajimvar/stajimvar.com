@@ -44,7 +44,7 @@ test('şirket kabuğunda logo bağlantısı 44 px; logo yazısı ve öğrenci ka
   const header = oku('src/components/Header.tsx');
   assert.match(header, /<Logo\s+href=\{anaAdres\}\s+className=\{sirketKabugu \? 'min-h-11' : ''\}/);
   /* Logo yazı boyutu Logo bileşeninde; burada ölçü sınıfı verilmiyor. */
-  assert.match(oku('src/components/Logo.tsx'), /'text-\[28px\] sm:text-2xl lg:text-\[28px\] tracking-\[-0\.03em\]'/);
+  assert.match(oku('src/components/Logo.tsx'), /'text-\[length:var\(--logo-punto,28px\)\] sm:text-2xl lg:text-\[28px\] tracking-\[-0\.03em\]'/);
 });
 
 test('öğrencinin gördüğü şirket sayfası kapağı ve gerçek doğrulamayı gösteriyor; İK e-postası yok', () => {

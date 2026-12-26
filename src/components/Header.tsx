@@ -875,23 +875,17 @@ export const Header: React.FC<HeaderProps> = ({
           {/*
             TELEFONDA DİZİLİM: SİMGELER · MARKA · SİMGELER
 
-            Marka `/agim` başlığındaki gibi ortada duruyor. Bunun için
-            arama ve süzgeç simgeleri sağ kümeden SOLA alındı ve logo
-            kabı `flex-1 justify-center` ile aradaki boşluğun ortasına
-            oturdu.
+            MARKA AKIŞTA, MUTLAK KONUMDA DEĞİL (26 Aralık 2026). Mutlak
+            ortalama yan simgelerin genişliğini bilmiyordu: profili yüklenmeyen
+            hesapta sağa çıkış düğmesi eklenince marka zilin altına giriyordu.
+            Şimdi iki yan küme boşluğu eşit bölüşüyor (`flex-1`), marka yine
+            tam ortada; bir küme payından genişse marka öteki yana kayıyor,
+            yer yetmezse punto küçülüyor. Simgeler küçülmüyor.
 
-            `lg:` üstünde hiçbir şey değişmiyor: simgeler zaten gizli,
-            kap `lg:flex-none lg:justify-start` ile eski hizasına
-            dönüyor ve masaüstü gezinmesi logonun sağında kalıyor.
+            `lg:` altında bu kap `contents`: üç parça doğrudan çubuğun
+            çocuğu. `lg:` üstünde eski kap ve eski sıra (marka, menü).
           */}
-          <div className="flex flex-1 items-center gap-2 sm:gap-3 lg:flex-none lg:gap-6 min-w-0">
-            {/*
-              MARKA TELEFONDA ORTADA (kullanıcı isteği, 16 Eylül 2026).
-
-              Mutlak konumla çubuğun tam ortasında; simgelerin sayısı
-              değişse de kaymıyor. `lg:` üstünde eski hizasına (solda)
-              dönüyor. Telefonda yalnız "StajımVar" yazısı çiziliyor.
-            */}
+          <div className="min-w-0 max-lg:contents lg:flex lg:flex-none lg:items-center lg:gap-6">
             {/*
               KAP HER İKİ KABUKTA DA `flex items-center`; şirkette ayrıca
               `gap-2` (rozet markanın yanına dizilsin diye).
@@ -904,49 +898,31 @@ export const Header: React.FC<HeaderProps> = ({
               yukarıda kalıyordu (1280'de 34,5'e karşı pil 36). `flex` ile
               kabın yüksekliği bağlantıya eşitleniyor ve fark 0 oluyor.
             */}
-            {/*
-              ARA DEĞER İŞARETİNDEN ÖNCE BOŞLUK ŞART — yoksa SON SINIF
-              ÜRETİLMİYOR.
-
-              Tailwind v4 tarayıcısı (@tailwindcss/oxide) şablon dizesinde
-              sınıfa YAPIŞIK gelen ara değer işaretini sınır saymıyor.
-              Ölçüldü: `lg:translate-y-0` sonuna doğrudan ara değer
-              eklenmiş girdiden `scanFiles` yalnız `lg:static` ve
-              `lg:translate-x-0` adaylarını çıkarıyor, üçüncüsünü hiç
-              çıkarmıyor. Araya bir boşluk konunca üçü de çıkıyor. Bu
-              yüzden üretilen CSS'te ilgili kural 0 kez geçiyordu.
-
-              Sonuç masaüstünde ölçüldü: Tailwind v4 kaydırmayı
-              `transform` ile değil `translate` özelliğiyle yazdığı için
-              hesaplanan `transform` "none" görünürken kap hâlâ
-              `translate: 0 -50%` alıyordu. 1280 pikselde kap kendi
-              yüksekliğinin yarısı kadar (15,5 piksel) yukarı kayıyor,
-              logo bağlantısının merkezi y=19'da kalırken "Fırsatlar"
-              pilininki y=36'da duruyordu — 17 piksel fark.
-            */}
-            <div
-              className={`absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center shrink-0 lg:static lg:translate-x-0 lg:translate-y-0 ${
-                sirketKabugu ? 'gap-2' : ''
-              }`}
-            >
+            <div className={`order-2 flex min-w-0 items-center lg:order-none lg:shrink-0 ${sirketKabugu ? 'gap-2' : ''}`}>
               {/*
                 ŞİRKET KABUĞUNDA LOGO 44 PİKSEL DOKUNMA ALANI (26 Eylül 2026):
                 bağlantı yalnız yazının kendisi kadardı (127×28). `min-h-11`
                 yalnız kutuyu uzatıyor; yazı boyutu `Logo`nun kendi
                 sınıflarında, değişmedi. Öğrenci kabuğundaki logo aynı kaldı.
               */}
-              <Logo
-                href={anaAdres}
-                className={sirketKabugu ? 'min-h-11' : ''}
-                onClick={() => {
-                  if (sirketKabugu) {
-                    onNavigate?.('/sirket/ilanlar');
-                    return;
-                  }
-                  setUserRole('student');
-                  setActiveTab('internships');
-                }}
-              />
+              {/*
+                PUNTO YERE GÖRE: kutu 28 pikselin sığdığı 8.6rem; daralınca
+                yazı kutunun genişliğiyle küçülüyor. `sm:` üstünde kutu yok.
+              */}
+              <div className="flex min-w-0 items-center justify-center max-sm:w-[8.6rem] max-sm:[container-type:inline-size] max-sm:[--logo-punto:min(28px,20.4cqw)]">
+                <Logo
+                  href={anaAdres}
+                  className={sirketKabugu ? 'min-h-11' : ''}
+                  onClick={() => {
+                    if (sirketKabugu) {
+                      onNavigate?.('/sirket/ilanlar');
+                      return;
+                    }
+                    setUserRole('student');
+                    setActiveTab('internships');
+                  }}
+                />
+              </div>
               {/*
                 "İŞVEREN" ROZETİ — eski şirket kabuğundan korunan tek işaret.
                 Monospace YALNIZCA etikette; gövde metninde kullanmak
@@ -955,21 +931,15 @@ export const Header: React.FC<HeaderProps> = ({
               */}
               {sirketKabugu && (
                 <span
-                  className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest"
+                  className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest"
                   style={{ background: SIRKET_ROZET, color: SIRKET_VURGU_KOYU }}
                 >
                   İşveren
                 </span>
               )}
             </div>
-            {/*
-              SOL KÜME — TELEFONDA MARKANIN SOLU
-
-              Marka mutlak konumla çubuğun ortasında; bu küme akışta
-              kalan tek şey, `flex-1` kabın başında. Kümede ne kadar simge
-              olduğu logonun yerini DEĞİŞTİRMİYOR.
-            */}
-            <div className="flex items-center gap-1 sm:gap-2 lg:hidden">
+            {/* SOL KÜME — TELEFONDA MARKANIN SOLU; boşken de payını alıyor ki marka ortada kalsın. */}
+            <div className="order-1 flex flex-1 items-center gap-1 sm:gap-2 lg:hidden">
             {/*
               ANA SAYFA VE FOTOĞRAF PAYLAŞMA SİMGELERİ KALDIRILDI
               (kullanıcı isteği, 25 Eylül 2026).
@@ -1456,7 +1426,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* Sağ taraf: rol değiştirici ve profil */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 ml-auto">
+          <div className="order-3 flex items-center gap-1.5 sm:gap-2.5 max-lg:flex-1 max-lg:justify-end lg:order-none lg:shrink-0 lg:ml-auto">
             {/*
               Auth Buttons or User Profile / Logout
               onOpenLogin/onOpenRegister verilmediyse kayıt akışı henüz hazır
@@ -1654,7 +1624,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <button
                     type="button"
                     onClick={onLogout}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors cursor-pointer shrink-0 max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center"
                     title="Çıkış yap"
                   >
                     <LogOut className="w-3.5 h-3.5" />

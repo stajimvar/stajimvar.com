@@ -401,7 +401,8 @@ export const AgimSayfasi: React.FC<Props> = ({
         İlanlar) gidiyordu; artık o işi marka yapıyor, sitenin ortak üst
         çubuğundaki logo gibi. Gerçek `<a>`: orta tuş ve yeni sekme çalışıyor.
       */}
-      <h1 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[28px] font-black leading-none tracking-[-0.03em] text-gray-900 sm:text-2xl">
+      {/* 360 pikselin altında 28 piksellik marka zilin altına giriyordu; orada 20. */}
+      <h1 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[28px] font-black leading-none tracking-[-0.03em] text-gray-900 max-[359px]:text-[20px] sm:text-2xl">
         <a
           href="/"
           aria-label="StajımVar — staj ilanları"

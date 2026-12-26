@@ -63,7 +63,7 @@ test('niyet üst veriye yazılıyor, oturumda okunuyor; rol değişmiyor', () =>
   const sozlesme = oku('src/lib/auth-sozlesmesi.mjs');
   assert.match(auth, /data: ogrenciKayitMetaVerisi\(input\)/);
   assert.match(sozlesme, /\.\.\.\(girdi\.niyet === 'isveren' \? \{ kayit_niyeti: 'isveren' \} : \{\}\)/);
-  assert.match(auth, /session\.user\.user_metadata\?\.kayit_niyeti === 'isveren' \? \{ kayitNiyeti: 'isveren' as const \}/);
+  assert.match(auth, /kullanici\.user_metadata\?\.kayit_niyeti === 'isveren' \? \{ kayitNiyeti: 'isveren' as const \}/);
   /* Rol yine öğrenci: niyet yetki vermiyor. */
   assert.match(sozlesme, /role: 'student',\s*kvkk_consent: true/);
   assert.match(oku('src/components/AuthModal.tsx'), /niyet: kayitTuru,/);

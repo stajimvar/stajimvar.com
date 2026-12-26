@@ -53,13 +53,9 @@ test('sol üstte ana sayfa ve fotoğraf paylaşma simgesi yok; logo ana sayfaya 
   assert.doesNotMatch(HEADER, /sosyalPaylasabilir/);
   assert.doesNotMatch(kod(APP), /sosyalPaylasabilir|setSosyalPaylasabilir/);
 
-  /* Logo: aynı adres, aynı mutlak ortalama; `lg:` üstünde eski hizası. */
+  /* Logo: aynı adres. Ortalaması tests/ust-cubuk-logo-hizasi'nda (26 Aralık 2026'dan beri akışta). */
   assert.match(HEADER, /<Logo\s+href=\{anaAdres\}/);
   assert.match(HEADER, /const anaAdres = sirketKabugu \? '\/sirket\/ilanlar' : '\/';/);
-  assert.match(
-    HEADER,
-    /className=\{`absolute left-1\/2 top-1\/2 flex -translate-x-1\/2 -translate-y-1\/2 items-center shrink-0 lg:static lg:translate-x-0 lg:translate-y-0 \$\{/,
-  );
   /* Kaldırma gerekçesi yorumda. */
   assert.match(HEADER, /ANA SAYFA VE FOTOĞRAF PAYLAŞMA SİMGELERİ KALDIRILDI\s*\n\s*\(kullanıcı isteği, 25 Eylül 2026\)/);
 });
