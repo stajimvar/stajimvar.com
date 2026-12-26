@@ -1,8 +1,8 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Alan, BASLIK, s } from '../../src/bilesenler/HesapFormu';
-import { yazi } from '../../src/tema/olcu';
+import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
 import { profilOku, temelBilgileriKaydet, type TemelBilgiler } from '../../src/veri/profil';
@@ -50,11 +50,11 @@ export default function TemelBilgilerEkrani() {
 
   return (
     <KeyboardAvoidingView style={s.sayfa} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={BASLIK('Temel bilgiler')} />
+      <Stack.Screen options={BASLIK('Okul, bölüm ve şehir')} />
       <ScrollView contentContainerStyle={s.icerik} keyboardShouldPersistTaps="handled">
-        <Text style={yazi.govde}>Başvuru yapabilmek için okulun, bölümün ve yaşadığın şehir gerekli.</Text>
         {bilgi ? (
-          <>
+          <View style={k.kart}>
+            <Text style={yazi.ikincil}>Başvuru yapabilmek için üçü de gerekli.</Text>
             {alan('university', 'Okul')}
             {alan('department', 'Bölüm')}
             {alan('city', 'Yaşadığın şehir')}
@@ -62,7 +62,7 @@ export default function TemelBilgilerEkrani() {
             <Pressable accessibilityRole="button" onPress={kaydet} disabled={gonderiliyor} style={({ pressed }) => [s.dugme, (pressed || gonderiliyor) && s.basili]}>
               {gonderiliyor ? <ActivityIndicator color={renk.vurguMetin} /> : <Text style={s.dugmeMetni}>Kaydet</Text>}
             </Pressable>
-          </>
+          </View>
         ) : hata ? (
           <Text style={s.hata}>{hata}</Text>
         ) : (
@@ -72,3 +72,7 @@ export default function TemelBilgilerEkrani() {
     </KeyboardAvoidingView>
   );
 }
+
+const k = StyleSheet.create({
+  kart: { gap: bosluk.l, backgroundColor: renk.yuzey, borderRadius: kose.l, borderWidth: 1, borderColor: renk.griKenar, padding: bosluk.l },
+});

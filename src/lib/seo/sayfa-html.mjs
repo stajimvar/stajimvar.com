@@ -8,6 +8,34 @@
  */
 import { kacir } from './metin.mjs';
 import { SITE } from './ilan-sayfasi.mjs';
+import { rehberBannerHtml, rehberBannerOnYukle, rehberKapagi, rehberKapakGovdeHtml } from '../lcp-gorselleri.mjs';
+import { gosterilecekBannerlar } from '../rehber-bannerlari.mjs';
+
+/*
+  REHBERİN İLK EKRAN GÖRSELİ GÖVDEDE (23 Aralık 2026)
+
+  Kapak önden istense de ekrana ancak React çizince geliyordu: kısa özetli
+  yazıda sayfanın en büyük öğesi kapak, yani LCP bütün JavaScript'i
+  bekliyordu. /rehber'de aynısı ilk banner için geçerli. Görsel artık ilk
+  HTML'de, uygulamadaki yerinde (başlık ve özetin altında) duruyor; adresler
+  React'tekiyle aynı, ikinci kez inmiyor.
+*/
+function rehberIlkGorseli(yol, s) {
+  if (!s.govde) return s;
+  if (yol === '/rehber') {
+    const [ilk] = gosterilecekBannerlar();
+    if (!ilk) return s;
+    return {
+      ...s,
+      onYukle: rehberBannerOnYukle(ilk.dosya),
+      govde: s.govde.replace('<main>', () => `<main>${rehberBannerHtml(ilk)}`),
+    };
+  }
+  const slug = /^\/rehber\/([a-z0-9-]+)$/.exec(yol)?.[1];
+  /* `onYukle` yoksa kapak dosyası da yok (scripts/onrender): kırık görsel yazılmıyor. */
+  if (!slug || !s.onYukle?.some((g) => g.href === rehberKapagi(slug, 'avif'))) return s;
+  return { ...s, govde: s.govde.replace('</p>', () => `</p>${rehberKapakGovdeHtml(slug)}`) };
+}
 
 /*
   KIRINTI YOLU (BreadcrumbList) — adresten üretiliyor.
@@ -99,13 +127,41 @@ export function jsonGom(veri) {
 */
 const koy = (deger) => () => deger;
 
+/*
+  ÖN RENDER ALT BİLGİSİ (15 Aralık 2026, AdSense incelemesi)
+
+  React'in alt bilgisi (components/Footer.tsx) Gizlilik, Çerez ve KVKK
+  bağlantılarını taşıyor; ama ön render edilmiş HTML'de HİÇBİR alt bilgi
+  yoktu. Ölçüldü: canlı ana sayfanın ve /firsatlar'ın ilk HTML'inde gizlilik
+  ya da çerez politikasına tek bağlantı yoktu. JavaScript çalıştırmayan bir
+  tarayıcı (ve AdSense'in site incelemesi) siteyi gizlilik politikası
+  olmayan bir site olarak görüyordu.
+
+  Buradaki bağlantılar Footer.tsx'in alt satırındakilerin aynısı: kullanıcı
+  React açılınca aynı bağlantıları görüyor, yani gizleme yok.
+*/
+export const ONRENDER_ALT_BILGI_BAGLANTILARI = [
+  ['/hakkimizda', 'Hakkımızda'],
+  ['/iletisim', 'İletişim'],
+  ['/gizlilik', 'Gizlilik Politikası'],
+  ['/cerez-politikasi', 'Çerez Politikası'],
+  ['/kvkk-aydinlatma-metni', 'KVKK Aydınlatma Metni'],
+  ['/kullanim-kosullari', 'Kullanım Koşulları'],
+];
+
+export const ONRENDER_ALT_BILGI =
+  '<footer class="sv-alt"><nav aria-label="Site bilgileri">' +
+  ONRENDER_ALT_BILGI_BAGLANTILARI.map(([yol, ad]) => `<a href="${yol}">${ad}</a>`).join(' · ') +
+  '</nav><p>© StajımVar · iletisim@stajimvar.com</p></footer>';
+
 /**
  * @param {string} kabuk   kökü boş uygulama kabuğu (dist/_onrender/kabuk.html)
  * @param {string} yol     "/ilan/x" gibi
- * @param {object} s       { baslik, aciklama, govde?, gorunurGovde?, jsonLd?, gorsel?, dizinDisi?, tohum? }
+ * @param {object} sayfa   { baslik, aciklama, govde?, gorunurGovde?, jsonLd?, gorsel?, dizinDisi?, tohum? }
  * @param {object} o       { iskelet } — gövde yoksa çizilecek açılış iskeleti
  */
-export function sayfaHtml(kabuk, yol, s, o = {}) {
+export function sayfaHtml(kabuk, yol, sayfa, o = {}) {
+  const s = rehberIlkGorseli(yol, sayfa);
   let html = kabuk;
   const tamAdres = SITE + yol;
 
@@ -145,6 +201,46 @@ export function sayfaHtml(kabuk, yol, s, o = {}) {
     ? html.replace(/<meta[^>]+property="og:url"[^>]*>/, koy(ogUrlEtiketi))
     : html.replace('</head>', koy(`  ${ogUrlEtiketi}\n  </head>`));
 
+  /*
+    LCP GÖRSELİ ÖNDEN İSTENİYOR (20 Aralık 2026, PageSpeed mobil ölçümü)
+
+    Ana sayfanın büyük fotoğrafı ve rehber kapağı sayfanın en büyük öğesi
+    (LCP) ama ikisi de ön render gövdesinde yok: React çizince bulunuyor.
+    Ölçüldü: ana sayfada 570 ms, rehberde 680 ms "kaynak yükleme gecikmesi"
+    — görsel, JavaScript inip çalışana kadar istenmiyordu. `preload` ile
+    görsel HTML gelir gelmez JavaScript'le paralel iniyor.
+
+    `imagesrcset`/`imagesizes` React'teki <source> ile BİREBİR aynı olmalı;
+    yoksa tarayıcı başka bir dosya seçer ve aynı görsel iki kez iner.
+    `type` verilen bağlantıyı biçimi desteklemeyen tarayıcı hiç indirmiyor.
+  */
+  if (Array.isArray(s.onYukle) && s.onYukle.length) {
+    const baglantilar = s.onYukle
+      .map((g) => {
+        const ozellik = [
+          'rel="preload"',
+          'as="image"',
+          g.href ? `href="${kacir(g.href)}"` : '',
+          g.srcset ? `imagesrcset="${kacir(g.srcset)}"` : '',
+          g.sizes ? `imagesizes="${kacir(g.sizes)}"` : '',
+          g.media ? `media="${kacir(g.media)}"` : '',
+          g.type ? `type="${kacir(g.type)}"` : '',
+          'fetchpriority="high"',
+        ].filter(Boolean);
+        return `<link ${ozellik.join(' ')} />`;
+      })
+      .join('\n    ');
+    /*
+      BAŞLIKTAKİ ilk stilden önce: ilk istekler arasında yer alsın. Tam stil
+      gövdenin sonunda (lib/seo/kritik-css); oradaki etikete bağlanırsa
+      görsel isteği gövdenin tamamını beklerdi.
+    */
+    const basSonu = html.indexOf('</head>');
+    const stil = html.search(/[ \t]*<(?:link rel="stylesheet"|style data-kritik)/);
+    const yer = stil !== -1 && stil < basSonu ? stil : basSonu;
+    html = `${html.slice(0, yer)}    ${baglantilar}\n${html.slice(yer)}`;
+  }
+
   const veri = yapisalVeri(yol, s);
   html = html.replace(
     '</head>',
@@ -167,9 +263,9 @@ export function sayfaHtml(kabuk, yol, s, o = {}) {
     değiştiriyor — tek H1 kalıyor.
   */
   const icerik = s.gorunurGovde
-    ? `<div data-onrender-govde>${s.gorunurGovde}</div>`
+    ? `<div data-onrender-govde>${s.gorunurGovde}${ONRENDER_ALT_BILGI}</div>`
     : s.govde
-      ? `<div data-onrender-govde><div class="sv-cubuk"></div><div class="sv-metin">${s.govde}</div></div>`
+      ? `<div data-onrender-govde><div class="sv-cubuk"></div><div class="sv-metin">${s.govde}</div>${ONRENDER_ALT_BILGI}</div>`
       : o.iskelet || '';
   html = html.replace('<div id="root"></div>', koy(`<div id="root">${icerik}</div>`));
 

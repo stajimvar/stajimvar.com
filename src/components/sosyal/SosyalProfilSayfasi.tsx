@@ -1,5 +1,11 @@
+import { ProfilMenusu } from './ProfilYanParcalari';
+import { ZiyaretciYanSutun } from './ZiyaretciYanSutun';
+import { Image as ImageIcon, Info, SquarePen } from 'lucide-react';
+import { ProfilHakkindaIcerigi } from './ProfilYanParcalari';
+import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
+import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
-import { ArrowLeft, Camera, Plus } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
@@ -27,7 +33,9 @@ import { BolumTalebi, type TalepKipi } from './BolumTalebi';
 import { PaylasimIzgarasi } from './PaylasimIzgarasi';
 import { PaylasimOlustur } from './PaylasimOlustur';
 import type { ProfilAyarMenusuProps } from './ProfilAyarMenusu';
+import { FotografKimligi } from '../profil/FotografKimligi';
 import { ProfilFotografi } from './ProfilFotografi';
+import { useGenisEkran } from './useGenisEkran';
 import { ProfilFotografiYukleme } from './ProfilFotografiYukleme';
 import { KapakFotografi } from './KapakFotografi';
 import { KapakFotografiYukleme } from './KapakFotografiYukleme';
@@ -557,6 +565,9 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const [sayacDeneme, setSayacDeneme] = React.useState(0);
 
   const [paylasimlar, setPaylasimlar] = React.useState<SosyalPaylasim[]>([]);
+  const genisEkran = useGenisEkran();
+  const [profilSekmesi, setProfilSekmesi] = React.useState<'liste' | 'medya' | 'hakkinda'>('liste');
+  const hakkindaIcerigi = React.useContext(ProfilHakkindaIcerigi);
   const [paylasimDurumu, setPaylasimDurumu] = React.useState<Durum>('yukleniyor');
   const [paylasimDeneme, setPaylasimDeneme] = React.useState(0);
 
@@ -1312,15 +1323,15 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const fotografParcasi = duzenlemeKipi && duzenlemeParcasi === 'fotograf';
   if (fotografParcasi && (!oturumHazir || profilDurumu === 'yukleniyor')) {
     return (
-      <div aria-hidden className={`${KART} flex items-center gap-3`}>
-        <span className="h-14 w-14 shrink-0 animate-pulse rounded-full bg-gray-100" />
+      <div aria-hidden className="flex items-center gap-3">
+        <span className="h-18 w-18 shrink-0 animate-pulse rounded-full bg-gray-100" />
         <span className="h-4 w-40 animate-pulse rounded bg-gray-100" />
       </div>
     );
   }
   if (fotografParcasi && (profilDurumu === 'hata' || !kullaniciId)) {
     return (
-      <div className={`${KART} flex flex-wrap items-center justify-between gap-2`} role="alert">
+      <div className="flex flex-col items-center gap-2 text-center" role="alert">
         <p className="text-sm text-gray-700">Fotoğraf bilgin alınamadı.</p>
         <button type="button" onClick={() => setProfilDeneme((sayi) => sayi + 1)} className={IKINCIL}>
           Yeniden dene
@@ -1519,7 +1530,28 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
             gösteriyordu; başlıkta bakılan kişinin okulu yazarken aynı sayfada
             iki farklı üniversite okunuyordu. Kampüsüm kendi sayfasında duruyor.
           */}
-          <ProfilSayfaDuzeni yanSutun={bakaninYanSutunu}>
+          {/*
+            20 Aralık 2026 (kullanıcı isteği: "kendi profilim gibi olsun"):
+            solda bakanın kendi profil menüsü, sağda bakılan kişinin
+            Hakkında ve ortak kulüpleri; içerik sekmeli.
+          */}
+          <ProfilSayfaDuzeni
+            solSutun={
+              kullaniciId && profil ? (
+                <ProfilMenusu
+                  ad={profil.gorunenAd ?? (profil.kullaniciAdi ? `@${profil.kullaniciAdi}` : 'Profilim')}
+                  kullaniciAdi={profil.kullaniciAdi}
+                  avatarYolu={profil.avatarYolu ?? null}
+                  yedekAdres={null}
+                  onProfil={() => onNavigate('/cv')}
+                  onPaylasimlar={() => onNavigate('/cv')}
+                  onAyarlar={() => onNavigate('/cv')}
+                  onPaylasimYap={() => onNavigate('/agim')}
+                />
+              ) : undefined
+            }
+            yanSutun={kullaniciId ? <ZiyaretciYanSutun profil={ziyaretciProfili} onNavigate={onNavigate} /> : undefined}
+          >
           <SosyalProfilGorunumu
             profil={ziyaretciProfili}
             sahibiMi={false}
@@ -1596,20 +1628,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       arıza kutusunu 'sosyal' parçası zaten gösteriyor, iki kez değil.
     */
     if (fotografParcasi) {
-      return (
-        <div className={`${KART} flex items-center gap-3`}>
-          <ProfilFotografi
-            ad={fotografKartiAdi || 'Profil'}
-            yol={null}
-            yedekAdres={ogrenciAvatarAdresi}
-            className="h-20 w-20 shrink-0 rounded-full text-2xl sm:h-24 sm:w-24"
-          />
-          <div className="min-w-0">
-            <p className="break-words text-lg font-bold text-gray-900 sm:text-xl">{fotografKartiAdi}</p>
-            {fotografKartiEk}
-          </div>
-        </div>
-      );
+      return <FotografKimligi ad={fotografKartiAdi ?? ''} yol={null} yedekAdres={ogrenciAvatarAdresi} ek={fotografKartiEk} />;
     }
     if (gomulu) {
       return kabuk(
@@ -1781,63 +1800,26 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     if (duzenlemeParcasi === 'fotograf') {
       const kartAdi = fotografKartiAdi || profil!.gorunenAd || `@${profil!.kullaniciAdi}`;
       const fotografYok = profilFotografi(profil!.avatarYolu, ogrenciAvatarAdresi).tur === 'yok';
-      /*
-        KULLANICININ MOBİL TASARIMI (11 Ekim 2026): büyük yuvarlak fotoğraf,
-        köşesinde kamera rozeti (dokununca yükleme açılıyor), yanında ad ve
-        altında "Fotoğrafı değiştir | Profili görüntüle →".
-      */
       return (
-        <section aria-label="Profil fotoğrafın" className={`${KART} space-y-2`}>
-          <div className="flex items-center gap-4 sm:gap-5">
+        <FotografKimligi
+          ad={kartAdi}
+          yol={profil!.avatarYolu}
+          yedekAdres={ogrenciAvatarAdresi}
+          fotografYok={fotografYok}
+          onDegistir={() => setGorunum('fotograf')}
+          ek={fotografKartiEk}
+        >
+          {/* Kaldırma yalnız `avatar_path` varken; yedek adres kaldırılamaz (aşağıdaki gerekçe). */}
+          {profil!.avatarYolu && (
             <button
               type="button"
-              onClick={() => setGorunum('fotograf')}
-              aria-label={fotografYok ? 'Profil fotoğrafı ekle' : 'Profil fotoğrafını değiştir'}
-              className={`relative shrink-0 cursor-pointer rounded-full ${ODAK_HALKASI}`}
+              onClick={fotografiKaldir}
+              disabled={fotografKaldirmaDurumu === 'gonderiliyor'}
+              className={`inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-gray-600 hover:underline disabled:opacity-40 lg:min-h-6 ${ODAK_HALKASI}`}
             >
-              <ProfilFotografi
-                ad={kartAdi}
-                yol={profil!.avatarYolu}
-                yedekAdres={ogrenciAvatarAdresi}
-                className="h-20 w-20 rounded-full text-2xl sm:h-24 sm:w-24"
-              />
-              <span
-                aria-hidden
-                className="absolute -bottom-0.5 -right-0.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-white text-gray-900 shadow-sm"
-              >
-                <Camera className="h-4 w-4" />
-              </span>
+              {fotografKaldirmaDurumu === 'gonderiliyor' ? 'Kaldırılıyor…' : 'Fotoğrafı kaldır'}
             </button>
-            <div className="min-w-0">
-              <p className="break-words text-lg font-bold text-gray-900 sm:text-xl">{kartAdi}</p>
-              <div className="flex flex-wrap items-center gap-x-3">
-                <button
-                  type="button"
-                  onClick={() => setGorunum('fotograf')}
-                  className={`inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-blue-700 hover:underline ${ODAK_HALKASI}`}
-                >
-                  {fotografYok ? 'Fotoğraf ekle' : 'Fotoğrafı değiştir'}
-                </button>
-                {/* Kaldırma yalnız `avatar_path` varken; yedek adres kaldırılamaz (aşağıdaki gerekçe). */}
-                {profil!.avatarYolu && (
-                  <button
-                    type="button"
-                    onClick={fotografiKaldir}
-                    disabled={fotografKaldirmaDurumu === 'gonderiliyor'}
-                    className={`inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-gray-600 hover:underline disabled:opacity-40 ${ODAK_HALKASI}`}
-                  >
-                    {fotografKaldirmaDurumu === 'gonderiliyor' ? 'Kaldırılıyor…' : 'Kaldır'}
-                  </button>
-                )}
-                {fotografKartiEk && (
-                  <>
-                    <span aria-hidden className="h-4 w-px bg-gray-300" />
-                    {fotografKartiEk}
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
+          )}
           {fotografKaldirmaDurumu === 'hata' && (
             <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">
               Profil fotoğrafın kaldırılamadı; fotoğrafın duruyor. Yeniden deneyebilirsin.
@@ -1848,7 +1830,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
               {bildirim}
             </p>
           )}
-        </section>
+        </FotografKimligi>
       );
     }
 
@@ -2121,8 +2103,15 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     kendi içinden açılıyor — beğeni, kaydetme ve arşivleme orada zaten
     çalışıyor.
   */
+  const kutuAvatari = (
+    <ProfilFotografi
+      ad={profil?.gorunenAd ?? profil?.kullaniciAdi ?? 'Sen'}
+      yol={profil?.avatarYolu ?? null}
+      className="h-11 w-11 shrink-0 rounded-full text-sm"
+    />
+  );
   return kabuk(
-    <section aria-labelledby="portfolyo-basligi" className="min-w-0 space-y-4 px-4 pt-5 sm:px-0 sm:pt-0">
+    <section aria-labelledby="portfolyo-basligi" className="min-w-0 space-y-4 px-4 pt-1 sm:px-0 sm:pt-0 max-lg:space-y-2.5">
       {/*
         BAŞLIK SATIRI GÖRÜNÜR (17 Eylül 2026 tasarımı)
 
@@ -2140,23 +2129,60 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         kullanıyor. Galeri ayrık karolar olduğu için kenara yapışmıyor;
         `px-4` yalnız bu bölümde.
       */}
-      <div className="flex items-center justify-between gap-3">
-        <h2
-          id="portfolyo-basligi"
-          className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl"
-        >
-          Paylaşımlar
-        </h2>
-        {yayindaMi && alaniVarMi && (
-          <button
-            type="button"
-            onClick={sabitEylemler.paylasimOlustur}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:text-base"
-          >
-            <Plus aria-hidden className="h-5 w-5" strokeWidth={2.25} />
-            Fotoğraf paylaş
-          </button>
-        )}
+      {/*
+        SEKMELER VE PAYLAŞIM KUTUSU (20 Aralık 2026, kullanıcı tasarımı):
+        "Paylaşımlar" alt alta kartlar, "Medya" fotoğraf ızgarası (arşivleme
+        orada). Kutu akıştakiyle aynı (`YaziPaylasimKutusu`; fotoğraf düğmesi
+        içinde). Kaydedilenler soldaki profil menüsünde.
+      */}
+      <h2 id="portfolyo-basligi" className="sr-only">Paylaşımlar</h2>
+      <div role="tablist" aria-label="Profil içerikleri" className="flex border-b border-gray-200">
+        {(
+          [
+            { id: 'liste', etiket: 'Paylaşımlar', ikon: SquarePen },
+            { id: 'medya', etiket: 'Medya', ikon: ImageIcon },
+            ...(hakkindaIcerigi ? [{ id: 'hakkinda', etiket: 'Hakkında', ikon: Info }] : []),
+          ] as const
+        ).map((t) => {
+          const secili = profilSekmesi === t.id;
+          const TIkon = t.ikon;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={secili}
+              onClick={() => setProfilSekmesi(t.id as 'liste' | 'medya' | 'hakkinda')}
+              className={`-mb-px inline-flex min-h-12 max-lg:min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
+                t.id === 'hakkinda' ? 'xl:hidden' : ''
+              } ${secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
+            >
+              <TIkon aria-hidden className="h-5 w-5" /> {t.etiket}
+            </button>
+          );
+        })}
+      </div>
+      {profilSekmesi === 'hakkinda' && <div className="space-y-4 xl:hidden">{hakkindaIcerigi}</div>}
+      {/*
+        TELEFONDA TOPLULUK'TAKİ SIKI KUTU (23 Aralık 2026, kullanıcı isteği):
+        düğmeler üç satıra kırılıyor ve kutu ilk gönderiyi ekrandan
+        itiyordu (390 pikselde ilk kart y 883). Telefonda çerçeve de yok:
+        360 pikselde seçim satırına ancak öyle yer kalıyor. Kutu iki
+        genişlikte TEK örnek: ekran dönünce yazılan metin kaybolmuyor.
+      */}
+      <div className={`flex items-start gap-3 bg-white sm:rounded-2xl sm:border sm:border-gray-200 sm:p-3 lg:p-4 ${profilSekmesi === 'hakkinda' ? 'hidden xl:flex' : ''}`}>
+        {genisEkran && kutuAvatari}
+        <YaziPaylasimKutusu
+          siki={!genisEkran}
+          avatar={kutuAvatari}
+          hazirMi
+          paylasabilirMi={Boolean(yayindaMi && alaniVarMi)}
+          onOnKosulEksik={sabitEylemler.paylasimOlustur}
+          onNavigate={onNavigate}
+          onTamamlandi={paylasimlariTazele}
+          yerTutucu="Ne paylaşmak istersin?"
+          metinId="profil-paylasim-metni"
+        />
       </div>
 
       {/*
@@ -2201,8 +2227,13 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         </p>
       )}
 
+      {profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir' && (
+        <div className="-mx-4 sm:mx-0">
+          <ProfilPaylasimListesi paylasimlar={paylasimlar} profil={profil} onNavigate={onNavigate} />
+        </div>
+      )}
       {/* Telefonda ızgara Instagram'daki gibi ekranın iki kenarına yaslı. */}
-      <div className="-mx-4 sm:mx-0">
+      <div className={`-mx-4 sm:mx-0 ${(profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir') || profilSekmesi === 'hakkinda' ? 'hidden' : ''}`}>
         <PaylasimIzgarasi
           paylasimlar={paylasimlar}
           durum={paylasimDurumu}

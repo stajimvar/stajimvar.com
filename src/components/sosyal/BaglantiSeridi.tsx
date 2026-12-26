@@ -58,6 +58,30 @@ const KisiKuresi: React.FC<{ kisi: BaglantiKisisi }> = ({ kisi }) => (
   </span>
 );
 
+const SERIT_KABI = '-mx-4 border-b border-gray-200 bg-white sm:mx-0 sm:rounded-2xl sm:border';
+
+/**
+ * Bağlantılar okunurken şeridin yeri (22 Aralık 2026). Şerit sonradan gelince
+ * altındaki her şey 110 piksel iniyordu (390'da ölçüldü); ölçüler şeritle
+ * aynı sabitlerden, elle yazılmış bir yükseklik yok.
+ */
+export const BaglantiSeridiIskeleti: React.FC = () => (
+  <div aria-hidden data-iskelet="baglanti-seridi" className={SERIT_KABI}>
+    <div className="flex gap-2.5 overflow-hidden px-4 py-3 sm:px-3">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className={`${i === 0 ? 'border-r border-gray-200 pr-2.5' : ''} shrink-0`}>
+          <div className={`${OGE} animate-pulse`}>
+            <span className={`${KURE} block bg-gray-100 ${i === 0 ? 'rounded-2xl' : 'rounded-full'}`} />
+            <span className={AD}>
+              <span className="inline-block h-2.5 w-12 rounded bg-gray-100" />
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 export const BaglantiSeridi: React.FC<{
   kisiler: BaglantiKisisi[];
   bekleyenIstek: number;
@@ -67,7 +91,7 @@ export const BaglantiSeridi: React.FC<{
   const gorunen = kisiler.filter((k) => k.profil !== null);
 
   return (
-    <nav aria-label="Bağlantılarım" className="-mx-4 border-b border-gray-200 bg-white sm:mx-0 sm:rounded-2xl sm:border">
+    <nav aria-label="Bağlantılarım" className={SERIT_KABI}>
       <YatayKaydirma className="overflow-x-auto px-4 py-3 [scrollbar-width:none] sm:px-3 [&::-webkit-scrollbar]:hidden">
         <ul className="flex min-w-max gap-2.5">
           {/*
@@ -135,7 +159,26 @@ export const BaglantiSeridi: React.FC<{
               </li>
             );
           })}
-
+          {/*
+            HİÇ BAĞLANTI YOKSA satır kalkmıyor: kalksaydı iskeletin yeri
+            kapanır, akış yukarı sıçrardı. Boş yer yerine Keşfet'e giden yol.
+            "Bağlantın yok" yazmıyor: liste alınamadığında da boş geliyor.
+          */}
+          {kisiler.length === 0 && (
+            <li className="flex items-center">
+              <a
+                href="/agim/kesfet"
+                onClick={(olay) => {
+                  if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+                  olay.preventDefault();
+                  onNavigate('/agim/kesfet');
+                }}
+                className={`inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-blue-700 ${ODAK_HALKASI}`}
+              >
+                Öğrencileri keşfet
+              </a>
+            </li>
+          )}
         </ul>
       </YatayKaydirma>
     </nav>

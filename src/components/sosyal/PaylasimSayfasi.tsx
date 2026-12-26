@@ -203,6 +203,7 @@ export const PaylasimSayfasi: React.FC<Props> = ({
         onProfilAc={(ad) => onNavigate(`/profil/${ad}`)}
         onBegeniDegisti={(_id, yeni) => setBegeni(yeni)}
         onKayitDegisti={(_id, k) => setKayitliMi(k)}
+        yorumlarAcikBaslar
       />
     );
   })();

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Logo } from '../src/bilesenler/Logo';
 import { basvuruYolu, mobilFirsatKategorisi } from '../src/ortak/ortak';
 import { renk } from '../src/tema/renkler';
 
@@ -19,15 +20,10 @@ export default function Hosgeldin() {
   return (
     <SafeAreaView style={s.sayfa}>
       <View style={s.ust}>
-        {/* Yazı logosu (uygulama simgesiyle aynı kaynak); adı ekran okuyucuya da söylüyor. */}
-        <Image
-          source={require('../assets/logo-yazi.png')}
-          style={s.logo}
-          resizeMode="contain"
-          accessibilityRole="image"
-          accessibilityLabel="StajımVar"
-          accessibilityIgnoresInvertColors
-        />
+        {/* Web başlığındaki yazı logosu, karşılama için büyütülmüş; çizgisiz. */}
+        <View style={s.logo}>
+          <Logo />
+        </View>
       </View>
 
       <View style={s.dugmeler}>
@@ -49,7 +45,7 @@ export default function Hosgeldin() {
 const s = StyleSheet.create({
   sayfa: { flex: 1, backgroundColor: renk.zemin, paddingHorizontal: 24, justifyContent: 'space-between' },
   ust: { alignItems: 'center', marginTop: 96 },
-  logo: { width: 280, height: 96 },
+  logo: { transform: [{ scale: 1.75 }] },
   dugmeler: { marginBottom: 32, gap: 12 },
   dugme: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   anaDugme: { backgroundColor: renk.vurgu },

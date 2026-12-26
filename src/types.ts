@@ -375,6 +375,18 @@ export interface InternshipListing {
   /** İlanın kaynaktaki adresi — "kaynağı gör" bağlantısı için. */
   sourceUrl?: string;
   /**
+   * StajımVar editörünün yazdığı özet ve bilgi kutusu (`ilan_ozetleri`).
+   * Yalnız ilan sayfası sorgusu getiriyor; varsa ilan sayfası reklama açık.
+   */
+  editorOzeti?: {
+    ozet: string;
+    bolumler: string[] | null;
+    ucret: string | null;
+    zorunlu_staj: string | null;
+    son_basvuru: string | null;
+    rehber: string | null;
+  };
+  /**
    * Şirketin resmî kaynağında görünen ilan adı.
    *
    * `title` kullanıcıya gösterilen ad ve çevrilmiş olabilir; bu alan

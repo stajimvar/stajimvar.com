@@ -300,8 +300,9 @@ test('bulanık kimlik bandı: zemin logonun kendisi ve logo yoksa zemin de yok',
   assert.doesNotMatch(kod(GORUNUM), /sm:h-24 sm:w-24/);
   /* Baş harf daireyle birlikte üç basamak. */
   assert.match(GORUNUM, /text-3xl font-black text-blue-900 sm:text-4xl lg:text-5xl/);
-  /* Öğrenci avatarının hedef ölçüsü değişmedi; eşitleme tek yönlü. */
-  assert.match(OGRENCI_GORUNUM, /h-20 w-20 shrink-0 rounded-full text-2xl[\s\S]{0,80}sm:h-28 sm:w-28[\s\S]{0,40}lg:h-36 lg:w-36/);
+  /* 23 Aralık 2026: öğrenci telefonda 72 piksele indi (kullanıcı isteği); lg ölçüsü ortak, şirket değişmedi. */
+  assert.match(OGRENCI_GORUNUM, /\$\{OGRENCI_AVATAR_OLCUSU\}/);
+  assert.match(oku('src/components/sosyal/ProfilKimlikKalibi.tsx'), /OGRENCI_AVATAR_OLCUSU = 'h-18 w-18 [^']*lg:h-36 lg:w-36/);
 });
 
 test('sahip: düzenleme ve ilan yolları mevcut akışlara; ilan yönetimi paneldeki geri çağrılarla', () => {
@@ -387,7 +388,7 @@ test('tanım listesi düğmeyle değiştirildi, ÖĞRENCİ tarafı bozulmadı', 
   assert.match(GORUNUM, /<div className=\{SAYAC_SATIRI\}>/);
   assert.doesNotMatch(GORUNUM, /<dl className=\{SAYAC_SATIRI\}>/);
   const ogrenci = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
-  assert.match(ogrenci, /<dl className=\{SAYAC_SATIRI\}>/);
+  assert.match(ogrenci, /<dl className=\{OGRENCI_SAYAC_SATIRI\}>/);
 });
 
 test('ALT MENÜ DÖRT SEKME; takipçi listesi kaybolmadı', () => {

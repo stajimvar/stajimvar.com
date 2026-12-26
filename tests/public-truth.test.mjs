@@ -323,6 +323,18 @@ test('K: "ileride reklam açılırsa" iddiası kalmadı', () => {
 
 test('K2: reklam yüzeyi metinde doğru anlatılıyor', () => {
   const yasal = readFileSync(path.join(KOK, 'src/components/LegalPage.tsx'), 'utf8');
-  assert.match(yasal, /yalnızca öğrenci rehberlerinin bir bölümünde/);
-  assert.match(yasal, /reklam birimi yok/);
+  assert.match(yasal, /Reklam birimi yalnızca bazı öğrenci\s+rehberlerinde var/);
+  assert.match(yasal, /sayfalarda reklam\s+göstermiyoruz/);
+  /* Eski, artık yanlış cümleler geri gelmesin (21 Aralık 2026). */
+  assert.doesNotMatch(yasal, /betiği her sayfada yükleniyor/);
+  assert.doesNotMatch(yasal, /onay bandı da\s+göstermiyoruz/);
+});
+
+test('K2b: AdSense yayıncı açıklamaları gizlilik ve çerez metninde var', () => {
+  const yasal = readFileSync(path.join(KOK, 'src/components/LegalPage.tsx'), 'utf8');
+  /* Google'ın gizlilik politikası şartı: üçüncü taraf çerezleri, önceki ziyaretler, devre dışı bırakma. */
+  assert.match(yasal, /önceki ziyaretlere dayanarak reklam göstermek için çerez/);
+  assert.match(yasal, /policies\.google\.com\/technologies\/partner-sites/);
+  assert.match(yasal, /adssettings\.google\.com/);
+  assert.match(yasal, /aboutads\.info\/choices/);
 });

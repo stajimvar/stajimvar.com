@@ -51,7 +51,12 @@ jobs:
     # YALNIZ MOBİL DEĞİŞİKLİK WEB HATTINI ÇALIŞTIRMAZ (B0): commit'teki
     # her yol mobil/ altındaysa bu iş ve ona bağlı Cloudflare yayını atlanır.
     # Zamanlanmış ve elle tetiklenen koşularda yalniz_mobil hep false.
-    if: github.repository == 'stajimvar/stajimvar.com' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && needs.changes.outputs.yalniz_mobil != 'true'
+    # BİRLEŞTİRMEDE TEKRAR YOK (19 Aralık 2026, kullanıcı kararı): main'e
+    # her şey PR'dan geliyor ve PR'daki zorunlu `dogrulama` /
+    # `guvenlik_regresyonu` aynı testleri koşuyor. Push'ta bu iş atlanıyor
+    # (yayın 15-20 dk'dan kısalıyor); zamanlanmış ve elle tetiklenen koşuda
+    # tam paket yine çalışıyor. Cloudflare işi kendi lint + derlemesini yapıyor.
+    if: github.repository == 'stajimvar/stajimvar.com' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && needs.changes.outputs.yalniz_mobil != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -64,7 +69,7 @@ jobs:
           # sig klonda ata commit yok ve test ortam yuzunden dusuyordu.
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -82,7 +87,7 @@ jobs:
       # burs kisit semantigi, aday karti rizasi) bu paketin icinde.
       - name: JS testleri
         run: npm test
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Python testleri (crawler guvenligi)
@@ -104,14 +109,19 @@ jobs:
     # YALNIZ MOBİL DEĞİŞİKLİK WEB HATTINI ÇALIŞTIRMAZ (B0): commit'teki
     # her yol mobil/ altındaysa bu iş ve ona bağlı Cloudflare yayını atlanır.
     # Zamanlanmış ve elle tetiklenen koşularda yalniz_mobil hep false.
-    if: github.repository == 'stajimvar/stajimvar.com' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && needs.changes.outputs.yalniz_mobil != 'true'
+    # BİRLEŞTİRMEDE TEKRAR YOK (19 Aralık 2026, kullanıcı kararı): main'e
+    # her şey PR'dan geliyor ve PR'daki zorunlu `dogrulama` /
+    # `guvenlik_regresyonu` aynı testleri koşuyor. Push'ta bu iş atlanıyor
+    # (yayın 15-20 dk'dan kısalıyor); zamanlanmış ve elle tetiklenen koşuda
+    # tam paket yine çalışıyor. Cloudflare işi kendi lint + derlemesini yapıyor.
+    if: github.repository == 'stajimvar/stajimvar.com' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && needs.changes.outputs.yalniz_mobil != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - uses: supabase/setup-cli@v1
@@ -145,6 +155,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/ogrenci-profili-toplu-kayit.test.sql "$local_db_url"
           psql -v ON_ERROR_STOP=1 -f supabase/tests/gorunum-yetkileri.test.sql "$local_db_url"
           psql -v ON_ERROR_STOP=1 -f supabase/tests/kapali-ilana-basvuru.test.sql "$local_db_url"
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/kapanan-ilan-hedefi.test.sql "$local_db_url"
       - name: Tek kullanimlik kaplari temizle
         if: always()
         run: supabase stop --no-backup
@@ -153,7 +164,17 @@ jobs:
     needs: [changes, validate_app, security_regression]
     # Yalnız main: elle tetikleme başka bir dalda da başlatılabiliyor; o
     # dalın göçü üretime uygulanmamalı.
-    if: github.repository == 'stajimvar/stajimvar.com' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.supabase_changed == 'true'
+    # Doğrulama işleri push'ta atlanıyor (yukarı); atlanmış iş engel değil,
+    # düşmüş iş engel.
+    if: >-
+      ${{
+        !cancelled() &&
+        github.repository == 'stajimvar/stajimvar.com' && github.ref == 'refs/heads/main' &&
+        (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+        needs.changes.outputs.supabase_changed == 'true' &&
+        (needs.validate_app.result == 'success' || needs.validate_app.result == 'skipped') &&
+        (needs.security_regression.result == 'success' || needs.security_regression.result == 'skipped')
+      }}
     runs-on: ubuntu-latest
     # Üretim anahtarları yalnız `production` ortamında (yalnız main dalı).
     # Ayrıntı: docs/seo/dagitim-akisi.md
@@ -166,6 +187,9 @@ jobs:
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       RESEND_FROM: ${{ secrets.RESEND_FROM }}
       ILAN_BILDIRIM_ALICI: ${{ secrets.ILAN_BILDIRIM_ALICI }}
+      # Eşleşme tetik işlevinin sırları (20270315010000).
+      OZET_ABONELIK_SIRRI: ${{ secrets.OZET_ABONELIK_SIRRI }}
+      ESLESME_FROM: ${{ secrets.ESLESME_FROM }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -289,6 +313,21 @@ jobs:
           fi
       - name: E-posta tetik işlevini dağıt
         run: supabase functions deploy eposta-tetik --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
+      # Öğrenci eşleşme e-postaları (20270315010000): pg_cron çağırıyor; JWT
+      # yerine eposta-tetik ile aynı Vault anahtarı. RESEND_API_KEY/RESEND_FROM
+      # yukarıdaki adımda ayarlanıyor; burada çıkış bağlantısı sırrı ve
+      # (varsa) öğrenci e-postalarının ayrı göndereni.
+      - name: Eşleşme tetik işlevinin sırlarını ayarla
+        run: |
+          if [ -z "$OZET_ABONELIK_SIRRI" ]; then
+            echo "::warning::OZET_ABONELIK_SIRRI yok; eslesme-tetik e-posta gönderemez."
+          else
+            set -- OZET_ABONELIK_SIRRI="$OZET_ABONELIK_SIRRI"
+            if [ -n "$ESLESME_FROM" ]; then set -- "$@" ESLESME_FROM="$ESLESME_FROM"; fi
+            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" "$@"
+          fi
+      - name: Eşleşme tetik işlevini dağıt
+        run: supabase functions deploy eslesme-tetik --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
       # Telefon bildirimi (mobil A4): tetikleyici + pg_cron çağırıyor, sır gerekmiyor.
       - name: Push tetik işlevini dağıt
         run: supabase functions deploy push-tetik --no-verify-jwt --project-ref "$SUPABASE_PROJECT_REF"
@@ -338,8 +377,8 @@ jobs:
         github.repository == 'stajimvar/stajimvar.com' &&
         github.ref == 'refs/heads/main' &&
         (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
-        needs.validate_app.result == 'success' &&
-        needs.security_regression.result == 'success' &&
+        (needs.validate_app.result == 'success' || needs.validate_app.result == 'skipped') &&
+        (needs.security_regression.result == 'success' || needs.security_regression.result == 'skipped') &&
         (needs.migrate_and_functions.result == 'success' ||
          needs.migrate_and_functions.result == 'skipped')
       }}
@@ -381,8 +420,8 @@ jobs:
         github.ref == 'refs/heads/main' &&
         (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') &&
         needs.changes.outputs.yalniz_mobil != 'true' &&
-        needs.validate_app.result == 'success' &&
-        needs.security_regression.result == 'success' &&
+        (needs.validate_app.result == 'success' || needs.validate_app.result == 'skipped') &&
+        (needs.security_regression.result == 'success' || needs.security_regression.result == 'skipped') &&
         (needs.migrate_and_functions.result == 'success' ||
          needs.migrate_and_functions.result == 'skipped') &&
         needs.goc_durumu.result == 'success'
@@ -397,11 +436,13 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      # Kaynak vekilinin (functions/api/kaynak-vekili.ts) anahtarı; Pages sırrı olarak aşağıda aktarılıyor.
+      KAYNAK_VEKIL_ANAHTARI: ${{ secrets.KAYNAK_VEKIL_ANAHTARI }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -433,4 +474,11 @@ jobs:
       # Hepsi `npm run build` zincirinde; biri düşerse dağıtım yapılmıyor.
       # Servis anahtarı bu işte artık hiç kullanılmıyor.
       - run: npm run build
+      # KAYNAK VEKİLİ ANAHTARI (19 Aralık 2026): tarayıcının Workday/Workable/
+      # Novartis isteklerini Cloudflare'den çıkaran uç noktanın gizli anahtarı.
+      # Değer yalnız GitHub sırrında; her yayında Pages sırrına aktarılıyor
+      # (değer yazdırılmıyor). Sır yoksa adım atlanır, uç nokta 503 döner.
+      - name: Kaynak vekili anahtarı (Pages sırrı)
+        if: env.KAYNAK_VEKIL_ANAHTARI != ''
+        run: printf '%s' "$KAYNAK_VEKIL_ANAHTARI" | npx wrangler pages secret put KAYNAK_VEKIL_ANAHTARI --project-name stajimvar
       - run: npx wrangler pages deploy dist --project-name stajimvar --branch main --commit-dirty=true

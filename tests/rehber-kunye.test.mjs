@@ -43,11 +43,10 @@ test('ön render `dayanak` alanını çıkarıyor', () => {
   assert.match(govde, /dayanak: r\.dayanak/);
 });
 
-/* --------------------------------------------- 2. YAZAR KURUM */
+/* --------------------------------------------- 2. YAZAR */
 
-test('yazar kurum, uydurma kişi değil', () => {
-  assert.equal(YAZAR, 'StajımVar Editör Ekibi');
-  assert.ok(!/[A-ZİŞĞÜÖÇ][a-zışğüöç]+ [A-ZİŞĞÜÖÇ][a-zışğüöç]+oğlu/.test(YAZAR), 'kişi adı olmamalı');
+test('yazar: kullanıcının kendi adı (19 Aralık 2026 kararı)', () => {
+  assert.equal(YAZAR, 'Mustafa Oğulcan Doğan');
 });
 
 test('JSON-LD yazarı görünür künyeyle AYNI', () => {
@@ -56,7 +55,7 @@ test('JSON-LD yazarı görünür künyeyle AYNI', () => {
     kurallarına aykırı. Önce JSON-LD 'StajımVar', ekran 'StajımVar
     Editör Ekibi' diyordu.
   */
-  assert.match(ONRENDER, /author: \{ '@type': 'Organization', name: YAZAR/);
+  assert.match(ONRENDER, /author: \{ '@type': 'Person', name: YAZAR \}/);
   /* Yayıncı ayrı kalmalı: marka ile editör ekibi farklı şeyler. */
   assert.match(ONRENDER, /publisher: \{[\s\S]{0,80}name: 'StajımVar'/);
 });

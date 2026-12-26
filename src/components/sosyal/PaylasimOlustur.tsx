@@ -3,10 +3,12 @@ import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from 'lucide-react';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   EN_FAZLA_FOTOGRAF,
+  PAYLASIM_TURLERI,
   SosyalHata,
   paylasimOlustur,
   sosyalTopluluklariGetir,
   type PaylasimKitlesi,
+  type PaylasimTuru,
   type SirketKitlesi,
 } from '../../lib/queries/sosyal';
 import { AciklamaAlani, KayitHatasi } from './SosyalFormAlanlari';
@@ -230,6 +232,8 @@ interface OlusturProps {
    * yok) ve gönderim bu değeri yolluyor.
    */
   sabitKitle?: SirketKitlesi;
+  /** Önceden seçili tür ("Soru Sor" gibi kısayoldan gelince); kullanıcı değiştirebilir. */
+  baslangicTuru?: PaylasimTuru | null;
 }
 
 /** Üyelik ekranının adresi; iki yerde (metin ve gezinme) tek dizeden. */
@@ -242,10 +246,13 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
   baslangicDosyalari,
   onMesgulDegisti,
   sabitKitle,
+  baslangicTuru = null,
 }) => {
   const [secilenler, setSecilenler] = React.useState<HazirGorsel[]>([]);
   const [aciklama, setAciklama] = React.useState('');
   const [kitle, setKitle] = React.useState<PaylasimKitlesi>('baglantilarim');
+  /* Tür isteğe bağlı (20270320010000); seçilmezse paylaşım türsüz kalır. */
+  const [tur, setTur] = React.useState<PaylasimTuru | null>(baslangicTuru);
   /*
     ÜYELİK OKUNUYOR — "ALAN TOPLULUĞUM" SEÇENEĞİNİN ÖNKOŞULU
 
@@ -466,6 +473,8 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
       await paylasimOlustur({
         istemciAnahtari: anahtarRef.current as string,
         aciklama,
+        /* Şirket sayfasında tür seçici yok; tür öğrenci topluluğunun süzgeci. */
+        tur: sabitKitle ? null : tur,
         kitle: sabitKitle ?? kitle,
         dosyalar: secilenler.map((gorsel) => ({
           veri: gorsel.veri,
@@ -633,6 +642,41 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
             enFazla={ACIKLAMA_SINIRI}
           />
         </div>
+
+        {/*
+          PAYLAŞIM TÜRÜ (19 Aralık 2026): isteğe bağlı etiket. Topluluk
+          akışındaki Deneyimler / Sorular / Projeler / Etkinlikler süzgeci
+          bunu okuyor. Fotoğraf yine zorunlu (kullanıcı kararı).
+        */}
+        {!sabitKitle && (
+          <fieldset className={`${KART} space-y-2`}>
+            <legend className="text-sm font-bold text-gray-900">
+              Paylaşım türü <span className="font-normal text-gray-500">(isteğe bağlı)</span>
+            </legend>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Paylaşım türü">
+              {PAYLASIM_TURLERI.map((t) => {
+                const secili = tur === t.deger;
+                return (
+                  <button
+                    key={t.deger}
+                    type="button"
+                    role="radio"
+                    aria-checked={secili}
+                    disabled={kilitli}
+                    onClick={() => setTur(secili ? null : t.deger)}
+                    className={`min-h-10 cursor-pointer rounded-full border px-4 text-sm font-semibold ${RENK_GECISI} ${ODAK_HALKASI} ${
+                      secili
+                        ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
+                        : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300'
+                    }`}
+                  >
+                    {t.etiket}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
 
         {/* Şirket sayfasında seçici yok: tek kitle var, seçilecek bir şey yok. */}
         {!sabitKitle && (

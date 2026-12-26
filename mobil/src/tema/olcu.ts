@@ -16,3 +16,12 @@ export const yazi = {
   ikincil: { fontSize: 14, lineHeight: 19, color: renk.ikincil },
   kucuk: { fontSize: 12, lineHeight: 16, color: renk.soluk },
 } as const satisfies Record<string, TextStyle>;
+
+/* Webdeki `shadow-sm`: iOS gölgeyi, Android elevation'ı okuyor. */
+export const golge = {
+  shadowColor: '#000000',
+  shadowOpacity: 0.08,
+  shadowRadius: 2,
+  shadowOffset: { width: 0, height: 1 },
+  elevation: 1,
+} as const;

@@ -2,14 +2,16 @@ import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
-import { BASLIK } from '../src/bilesenler/HesapFormu';
+import { FirsatKarti } from '../src/bilesenler/FirsatKarti';
+import { useFirsatKayitlari } from '../src/bilesenler/ilan-durumu';
 import { IskeletListesi } from '../src/bilesenler/Iskelet';
+import { LOGO_BASLIK } from '../src/bilesenler/Logo';
+import { SayfaBasligi } from '../src/bilesenler/SayfaBasligi';
 import { bosluk, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { kaydedilenFirsatlar, type Firsat } from '../src/veri/firsat';
 import { useOturum } from '../src/veri/hesap';
 import { hataTuru, type KatalogHataTuru } from '../src/veri/katalog';
-import { FirsatKarti } from './firsatlar/[kategori]';
 
 /*
   KAYDEDİLEN FIRSATLAR (mobil B6-2): kaydedilenler.tsx kalıbı. İlanlardan
@@ -24,6 +26,7 @@ type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } |
 export default function KaydedilenFirsatlar() {
   const oturum = useOturum();
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
+  const { gorunum, degistir } = useFirsatKayitlari(kullaniciId);
   const [durum, setDurum] = useState<Durum>({ durum: 'yukleniyor' });
   const [yenileniyor, setYenileniyor] = useState(false);
 
@@ -43,7 +46,7 @@ export default function KaydedilenFirsatlar() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Kaydedilen fırsatlar')} />
+      <Stack.Screen options={LOGO_BASLIK('Kaydedilen fırsatlar')} />
       {oturum.durum === 'misafir' ? (
         <Text style={[yazi.govde, s.bos]}>Kaydettiğin fırsatları görmek için giriş yap.</Text>
       ) : durum.durum === 'yukleniyor' ? (
@@ -55,10 +58,12 @@ export default function KaydedilenFirsatlar() {
       ) : (
         <FlatList
           data={durum.firsatlar}
+          extraData={gorunum}
+          ListHeaderComponent={<SayfaBasligi baslik="Kaydedilen fırsatlar" alt={durum.firsatlar.length ? `${durum.firsatlar.length} fırsat` : undefined} />}
           keyExtractor={(f) => f.id}
           contentContainerStyle={s.icerik}
           ItemSeparatorComponent={() => <View style={{ height: bosluk.m }} />}
-          renderItem={({ item }) => <FirsatKarti firsat={item} />}
+          renderItem={({ item }) => <FirsatKarti firsat={item} kayit={gorunum(item.id)} onKaydet={degistir} />}
           refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
           ListEmptyComponent={
             <Text style={[yazi.govde, s.bos]}>Kaydettiğin fırsat yok. Fırsat ayrıntısındaki “Kaydet” ile buraya ekleyebilirsin.</Text>

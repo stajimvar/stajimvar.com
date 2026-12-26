@@ -15,18 +15,22 @@ import { adYazimi } from '../lib/ad';
 import { ProfilFotografi } from './sosyal/ProfilFotografi';
 import { KapakFotografi } from './sosyal/KapakFotografi';
 import {
-  AVATAR_BINMESI,
-  AVATAR_SATIRI,
   BIYOGRAFI,
   HAP,
-  HAP_SIRASI,
-  KIMLIK_BANDI,
-  META_SATIRI,
   MetaOgesi,
+  OGRENCI_AD,
+  OGRENCI_AD_BLOGU,
+  OGRENCI_AVATAR_BINMESI,
+  OGRENCI_AVATAR_OLCUSU,
+  OGRENCI_AVATAR_SATIRI,
+  OGRENCI_HAP_SIRASI,
+  OGRENCI_KIMLIK_BANDI,
+  OGRENCI_KIMLIK_IZGARASI,
+  OGRENCI_META_SATIRI,
+  OGRENCI_SAYAC_SATIRI,
   OkulKampusBaglantisi,
   SAYAC_ETIKETI,
   SAYAC_OGESI,
-  SAYAC_SATIRI,
   SAYAC_SAYISI,
   TAM_HUCRE,
   YARIM_HUCRE,
@@ -246,6 +250,12 @@ interface Props {
   */
   onDuzenle: () => void;
   onCv?: () => void;
+  /** Kartın içinde, eylem düğmelerinin üstünde ek alan (19 Aralık 2026: arayış anahtarları). */
+  arayisAlani?: React.ReactNode;
+  /** Kalıcı Kurucu Üye rozetleri (kulüp adları); kulüpten ayrılınca da duruyor. */
+  kurucuRozetleri?: string[];
+  /** Kendi profilinde katıldığı kulüp sayısı (20 Aralık 2026): verilirse "takip" yerine "kulüp" sayacı. */
+  kulupSayisi?: number | null;
   onKaydedilenlere?: () => void;
   /** Yönetim paneli — yalnız yöneticide verilir. "Ayarlar ve hareketler"de. */
   onYonetim?: () => void;
@@ -331,6 +341,9 @@ export const ProfilBasligi: React.FC<Props> = ({
   mulakatSayisi,
   onDuzenle,
   onCv,
+  arayisAlani,
+  kurucuRozetleri = [],
+  kulupSayisi = null,
   onKaydedilenlere,
   onYonetim,
   onCikis,
@@ -414,6 +427,15 @@ export const ProfilBasligi: React.FC<Props> = ({
         ...(onCv
           ? [{ anahtar: 'cv', etiket: "CV'ni görüntüle", ikon: <FileText className={ikon} strokeWidth={1.75} />, onClick: menudenGit(onCv) }]
           : []),
+        /* 19 Aralık 2026: kulüplerden ayrılmanın tek yeri (onaylı). */
+        ...(satir
+          ? [{
+              anahtar: 'kulupler',
+              etiket: 'Topluluk ve kulüpler',
+              ikon: <Award className={ikon} strokeWidth={1.75} />,
+              onClick: menudenGit(() => satir.onNavigate('/ayarlar/kulupler')),
+            }]
+          : []),
         ...sosyalOgeler.map((o) => ({
           anahtar: `sosyal-${o.anahtar}`,
           etiket: o.anahtar === 'kaydedilenler' ? 'Kaydedilen paylaşımlar' : o.etiket,
@@ -485,7 +507,7 @@ export const ProfilBasligi: React.FC<Props> = ({
       Her değer çağıranın verdiği GERÇEK veriden; veri yoksa öğe
       çizilmiyor.
     */
-    <Card mobilYuzey className={className}>
+    <Card mobilYuzey className={`max-sm:border-b-0 ${className}`}>
       <ProfilAyarlarSayfasi acik={menuAcik} onKapat={menuKapat} bolumler={ayarBolumleri} />
 
       {/*
@@ -506,9 +528,10 @@ export const ProfilBasligi: React.FC<Props> = ({
 
       {/* ------------------------------------------- kimlik bandı */}
       {/* Kapak yokken kimlik bandının üst boşluğu (avatar binmediği için). */}
-      {!kapakYolu && <div aria-hidden className="h-4 sm:h-6" />}
-      <div className={KIMLIK_BANDI}>
-        <div className={AVATAR_SATIRI}>
+      {!kapakYolu && <div aria-hidden className="h-3 sm:h-4 lg:h-6" />}
+      <div className={OGRENCI_KIMLIK_BANDI}>
+        <div className={OGRENCI_KIMLIK_IZGARASI}>
+        <div className={OGRENCI_AVATAR_SATIRI}>
           {/*
             FOTOĞRAF KAPAĞA YARI YARIYA BİNİYOR. Doluluk halkası daireye
             2×6 piksel ekliyor (92 / 124 / 156), bu yüzden ortak
@@ -534,7 +557,7 @@ export const ProfilBasligi: React.FC<Props> = ({
             demek ve burada hikâye yok; tamamlanma oranı ayarların ilk
             satırında duruyor. Fotoğraf yalnız kapak VARSA ona biniyor.
           */}
-          <div className={kapakYolu ? AVATAR_BINMESI : 'relative shrink-0 self-start'}>
+          <div className={kapakYolu ? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start'}>
           <div className="relative">
             {/*
               BÜYÜTME (kullanıcı isteği, 17 Eylül 2026): fotoğrafa dokununca
@@ -545,7 +568,7 @@ export const ProfilBasligi: React.FC<Props> = ({
               ad={ad}
               yol={sosyalAvatarYolu}
               yedekAdres={avatarUrl}
-              className={`h-20 w-20 rounded-full text-2xl sm:h-28 sm:w-28 sm:text-3xl lg:h-36 lg:w-36 lg:text-4xl ${
+              className={`${OGRENCI_AVATAR_OLCUSU} ${
                 kapakYolu ? 'ring-4 ring-white' : ''
               }`}
               buyutme={{
@@ -584,16 +607,21 @@ export const ProfilBasligi: React.FC<Props> = ({
             menü önce telefonda üst çubuktaki ☰'dan, geniş ekranda adsız bir
             dişliden açılıyordu. Artık her genişlikte avatar satırının
             sağında "Ayarlar" yazan tek düğme; menünün satırları aynı.
+
+            TELEFONDA YALNIZ İKON (23 Aralık 2026, kullanıcı isteği): ad artık
+            avatarın yanında ve yazılı hap onun yerini daraltıyordu.
+            Ad `aria-label`da; `lg` ve üstünde yazı görünüyor.
           */}
-          <div className={HAP_SIRASI}>
+          <div className={OGRENCI_HAP_SIRASI}>
             <button
               type="button"
               onClick={() => setMenuAcik(true)}
               aria-haspopup="dialog"
-              className={HAP}
+              aria-label="Ayarlar"
+              className={`${HAP} max-lg:-mr-2.5 max-lg:w-11 max-lg:border-transparent max-lg:bg-transparent max-lg:px-0 ${kapakYolu ? '' : 'max-lg:-mt-1'}`}
             >
-              <Settings aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              Ayarlar
+              <Settings aria-hidden className="h-4 w-4 shrink-0 max-lg:h-5.5 max-lg:w-5.5" strokeWidth={1.75} />
+              <span className="max-lg:hidden">Ayarlar</span>
             </button>
           </div>
         </div>
@@ -602,7 +630,8 @@ export const ProfilBasligi: React.FC<Props> = ({
           ROZET YOK — UYDURULMADI: bu kart `resmi_mi`yi görmüyor (panel
           satırı taşımıyor); olmayan veriyle tik çizilmiyor.
         */}
-        <h1 className="mt-3 min-w-0 max-w-full break-words text-xl font-extrabold leading-tight tracking-tight text-gray-900 sm:text-2xl">
+        <div className={OGRENCI_AD_BLOGU}>
+        <h1 className={`${OGRENCI_AD} lg:mt-3`}>
           {adYazimi(ad)}
         </h1>
 
@@ -611,7 +640,7 @@ export const ProfilBasligi: React.FC<Props> = ({
           piksel (sm üstünde 24); satır gelince altı kaymıyor.
         */}
         {portfolyo && portfolyo.satir === undefined && (
-          <Skeleton className="mt-0.5 h-5 w-32 sm:h-6" />
+          <Skeleton className="mt-0.5 h-5 w-32 lg:h-6" />
         )}
         {satir?.kullaniciAdi && (
           <a
@@ -622,12 +651,14 @@ export const ProfilBasligi: React.FC<Props> = ({
               olay.preventDefault();
               satir.onNavigate(profilYolu(satir.kullaniciAdi as string));
             }}
-            className={`mt-0.5 block min-w-0 max-w-full truncate text-sm text-gray-600 hover:underline sm:text-base ${ODAK_HALKASI}`}
+            className={`mt-0.5 block min-w-0 max-w-full truncate text-sm text-gray-600 hover:underline lg:text-base ${ODAK_HALKASI}`}
           >
             <span className="select-none">@</span>
             {satir.kullaniciAdi}
           </a>
         )}
+        </div>
+        </div>
 
         {/*
           BİYOGRAFİ — X sırası: ad bloğunun altında, meta satırının üstünde.
@@ -650,7 +681,7 @@ export const ProfilBasligi: React.FC<Props> = ({
           Katılma: satır okunmadıysa aynı yerde iskelet, okunamadıysa HİÇ.
         */}
         {(okul || bolum || sinif || konum || katilma || (portfolyo && portfolyo.satir === undefined)) && (
-          <div className={META_SATIRI}>
+          <div className={OGRENCI_META_SATIRI}>
             {okul && (
               <MetaOgesi ikon={GraduationCap} etiket="Okul">
                 <OkulKampusBaglantisi okul={okul} yol="/kampusum" onNavigate={satir?.onNavigate} />
@@ -680,7 +711,7 @@ export const ProfilBasligi: React.FC<Props> = ({
           sıfır olurdu (hedef hep şirket).
         */}
         {sosyalHucre !== 'yok' && (
-          <div className={SAYAC_SATIRI} aria-busy={sosyalHucre === 'yukleniyor' || undefined}>
+          <div className={OGRENCI_SAYAC_SATIRI} aria-busy={sosyalHucre === 'yukleniyor' || undefined}>
             {sosyalHucre === 'yukleniyor' && (
               <>
                 <SayacIskeleti />
@@ -697,12 +728,16 @@ export const ProfilBasligi: React.FC<Props> = ({
                   href="/baglantilar"
                   onNavigate={satir.onNavigate}
                 />
-                <Sayac
-                  deger={satir.sayaclar.takip}
-                  etiket="takip"
-                  href="/takip"
-                  onNavigate={satir.onNavigate}
-                />
+                {kulupSayisi !== null ? (
+                  <Sayac deger={kulupSayisi} etiket="kulüp" href="/ayarlar/kulupler" onNavigate={satir.onNavigate} />
+                ) : (
+                  <Sayac
+                    deger={satir.sayaclar.takip}
+                    etiket="takip"
+                    href="/takip"
+                    onNavigate={satir.onNavigate}
+                  />
+                )}
               </>
             )}
             {sosyalHucre === 'alinamadi' && (
@@ -716,6 +751,21 @@ export const ProfilBasligi: React.FC<Props> = ({
           (25 Eylül 2026). "Özgeçmiş" önce telefonda yalnız ikonlu mavi bir
           hapdı; ne yaptığı yazmıyordu. İkisi de 44 px, eşit genişlik.
         */}
+        {kurucuRozetleri.length > 0 && (
+          <ul aria-label="Rozetler" className="mt-3 flex flex-wrap gap-1.5">
+            {kurucuRozetleri.map((ad) => (
+              <li
+                key={ad}
+                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900"
+              >
+                <Award aria-hidden className="h-3.5 w-3.5" /> Kurucu Üye · {ad}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {arayisAlani && <div className="mt-3">{arayisAlani}</div>}
+
         <div className={`${ZIYARETCI_EYLEMLERI} sm:max-w-md`}>
           <button type="button" onClick={onDuzenle} className={`${HAP} ${onCv ? YARIM_HUCRE : TAM_HUCRE}`}>
             Profili düzenle

@@ -7,7 +7,7 @@ import { ALAN, ETIKET, HATA, IPUCU, YILLAR } from './form-siniflari';
   PROFİL DÜZENLEME — ORTAK PARÇALAR (11 Ekim 2026)
 
   Bütün bölümler tek bir taslağı düzenliyor (`lib/profil-taslagi.mjs`);
-  kayıt en sonda "Tüm değişiklikleri kaydet" ile. Bölümler taslağı
+  kayıt en sonda "Değişiklikleri Kaydet" ile. Bölümler taslağı
   `degistir` ile güncelliyor, hataları `hata(alanKimligi)` ile okuyor.
 */
 
@@ -134,7 +134,7 @@ export const DevamKutusu: React.FC<{ isaretli: boolean; onDegis: (v: boolean) =>
   onDegis,
   metin = 'Devam ediyorum',
 }) => (
-  <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-gray-900">
+  <label className="flex min-h-11 lg:min-h-8 cursor-pointer items-center gap-2.5 text-sm font-semibold text-gray-900">
     <input
       type="checkbox"
       checked={isaretli}

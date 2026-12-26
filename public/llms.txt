@@ -1,0 +1,47 @@
+# StajımVar
+
+> StajımVar (stajimvar.com), Türkiye'deki üniversite öğrencileri ve yeni mezunlar için staj ilanı sitesi. İlanların çoğu şirketlerin kendi kariyer sayfalarından derleniyor, bir kısmını işverenler doğrudan yayımlıyor. Kaynağı doğrulanmayan kayıt listeye girmiyor; kapanan ilan listeden düşüyor. Sitede ayrıca burslar, staj rehberleri ve staj hesaplama araçları var. Siteyi kullanmak ücretsiz.
+
+İlanların çoğunda başvuru şirketin kendi sayfasında yapılıyor. StajımVar'da yayımlayan işverenlerin ilanlarına site içinden başvurulabiliyor. Sayılar ve ilanlar sürekli değişiyor; güncel bilgi için sayfaların kendisine bakın.
+
+## Staj ilanları
+
+- [Güncel staj ilanları](https://stajimvar.com/staj-ilanlari): Türkiye'deki açık staj ilanları; şehir, bölüm ve staj türüne göre süzülebiliyor.
+- [Tüm ülkelerden açık ilanlar](https://stajimvar.com/staj-ilanlari/sayfa/1): yurt dışı dahil bütün açık ilanlar, sayfa sayfa.
+- [İstanbul staj ilanları](https://stajimvar.com/staj-ilanlari/istanbul)
+- [Yaz stajı ilanları](https://stajimvar.com/staj-ilanlari/yaz-staji)
+- [Bölüme göre staj](https://stajimvar.com/bolumler): her bölüm için staj nerede yapılır, stajyer ne iş yapar ve o alandaki açık ilanlar.
+- [Büyük işverenlerde staj](https://stajimvar.com/staj-programlari): stajyer alımını kendi kariyer sayfasından yapan büyük kurumlar.
+- [Staj ilanları raporu](https://stajimvar.com/staj-raporu): yayındaki ilanlardan hesaplanan şehir, ülke, ücret ve uzaktan çalışma istatistikleri; kaynak gösterilerek kullanılabilir.
+
+## Rehberler
+
+- [Staj rehberleri](https://stajimvar.com/rehber): staj bulma, CV, başvuru, zorunlu staj, sigorta, staj ücreti, KYK ve burs konularında rehberler.
+- [Zorunlu staj rehberi](https://stajimvar.com/rehber/zorunlu-staj-rehberi)
+- [Staj nasıl bulunur?](https://stajimvar.com/rehber/staj-nasil-bulunur)
+- [Staj sigortasını kim yapar?](https://stajimvar.com/rehber/staj-sigortasi-kim-yapar)
+- [Staj ücreti nasıl hesaplanır?](https://stajimvar.com/rehber/staj-ucreti-nasil-hesaplanir)
+- [Erasmus+ staj hareketliliği](https://stajimvar.com/rehber/erasmus-staj-hareketliligi)
+
+## Burslar ve fırsatlar
+
+- [Fırsatlar](https://stajimvar.com/firsatlar): burslar, yarışmalar ve yurt dışı programları.
+- [Burslar](https://stajimvar.com/burslar)
+- [KYK](https://stajimvar.com/kyk)
+
+## Araçlar
+
+- [Staj ücreti hesaplama](https://stajimvar.com/araclar/staj-ucreti-hesaplama)
+- [Staj günü hesaplama](https://stajimvar.com/araclar/staj-gunu-hesaplama)
+
+## İşverenler ve kariyer merkezleri
+
+- [İşverenler için](https://stajimvar.com/isveren): şirket sayfasını sahiplenip ücretsiz staj ilanı yayımlama.
+- [Kariyer merkezleri için](https://stajimvar.com/kariyer-merkezleri-icin)
+- [Üniversite kariyer merkezleri](https://stajimvar.com/universite-kariyer-merkezleri)
+
+## Diğer
+
+- [Hakkımızda](https://stajimvar.com/hakkimizda)
+- [İletişim](https://stajimvar.com/iletisim)
+- [Site haritası](https://stajimvar.com/sitemap.xml)

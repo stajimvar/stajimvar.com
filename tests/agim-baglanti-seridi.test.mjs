@@ -65,7 +65,8 @@ test('süzme, Tümü ve küre çevirme kalktı (kullanıcı kararı 24 Eylül 20
   assert.doesNotMatch(AGIM, /seciliKisi|gorunenAkis|kureDurumu|kure-donusu|kureDokunusu|donukKure/);
   assert.doesNotMatch(AGIM, /Bu kişinin akışında paylaşımı yok/);
   /* Faz C (8 Aralık 2026): akış mesleki alana daraltılıyor (`gosterilenAkis`); kişi süzgeci yine yok. */
-  assert.match(AGIM, /\{gosterilenAkis\.map\(\(p\) => \(\s*<AkisKarti/);
+  /* 21 Aralık 2026: telefonda ikinci paylaşımdan sonra kulüp/kişi önerileri (Fragment); akış yine tam akış. */
+  assert.match(AGIM, /\{gosterilenAkis\.map\(\(p, sira\) => \(\s*<React\.Fragment key=\{p\.id\}>\s*<AkisKarti/);
   assert.match(
     AGIM,
     /<BaglantiSeridi\s+kisiler=\{baglantilar\}\s+bekleyenIstek=\{bekleyenIstek\}\s+onBaglantilar=\{\(\) => onNavigate\('\/agim\/baglantilar'\)\}\s+onNavigate=\{onNavigate\}\s*\/>/,

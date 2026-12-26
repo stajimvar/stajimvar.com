@@ -103,7 +103,7 @@ export async function tumunuOkunduYap(istemci = supabaseAl()): Promise<number> {
   dışında (başkasının profili, şirket, yönetim) ekran yok.
   Uydurma bir ekran açmak yerine null: satır yalnız okundu olur.
   Mesajlar (B6-4): sunucunun ürettiği üç biçim (20270307010000,
-  20270310010000) Mesajlar sekmesine gider. /mesajlar/<kullanıcı adı>
+  20270310010000) Mesajlar ekranına gider. /mesajlar/<kullanıcı adı>
   web'de bir sohbet; mobilde kullanıcı adından sohbete eşleme yok,
   tahminle yanlış sohbet açmak yerine gelen kutusu açılır.
   Topluluk (B6-5): /paylasim/<uuid> uygulama içi ayrıntıya; /agim ve

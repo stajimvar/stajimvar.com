@@ -67,7 +67,7 @@ test('şeritte sayı gösterimi erişilebilir çiziyor', () => {
     gösteriyor. Kural (kure-donusu.mjs) ve ekran okuyucu duyurusu aynı.
   */
   const serit = oku('src/components/SirketSeridi.tsx');
-  assert.match(serit, /donukMu \? `\$\{b\.etiket\} · \$\{sayiMetni\(donukSayi\)\}` : b\.etiket/);
+  assert.match(serit, /donukMu\s*\? uygun\s*\? `\$\{sayiMetni\(donukSayi\)\} ilan`\s*: `\$\{b\.etiket\} · \$\{sayiMetni\(donukSayi\)\}`/);
   assert.match(serit, /aria-live="polite"/);
   const gorunum = oku('src/components/MatchedInternshipsView.tsx');
   assert.match(gorunum, /kureSayisi\(/);

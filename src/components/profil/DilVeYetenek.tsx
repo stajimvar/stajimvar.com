@@ -29,13 +29,13 @@ export const DilListesi: React.FC<BolumProps> = ({ t, degistir, hata }) => {
   return (
     <div className="space-y-3">
       {t.diller.length > 0 && (
-        <ul className="space-y-3">
+        <ul className="space-y-3 lg:space-y-2">
           {t.diller.map((l) => {
             const adHata = hata(`dil-${l.id}-ad`);
             const seviyeHata = hata(`dil-${l.id}-seviye`);
             const eskiSeviye = l.seviye && !DIL_SEVIYELERI.some((s: { deger: string }) => s.deger === l.seviye);
             return (
-              <li key={l.id} className="rounded-xl border border-gray-200 p-3">
+              <li key={l.id} className="rounded-xl border border-gray-200 p-3 lg:p-2">
                 <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_auto] sm:items-start">
                   <div className="min-w-0">
                     <label htmlFor={`dil-${l.id}-ad`} className="sr-only">
@@ -117,7 +117,7 @@ export const DilListesi: React.FC<BolumProps> = ({ t, degistir, hata }) => {
 
   Dokun: seçilir (mavi). Tekrar dokun: kalkar. Ara ya da listede olmayanı
   ekle. Seçimler taslakta toplanıyor; tek tek kaydedilmiyor, en sonda
-  "Tüm değişiklikleri kaydet" ile. Hazır liste bölüme göre SINIRLANMIYOR;
+  "Değişiklikleri Kaydet" ile. Hazır liste bölüme göre SINIRLANMIYOR;
   gruplar yalnız bulmayı kolaylaştırıyor. Tamamen isteğe bağlı.
 */
 const YETENEK_GRUP_ADLARI = YETENEK_GRUPLARI.map((g) => ({ baslik: g.baslik, ogeler: g.ogeler.map((o) => o.ad) }));
@@ -127,14 +127,20 @@ export const YetenekVeIlgi: React.FC<BolumProps> = ({ t, degistir, hata }) => {
   const ilgiHata = hata('ilgi-sec-ara');
   const ilgiDolu = t.ilgiler.length >= ILGI_SINIRI;
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h3 className="text-sm font-bold text-gray-900">Yetenekler</h3>
-        <p className={IPUCU}>
-          Dokunarak seç ya da kaldır; listede olmayanı arama kutusuna yazıp ekle. {t.yetenekler.length > 0 && `${t.yetenekler.length} seçili.`}
-        </p>
+    <div className="space-y-4 lg:space-y-3">
+      <div>
         <EtiketSecici
           kimlik="yetenek-sec"
+          ilkGrupAcik
+          baslik={
+            <>
+              <h3 className="text-sm font-bold text-gray-900">
+                Yetenekler
+                {t.yetenekler.length > 0 && <span className="font-medium text-gray-600"> · {t.yetenekler.length} seçili</span>}
+              </h3>
+              <p className="text-xs text-gray-600">Dokunarak seç ya da kaldır; listede olmayanı yazıp ekle.</p>
+            </>
+          }
           gruplar={YETENEK_GRUP_ADLARI}
           secili={t.yetenekler}
           onSec={(ad) =>
@@ -144,11 +150,18 @@ export const YetenekVeIlgi: React.FC<BolumProps> = ({ t, degistir, hata }) => {
           aramaYeri="Yetenek ara ya da ekle"
         />
       </div>
-      <div className="space-y-2">
-        <h3 className="text-sm font-bold text-gray-900">İlgi alanları</h3>
-        <p className={IPUCU}>CV’nin sol sütununda görünür; istersen CV ayarlarından gizleyebilirsin.</p>
+      <div className="border-t border-gray-100 pt-3">
         <EtiketSecici
           kimlik="ilgi-sec"
+          baslik={
+            <>
+              <h3 className="text-sm font-bold text-gray-900">
+                İlgi alanları
+                {t.ilgiler.length > 0 && <span className="font-medium text-gray-600"> · {t.ilgiler.length} seçili</span>}
+              </h3>
+              <p className="text-xs text-gray-600">CV’nin sol sütununda görünür; istersen CV ayarlarından gizleyebilirsin.</p>
+            </>
+          }
           gruplar={[{ baslik: 'Öneriler', ogeler: ILGI_ALANLARI }]}
           secili={t.ilgiler}
           onSec={(ad) =>

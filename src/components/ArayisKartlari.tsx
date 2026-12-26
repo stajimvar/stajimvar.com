@@ -14,6 +14,7 @@ import {
   guncellik,
 } from '../lib/arayis-tercihleri.mjs';
 import { HEDEF_POZISYONLAR } from '../lib/pozisyonlar.mjs';
+import { useGenisEkran } from './sosyal/useGenisEkran';
 
 /**
  * İŞ ARIYORUM / STAJ ARIYORUM
@@ -302,6 +303,36 @@ const TercihFormu: React.FC<{
 };
 
 /*
+  KÜÇÜK ANAHTAR (19 Aralık 2026): profil kartının içindeki sıkışık arayış
+  satırı için hap biçimi. Durumu yine yalnız anahtar taşıyor (role="switch").
+
+  23 Aralık 2026: `lg` altında iki anahtar eşit sütun ve 36 piksel yüksek;
+  `after` kutusu dokunma alanını 44 piksele tamamlıyor.
+*/
+const KucukAnahtar: React.FC<{
+  acik: boolean;
+  bekliyor: boolean;
+  etiket: string;
+  degistir: () => void;
+}> = ({ acik, bekliyor, etiket, degistir }) => (
+  <button
+    type="button"
+    role="switch"
+    onClick={degistir}
+    disabled={bekliyor}
+    aria-checked={acik}
+    className={`relative inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold transition-colors max-lg:min-h-9 max-lg:justify-between max-lg:after:absolute max-lg:after:-inset-x-px max-lg:after:-inset-y-[5px] max-lg:after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-60 ${
+      acik ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+    }`}
+  >
+    {etiket}
+    <span aria-hidden className={`h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors ${acik ? 'bg-blue-600' : 'bg-gray-300'}`}>
+      <span className={`block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${acik ? 'translate-x-4' : ''}`} />
+    </span>
+  </button>
+);
+
+/*
   METİN SOLDA, ANAHTAR SAĞDA (mobil sadeleştirme, 25 Eylül 2026)
 
   Solda açıkken maviye dönen büyük onay kutusu vardı ve sağdaki anahtarla
@@ -358,7 +389,17 @@ export const ArayisKartlari: React.FC<{
   /* 20270310010000: isteğe bağlı tercihler ve güncellik damgaları. */
   tercihler?: ArayisTercihleri;
   guncellikDamgalari?: ArayisGuncelligi;
-}> = ({ ogrenciId, isArayan, stajArayan, onDegisti, tercihler, guncellikDamgalari }) => {
+  /**
+   * PROFİL KARTININ İÇİNDE (19 Aralık 2026, kullanıcı isteği: bölüm profilde
+   * çok yer kaplıyor, paylaşımların önüne geçiyordu). Anahtarlar tek satır
+   * hap; tercih formları ve rıza metninin tamamı "Tercihler ve gizlilik"
+   * altında. Güncellik sorusu, otomatik kapanma notu ve hata her zaman
+   * görünür; rızanın özü tek cümle olarak da her zaman yazıyor.
+   */
+  kompakt?: boolean;
+}> = ({ ogrenciId, isArayan, stajArayan, onDegisti, tercihler, guncellikDamgalari, kompakt = false }) => {
+  const [ayrintiAcik, setAyrintiAcik] = React.useState(false);
+  const genisEkran = useGenisEkran();
   const [bekliyor, setBekliyor] = React.useState<'is' | 'staj' | null>(null);
   const [hata, setHata] = React.useState<string | null>(null);
   const [damga, setDamga] = React.useState<ArayisGuncelligi>(guncellikDamgalari ?? {});
@@ -432,6 +473,71 @@ export const ArayisKartlari: React.FC<{
       </p>
     );
   };
+
+  if (kompakt) {
+    /*
+      TEK DÜĞME, İKİ YER: geniş ekranda anahtarların satırında; `lg` altında
+      görünürlük cümlesinin sonunda, çünkü iki eşit sütunda üçüncü bir öğe
+      boş bir satır açıyordu (23 Aralık 2026). `after` kutusu satır içindeki
+      düğmeyi 44 piksellik dokunma alanına tamamlıyor.
+    */
+    const ayrintiDugmesi = (
+      <button
+        type="button"
+        onClick={() => setAyrintiAcik((a) => !a)}
+        aria-expanded={ayrintiAcik}
+        className={`cursor-pointer text-xs font-bold text-blue-700 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          genisEkran
+            ? 'inline-flex min-h-10 items-center px-1'
+            : "relative whitespace-nowrap after:absolute after:-bottom-2 after:-top-5 after:inset-x-0 after:content-['']"
+        }`}
+      >
+        {ayrintiAcik ? 'Tercihleri gizle' : 'Tercihler ve gizlilik'}
+      </button>
+    );
+    return (
+      <section aria-label="Arayış durumu" className="space-y-2">
+        <div className="grid grid-cols-2 gap-2 sm:max-w-md lg:flex lg:max-w-none lg:flex-wrap lg:items-center">
+          <KucukAnahtar acik={stajArayan} bekliyor={bekliyor === 'staj'} etiket="Staj arıyorum" degistir={() => void degistir('staj')} />
+          <KucukAnahtar acik={isArayan} bekliyor={bekliyor === 'is'} etiket="İş arıyorum" degistir={() => void degistir('is')} />
+          {genisEkran && ayrintiDugmesi}
+        </div>
+        {/* Rızanın özü her zaman görünür; tamamı "Tercihler ve gizlilik" altında. */}
+        <p className="text-xs leading-relaxed text-gray-500">
+          {acikVar ? 'Açık: ' : 'Açarsan '}yalnız StajımVar’ın doğruladığı şirketler seni ilgili listede görür ve sana mesaj atabilir.
+          {!genisEkran && <> {ayrintiDugmesi}</>}
+        </p>
+        {stajArayan && stajG.durum === 'soru' && (
+          <GuncellikSeridi baslik="Hâlâ staj arıyor musun?" sonGun={stajG.sonGun} bekliyor={onayBekliyor === 'staj'} onayla={() => void onayla('staj')} />
+        )}
+        {isArayan && isG.durum === 'soru' && (
+          <GuncellikSeridi baslik="Hâlâ iş arıyor musun?" sonGun={isG.sonGun} bekliyor={onayBekliyor === 'is'} onayla={() => void onayla('is')} />
+        )}
+        {!stajArayan && otomatikNotu(damga.stajOtomatikPasifAt, 'Staj')}
+        {!isArayan && otomatikNotu(damga.isOtomatikPasifAt, 'İş')}
+        {hata && (
+          <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{hata}</p>
+        )}
+        {ayrintiAcik && (
+          <div className="space-y-2 pt-1">
+            {stajArayan && <TercihFormu tur="staj" ilk={kayitli} kaydet={tercihKaydet} />}
+            {isArayan && <TercihFormu tur="is" ilk={kayitli} kaydet={tercihKaydet} />}
+            <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm leading-5 text-gray-700">
+              {acikVar ? 'Şu an' : 'Açarsan'} yalnızca <strong>StajımVar’ın doğruladığı
+              şirketler</strong> seni ilgili listede görebilir ve {PAYLASILAN} onlara
+              görünür. Aynı şirketler sana <strong>StajımVar üzerinden mesaj</strong> da
+              gönderebilir; mesajları Mesajlar kutunda görür, yanıtlamak zorunda
+              kalmadan silebilir ya da göndereni engelleyebilirsin. İstediğin an
+              kapatabilirsin; kapattığın anda listeden düşersin ve yeni mesaj almazsın
+              (başlamış bir yazışma sürer, onu engelleyerek bitirebilirsin). Listede
+              güncel kalman için 30 günde bir hâlâ arayıp aramadığını sorarız; 45 gün
+              yanıt vermezsen arayışın kendiliğinden kapanır.
+            </p>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     /* `pt-4`: telefonda profil kartı kenarsız; başlık üstteki çizgiye yapışmasın. */

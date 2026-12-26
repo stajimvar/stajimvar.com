@@ -31,7 +31,9 @@ import {
   paylasimMenusu,
   resmiSessizeAl,
   type SecilenGorsel,
+  yaziPaylas,
 } from '../src/veri/topluluk';
+import { baglantiKur, kisiOnerileriGetir } from '../src/veri/kisi-onerileri';
 
 jest.mock('expo-secure-store', () => ({}));
 
@@ -543,4 +545,70 @@ test('paylaşım zamanı: mikro saniyeli damga okunur; eski tarih toLocale\'e gi
     Date.prototype.toLocaleDateString = yerel;
   }
   expect(paylasimZamani('bozuk', simdi)).toBe('');
+});
+
+/* ------------------------------------- yazı paylaşımı ve kişi önerileri */
+
+describe('yazı paylaşımı', () => {
+  const baslat = (ad: string) => (ad === 'sosyal_paylasim_baslat' ? TASLAK : { data: null, error: null });
+
+  test('baslat → tür → tamamla, medya boş; tür kendi taslağına yazılıyor', async () => {
+    const { istemci, rpc, zincirler, olaylar } = sahte({ rpc: baslat, tablo: () => ({ data: [{ id: P1 }], error: null }) });
+    expect(await yaziPaylas({ istemciAnahtari: 'k', metin: '  Selam ', kitle: 'baglantilarim', tur: 'soru' }, istemci)).toBe(P1);
+    expect(rpc).toHaveBeenCalledWith('sosyal_paylasim_baslat', { p_istemci_anahtari: 'k', p_aciklama: 'Selam', p_kitle: 'baglantilarim' });
+    expect(zincirler[0].tablo).toBe('posts');
+    expect(zincirler[0].update).toHaveBeenCalledWith({ tur: 'soru' });
+    expect(zincirler[0].eq).toHaveBeenCalledWith('id', P1);
+    expect(rpc).toHaveBeenLastCalledWith('sosyal_paylasim_tamamla', { p_post_id: P1, p_medya: [] });
+    expect(olaylar).not.toContain('upload');
+  });
+
+  test.each([
+    ['   ', 'yazi-bos'],
+    ['a'.repeat(281), 'yazi-280'],
+    ['siktir git', 'paylasim-uygunsuz'],
+  ])('kural dışı metin istek atılmadan durur: %#', async (metin, kod) => {
+    const { istemci, rpc } = sahte();
+    await expect(yaziPaylas({ istemciAnahtari: 'k', metin, kitle: 'baglantilarim' }, istemci)).rejects.toMatchObject({ kod });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test('tür yazılamazsa (sıfır satır) paylaşım tamamlanmaz, taslak iptal edilir', async () => {
+    const { istemci, olaylar } = sahte({ rpc: baslat, tablo: () => ({ data: [], error: null }) });
+    await expect(yaziPaylas({ istemciAnahtari: 'k', metin: 'Selam', kitle: 'baglantilarim', tur: 'proje' }, istemci)).rejects.toBeInstanceOf(SosyalHata);
+    expect(olaylar).toEqual(['rpc:sosyal_paylasim_baslat', 'rpc:sosyal_paylasim_iptal']);
+  });
+});
+
+describe('kişi önerileri', () => {
+  const kisi = (id: string, ad: string | null) => ({ profile_id: id, username: id, gorunen_ad: ad, avatar_path: null });
+  const tablo = (ad: string, sira: number) => {
+    if (ad === 'bolum_mesleki_alanlari') return sira === 1 ? { data: { mesleki_alanlar: { id: 'a1', ad: 'Yazılım' } }, error: null } : { data: [{ department_id: 'd1' }], error: null };
+    if (ad === 'connections') return { data: [{ requester_id: BEN, addressee_id: 'bagli' }, { requester_id: 'isteyen', addressee_id: BEN }], error: null };
+    return { data: [kisi(BEN, 'Ben'), kisi('bagli', 'B'), kisi('isteyen', 'İ'), kisi('adsiz', null), kisi('kapali', 'K'), kisi('uygun', 'Uygun Kişi')], error: null };
+  };
+
+  test('kendim, kaydım olanlar, adsızlar ve kuralın kapattıkları dışarıda', async () => {
+    const { istemci, rpc } = sahte({ tablo, rpc: (_ad, arg) => ({ data: (arg as { hedef: string }).hedef === 'uygun' ? 'yok' : 'engel', error: null }) });
+    const l = await kisiOnerileriGetir(BEN, 'd1', istemci);
+    expect(l.map((k) => [k.gorunenAd, k.alanAdi])).toEqual([['Uygun Kişi', 'Yazılım']]);
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+
+  test('bölüm yoksa istek yok; bağlantı kayıtları okunamazsa öneri yok', async () => {
+    const bos = sahte();
+    expect(await kisiOnerileriGetir(BEN, null, bos.istemci)).toEqual([]);
+    expect(bos.from).not.toHaveBeenCalled();
+    const { istemci, rpc } = sahte({ tablo: (ad, s) => (ad === 'connections' ? { data: null, error: { message: 'x' } } : tablo(ad, s)) });
+    expect(await kisiOnerileriGetir(BEN, 'd1', istemci)).toEqual([]);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  test('bağlantı isteği: durum yazılmıyor, kodlar web cümlesi', async () => {
+    const tamam = sahte({ tablo: () => ({ error: null }) });
+    await baglantiKur(BEN, YAZAR, tamam.istemci);
+    expect(tamam.zincirler[0].insert).toHaveBeenCalledWith({ requester_id: BEN, addressee_id: YAZAR });
+    const red = sahte({ tablo: () => ({ error: { code: '23505' } }) });
+    await expect(baglantiKur(BEN, YAZAR, red.istemci)).rejects.toThrow('Bu kişiyle zaten bir bağlantı kaydın var.');
+  });
 });

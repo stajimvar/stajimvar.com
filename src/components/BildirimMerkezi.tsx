@@ -60,7 +60,8 @@ function turSimgesi(tur: string) {
     : tur === 'yeni_basvuru' ? Briefcase
     /* Takip de kişiye dair bir olay: belge simgesine düşüyordu, oysa ortada belge yok. */
     : tur === 'baglanti_istegi' || tur === 'baglanti_kabul' || tur === 'takip' ? UserPlus
-    : tur === 'paylasim_begeni' ? Heart
+    : tur === 'paylasim_begeni' || tur === 'yorum_begeni' ? Heart
+    : tur === 'paylasim_yorum' || tur === 'yorum_yanit' ? MessageCircle
     /* Mesaj ve mesaj isteği (20270307010000): metin yok, yalnız kim yazdı. */
     : mesajBildirimiMi(tur) ? MessageCircle
     /* Şirket başvuruyu açtı: belge değil, bir bakış. Rozette logonun köşesinde. */
@@ -217,7 +218,7 @@ function BildirimIkonu({
     bilinmiyorsa ya da profili görünmüyorsa tür simgesi.
   */
   if (kisi) {
-    const begeni = tur === 'paylasim_begeni';
+    const begeni = tur === 'paylasim_begeni' || tur === 'yorum_begeni';
     return (
       <span className="relative h-14 w-14 shrink-0 sm:h-11 sm:w-11">
         <ProfilFotografi

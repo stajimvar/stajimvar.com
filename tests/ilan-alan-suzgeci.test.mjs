@@ -179,7 +179,7 @@ test('toplu davranışlar alanı da kapsıyor: sayaç, temizle, boş sonuç çip
 });
 
 test('alan seçiliyken "Bu aramayı kaydet" çizilmiyor (sözleşme alanı taşımıyor)', () => {
-  assert.match(gorunum, /\{onToast && seciliAlanlar\.length === 0 && \(/);
+  assert.match(gorunum, /\{onToast && seciliAlanlar\.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && \(/);
 });
 
 test('eski "sektör verimiz yok" gerekçesi kaldırıldı', () => {

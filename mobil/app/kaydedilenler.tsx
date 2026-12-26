@@ -1,10 +1,15 @@
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
-import { BASLIK } from '../src/bilesenler/HesapFormu';
+import { GirisGerek } from '../src/bilesenler/GirisGerek';
+import { useBasvurular, useKayitlar, useOnayliSirketler } from '../src/bilesenler/ilan-durumu';
 import { IlanKarti } from '../src/bilesenler/IlanKarti';
 import { IskeletListesi } from '../src/bilesenler/Iskelet';
+import { LOGO_BASLIK } from '../src/bilesenler/Logo';
+import { SayfaBasligi } from '../src/bilesenler/SayfaBasligi';
+import { ilaniAc } from '../src/bilesenler/yonlendirme';
+import { basvurulduMu } from '../src/ortak/ortak';
 import { bosluk, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { useOturum } from '../src/veri/hesap';
@@ -14,7 +19,8 @@ import { kayitliIlanlar } from '../src/veri/kayitli';
 /*
   KAYDEDİLEN İLANLAR (mobil B4-3): kaydedilmiş ve yayındaki ilanlar
   (web'in sayım kuralı). Ekrana her dönüşte yenilenir; karta dokununca
-  ilan ayrıntısı açılır.
+  ilan ayrıntısı açılır. Kart İlanlar'dakiyle aynı; işaret kaldırılınca
+  satır ekran yenilenene kadar yerinde kalır, yanlış dokunuş geri alınabilir.
 */
 type Durum = { durum: 'yukleniyor' } | { durum: 'hata'; tur: KatalogHataTuru } | { durum: 'veri'; ilanlar: IlanOzeti[] };
 
@@ -23,6 +29,10 @@ export default function Kaydedilenler() {
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
   const [durum, setDurum] = useState<Durum>({ durum: 'yukleniyor' });
   const [yenileniyor, setYenileniyor] = useState(false);
+
+  const { gorunum, degistir } = useKayitlar(kullaniciId);
+  const basvurular = useBasvurular(kullaniciId);
+  const onaylilar = useOnayliSirketler();
 
   const yukle = useCallback(
     (yenileme = false) => {
@@ -40,8 +50,10 @@ export default function Kaydedilenler() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Kaydedilen ilanlar')} />
-      {durum.durum === 'yukleniyor' ? (
+      <Stack.Screen options={LOGO_BASLIK('Kaydedilen ilanlar')} />
+      {oturum.durum === 'misafir' ? (
+        <GirisGerek baslik="Kaydedilen ilanlar" metin="Kaydettiğin ilanları görmek için giriş yap." />
+      ) : durum.durum === 'yukleniyor' ? (
         <View style={s.icerik}>
           <IskeletListesi adet={3} />
         </View>
@@ -52,9 +64,17 @@ export default function Kaydedilenler() {
           data={durum.ilanlar}
           keyExtractor={(i) => i.id}
           contentContainerStyle={s.icerik}
+          ListHeaderComponent={<SayfaBasligi baslik="Kaydedilen ilanlar" />}
           ItemSeparatorComponent={() => <View style={{ height: bosluk.m }} />}
           renderItem={({ item }) => (
-            <IlanKarti ilan={item} onPress={() => router.push({ pathname: '/ilan/[id]', params: { id: item.id } })} />
+            <IlanKarti
+              ilan={item}
+              onPress={() => ilaniAc(item.id)}
+              kayit={gorunum(item.id)}
+              onKaydet={() => degistir(item.id)}
+              onayli={onaylilar.has(item.ham.companyId ?? '')}
+              basvuruldu={basvurulduMu(item.ham, kullaniciId, basvurular)}
+            />
           )}
           refreshControl={<RefreshControl refreshing={yenileniyor} onRefresh={() => yukle(true)} colors={[renk.vurgu]} tintColor={renk.vurgu} />}
           ListEmptyComponent={

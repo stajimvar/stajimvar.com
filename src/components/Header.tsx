@@ -18,6 +18,7 @@ import {
   X,
   UserRound,
   Heart,
+  House,
 } from 'lucide-react';
 import { StudentProfile, CompanyAccount } from '../types';
 import { SIRKET_KENAR_GUCLU, SIRKET_ROZET, SIRKET_VURGU_KOYU } from '../sirket/renk';
@@ -96,6 +97,10 @@ interface HeaderProps {
   onOpenGuides?: () => void;
   /** Öğrenci fırsatları merkezi. */
   onOpenOpportunities?: () => void;
+  /** Masaüstü "Staj İlanları" sekmesi: /staj-ilanlari'na gider (ana sayfa artık vitrin). */
+  onOpenStajIlanlari?: () => void;
+  /** Masaüstü "Ana Sayfa" sekmesi: adresi / yapar. Yalnız sekme durumunu değiştirmek /staj-ilanlari'nda hiçbir şey yapmıyordu. */
+  onOpenAnaSayfa?: () => void;
   /** İşveren kapısı: şirket sayfasını sahiplenme akışı. */
   onOpenEmployer?: () => void;
   /** İşveren metinleriyle açılan giriş penceresi. */
@@ -251,6 +256,8 @@ export const Header: React.FC<HeaderProps> = ({
   sosyalAvatarYolu = null,
   onOpenGuides,
   onOpenOpportunities,
+  onOpenStajIlanlari,
+  onOpenAnaSayfa,
   onOpenEmployer,
   onOpenEmployerLogin,
   bulunulanYol = '/',
@@ -681,6 +688,16 @@ export const Header: React.FC<HeaderProps> = ({
     stajIlanlarindaMi ||
     (!rehberdeMi && !firsatlardaMi && !kurumsalSayfada && !sosyaldeMi && !kampustaMi && activeTab === 'internships');
   /*
+    MASAÜSTÜ "ANA SAYFA" SEKMESİ (17 Aralık 2026, kullanıcı kararı)
+
+    Geniş ekranda ana sayfa artık ilan listesi değil, dinamik vitrin
+    (components/anasayfa/AnaSayfaVitrini). Masaüstünde "/" kendi
+    sekmesinde yanıyor; "Staj İlanları" yalnız ilan listesinde. Telefonun
+    alt menüsü değişmedi: orada "İlanlar" hâlâ "/" ve `ilanlardaMi`.
+  */
+  const anaSayfadaMi = bulunulanYol === '/' && ilanlardaMi && !stajIlanlarindaMi;
+  const masaustuIlanlardaMi = ilanlardaMi && !anaSayfadaMi;
+  /*
     Birleşik profil ekranının KENDİ ADRESİ var (/cv, /cv/yazdir). Alt
     menüdeki Profil oraya gidiyor ama seçili vurgusu yalnızca
     `activeTab === 'profile'`e bakıyordu: kullanıcı Profil'e basıp /cv'ye
@@ -812,6 +829,17 @@ export const Header: React.FC<HeaderProps> = ({
     Masaüstünde düğme zaten `lg:hidden`.
   */
   const zilVarMi = Boolean(isLoggedIn && onBildirimAc);
+  /*
+    ANA SAYFADA ÜST ARAMA SİMGESİ YOK (kullanıcı isteği, 16 Aralık 2026)
+
+    İlanlar ana sayfası (/) telefonda üst kartın hemen altında kendi geniş
+    arama kutusunu çiziyor; sağ köşedeki simge aynı aramayı ikinci kez
+    sunuyordu. Orada simge çizilmiyor; süzgeç simgesi solda kalıyor.
+    Diğer sayfalarda (/staj-ilanlari dahil) simge yerinde.
+  */
+  const anaSayfaKendiAramasiVar = bulunulanYol === '/' && activeTab === 'internships' && !profilKisiAramasi;
+  /* /staj-ilanlari telefonunda arama kutusu sayfanın kendisinde (MobilIlanUstu); tablette simge duruyor. */
+  const telefondaSayfaKutusuVar = stajIlanlarindaMi && !profilKisiAramasi;
   const aramaDugmesi = sayfaAramasi || profilKisiAramasi ? (
     <button
       type="button"
@@ -827,7 +855,7 @@ export const Header: React.FC<HeaderProps> = ({
       }}
       aria-label={aramaAcik ? 'Aramayı kapat' : (sayfaAramasi?.yerTutucu ?? 'Kişi ara')}
       aria-expanded={aramaAcik}
-      className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-gray-100 lg:hidden"
+      className={`relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-gray-700 transition-colors hover:bg-gray-100 lg:hidden ${telefondaSayfaKutusuVar ? 'max-sm:hidden' : ''}`}
     >
       {aramaAcik ? <X className="h-6 w-6" /> : <Search className="h-6 w-6" />}
     </button>
@@ -1050,21 +1078,43 @@ export const Header: React.FC<HeaderProps> = ({
                   o uygulamanın kabuğu, arama motorundan gelen
                   ziyaretçinin menüsü değil.
                 */}
+                {/* 0. Ana Sayfa — yalnız masaüstü (bkz. anaSayfadaMi). */}
                 <a
-                  id="nav-tab-internships"
-                  href="/staj-ilanlari"
-                  aria-current={ilanlardaMi ? 'page' : undefined}
+                  id="nav-tab-home"
+                  href="/"
+                  aria-current={anaSayfadaMi ? 'page' : undefined}
                   onClick={baglantiTiklamasi(() => {
+                    if (onOpenAnaSayfa) {
+                      onOpenAnaSayfa();
+                      return;
+                    }
                     setActiveTab('internships');
                     setActiveSubTab('all');
                   })}
-                  className={masaustuSekme(ilanlardaMi)}
+                  className={masaustuSekme(anaSayfadaMi)}
+                >
+                  <House className={masaustuSekmeIkonu(anaSayfadaMi)} />
+                  <span>Ana Sayfa</span>
+                </a>
+
+                <a
+                  id="nav-tab-internships"
+                  href="/staj-ilanlari"
+                  aria-current={masaustuIlanlardaMi ? 'page' : undefined}
+                  onClick={baglantiTiklamasi(() => {
+                    if (onOpenStajIlanlari) {
+                      onOpenStajIlanlari();
+                      return;
+                    }
+                    setActiveTab('internships');
+                    setActiveSubTab('all');
+                  })}
+                  className={masaustuSekme(masaustuIlanlardaMi)}
                 >
                   <Briefcase
-                    className={masaustuSekmeIkonu(ilanlardaMi)}
+                    className={masaustuSekmeIkonu(masaustuIlanlardaMi)}
                   />
-                  <span className="hidden xl:inline">Staj İlanları</span>
-                  <span className="inline xl:hidden">İlanlar</span>
+                  <span>İlanlar</span>
                 </a>
 
                 {/*
@@ -1095,27 +1145,10 @@ export const Header: React.FC<HeaderProps> = ({
                 */}
 
                 {/*
-                  Burs ilanları sekmesi. Rehberden ÖNCE geliyor: burs ve kredi
-                  başvurusu takvime bağlı, kaçırılınca bir yıl bekleniyor.
-                  Rehber ise her zaman orada duruyor.
-
-                  Ad bir süre "Burs İlanları"ydı: o sırada on bir kaydın
-                  dokuzu burs ve krediydi, ad kapsamı doğru anlatıyordu.
-                  Şimdi listede 68 kayıt var ve içinde KYK, yarışma, eğitim
-                  programı, yurt dışı hareketliliği ve öğrenci desteği de
-                  bulunuyor — "burs" artık sayfanın yaptığı işi küçültüyor.
-                  Ad "Fırsatlar"a döndü; sayfanın başlığı da öyle.
+                  Fırsatlar sekmesi üst menüden kalktı (18 Aralık 2026, kullanıcı kararı):
+                  fırsatlara ana sayfadaki kategori kartları ve bannerlardan ulaşılıyor;
+                  /firsatlar sayfası ve alt bilgideki bağlantılar yerinde (arama motoru için).
                 */}
-                <a
-                  id="nav-tab-opportunities"
-                  href="/firsatlar"
-                  aria-current={firsatlardaMi ? 'page' : undefined}
-                  onClick={baglantiTiklamasi(() => onOpenOpportunities?.())}
-                  className={masaustuSekme(firsatlardaMi)}
-                >
-                  <Sparkles className={masaustuSekmeIkonu(firsatlardaMi)} />
-                  <span>Fırsatlar</span>
-                </a>
 
                 {/*
                   3. Ağım — sosyal ağın girişi.
@@ -1760,7 +1793,7 @@ export const Header: React.FC<HeaderProps> = ({
               ARAMA TELEFONDA EN SAĞDA (kullanıcı isteği, 17 Eylül 2026) —
               zilin, ☰'ın ya da giriş simgesinin sağında, her sekmede aynı yer.
             */}
-            {aramaDugmesi}
+            {!anaSayfaKendiAramasiVar && aramaDugmesi}
           </div>
         </div>
 
@@ -1802,7 +1835,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         )}
         {aramaAcik && sayfaAramasi && (
-          <div className="py-2 lg:hidden">
+          <div className={`py-2 lg:hidden ${telefondaSayfaKutusuVar ? 'max-sm:hidden' : ''}`}>
             <label className="relative block">
               <span className="sr-only">{sayfaAramasi.yerTutucu}</span>
               <Search
@@ -1941,48 +1974,52 @@ export const Header: React.FC<HeaderProps> = ({
           bağımsız olarak adı taşıyor.
         */}
         {/* 1. İlanlar */}
+        {/*
+          ALT MENÜ = MASAÜSTÜ ÜST MENÜSÜ (21 Aralık 2026, kullanıcı kararı):
+          Ana Sayfa · İlanlar · Topluluk · Rehber · Profil. Fırsatlar masaüstü
+          üst menüsünden 18 Aralık'ta kalkmıştı; alt menüden de kalktı
+          (/firsatlar adresi ve ana sayfadaki girişleri duruyor).
+        */}
         <a
           href="/"
-          aria-label="Staj ilanları"
-          aria-current={ilanlardaMi ? 'page' : undefined}
+          aria-label="Ana sayfa"
+          aria-current={anaSayfadaMi ? 'page' : undefined}
           onClick={baglantiTiklamasi(() => {
+            if (onOpenAnaSayfa) {
+              onOpenAnaSayfa();
+              return;
+            }
             setActiveTab('internships');
             setActiveSubTab('all');
           })}
-          className={altMenuOgesi(ilanlardaMi)}
+          className={altMenuOgesi(anaSayfadaMi)}
         >
-          <span className={altMenuIkonu(ilanlardaMi)}>
+          <span className={altMenuIkonu(anaSayfadaMi)}>
+            <House className="h-5 w-5" />
+          </span>
+          <span className={altMenuYazisi(anaSayfadaMi)}>Ana Sayfa</span>
+        </a>
+
+        <a
+          href="/staj-ilanlari"
+          aria-label="Staj ilanları"
+          aria-current={masaustuIlanlardaMi ? 'page' : undefined}
+          onClick={baglantiTiklamasi(() => {
+            if (onOpenStajIlanlari) {
+              onOpenStajIlanlari();
+              return;
+            }
+            setActiveTab('internships');
+            setActiveSubTab('all');
+          })}
+          className={altMenuOgesi(masaustuIlanlardaMi)}
+        >
+          <span className={altMenuIkonu(masaustuIlanlardaMi)}>
             <Briefcase className="h-5 w-5" />
           </span>
-          <span className={altMenuYazisi(ilanlardaMi)}>İlanlar</span>
+          <span className={altMenuYazisi(masaustuIlanlardaMi)}>İlanlar</span>
         </a>
 
-        {/*
-          MOBİL ALT BAR = MASAÜSTÜ SEKMELERİ
-
-          Eskiden burada dört sekme vardı: İlanlar, Yetenekler, Başvurularım,
-          Profil. Masaüstünde ise Yetenekler profile taşınmış, Başvurularım da
-          öyle. İki taraf ayrı yapıdaydı; aynı sitede telefonla ve bilgisayarla
-          gezen kişi farklı bir uygulama görüyordu.
-
-          Artık ikisi de aynı: İlanlar · Fırsatlar · Ağım · Rehber · (Profil / İşveren).
-        */}
-
-        {/* 2. Fırsatlar — masaüstündeki sekmenin karşılığı */}
-        <a
-          href="/firsatlar"
-          aria-label="Öğrenci fırsatları"
-          aria-current={firsatlardaMi ? 'page' : undefined}
-          onClick={baglantiTiklamasi(() => onOpenOpportunities?.())}
-          className={altMenuOgesi(firsatlardaMi)}
-        >
-          <span className={altMenuIkonu(firsatlardaMi)}>
-            <Sparkles className="h-5 w-5" />
-          </span>
-          <span className={altMenuYazisi(firsatlardaMi)}>Fırsatlar</span>
-        </a>
-
-        {/* 3. Ağım — masaüstündeki sekmenin karşılığı; Keşfet'in yerini aldı (bkz. üstteki not). */}
         <a
           href="/baglantilar"
           aria-label="Topluluk"

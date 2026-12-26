@@ -19,13 +19,14 @@ const KART = yorumsuz(oku('src/components/sosyal/AkisKarti.tsx'));
 const GOVDE = yorumsuz(oku('src/components/sosyal/PaylasimGovdesi.tsx'));
 const ACIKLAMA = oku('src/components/sosyal/PaylasimAciklamasi.tsx');
 
-test('akış kartında açıklama görselin ve beğeni sayısının altında, tek yerde', () => {
-  const gorsel = KART.indexOf('paylasim.gorseller.map(');
-  const begeni = KART.indexOf('beğeni</p>');
+test('akış kartında metin görselin ÜSTÜNDE, tek yerde (20 Aralık 2026 tasarımı)', () => {
+  const gorsel = KART.indexOf('{paylasim.gorseller.map((g) => {');
   const aciklama = KART.indexOf('<PaylasimAciklamasi');
-  assert.ok(gorsel > 0 && begeni > gorsel && aciklama > begeni, `${gorsel} < ${begeni} < ${aciklama}`);
-  assert.equal((KART.match(/paylasim\.aciklama\}/g) || []).length, 1, 'açıklama ikinci kez çizilmiyor');
-  assert.match(KART, /yazar=\{paylasim\.yazar\.kullaniciAdi \? `@\$\{paylasim\.yazar\.kullaniciAdi\}` : ad\}/);
+  assert.ok(aciklama > 0 && gorsel > aciklama, `${aciklama} < ${gorsel}`);
+  assert.equal((KART.match(/<PaylasimAciklamasi/g) ?? []).length, 1);
+  /* Beğeni sayısı kalbin yanında; ayrı "N beğeni" satırı yok. */
+  assert.doesNotMatch(KART, /beğeni<\/p>/);
+  assert.match(KART, /\{\(begeni\?\.adet \?\? 0\) > 0 && <span className="text-sm font-bold">\{begeni!\.adet\}<\/span>\}/);
 });
 
 test('profil akışında kısaltılıyor, diyalogda tam', () => {

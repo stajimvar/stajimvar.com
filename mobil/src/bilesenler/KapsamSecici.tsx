@@ -1,31 +1,26 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { kose } from '../tema/olcu';
 import { renk } from '../tema/renkler';
-import { KAPSAMLAR, type Kapsam } from '../veri/katalog';
 
 /*
-  Tek seçimli bölümlü düğme. Varsayılan seçenekler İlanlar'ın kapsamları
-  (Tümü / Türkiye / Uzaktan; yalnız katalog RPC'sinin sunucuda süzdüğü
-  değerler). Mesajlar (B6-4) aynı bileşeni Sohbetler / İstekler için
-  `secenekler` ile kullanıyor: yatay kayan çip satırı yerine ekrana sığan
-  tek parça seçici (kullanıcı kuralı).
-  Dilim yüksekliği 44: dokunma hedefi alt sınırı (önceden 40'tı).
+  Tek seçimli bölümlü düğme (Mesajlar kutusu; web'in hap biçimi): yatay
+  kayan çip satırı yerine ekrana sığan tek parça seçici (kullanıcı kuralı).
+  Dilim yüksekliği 44: dokunma hedefi alt sınırı.
 */
 type Secenek<T extends string> = { id: T; etiket: string };
 
-export function KapsamSecici<T extends string = Kapsam>({
+export function KapsamSecici<T extends string>({
   secili,
   onSec,
   secenekler,
 }: {
   secili: T;
   onSec: (k: T) => void;
-  secenekler?: readonly Secenek<T>[];
+  secenekler: readonly Secenek<T>[];
 }) {
-  const liste = secenekler ?? (KAPSAMLAR as unknown as readonly Secenek<T>[]);
   return (
     <View style={s.kutu} accessibilityRole="tablist">
-      {liste.map((k) => {
+      {secenekler.map((k) => {
         const aktif = k.id === secili;
         return (
           <Pressable
@@ -46,8 +41,8 @@ export function KapsamSecici<T extends string = Kapsam>({
 }
 
 const s = StyleSheet.create({
-  kutu: { flexDirection: 'row', backgroundColor: renk.iskelet, borderRadius: kose.m, padding: 3 },
-  dilim: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: kose.s + 1 },
+  kutu: { flexDirection: 'row', backgroundColor: renk.gri, borderRadius: kose.tam, padding: 4 },
+  dilim: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: kose.tam },
   aktif: {
     backgroundColor: renk.yuzey,
     shadowColor: renk.metin,
@@ -56,6 +51,6 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  metin: { fontSize: 14, fontWeight: '600', color: renk.ikincil },
-  aktifMetin: { color: renk.vurguKoyu, fontWeight: '700' },
+  metin: { fontSize: 14, fontWeight: '700', color: renk.ikincil },
+  aktifMetin: { color: renk.vurguKoyu },
 });

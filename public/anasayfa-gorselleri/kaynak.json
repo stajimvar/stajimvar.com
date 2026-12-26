@@ -1,0 +1,226 @@
+{
+  "ogrenciler": {
+    "alt": "",
+    "etiket": "Ana sayfa kartı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 16 Aralık 2026'da gönderdiği ana sayfa görseli; yazılar kırpıldı, metin HTML olarak çiziliyor.",
+    "dosyalar": [
+      "ogrenciler-340.avif",
+      "ogrenciler-340.webp",
+      "ogrenciler-664.avif",
+      "ogrenciler-664.webp"
+    ]
+  },
+  "vitrin-ogrenciler": {
+    "alt": "",
+    "etiket": "Masaüstü ana sayfa hero fotoğrafı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 17 Aralık 2026'da gönderdiği ana hero bannerından yalnız öğrenci fotoğrafı kırpıldı; görseldeki yazılar ve sayı kutuları kullanılmıyor, metin ve sayılar HTML olarak canlı veriden çiziliyor.",
+    "dosyalar": [
+      "vitrin-ogrenciler-512.avif",
+      "vitrin-ogrenciler-512.webp"
+    ]
+  },
+  "banner-v3-yaz-staji": {
+    "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
+    "etiket": "Yaz stajı bannerı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 23 Aralık 2026'da gönderdiği 2000×667 banner; kırpılmadı, yalnız küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "dosyalar": [
+      "banner-v3-yaz-staji-400.avif",
+      "banner-v3-yaz-staji-400.webp",
+      "banner-v3-yaz-staji-1072.avif",
+      "banner-v3-yaz-staji-1072.webp"
+    ]
+  },
+  "banner-v3-burs": {
+    "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
+    "etiket": "Burs bannerı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 23 Aralık 2026'da gönderdiği 2000×667 banner; kırpılmadı, yalnız küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "dosyalar": [
+      "banner-v3-burs-400.avif",
+      "banner-v3-burs-400.webp",
+      "banner-v3-burs-1072.avif",
+      "banner-v3-burs-1072.webp"
+    ]
+  },
+  "banner-v3-erasmus": {
+    "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
+    "etiket": "Erasmus+ bannerı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 23 Aralık 2026'da gönderdiği 2000×667 banner; kırpılmadı, yalnız küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "dosyalar": [
+      "banner-v3-erasmus-400.avif",
+      "banner-v3-erasmus-400.webp",
+      "banner-v3-erasmus-1072.avif",
+      "banner-v3-erasmus-1072.webp"
+    ]
+  },
+  "banner-v2-yarisma": {
+    "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
+    "etiket": "Yarışma bannerı (veri gelene kadar gizli)",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2×2 banner seti; her panel ayrı kesildi, kenardaki beyaz şerit atıldı, dördü 1072×352'ye eşitlendi. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "dosyalar": [
+      "banner-v2-yarisma-400.avif",
+      "banner-v2-yarisma-400.webp",
+      "banner-v2-yarisma-1072.avif",
+      "banner-v2-yarisma-1072.webp"
+    ]
+  },
+  "rehber-cv": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: CV Hazırlama",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-cv-128.avif",
+      "rehber-cv-128.webp",
+      "rehber-cv-256.avif",
+      "rehber-cv-256.webp"
+    ]
+  },
+  "rehber-mulakat": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Mülakat Rehberi",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-mulakat-128.avif",
+      "rehber-mulakat-128.webp",
+      "rehber-mulakat-256.avif",
+      "rehber-mulakat-256.webp"
+    ]
+  },
+  "rehber-basvuru": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Staj Başvuru Rehberi",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-basvuru-128.avif",
+      "rehber-basvuru-128.webp",
+      "rehber-basvuru-256.avif",
+      "rehber-basvuru-256.webp"
+    ]
+  },
+  "rehber-maas": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Maaş Beklentisi",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-maas-128.avif",
+      "rehber-maas-128.webp",
+      "rehber-maas-256.avif",
+      "rehber-maas-256.webp"
+    ]
+  },
+  "rehber-staj-defteri": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Staj Defteri",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-staj-defteri-128.avif",
+      "rehber-staj-defteri-128.webp",
+      "rehber-staj-defteri-256.avif",
+      "rehber-staj-defteri-256.webp"
+    ]
+  },
+  "rehber-sigorta": {
+    "alt": "",
+    "etiket": "Kariyerini Geliştir kartı: Staj Sigortası",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 18 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); kart yazısı HTML.",
+    "dosyalar": [
+      "rehber-sigorta-128.avif",
+      "rehber-sigorta-128.webp",
+      "rehber-sigorta-256.avif",
+      "rehber-sigorta-256.webp"
+    ]
+  },
+  "profil-tamam": {
+    "alt": "",
+    "etiket": "Ana sayfa sağ sütun: Profilini Tamamla kutusu",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği şeffaf çizim; kenar kırıntıları temizlendi, kırpılıp küçültüldü. Süs görseli (alt boş); yazı ve yüzde HTML.",
+    "dosyalar": [
+      "profil-tamam-160.avif",
+      "profil-tamam-160.webp",
+      "profil-tamam-320.avif",
+      "profil-tamam-320.webp"
+    ]
+  },
+  "pano-staj-ilanlari": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Staj ilanları",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-staj-ilanlari-1000.avif",
+      "pano-staj-ilanlari-1000.webp",
+      "pano-staj-ilanlari-2000.avif",
+      "pano-staj-ilanlari-2000.webp"
+    ]
+  },
+  "pano-kulupler": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Kulüpler",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-kulupler-1000.avif",
+      "pano-kulupler-1000.webp",
+      "pano-kulupler-2000.avif",
+      "pano-kulupler-2000.webp"
+    ]
+  },
+  "pano-rehber": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Rehber",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-rehber-1000.avif",
+      "pano-rehber-1000.webp",
+      "pano-rehber-2000.avif",
+      "pano-rehber-2000.webp"
+    ]
+  },
+  "pano-firsatlar": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Fırsatlar",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-firsatlar-1000.avif",
+      "pano-firsatlar-1000.webp",
+      "pano-firsatlar-2000.avif",
+      "pano-firsatlar-2000.webp"
+    ]
+  },
+  "pano-topluluk": {
+    "alt": "görseldeki yazı (lib/anasayfa-panosu.mjs)",
+    "etiket": "Ana sayfa panosu: Topluluk",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde.",
+    "dosyalar": [
+      "pano-topluluk-1000.avif",
+      "pano-topluluk-1000.webp",
+      "pano-topluluk-2000.avif",
+      "pano-topluluk-2000.webp"
+    ]
+  },
+  "ilanlar-laptop": {
+    "alt": "",
+    "etiket": "İlanlar sayfası telefon başlığı",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 25 Aralık 2026'da gönderdiği telefon İlanlar tasarımından yalnız laptop ve bardak kırpıldı, kenarları saydamlaştırıldı; yazılar HTML.",
+    "dosyalar": [
+      "ilanlar-laptop-272.avif",
+      "ilanlar-laptop-272.webp"
+    ]
+  }
+}

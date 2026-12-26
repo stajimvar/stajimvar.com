@@ -927,7 +927,9 @@ test('fotoğraf simgesi telefonun seçicisini doğrudan açıyor', () => {
     seçicisini taşıyor.
   */
   const akisKaynagi = oku('src/components/sosyal/AgimSayfasi.tsx');
-  assert.match(akisKaynagi, /<FotografPaylasGirisi/, 'Ağım: ortak giriş çizilmiyor');
+  /* 20 Aralık 2026: Ağım'ın girişi yazı kutusu; fotoğraf düğmesi onun içinde, ortak bileşen. */
+  assert.match(akisKaynagi, /<YaziPaylasimKutusu/, 'Ağım: paylaşım kutusu çizilmiyor');
+  assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/, 'kutu: ortak giriş yok');
   assert.doesNotMatch(akisKaynagi, /accept="image\/jpeg,image\/png,image\/webp"/, 'Ağım: kendi seçicisini kurmuş');
   const ustCubukKaynagi = oku('src/components/Header.tsx');
   assert.doesNotMatch(ustCubukKaynagi, /FotografPaylasGirisi/);
@@ -961,10 +963,9 @@ test('fotoğraf simgesi telefonun seçicisini doğrudan açıyor', () => {
   */
   assert.doesNotMatch(header, /<FotografPaylasGirisi/);
   const sosyalSayfa = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
-  assert.match(
-    sosyalSayfa,
-    /\{yayindaMi && alaniVarMi && \(\s*<button\s+type="button"\s+onClick=\{sabitEylemler\.paylasimOlustur\}[\s\S]{0,400}Fotoğraf paylaş\s*<\/button>/,
-  );
+  /* 20 Aralık 2026: "Fotoğraf paylaş" düğmesinin yerinde paylaşım kutusu (fotoğraf düğmesi içinde). */
+  assert.match(sosyalSayfa, /paylasabilirMi=\{Boolean\(yayindaMi && alaniVarMi\)\}/);
+  assert.match(sosyalSayfa, /onOnKosulEksik=\{sabitEylemler\.paylasimOlustur\}/);
 
   /*
     ÖN KOŞUL ÖNCE SORULUYOR
@@ -1061,7 +1062,7 @@ test('paylaşım girişi TEK bileşen; besteci ana pakete binmiyor', () => {
     yazılsaydı biri seçiciyi dokunmadan açar öteki açmaz, biri ön
     koşulu sorar öteki sormazdı.
   */
-  for (const ekran of ['src/components/sosyal/AgimSayfasi.tsx', 'src/sirket/SirketProfilGorunumu.tsx']) {
+  for (const ekran of ['src/components/sosyal/YaziPaylasimKutusu.tsx', 'src/sirket/SirketProfilGorunumu.tsx']) {
     assert.match(oku(ekran), /<FotografPaylasGirisi/, `${ekran}: ortak giriş yok`);
   }
 
@@ -1076,7 +1077,9 @@ test('paylaşım girişi TEK bileşen; besteci ana pakete binmiyor', () => {
     profilindeki düğme için duruyor.
   */
   const akis = oku('src/components/sosyal/AgimSayfasi.tsx');
-  assert.match(akis, /etiket="Bir şey paylaş…"/);
+  /* 19 Aralık 2026: giriş yazı paylaşım kutusu; fotoğraf düğmesi kutunun içinde. */
+  assert.match(akis, /<YaziPaylasimKutusu/);
+  assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/);
   assert.doesNotMatch(akis, /İlk paylaşımını oluştur\n/);
   assert.match(oku('src/sirket/SirketProfilGorunumu.tsx'), /onClick=\{\(\) => paylasKolu\.current\?\.sec\(\)\}/);
   assert.match(giris, /React\.useImperativeHandle\(kol, \(\) => \(\{ sec: fotografSec \}\)\);/);
@@ -1091,9 +1094,9 @@ test('/cv paylaşım düğmesi hiçbir genişlikte gizlenmiyor', () => {
     genişlikte `/cv`den fotoğraf paylaşmanın yolu kalmazdı.
   */
   const sosyalSayfa = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
-  const bas = sosyalSayfa.indexOf('{yayindaMi && alaniVarMi && (');
-  assert.ok(bas > 0, '"Paylaşımlar" başlığındaki düğme bulunamadı');
-  const blok = sosyalSayfa.slice(bas, sosyalSayfa.indexOf('</button>', bas));
-  assert.match(blok, /min-h-11/);
+  /* 20 Aralık 2026: paylaşım kutusu; sarmalayıcısı hiçbir kırılımda gizlenmiyor. */
+  const bas = sosyalSayfa.lastIndexOf('<div', sosyalSayfa.indexOf('<YaziPaylasimKutusu'));
+  assert.ok(bas > 0, 'profil paylaşım kutusu bulunamadı');
+  const blok = sosyalSayfa.slice(bas, sosyalSayfa.indexOf('</div>', sosyalSayfa.indexOf('<YaziPaylasimKutusu')));
   assert.doesNotMatch(blok, /(^|\s)(hidden|sm:hidden|md:hidden|lg:hidden|xl:hidden)(\s|")/);
 });

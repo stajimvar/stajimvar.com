@@ -26,7 +26,8 @@ const GECERLI = {
   tur: 'yaz',
   sure: '20 iş günü',
   ucret: 'asgari',
-  aciklama: 'a'.repeat(ACIKLAMA_EN_AZ),
+  /* 50 kelime, 200 karakterin üstünde (22 Aralık 2026: alt sınır 50 kelime). */
+  aciklama: Array.from({ length: 50 }, () => 'görev').join(' '),
 };
 
 test('zorunlu alan sayısı dokuzu geçmiyor', () => {
@@ -47,14 +48,19 @@ test('eksik alanlar tek tek bildiriliyor', () => {
   }
 });
 
-test('iş tanımı alt sınırı', () => {
+test('iş tanımı alt sınırı: önce 50 kelime, kelime yeterse 200 karakter', () => {
   const s = ilanSorunlari({ ...GECERLI, aciklama: 'kısa' });
-  assert.match(s.aciklama, /en az 200/);
+  assert.match(s.aciklama, /en az 50 kelime olmalı \(şu an 1\)/);
+  /* 50 kısa kelime 200 karakterin altında kalabilir; karakter sınırı yine geçerli. */
+  const kisaKelimeler = ilanSorunlari({ ...GECERLI, aciklama: Array.from({ length: 50 }, () => 'ab').join(' ') });
+  assert.match(kisaKelimeler.aciklama, /en az 200/);
+  assert.ok(ACIKLAMA_EN_AZ === 200);
 });
 
 test('iş tanımı üst sınırı 5000 (sunucuyla aynı); 2000 üstü geçerli', () => {
-  assert.equal(ilanSorunlari({ ...GECERLI, aciklama: 'a'.repeat(3000) }).aciklama, undefined);
-  const s = ilanSorunlari({ ...GECERLI, aciklama: 'a'.repeat(5001) });
+  const uzun = (n) => Array.from({ length: Math.ceil(n / 6) }, () => 'abcde').join(' ').slice(0, n);
+  assert.equal(ilanSorunlari({ ...GECERLI, aciklama: uzun(3000) }).aciklama, undefined);
+  const s = ilanSorunlari({ ...GECERLI, aciklama: uzun(5001) });
   assert.match(s.aciklama, /en fazla 5000/);
 });
 

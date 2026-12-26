@@ -1,28 +1,31 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft,
+  ArrowUpRight,
   AtSign,
   Award,
+  BadgeCheck,
   Briefcase,
   ChartNoAxesColumnIncreasing,
+  Check,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
-  Eye,
+  Circle,
   FileText,
   Globe,
   GraduationCap,
+  Layers,
+  Lightbulb,
   Link2,
   Loader2,
   Save,
+  Sparkles,
   Target,
   Upload,
   User,
-  UserRound,
 } from 'lucide-react';
 import type { CvGizliAlan, SkillQuiz, StudentProfile } from '../types';
 import { CvAlani } from './CvAlani';
-import { ProfilFotografi } from './sosyal/ProfilFotografi';
 import { ODAK_HALKASI } from '../lib/renk-token';
 import { TR_CITIES } from '../data/turkeyData';
 import { HARD_SKILLS_DICTIONARY } from '../data/skillsDictionary';
@@ -30,6 +33,7 @@ import { YETENEK_GRUPLARI } from '../data/cv-secenekleri';
 import { profilDolulugu } from '../lib/cv-hazirlik.mjs';
 import { degisenBolumler, taslakKirliMi, taslakOlustur, taslaktanYama } from '../lib/profil-taslagi.mjs';
 import { BIRINCIL, IKINCIL } from './profil/form-siniflari';
+import { FotografKimligi } from './profil/FotografKimligi';
 import { CvGorunurluk } from './profil/CvGorunurluk';
 import { Baglantilar, KisiselBilgiler } from './profil/KisiselBilgiler';
 import { DeneyimListesi, EgitimListesi, ProjeListesi, SertifikaListesi } from './profil/KayitListeleri';
@@ -55,20 +59,19 @@ import {
  *
  *  · Bütün bölümler TEK bir taslağı düzenliyor (`lib/profil-taslagi.mjs`).
  *    Bölümden bölüme geçmek hiçbir değişikliği kaybettirmiyor.
- *  · Ekranın altındaki "Tüm değişiklikleri kaydet" taslağı doğruluyor ve
+ *  · Ekranın altındaki "Değişiklikleri Kaydet" taslağı doğruluyor ve
  *    değişen bölümleri TEK istekte, sunucuda TEK işlemde yazıyor
  *    (`ogrenci_profilini_kaydet`, 20261207010000). Hata olursa taslak
  *    yerinde kalıyor; düğme kaydederken kilitli (çift kayıt yok).
  *  · Kaydedilmemiş değişiklikle çıkmak isteyen soruluyor (geri tuşu,
  *    "Profili görüntüle", sekme kapatma).
  *
- * YERLEŞİM
- *  Üstte fotoğraf kartı ve tamamlanma durumu. Kartlar: Temel bilgiler
- *  (Kişisel bilgiler, Bağlantılar, Deneyim, Eğitim, Diller — her biri
- *  kendi paneline açılıyor), Yetenekler ve ilgi alanları, Projeler,
- *  Sertifikalar, CV. Altta "Diğer ayarlar". Telefonda panel listenin
- *  yerine açılıyor ("‹ Profilini düzenle" ile dönülüyor); geniş ekranda
- *  liste solda, panel sağda — genişlik boşa gitmiyor.
+ * YERLEŞİM (22 Aralık 2026, kullanıcının verdiği üç sütunlu tasarım)
+ *  Solda kimlik ve bölüm menüsü, ortada TEK açık bölüm, sağda tamamlanma,
+ *  CV belgesi ve ipuçları. Bütün bölümler eşit: açılır kart yok.
+ *  Telefonda menü açılış ekranı; bölüm menünün yerine açılıyor
+ *  ("‹ Profili düzenle" ile dönülüyor). CV kartı sayfada bir kez kurulu:
+ *  geniş ekranda sağda, telefonda menünün altında ve CV bölümünde.
  *
  * TAMAMLANMA yalnız temel bilgilere bakıyor (`profilDolulugu`); yetenek,
  * proje, sertifika, deneyim ve bağlantılar isteğe bağlı.
@@ -90,11 +93,8 @@ export type DuzenlemeBolumu =
   | 'rozet'
   | 'sosyal';
 
-type AltBolum = 'kisisel' | 'baglanti' | 'deneyim' | 'egitim' | 'dil' | 'cv-gorunurluk';
-type KartKimligi = 'temel' | 'yetenek' | 'proje' | 'sertifika' | 'cv' | 'tercih' | 'rozet' | 'sosyal';
-
-const ALT_BOLUMLER: AltBolum[] = ['kisisel', 'baglanti', 'deneyim', 'egitim', 'dil', 'cv-gorunurluk'];
-const KARTLAR: KartKimligi[] = ['temel', 'yetenek', 'proje', 'sertifika', 'cv', 'tercih', 'rozet', 'sosyal'];
+/* 'temel' ve 'cv-gorunurluk' eski bağlantıların adı; ekranda karşılığı aşağıdaki bölümler. */
+type Bolum = Exclude<DuzenlemeBolumu, 'temel' | 'cv-gorunurluk'>;
 
 interface Props {
   student: StudentProfile;
@@ -128,25 +128,31 @@ interface Props {
 
 /* ------------------------------------------------------------------ */
 
-const BOLUM_BILGISI: Record<AltBolum, { baslik: string; aciklama: string; ikon: React.ReactNode }> = {
-  kisisel: { baslik: 'Kişisel bilgiler', aciklama: 'Ad soyad, şehir, iletişim ve kısa tanıtım.', ikon: <User /> },
-  baglanti: { baslik: 'Bağlantılar', aciklama: 'İsteğe bağlı. Boş bağlantı CV’de görünmez.', ikon: <Link2 /> },
+const BOLUM_BILGISI: Record<Bolum, { baslik: string; aciklama: string; ikon: React.ReactNode }> = {
+  kisisel: { baslik: 'Kişisel Bilgiler', aciklama: 'Temel iletişim ve tanıtım bilgilerin.', ikon: <User /> },
+  egitim: { baslik: 'Eğitim', aciklama: 'Okulların ve programların. Okul adı CV’de yalnız Eğitim bölümünde yazar.', ikon: <GraduationCap /> },
   deneyim: {
     baslik: 'Deneyim',
     aciklama: 'İş, staj ve gönüllü çalışmaların. İsteğe bağlı; CV’de en yeniden eskiye sıralanır.',
     ikon: <Briefcase />,
   },
-  egitim: { baslik: 'Eğitim', aciklama: 'Okulların ve programların. Okul adı CV’de yalnız Eğitim bölümünde yazar.', ikon: <GraduationCap /> },
   dil: { baslik: 'Diller', aciklama: 'Bildiğin diller ve seviyeleri.', ikon: <Globe /> },
-  'cv-gorunurluk': {
-    baslik: 'CV’de neler görünsün?',
-    aciklama: 'Kapattığın bilgi profilinden silinmez; yalnızca oluşturulan CV’de görünmez.',
-    ikon: <Eye />,
-  },
+  yetenek: { baslik: 'Yetenekler', aciklama: 'Yeteneklerin ve ilgi alanların. İsteğe bağlı.', ikon: <ChartNoAxesColumnIncreasing /> },
+  proje: { baslik: 'Projeler', aciklama: 'Okulda ya da kendi başına yaptığın işler. İsteğe bağlı.', ikon: <Layers /> },
+  sertifika: { baslik: 'Sertifikalar', aciklama: 'Aldığın eğitim ve sertifikalar. İsteğe bağlı.', ikon: <Award /> },
+  cv: { baslik: 'CV', aciklama: 'Profilinden oluşturulan CV’nin içeriği.', ikon: <FileText /> },
+  baglanti: { baslik: 'Bağlantılar', aciklama: 'İsteğe bağlı. Boş bağlantı CV’de görünmez.', ikon: <Link2 /> },
+  tercih: { baslik: 'Tercihler', aciklama: 'Hedef pozisyon ve şehir; eşleşmeler buna göre.', ikon: <Target /> },
+  rozet: { baslik: 'Testler', aciklama: 'İstersen kısa testlerle yeteneğini doğrula.', ikon: <BadgeCheck /> },
+  sosyal: { baslik: 'Sosyal Profil', aciklama: 'Kullanıcı adı, görünen ad, biyografi ve kapak.', ikon: <AtSign /> },
 };
+const BOLUMLER = Object.keys(BOLUM_BILGISI) as Bolum[];
+
+const bolumeCevir = (b: DuzenlemeBolumu | null): Bolum | null =>
+  b === 'temel' ? 'kisisel' : b === 'cv-gorunurluk' ? 'cv' : b;
 
 /* Taslak bölümü → ekrandaki yer (değişiklik ve hata işaretleri için). */
-const TASLAK_YERI: Record<string, AltBolum | KartKimligi> = {
+const TASLAK_YERI: Record<string, Bolum> = {
   kisisel: 'kisisel',
   baglanti: 'baglanti',
   egitimler: 'egitim',
@@ -156,73 +162,48 @@ const TASLAK_YERI: Record<string, AltBolum | KartKimligi> = {
   ilgiler: 'yetenek',
   projeler: 'proje',
   sertifikalar: 'sertifika',
-  cvGizli: 'cv-gorunurluk',
+  cvGizli: 'cv',
   tercih: 'tercih',
 };
 
-const IKON_KUTUSU =
-  'flex shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 [&>svg]:h-5 [&>svg]:w-5';
+/*
+  Tamamlanma maddelerinin adı. `profilDolulugu` etiketleri "şehrini seç"
+  gibi yapılacak iş; tamamlanmış maddenin yanında yanlış okunurdu. Hangi
+  madde var ve tamam mı, yine yalnız `profilDolulugu`dan geliyor.
+*/
+const ADIM_ADI: Record<string, string> = {
+  ad: 'Ad ve soyad',
+  foto: 'Profil fotoğrafı',
+  sehir: 'Şehir',
+  telefon: 'Telefon',
+  eposta: 'E-posta',
+  tanitim: 'Hakkımda',
+  egitim: 'Eğitim bilgisi',
+  dil: 'En az bir dil',
+};
+
+const KART = 'rounded-2xl border border-gray-200 bg-white shadow-sm';
 
 type Isaret = 'hata' | 'degisti' | null;
 
 /** Satırın sağındaki küçük durum işareti. */
 const DurumIsareti: React.FC<{ isaret: Isaret }> = ({ isaret }) =>
   isaret === 'hata' ? (
-    <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800">Düzelt</span>
+    <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-800">Düzelt</span>
   ) : isaret === 'degisti' ? (
-    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Kaydedilmedi</span>
+    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+      <span className="lg:sr-only">Kaydedilmedi</span>
+      {/* Dar menüde sözcük bölüm adını kırpardı; ekran okuyucu yine duyuyor. */}
+      <span aria-hidden className="hidden lg:inline">●</span>
+    </span>
   ) : null;
 
-/** Açılır kart (modül düzeyinde: içindeki girdiler her çizimde sökülmesin). */
-const Kart: React.FC<{
-  id: KartKimligi;
-  ikon: React.ReactNode;
-  baslik: string;
-  ozet: string;
-  acik: boolean;
-  onToggle: (id: KartKimligi) => void;
-  isaret?: Isaret;
-  children: React.ReactNode;
-}> = ({ id, ikon, baslik, ozet, acik, onToggle, isaret = null, children }) => (
-  <section id={`duzenle-${id}`} className="scroll-mt-24 rounded-2xl border border-gray-200 bg-white">
-    <h2>
-      <button
-        type="button"
-        onClick={() => onToggle(id)}
-        aria-expanded={acik}
-        aria-controls={`duzenle-${id}-icerik`}
-        className={`flex w-full min-h-16 cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left sm:gap-4 sm:px-5 ${ODAK_HALKASI}`}
-      >
-        <span aria-hidden className={`${IKON_KUTUSU} h-12 w-12`}>
-          {ikon}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 text-base font-bold text-gray-900">
-            <span className="min-w-0 truncate">{baslik}</span>
-            <DurumIsareti isaret={isaret} />
-          </span>
-          <span className="line-clamp-2 block text-sm text-gray-600">{ozet}</span>
-        </span>
-        <ChevronDown
-          aria-hidden
-          className={`h-5 w-5 shrink-0 text-gray-700 transition-transform ${acik ? 'rotate-180' : ''}`}
-        />
-      </button>
-    </h2>
-    {acik && (
-      <div id={`duzenle-${id}-icerik`} className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
-        {children}
-      </div>
-    )}
-  </section>
-);
-
-/** Kartın içindeki alt bölüm satırı: kendi paneline açılıyor. */
-const AltSatir: React.FC<{
-  id: AltBolum;
+/** Bölüm menüsünün satırı. Özet yalnız telefonda: geniş ekranda bölümün kendisi yanda. */
+const MenuSatiri: React.FC<{
+  id: Bolum;
   ozet: string;
   secili: boolean;
-  onAc: (id: AltBolum) => void;
+  onAc: (id: Bolum) => void;
   isaret?: Isaret;
 }> = ({ id, ozet, secili, onAc, isaret = null }) => (
   <li>
@@ -231,19 +212,24 @@ const AltSatir: React.FC<{
       id={`satir-${id}`}
       onClick={() => onAc(id)}
       aria-current={secili ? 'true' : undefined}
-      className={`flex w-full min-h-16 cursor-pointer items-center gap-3 px-3 py-3 text-left hover:bg-gray-50 ${secili ? 'lg:bg-blue-50/70' : ''} ${ODAK_HALKASI}`}
+      className={`relative flex w-full min-h-14 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-gray-50 lg:min-h-8.5 lg:gap-2.5 lg:py-1 ${
+        secili
+          ? 'lg:bg-blue-50 lg:text-blue-700 lg:before:absolute lg:before:inset-y-1 lg:before:left-0 lg:before:w-1 lg:before:rounded-full lg:before:bg-blue-600'
+          : ''
+      } ${ODAK_HALKASI}`}
     >
-      <span aria-hidden className={`${IKON_KUTUSU} h-11 w-11`}>
+      <span
+        aria-hidden
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 lg:h-6 lg:w-6 lg:bg-transparent [&>svg]:h-5 [&>svg]:w-5 ${secili ? '' : 'lg:text-gray-600'}`}
+      >
         {BOLUM_BILGISI[id].ikon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-[15px] font-bold text-gray-900">
-          <span className="min-w-0 truncate">{BOLUM_BILGISI[id].baslik}</span>
-          <DurumIsareti isaret={isaret} />
-        </span>
-        <span className="line-clamp-2 block text-sm text-gray-600">{ozet}</span>
+        <span className="block truncate text-[15px] font-semibold lg:text-sm">{BOLUM_BILGISI[id].baslik}</span>
+        <span className="line-clamp-1 text-sm text-gray-600 lg:hidden">{ozet}</span>
       </span>
-      <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-gray-700" />
+      <DurumIsareti isaret={isaret} />
+      <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-gray-500 lg:hidden" />
     </button>
   </li>
 );
@@ -268,17 +254,9 @@ export const ProfilDuzenleme: React.FC<Props> = ({
   onStartQuiz,
   onHesabiSil,
 }) => {
-  /* Açılışta istenen yer: alt bölüm paneli ya da açık kart. */
-  const ilkYer: DuzenlemeBolumu | null = acilisBolumu === 'temel' ? 'kisisel' : acilisBolumu;
-  const [secili, setSecili] = useState<AltBolum | null>(() =>
-    ilkYer && (ALT_BOLUMLER as string[]).includes(ilkYer) ? (ilkYer as AltBolum) : null,
-  );
-  const [acikKartlar, setAcikKartlar] = useState<Set<KartKimligi>>(() => {
-    const s = new Set<KartKimligi>(['temel', 'cv']);
-    if (ilkYer && (KARTLAR as string[]).includes(ilkYer)) s.add(ilkYer as KartKimligi);
-    if (ilkYer === 'cv-gorunurluk') s.add('cv');
-    return s;
-  });
+  /* Açılışta istenen bölüm; null → telefonda menü, geniş ekranda Kişisel Bilgiler. */
+  const ilkYer = bolumeCevir(acilisBolumu);
+  const [secili, setSecili] = useState<Bolum | null>(ilkYer);
 
   /* ============================== TASLAK ============================== */
   /*
@@ -326,7 +304,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
     for (const h of hatalar) s.add(h.bolum === 'yetenek' ? 'yetenek' : h.bolum);
     return s;
   }, [hatalar]);
-  const isaret = (yer: AltBolum | KartKimligi): Isaret => (hataliYerler.has(yer) ? 'hata' : degisen.has(yer) ? 'degisti' : null);
+  const isaret = (yer: Bolum): Isaret => (hataliYerler.has(yer) ? 'hata' : degisen.has(yer) ? 'degisti' : null);
 
   /* ============================== KAYIT =============================== */
   type Durum = 'bos' | 'kaydediliyor' | 'kaydedildi' | 'hata';
@@ -336,13 +314,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
   useEffect(() => () => window.clearTimeout(zamanlayici.current), []);
 
   const yereGit = (bolum: string, alan?: string | null) => {
-    if ((ALT_BOLUMLER as string[]).includes(bolum)) {
-      setAcikKartlar((o) => new Set(o).add(bolum === 'cv-gorunurluk' ? 'cv' : 'temel'));
-      bolumAc(bolum as AltBolum, false);
-    } else if ((KARTLAR as string[]).includes(bolum)) {
-      setSecili(null);
-      setAcikKartlar((o) => new Set(o).add(bolum as KartKimligi));
-    }
+    if ((BOLUMLER as string[]).includes(bolum)) bolumAc(bolum as Bolum, false);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const hedef = (alan && document.getElementById(alan)) || document.getElementById(`duzenle-${bolum}`);
@@ -438,41 +410,38 @@ export const ProfilDuzenleme: React.FC<Props> = ({
 
   /* Panel aç / listeye dön. Telefonda panel listenin yerine geçiyor; dönüşte kaldığın yere. */
   const listeKonumu = useRef(0);
-  const bolumAc = (id: AltBolum, kaydir = true) => {
+  /*
+    Kirli sosyal form sessizce sökülmüyor (kendi gönderimiyle kaydediliyor,
+    taslakta karşılığı yok): önce kaydet ya da at. `hedef` atılınca gidilecek yer.
+  */
+  const [sosyalUyari, setSosyalUyari] = useState<{ hedef: Bolum | null } | null>(null);
+  const sosyaldeKal = (hedef: Bolum | null) => {
+    if (secili !== 'sosyal' || hedef === 'sosyal' || !sosyalKirli) return false;
+    setSosyalUyari({ hedef });
+    window.scrollTo(0, 0);
+    return true;
+  };
+  useEffect(() => {
+    if (sosyalUyari && !sosyalKirli) setSosyalUyari(null);
+  }, [sosyalUyari, sosyalKirli]);
+
+  const bolumAc = (id: Bolum, kaydir = true) => {
+    if (sosyaldeKal(id)) return;
     if (secili === null) listeKonumu.current = window.scrollY;
     setSecili(id);
     if (kaydir) window.scrollTo(0, 0);
   };
   const listeyeDon = () => {
+    if (sosyaldeKal(null)) return;
     const y = listeKonumu.current;
     setSecili(null);
     requestAnimationFrame(() => window.scrollTo(0, y));
   };
 
-  const [sosyalUyari, setSosyalUyari] = useState(false);
-  const kartToggle = (id: KartKimligi) => {
-    if (id === 'sosyal' && acikKartlar.has('sosyal') && sosyalKirli) {
-      /* Kirli sosyal form sessizce kapanmıyor: önce kaydet ya da at. */
-      setSosyalUyari(true);
-      return;
-    }
-    setAcikKartlar((o) => {
-      const y = new Set(o);
-      if (y.has(id)) y.delete(id);
-      else y.add(id);
-      return y;
-    });
-  };
-  useEffect(() => {
-    if (sosyalUyari && !sosyalKirli) setSosyalUyari(false);
-  }, [sosyalUyari, sosyalKirli]);
-
-  /* Açılışta istenen alana odak ve bölüme kaydırma (bir kare sonra: bölüm o an çiziliyor). */
+  /* Açılışta istenen alana odak (bir kare sonra: bölüm o an çiziliyor). */
   useEffect(() => {
     if (!ilkYer) return;
     requestAnimationFrame(() => {
-      const kart = (KARTLAR as string[]).includes(ilkYer) ? document.getElementById(`duzenle-${ilkYer}`) : null;
-      kart?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       if (odakAlani) document.getElementById(odakAlani)?.focus();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -483,11 +452,10 @@ export const ProfilDuzenleme: React.FC<Props> = ({
 
   /* ============================ TAMAMLANMA =========================== */
   const doluluk = profilDolulugu(student, { fotografVar });
-  const eksikler = doluluk.adimlar.filter((a) => !a.tamam);
 
   /* ============================== ÖZETLER ============================= */
   const dolEgitim = t.egitimler.filter((e) => e.okul.trim()).length;
-  const ozetler: Record<AltBolum, string> = {
+  const ozetler: Record<Bolum, string> = {
     kisisel: 'Ad soyad, hakkında, telefon, e-posta',
     baglanti:
       [t.baglanti.linkedin.trim() && 'LinkedIn', t.baglanti.portfolyo.trim() && 'Portföy', t.baglanti.github.trim() && 'GitHub']
@@ -496,50 +464,56 @@ export const ProfilDuzenleme: React.FC<Props> = ({
     deneyim: t.deneyimler.length ? `${t.deneyimler.length} deneyim eklendi` : 'İsteğe bağlı',
     egitim: dolEgitim ? `${dolEgitim} eğitim eklendi` : 'Okulunu ekle',
     dil: t.diller.length ? listeOzeti(t.diller.map((l) => l.ad).filter(Boolean), 3) || 'Dil seç' : 'Bildiğin dilleri ekle',
-    'cv-gorunurluk': 'Kapattığın bilgi profilinden silinmez; yalnızca oluşturulan CV’de görünmez.',
+    yetenek: t.yetenekler.length + t.ilgiler.length ? listeOzeti([...t.yetenekler, ...t.ilgiler], 3) : 'İsteğe bağlı · dokunarak seç',
+    proje: t.projeler.length
+      ? `${t.projeler.length} proje · ${listeOzeti(t.projeler.map((p) => p.baslik).filter(Boolean), 1)}`
+      : 'İsteğe bağlı',
+    sertifika: t.sertifikalar.length
+      ? `${t.sertifikalar.length} sertifika · ${listeOzeti(t.sertifikalar.map((c) => c.ad).filter(Boolean), 1)}`
+      : 'Aldığın eğitim ve sertifikalar',
+    cv: 'Belgen ve CV’de görünecek bilgiler',
+    tercih:
+      t.tercih.hedefler.length || t.tercih.sehirler.length
+        ? [listeOzeti(t.tercih.hedefler, 2), t.tercih.sehirler.join(', ')].filter(Boolean).join(' · ')
+        : 'Hedef pozisyon ve şehir',
+    rozet: student.earnedBadges?.length
+      ? `${student.earnedBadges.length} rozet kazandın`
+      : 'Kısa testlerle yeteneğini doğrula',
+    sosyal: 'Kullanıcı adı, biyografi ve kapak',
   };
-  const yetenekOzeti = t.yetenekler.length + t.ilgiler.length
-    ? listeOzeti([...t.yetenekler, ...t.ilgiler], 3)
-    : 'İsteğe bağlı · dokunarak seç';
-  const projeOzeti = t.projeler.length
-    ? `${t.projeler.length} proje · ${listeOzeti(t.projeler.map((p) => p.baslik).filter(Boolean), 1)}`
-    : 'İsteğe bağlı';
-  const sertifikaOzeti = t.sertifikalar.length
-    ? `${t.sertifikalar.length} sertifika · ${listeOzeti(t.sertifikalar.map((c) => c.ad).filter(Boolean), 1)}`
-    : 'Aldığın eğitim ve sertifikalar';
-  const tercihOzeti =
-    t.tercih.hedefler.length || t.tercih.sehirler.length
-      ? [listeOzeti(t.tercih.hedefler, 2), t.tercih.sehirler.join(', ')].filter(Boolean).join(' · ')
-      : 'Hedef pozisyon ve şehir — eşleşmeler buna göre';
+  /* İçeriği verilmeyen bölüm menüde de yok. */
+  const menuBolumleri = BOLUMLER.filter(
+    (b) => (b !== 'rozet' || quizzes.length > 0) && (b !== 'sosyal' || Boolean(sosyalProfilDuzenleme)),
+  );
 
-  /* Fotoğraf kartına "Profili görüntüle" (çıkış) ekleniyor; kart App'te kuruluyor. */
-  const profiliGoruntule = (
-    <button
-      type="button"
-      onClick={geriDon}
-      className={`inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-gray-700 hover:text-gray-900 hover:underline ${ODAK_HALKASI}`}
-    >
-      Profili görüntüle
-      <ChevronRight aria-hidden className="h-4 w-4" />
-    </button>
+  /* Kimlik kartına hesap rozeti ve "Profilimi Görüntüle" (çıkış) ekleniyor; kart App'te kuruluyor. */
+  const kimlikEki = (
+    <>
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
+        <GraduationCap aria-hidden className="h-3.5 w-3.5" />
+        Öğrenci Hesabı
+      </span>
+      <button
+        type="button"
+        onClick={geriDon}
+        className={`inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-blue-200 bg-white px-4 text-sm font-semibold text-blue-700 hover:bg-blue-50 lg:min-h-7 lg:px-2 lg:text-xs xl:px-2.5 ${ODAK_HALKASI}`}
+      >
+        Profilimi Görüntüle
+        <ArrowUpRight aria-hidden className="h-4 w-4" />
+      </button>
+    </>
   );
   const ustKart = React.isValidElement(fotografKarti) ? (
     React.cloneElement(fotografKarti as React.ReactElement<{ fotografKartiEk?: React.ReactNode }>, {
-      fotografKartiEk: profiliGoruntule,
+      fotografKartiEk: kimlikEki,
     })
   ) : (
-    <section aria-label="Profil fotoğrafın" className="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-4">
-      <ProfilFotografi ad={student.fullName} yol={null} yedekAdres={student.avatarUrl || null} className="h-20 w-20 shrink-0 rounded-full" />
-      <div className="min-w-0">
-        <p className="break-words text-lg font-bold text-gray-900">{student.fullName}</p>
-        {profiliGoruntule}
-      </div>
-    </section>
+    <FotografKimligi ad={student.fullName} yol={null} yedekAdres={student.avatarUrl || null} ek={kimlikEki} />
   );
 
   /* ============================== PANEL =============================== */
-  const panelBolumu: AltBolum = secili ?? 'kisisel';
-  const panelIcerigi = (id: AltBolum) => {
+  const panelBolumu: Bolum = secili ?? 'kisisel';
+  const panelIcerigi = (id: Bolum) => {
     switch (id) {
       case 'kisisel':
         return <KisiselBilgiler {...bolumProps} eposta={student.email ?? ''} />;
@@ -551,13 +525,94 @@ export const ProfilDuzenleme: React.FC<Props> = ({
         return <EgitimListesi {...bolumProps} />;
       case 'dil':
         return <DilListesi {...bolumProps} />;
-      case 'cv-gorunurluk':
+      case 'cv':
         return (
           <CvGorunurluk
             student={{ ...student, cvGizli: t.cvGizli as CvGizliAlan[] }}
             onDegis={(gizli) => degistir((o) => ({ ...o, cvGizli: gizli }))}
             fotografVar={fotografVar}
           />
+        );
+      case 'yetenek':
+        return <YetenekVeIlgi {...bolumProps} />;
+      case 'proje':
+        return <ProjeListesi {...bolumProps} />;
+      case 'sertifika':
+        return <SertifikaListesi {...bolumProps} />;
+      case 'tercih':
+        return <TercihAyarlari t={t} degistir={degistir} />;
+      case 'rozet':
+        return (
+          <div className="space-y-4">
+            {(student.earnedBadges ?? []).length > 0 && (
+              <ul className="flex flex-wrap gap-2">
+                {(student.earnedBadges ?? []).map((b) => (
+                  <li
+                    key={b}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900"
+                  >
+                    <CheckCircle2 aria-hidden className="h-4 w-4" />
+                    {/* Rozet adı şirket ekranıyla aynı biçimde (aday-profil-farki.mjs `rozetEtiketi`). */}
+                    {b.replace(/^(badge|quiz)-/, '')}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ul className="divide-y divide-gray-100">
+              {quizzes.map((quiz) => {
+                const kazanildi = (student.earnedBadges ?? []).includes(quiz.badgeName);
+                return (
+                  <li key={quiz.id}>
+                    <button
+                      type="button"
+                      onClick={() => onStartQuiz?.(quiz)}
+                      className={`-mx-2 flex w-full min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 py-3 text-left hover:bg-blue-50/60 ${ODAK_HALKASI}`}
+                    >
+                      {kazanildi ? (
+                        <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-emerald-600" />
+                      ) : (
+                        <Award aria-hidden className="h-5 w-5 shrink-0 text-blue-600" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-gray-900">{quiz.skillName}</span>
+                        <span className="block text-xs text-gray-600">
+                          {kazanildi ? 'Rozet kazanıldı · tekrar çözebilirsin' : `${quiz.questions.length} soru · ~5 dk`}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      case 'sosyal':
+        return (
+          <div className="space-y-4">
+            {sosyalUyari && sosyalKirli && (
+              <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <p className="min-w-0 basis-full text-sm font-semibold text-amber-950">
+                  Bu bölümde kaydedilmemiş değişiklik var.
+                </p>
+                <button type="button" onClick={() => kaydedilmemisKaydet('sosyal:')} className={BIRINCIL}>
+                  Kaydet
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    kaydedilmemisTemizle('sosyal:');
+                    setSecili(sosyalUyari.hedef);
+                    setSosyalUyari(null);
+                    window.scrollTo(0, 0);
+                  }}
+                  className={IKINCIL}
+                >
+                  Değişiklikleri at
+                </button>
+              </div>
+            )}
+            {sosyalProfilDuzenleme}
+          </div>
         );
     }
   };
@@ -575,150 +630,237 @@ export const ProfilDuzenleme: React.FC<Props> = ({
               ? `${degisen.size} bölümde kaydedilmemiş değişiklik var.`
               : null;
 
+  /* Sosyal profil ve testler kendi eylemiyle bitiyor; taslak temizken ikinci bir "kaydet" çizilmiyor. */
+  const kaydetCubugu = kirli || kayitMetni !== null || (panelBolumu !== 'sosyal' && panelBolumu !== 'rozet');
+
   /* ============================== ÇİZİM =============================== */
   return (
-    <div className="mx-auto w-full max-w-6xl pb-[calc(env(safe-area-inset-bottom)+8rem)]">
-      <h1 className="sr-only">Profilini düzenle</h1>
-      <div className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
-        {/* ------------------------------ LİSTE ------------------------------ */}
-        <div className={`min-w-0 space-y-3 ${secili ? 'hidden lg:block' : ''}`}>
-          {ustKart}
+    <div className="w-full pb-[calc(env(safe-area-inset-bottom)+8rem)] pt-3 sm:pt-0 lg:pb-0">
+      {/*
+        Sayfa başlığı sütunların üstünde tek satır: orta sütunun içindeyken
+        bölüm kartı yan kartlardan aşağıda başlıyordu. Üç sütun aynı ızgara
+        satırında, üst kenarları eşit.
+        lg altında başlık yalnız ekran okuyucuda: kullanıcı buraya zaten
+        "Profilini düzenle" düğmesiyle geliyor, görünür tekrar yer kaplıyordu.
+      */}
+      <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)_15rem] lg:items-start lg:gap-y-1.5 xl:grid-cols-[16.5rem_minmax(0,1fr)_21rem] xl:gap-x-4">
+        <header
+          className={`min-w-0 px-1 max-lg:sr-only lg:col-span-3 lg:flex lg:items-center lg:gap-3 ${secili ? 'hidden' : ''}`}
+        >
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-gray-900 lg:text-xl">
+            Profili Düzenle
+            <Sparkles aria-hidden className="h-5 w-5 shrink-0 text-blue-600" />
+          </h1>
+          <p className="text-sm text-gray-600">
+            Profil bilgilerini güncelleyerek başvuru şansını artır.
+          </p>
+        </header>
 
-          {/* TAMAMLANMA — yalnız temel bilgiler; isteğe bağlı alanlar yüzdeyi etkilemiyor. */}
-          {doluluk.tamam ? (
-            <section aria-label="Profil durumu" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-              <p className="flex items-center gap-2 text-base font-bold text-emerald-900">
-                Profilin tamamlandı
-                <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-emerald-700" />
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-emerald-950">
-                Artık profilini kullanarak başvurularını yapabilirsin. İstersen yetenek, deneyim ve projelerini ekleyerek
-                profilini zenginleştirebilirsin.
-              </p>
-            </section>
-          ) : (
-            <section aria-label="Profil durumu" className="rounded-2xl border border-gray-200 bg-white p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-bold text-gray-900">Profilin %{doluluk.oran} tamamlandı</p>
-                <p className="text-xs font-semibold text-gray-600">{eksikler.length} adım kaldı</p>
+        {/* ------------------------- SOL: KİMLİK VE MENÜ ------------------------- */}
+        {/*
+          Menü kendi içinde kaymıyor. Yapışkanlık yalnız kart ekrana sığarken
+          (en az 680 px yükseklik); fotoğraf yükleme formu açıkken kart
+          uzuyor ve sayfayla birlikte akıyor. Üst değer 72 px'lik site çubuğu
+          + kenarlığı + 12 px.
+        */}
+        <aside
+          className={`${KART} min-w-0 overflow-hidden lg:[@media(min-height:680px)]:sticky lg:top-[85px] has-[form]:static! ${secili ? 'hidden lg:block' : ''}`}
+        >
+          <div className="bg-gradient-to-b from-blue-100 to-white p-3 lg:py-2.5">{ustKart}</div>
+          <nav aria-label="Profil bölümleri" className="border-t border-gray-100 p-2 lg:py-1">
+            <ul>
+              {menuBolumleri.map((id) => (
+                <MenuSatiri
+                  key={id}
+                  id={id}
+                  ozet={ozetler[id]}
+                  secili={panelBolumu === id}
+                  onAc={bolumAc}
+                  isaret={id === 'sosyal' ? (sosyalKirli ? 'degisti' : null) : isaret(id)}
+                />
+              ))}
+            </ul>
+          </nav>
+        </aside>
+
+        {/* ------------------------------ ORTA: BÖLÜM ------------------------------ */}
+        <div className={`min-w-0 rounded-2xl ${secili ? '' : 'max-lg:contents'} lg:border lg:border-gray-200 lg:bg-white lg:shadow-sm`}>
+          <section
+            aria-labelledby="duzenle-panel-baslik"
+            id={`duzenle-${panelBolumu}`}
+            className={`${KART} relative scroll-mt-24 p-4 lg:rounded-b-none lg:py-2.5 lg:border-0 lg:shadow-none ${secili ? '' : 'hidden lg:block'}`}
+          >
+            <button
+              type="button"
+              onClick={listeyeDon}
+              className={`-ml-1 mb-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-blue-700 hover:underline lg:hidden ${ODAK_HALKASI}`}
+            >
+              <ArrowLeft aria-hidden className="h-4 w-4 shrink-0" />
+              Profili düzenle
+            </button>
+            <div className="mb-3 flex items-center gap-3 border-b border-gray-100 pb-3 lg:mb-2.5 lg:pb-2.5">
+              <span
+                aria-hidden
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 [&>svg]:h-5 [&>svg]:w-5"
+              >
+                {BOLUM_BILGISI[panelBolumu].ikon}
+              </span>
+              <div className="min-w-0">
+                <h2 id="duzenle-panel-baslik" className="text-lg font-bold leading-tight text-gray-900">
+                  {BOLUM_BILGISI[panelBolumu].baslik}
+                </h2>
+                <p className="text-sm text-gray-600">{BOLUM_BILGISI[panelBolumu].aciklama}</p>
               </div>
+            </div>
+            {panelIcerigi(panelBolumu)}
+            <button type="button" onClick={listeyeDon} className={`${IKINCIL} mt-4 w-full lg:hidden`}>
+              Bitti
+            </button>
+          </section>
+
+          {/*
+            TOPLU KAYDET ÇUBUĞU — telefonda başparmağın altında, sabit.
+            Alt menü bu ekranda gizli (index.css); çubuk güvenli alanı da
+            sayıyor ve sayfanın alt boşluğu çubuktan yüksek: son alan
+            çubuğun üstüne kaydırılabiliyor. İleti telefonda küçük yazıyla
+            tek satır: çubuk, alt bilginin 88 px'lik alt dolgusunu aşmasın.
+            Geniş ekranda bölüm kartının akan son satırı; hiçbir şeyi örtmüyor.
+          */}
+          {kaydetCubugu && (
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white shadow-[0_-4px_16px_rgba(15,23,42,0.06)] lg:static lg:rounded-b-2xl lg:shadow-none">
+              <div className="flex flex-col gap-1 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2 sm:px-6 lg:flex-row lg:flex-wrap lg:items-center lg:justify-end lg:gap-2 lg:px-4 lg:py-2">
+              {kayitMetni && (
+                <p
+                  role={durum === 'hata' || hatalar.length ? 'alert' : 'status'}
+                  className={`text-center text-xs font-semibold lg:mr-auto lg:text-left lg:text-sm ${
+                    durum === 'hata' || hatalar.length
+                      ? 'text-rose-700'
+                      : durum === 'kaydedildi'
+                        ? 'text-emerald-700'
+                        : 'text-gray-700'
+                  }`}
+                >
+                  {kayitMetni}
+                  {hatalar.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => yereGit(hatalar[0].bolum, hatalar[0].alan)}
+                      className={`ml-2 cursor-pointer font-bold underline ${ODAK_HALKASI}`}
+                    >
+                      Göster
+                    </button>
+                  )}
+                </p>
+              )}
+                {/* Telefonda çıkış menüdeki "Profilimi Görüntüle"; ikisi de aynı soruyu soruyor. */}
+                <button type="button" onClick={geriDon} className={`${IKINCIL} max-lg:hidden lg:min-h-10`}>
+                  İptal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void kaydetHepsi()}
+                  disabled={!kirli || durum === 'kaydediliyor'}
+                  aria-busy={durum === 'kaydediliyor' || undefined}
+                  className={`${BIRINCIL} w-full text-base lg:min-h-10 lg:w-auto lg:text-sm`}
+                >
+                  {durum === 'kaydediliyor' ? (
+                    <Loader2 aria-hidden className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Save aria-hidden className="h-5 w-5" />
+                  )}
+                  Değişiklikleri Kaydet
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* --------------------------- SAĞ: YARDIMCI KARTLAR --------------------------- */}
+        <div
+          className={`min-w-0 space-y-3 lg:space-y-2.5 ${secili && secili !== 'cv' ? 'hidden lg:block' : ''}`}
+        >
+          {/* TAMAMLANMA — yalnız temel bilgiler; isteğe bağlı alanlar yüzdeyi etkilemiyor. */}
+          <section aria-labelledby="tamamlanma-baslik" className={`${KART} overflow-hidden ${secili ? 'hidden lg:block' : ''}`}>
+            <div className="flex items-center gap-3 bg-gradient-to-br from-blue-50 to-blue-100 px-3 py-2 lg:py-1.5">
               <div
-                className="mt-2 h-2 overflow-hidden rounded-full bg-blue-100"
+                className="relative h-13 w-13 shrink-0"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={doluluk.oran}
                 aria-label="Profil tamamlanma oranı"
               >
-                <div className="h-full rounded-full bg-blue-600" style={{ width: `${doluluk.oran}%` }} />
+                <svg aria-hidden viewBox="0 0 36 36" className="h-full w-full -rotate-90">
+                  <circle cx="18" cy="18" r="16" pathLength={100} className="fill-white stroke-blue-200" strokeWidth="3" />
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="16"
+                    pathLength={100}
+                    className="fill-none stroke-blue-600"
+                    strokeWidth="3"
+                    strokeDasharray={`${doluluk.oran} 100`}
+                  />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-gray-900">
+                  %{doluluk.oran}
+                </span>
               </div>
-              <ul className="mt-3 flex flex-wrap gap-1.5">
-                {eksikler.map((a) => (
-                  <li key={a.anahtar}>
-                    <button
-                      type="button"
-                      onClick={() => (a.bolum === 'foto' ? onFotografEkle?.() : yereGit(a.bolum, a.alan))}
-                      className={`inline-flex min-h-9 cursor-pointer items-center rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-800 hover:bg-blue-100 ${ODAK_HALKASI}`}
-                    >
-                      {a.etiket}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {/* --------------------------- TEMEL BİLGİLER --------------------------- */}
-          <Kart
-            id="temel"
-            ikon={<UserRound />}
-            baslik="Temel bilgiler"
-            ozet="Kişisel, iletişim ve kariyer bilgileri"
-            acik={acikKartlar.has('temel')}
-            onToggle={kartToggle}
-          >
-            <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200">
-              {(['kisisel', 'baglanti', 'deneyim', 'egitim', 'dil'] as AltBolum[]).map((id) => (
-                <AltSatir key={id} id={id} ozet={ozetler[id]} secili={panelBolumu === id} onAc={bolumAc} isaret={isaret(id)} />
+              <div className="min-w-0">
+                <h2 id="tamamlanma-baslik" className="text-base font-bold leading-tight text-gray-900">
+                  Profil Tamamlama
+                </h2>
+                <p className="text-sm leading-snug text-gray-700">
+                  {doluluk.tamam ? (
+                    <>Profilin tamamlandı; başvurularında kullanabilirsin.</>
+                  ) : (
+                    <>Eksikleri tamamla, başvuruların güçlensin.</>
+                  )}
+                </p>
+              </div>
+            </div>
+            <ul className="grid grid-cols-2 p-1.5 lg:py-1 lg:grid-cols-1 xl:grid-cols-2">
+              {doluluk.adimlar.map((a) => (
+                <li key={a.anahtar}>
+                  <button
+                    type="button"
+                    onClick={() => (a.bolum === 'foto' ? onFotografEkle?.() : yereGit(a.bolum, a.alan))}
+                    className={`flex w-full min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-left text-sm leading-tight text-gray-900 hover:bg-gray-50 lg:min-h-7 ${ODAK_HALKASI}`}
+                  >
+                    {a.tamam ? (
+                      <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0 text-emerald-600" />
+                    ) : (
+                      <Circle aria-hidden className="h-4 w-4 shrink-0 text-gray-400" />
+                    )}
+                    <span className={`min-w-0 flex-1 ${a.tamam ? '' : 'font-semibold'}`}>
+                      {ADIM_ADI[a.anahtar] ?? a.etiket}
+                      <span className="sr-only">{a.tamam ? ' (tamam)' : ' (eksik)'}</span>
+                    </span>
+                    <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-gray-500" />
+                  </button>
+                </li>
               ))}
             </ul>
-          </Kart>
+          </section>
 
-          {/* ---------------------- YETENEKLER VE İLGİ ALANLARI --------------------- */}
-          <Kart
-            id="yetenek"
-            ikon={<ChartNoAxesColumnIncreasing />}
-            baslik="Yetenekler ve ilgi alanları"
-            ozet={yetenekOzeti}
-            acik={acikKartlar.has('yetenek')}
-            onToggle={kartToggle}
-            isaret={isaret('yetenek')}
-          >
-            <YetenekVeIlgi {...bolumProps} />
-          </Kart>
-
-          {/* ------------------------------ PROJELER ------------------------------- */}
-          <Kart
-            id="proje"
-            ikon={<Link2 />}
-            baslik="Projeler"
-            ozet={projeOzeti}
-            acik={acikKartlar.has('proje')}
-            onToggle={kartToggle}
-            isaret={isaret('proje')}
-          >
-            <ProjeListesi {...bolumProps} />
-          </Kart>
-
-          {/* ---------------------------- SERTİFİKALAR ----------------------------- */}
-          <Kart
-            id="sertifika"
-            ikon={<Award />}
-            baslik="Sertifikalar"
-            ozet={sertifikaOzeti}
-            acik={acikKartlar.has('sertifika')}
-            onToggle={kartToggle}
-            isaret={isaret('sertifika')}
-          >
-            <SertifikaListesi {...bolumProps} />
-          </Kart>
-
-          {/* --------------------------------- CV ---------------------------------- */}
-          <Kart
-            id="cv"
-            ikon={<FileText />}
-            baslik="CV"
-            ozet="Profilinden oluştur ve görünürlüğü yönet"
-            acik={acikKartlar.has('cv')}
-            onToggle={kartToggle}
-          >
-            {/*
-              İKİ AYRI SEÇENEK: öğrencinin kendi yüklediği PDF ve StajımVar'ın
-              profilden oluşturduğu CV. Yüklenen PDF'e dokunulmuyor; yükleme
-              taslaktan bağımsız, dosya seçilince hemen yazılıyor.
-            */}
-            <p className="text-sm text-gray-600">
-              {student.cvPath ? 'Yüklediğin PDF başvurularına eklenir.' : 'Hazır PDF’ini yükle ya da profilinden CV oluştur.'}
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => document.getElementById('cv-dosya-girdisi')?.click()}
-                className={`${IKINCIL} border-blue-200 px-3 text-blue-700`}
-              >
-                <Upload aria-hidden className="h-4 w-4 shrink-0" />
-                {student.cvPath ? 'Yeni PDF yükle' : 'PDF yükle'}
-              </button>
-              {onCvOlustur && (
-                <button
-                  type="button"
-                  onClick={() => (kirli ? setCvSorusu(true) : onCvOlustur())}
-                  className={`${IKINCIL} border-blue-200 px-3 text-blue-700`}
-                >
-                  <FileText aria-hidden className="h-4 w-4 shrink-0" />
-                  Profilimden CV oluştur
-                </button>
-              )}
+          {/*
+            İKİ AYRI SEÇENEK: öğrencinin kendi yüklediği PDF ve StajımVar'ın
+            profilden oluşturduğu CV. Yüklenen PDF'e dokunulmuyor; yükleme
+            taslaktan bağımsız, dosya seçilince hemen yazılıyor.
+          */}
+          <section aria-labelledby="cv-karti-baslik" className={`${KART} space-y-2.5 p-3 lg:space-y-2 lg:py-2.5`}>
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                <FileText className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="cv-karti-baslik" className="text-base font-bold leading-tight text-gray-900">
+                  CV’n
+                </h2>
+                <p className="text-sm leading-snug text-gray-600">
+                  {student.cvPath ? 'Güncel CV’n ile başvurularını güçlendir.' : 'Hazır PDF’ini yükle ya da profilinden oluştur.'}
+                </p>
+              </div>
             </div>
             {cvSorusu && kirli && onCvOlustur && (
               <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
@@ -754,219 +896,63 @@ export const ProfilDuzenleme: React.FC<Props> = ({
                 }}
               />
             </div>
-            <ul className="overflow-hidden rounded-2xl border border-gray-200">
-              <AltSatir
-                id="cv-gorunurluk"
-                ozet={ozetler['cv-gorunurluk']}
-                secili={secili === 'cv-gorunurluk'}
-                onAc={bolumAc}
-                isaret={isaret('cv-gorunurluk')}
-              />
-            </ul>
-          </Kart>
-
-          {/* ---------------------------- DİĞER AYARLAR ---------------------------- */}
-          <h2 className="px-1 pt-4 text-sm font-bold uppercase tracking-wide text-gray-600">Diğer ayarlar</h2>
-
-          <Kart
-            id="tercih"
-            ikon={<Target />}
-            baslik="Ne arıyorsun?"
-            ozet={tercihOzeti}
-            acik={acikKartlar.has('tercih')}
-            onToggle={kartToggle}
-            isaret={isaret('tercih')}
-          >
-            <TercihAyarlari t={t} degistir={degistir} />
-          </Kart>
-
-          {quizzes.length > 0 && (
-            <Kart
-              id="rozet"
-              ikon={<Award />}
-              baslik="Testler"
-              ozet={
-                student.earnedBadges?.length
-                  ? `${student.earnedBadges.length} rozet kazandın`
-                  : 'İstersen kısa testlerle yeteneğini doğrula'
-              }
-              acik={acikKartlar.has('rozet')}
-              onToggle={kartToggle}
-            >
-              {(student.earnedBadges ?? []).length > 0 && (
-                <ul className="flex flex-wrap gap-2">
-                  {(student.earnedBadges ?? []).map((b) => (
-                    <li
-                      key={b}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900"
-                    >
-                      <CheckCircle2 aria-hidden className="h-4 w-4" />
-                      {/* Rozet adı şirket ekranıyla aynı biçimde (aday-profil-farki.mjs `rozetEtiketi`). */}
-                      {b.replace(/^(badge|quiz)-/, '')}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <ul className="divide-y divide-gray-100">
-                {quizzes.map((quiz) => {
-                  const kazanildi = (student.earnedBadges ?? []).includes(quiz.badgeName);
-                  return (
-                    <li key={quiz.id}>
-                      <button
-                        type="button"
-                        onClick={() => onStartQuiz?.(quiz)}
-                        className={`-mx-2 flex w-full min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 py-3 text-left hover:bg-blue-50/60 ${ODAK_HALKASI}`}
-                      >
-                        {kazanildi ? (
-                          <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-emerald-600" />
-                        ) : (
-                          <Award aria-hidden className="h-5 w-5 shrink-0 text-blue-600" />
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-gray-900">{quiz.skillName}</span>
-                          <span className="block text-xs text-gray-600">
-                            {kazanildi ? 'Rozet kazanıldı · tekrar çözebilirsin' : `${quiz.questions.length} soru · ~5 dk`}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Kart>
-          )}
-
-          {sosyalProfilDuzenleme && (
-            <Kart
-              id="sosyal"
-              ikon={<AtSign />}
-              baslik="Sosyal profil"
-              ozet="Kullanıcı adı, görünen ad, biyografi ve kapak"
-              acik={acikKartlar.has('sosyal')}
-              onToggle={kartToggle}
-              isaret={sosyalKirli ? 'degisti' : null}
-            >
-              {sosyalUyari && sosyalKirli && (
-                <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
-                  <p className="min-w-0 basis-full text-sm font-semibold text-amber-950 sm:basis-auto sm:flex-1">
-                    Bu bölümde kaydedilmemiş değişiklik var.
-                  </p>
-                  <button type="button" onClick={() => kaydedilmemisKaydet('sosyal:')} className={BIRINCIL}>
-                    Kaydet
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      kaydedilmemisTemizle('sosyal:');
-                      setSosyalUyari(false);
-                      setAcikKartlar((o) => {
-                        const y = new Set(o);
-                        y.delete('sosyal');
-                        return y;
-                      });
-                    }}
-                    className={IKINCIL}
-                  >
-                    Değişiklikleri at
-                  </button>
-                </div>
-              )}
-              {sosyalProfilDuzenleme}
-            </Kart>
-          )}
-
-          {onHesabiSil && (
-          <div className="px-1 pt-6">
-            <button
-              type="button"
-              onClick={onHesabiSil}
-              className={`min-h-11 cursor-pointer text-xs font-semibold text-gray-400 underline-offset-2 hover:text-red-600 hover:underline ${ODAK_HALKASI}`}
-            >
-              Hesabını sil
-            </button>
-          </div>
-          )}
-        </div>
-
-        {/* ------------------------------ PANEL ------------------------------ */}
-        <section
-          aria-labelledby="duzenle-panel-baslik"
-          id={`duzenle-${panelBolumu}`}
-          className={`min-w-0 scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 ${secili ? '' : 'hidden lg:block'}`}
-        >
-          <button
-            type="button"
-            onClick={listeyeDon}
-            className={`-ml-1 mb-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-blue-700 hover:underline lg:hidden ${ODAK_HALKASI}`}
-          >
-            <ArrowLeft aria-hidden className="h-4 w-4 shrink-0" />
-            Profilini düzenle
-          </button>
-          <div className="mb-4 flex items-start gap-3">
-            <span aria-hidden className={`${IKON_KUTUSU} h-11 w-11`}>
-              {BOLUM_BILGISI[panelBolumu].ikon}
-            </span>
-            <div className="min-w-0">
-              <h2 id="duzenle-panel-baslik" className="text-lg font-bold text-gray-900">
-                {BOLUM_BILGISI[panelBolumu].baslik}
-              </h2>
-              <p className="text-sm text-gray-600">{BOLUM_BILGISI[panelBolumu].aciklama}</p>
-            </div>
-          </div>
-          {panelIcerigi(panelBolumu)}
-          <button type="button" onClick={listeyeDon} className={`${IKINCIL} mt-6 w-full lg:hidden`}>
-            Bitti
-          </button>
-        </section>
-      </div>
-
-      {/*
-        TOPLU KAYDET ÇUBUĞU — telefonda başparmağın altında, sabit.
-        Alt menü bu ekranda gizli (index.css); çubuk güvenli alanı da
-        sayıyor ve sayfanın alt boşluğu çubuktan yüksek: son alan
-        çubuğun üstüne kaydırılabiliyor.
-      */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 sm:px-6 lg:flex-row lg:items-center lg:justify-end lg:gap-4">
-          {kayitMetni && (
-            <p
-              role={durum === 'hata' || hatalar.length ? 'alert' : 'status'}
-              className={`text-center text-sm font-semibold lg:text-right ${
-                durum === 'hata' || hatalar.length
-                  ? 'text-rose-700'
-                  : durum === 'kaydedildi'
-                    ? 'text-emerald-700'
-                    : 'text-gray-700'
-              }`}
-            >
-              {kayitMetni}
-              {hatalar.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-1 xl:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => document.getElementById('cv-dosya-girdisi')?.click()}
+                className={`${IKINCIL} px-3 lg:min-h-9`}
+              >
+                <Upload aria-hidden className="h-4 w-4 shrink-0" />
+                {student.cvPath ? 'Yeni CV Yükle' : 'CV Yükle'}
+              </button>
+              {onCvOlustur && (
                 <button
                   type="button"
-                  onClick={() => yereGit(hatalar[0].bolum, hatalar[0].alan)}
-                  className={`ml-2 cursor-pointer font-bold underline ${ODAK_HALKASI}`}
+                  onClick={() => (kirli ? setCvSorusu(true) : onCvOlustur())}
+                  className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-100 lg:min-h-9 ${ODAK_HALKASI}`}
                 >
-                  Göster
+                  <Sparkles aria-hidden className="h-4 w-4 shrink-0" />
+                  CV Oluştur
                 </button>
               )}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => void kaydetHepsi()}
-            disabled={!kirli || durum === 'kaydediliyor'}
-            aria-busy={durum === 'kaydediliyor' || undefined}
-            className={`${BIRINCIL} min-h-12 w-full text-base lg:w-auto lg:px-8`}
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="ipucu-baslik"
+            className={`rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-3 shadow-sm lg:py-2.5 ${secili ? 'hidden lg:block' : ''}`}
           >
-            {durum === 'kaydediliyor' ? (
-              <Loader2 aria-hidden className="h-5 w-5 animate-spin" />
-            ) : (
-              <Save aria-hidden className="h-5 w-5" />
-            )}
-            Tüm değişiklikleri kaydet
-          </button>
+            <h2 id="ipucu-baslik" className="flex items-center gap-2 text-base font-bold text-gray-900">
+              <Lightbulb aria-hidden className="h-5 w-5 shrink-0 text-amber-600" />
+              Daha Güçlü Bir Profil İçin
+            </h2>
+            <ul className="mt-1.5 space-y-1 text-sm leading-snug text-gray-700">
+              {[
+                'Hakkımda’da ilgi alanlarını ve hedefini yaz.',
+                'Staj, iş ve gönüllü çalışmalarını güncel tut.',
+                'Aradığın pozisyonla ilgili yeteneklerini ekle.',
+              ].map((ipucu) => (
+                <li key={ipucu} className="flex gap-2">
+                  <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                  {ipucu}
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </div>
+
+      {onHesabiSil && (
+        <div className={`px-1 pt-2 ${secili ? 'hidden lg:block' : ''}`}>
+          <button
+            type="button"
+            onClick={onHesabiSil}
+            className={`min-h-11 cursor-pointer text-xs font-semibold text-gray-400 underline-offset-2 hover:text-red-600 hover:underline ${ODAK_HALKASI}`}
+          >
+            Hesabını sil
+          </button>
+        </div>
+      )}
     </div>
   );
 };

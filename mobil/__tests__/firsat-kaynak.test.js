@@ -17,6 +17,8 @@ const DOSYALAR = [
   'app/firsatlar/[kategori].tsx',
   'app/firsat/[id].tsx',
   'app/kaydedilen-firsatlar.tsx',
+  'src/bilesenler/FirsatKarti.tsx',
+  'src/bilesenler/FirsatSuzgecPaneli.tsx',
 ];
 
 test('opportunities tablosuna yazma yok; yalnız saved_opportunities insert/delete', () => {
@@ -47,34 +49,46 @@ test('yatay kaydırma ya da çip satırı yok', () => {
   }
 });
 
-test('ana sayfa: Fırsatlar kartı sayı bandından sonra, "Son ilanlar"dan önce; yükleme ve hatada da var', () => {
-  const k = kod('app/(sekmeler)/index.tsx');
-  const icerik = k.slice(k.indexOf('function Icerik('));
-  const bant = icerik.indexOf('style={s.bant}');
-  const kart = icerik.indexOf('<FirsatlarKarti />');
-  const son = icerik.indexOf('Son ilanlar');
-  expect(bant).toBeGreaterThan(-1);
-  expect(kart).toBeGreaterThan(bant);
-  expect(son).toBeGreaterThan(kart);
-  const yukleniyor = k.slice(k.indexOf('function Yukleniyor('), k.indexOf('function Icerik('));
-  expect(yukleniyor).toMatch(/<FirsatlarKarti \/>/);
-  const hata = k.slice(k.indexOf("durum.durum === 'hata' ?"), k.indexOf('function AramaAlani('));
-  expect(hata.indexOf('<FirsatlarKarti />')).toBeGreaterThan(-1);
-  expect(hata.indexOf('<FirsatlarKarti />')).toBeLessThan(hata.indexOf('<BaglantiHatasi'));
-  expect(k).toMatch(/router\.push\('\/firsatlar'\)/);
+/* 25 Aralık 2026 (web telefon görünümü): giriş kategori kutucuklarında; içinde kayıt olmayan kutucuk çizilmiyor. */
+test('ana sayfa: Burslar ve Tüm Fırsatlar kutucukları /firsatlar adresine gidiyor', () => {
+  const k = kod('src/bilesenler/anasayfa/Bolumler.tsx');
+  expect(k).toMatch(/etiket: 'Burslar', var: var_\('burslar'\)[^\n]*webAdresineGit\('\/firsatlar\?kategori=burslar'\)/);
+  expect(k).toMatch(/etiket: 'Tüm Fırsatlar', var: Boolean\(firsatlar\?\.length\)[^\n]*webAdresineGit\('\/firsatlar'\)/);
+  expect(k).toMatch(/kutular\.filter\(\(k\) => k\.var\)/);
 });
 
-test('profilde Kaydedilen fırsatlar bağlantısı Kaydedilen ilanların altında', () => {
-  const k = kod('app/(sekmeler)/profil.tsx');
-  const ilan = k.indexOf('<ProfilBaglantisi metin="Kaydedilen ilanlar"');
-  const firsat = k.indexOf('<ProfilBaglantisi metin="Kaydedilen fırsatlar" hedef="/kaydedilen-firsatlar" />');
+/* 25 Aralık 2026 (web telefon görünümü): kategori ayrı ekran değil, Fırsatlar'ın süzgeci. */
+test('Fırsatlar: kategori yalnız kutucuklarda, arama ve sıralama panelde tekrar yok, eski adres yönleniyor', () => {
+  const k = kod('app/firsatlar/index.tsx');
+  expect(k.match(/degis\(\{ kategori:/g)).toHaveLength(1);
+  const panel = kod('src/bilesenler/FirsatSuzgecPaneli.tsx');
+  expect(panel).not.toMatch(/siralama|Fırsat ara|kategori:/);
+  expect(panel).toMatch(/s\.kategori === 'burslar' \?/);
+  expect(kod('app/firsatlar/[kategori].tsx')).toMatch(/<Redirect href=\{\{ pathname: '\/firsatlar', params: \{ kategori:/);
+});
+
+/*
+  Profil v2: satır başlıkları görseldeki gibi büyük harfle ("Kaydedilen
+  Fırsatlar") ve satıra simge ile açıklama eklendi; kalıp yalnız metin ve
+  hedefi arıyor, sıra kuralı aynı.
+  Profil v3: satırlar Hesap ve Ayarlar'a taşındı. Kaydedilen ilanlar
+  "Kaydedilenler" ara ekranının içinde; fırsatlar görseldeki adıyla
+  "Fırsatlarım", hedef aynı (/kaydedilen-firsatlar). Sıra kuralı aynı
+  anlamda: kayıtlı ilanlara giden satırın hemen altında. Tam sıra
+  hesap-ayarlar-kaynak.test.js'te.
+*/
+test('Hesap ve Ayarlar\'da Fırsatlarım (kaydedilen fırsatlar) Kaydedilenler satırının altında', () => {
+  const k = kod('app/hesap-ayarlar.tsx');
+  const ilan = k.indexOf('<AyarSatiri metin="Kaydedilenler" hedef="/kaydedilenler-menu"');
+  const firsat = k.indexOf('<AyarSatiri metin="Fırsatlarım" hedef="/kaydedilen-firsatlar"');
   expect(ilan).toBeGreaterThan(-1);
   expect(firsat).toBeGreaterThan(ilan);
+  expect(kod('app/kaydedilenler-menu.tsx')).toMatch(/<AyarSatiri metin="Kaydedilen İlanlar" hedef="\/kaydedilenler"/);
 });
 
 test('fırsat ekranları sunucu hatasında kendi cümlesini gösterir', () => {
   expect(oku('app/firsatlar/index.tsx')).toMatch(/sunucuMetni="Fırsatlar şu an yüklenemedi\."/);
-  expect(oku('app/firsatlar/[kategori].tsx')).toMatch(/sunucuMetni="Fırsatlar şu an yüklenemedi\."/);
+  expect(oku('app/kaydedilen-firsatlar.tsx')).toMatch(/sunucuMetni="Fırsatlar şu an yüklenemedi\."/);
 });
 
 /*

@@ -49,6 +49,33 @@ export function sirketBasinaSinirla(kayitlar, enFazla = ANASAYFA_SIRKET_BASINA_K
   return sonuc;
 }
 
+/**
+ * Hiçbir kaydı atmadan şirketleri yayar: her şirketin 1. ve 2. kaydı ilk
+ * turda, 3. ve 4. kaydı ikinci turda… Tur içinde sıra korunur. "Senin için
+ * seçtiklerimiz" tüm uygun ilanları listeliyor (16 Aralık 2026); aynı
+ * şirketin onlarca ilanı ilk sıraları doldurmasın diye.
+ * @template T
+ * @param {T[]} kayitlar
+ * @param {number} [turBasina]
+ * @param {(k: T) => unknown} [ilanOf]
+ * @returns {T[]}
+ */
+export function sirketBasinaYay(kayitlar, turBasina = ANASAYFA_SIRKET_BASINA_KART, ilanOf = (k) => k) {
+  const sayac = new Map();
+  const turlu = (Array.isArray(kayitlar) ? kayitlar : []).map((k, i) => {
+    const anahtar = sirketAnahtari(ilanOf(k));
+    let tur = 0;
+    if (anahtar) {
+      const n = sayac.get(anahtar) ?? 0;
+      sayac.set(anahtar, n + 1);
+      tur = Math.floor(n / turBasina);
+    }
+    return { k, i, tur };
+  });
+  turlu.sort((a, b) => a.tur - b.tur || a.i - b.i);
+  return turlu.map((x) => x.k);
+}
+
 /*
   81 İL (30 Kasım 2026): şehir kutusu yalnız ilanı olan illeri gösteriyordu;
   Konya seçilemiyordu. Artık hepsi duruyor: ilanı olanlar sayısıyla önce,

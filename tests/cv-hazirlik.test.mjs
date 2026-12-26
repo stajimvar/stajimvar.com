@@ -94,13 +94,13 @@ test('profildeki "CV oluştur" adımı kısa CV akışını açıyor; PDF yükle
   /* Eksik adım doğru yere götürüyor: fotoğraf yüklemeye, ötekiler kendi bölümüne ve alanına. */
   assert.match(profil, /a\.bolum === 'foto' \? fotografDegistir\(\) : bolumeGit\(a\.bolum as DuzenlemeBolumu, a\.alan\)/);
   /*
-    PDF yükleme ve "Profilimden CV oluştur" düzenleme ekranının CV satırında
+    PDF yükleme ve "Profilimden CV oluştur" düzenleme ekranının CV kartında
     (6 Ekim 2026, ProfilDuzenleme): ikisi ayrı ve net seçenek.
   */
   const duzenleme = fs.readFileSync('src/components/ProfilDuzenleme.tsx', 'utf8');
-  const cvSatiri = duzenleme.slice(duzenleme.indexOf('baslik="CV"'));
-  assert.match(cvSatiri, /PDF yükle/);
-  assert.match(cvSatiri, /Profilimden CV oluştur/);
+  const cvSatiri = duzenleme.slice(duzenleme.indexOf('id="cv-karti-baslik"'));
+  assert.match(cvSatiri, /CV Yükle/);
+  assert.match(cvSatiri, /CV Oluştur/);
   assert.match(cvSatiri, /<CvAlani\s+kompakt/);
   const app = fs.readFileSync('src/App.tsx', 'utf8');
   assert.match(app, /onCvOlustur=\{\(\) => setCvAkisi\(\{ baslangic: 'form', ilan: null \}\)\}/);

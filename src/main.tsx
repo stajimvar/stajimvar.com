@@ -9,7 +9,9 @@ import {createRoot} from 'react-dom/client';
 */
 import {OnRenderYedegi} from './lib/onrender-yedek.tsx';
 import {ParcaHatasiSiniri} from './lib/parca-hatasi.tsx';
-import App from './App.tsx';
+import App, { ilkRotaParcasi } from './App.tsx';
+import { supabaseYukle } from './lib/supabase.ts';
+import { oturumIziVar } from './lib/ertelenen-istemci.mjs';
 /*
   Sayfa araması sağlayıcısı: üst çubuktaki arama/süzgeç simgeleriyle
   sayfaların kendi arama durumu arasındaki köprü (bkz. lib/sayfa-aramasi).
@@ -60,34 +62,54 @@ import './index.css';
   Barindirma baska yere tasinirsa olcum sessizce durur.
 */
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    {/*
-      Gecikmeli yüklenen ekranlar için tek bir sınır.
+const istemci = supabaseYukle(() => import('./lib/supabase-istemcisi.ts'));
+/* Hata çağrıların kendisine düşüyor (lib/ertelenen-istemci); burada yakalanmamış söz kalmasın. */
+istemci.catch(() => {});
 
-      Yedek BOŞ DEĞİL, ÖN RENDER EDİLEN SAYFANIN KENDİSİ. Eskiden `null`
-      idi ve gerekçesi "ön render'ın bastığı metin ekranda duruyor" idi —
-      ama durmuyordu: `createRoot` ilk çizimde `#root`'u temizliyor, yani
-      gecikmeli bir rota beklenirken ekran gerçekten boşalıyordu. Bu
-      yüzden rehber, bölüm ve araç sayfaları gecikmeli yapılamıyor ve
-      veri dosyaları (≈515 KB kaynak) ana pakette taşınıyordu.
+const ciz = () => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      {/*
+        Gecikmeli yüklenen ekranlar için tek bir sınır.
 
-      Yedek artık React devreye girmeden alınan kopyayı geri çiziyor:
-      parça inene kadar kullanıcı ön render edilen sayfayı görmeye devam
-      ediyor. Bkz. `lib/onrender-yedek.tsx`.
-    */}
-    {/*
-      Parça hatası sınırı Suspense'in DIŞINDA: gecikmeli parça yüklenemezse
-      sayfa boşalmıyor, ön render kopyası kalıyor ve index.html'in tek
-      seferlik kurtarması çağrılıyor. Parça hatası olmayan hatalar yukarı
-      geçiyor (davranış değişmedi). Bkz. `lib/parca-hatasi.tsx`.
-    */}
-    <ParcaHatasiSiniri>
-      <Suspense fallback={<OnRenderYedegi />}>
-        <SayfaAramaSaglayici>
-          <App />
-        </SayfaAramaSaglayici>
-      </Suspense>
-    </ParcaHatasiSiniri>
-  </StrictMode>,
-);
+        Yedek BOŞ DEĞİL, ÖN RENDER EDİLEN SAYFANIN KENDİSİ. Eskiden `null`
+        idi ve gerekçesi "ön render'ın bastığı metin ekranda duruyor" idi —
+        ama durmuyordu: `createRoot` ilk çizimde `#root`'u temizliyor, yani
+        gecikmeli bir rota beklenirken ekran gerçekten boşalıyordu. Bu
+        yüzden rehber, bölüm ve araç sayfaları gecikmeli yapılamıyor ve
+        veri dosyaları (≈515 KB kaynak) ana pakette taşınıyordu.
+
+        Yedek artık React devreye girmeden alınan kopyayı geri çiziyor:
+        parça inene kadar kullanıcı ön render edilen sayfayı görmeye devam
+        ediyor. Bkz. `lib/onrender-yedek.tsx`.
+      */}
+      {/*
+        Parça hatası sınırı Suspense'in DIŞINDA: gecikmeli parça yüklenemezse
+        sayfa boşalmıyor, ön render kopyası kalıyor ve index.html'in tek
+        seferlik kurtarması çağrılıyor. Parça hatası olmayan hatalar yukarı
+        geçiyor (davranış değişmedi). Bkz. `lib/parca-hatasi.tsx`.
+      */}
+      <ParcaHatasiSiniri>
+        <Suspense fallback={<OnRenderYedegi />}>
+          <SayfaAramaSaglayici>
+            <App />
+          </SayfaAramaSaglayici>
+        </Suspense>
+      </ParcaHatasiSiniri>
+    </StrictMode>,
+  );
+};
+
+/*
+  ÇİZİMDEN ÖNCE BEKLENENLER: rotanın kendi parçası (HTML'den ana paketle
+  birlikte istendi, lib/rota-parcalari) ve oturum izi varsa supabase
+  istemcisi. O sırada ekranda ön render sayfası duruyor; beklenmeseydi önce
+  boş bir ara ekran çizilirdi. Parça inemezse yine çiziliyor: `lazy` yeniden
+  deniyor, olmazsa parça hatası sınırı devralıyor.
+*/
+const bekle: Promise<unknown>[] = [];
+const parca = ilkRotaParcasi(window.location.pathname);
+if (parca) bekle.push(parca);
+if (oturumIziVar(window.location, () => Object.keys(window.localStorage))) bekle.push(istemci);
+if (bekle.length) void Promise.allSettled(bekle).then(ciz);
+else ciz();

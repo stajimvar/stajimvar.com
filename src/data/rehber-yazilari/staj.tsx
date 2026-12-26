@@ -1,5 +1,17 @@
 import { metinRehberi } from '../rehber-govde';
 import type { Rehber } from '../rehberler';
+import { YIL as ASGARI_YIL, NET_KURUS, ORAN, ONCEKI } from '../../lib/asgari-ucret.mjs';
+import { yuzdeKurus, kurusBicim } from '../../lib/para.mjs';
+
+/* Staj ücreti rehberindeki tutarlar lib/asgari-ucret.mjs'ten hesaplanıyor; rakam elle yazılmıyor. */
+const UCRET = {
+  net: kurusBicim(NET_KURUS),
+  kucuk: kurusBicim(yuzdeKurus(NET_KURUS, ORAN.kucukIsyeri)),
+  buyuk: kurusBicim(yuzdeKurus(NET_KURUS, ORAN.buyukIsyeri)),
+  oncekiNet: kurusBicim(ONCEKI.netKurus),
+  oncekiKucuk: kurusBicim(yuzdeKurus(ONCEKI.netKurus, ORAN.kucukIsyeri)),
+  oncekiBuyuk: kurusBicim(yuzdeKurus(ONCEKI.netKurus, ORAN.buyukIsyeri)),
+};
 
 /**
  * Staj ve stajyerlik rehberleri.
@@ -199,18 +211,19 @@ export const STAJ_REHBERLERI: Rehber[] = [
   metinRehberi({
     slug: 'staj-ucreti-nasil-hesaplanir',
     baslik: 'Staj ücreti nasıl hesaplanır?',
-    ozet: 'Ücret zorunlu mu, neye göre belirleniyor, devlet desteği nasıl işliyor.',
+    seoBaslik: `Staj ücreti ${ASGARI_YIL}: zorunlu stajda en az ne kadar ödenir?`,
+    ozet: `${ASGARI_YIL} alt sınırı, neye göre belirlendiği ve devlet desteğinin nasıl işlediği.`,
     konu: 'staj',
     etiketler: ['staj ücreti', 'maaş', 'asgari ücret', 'devlet desteği', 'staj ücreti 2027'],
     oneCikan: true,
     aciklama:
-      'Staj ücreti nasıl hesaplanır? Zorunlu stajda ücret yükümlülüğü, işletme büyüklüğüne göre ' +
-      'değişen oran ve devlet katkısının mekanizması.',
+      `${ASGARI_YIL} staj ücreti: zorunlu stajda en az ${UCRET.buyuk} TL (20 ve üzeri çalışan) ya da ${UCRET.kucuk} TL (20'den az). ` +
+      'Hesabın dayanağı, işletme büyüklüğüne göre oran ve devlet katkısı.',
     hizliCevap:
-      '[Zorunlu stajda](/rehber/zorunlu-staj-rehberi) ücret, asgari ücretin belirli bir oranı olarak hesaplanır ve oran işletmedeki ' +
-      'çalışan sayısına göre değişir. Bu ödemenin bir kısmı devlet tarafından karşılanabiliyor. ' +
-      'Oranlar ve asgari ücret her yıl değiştiği için sitede sabit rakam yazmıyoruz — güncel tutarı ' +
-      '[staj ücreti hesaplama aracıyla](/araclar/staj-ucreti-hesaplama) ve resmî kaynaktan kontrol et.',
+      `${ASGARI_YIL}'de [zorunlu stajda](/rehber/zorunlu-staj-rehberi) ödenecek en düşük aylık staj ücreti, 20 ve üzeri çalışanı olan ` +
+      `işyerinde ${UCRET.buyuk} TL, 20'den az çalışanı olan işyerinde ${UCRET.kucuk} TL. Bu tutarlar, 1 Ocak ${ASGARI_YIL}'den ` +
+      `itibaren geçerli net asgari ücretin (${UCRET.net} TL) yüzde 30'u ve yüzde 15'i (3308 sayılı Kanun m.25). İşveren daha ` +
+      'fazlasını ödeyebilir; kendi durumunu [staj ücreti hesaplama aracıyla](/araclar/staj-ucreti-hesaplama) gör.',
     bloklar: [
       {
         paragraflar: [
@@ -242,10 +255,25 @@ export const STAJ_REHBERLERI: Rehber[] = [
           'Kapsam dışı: staj yapacak işletme bulunamadığı için stajını kendi okulunda ya da üniversitesinde yapan öğrenciler bu alt sınıra dayanamıyor.',
           'Üst sınır yok: işveren daha fazlasını ödeyebilir.',
         ],
+      },
+      {
+        baslik: `${ASGARI_YIL} staj ücreti alt sınırı`,
+        paragraflar: [
+          `${ASGARI_YIL} net asgari ücreti ${UCRET.net} TL olarak belirlendi ve 1 Ocak ${ASGARI_YIL}'de yürürlüğe giriyor. ` +
+            'Zorunlu stajda ödenecek en düşük tutar bunun yüzde 15\'i ya da yüzde 30\'u. Tablodaki tutarlar tam bir ay için; ' +
+            'ay içinde daha az gün staj yaptıysan tutar gün sayısına göre azalır.',
+        ],
+        tablo: {
+          sutunlar: ['İşyeri', `${ONCEKI.yil} (aylık)`, `${ASGARI_YIL} (aylık)`],
+          satirlar: [
+            ['20 ve üzeri çalışan (yüzde 30)', `${UCRET.oncekiBuyuk} TL`, `${UCRET.buyuk} TL`],
+            ['20\'den az çalışan (yüzde 15)', `${UCRET.oncekiKucuk} TL`, `${UCRET.kucuk} TL`],
+            ['Net asgari ücret (hesabın tabanı)', `${UCRET.oncekiNet} TL`, `${UCRET.net} TL`],
+          ],
+        },
         uyari:
-          '2027 asgari ücreti henüz belirlenmedi (10 Aralık 2026 itibarıyla). Asgari Ücret Tespit Komisyonu ' +
-          'ilk toplantısını yaptı, ikincisini 15 Aralık 2026\'da yapacak. Yeni tutar ocakta yürürlüğe girdiğinde ' +
-          'staj ücretinin alt sınırı da aynı oranla değişir; ocak ve sonrasındaki staj günleri için yeni tutarla hesapla.',
+          `Aralık ${ONCEKI.yil}'deki staj günleri için eski tutar (${UCRET.oncekiNet} TL), 1 Ocak ${ASGARI_YIL} ve sonrası için ` +
+          'yeni tutar geçerli. Stajını kendi okulunda ya da üniversitesinde yapıyorsan bu alt sınır uygulanmıyor.',
       },
       {
         bolumFotografi: {
@@ -265,8 +293,8 @@ export const STAJ_REHBERLERI: Rehber[] = [
             'demek yetiyor.',
         ],
         uyari:
-          'Oranlar, üst sınırlar ve başvuru koşulları her yıl güncelleniyor. Bu sayfada rakam yazmıyoruz; ' +
-          'güncel tutar için resmî kaynağa bak.',
+          'Devlet katkısının oranı, üst sınırı ve başvuru koşulları her yıl güncelleniyor; işverenin başvuracağı ' +
+          'güncel koşul için resmî kaynağa bak.',
       },
       {
         bolumFotografi: {
@@ -326,9 +354,10 @@ export const STAJ_REHBERLERI: Rehber[] = [
           'Evet. 3308 sayılı Kanun m.25\'e göre zorunlu staj yapan öğrenciye net asgari ücretin en az yüzde 15\'i (yirmiden az personel) ya da yüzde 30\'u (yirmi ve üzeri personel) ödeniyor. Tutar o ay yürürlükteki net asgari ücrete göre hesaplanıyor.',
       },
       {
-        soru: '2027 staj ücreti ne kadar olacak?',
+        soru: `${ASGARI_YIL} staj ücreti ne kadar?`,
         cevap:
-          'Henüz belli değil. 2027 asgari ücreti 10 Aralık 2026 itibarıyla açıklanmadı; Asgari Ücret Tespit Komisyonu ikinci toplantısını 15 Aralık 2026\'da yapacak. Yeni net asgari ücret açıklanınca alt sınır onun yüzde 15\'i ya da yüzde 30\'u olacak.',
+          `Zorunlu stajda en az ${UCRET.buyuk} TL (20 ve üzeri çalışanı olan işyeri) ya da ${UCRET.kucuk} TL (20'den az çalışanı olan işyeri). ` +
+          `Bu tutarlar ${ASGARI_YIL} net asgari ücretinin (${UCRET.net} TL) yüzde 30'u ve yüzde 15'i; 1 Ocak ${ASGARI_YIL}'den itibaren geçerli.`,
       },
       {
         soru: 'Gönüllü stajda ücret ödenir mi?',
@@ -349,10 +378,11 @@ export const STAJ_REHBERLERI: Rehber[] = [
     kaynaklar: [
       { etiket: '3308 sayılı Mesleki Eğitim Kanunu, madde 25', adres: 'https://www.mevzuat.gov.tr/mevzuatmetin/1.5.3308.pdf', kurum: 'Mevzuat Bilgi Sistemi', tur: 'belge', destekledigi: 'Ücretin asgari ücretin NET tutarı üzerinden hesaplandığı; yirmiden az personelde %15, yirmi ve üzerinde %30 alt sınırı; okulda yapılan stajların kapsam dışı olduğu.' },
       { etiket: 'Asgari Ücret Tespit Komisyonu Kararı (2025/1) — Resmî Gazete, 26/12/2025', adres: 'https://www.resmigazete.gov.tr/eskiler/2025/12/20251226-6.pdf', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: '2026 yılı net asgari ücretin 28.075,50 TL olarak belirlendiği.' },
-      { etiket: 'Asgari Ücret Tespit Komisyonu ikinci toplantısını 15 Aralık\'ta yapacak (09.12.2026)', adres: 'https://www.aa.com.tr/tr/gundem/asgari-ucret-tespit-komisyonu-ikinci-toplantisini-15-aralikta-yapacak/4152874', kurum: 'Anadolu Ajansı', tur: 'belge', destekledigi: '2027 asgari ücretinin 10 Aralık 2026 itibarıyla henüz belirlenmediği ve komisyonun 15 Aralık\'ta ikinci kez toplanacağı.' },
+      { etiket: 'Asgari Ücret Tespit Komisyonu Kararı (2026/1) — Resmî Gazete, 25/12/2026, sayı 33471', adres: 'https://www.resmigazete.gov.tr/eskiler/2026/12/20261225-6-1.pdf', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: '2027 yılı brüt asgari ücretin günlük 1.432,20 TL, aylık 42.966 TL olarak belirlendiği; 1 Ocak 2027\'den itibaren uygulanacağı.' },
+      { etiket: 'Çalışma ve Sosyal Güvenlik Bakanlığı — 2027 asgari ücret duyurusu (22.12.2026)', adres: 'https://csgb.gov.tr/cgm/haberler/22122026/', kurum: 'Çalışma ve Sosyal Güvenlik Bakanlığı', tur: 'belge', destekledigi: '2027 yılı net asgari ücretin 36.521,10 TL olduğu.' },
       { etiket: 'Çalışma ve Sosyal Güvenlik Bakanlığı — 2026 asgari ücret duyurusu', adres: 'https://www.csgb.gov.tr/cgm/haberler/23122025/', kurum: 'Çalışma ve Sosyal Güvenlik Bakanlığı', tur: 'belge', destekledigi: '2026 net ve brüt asgari ücret tutarlarının resmî duyurusu.' },
     ],
-    guncelleme: '2026-12-10',
+    guncelleme: '2026-12-26',
     inceleyen: 'StajımVar içerik ekibi',
     sonrakiAdim: {
       etiket: 'Staj ücretini hesapla',
@@ -1361,19 +1391,26 @@ export const STAJ_REHBERLERI: Rehber[] = [
 
   metinRehberi({
     slug: 'ulusal-staj-programi',
-    guncelleme: '2026-12-11',
+    guncelleme: '2026-12-20',
     baslik: 'Ulusal Staj Programı nedir, nasıl başvurulur?',
-    seoBaslik: 'Ulusal Staj Programı 2027: başvuru tarihi, şartlar, puan ve teklif süreci',
+    /*
+      26 Aralık 2026: Search Console'da bu yazıya tık getiren sorgu "işkur staj
+      başvuru" (sıra 41). Program 2027'den itibaren İŞKUR'da; başlık "İŞKUR"
+      kelimesini taşımıyordu. Tarih bilerek başlıkta değil (11 Ocak'tan sonra
+      eskimesin).
+    */
+    seoBaslik: 'Ulusal Staj Programı 2027: İŞKUR staj başvurusu, şartlar, puan ve teklif',
     ozet: 'İŞKUR\'un yürüttüğü kamu ve özel sektör staj programı: kimler başvurabilir, puan nasıl hesaplanır, teklif nasıl kabul edilir.',
     konu: 'staj',
     etiketler: ['Ulusal Staj Programı', 'İŞKUR', 'kamu stajı', 'yaz stajı', 'ATSP', 'staj teklifi', 'e-Devlet'],
     aciklama:
-      'Ulusal Staj Programı 2027 başvuruları 14 Aralık 2026\'da kapanıyor. Kimler başvurabilir (35 yaş, AGNO 2,00), ' +
+      'Ulusal Staj Programı 2027 başvuruları 11 Ocak 2027\'ye uzatıldı. Kimler başvurabilir (35 yaş, AGNO 2,00), ' +
       'puan nasıl hesaplanır, teklif nasıl kabul edilir, ücret ve sigorta.',
     hizliCevap:
       'Ulusal Staj Programı, kamu kurumları ve özel şirketlerin aynı havuzdan stajyer seçtiği, 2027\'den itibaren ' +
       'İŞKUR\'un yürüttüğü programdır. Başvuru ulusalstajprogrami.iskur.gov.tr adresinden, e-Devlet girişiyle yapılıyor; ' +
-      'Ticaret Bakanlığı\'nın duyurusuna göre 2027 dönemi başvuruları 14 Aralık 2026\'da kapanıyor. 35 yaşını doldurmamış, ' +
+      'İŞKUR\'un 13 Aralık 2026 tarihli duyurusuna göre 2027 dönemi başvuruları 11 Ocak 2027 saat 23.59\'a kadar uzatıldı ' +
+      '(ilk son gün 14 Aralık 2026\'ydı). 35 yaşını doldurmamış, ' +
       'genel not ortalaması 4 üzerinden en az 2,00 olan ön lisans (1-2. sınıf), lisans (2-4. sınıf) ve lisansüstü öğrenciler ' +
       'başvurabiliyor. Bir kuruma değil havuza başvuruyorsun; kurumlar puanına bakıp sana teklif gönderiyor.',
     bloklar: [
@@ -1392,16 +1429,17 @@ export const STAJ_REHBERLERI: Rehber[] = [
         tablo: {
           sutunlar: ['Aşama', 'Tarih', 'Kaynak'],
           satirlar: [
-            ['Başvuru', '26 Ekim - 14 Aralık 2026', 'Ticaret Bakanlığı duyurusu (24.11.2026)'],
+            ['Başvuru', '26 Ekim 2026 - 11 Ocak 2027, saat 23.59', 'İŞKUR duyurusu (13.12.2026)'],
             ['Belge kontrolü', 'Son başvuru gününe kadar', 'Öğrenci broşürü'],
             ['Teklifler', 'Henüz açıklanmadı', '-'],
             ['Staj dönemi', 'Kurumla anlaştığın tarihler', 'Uygulama Yönergesi m.11'],
+            ['2028 dönemi başvuruları', 'Henüz açıklanmadı', '-'],
           ],
         },
         uyari:
-          'Son gün geçmeden e-Devlet ile giriş yapıp formu "tamamlandı" durumuna getir. 2026 döneminde son başvuru günü ' +
-          'haberlere göre 16 Mart\'tan 30 Mart\'a uzatılmıştı; 2027 dönemi için bir uzatma olursa resmî sitede duyurulur, ' +
-          'buna güvenip son güne bırakma.',
+          'Son başvuru günü 14 Aralık 2026\'dan 11 Ocak 2027\'ye uzatıldı; yeni bir uzatma açıklanmadı. 14 Aralık\'ı ' +
+          'kaçırdıysan hâlâ başvurabilirsin. Son günü beklemeden e-Devlet ile giriş yapıp formu "tamamlandı" durumuna ' +
+          'getir; belge isteyen alanların kontrolü zaman alıyor.',
       },
       {
         baslik: 'Kimler başvurabilir',
@@ -1474,7 +1512,12 @@ export const STAJ_REHBERLERI: Rehber[] = [
       {
         soru: 'Ulusal Staj Programı 2027 başvuruları ne zaman bitiyor?',
         cevap:
-          'Ticaret Bakanlığı\'nın 24 Kasım 2026 tarihli duyurusuna göre başvurular 26 Ekim - 14 Aralık 2026 arasında. Uzatma olursa ulusalstajprogrami.iskur.gov.tr adresinde duyurulur.',
+          'İŞKUR\'un 13 Aralık 2026 tarihli duyurusuna göre başvurular 11 Ocak 2027 saat 23.59\'a kadar uzatıldı. Başvurular 26 Ekim 2026\'da açılmıştı ve ilk son gün 14 Aralık 2026\'ydı.',
+      },
+      {
+        soru: 'Ulusal Staj Programı sonuçları ne zaman açıklanıyor?',
+        cevap:
+          'Program herkese aynı gün açıklanan bir sonuç listesiyle değil, tekliflerle ilerliyor: doğrulanan bilgilerin puana çevriliyor, havuza giriyorsun ve kurumlar sana teklif gönderiyor. 2027 dönemi için tekliflerin ne zaman başlayacağı henüz açıklanmadı.',
       },
       {
         soru: 'Ulusal Staj Programı başvurusu nereden yapılır?',
@@ -1508,7 +1551,8 @@ export const STAJ_REHBERLERI: Rehber[] = [
       },
     ],
     kaynaklar: [
-      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Programın 2027\'den itibaren İŞKUR\'ca yürütülmesi, başvuru adresi ve 14 Aralık 2026 son başvuru tarihi.' },
+      { etiket: '2027 Ulusal Staj Programı Başvuruları Uzatıldı (13.12.2026)', adres: 'https://www.iskur.gov.tr/duyurular/2027-ulusal-staj-programi-basvurulari-uzatildi/', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Başvuruların 26 Ekim 2026\'da başladığı ve son günün 14 Aralık 2026\'dan 11 Ocak 2027 saat 23.59\'a uzatıldığı.' },
+      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Programın 2027\'den itibaren İŞKUR\'ca yürütülmesi, başvuru adresi ve ilk son başvuru tarihi olan 14 Aralık 2026.' },
       { etiket: 'Ulusal Staj Programı Uygulama Yönergesi', adres: 'https://uspapi.iskur.gov.tr/general/getsources/yonerge_usp.pdf', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Başvuru şartları ve kapsam dışı stajlar (m.5, m.8), doğrulama ve puanlama (m.9, Ek-1, Ek-2), teklif kabul süreleri, süre, ücret, sigorta ve devamsızlık (m.9, 12, 14).' },
       { etiket: 'Ulusal Staj Programı öğrenci broşürü 2027', adres: 'https://staj.iskur.gov.tr/media/rvzjrkpx/usp_ogrenci_brosur2027dijital.pdf', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Yedi adımlık süreç, 1 Ocak 2027 yaş sınırı, ortalama şartının istisnaları.' },
       { etiket: '3308 sayılı Mesleki Eğitim Kanunu, madde 25', adres: 'https://www.mevzuat.gov.tr/mevzuatmetin/1.5.3308.pdf', kurum: 'Mevzuat Bilgi Sistemi', tur: 'belge', destekledigi: 'Staj ücretinin alt sınırı.' },
@@ -1651,18 +1695,18 @@ export const STAJ_REHBERLERI: Rehber[] = [
 
   metinRehberi({
     slug: 'yaz-staji-ne-zaman-basvurulur',
-    guncelleme: '2026-12-11',
+    guncelleme: '2026-12-20',
     baslik: 'Yaz stajı başvuruları ne zaman yapılır?',
     seoBaslik: 'Yaz stajı başvuruları ne zaman? 2027 yaz stajı için ay ay takvim',
     ozet: 'Yaz stajının başvurusu yazın değil, sonbahar ve kışta yapılıyor. Hangi ay neyin açıldığı ve ne zaman başlaman gerektiği.',
     konu: 'staj',
     etiketler: ['yaz stajı', 'staj başvurusu', 'staj takvimi', '2027 yaz stajı', 'Ulusal Staj Programı', 'zorunlu staj'],
     aciklama:
-      '2027 yaz stajı için başvurular şimdi açılıyor: büyük şirketler Kasım-Nisan, Ulusal Staj Programı 14 Aralık\'a kadar, ' +
+      '2027 yaz stajı için başvurular şimdi açılıyor: büyük şirketler Kasım-Nisan, Ulusal Staj Programı 11 Ocak\'a kadar, ' +
       'küçük işletmeler bahar. Ay ay takvim ve hazırlık listesi.',
     hizliCevap:
       'Yaz stajının başvurusu yazın değil, bir önceki sonbahar ve kışta yapılıyor. Büyük şirketlerin ve kamunun programları ' +
-      'Ekim-Nisan arasında başvuru alıyor; 2027 dönemi için Ulusal Staj Programı başvuruları 14 Aralık 2026\'da kapanıyor. ' +
+      'Ekim-Nisan arasında başvuru alıyor; 2027 dönemi için Ulusal Staj Programı başvuruları 11 Ocak 2027\'ye uzatıldı. ' +
       'StajımVar\'ın kaydında yaz stajı ilanları Kasım 2026\'da belirgin şekilde artmaya başladı. Küçük ve orta ölçekli ' +
       'işletmeler ise çoğunlukla Nisan-Mayıs\'ta, okulun staj formu dönemine yakın karar veriyor. En geç Ocak\'ta CV\'ni hazır et.',
     bloklar: [
@@ -1690,7 +1734,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
       {
         baslik: 'Şu an (Aralık 2026) açık olanlar',
         paragraflar: [
-          'Ulusal Staj Programı\'nın 2027 dönemi başvuruları 14 Aralık 2026\'da kapanıyor. Kamu kurumlarına ve programa ' +
+          'Ulusal Staj Programı\'nın 2027 dönemi başvuruları 11 Ocak 2027 saat 23.59\'a kadar uzatıldı (ilk son gün 14 Aralık 2026\'ydı). Kamu kurumlarına ve programa ' +
             'kayıtlı şirketlere tek başvuruyla görünmenin yolu bu; ayrıntısı [Ulusal Staj Programı rehberinde](/rehber/ulusal-staj-programi).',
           'StajımVar\'ın kendi ilan kaydında başlığında ya da döneminde "yaz" geçen ilan sayısı Ekim 2026\'da 3 iken Kasım\'da ' +
             '32\'ye, 11 Aralık\'a kadar da 138\'e çıktı. Bu ilanların çoğu Baykar\'a ait; Fergani Uzay ve Procter & Gamble da ' +
@@ -1741,7 +1785,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
       {
         soru: '2027 yaz stajı için şu an başvurabilir miyim?',
         cevap:
-          'Evet. Ulusal Staj Programı başvuruları 14 Aralık 2026\'ya kadar açık ve bazı şirketler 2027 yaz stajı ilanlarını Kasım-Aralık 2026\'da yayımladı.',
+          'Evet. Ulusal Staj Programı başvuruları 11 Ocak 2027\'ye kadar açık ve bazı şirketler 2027 yaz stajı ilanlarını Kasım-Aralık 2026\'da yayımladı.',
       },
       {
         soru: 'Zorunlu staj formunu ne zaman almalıyım?',
@@ -1750,7 +1794,8 @@ export const STAJ_REHBERLERI: Rehber[] = [
       },
     ],
     kaynaklar: [
-      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Ulusal Staj Programı 2027 başvurularının 14 Aralık 2026\'da kapandığı.' },
+      { etiket: 'Ulusal Staj Programı 2027 Başvuruları Başladı (24.11.2026)', adres: 'https://ticaret.gov.tr/duyurular/ulusal-staj-programi-2027-basvurulari-basladi', kurum: 'T.C. Ticaret Bakanlığı', tur: 'belge', destekledigi: 'Ulusal Staj Programı 2027 başvurularının 26 Ekim 2026\'da açıldığı.' },
+      { etiket: '2027 Ulusal Staj Programı Başvuruları Uzatıldı (13.12.2026)', adres: 'https://www.iskur.gov.tr/duyurular/2027-ulusal-staj-programi-basvurulari-uzatildi/', kurum: 'Türkiye İş Kurumu', tur: 'belge', destekledigi: 'Son başvuru gününün 11 Ocak 2027 saat 23.59\'a uzatıldığı.' },
       { etiket: 'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği, m.13', adres: 'https://www.resmigazete.gov.tr/eskiler/2021/06/20210617-2.htm', kurum: 'Resmî Gazete', tur: 'belge', destekledigi: 'Stajın esas olarak yarıyıl ve yaz tatilinde, en az 20 iş günü yapıldığı.' },
     ],
     inceleyen: 'StajımVar içerik ekibi',
@@ -2040,6 +2085,889 @@ export const STAJ_REHBERLERI: Rehber[] = [
       etiket: 'Bölümüne göre staj yerleri',
       yol: '/bolumler',
       aciklama: 'Bölümünden stajyer alan şirketler ve açık ilanlar.',
+    },
+  }),
+
+  metinRehberi({
+    slug: 'staj-programi-secim-asamalari',
+    guncelleme: '2026-12-15',
+    baslik: 'Staj programlarında seçim aşamaları: online test, video mülakat, değerlendirme günü',
+    seoBaslik: 'Yaz stajı programı başvuru aşamaları: online test, video mülakat, değerlendirme günü',
+    ozet: 'Büyük şirketlerin yaz stajı programına başvurunca seni hangi adımlar bekliyor ve her birine nasıl hazırlanırsın.',
+    konu: 'staj',
+    etiketler: ['yaz stajı', 'staj programı', 'online test', 'yetenek testi', 'video mülakat', 'değerlendirme merkezi', '2027 yaz stajı'],
+    aciklama:
+      'Büyük şirketlerin yaz stajı programında başvurudan teklife kadar hangi aşamalar var: online test, kayıtlı video ' +
+      'mülakat, değerlendirme günü. Her adıma nasıl hazırlanılır.',
+    hizliCevap:
+      'Büyük şirketlerin yaz stajı programları tek bir mülakatla bitmiyor. Süreç çoğunlukla şöyle ilerliyor: online ' +
+      'başvuru formu, sayısal-sözel-mantık testleri (bazen İngilizce testi ve kişilik envanteri), kayıtlı video mülakat, ' +
+      'değerlendirme günü (vaka çalışması, grup çalışması, sunum) ve yönetici görüşmesi. Hangi aşamaların olduğu ' +
+      'şirketten şirkete değişiyor ve aşamalar arasında haftalar geçebiliyor. Her aşamanın daveti e-postayla ve bir son ' +
+      'günle geliyor; e-postanı her gün kontrol et.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Küçük bir işyerine staj başvurusu çoğu zaman bir e-posta ve bir görüşmeyle sonuçlanıyor. Büyük şirketlerin yaz ' +
+            'stajı programları ise yüzlerce, bazen binlerce başvuru aldığı için adayları aşama aşama eliyor. Aşamaları ' +
+            'önceden bilmek, her birine ayrı hazırlanmanı sağlıyor.',
+        ],
+      },
+      {
+        baslik: 'Aşamalar bir bakışta',
+        tablo: {
+          sutunlar: ['Aşama', 'Ne bakılıyor', 'Senin hazırlığın'],
+          satirlar: [
+            ['Online başvuru formu', 'Bölüm, sınıf, dil, motivasyon cevapları', 'CV\'yi hazır tut, açık uçlu soruları şirkete göre yaz'],
+            ['Yetenek testleri', 'Sayısal, sözel ve mantık sorularında hız ve doğruluk', 'Süreli deneme testi çöz'],
+            ['İngilizce testi', 'Okuma, dinleme, bazen yazma', 'İngilizce okuma ve dinleme pratiği'],
+            ['Kişilik envanteri', 'Çalışma tarzın', 'Dürüst ve tutarlı cevap ver'],
+            ['Kayıtlı video mülakat', 'Kendini anlatma, örnek verme', 'Sorulara örnekle cevap çalış'],
+            ['Değerlendirme günü', 'Ekip çalışması, problem çözme, sunum', 'Vaka çöz, kısa sunum prova et'],
+            ['Yönetici görüşmesi', 'Ekibe uyum ve ilgi', 'Şirketi ve birimi araştır'],
+          ],
+        },
+        uyari:
+          'Bu tablo yaygın düzeni gösteriyor. Bazı programlarda testler yok, bazılarında değerlendirme günü yerine tek bir ' +
+          'mülakat var. Hangi aşamaların olduğu genellikle ilan sayfasında ya da şirketin kariyer sayfasında yazıyor.',
+      },
+      {
+        baslik: 'Online başvuru formu',
+        paragraflar: [
+          'Form çoğu zaman CV\'nin yanında ayrıca dolduruluyor: not ortalaman, dil seviyen, mezuniyet yılın ve "neden bu ' +
+            'program" gibi açık uçlu sorular. Ön elemenin bir kısmı bu alanlarla yapılabildiği için formu aceleyle doldurma.',
+          'Açık uçlu soruları her şirkete aynı metinle yapıştırmak yerine o şirketin işine ve senin bir dersine ya da ' +
+            'projene bağla. CV\'n hazır değilse önce [staj CV\'si rehberine](/rehber/staj-cv-nasil-yazilir) bak.',
+        ],
+      },
+      {
+        baslik: 'Yetenek testleri ve İngilizce testi',
+        liste: [
+          'Sayısal testlerde tablo ve grafik okuma, yüzde ve oran soruları sık çıkıyor.',
+          'Sözel testlerde bir paragraf verilip bir ifadenin doğru, yanlış ya da belirsiz olduğu soruluyor.',
+          'Mantık testlerinde şekil dizilerinde kuralı bulman isteniyor.',
+          'Testler süreli. Süre içinde bitirememek normal; takıldığın soruda çok kalma.',
+          'Testi sessiz bir yerde, sağlam bağlantıyla ve şarjlı cihazla çöz. Hesap makinesi ve kâğıt kullanılabilir mi, ' +
+            'davet e-postasında yazıyor.',
+        ],
+        uyari:
+          'Testi başkasına çözdürmek ya da birlikte çözmek, programdan çıkarılmana yol açabilir. Bazı şirketler sonraki ' +
+          'aşamada benzer bir testi gözetim altında tekrar yaptırıyor.',
+      },
+      {
+        baslik: 'Kişilik envanteri',
+        paragraflar: [
+          'Doğru ya da yanlış cevabı olmayan, çalışma tarzını anlamaya yönelik sorular. "Şirket ne duymak ister" diye ' +
+            'cevap vermek genellikle tutarsız bir sonuç çıkarıyor; kendin gibi cevap ver.',
+        ],
+      },
+      {
+        baslik: 'Kayıtlı video mülakat',
+        paragraflar: [
+          'Ekranda bir soru çıkıyor, kısa bir düşünme süresinden sonra kamera kayda başlıyor ve karşında kimse olmadan ' +
+            'cevap veriyorsun. Sorular çoğu zaman "bir projeni anlat", "bir sorunu nasıl çözdün" türünde.',
+          'Cevabı bir örnek üzerinden kur: durum, senin yaptığın, sonuç. Bu yapının ayrıntısı [staj mülakatı ' +
+            'rehberinde](/rehber/staj-mulakati), kamera ve ses hazırlığı [online mülakat rehberinde](/rehber/online-mulakat).',
+        ],
+      },
+      {
+        baslik: 'Değerlendirme günü',
+        paragraflar: [
+          'Son aşamalardan biri. Çevrim içi ya da şirkette, birkaç adayla birlikte yapılıyor. Genellikle bir vaka ' +
+            'çalışması, grup çalışması ve kısa bir sunum oluyor; gözlemciler hem sonuca hem de nasıl çalıştığına bakıyor.',
+        ],
+        karsilastirma: {
+          kotuBaslik: 'Grup çalışmasında kaçın',
+          iyiBaslik: 'Grup çalışmasında yap',
+          kotu: [
+            'Herkesin sözünü kesip tek başına çözmeye çalışmak.',
+            'Hiç konuşmadan süreyi geçirmek.',
+            'Süreyi unutup sonuca varamamak.',
+          ],
+          iyi: [
+            'Başta görevi ve süreyi herkesin anladığından emin olmak.',
+            'Sessiz kalan birine söz vermek, fikirleri toparlamak.',
+            'Bir öneriyi gerekçesiyle söylemek ve süreyi takip etmek.',
+          ],
+        },
+      },
+      {
+        baslik: 'Başvurudan önce',
+        kontrol: {
+          maddeler: [
+            'Tek sayfalık CV\'n PDF olarak hazır.',
+            'Okulunun staj tarihleri belli; programın tarihleriyle çakışmıyor ([yaz okulu ve staj](/rehber/yaz-okulu-ve-staj)).',
+            'Başvurduğun her programın son başvuru gününü ve hangi aşamada olduğunu not ettiğin bir tablo var.',
+            'Şirketlerden gelen e-postaların gereksiz klasörüne düşmediğini kontrol ediyorsun.',
+            'En az bir süreli deneme testi çözdün.',
+          ],
+        },
+      },
+      {
+        baslik: 'Elendiysen ya da ses çıkmadıysa',
+        paragraflar: [
+          'Bir programdan elenmek başka programlardaki şansını etkilemiyor. Başvuru dönemi Ocak-Nisan arasında devam ' +
+            'ediyor ([yaz stajı takvimi](/rehber/yaz-staji-ne-zaman-basvurulur)); küçük ve orta ölçekli işletmelere ' +
+            'doğrudan yazmak da hâlâ mümkün ([nasıl yazılır](/rehber/ilan-acmayan-sirkete-nasil-yazilir)). Haftalardır ' +
+            'cevap bekliyorsan [başvuruna cevap gelmezse](/rehber/basvuruya-cevap-gelmezse) rehberine bak.',
+        ],
+      },
+    ],
+    sss: [
+      {
+        soru: 'Staj programlarında hangi testler yapılıyor?',
+        cevap:
+          'En yaygın olanlar sayısal, sözel ve mantık testleri. Bazı programlar İngilizce testi ve kişilik envanteri de istiyor. Hangi testlerin olduğu şirkete göre değişiyor ve davet e-postasında yazıyor.',
+      },
+      {
+        soru: 'Kayıtlı video mülakat nedir?',
+        cevap:
+          'Karşında görüşmeci olmadan, ekrana gelen sorulara kamerayla cevap kaydettiğin mülakat. Her soru için kısa bir düşünme süresi ve sınırlı bir cevap süresi oluyor; kayıtları şirket daha sonra izliyor.',
+      },
+      {
+        soru: 'Değerlendirme gününde ne yapılıyor?',
+        cevap:
+          'Genellikle birkaç adayla birlikte bir vaka çalışması, grup çalışması ve kısa bir sunum yapılıyor. Gözlemciler sonucun yanında ekip içinde nasıl çalıştığına da bakıyor.',
+      },
+      {
+        soru: 'Staj programı süreci ne kadar sürer?',
+        cevap:
+          'Programdan programa değişiyor; başvurudan teklife kadar birkaç hafta da sürebiliyor, birkaç ay da. Bu yüzden aynı dönemde birden fazla programa başvurmak ve hepsini bir tabloda takip etmek işe yarıyor.',
+      },
+    ],
+    dayanak:
+      'Staj programlarının seçim aşamalarını düzenleyen bir mevzuat yok; bu yazı şirketlerin yaygın başvuru pratiğini ' +
+      'özetliyor. Bir programın kendi aşamaları ve tarihleri için ilan sayfası ya da şirketin resmî kaynağı önce gelir.',
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Yaz stajı ilanlarına bak',
+      yol: '/staj-ilanlari/yaz-staji',
+      aciklama: '2027 yaz stajı için açılan ilanlar ve programlar.',
+    },
+  }),
+
+  metinRehberi({
+    slug: 'staj-teklifi-kabul-ve-ret',
+    guncelleme: '2026-12-15',
+    baslik: 'Staj teklifi geldi: nasıl kabul edilir, nasıl reddedilir?',
+    seoBaslik: 'Staj teklifi nasıl kabul edilir, nasıl reddedilir? Örnek e-postalar ve birden fazla teklif',
+    ozet: 'Teklif geldiğinde ne kadar sürede cevap verilir, kabul etmeden önce neyi netleştirirsin, başka yerden cevap beklerken ne yaparsın.',
+    konu: 'staj',
+    etiketler: ['staj teklifi', 'staj kabul', 'staj reddetme', 'birden fazla teklif', 'yaz stajı', 'zorunlu staj'],
+    aciklama:
+      'Staj teklifine nasıl cevap verilir: kabul etmeden önce netleştirmen gerekenler, kopyalanabilir kabul ve ret ' +
+      'e-postaları, başka yerden cevap beklerken ne yapılır.',
+    hizliCevap:
+      'Teklif geldiğinde bir iki gün içinde teşekkür et ve cevabını ne zamana kadar vermen gerektiğini sor. Kabul ' +
+      'etmeden önce tarihleri, iş günü sayısını, birimi, ücret varsa tutarını ve sigortayı kimin yapacağını yazılı olarak ' +
+      'netleştir. Başka bir yerden cevap bekliyorsan bunu açıkça söyleyip kısa bir süre isteyebilirsin. Reddedeceksen kısa ' +
+      've kibar yaz. Kabul ettikten sonra vazgeçmek, özellikle zorunlu stajda okulun evrakını da etkilediği için son çare olmalı.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Teklif e-postası ya da telefonu geldiğinde ilk tepki hemen "evet" demek oluyor. Birkaç dakika durup neyi kabul ' +
+            'ettiğini netleştirmek, staj başladıktan sonra çıkabilecek sürprizleri önlüyor.',
+        ],
+      },
+      {
+        baslik: 'Teklif geldiğinde',
+        sirali: [
+          'Bir iki gün içinde cevap ver: teşekkür et ve teklifi aldığını yaz.',
+          'Cevabını ne zamana kadar vermen gerektiğini sor.',
+          'Teklif telefonla geldiyse ayrıntıları e-postayla istemeyi kibarca rica et.',
+          'Aşağıdaki maddeleri kontrol et, eksik olanları sor.',
+          'Kararını verdiğin gün yazılı olarak bildir.',
+        ],
+      },
+      {
+        baslik: 'Kabul etmeden önce netleştir',
+        kontrol: {
+          maddeler: [
+            'Başlangıç ve bitiş tarihi, toplam iş günü; okulunun istediği gün sayısını karşılıyor mu.',
+            'Haftada kaç gün çalışacağın ve cumartesinin sayılıp sayılmadığı.',
+            'Hangi birimde çalışacağın ve seni kimin gözeteceği.',
+            'Ücret ya da yemek, yol desteği var mı; varsa net mi brüt mü ([staj ücreti](/rehber/staj-ucreti-nasil-hesaplanir)).',
+            'Sigortayı kimin yapacağı ([staj sigortası](/rehber/staj-sigortasi-kim-yapar)).',
+            'Ofisten mi, uzaktan mı ([uzaktan staj kabul edilir mi](/rehber/uzaktan-staj-kabul-edilir-mi)).',
+            'Okulun istediği kabul yazısını ya da formu işyerinin imzalayıp imzalamayacağı.',
+          ],
+        },
+      },
+      {
+        baslik: 'Kabul e-postası örneği',
+        paragraflar: [
+          '"Merhaba [Ad Soyad], [şirket adı] yaz stajı teklifiniz için çok teşekkür ederim. Teklifi memnuniyetle kabul ' +
+            'ediyorum. [Başlangıç tarihi] - [bitiş tarihi] tarihleri arasında, toplam [gün sayısı] iş günü [birim adı] ' +
+            'biriminde staj yapacağımı teyit etmek isterim. Okulum zorunlu staj için kabul yazısı / staj formu istiyor; ' +
+            'ekte gönderiyorum, imzalayıp kaşeleyebilirseniz sevinirim. İyi çalışmalar, [Ad Soyad], [üniversite, bölüm, sınıf], ' +
+            '[telefon]"',
+          'Kabul yazısında nelerin olması gerektiği ve hazır bir taslak [staj kabul yazısı rehberinde](/rehber/staj-kabul-yazisi).',
+        ],
+      },
+      {
+        baslik: 'Başka bir yerden cevap bekliyorsan',
+        paragraflar: [
+          'Sık yaşanan durum: daha çok istediğin şirketin süreci devam ederken başka bir yerden teklif geliyor. Teklifi ' +
+            'cevapsız bırakmak ya da kabul edip sonra vazgeçmek yerine durumu dürüstçe söyleyip kısa bir süre isteyebilirsin. ' +
+            'İşyeri süre vermeyebilir; o zaman eldeki teklifle beklediğin süreç arasında karar vermen gerekir.',
+        ],
+        karsilastirma: {
+          kotuBaslik: 'Belirsiz',
+          iyiBaslik: 'Net',
+          kotu: [
+            'Biraz düşüneyim, size dönerim.',
+            '(Hiç cevap vermeden bir hafta beklemek.)',
+          ],
+          iyi: [
+            'Teklifiniz için teşekkür ederim. Devam eden bir başvuru sürecim var ve [tarih] tarihine kadar sonuçlanacak. O güne kadar cevap vermem mümkün olur mu?',
+            'Kararımı en geç [tarih] tarihinde size yazılı olarak bildireceğim.',
+          ],
+        },
+      },
+      {
+        baslik: 'Ret e-postası örneği',
+        paragraflar: [
+          '"Merhaba [Ad Soyad], [şirket adı] yaz stajı teklifiniz ve ayırdığınız zaman için çok teşekkür ederim. Uzun ' +
+            'düşündükten sonra bu yaz başka bir staj teklifini kabul etmeye karar verdim, bu yüzden teklifinizi ' +
+            'kabul edemiyorum. Süreç boyunca gösterdiğiniz ilgi için teşekkür eder, ileride birlikte çalışma fırsatı ' +
+            'olmasını umarım. İyi çalışmalar, [Ad Soyad]"',
+          'Gerekçeyi uzun uzun anlatmak zorunda değilsin. Kısa ve kibar bir ret, aynı şirkete ileride başvurmanın önünü açık bırakır.',
+        ],
+      },
+      {
+        baslik: 'Kabul ettikten sonra vazgeçmek',
+        paragraflar: [
+          'Mümkünse kaçın. İşyeri senin için yer ayırmış ve başka adaylara ret yazmış olabilir. Vazgeçmen gerekiyorsa ' +
+            'bunu öğrendiğin gün, telefonla ya da e-postayla, özür dileyerek bildir.',
+        ],
+        uyari:
+          'Zorunlu stajda kabul yazısını ve formu okula teslim ettiysen okul sigorta girişini bu belgelere göre yapıyor. ' +
+          'Vazgeçersen okulunun staj birimine de hemen haber ver ([staj birimiyle çalışmak](/rehber/universite-staj-birimi)); ' +
+          'ne yapılacağı okulunun yönergesine göre değişiyor.',
+      },
+    ],
+    sss: [
+      {
+        soru: 'Staj teklifine kaç gün içinde cevap verilmeli?',
+        cevap:
+          'Teklifi aldığını bir iki gün içinde bildirmen iyi olur. Kesin cevap için işyerinin verdiği süre geçerli; süre söylenmediyse ne zamana kadar cevap vermen gerektiğini sor.',
+      },
+      {
+        soru: 'Staj teklifini nasıl reddederim?',
+        cevap:
+          'Kısa ve kibar bir e-postayla: teklif için teşekkür et, kabul edemeyeceğini söyle, ilgileri için tekrar teşekkür et. Uzun bir gerekçe yazmak zorunda değilsin.',
+      },
+      {
+        soru: 'Başka bir yerden cevap beklerken teklif gelirse ne yapmalıyım?',
+        cevap:
+          'Durumu dürüstçe söyleyip diğer sürecin sonuçlanacağı tarihe kadar süre isteyebilirsin. İşyeri süre vermezse eldeki teklifle beklediğin süreç arasında karar vermen gerekir.',
+      },
+      {
+        soru: 'Kabul ettiğim stajdan vazgeçebilir miyim?',
+        cevap:
+          'Vazgeçebilirsin ama işyerine ve okul evrakı verdiysen okulunun staj birimine hemen haber vermelisin. Okul sigorta girişini teslim ettiğin belgelere göre yaptığı için ne yapılacağı okulunun yönergesine göre değişiyor.',
+      },
+    ],
+    dayanak:
+      'Staj teklifinin kabulünü ya da reddini düzenleyen bir mevzuat yok; bu yazı başvuru ve işe alım pratiğini ' +
+      'özetliyor. Zorunlu stajda belge ve tarihler için kendi okulunun staj yönergesi, ücret ve sigorta için resmî kaynak önce gelir.',
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Staj kabul yazısını hazırla',
+      yol: '/rehber/staj-kabul-yazisi',
+      aciklama: 'Teklifi kabul ettikten sonra okulun istediği belge ve örnek metin.',
+    },
+  }),
+  metinRehberi({
+    slug: 'sahte-staj-ilanlari',
+    guncelleme: '2026-12-16',
+    baslik: 'Sahte staj ilanları nasıl anlaşılır?',
+    seoBaslik: 'Sahte staj ilanı nasıl anlaşılır? Para isteyen staj ilanlarına dikkat',
+    ozet: 'Senden ücret, kimlik fotoğrafı ya da IBAN isteyen staj ilanları neden şüpheli ve bir şirketi nasıl doğrularsın.',
+    konu: 'staj',
+    etiketler: ['sahte ilan', 'dolandırıcılık', 'staj ilanı', 'güvenlik', 'staj başvurusu'],
+    aciklama: 'Senden ücret, kimlik fotoğrafı ya da IBAN isteyen staj ilanları neden şüpheli, bir şirket nasıl doğrulanır ve kandırıldıysan ilk ne yapmalısın.',
+    hizliCevap: 'Gerçek bir staj için başvuru, eğitim, kayıt ya da "sertifika" ücreti ödemezsin. Teklif almadan kimlik fotoğrafı, IBAN ya da şifre istenmez. Bir ilan seni acele ettiriyor, yalnız mesajlaşma uygulamasından konuşuyor ya da yapacağın işe göre fazla iyi bir ücret vaat ediyorsa başvurmadan önce şirketi doğrula.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Staj dönemi yaklaşınca çok sayıda öğrenci aynı anda ilan arıyor. Dolandırıcılar da tam bu kalabalığı hedefliyor: acelesi olan, ilk stajını bulmak isteyen ve neyin normal olduğunu henüz bilmeyen birini. Aşağıdaki işaretlerin biri tek başına her zaman dolandırıcılık demek değil. İki üçü bir aradaysa dur ve kontrol et.',
+        ],
+      },
+      {
+        baslik: 'En sık görülen uyarı işaretleri',
+        tablo: {
+          sutunlar: ['İşaret', 'Neden şüpheli'],
+          satirlar: [
+            [
+              'Başvuru, eğitim, kayıt, kit ya da sertifika ücreti',
+              'Şirketler stajyeri işe yarasın diye alır; stajyerden para almaz. Ücret isteyen yer çoğu zaman kurs ya da paket satıyor.',
+            ],
+            [
+              'Teklif gelmeden kimlik fotoğrafı, IBAN, kart bilgisi, e-Devlet şifresi',
+              'Bu bilgiler ancak resmî kayıt aşamasında, imzalı bir belgeyle istenir. e-Devlet şifren hiçbir aşamada istenmez.',
+            ],
+            [
+              'Yalnız WhatsApp ya da Telegram üzerinden görüşme',
+              'Gerçek şirketler çoğunlukla e-posta, telefon ve görüntülü görüşme kullanır; mesajlaşma uygulaması tek kanal olmaz.',
+            ],
+            [
+              '"Bugün karar ver, yer kalmadı" baskısı',
+              'Acele, düşünmeni ve araştırmanı engellemek için kullanılan en eski yöntem.',
+            ],
+            [
+              'İşin tanımı yok, ücret çok yüksek',
+              '"Evden günde iki saat, haftalık yüksek kazanç" gibi ilanlar çoğu zaman ya ürün satışı ya da üye toplama işi.',
+            ],
+            [
+              'Gönderen adresi kişisel e-posta',
+              'Kurumsal bir şirketin insan kaynakları ekibi genellikle şirket alan adlı adresten yazar. Tek başına kanıt değil, ama diğer işaretlerle birlikte önemli.',
+            ],
+          ],
+        },
+      },
+      {
+        baslik: '"Ücretli eğitim sonrası staj" teklifleri',
+        paragraflar: [
+          'Öğrencileri en çok yanıltan tür bu. İlan staj diye başlıyor, mülakattan sonra şöyle devam ediyor: "Stajdan önce şirketimizin eğitim programını tamamlaman gerekiyor, ücreti şu kadar." Bazen bu bir kursun satış yöntemi, bazen de para alındıktan sonra hiç başlamayan bir staj.',
+          'Kendine şunu sor: Bu şirket benden emeğimi mi istiyor, yoksa param mı? Staj yapan şirket sana iş öğretir, ama bunun karşılığını senin çalışmanla alır. Eğitimi ayrıca satıyorsa sana sunduğu şey staj değil, bir üründür. Bir kursa katılmak istiyorsan bunu bilerek seç; "staj" adı altında satın alma.',
+        ],
+        karsilastirma: {
+          kotuBaslik: 'Şüpheli teklif',
+          iyiBaslik: 'Olağan teklif',
+          kotu: [
+            'Stajdan önce ücretli eğitim programını tamamlaman gerekiyor.',
+            'Yerini ayırmak için bugün kayıt ücretini yatır.',
+            'Sözleşmeyi WhatsApp\'tan fotoğrafla gönderiyoruz, kimliğinin fotoğrafını at.',
+          ],
+          iyi: [
+            'Staj 1 Temmuz\'da başlıyor, ilk hafta ekiple oryantasyon yapacağız.',
+            'Okulunun staj formunu doldurup kaşeleyip sana göndereceğiz.',
+            'Başlangıç tarihini ve sorumlunu e-postayla yazılı olarak iletiyoruz.',
+          ],
+        },
+      },
+      {
+        baslik: 'Bir şirketi 10 dakikada nasıl doğrularsın?',
+        sirali: [
+          'Şirketin kendi sitesine git. İlandaki bağlantıya değil, arama motorunda şirket adını yazıp bulduğun resmî siteye bak. Kariyer sayfasında aynı ilan var mı?',
+          'Unvanı kontrol et. Türkiye\'de kurulu bir şirketin tam unvanı Ticaret Sicili Gazetesi kayıtlarında aranabilir. İlanda unvan hiç yoksa iletişim kurduğun kişiye sor.',
+          'Adres ve telefona bak. Haritada gerçek bir ofis var mı? Telefon numarası sitede yazanla aynı mı?',
+          'İnsanları bul. LinkedIn\'de o şirkette çalıştığını yazan kişiler var mı? Daha önce staj yapmış biriyle konuşabilirsen en iyisi.',
+          'Okulun staj birimine sor. Kariyer merkezleri şüpheli şirketlerden sık sık haberdar olur. Bilmiyorlarsa bile sorman onları uyarır.',
+        ],
+      },
+      {
+        paragraflar: [
+          'Adım adım nasıl staj aranacağını [staj nasıl bulunur](/rehber/staj-nasil-bulunur) yazısında anlattık.',
+        ],
+      },
+      {
+        baslik: 'Zorunlu stajda bir işaret daha: sigorta',
+        paragraflar: [
+          'Zorunlu stajda iş kazası ve meslek hastalığı sigortasının girişini genellikle okul yapar ve primi okul öder; uygulama üniversiteye göre değişebilir, kendi yönergene bak. "Sigortanı biz yapıyoruz, masrafını sen öde" diyen bir yer varsa dikkat et. Ayrıntılar [staj sigortasını kim yapar](/rehber/staj-sigortasi-kim-yapar) yazısında.',
+          'Staj başladıktan sonra sigortanın başlayıp başlamadığını e-Devlet\'te "SGK Tescil ve Hizmet Dökümü" hizmetinden kendin görebilirsin.',
+        ],
+      },
+      {
+        baslik: 'Kişisel bilgilerini ne zaman verirsin?',
+        paragraflar: [
+          'CV\'ne ad, e-posta, telefon ve şehir yazman yeterli. T.C. kimlik numarası, doğum tarihi, ev adresi ya da kimlik fotoğrafı ancak teklifi aldıktan ve şirketi doğruladıktan sonra, staj formu ya da sözleşme aşamasında gerekir. Bu belgeleri e-postayla gönderirken alıcı adresinin şirketin resmî alan adı olduğundan emin ol.',
+        ],
+        uyari: 'Banka kartı bilgisi, internet bankacılığı şifresi ya da e-Devlet şifresi hiçbir staj sürecinde istenmez. İsteyen olursa yazışmayı kes.',
+      },
+      {
+        baslik: 'Kandırıldıysan ne yapmalısın?',
+        liste: [
+          'Para gönderdiysen hemen bankanı ara ve işlemi bildir. Ne kadar erken ararsan bir şey yapılabilme ihtimali o kadar artar.',
+          'Kimlik bilgilerini verdiysen bankana ve gerekirse operatörüne haber ver, hesaplarındaki şifreleri değiştir.',
+          'Yazışmaları sakla. Ekran görüntüleri, e-postalar ve ödeme dekontları sonra delil olur.',
+          'Polise ya da Cumhuriyet Başsavcılığı\'na şikâyette bulunabilirsin.',
+          'Okulunun kariyer merkezine haber ver. İlanı bir sitede gördüysen o siteye bildir; StajımVar\'da gördüğün bir ilanı ilan sayfasındaki bildirme bağlantısıyla bize iletebilirsin.',
+        ],
+      },
+      {
+        paragraflar: [
+          'Utanılacak bir şey yok. Bu yöntemler deneyimli insanları da kandırmak için tasarlanıyor; erken haber vermek hem seni hem senden sonra başvuracakları korur.',
+        ],
+      },
+      {
+        kontrol: {
+          baslik: 'Başvurmadan önce kısa kontrol',
+          maddeler: [
+            'Senden hiçbir ad altında para istenmiyor.',
+            'Aynı ilan şirketin kendi sitesinde ya da resmî hesabında var.',
+            'Seninle konuşan kişi şirkette gerçekten çalışıyor.',
+            'Teklif almadan kimlik, IBAN ya da şifre istenmedi.',
+            'Karar vermen için makul bir süre tanındı.',
+          ],
+        },
+      },
+    ],
+    sss: [
+      {
+        soru: 'Staj için ücret ödemek normal mi?',
+        cevap: 'Hayır. Şirketler stajyerden başvuru, eğitim ya da kayıt ücreti almaz. Ücret isteniyorsa sunulan şey büyük ihtimalle bir kurs ya da paket satışıdır.',
+      },
+      {
+        soru: 'Şirket kimlik fotoğrafımı istiyor, vermeli miyim?',
+        cevap: 'Teklifi almadan ve şirketi doğrulamadan verme. Kimlik bilgileri genellikle staj formu ya da sözleşme aşamasında, şirketin resmî e-posta adresi üzerinden istenir.',
+      },
+      {
+        soru: 'Bir şirketin gerçek olup olmadığını nasıl anlarım?',
+        cevap: 'Şirketin kendi sitesinde aynı ilanın olup olmadığına, unvanının Ticaret Sicili Gazetesi kayıtlarında geçip geçmediğine, adresine ve çalışanlarına bak. Emin olamazsan okulunun staj birimine sor.',
+      },
+      {
+        soru: 'Para gönderdim ve dolandırıldığımı düşünüyorum, ne yapmalıyım?',
+        cevap: 'Hemen bankanı ara, yazışmaları ve dekontları sakla, polise ya da Cumhuriyet Başsavcılığı\'na şikâyette bulun ve okulunun kariyer merkezine haber ver.',
+      },
+    ],
+    dayanak: 'Bu yazı başvuru pratiğini ve öğrencilerin sık karşılaştığı durumları özetliyor. Sigorta için okulunun staj yönergesi, şirket ve işlem bilgileri için e-Devlet ve Ticaret Sicili Gazetesi gibi resmî kaynaklar önce gelir.',
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Staj nasıl bulunur',
+      yol: '/rehber/staj-nasil-bulunur',
+      aciklama: 'Güvenilir kanallardan staj aramanın adımları.',
+    },
+  }),
+  metinRehberi({
+    slug: 'stajin-ilk-haftasi',
+    guncelleme: '2026-12-16',
+    baslik: 'Stajın ilk haftası nasıl geçirilir?',
+    seoBaslik: 'Stajın ilk haftası: ilk gün ne yapılır, ne sorulur, nasıl iz bırakılır',
+    ozet: 'Stajyer olarak ilk gün ve ilk haftada neyi netleştirmen, kime ne sorman ve hangi alışkanlıkları kurman gerektiği.',
+    konu: 'staj',
+    etiketler: ['ilk gün', 'ilk hafta', 'stajyer', 'staj başlangıcı', 'staj defteri'],
+    aciklama: 'Stajyer olarak ilk gün ve ilk haftada neleri netleştirmen, kime ne sorman ve hangi alışkanlıkları kurman gerektiğini adım adım anlatan kontrol listesi.',
+    hizliCevap: 'İlk haftanın amacı iş çıkarmak değil, işi doğru anlamak. İlk gün sorumlu kişini, çalışma saatlerini ve staj formunun kim tarafından imzalanacağını öğren. İlk üç gün içinde senden ne beklendiğini yazılı hale getir. Her gün yaptığını iki üç satırla not al. Haftanın sonunda sorumlunla 15 dakikalık bir kontrol konuşması iste.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Stajyerlerin çoğu ilk haftayı "rahatsız etmeyeyim" diye sessiz geçiriyor. Sonra üçüncü haftada ne yapacağını bilmediğini fark ediyor. İşyeri açısından ise ilk hafta, stajyerin ne kadar hızlı öğrendiğini ve nasıl soru sorduğunu gördüğü dönem. İyi bir başlangıç, stajın geri kalanının nasıl geçeceğini büyük ölçüde belirliyor.',
+        ],
+      },
+      {
+        baslik: 'Başlamadan önceki akşam',
+        liste: [
+          'Sana gelen son e-postayı yeniden oku: saat, adres, kime soracağın, yanında getirmen gerekenler.',
+          'Kimlik kartını, okulun staj formunu ve varsa staj defterini çantana koy.',
+          'Ulaşım süresini kontrol et ve 15 dakika erken çıkacak şekilde plan yap.',
+          'Şirketin son haberlerine, ürünlerine ve çalışacağın birime bir kez daha göz at; ilk gün daha iyi sorular sorarsın.',
+        ],
+      },
+      {
+        baslik: 'İlk gün: beş şeyi netleştir',
+        sirali: [
+          'Sorumlun kim? Sana günlük iş verecek kişiyle staj formunu imzalayacak kişi farklı olabilir. İkisini de öğren.',
+          'Çalışma saatleri ve mola düzeni: giriş çıkış saati, öğle arası, uzaktan çalışma günleri varsa hangileri.',
+          'İzin ve hastalık durumunda kime haber verilecek? Devamsızlık kurallarını [stajda izin ve devamsızlık](/rehber/stajda-izin-ve-devamsizlik) yazısında anlattık.',
+          'Hangi araçlar kullanılıyor? E-posta, mesajlaşma, dosya paylaşımı, toplantı uygulaması; hesapların ne zaman açılacağını öğren.',
+          'Okul evrakı: zorunlu stajdaysan defterin ve değerlendirme formunun nasıl imzalanacağını, kaşenin kimde olduğunu sor. Ayrıntılar [staj defteri nasıl doldurulur](/rehber/staj-defteri-nasil-doldurulur) yazısında.',
+        ],
+      },
+      {
+        paragraflar: [
+          'Bu beş sorunun cevabını telefonuna ya da defterine yaz. İlk gün çok bilgi gelir ve çoğu akşama unutulur.',
+        ],
+      },
+      {
+        baslik: 'İlk üç gün: beklentiyi yazılı hale getir',
+        paragraflar: [
+          'Stajın en sık görülen sorunu belirsizlik. "Ekibe yardımcı olacaksın" cümlesi iki ay boyunca boş oturmana da, her işe koşturmana da dönüşebilir. Bunu önlemenin yolu basit: sorumlunla konuştuktan sonra anladığını kısa bir mesajla geri yaz.',
+          'Örnek: "Merhaba Ayşe Hanım, bugünkü konuşmamızdan anladığım kadarıyla stajım boyunca önceliklerim şunlar: müşteri talepleri tablosunu haftalık güncellemek, pazartesi toplantılarının notlarını tutmak ve ay sonuna kadar rakip analizi için bir ilk taslak hazırlamak. Eksik ya da yanlış anladığım bir şey varsa düzeltirseniz sevinirim."',
+          'Bu mesaj iki işe yarar. Yanlış anladıysan erkenden düzeltilir. Doğru anladıysan stajın sonunda ne yaptığını gösteren bir başlangıç noktan olur.',
+        ],
+      },
+      {
+        baslik: 'Soru sormanın doğru yolu',
+        paragraflar: ['İlk haftada çok soru sormak normal. Önemli olan soruyu nasıl sorduğun.'],
+        karsilastirma: {
+          kotuBaslik: 'Zorlaştıran',
+          iyiBaslik: 'Kolaylaştıran',
+          kotu: [
+            'Bu dosyayı bulamadım.',
+            '(Her aklına gelen soruda sorumlunun masasına gitmek.)',
+            'Aynı soruyu ertesi gün yeniden sormak.',
+          ],
+          iyi: [
+            'Paylaşılan klasörde ve son haftanın e-postalarında aradım, bulamadım. Nerede olabilir?',
+            'Acil olmayan soruları not edip günde bir iki kez toplu sormak.',
+            'Cevabı not alıp bir daha sormamak.',
+          ],
+        },
+      },
+      {
+        baslik: 'Her gün iki dakikalık not',
+        paragraflar: [
+          'Gün sonunda üç satır yaz: bugün ne yaptım, ne öğrendim, takıldığım bir şey var mı. Bu notlar üç yerde işine yarar:',
+        ],
+        liste: [
+          'Staj defterini doldururken haftalar sonra neler yaptığını hatırlamaya çalışmazsın.',
+          'Haftalık konuşmada sorumluna somut şeyler anlatırsın.',
+          'Staj bitince CV\'ne yazacağın maddeler hazır olur; nasıl yazılacağı [CV\'de proje nasıl anlatılır](/rehber/cvde-proje-nasil-anlatilir) yazısında.',
+        ],
+      },
+      {
+        baslik: 'İlk haftada kaçınılacak beş hata',
+        tablo: {
+          sutunlar: ['Hata', 'Yerine ne yap'],
+          satirlar: [
+            ['Hiç soru sormamak', 'Soruları biriktirip günde bir iki kez sor.'],
+            [
+              'Bitmeyen işi "bitti" diye teslim etmek',
+              'Nerede kaldığını ve neyi bilmediğini açıkça yaz.',
+            ],
+            [
+              'İlk günden her işe "evet" demek',
+              'Yeni bir iş geldiğinde öncelik sırasını sorumluna sor.',
+            ],
+            [
+              'Şirket bilgisini kişisel hesaplara taşımak',
+              'Dosyaları yalnız şirketin verdiği hesaplarda ve cihazlarda tut.',
+            ],
+            ['Gecikmeyi haber vermemek', 'Geç kalacaksan mesai başlamadan sorumluna yaz.'],
+          ],
+        },
+      },
+      {
+        baslik: 'Hafta sonunda 15 dakikalık kontrol',
+        paragraflar: ['Cuma günü sorumlundan kısa bir görüşme iste ve üç şey sor:'],
+        sirali: [
+          'Bu hafta işimde iyi giden ve düzelmesi gereken bir şey var mı?',
+          'Gelecek hafta önceliğim ne olmalı?',
+          'Stajın sonunda neyi bitirmiş olmamı istersiniz?',
+        ],
+      },
+      {
+        paragraflar: [
+          'Üçüncü soru özellikle değerli. Stajın sonunda gösterilecek somut bir iş, hem referans istemeni hem de ileride bir teklif konuşmanı kolaylaştırır. Bu konuyu [stajdan işe geçiş](/rehber/stajdan-ise-gecis) yazısında ayrıntılı anlattık.',
+          'Her staj iyi başlamıyor. Sorumlun hiç zaman ayırmıyorsa, sana hiç iş verilmiyorsa ya da kaldıramayacağın kadar iş yükleniyorsa bunu ilk haftanın sonunda nazikçe dile getir. Değişmezse okulunun staj birimine danış; neler yapabileceğini [kötü geçen stajda ne yapılır](/rehber/kotu-gecen-stajda-ne-yapilir) yazısında bulabilirsin.',
+        ],
+      },
+      {
+        kontrol: {
+          baslik: 'İlk hafta kontrol listesi',
+          maddeler: [
+            'Sorumlumu ve formu imzalayacak kişiyi biliyorum.',
+            'Çalışma saatlerini ve izin kuralını biliyorum.',
+            'Benden beklenenleri yazılı olarak sorumluma ilettim.',
+            'Her gün kısa not tutuyorum.',
+            'Hafta sonu kontrol konuşmasını yaptım.',
+          ],
+        },
+      },
+    ],
+    sss: [
+      {
+        soru: 'Stajın ilk günü yanımda ne götürmeliyim?',
+        cevap: 'Kimlik kartını, okulunun staj formunu ve varsa staj defterini götür. İşyerinin e-postasında ayrıca istenen bir belge varsa onu da ekle.',
+      },
+      {
+        soru: 'Stajda çok soru sormak kötü görünür mü?',
+        cevap: 'Hayır, ilk haftada soru sormak beklenir. Önce kendin bak, acil olmayan soruları biriktirip toplu sor ve aldığın cevapları not et.',
+      },
+      {
+        soru: 'Stajda bana iş verilmiyorsa ne yapmalıyım?',
+        cevap: 'İlk haftanın sonunda sorumlundan kısa bir görüşme isteyip önceliklerini sor. Değişmezse okulunun staj birimine danış.',
+      },
+    ],
+    dayanak: 'Bu yazı işyerindeki ilk haftanın pratiğini özetliyor; düzenleyen özel bir mevzuat yok. Zorunlu stajda devam, defter ve form kuralları için kendi okulunun staj yönergesi önce gelir.',
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Staj defterini hazırla',
+      yol: '/rehber/staj-defteri-nasil-doldurulur',
+      aciklama: 'İlk günden itibaren defteri nasıl dolduracağın.',
+    },
+  }),
+  metinRehberi({
+    slug: 'stajda-yapay-zeka-kullanimi',
+    guncelleme: '2026-12-16',
+    baslik: 'Stajda yapay zekâ araçlarını kullanmak',
+    seoBaslik: 'Stajda yapay zekâ kullanılır mı? İzin, gizlilik ve staj defteri',
+    ozet: 'Stajda yapay zekâ araçlarını hangi işlerde kullanabilirsin, şirket bilgisini neden yapıştırmamalısın, staj defterini kim yazmalı.',
+    konu: 'staj',
+    etiketler: ['yapay zekâ', 'gizlilik', 'kvkk', 'staj defteri', 'stajyer'],
+    aciklama: 'Stajda yapay zekâ araçlarını hangi işlerde kullanabilirsin, şirket verisini neden yapıştırmamalısın, staj defterini yapay zekâya yazdırmak neden risklidir.',
+    hizliCevap: 'Önce sor: şirketin yapay zekâ araçları için bir kuralı var mı, hangi araç onaylı? Kural yoksa bile müşteri bilgisi, kişisel veri, sözleşme, kod ya da şirket içi rakamları herkese açık bir araca yapıştırma. Yapay zekâyı fikir toplamak, taslak çıkarmak ve öğrenmek için kullan; ürettiğini kontrol etmeden teslim etme. Staj defterini ve raporunu kendin yaz, çünkü o belge senin ne gördüğünün kaydı.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Bugün birçok stajyer ilk gün bilgisayarını açtığında elinin altında bir yapay zekâ aracıyla geliyor. Bu araçlar gerçekten işe yarıyor: bir e-postayı toparlamak, bilmediğin bir terimi anlamak, bir tabloyu düzenlemek dakikalar sürüyor. Ama stajda kullandığın bilgi sana değil şirkete ait. Bu da araçları nasıl kullandığını, okulda kullandığından farklı kılıyor.',
+        ],
+      },
+      {
+        baslik: 'Önce kuralı öğren',
+        paragraflar: [
+          'Şirketlerin yaklaşımı çok farklı. Bazıları yapay zekâyı tamamen yasaklıyor, bazıları kendi kurumsal hesabını veriyor, bazıları da hiçbir şey söylemiyor. İlk hafta sorumluna şunu sor: "Ekipte yapay zekâ araçları kullanılıyor mu? Kullanılıyorsa hangi araç onaylı ve hangi bilgileri girmemem gerekiyor?"',
+          'Bu soru seni çekingen göstermez; tam tersine işi ciddiye aldığını gösterir. Aldığın cevabı not et.',
+        ],
+      },
+      {
+        baslik: 'Hangi bilgi asla girilmez?',
+        paragraflar: [
+          'Herkese açık bir yapay zekâ aracına yazdığın metin, aracın sunucusuna gider ve bazı araçlar bu metni saklayabilir. Bu yüzden şirketin açık bir izni yoksa aşağıdakileri yapıştırma:',
+        ],
+        tablo: {
+          sutunlar: ['Bilgi türü', 'Örnek'],
+          satirlar: [
+            [
+              'Kişisel veri',
+              'Müşteri adları, telefonlar, e-posta adresleri, çalışan bilgileri, CV\'ler',
+            ],
+            ['Ticari sır', 'Fiyat listeleri, maliyetler, satış rakamları, yeni ürün planları'],
+            [
+              'Sözleşme ve yazışma',
+              'Tedarikçi sözleşmeleri, müşteriyle yazışmalar, hukuki belgeler',
+            ],
+            [
+              'Kod ve sistem bilgisi',
+              'Şirketin kaynak kodu, sunucu adresleri, şifreler, erişim anahtarları',
+            ],
+          ],
+        },
+        uyari: 'Kişisel veriler Türkiye\'de 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında korunuyor. Bir müşterinin bilgisini izinsiz bir yere aktarmak, iyi niyetle yapılsa bile şirketi zor durumda bırakabilir.',
+      },
+      {
+        baslik: 'Bilgiyi soyutla',
+        karsilastirma: {
+          kotuBaslik: 'Yapıştırma',
+          iyiBaslik: 'Böyle sor',
+          kotu: [
+            'Ahmet Yılmaz\'ın 12 Mart siparişi gecikti, ona özür e-postası yaz.',
+            'Şu müşteri listesindeki telefonları düzenle.',
+            'Bu sözleşmenin tamamını özetle.',
+          ],
+          iyi: [
+            'Bir müşterinin siparişi üç gün gecikti, kısa ve kibar bir özür e-postası taslağı yaz.',
+            'Telefon numaralarını tek biçime getiren bir Excel formülü nasıl yazılır?',
+            'Tedarik sözleşmelerinde genellikle hangi başlıklar bulunur?',
+          ],
+        },
+        paragraflar: [
+          'Yardım istediğinde gerçek adları ve ayrıntıları çıkar, soruyu genel hâle getir. Adı ve ayrıntıyı sonra kendin eklersin; böylece araçtan yardım alırken şirketin bilgisi şirkette kalır.',
+        ],
+      },
+      {
+        baslik: 'Yapay zekânın işe yaradığı yerler',
+        liste: [
+          'Öğrenmek: toplantıda geçen bir terimi, bir Excel formülünü ya da bir sektör kavramını anlamak.',
+          'Taslak çıkarmak: bir e-postanın, sunum akışının ya da rapor başlıklarının ilk hâli.',
+          'Düzeltmek: kendi yazdığın bir metnin dilini ve yazım hatalarını kontrol etmek.',
+          'Fikir toplamak: bir sosyal medya içeriği ya da etkinlik için seçenek listesi çıkarmak.',
+        ],
+      },
+      {
+        paragraflar: [
+          'Her durumda ortak kural: çıkan sonucu sen kontrol edersin ve sen teslim edersin. Yapay zekâ araçları kendinden emin bir dille yanlış bilgi üretebiliyor. Bir rakamı, bir mevzuat maddesini ya da bir tarihi asıl kaynağından doğrulamadan kullanma.',
+        ],
+      },
+      {
+        baslik: 'Kullandığını söyle',
+        paragraflar: [
+          'Bir işin önemli bir kısmında yapay zekâdan yardım aldıysan bunu sorumluna söylemek iyi bir alışkanlık. "Rakip analizinin ilk taslağını yapay zekâ ile çıkardım, rakamları şirketlerin kendi sitelerinden tek tek kontrol ettim" gibi bir cümle hem dürüst hem de nasıl çalıştığını gösteriyor. Bir hata sonradan ortaya çıkarsa bunu önceden söylemiş olmak güveni korur.',
+        ],
+      },
+      {
+        baslik: 'Staj defteri ve staj raporu',
+        paragraflar: [
+          'Zorunlu stajda doldurduğun defter ya da rapor, okulun stajı değerlendirdiği belge. İçinde senin işyerinde ne gördüğün, ne yaptığın ve ne öğrendiğin olmalı. Yapay zekâ bunu bilemez; ancak genel ve her işyerine uyan cümleler üretebilir. Değerlendirmeyi yapan öğretim üyeleri bu tür metinleri çoğu zaman fark ediyor.',
+          'Günlük notlarını kendin tut ve defteri bu notlardan yaz; nasıl doldurulacağını [staj defteri nasıl doldurulur](/rehber/staj-defteri-nasil-doldurulur) yazısında anlattık. Yazdığın metnin yazım hatalarını bir araçla düzeltmenin serbest olup olmadığı okuldan okula değişebilir; kendi staj yönergene bak, emin değilsen staj komisyonuna ya da danışman hocana sor.',
+        ],
+      },
+      {
+        kontrol: {
+          baslik: 'Akılda kalsın',
+          maddeler: [
+            'Şirketin kuralını ve onaylı aracını öğrendim.',
+            'Kişisel veri ve şirket sırrı girmiyorum.',
+            'Ürettiğini kaynağından kontrol ediyorum.',
+            'Önemli işlerde kullandığımı söylüyorum.',
+            'Staj defterimi kendi notlarımdan yazıyorum.',
+          ],
+        },
+      },
+    ],
+    sss: [
+      {
+        soru: 'Stajda ChatGPT gibi araçları kullanabilir miyim?',
+        cevap: 'Şirketin kuralına bağlı. İlk hafta sorumluna hangi aracın onaylı olduğunu ve hangi bilgileri girmemen gerektiğini sor. Kural olmasa bile kişisel veri ve şirket sırrı girme.',
+      },
+      {
+        soru: 'Kendi telefonumdaki uygulamayla şirket işi yapabilir miyim?',
+        cevap: 'Şirket izin vermediyse hayır. Kişisel hesaplar şirketin denetiminde değil; girdiğin bilgi orada kalabilir.',
+      },
+      {
+        soru: 'Staj defterimi yapay zekâya yazdırabilir miyim?',
+        cevap: 'Önerilmez. Defter senin işyerinde gördüğünün kaydı ve okulun değerlendirdiği belge. Kendi notlarından yaz; araç kullanımıyla ilgili kural için okulunun staj yönergesine bak.',
+      },
+      {
+        soru: 'CV\'me yapay zekâ kullandığımı yazmalı mıyım?',
+        cevap: 'Araç adı yazmak yerine onunla ne yaptığını yaz: "Haftalık satış raporunun hazırlanma süresini yarıya indiren bir şablon kurdum" gibi.',
+      },
+    ],
+    dayanak: 'Kişisel verilerle ilgili kısım 6698 sayılı Kişisel Verilerin Korunması Kanunu çerçevesinde genel bilgi veriyor; resmî kaynak ve şirketinin kendi politikası önce gelir. Staj defteri için kendi okulunun staj yönergesi geçerli.',
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Stajda iş yeri iletişimi',
+      yol: '/rehber/stajda-is-yeri-iletisimi',
+      aciklama: 'E-posta, mesaj ve toplantıda nasıl iletişim kurulur.',
+    },
+  }),
+  metinRehberi({
+    slug: 'stajda-is-yeri-iletisimi',
+    guncelleme: '2026-12-16',
+    baslik: 'Stajda iş yeri iletişimi: e-posta, mesaj ve toplantı',
+    seoBaslik: 'Stajyer olarak iş yerinde nasıl iletişim kurulur? E-posta, mesaj ve toplantı',
+    ozet: 'Stajda e-posta mı mesaj mı yazılır, toplantıda ne yapılır, biten ve geciken iş nasıl haber verilir; örnek cümlelerle.',
+    konu: 'staj',
+    etiketler: ['iletişim', 'e-posta', 'toplantı', 'stajyer', 'iş yeri'],
+    aciklama: 'Stajda e-posta mı mesaj mı yazılır, toplantıda ne yapılır, iş bitince nasıl haber verilir, geciken işi nasıl söylersin. Örnek cümlelerle.',
+    hizliCevap: 'Acil ve kısa şeyler için şirketin mesajlaşma aracını, kayıt kalması gereken şeyler için e-postayı kullan. Her mesajda ne istediğini ilk cümlede söyle. Toplantıya not alarak gir, bitince sana düşen işi yazılı teyit et. Bir işi yetiştiremeyeceksen son günü beklemeden haber ver.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Okulda iletişim çoğunlukla sınıf arkadaşlarınla ve hocalarınla, alışık olduğun bir dille oluyor. Stajda ise aynı gün içinde müdürüne, başka bir birimdeki çalışana ve belki bir müşteriye yazıyorsun. Teknik bilgi kadar, bu iletişimi nasıl kurduğun da stajın sonunda hakkında söylenecek sözü belirliyor. İyi haber şu: bunun kuralları öğrenilebilir ve çoğu birkaç alışkanlıktan ibaret.',
+        ],
+      },
+      {
+        baslik: 'Hangi kanal ne zaman?',
+        tablo: {
+          sutunlar: ['Durum', 'Kanal', 'Neden'],
+          satirlar: [
+            [
+              'Hızlı bir soru, kısa bir haber',
+              'Şirketin mesajlaşma aracı',
+              'Hızlı cevap alırsın, kimseyi uzun metinle yormazsın.',
+            ],
+            [
+              'Bir kararın, teslimin, onayın kaydı',
+              'E-posta',
+              'Sonra dönüp bakılabilir, başkalarına iletilebilir.',
+            ],
+            [
+              'Şirket dışından biriyle yazışma',
+              'E-posta, sorumlunun onayıyla',
+              'Şirket adına konuştuğun için resmî kanal gerekir.',
+            ],
+            [
+              'Karışık bir konu',
+              'Kısa görüşme ya da toplantı',
+              'Beş dakikalık konuşma, on mesajlık yazışmadan hızlıdır.',
+            ],
+            [
+              'Hastalık, acil izin',
+              'Önce sorumluna doğrudan mesaj ya da telefon, sonra e-posta',
+              'Önce haber verilmesi, sonra kaydın kalması gerekir.',
+            ],
+          ],
+        },
+        uyari: 'Şirket dışından birine yazmadan önce sorumluna sor. Stajyer olarak bir müşteriye ya da tedarikçiye şirket adına söz vermek istemezsin.',
+      },
+      {
+        baslik: 'İyi bir iş e-postası',
+        liste: [
+          'Konu satırı ne olduğunu söylesin: "Merhaba" yerine "Mart müşteri listesi: iki satırda eksik bilgi".',
+          'İlk cümle isteği taşısın; hikâyeyi sonra anlat.',
+          'Kısa paragraflar kullan; üç dört cümleden uzun paragraf okunmaz.',
+          'Ek varsa söyle ve eki eklediğini göndermeden önce kontrol et.',
+          'Hitap ve kapanış sade olsun: "Merhaba Ayşe Hanım" ve "İyi çalışmalar" çoğu iş yerinde yeterli.',
+        ],
+      },
+      {
+        paragraflar: [
+          'Örnek: "Merhaba Ayşe Hanım, Mart listesini güncelledim, iki müşterinin vergi numarası eksik olduğu için tamamlayamadım. Bu bilgiyi kimden isteyebilirim? Güncel liste ekte, eksik satırlar sarı ile işaretli. İyi çalışmalar, Deniz"',
+          'Şirket dışına yazacağın e-postanın temel kuralları başvuru e-postasından çok farklı değil; onu [staj başvuru e-postası](/rehber/staj-basvuru-epostasi) yazısında anlattık.',
+        ],
+      },
+      {
+        baslik: 'Mesajlaşmada dikkat edilecekler',
+        karsilastirma: {
+          kotuBaslik: 'Böyle değil',
+          iyiBaslik: 'Böyle',
+          kotu: [
+            'Merhaba (ve cevap gelene kadar beklemek)',
+            'Gece 23.00\'te acil olmayan bir soru',
+            'Herkesi ilgilendirmeyen soruyu ekip grubuna yazmak',
+          ],
+          iyi: [
+            'Merhaba, rakip tablosundaki fiyat sütunu KDV dahil mi olmalı?',
+            'Acil değil, yarın bakabilirsiniz: rapor şablonunu nereden bulabilirim?',
+            'Soruyu yalnız ilgili kişiye yazmak',
+          ],
+        },
+      },
+      {
+        paragraflar: [
+          'Emoji ve kısaltma kullanımını ekibe göre ayarla. İlk haftalarda ekibin nasıl yazdığını izle, ona uy.',
+        ],
+      },
+      {
+        baslik: 'Toplantıda stajyer ne yapar?',
+        paragraflar: [
+          'İlk toplantılarda çok konuşman beklenmiyor. Ama sessiz oturmak da tek seçenek değil.',
+        ],
+        sirali: [
+          'Öncesinde gündemi oku. Gündem yoksa sorumluna "Bu toplantıda benden beklenen bir şey var mı?" diye sor.',
+          'Not al: kim neyi, ne zamana kadar yapacak; özellikle sana düşen işleri yaz.',
+          'Anlamadığını sonra sor. Toplantıyı bölmek yerine terimleri ve soruları not et, toplantıdan sonra sorumluna sor.',
+          'Söz alacaksan kısa tut; bir katkın varsa bir iki cümleyle söyle.',
+          'Bitince teyit et: "Toplantıdan anladığım: tedarikçi listesini cuma gününe kadar güncelleyeceğim. Doğru mu?"',
+        ],
+      },
+      {
+        paragraflar: [
+          'Toplantı çevrim içiyse kameranı açık tut, konuşmadığında mikrofonunu kapat. Uzaktan çalışmanın diğer ayrıntılarını [uzaktan staj](/rehber/uzaktan-staj-kabul-edilir-mi) yazısında bulabilirsin.',
+        ],
+      },
+      {
+        baslik: 'İş bitince ve iş gecikince',
+        paragraflar: [
+          'Stajyerlerin en sık yaptığı iletişim hatası, bitirdiği işi haber vermemek ve geciken işi saklamak.',
+          'İş bittiğinde ne yaptığını, nerede olduğunu ve açık kalan bir şey varsa onu yaz: "Rakip fiyat tablosu tamamlandı, paylaşılan klasörde Rakipler_Mart adıyla duruyor. İki firmanın fiyatı sitelerinde yoktu, o satırlar boş."',
+          'İş gecikecekse bunu son gün değil, fark ettiğin gün söyle; ne kadar gecikeceğini ve nedenini ekle, mümkünse bir seçenek sun: "Sunum için gereken satış verisi bana henüz ulaşmadı. Bu hafta içinde gelirse cuma teslim edebilirim. Gelmezse elimdeki verilerle bir ilk taslak hazırlayayım mı?"',
+          'Bu iki alışkanlık, sorumlunun seni takip etmek zorunda kalmamasını sağlar. Stajın sonunda referans isterken en çok hatırlanan da bu oluyor; referansı nasıl isteyeceğini [referans nasıl istenir](/rehber/referans-nasil-istenir) yazısında anlattık.',
+        ],
+      },
+      {
+        baslik: 'Hata yaptığında',
+        paragraflar: [
+          'Herkes hata yapar; stajyerden de hata yapması beklenir. Önemli olan nasıl söylediğin: hatayı fark ettiğinde hemen sorumluna söyle, ne olduğunu ve ne yaptığını kısaca anlat, uzun özür yerine çözümü öne çıkar.',
+          'Örnek: "Gönderdiğim tabloda iki satırı yanlış sütuna yazmışım. Düzelttim ve yeni sürümü aynı klasöre koydum. Eski dosyayı kullanan biri varsa haber vermem gerekir mi?"',
+        ],
+      },
+      {
+        kontrol: {
+          baslik: 'Kısa kontrol listesi',
+          maddeler: [
+            'Ne istediğimi ilk cümlede söylüyorum.',
+            'Kayıt gereken işleri e-postayla yazıyorum.',
+            'Şirket dışına sorumlumun onayıyla yazıyorum.',
+            'Toplantıdan sonra bana düşen işi teyit ediyorum.',
+            'Biten ve geciken işi zamanında haber veriyorum.',
+          ],
+        },
+      },
+    ],
+    sss: [
+      {
+        soru: 'Stajda e-posta mı mesaj mı kullanmalıyım?',
+        cevap: 'Kısa ve acil konular için şirketin mesajlaşma aracını, kayıt kalması gereken karar, teslim ve onaylar için e-postayı kullan.',
+      },
+      {
+        soru: 'Stajyer olarak toplantıda konuşmalı mıyım?',
+        cevap: 'İlk toplantılarda çok konuşman beklenmiyor. Not al, sana düşen işi toplantıdan sonra yazılı teyit et; bir katkın varsa kısa tut.',
+      },
+      {
+        soru: 'İşimi yetiştiremeyeceğimi nasıl söylerim?',
+        cevap: 'Son günü beklemeden, fark ettiğin gün söyle. Ne kadar gecikeceğini ve nedenini yaz, mümkünse bir ara çözüm öner.',
+      },
+    ],
+    dayanak: 'Bu yazı iş yerindeki iletişim pratiğini özetliyor; düzenleyen bir mevzuat yok. Şirket dışıyla yazışma ve bilgi paylaşımında işyerinin kendi kuralları önce gelir.',
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Stajın ilk haftası',
+      yol: '/rehber/stajin-ilk-haftasi',
+      aciklama: 'İlk gün ve ilk haftada netleştirmen gerekenler.',
     },
   }),
 ];

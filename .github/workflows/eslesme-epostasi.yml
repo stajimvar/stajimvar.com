@@ -6,6 +6,13 @@ name: Bölüme uygun ilan ve burs e-postası
 # hazırlıyor, sonrakiler yeni izin verenleri ve yarım kalan gönderimleri
 # topluyor. Aynı öğrenciye aynı gün ikinci e-posta gitmiyor
 # (eslesme_eposta_kosulari birincil anahtarı + Resend Idempotency-Key).
+# Gece gönderim yok: kuyruk İstanbul 08:00–20:59 dışında boş dönüyor
+# (20270314010000); geciken koşu e-postayı sabaha bırakıyor.
+
+# ZAMANLAMA SUPABASE'DE (20270315010000): pg_cron 'eslesme-ozeti' ve
+# 'eslesme-epostasi' işleri eslesme-tetik Edge işlevini çağırıyor. Bu iş
+# akışı yalnız elle çalıştırılan yedek (varsayılan kuru); aynı kuyruğu aynı
+# Idempotency-Key ile işlediği için çift e-posta göndermez.
 
 on:
   workflow_dispatch:
@@ -14,10 +21,6 @@ on:
         description: "Kuru çalıştırma: kimseye e-posta göndermeden yalnız sayıları yazar"
         type: boolean
         default: true
-  schedule:
-    # 06:15 UTC = 09:15 İstanbul; sonra 12:15, 15:15, 18:15
-    - cron: "15 6 * * *"
-    - cron: "15 9,12,15 * * *"
 
 permissions:
   contents: read
@@ -37,11 +40,13 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SECRET_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       RESEND_FROM: ${{ secrets.RESEND_FROM }}
+      # Öğrenci e-postaları için ayrı gönderen (alt alan adı). Yoksa RESEND_FROM.
+      ESLESME_FROM: ${{ secrets.ESLESME_FROM }}
       OZET_ABONELIK_SIRRI: ${{ secrets.OZET_ABONELIK_SIRRI }}
       KURU: ${{ github.event_name == 'workflow_dispatch' && inputs.kuru && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 

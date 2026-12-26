@@ -46,7 +46,8 @@ test('bildirim metni koşullu ve gövde gönderilmediği kodda doğrulanıyor', 
 });
 
 test('hesap silme adı sitedeki gerçek bağlantı ve düğme adıyla aynı', () => {
-  assert.doesNotMatch(yasal, /<strong>Hesabımı sil<\/strong>/);
+  /* Yalnız bu iki metin: /hesap-silme mobil düğmeyi anlatırken "Hesabımı sil" diyor. */
+  assert.doesNotMatch(gizlilik + kvkk, /<strong>Hesabımı sil<\/strong>/);
   assert.match(gizlilik, /<strong>Hesabını sil<\/strong>/);
   assert.match(gizlilik, /<strong>Hesabımı kalıcı olarak sil<\/strong>/);
   const pencere = oku('src/components/HesapSilmePenceresi.tsx');
@@ -68,7 +69,30 @@ test('üçüncü taraflar ve yurt dışı aktarım: dayanak hukuki onaya bırak�
   assert.doesNotMatch(gizlilik, /standart sözleşme|m\.9\/[0-9]/i);
 });
 
-test('güncelleme tarihi 13 Aralık 2026', () => {
-  assert.match(yasal, /gizlilik: '13 Aralık 2026'/);
-  assert.match(yasal, /'kvkk-aydinlatma-metni': '13 Aralık 2026'/);
+test('KVKK: onaylanan üç hukuki sebep yazılı, yalnız aktarım yer tutucusu duruyor', () => {
+  const madde = (ad) => {
+    const bas = kvkk.indexOf(`<strong>${ad}</strong>`);
+    assert.ok(bas > 0, `${ad} maddesi yok`);
+    return kvkk.slice(bas, kvkk.indexOf('</p>', bas));
+  };
+  assert.match(madde('Paylaşım fotoğrafları'), /sözleşmenin ifası \(m\.5\/2-c\)/);
+  assert.match(madde('Şikâyet ve engelleme kayıtları'), /meşru menfaat \(m\.5\/2-f\)/);
+  const cihaz = madde('Telefon bildirimi cihaz kaydı');
+  assert.match(cihaz, /açık rıza \(m\.5\/1\)/);
+  assert.match(cihaz, /izin penceresinde/);
+  assert.match(cihaz, /telefon ayarlarından/);
+  assert.deepEqual(
+    yasal.match(/\[HUKUKİ ONAY:[^\]]*\]/g),
+    ['[HUKUKİ ONAY: aktarım dayanağı]', '[HUKUKİ ONAY: aktarım dayanağı]'],
+  );
+});
+
+test('reklam metni izne bağlı AdSense davranışını anlatıyor', () => {
+  assert.doesNotMatch(gizlilik, /doğrulama betiği her sayfada/);
+  assert.match(gizlilik, /AdSense betiği yalnızca çerez bandında reklama izin/);
+});
+
+test('güncelleme tarihi 26 Aralık 2026', () => {
+  assert.match(yasal, /gizlilik: '26 Aralık 2026'/);
+  assert.match(yasal, /'kvkk-aydinlatma-metni': '26 Aralık 2026'/);
 });

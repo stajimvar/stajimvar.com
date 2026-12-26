@@ -25,5 +25,5 @@ test('adı aramayla başlayan önce', () => {
 test('liste aramada şirket bloğunu çiziyor, ilan yokken de', () => {
   const v = readFileSync(new URL('../src/components/MatchedInternshipsView.tsx', import.meta.url), 'utf8');
   const blok = v.indexOf('<SirketSonuclari arama={searchQuery}');
-  assert.ok(blok > 0 && blok < v.indexOf('{filteredListings.length === 0 ? ('));
+  assert.ok(blok > 0 && blok < v.indexOf('filteredListings.length === 0 ? ('));
 });

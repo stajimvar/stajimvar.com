@@ -247,34 +247,87 @@ test('mobilde ikincil takip işlemi var ve iOS güvenli alanı korunuyor', () =>
   assert.match(cubuk.slice(0, 2600), /min-h-12/);
 });
 
-test('tür etiketi konum satırında, kaynak başlıkla aynı sol hizada', () => {
-  /* Kullanıcı kararı (26 Eylül 2026): "İstanbul · Ofisten [Staj]". */
+test('konum ve çalışma biçimi bir satırda, etiketler altında, eylem sağ altta', () => {
+  /*
+    Kullanıcının tasarımı (16 Aralık 2026): "İstanbul · Ofisten", altında
+    "Türkiye / Yurtdışı" ve tür etiketi, sonra takvimli son başvuru; sağda
+    dolu mavi "İlanı İncele →". Kaynak bilgisi düğmenin `title`'ında.
+  */
   const kod = yorumsuz(KART);
-  const konumSatiri = kod.slice(kod.indexOf('{(konum || yurtdisi || turkiyeEtiketi || tipEtiketi) && ('));
+  const konumSatiri = kod.slice(kod.indexOf('{(konumMetni || calismaMetni) && ('));
   const satirSonu = konumSatiri.indexOf('</p>');
   assert.ok(satirSonu > 0, 'konum satırı bulunamadı');
   const satir = konumSatiri.slice(0, satirSonu);
-  assert.match(satir, /flex-wrap/, 'dar ekranda etiket alt satıra geçebilmeli');
-  assert.match(satir, /\{tipEtiketi\}/, 'tür etiketi konum satırında');
+  assert.match(satir, /flex-wrap/, 'dar ekranda alt satıra geçebilmeli');
   assert.doesNotMatch(satir, /truncate/, 'yazı kesilmiyor');
-  /* Tür için ayrı satır yok; son başvuru yalnız varsa kendi satırında. */
-  assert.equal((kod.match(/\{tipEtiketi\}/g) || []).length, 1);
-  assert.match(kod, /\{sonBasvuru && \(\s*<p className="mt-1\.5 text-xs leading-4 text-gray-600">/);
   /*
-    Boşluk kalktı (26 Eylül 2026): kaynak konumun hemen altında, eylem
-    bu iki satırın sağında ve alta hizalı — ayrı alt sıra yok. Kaynak
-    başlıkla aynı sütunda, kaynak yazısı kesilmiyor.
+    Tür etiketi telefonda tek yerde, etiket satırında. 17 Aralık 2026
+    masaüstü tasarımı: geniş ekranın kompakt satırında tür şirketin
+    yanına geçiyor ("Şirket • Staj") ve etiket satırı orada gizli — yine
+    tek yerde görünüyor.
   */
-  const orta = kod.slice(kod.indexOf('<div className="min-w-0 flex-1">'), kod.indexOf('<div className="absolute right-2 top-2 z-10">'));
-  assert.match(orta, /<div className="mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">\s*<div className="min-w-0 flex-1 basis-28">/);
-  /* Sıra: konum/tür → kaynak → son başvuru → eylem (durum etiketi 2 Kasım 2026'da kalktı). */
-  const sira = ['{(konum || yurtdisi || turkiyeEtiketi || tipEtiketi) && (', 'ILAN_KAYNAGI.dis.etiket', '{sonBasvuru && (', 'ilanını incele'].map((x) => orta.indexOf(x));
+  /*
+    22 Aralık 2026 /staj-ilanlari masaüstü yatay kartı (`yatay`): tür
+    `lg:` üstünde çip listesinde; etiket satırı orada `Y('lg:hidden')` ile
+    gizli. Üç kopyanın her genişlikte yalnız biri görünüyor.
+  */
+  assert.equal((kod.match(/\{tipEtiketi\}/g) || []).length, 3);
+  const cipler = kod.slice(kod.indexOf('<ul aria-label="İlan bilgileri"'));
+  assert.match(cipler.slice(0, cipler.indexOf('</ul>')), /\{tipEtiketi\}/);
+  assert.match(kod, /\{satir && tipEtiketi && <span className="hidden text-gray-500 xl:inline"> • \{tipEtiketi\}<\/span>\}/);
+  assert.match(kod, /\{\(yurtdisi \|\| turkiyeEtiketi \|\| tipEtiketi\) && \(\s*<p className=\{`mt-2 flex min-w-0 flex-wrap items-center gap-1\.5\$\{S\('xl:hidden'\)\}\$\{Y\('lg:hidden'\)\}`\}>/);
+  const etiketSatiri = kod.slice(kod.indexOf('{(yurtdisi || turkiyeEtiketi || tipEtiketi) && ('));
+  assert.match(etiketSatiri.slice(0, etiketSatiri.indexOf('</p>')), /\{tipEtiketi\}/);
+  /*
+    16 Aralık 2026: geniş ekranın kompakt satırı (`satir`) yalnız `xl:`
+    sınıfları ekliyor (`S(...)`); telefondaki sınıflar aynen duruyor.
+  */
+  assert.match(kod, /\{sonBasvuru && \(\s*<p className=\{?[`"]mt-2 flex items-center gap-1\.5 text-xs leading-4 text-gray-600[`"$]/);
+  const ortaBasi = kod.search(/className=\{?[`"]min-w-0 flex-1[`"$]/);
+  assert.ok(ortaBasi > 0, 'orta sütun bulunamadı');
+  /* Telefonun `sade` bloğu ayrı testte; burada ondan sonraki ortak alt blok. */
+  const altBlok = kod.indexOf('mt-1 flex min-w-0 flex-wrap items-end');
+  assert.ok(altBlok > ortaBasi, 'alt blok orta sütunda');
+  const orta = kod.slice(kod.lastIndexOf('<div', altBlok), kod.indexOf('<div className={`absolute right-2 top-2 z-10'));
+  assert.match(orta, /<div className=\{?[`"]mt-1 flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2[`"$][^>]*>\s*<div className=\{?[`"]min-w-0 flex-1 basis-28[`"$]/);
+  /* Sıra: konum → etiketler → son başvuru → eylem. */
+  const sira = ['{(konumMetni || calismaMetni) && (', '{(yurtdisi || turkiyeEtiketi || tipEtiketi) && (', '{sonBasvuru && (', 'ilanını incele'].map((x) => orta.indexOf(x));
   assert.ok(sira.every((x, i) => x > 0 && (i === 0 || x > sira[i - 1])), `sıra: ${sira}`);
-  assert.match(orta, /<span>\{kariyerSayfasindanIlan \? ILAN_KAYNAGI\.dis\.etiket : ILAN_KAYNAGI\.ic\.etiket\}<\/span>/);
+  assert.match(orta, /ILAN_KAYNAGI\.dis\.etiket/);
   assert.match(orta, /aria-label=\{`\$\{listing\.title\} ilanını incele`\}/);
   assert.doesNotMatch(kod, /pl-\[68px\]/);
   /* Kaydet köşede; başlık ve şirket onun altına girmesin diye pr-10. */
-  assert.match(kod, /text-slate-900 pr-10">/);
+  assert.match(kod, /text-slate-900 pr-10["$]/);
   assert.match(kod, /break-words pr-10 text-sm leading-5 text-gray-700/);
-  assert.equal((kod.match(/onClick=\{ilanaGit\}/g) || []).length, 2);
+  assert.equal((kod.match(/onClick=\{ilanaGit\}/g) || []).length, 3, 'başlık, ortak düğme, telefon düğmesi');
+});
+
+test('/staj-ilanlari telefon kartı: tek satır bilgi, tek satır tarih ve eylem; başka yüzeyde yok', () => {
+  /* 22 Aralık 2026 tasarımı: 390 pikselde tarih ile düğme yan yana sığmayıp ikiye bölünüyordu. */
+  const kod = yorumsuz(KART);
+  const sade = kod.slice(kod.indexOf('data-sade-satir="bilgi"'), kod.indexOf('mt-1 flex min-w-0 flex-wrap items-end'));
+  assert.ok(sade.length > 0);
+  assert.doesNotMatch(sade, /flex-wrap|·/, 'satır sarmıyor, sarkan nokta yok');
+  assert.match(sade, /<span className="truncate">\{metin\}<\/span>/);
+  assert.match(sade, /kisaTarihMetni\(listing\.applicationDeadline\)/);
+  assert.match(sade, /min-h-11/, 'dokunma alanı 44 piksel');
+  /* Tür yalnız veriden; başlıktan tahmin yok. */
+  assert.match(kod, /\{ metin: tipEtiketi, Ikon: Layers/);
+  /* Yeni sınıfların tamamı lg altında; masaüstü kartı değişmiyor. */
+  for (const [, sinif] of kod.matchAll(/\$\{M\('([^']+)'\)\}/g)) {
+    for (const s of sinif.split(' ')) assert.match(s, /^max-/, s);
+  }
+  const gorunum = oku('src/components/MatchedInternshipsView.tsx');
+  assert.match(gorunum, /yatay=\{yatayKart\}\s*sade=\{!anaGiris\}/);
+});
+
+test('/staj-ilanlari başlığı telefonda tek cümle; uzun açıklama masaüstünde ve ön renderda duruyor', async () => {
+  const { STAJ_ILANLARI_METNI } = await import('../src/lib/staj-ilanlari-metni.mjs');
+  for (const m of Object.values(STAJ_ILANLARI_METNI)) {
+    assert.ok(m.kisa.length <= 45, m.kisa);
+    assert.ok(m.aciklama.length > m.kisa.length);
+  }
+  const gorunum = oku('src/components/MatchedInternshipsView.tsx');
+  assert.match(gorunum, /truncate text-sm leading-5 text-gray-600 lg:hidden">\s*\{[^}]*giris\.kisa\}/);
+  assert.match(gorunum, /\{giris\?\.aciklama \?\?/);
 });

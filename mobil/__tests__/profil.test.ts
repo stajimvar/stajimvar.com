@@ -169,13 +169,12 @@ const { readFileSync } = require('fs') as { readFileSync: (yol: string, kod: str
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { join } = require('path') as { join: (...p: string[]) => string };
 
-test('ana sayfa: ilerleme satırı yalnız öğrencide, eksikken; odakta yeniden okunur ve düzenlemeye gider', () => {
+test('ana sayfa: profil kartı yalnız öğrencide, eksikken; odakta yeniden okunur ve Profil sekmesine gider', () => {
   const ana = readFileSync(join(__dirname, '../app/(sekmeler)/index.tsx'), 'utf8');
-  for (const parca of ['profilIlerlemesi(kullaniciId)', 'ilerlemeHedefi(adimlar)', 'router.push(hedef.yol)', 'Linking.openURL(`${SITE_ADRESI}/profil`).catch(', "'open-outline'", "stajimvar.com'da düzenle", 'useFocusEffect(', "oturum.rol === 'student'", 'sonuc.ilerleme.tamam) return null', 'numberOfLines={1}', '<ProfilIlerlemesi oturum={oturum} />']) {
+  for (const parca of ['ogrenciVeIlerleme(ogrenciId)', "oturum.rol === 'student'", 'useFocusEffect(', '!ilerleme.tamam ? <ProfilKarti oran={ilerleme.oran} />']) {
     expect([parca, ana.includes(parca)]).toEqual([parca, true]);
   }
-  /* Satır hızlı erişimin hemen altında. */
-  expect(ana.indexOf('<HizliErisim oturum={oturum} />')).toBeLessThan(ana.indexOf('<ProfilIlerlemesi oturum={oturum} />'));
+  expect(readFileSync(join(__dirname, '../src/bilesenler/anasayfa/Bolumler.tsx'), 'utf8')).toMatch(/router\.navigate\('\/profil'\)[\s\S]{0,200}Profilini Gör/);
 });
 
 /* Hedef (B5c): yalnız şehir mobilde yazılabiliyor; gerisi web profilinde. Sıra web'in profilAdimlari sırası. */

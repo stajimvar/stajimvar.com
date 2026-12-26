@@ -1,3 +1,4 @@
+import { UYGUNSUZ_AD_MESAJI, uygunsuzAdMi } from './uygunsuz-ad.mjs';
 /**
  * PROFİL TASLAĞI — TEK KAYDET DÜĞMESİNİN ARKASI (11 Ekim 2026)
  *
@@ -280,6 +281,8 @@ export function taslaktanYama(taslak, ogrenci, secenekler = {}) {
     const ad = metin(k.ad);
     const soyad = metin(k.soyad);
     if (!ad) hata('kisisel', 'ad', 'Adını yaz: profilinde ve CV’nde bu ad görünüyor.');
+    else if (uygunsuzAdMi(ad)) hata('kisisel', 'ad', UYGUNSUZ_AD_MESAJI);
+    if (soyad && uygunsuzAdMi(soyad)) hata('kisisel', 'soyad', UYGUNSUZ_AD_MESAJI);
     const sehir = metin(k.sehir);
     if (sehir && secenekler.sehirler && !secenekler.sehirler.includes(sehir)) {
       hata('kisisel', 'sehir', 'Listeden bir il seç.');

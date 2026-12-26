@@ -1,0 +1,7 @@
+-- GERİ ALMA: 20270319010000_kesif_radari_panelden.sql
+-- Göç klasöründe DEĞİL: CI çalıştırmaz. Yönetici elle, tek işlem içinde çalıştırır
+-- ya da içeriği yeni bir göç olarak yayına alınır.
+-- Yalnız yonetim_otomasyonlar() değişmişti; tablo ve veri değişikliği yok.
+-- Geri almak için 20270318010000_otomasyon_izleri.sql içindeki fonksiyon
+-- bloğunu (Keşif radarı satırı dahil) aynen çalıştır. Radarı yeniden açmak
+-- için kesif-radari.yml'ye zamanlayıcı ve BRAVE_SEARCH_API_KEY geri eklenir.

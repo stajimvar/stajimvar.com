@@ -16,11 +16,26 @@
   NEYİ BİLDİRİYOR
     Açık ilan kümesi = canlı sitemap-ilanlar.xml (dizine açık ilanların
     kendisi; ince/kapanan ilan zaten orada yok). Kümede olup bu durumda
-    bildirilmemiş adres → "açık" bildirimi. Daha önce açık bildirilip
-    artık kümede olmayan adres → "kapalı" bildirimi. İkisinde de Google'a
-    URL_UPDATED gidiyor: kapanan ilanın sayfası duruyor, JobPosting
-    işaretlemesi kalkıyor (Google'ın önerdiği yol; URL_DELETED yalnız
-    404/410 sayfa için).
+    bildirilmemiş adres → "açık" bildirimi (URL_UPDATED). Daha önce açık
+    bildirilip artık kümede olmayan adres → "kapalı" bildirimi.
+
+  KAPANAN İLAN (17 Aralık 2026)
+    Kapanan ilan 9 Kasım'dan beri 410 dönüyor (functions/_middleware.ts),
+    ama burası hâlâ URL_UPDATED gönderiyordu. Artık sayfanın kendisine
+    bakılıyor: 404/410 → URL_DELETED (Google'ın kaldırılan sayfa için
+    istediği tür). Hâlâ açılan ama haritadan çıkan sayfa (ince ilan,
+    noindex) → URL_UPDATED: Google yeniden tarayıp noindex'i görsün.
+
+  GÜNCELLENEN İLAN (17 Aralık 2026)
+    Haritadaki `lastmod` (content_updated_at, yalnız ziyaretçinin gördüğü
+    içerik değişince ilerliyor) son bildirilen tarihten yeniyse
+    URL_UPDATED yeniden gidiyor. Son bildirilen tarih
+    `bildirilen_lastmod`; eski kayıtta yoksa Google'a gidiş günü.
+
+  KOTA
+    Google günde 200 istek veriyor; iş akışı günde birkaç kez çalışıyor.
+    Son 24 saatte gönderilen sayılıp GUNLUK_SINIR'dan düşülüyor. Sıra:
+    kapananlar, açılanlar, güncellenenler. Kalan bir sonraki koşuya.
 
   Durum `arama_motoru_bildirimleri` tablosunda; aynı adres aynı durum için
   ikinci kez gönderilmiyor. Günlüğe yalnız sayılar yazılıyor.
@@ -78,11 +93,11 @@ export async function googleErisimJetonu(hesap, getir = fetch) {
   return (await yanit.json()).access_token;
 }
 
-async function googleBildir(jeton, url) {
+async function googleBildir(jeton, url, tur) {
   const yanit = await fetch('https://indexing.googleapis.com/v3/urlNotifications:publish', {
     method: 'POST',
     headers: { Authorization: `Bearer ${jeton}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, type: 'URL_UPDATED' }),
+    body: JSON.stringify({ url, type: tur }),
   });
   if (yanit.status === 429) return { kota: true };
   if (!yanit.ok) return { hata: `HTTP ${yanit.status}` };
@@ -107,11 +122,53 @@ async function indexNowBildir(adresler) {
 }
 
 /* ------------------------------------------------------------- iş */
-export function bildirimPlani(acikAdresler, kayitlar) {
+/** sitemap-ilanlar.xml → Map(adres → lastmod | null) */
+export function haritaOku(xml) {
+  const harita = new Map();
+  for (const m of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+    const loc = m[1].match(/<loc>([^<]+)<\/loc>/)?.[1]?.trim();
+    if (!loc) continue;
+    const lastmod = m[1].match(/<lastmod>([^<]+)<\/lastmod>/)?.[1]?.trim().slice(0, 10) || null;
+    harita.set(loc, lastmod);
+  }
+  return harita;
+}
+
+const gun = (t) => (t ? String(t).slice(0, 10) : null);
+
+/**
+ * acik: Set ya da Map(adres → lastmod). Map verilirse güncellenenler de çıkıyor.
+ */
+export function bildirimPlani(acik, kayitlar) {
   const kayit = new Map(kayitlar.map((k) => [k.url, k]));
-  const acilan = [...acikAdresler].filter((u) => kayit.get(u)?.durum !== 'acik' || !kayit.get(u)?.google_at);
-  const kapanan = kayitlar.filter((k) => k.durum === 'acik' && !acikAdresler.has(k.url)).map((k) => k.url);
-  return { acilan, kapanan };
+  const adresler = [...acik.keys()];
+  const acilan = adresler.filter((u) => kayit.get(u)?.durum !== 'acik' || !kayit.get(u)?.google_at);
+  const kapanan = kayitlar.filter((k) => k.durum === 'acik' && !acik.has(k.url)).map((k) => k.url);
+  const guncellenen = [];
+  if (acik instanceof Map) {
+    for (const [u, lastmod] of acik) {
+      const k = kayit.get(u);
+      if (!lastmod || k?.durum !== 'acik' || !k.google_at) continue;
+      const bildirilen = k.bildirilen_lastmod || gun(k.google_at);
+      if (lastmod > bildirilen) guncellenen.push(u);
+    }
+  }
+  return { acilan, kapanan, guncellenen };
+}
+
+/** Kapanan sayfa kaldırıldıysa (404/410) URL_DELETED, hâlâ açılıyorsa URL_UPDATED. */
+export function kapanisTuru(durumKodu) {
+  return durumKodu === 404 || durumKodu === 410 ? 'URL_DELETED' : 'URL_UPDATED';
+}
+
+async function sayfaDurumu(url) {
+  try {
+    const yanit = await fetch(url, { method: 'GET', redirect: 'manual', headers: { 'user-agent': 'stajimvar-arama-bildirimi' } });
+    await yanit.body?.cancel();
+    return yanit.status;
+  } catch {
+    return null;
+  }
 }
 
 async function main() {
@@ -119,17 +176,25 @@ async function main() {
   const db = createClient(ortam.SUPABASE_URL, ortam.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const harita = await fetch(`${SITE}/sitemap-ilanlar.xml`);
   if (!harita.ok) throw new Error(`İlan haritası okunamadı (HTTP ${harita.status})`);
-  const acik = new Set([...(await harita.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim()));
+  const acik = haritaOku(await harita.text());
   if (acik.size === 0) throw new Error('İlan haritası boş — kapanış bildirimi yanlışlıkla toplu gitmesin diye durduruldu.');
 
-  const { data: kayitlar, error } = await db.from('arama_motoru_bildirimleri').select('url, durum, google_at');
+  const { data: kayitlar, error } = await db.from('arama_motoru_bildirimleri').select('url, durum, google_at, bildirilen_lastmod');
   if (error) throw new Error(`Bildirim kaydı okunamadı: ${error.message}`);
 
-  const { acilan, kapanan } = bildirimPlani(acik, kayitlar);
-  /* Önce kapananlar (Google İş İlanları'nda kapalı ilan kalmasın), sonra açılanlar. */
-  const sira = [...kapanan.map((url) => ({ url, durum: 'kapali' })), ...acilan.map((url) => ({ url, durum: 'acik' }))];
-  const bugun = sira.slice(0, GUNLUK_SINIR);
-  console.log(`Açık ilan: ${acik.size} · bildirilecek: ${acilan.length} açılan, ${kapanan.length} kapanan · bugün: ${bugun.length}`);
+  const { acilan, kapanan, guncellenen } = bildirimPlani(acik, kayitlar);
+  const sira = [
+    ...kapanan.map((url) => ({ url, durum: 'kapali' })),
+    ...acilan.map((url) => ({ url, durum: 'acik' })),
+    ...guncellenen.map((url) => ({ url, durum: 'acik' })),
+  ];
+  const gunBasi = Date.now() - 24 * 3600 * 1000;
+  const son24 = kayitlar.filter((k) => k.google_at && Date.parse(k.google_at) > gunBasi).length;
+  const hak = Math.max(0, GUNLUK_SINIR - son24);
+  const bugun = sira.slice(0, hak);
+  console.log(
+    `Açık ilan: ${acik.size} · bildirilecek: ${acilan.length} açılan, ${guncellenen.length} güncellenen, ${kapanan.length} kapanan · son 24 saatte Google: ${son24} · bu koşu: ${bugun.length}`,
+  );
   if (kuru || bugun.length === 0) return;
 
   const anahtarMetni = ortam.GOOGLE_INDEXING_SA_JSON;
@@ -139,32 +204,38 @@ async function main() {
 
   const indexNowTamam = await indexNowBildir(bugun.map((b) => b.url));
   let google = 0;
+  let silinen = 0;
   let hata = 0;
   let kotaDoldu = false;
   for (const b of bugun) {
     let googleAt = null;
     let sonHata = null;
+    const tur = b.durum === 'kapali' ? kapanisTuru(await sayfaDurumu(b.url)) : 'URL_UPDATED';
     if (jeton && !kotaDoldu) {
-      const r = await googleBildir(jeton, b.url);
+      const r = await googleBildir(jeton, b.url, tur);
       if (r.kota) kotaDoldu = true;
       else if (r.hata) sonHata = r.hata;
       else googleAt = new Date().toISOString();
     }
     if (googleAt) google++;
+    if (googleAt && tur === 'URL_DELETED') silinen++;
     if (sonHata) hata++;
-    /* Google gönderilemediyse (kota/anahtar yok) durum yazılmıyor: yarın yeniden denenecek. */
+    /* Google gönderilemediyse (kota/anahtar yok) durum yazılmıyor: sonraki koşuda yeniden denenecek. */
     if (!googleAt && jeton) continue;
     const { error: e } = await db.from('arama_motoru_bildirimleri').upsert({
       url: b.url,
       durum: b.durum,
       google_at: googleAt,
       indexnow_at: indexNowTamam ? new Date().toISOString() : null,
+      bildirilen_lastmod: b.durum === 'acik' ? acik.get(b.url) || null : null,
       son_hata: sonHata,
       guncellendi_at: new Date().toISOString(),
     });
     if (e) throw new Error(`Bildirim kaydı yazılamadı: ${e.message}`);
   }
-  console.log(`Google: ${google} gönderildi${kotaDoldu ? ' (günlük kota doldu, kalan yarın)' : ''}, ${hata} hata · IndexNow: ${indexNowTamam ? 'kabul' : 'REDDEDİLDİ'}`);
+  console.log(
+    `Google: ${google} gönderildi (${silinen} kaldırma)${kotaDoldu ? ' (günlük kota doldu, kalan sonraki koşuda)' : ''}, ${hata} hata · IndexNow: ${indexNowTamam ? 'kabul' : 'REDDEDİLDİ'}`,
+  );
   if (hata > 0 && google === 0) process.exit(1);
 }
 

@@ -202,7 +202,7 @@ jobs:
           done
       - name: Upload schema-only audit artifact
         if: always() && steps.production_snapshot.outcome == 'success' && steps.local_snapshot.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: production-schema-baseline-audit-${{ github.run_id }}
           path: .schema-audit/

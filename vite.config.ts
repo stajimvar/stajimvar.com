@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {fileURLToPath} from 'url';
 import {defineConfig, loadEnv} from 'vite';
+import {paketBolucu} from './src/lib/paket-bolme.mjs';
 
 /*
   ANAHTARSIZ DERLEMEYİ ENGELLE
@@ -135,39 +136,16 @@ export default defineConfig(({ command, mode }) => {
             yeniden indirilmiyorlar. Uygulama kodu her yayında değişiyor ama
             artık yalnızca o parça yeniden iniyor.
           */
-          manualChunks: {
-            react: ['react', 'react-dom'],
-            supabase: ['@supabase/supabase-js'],
-            /*
-              İKON PAKETİ DE KALDIRILDI.
-
-              `ikonlar: ['lucide-react']` bütün sayfaların kullandığı
-              ikonları TEK dosyada topluyordu ve o dosya giriş noktasının
-              bağımlılığı olduğu için anasayfada önyükleniyordu: yönetim
-              panelinin, şirket panelinin, keşfet haritasının ikonları
-              dahil, 68 KB (15.9 KB gzip).
-
-              Bölme kaldırılınca Rollup ikonları kullanan parçaya
-              koyuyor. Ölçüldü: anasayfanın ilk yükü 198.2 KB'den
-              189.8 KB'ye indi. Bedeli, ikonların artık uygulama koduyla
-              aynı dosyada olması — yani her yayında yeniden inmesi.
-              Ölçülen 8.4 KB'lik ilk yük kazancı bu bedelden büyük
-              görüldü; ilk açılış hedefi burada öncelikli.
-            */
-            /*
-              KONFETİ BURADAN KALDIRILDI.
-
-              `manualChunks` bir girdi eklemek onu yalnız ayrı dosyaya
-              koymuyor; giriş noktasının bağımlılığı olduğu için
-              `index.html`'e `<link rel="modulepreload">` de yazdırıyordu.
-              Yani siteye ilk giren herkes, başvuru gönderince atılan
-              kutlama efektini de indiriyordu.
-
-              Kod tarafı artık `lib/konfeti.ts` üzerinden dinamik import
-              yapıyor; Rollup parçayı kendiliğinden ayırıyor ve
-              önyüklemiyor.
-            */
-          },
+          /*
+            BÖLME KURALI src/lib/paket-bolme.mjs'TE (19 Aralık 2026): react ve
+            supabase eskisi gibi ayrı; ana sayfanın statik bağımlılıkları
+            artık giriş dosyasından ayrı, sabit adlı bir "cekirdek" parçasında.
+            Gerekçe ve ölçüm o dosyanın başında.
+          */
+          manualChunks: paketBolucu(
+            path.resolve(__dirname, 'index.html').replace(/\\/g, '/'),
+            [path.resolve(__dirname, 'src/components/anasayfa/AnaSayfaVitrini.tsx').replace(/\\/g, '/')],
+          ),
         },
       },
     },

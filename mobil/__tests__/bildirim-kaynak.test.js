@@ -10,7 +10,8 @@ const oku = (yol) => readFileSync(join(__dirname, '..', yol), 'utf8');
 test('zil yalnız giriş yapmış kullanıcıda', () => {
   const duzen = oku('app/(sekmeler)/_layout.tsx');
   expect(duzen).toMatch(/oturum\.durum === 'giris' \? oturum\.kullaniciId : null/);
-  expect(duzen).toMatch(/headerRight: kullaniciId \? \(\) => <Zil kullaniciId=\{kullaniciId\} \/> : undefined/);
+  expect(duzen).toMatch(/if \(kullaniciId\) return <Zil kullaniciId=\{kullaniciId\} \/>;/);
+  expect(duzen.match(/<Zil /g)).toHaveLength(1);
 });
 
 test('bildirim üretilmez, push ve Realtime yok', () => {
@@ -29,6 +30,6 @@ test('bildirim ekranı sunucu hatasında kendi cümlesini gösterir; varsayılan
   expect(oku('src/bilesenler/BaglantiHatasi.tsx')).toMatch(/sunucu: 'İlanlar şu an yüklenemedi\.'/);
 });
 
-test('mesaj bildirimi Mesajlar sekmesine kutusuyla gider (B6-4)', () => {
+test('mesaj bildirimi Mesajlar ekranına kutusuyla gider (B6-4)', () => {
   expect(oku('app/bildirimler.tsx')).toMatch(/router\.navigate\(\{ pathname: '\/mesajlar', params: \{ kutu: hedef\.kutu \} \}\)/);
 });

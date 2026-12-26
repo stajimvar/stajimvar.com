@@ -10,15 +10,16 @@
  * ÜRETİLENLER
  * -----------
  * public/logo.png            arayüzdeki amblem (daire dışı saydam)
- * public/favicon.png         sekme simgesi
- * public/apple-touch-icon.png iOS ana ekran
+ * public/favicon*.png        sekme simgesi ve Google sonucu (yazı logosu)
+ * public/apple-touch-icon.png iOS ana ekran (yazı logosu, assets/logo-yazi-kaynak.jpg)
+ * public/icon-yazi-*.png     Android ana ekran, manifest (yazı logosu)
  * public/icon-192/512.png    PWA (purpose: any)
  * public/icon-512-maskable   PWA (purpose: maskable)
  *
  * Kaynağın daire dışında kalan kırık beyaz zemini saydama çevriliyor;
  * aksi hâlde açık gri sayfa zemininde amblemin çevresinde beyaz bir kare
- * görünüyordu. iOS ve maskable ikonlar saydamlığı siyaha boyadığı için
- * onlarda amblem, markanın mavisiyle dolu bir karenin içine oturtuluyor.
+ * görünüyordu. Maskable ikon saydamlığı siyaha boyadığı için onda amblem,
+ * markanın mavisiyle dolu bir karenin içine oturtuluyor.
  *
  * Çıktılar paletli PNG: amblem iki renkten ibaret, tam renkli kayıt
  * gereksiz yere on kat büyüktü. Depoya yazılıyorlar — derlemeyi sharp'a
@@ -119,13 +120,35 @@ async function kareAmblem(boyut, doluluk) {
     .toBuffer();
 }
 
+/**
+ * iOS ana ekran simgesi: "StajımVar" yazı logosu, beyaz karede.
+ * Kaynakta yazı kenarlara dayanıyor; iOS köşeleri yuvarladığında
+ * sıkışmaması için yazı bandı kırpılıp karenin %84'üne oturtuluyor.
+ */
+async function yaziLogosu(boyut, doluluk) {
+  const zemin = { r: 254, g: 254, b: 254 };
+  const yazi = await sharp(path.join(kok, 'assets', 'logo-yazi-kaynak.jpg'))
+    .extract({ left: 4, top: 145, width: 396, height: 100 })
+    .resize({ width: Math.round(boyut * doluluk) })
+    .toBuffer();
+  return sharp({ create: { width: boyut, height: boyut, channels: 3, background: zemin } })
+    .composite([{ input: yazi, gravity: 'centre' }])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+}
+
 const uretilecek = [
   ['logo.png', () => daireAmblem(512)],
-  ['favicon.png', () => daireAmblem(32)],
+  ['favicon.png', () => yaziLogosu(32, 0.96)],
+  ['favicon-48.png', () => yaziLogosu(48, 0.96)],
+  ['favicon-96.png', () => yaziLogosu(96, 0.96)],
   ['icon-192.png', () => daireAmblem(192)],
   ['icon-512.png', () => daireAmblem(512)],
-  // iOS köşeleri kendi maskesiyle yuvarlıyor, daire tam kenara dayanabilir.
-  ['apple-touch-icon.png', () => kareAmblem(180, 1)],
+  ['apple-touch-icon.png', () => yaziLogosu(180, 0.84)],
+  // Android ana ekranı (manifest). Maskable güvenli alanı çapı %80 daire; yazı içinde kalıyor.
+  ['icon-yazi-192.png', () => yaziLogosu(192, 0.84)],
+  ['icon-yazi-512.png', () => yaziLogosu(512, 0.84)],
+  ['icon-yazi-512-maskable.png', () => yaziLogosu(512, 0.72)],
   // Maskable'da güvenli alan ikonun %80'i; amblem %72'ye çekildi.
   ['icon-512-maskable.png', () => kareAmblem(512, 0.72)],
 ];

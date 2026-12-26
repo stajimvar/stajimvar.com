@@ -13,6 +13,7 @@
  * ve sınanabiliyor.
  */
 import { ulkeKoduGecerli, ulkeListesiTemizle } from './ulkeler.mjs';
+import { INCE_ILAN_ESIGI, metinKelimeSayisi } from './ilan-kelime-sayisi.mjs';
 
 /** Formun zorunlu alanları. Dokuzdan fazlası eklenmemeli. */
 export const ZORUNLU_ALANLAR = [
@@ -28,6 +29,22 @@ export const ZORUNLU_ALANLAR = [
 ];
 
 export const ACIKLAMA_EN_AZ = 200;
+/*
+  EN AZ 50 KELİME (22 Aralık 2026, kullanıcı isteği: "bundan sonra da ilan
+  girerken 50 harf sınırı koyarız")
+
+  200 karakter, iki cümlelik ilana izin veriyordu: Yerliimalat'ın 21 Aralık'ta
+  açtığı beş ilan 26–27 kelimeydi ve SEO kuralı (50 kelime altı noindex)
+  yüzünden Google'a hiç girmedi. Sınır HARF değil KELİME: 50 harf yedi
+  kelime eder ve ilanı yine dizine sokmazdı. Sayım SEO kuralıyla aynı
+  işlevden (lib/ilan-kelime-sayisi), sunucuda da aynı eşik
+  (ilan_kelime_en_az, 20270401010000). Karakter alt sınırı kalıyor; 50
+  kelime neredeyse her zaman 200 karakterin üstünde.
+*/
+export const ACIKLAMA_EN_AZ_KELIME = INCE_ILAN_ESIGI;
+export const aciklamaKelimeSayisi = (metin) => metinKelimeSayisi(metin);
+export const KELIME_IPUCU =
+  'Stajyerin yapacağı görevleri, aranan becerileri ve kullanılacak programları madde madde ekle.';
 /*
   Üst sınır 5000 (önce 2000): geçerli, ayrıntılı iş tanımları yalnız
   uzun diye reddediliyordu. Sunucudaki otomatik kontrol aynı sınırı
@@ -145,7 +162,10 @@ export function ilanSorunlari(deger) {
     s.ucret = 'Net tutarı yaz ya da başka bir seçenek seç.';
 
   const aciklama = metin(deger.aciklama);
-  if (aciklama.length < ACIKLAMA_EN_AZ)
+  const kelime = aciklamaKelimeSayisi(aciklama);
+  if (kelime < ACIKLAMA_EN_AZ_KELIME)
+    s.aciklama = `İş tanımı en az ${ACIKLAMA_EN_AZ_KELIME} kelime olmalı (şu an ${kelime}).`;
+  else if (aciklama.length < ACIKLAMA_EN_AZ)
     s.aciklama = `İş tanımı en az ${ACIKLAMA_EN_AZ} karakter olmalı (şu an ${aciklama.length}).`;
   else if (aciklama.length > ACIKLAMA_EN_FAZLA)
     s.aciklama = `İş tanımı en fazla ${ACIKLAMA_EN_FAZLA} karakter (şu an ${aciklama.length}).`;

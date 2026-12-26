@@ -3,6 +3,7 @@ import { Check, Lock } from 'lucide-react';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { SosyalHata, sosyalProfilGuncelle, type SosyalProfil } from '../../lib/queries/sosyal';
 import { biyografiHatasi } from '../../lib/sosyal-kullanici-adi.mjs';
+import { UYGUNSUZ_AD_MESAJI, uygunsuzAdMi } from '../../lib/uygunsuz-ad.mjs';
 import type { TalepKipi } from './BolumTalebi';
 import { KullaniciAdiDegistirme } from './KullaniciAdiDegistirme';
 import { BiyografiAlani, KayitHatasi, MetinAlani } from './SosyalFormAlanlari';
@@ -160,6 +161,10 @@ export const SosyalProfilDuzenleme: React.FC<DuzenlemeProps> = ({
     olay.preventDefault();
     setKayitHatasi(null);
     if (bioHatasi || kaydediliyor) return;
+    if (uygunsuzAdMi(gorunenAd)) {
+      setKayitHatasi(UYGUNSUZ_AD_MESAJI);
+      return;
+    }
 
     setKayitDurumu('gonderiliyor');
     try {

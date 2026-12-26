@@ -36,7 +36,6 @@
 import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
 import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
 import { konumCoz } from '../src/lib/konum-coz.mjs';
-import { sirketBasinaSinirla } from '../src/lib/anasayfa-arama.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -46,6 +45,10 @@ import url from 'node:url';
 import { kartYaz } from './og-kartlari.mjs';
 import { guvenliDisAdres } from '../src/lib/guvenli-url.mjs';
 import { kunye, YAZAR } from '../src/lib/rehber-kunye.mjs';
+import { PANO_BOYUTLARI, panoGorseli, panoIlkGorselHtml, rehberKapagi } from '../src/lib/lcp-gorselleri.mjs';
+import { ilkBoyamaSirasi, sayfaKritigi } from '../src/lib/seo/kritik-css.mjs';
+import { rotaBetigi, rotaDosyalari } from '../src/lib/seo/rota-onyukleme.mjs';
+import { ANASAYFA_PANOSU } from '../src/lib/anasayfa-panosu.mjs';
 /*
   ORTAK MODÜLLER (12 Ekim 2026): metin araçları, ilan sayfası ve sayfa HTML
   dönüşümü kenar çizimiyle (functions/_middleware.ts) paylaşılıyor. Aynı ilan
@@ -54,8 +57,8 @@ import { kunye, YAZAR } from '../src/lib/rehber-kunye.mjs';
 import { kacir, duzMetin, ozetle, ilanYolu as ortakIlanYolu } from '../src/lib/seo/metin.mjs';
 import { STAJ_ILANLARI_METNI } from '../src/lib/staj-ilanlari-metni.mjs';
 import { aciklamaYapili, aciklamaHtml } from '../src/lib/firsat-aciklama.mjs';
-import { firsatInceMi, seritFirsatlari as seritFirsatlariSec, ANASAYFA_BOLUMLERI, ANASAYFA_ILK_KART, anaSayfaSehirBaglantisi } from '../src/lib/anasayfa-baglantilari.mjs';
-import { ilanSayfasi, ILAN_SECIMI, istanbulBugun, benzerIlanlariSec, sonBasvuruDurumu } from '../src/lib/seo/ilan-sayfasi.mjs';
+import { firsatInceMi, seritFirsatlari as seritFirsatlariSec, ANASAYFA_BOLUMLERI, ANASAYFA_ILK_KART, ANASAYFA_TANITIM, anaSayfaSehirBaglantisi } from '../src/lib/anasayfa-baglantilari.mjs';
+import { ilanSayfasi, ILAN_SECIMI, OZET_SECIMI, ozetleriBagla, istanbulBugun, benzerIlanlariSec, sonBasvuruDurumu } from '../src/lib/seo/ilan-sayfasi.mjs';
 import { sayfaHtml } from '../src/lib/seo/sayfa-html.mjs';
 import { ARSIV_SAYFA_BOYU, acikIlanMi, arsivSirasi, arsivYolu, arsivSayfaBasligi, arsivSayfaNumaralari } from '../src/lib/seo/ilan-arsivi.mjs';
 import { zorunluVeriGetir, VeriKaynagiHatasi, azalmaKapisi } from '../src/lib/seo/veri-kaynagi.mjs';
@@ -523,6 +526,10 @@ const YASAL_BILGI = {
     'Güven Merkezi | StajımVar',
     'Öğrenci verileri nerede saklanıyor, kim görebiliyor, nasıl korunuyor? Verileri satmıyoruz; önlemlerimiz ve haklarınız.',
   ],
+  '/hesap-silme': [
+    'Hesap silme | StajımVar',
+    'StajımVar hesabını web sitesinden ya da mobil uygulamadan nasıl sileceğin, neyin silinip neyin kaldığı ve giriş yapamıyorsan ne yapacağın.',
+  ],
 };
 
 async function rehberleriCiz() {
@@ -609,6 +616,27 @@ async function rehberleriCiz() {
  * `status='published' OR is_company_member(...)`; bu sorgu zaten
  * `status=eq.published` süzüyor, yani anon aynı satırları görüyor.
  */
+/**
+ * StajımVar özetleri (göç 20270331010000) — ZORUNSUZ okuma.
+ *
+ * Okunamazsa derleme durmuyor: ilanlar özetsiz ve reklamsız çiziliyor
+ * (eski görünüm). Zorunlu olsaydı tablo yayına girmeden önce koşan
+ * doğrulama derlemesi kırılırdı.
+ */
+async function ozetleriGetir() {
+  try {
+    return await zorunluVeriGetir({
+      kaynak: 'ilan özetleri',
+      taban: envOku('SUPABASE_URL') || envOku('VITE_SUPABASE_URL'),
+      anahtar: envOku('VITE_SUPABASE_ANON_KEY'),
+      yol: `/rest/v1/ilan_ozetleri?select=${encodeURIComponent(OZET_SECIMI)}`,
+    });
+  } catch (hata) {
+    console.warn(`ön render: ilan özetleri okunamadı, ilanlar özetsiz çiziliyor (${hata?.message || hata})`);
+    return [];
+  }
+}
+
 async function ilanlariGetir() {
   /*
     `responsibilities`, `required_skills`, `duration` ve `min_grade_level`
@@ -754,7 +782,7 @@ async function katalogTohumuGetir(ulke) {
       sayfanınki, istemci kalan sayfaları oradan istiyor.
     */
     for (let sayfa = 1; sayfa < 10 && veri.hasMore && veri.nextCursor
-      && sirketBasinaSinirla(veri.listings).length < ANASAYFA_ILK_KART; sayfa++) {
+      && veri.listings.length < ANASAYFA_ILK_KART; sayfa++) {
       const devam = await fetch(`${urlAdres}/rest/v1/rpc/get_published_listings_catalog_v3`, {
         method: 'POST',
         headers: { apikey: anahtar, Authorization: `Bearer ${anahtar}`, 'Content-Type': 'application/json' },
@@ -924,32 +952,38 @@ if (!ACILIS_ISKELETI) {
 }
 
 /*
-  STİL ETİKETİNİ SCRIPT'İN ÖNÜNE AL
+  İLK BOYAMA SIRASI
 
-  Vite `<script type="module">` etiketini `<link rel="stylesheet">`
-  etiketinden ÖNCE yazıyor. Tarayıcı etiketleri sırayla görüyor; script
-  önce geldiğinde stil dosyasının indirilmesi de o kadar geç başlıyor.
-  Aradaki boşlukta HTML çıplak çiziliyor — açılışta görülen yazı bundandı.
-
-  Etiketleri yer değiştirmek davranışı değiştirmiyor, yalnızca stil
-  isteğini öne alıyor. Vite'ın çıktısına elle dokunmak yerine burada
-  yapılıyor: derleyicinin sırası sürüm sürüm değişebilir, bu düzeltme
-  değişse de çalışır.
+  Vite tam stili ve modül betiklerini `<head>`e yazıyor; ikisi de ön render
+  gövdesinin boyanmasını geciktiriyordu. Kabuk burada sıraya giriyor: ilk
+  ekranın stili satır içi, tam stil + betikler gövdenin sonunda (gerekçe ve
+  ölçüm: lib/seo/kritik-css). Vite'ın çıktısına elle dokunulmuyor; kenardaki
+  ara katman da aynı kabuğu okuduğu için ilan ve şehir sayfaları da kapsamda.
 */
-function stiliOneAl(html) {
-  const stiller = html.match(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g);
-  if (!stiller) return html;
-  let sonuc = html;
-  for (const stil of stiller) sonuc = sonuc.replace(stil, '');
-  return sonuc.replace(
-    /([ \t]*)<script type="module"/,
-    (_, girinti) => stiller.map((s) => s.trimStart()).map((s) => girinti + s).join('') + girinti + '<script type="module"'
+/* Gecikmeli rota parçaları ana paketle birlikte istensin (lib/rota-parcalari). */
+function rotaOnyuklemesi() {
+  const varliklar = path.join(dist, 'assets');
+  /* Kabuğu elle kurulmuş geçici kökte (testler) varlık yok; önyükleme de yok. */
+  if (!fs.existsSync(varliklar)) return '';
+  const oku = (ad) => fs.readFileSync(path.join(varliklar, ad), 'utf8');
+  const dosyalar = fs.readdirSync(varliklar);
+  const ilkler = [...hamKabuk.matchAll(/(?:src|href)="\/assets\/([^"]+\.js)"/g)].map((m) => m[1]);
+  return rotaBetigi(
+    rotaDosyalari(dosyalar, oku, ilkler),
+    dosyalar.filter((d) => /^supabase(-istemcisi)?-.{8}\.js$/.test(d) && !ilkler.includes(d)),
   );
 }
 
-const kabuk = stiliOneAl(
-  hamKabuk.replace(/<div id="root">[\s\S]*?<\/div>(?=\s*<\/body>)/, '<div id="root"></div>')
+let tamStil = '';
+const kabuk = ilkBoyamaSirasi(
+  hamKabuk.replace(/<div id="root">[\s\S]*?<\/div>(?=\s*<\/body>)/, '<div id="root"></div>'),
+  (adres) => (tamStil += fs.readFileSync(path.join(dist, adres), 'utf8')),
+  rotaOnyuklemesi(),
 );
+if (!kabuk) {
+  console.error('ön render DURDU: dist/index.html içinde modül betiği bulunamadı.');
+  process.exit(1);
+}
 
 // Boşaltma tutmadıysa devam etmek, yanlış gövdeli 200'den fazla sayfa yazmak demek.
 if (!/<div id="root">\s*<\/div>/.test(kabuk)) {
@@ -985,7 +1019,7 @@ const YAZILAN_ADRESLER = new Map();
 
 function sayfaYaz(yol, s) {
   YAZILAN_ADRESLER.set(yol, { dizinDisi: Boolean(s.dizinDisi), lastmod: s.lastmod || null });
-  const html = sayfaHtml(kabuk, yol, s, { iskelet: ACILIS_ISKELETI });
+  const html = sayfaKritigi(sayfaHtml(kabuk, yol, s, { iskelet: ACILIS_ISKELETI }), tamStil);
 
   /*
     DOSYA ADI: <yol>.html — <yol>/index.html DEĞİL. Dizin + index.html
@@ -1198,10 +1232,10 @@ async function main() {
           aykırı. Değer artık künyeyi üreten modülden geliyor, yani
           ikisi ayrışamaz.
 
-          Tür yine `Organization`: rehberleri tek bir gerçek kişi
-          yazmıyor ve olmayan bir yazar adı uydurmak yanlış beyan olur.
+          Tür `Person` (19 Aralık 2026): rehberleri yazan kişi kendi
+          adının yazılmasını istedi; bkz. src/lib/rehber-kunye.mjs.
         */
-        author: { '@type': 'Organization', name: YAZAR, url: SITE },
+        author: { '@type': 'Person', name: YAZAR },
         publisher: {
           '@type': 'Organization',
           name: 'StajımVar',
@@ -1230,6 +1264,14 @@ async function main() {
 
     sayfaYaz(`/rehber/${r.slug}`, {
       lastmod: r.guncelleme ? String(r.guncelleme).slice(0, 10) : null,
+      /*
+        Kapak mobilde LCP öğesi (lib/lcp-gorselleri). Dosyası olmayan
+        rehberde bağlantı yazılmıyor: olmayan dosyayı önden istemek boş
+        bir 404 isteği olurdu.
+      */
+      onYukle: fs.existsSync(path.join(kok, 'public', 'rehber-gorselleri', `${r.slug}.avif`))
+        ? [{ href: rehberKapagi(r.slug, 'avif'), type: 'image/avif' }]
+        : undefined,
       gorsel: `/og/rehber-${r.slug}.png`,
       /*
         <title> H1'DEN AYRILABİLİYOR
@@ -1669,6 +1711,7 @@ async function main() {
 
   /* ---- ilanlar: JobPosting ---- */
   const ilanlar = await ilanlariGetir();
+  ozetleriBagla(ilanlar, await ozetleriGetir());
   /* `firsatlar` yukarıda, sabitlerden önce çekildi: kategori kapıları onu kullanıyor. */
   /*
     Şehir adı arayüzde konumEtiketi ile düzeltiliyor ("Turkey - Istanbul" →
@@ -2122,7 +2165,7 @@ async function main() {
     });
 
     if (suresiGecti || s.dizinDisi) HARITADAN_DISLANAN.add(yol);
-    sayfaYaz(yol, { ...s, lastmod: String(i.updated_at || i.posted_at || i.created_at || '').slice(0, 10) || null });
+    sayfaYaz(yol, { ...s, lastmod: String(i.content_updated_at || i.updated_at || i.posted_at || i.created_at || '').slice(0, 10) || null });
     sayac++;
   }
   /*
@@ -2641,12 +2684,10 @@ async function main() {
     ama o durumda istemci zaten ağdan yükleyecek.
   */
   /*
-    ŞİRKET BAŞINA EN FAZLA 2 KART (30 Kasım 2026): sıra katalogun sırası,
-    yalnız aynı şirketin üçüncü kartı ana sayfadan çıkıyor (lib/anasayfa-
-    arama.mjs; React aynı işlevi çağırıyor). Çıkan ilan /staj-ilanlari'de
-    ve şirket sayfasında.
+    TEK LİSTE (16 Aralık 2026): şirket sınırı kalktı; ilk kartlar katalogun
+    ilk kartları, React de aynısını çiziyor (MatchedInternshipsView).
   */
-  const gorunurIlanlar = sirketBasinaSinirla(tohumIlanlari.length ? tohumIlanlari : ilanlar).slice(0, GORUNUR_KART);
+  const gorunurIlanlar = (tohumIlanlari.length ? tohumIlanlari : ilanlar).slice(0, GORUNUR_KART);
   const gorunurKimlikler = new Set(gorunurIlanlar.map((i) => String(i.id)));
   const gizliIlanlar = ilanlar.filter((i) => !gorunurKimlikler.has(String(i.id)));
 
@@ -2711,6 +2752,21 @@ async function main() {
     '<li><a href="/bolumler">Tüm bölümler →</a></li>' +
     '</ul></nav>';
 
+  /*
+    TANITIM (16 Aralık 2026): "StajımVar nasıl çalışır?" metni. Uygulamayla
+    ortak (AnaSayfaTanitim, lib/anasayfa-baglantilari): ilk HTML'deki metin
+    ekranda da aynen duruyor.
+  */
+  const anaSayfaTanitim =
+    '<section class="sv-tanitim" aria-labelledby="anasayfa-tanitim">' +
+    `<h2 id="anasayfa-tanitim">${kacir(ANASAYFA_TANITIM.baslik)}</h2>` +
+    ANASAYFA_TANITIM.paragraflar.map((p) => `<p>${kacir(p)}</p>`).join('') +
+    '<ul>' +
+    ANASAYFA_TANITIM.baglantilar.map(([y, e]) => `<li><a href="${y}">${kacir(e)}</a></li>`).join('') +
+    '</ul>' +
+    `<p>${kacir(ANASAYFA_TANITIM.isveren.metin)} <a href="${ANASAYFA_TANITIM.isveren.yol}">${kacir(ANASAYFA_TANITIM.isveren.baglanti)}</a>.</p>` +
+    '</section>';
+
   const anaSayfaNav =
     '<nav class="sv-nav"><ul>' +
     anaSayfaBaglantilari
@@ -2718,9 +2774,25 @@ async function main() {
       .join('') +
     '</ul></nav>';
 
+  /*
+    Ara katman /cv, /bana-uygun gibi uygulama adreslerine bu dosyayı kabuk
+    olarak veriyor. İlk boyama hızlanınca (lib/seo/kritik-css) ana sayfa
+    içeriği orada daha uzun görünürdü; adres "/" değilse gizli.
+  */
+  const anaSayfaUstu =
+    "<script>if(location.pathname!=='/')document.documentElement.setAttribute('data-baska-adres','')</script>" +
+    '<div class="sv-cubuk"></div>' +
+    panoIlkGorselHtml(ANASAYFA_PANOSU[0]);
+
   sayfaYaz('/', {
     baslik: ANA_SAYFA_BASLIGI,
     aciklama: ANA_SAYFA_ACIKLAMASI,
+    /*
+      Panonun ilk bannerı ana sayfanın LCP öğesi (lib/lcp-gorselleri).
+      Altındaki öğrenci fotoğrafı önden istenmiyor: iki yüksek öncelikli
+      görsel aynı anda bant genişliği için yarışırdı.
+    */
+    onYukle: [{ srcset: panoGorseli(ANASAYFA_PANOSU[0].id).avifSrcset, sizes: PANO_BOYUTLARI, type: 'image/avif' }],
     /*
       GÖRÜNÜR GÖVDE: JavaScript inmeden ekranda duran içerik.
 
@@ -2730,7 +2802,7 @@ async function main() {
       onları burada çizmek çalışmayan bir arayüz göstermek olurdu.
     */
     gorunurGovde:
-      '<div class="sv-cubuk"></div>' +
+      anaSayfaUstu +
       '<div class="sv-govde">' +
       '<div class="sv-kutu sv-yan"></div>' +
       '<main class="sv-liste">' +
@@ -2753,6 +2825,7 @@ async function main() {
       firsatSeridi +
       bolumBaglantilari +
       anaSayfaNav +
+      anaSayfaTanitim +
       '</main>' +
       '<div class="sv-kutu sv-yan"></div>' +
       '</div>',

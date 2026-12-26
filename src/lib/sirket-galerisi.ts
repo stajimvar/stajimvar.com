@@ -1,3 +1,4 @@
+import { gorselSuzgecindenGecir } from './gorsel-suzgeci';
 import { supabase } from './supabase';
 
 /**
@@ -66,6 +67,8 @@ export async function sirketFotografiYukle(
 ): Promise<SirketFotografi> {
   const uzanti = dosya.type === 'image/png' ? 'png' : dosya.type === 'image/webp' ? 'webp' : 'jpg';
   const yol = `${companyId}/${crypto.randomUUID()}.${uzanti}`;
+  /* Uygunsuz görsel süzgeci (20 Aralık 2026). */
+  await gorselSuzgecindenGecir(dosya);
   const yukleme = await supabase.storage.from(GALERI_KOVASI).upload(yol, dosya, { contentType: dosya.type, upsert: false });
   if (yukleme.error) throw new Error('Fotoğraf yüklenemedi. Dosyayı ve bağlantınızı kontrol edip tekrar deneyin.');
 

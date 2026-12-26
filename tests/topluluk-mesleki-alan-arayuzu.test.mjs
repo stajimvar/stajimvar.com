@@ -15,9 +15,13 @@ const agim = oku('src/components/sosyal/AgimSayfasi.tsx');
 const parca = oku('src/components/sosyal/MeslekiAlanParcalari.tsx');
 const sorgu = oku('src/lib/queries/mesleki-alan.ts');
 
-test('sol menü: Akış, Alanım, Keşfet, Bağlantılar, Profilim — hepsi gerçek adres', () => {
-  const sira = [...agim.matchAll(/\{ ad: '([^']+)', yol: '([^']+)'/g)].map((m) => `${m[1]}:${m[2]}`);
-  assert.deepEqual(sira, ['Akış:/agim', 'Alanım:/agim/alanim', 'Keşfet:/agim/kesfet', 'Bağlantılar:/agim/baglantilar', 'Profilim:/cv']);
+test('sol menü kalktı (19 Aralık 2026); Alanım, Keşfet ve Bağlantılar başka kartlardan gerçek adresle açılıyor', () => {
+  /* Kullanıcı işaretli ekranla menüyü kaldırdı; adresler ve görünümler duruyor. */
+  assert.doesNotMatch(agim, /\{ ad: 'Akış', yol: '\/agim'/);
+  /* 20 Aralık 2026: Alanım ve Keşfet soldaki Topluluk menüsünden. */
+  assert.match(oku('src/components/sosyal/ToplulukMenusu.tsx'), /yol: '\/agim\/alanim'/);
+  assert.match(agim, /onNavigate\('\/agim\/baglantilar'\)/);
+  assert.match(parca, /href="\/agim\/kesfet"/);
   const app = oku('src/App.tsx');
   assert.match(app, /temizYol === '\/agim\/alanim' \? 'alanim' : temizYol === '\/agim\/kesfet' \? 'kesfet' : 'akis'/);
   const ara = oku('functions/_middleware.ts');
@@ -44,9 +48,8 @@ test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () =
 });
 
 test('öneriler yalnız istek atılabilen, adı dolu kişiler', () => {
-  assert.match(sorgu, /if \(\(await baglantiEngeli\(k\.profilId\)\) === 'yok'\) secilen\.push\(k\);/);
-  assert.match(sorgu, /if \(haric\.has\(k\.profilId\)\) continue;/);
-  assert.match(sorgu, /if \(!k\.gorunenAd\) continue;/);
+  assert.match(sorgu, /gruplaSec\(sorulacak, async \(k\) => \(await baglantiEngeli\(k\.profilId\)\) === 'yok', adet\)/);
+  assert.match(sorgu, /adaylar\.filter\(\(k\) => !haric\.has\(k\.profilId\) && Boolean\(k\.gorunenAd\)\)/);
   assert.match(agim, /new Set\(\[kullaniciId, \.\.\.\[\.\.\.baglantilar\.kabul, \.\.\.baglantilar\.gelen, \.\.\.baglantilar\.giden\]/);
 });
 
@@ -68,7 +71,8 @@ test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, p
   assert.match(agim, /<MesajKutusuDugmesi onNavigate=\{onNavigate\}/);
   assert.match(agim, /useTakipListesi\(takipEttiklerimiGetir/);
   assert.match(agim, /<BaglantiSeridi/);
-  assert.ok((agim.match(/<FotografPaylasGirisi/g) ?? []).length >= 3, 'sol, orta (geniş) ve telefon girişleri');
+  assert.ok((agim.match(/<YaziPaylasimKutusu/g) ?? []).length >= 2, 'geniş ve telefon girişleri');
+  assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/);
 });
 
 test('Keşfet UX: öğrencili alanlar önce, iki sütun, bağlantı durumu sunucudan, boş alanlar sade', () => {

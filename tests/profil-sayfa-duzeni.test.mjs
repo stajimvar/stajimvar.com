@@ -57,10 +57,10 @@ test('/cv ana görünümü kapta; düzenleme kendi tek sütununda; yan sütun sa
   */
   assert.match(cv, /if \(duzenleme\) \{\s*return \(\s*<div className="w-full animate-in fade-in duration-200">\s*<ProfilDuzenleme/);
   assert.match(cv, /<ProfilSayfaDuzeni\s+solSutun=/);
-  assert.match(
-    cv,
-    /sosyalPortfolyoSatiri\?\.profilId \? \(\s*<AgimYanSutun\s+kullaniciId=\{sosyalPortfolyoSatiri\.profilId\}\s+sektorId=\{sosyalPortfolyoSatiri\.sektorId\}\s+onNavigate=\{sosyalPortfolyoSatiri\.onNavigate\}/,
-  );
+  /* 20 Aralık 2026 (kullanıcı tasarımı): solda profil menüsü, sağda Hakkında / Kulüpler / CV & Kariyer. */
+  assert.match(cv, /solSutun=\{\s*sosyalPortfolyoSatiri\?\.profilId \? \(\s*<ProfilMenusu/);
+  assert.match(cv, /<ProfilHakkinda[\s\S]*?<ProfilKulupleri[\s\S]*?<ProfilCvKarti/);
+  assert.doesNotMatch(cv, /<AgimYanSutun|<KampusumPaneli/);
   /* İçerideki 12'lik iskelet aynen: kap onu sarıyor, değiştirmiyor. */
   const kapBasi = cv.indexOf('<ProfilSayfaDuzeni');
   const izgara = cv.indexOf('<div className="grid grid-cols-1 gap-0 sm:gap-6 lg:grid-cols-12 items-start">');
@@ -80,7 +80,9 @@ test('/profil/:ad ve şirket sayfası aynı kapta; yan sütun BAKAN için, oturu
     Önceki iddia iki dalda da yalın `yanSutun` sayıyordu.
   */
   /* 8 Aralık 2026: ziyaretçi dalında bakanın kampüsü (sol sütun) yok; iki dal aynı kalıpta. */
-  assert.equal((sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>/g) ?? []).length, 2);
+  /* 20 Aralık 2026: şirket dalı aynı kalıpta; öğrenci ziyaretçi dalı kendi profilinin düzeninde (sol menü + ZiyaretciYanSutun). */
+  assert.equal((sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>/g) ?? []).length, 1);
+  assert.match(sayfa, /yanSutun=\{kullaniciId \? <ZiyaretciYanSutun profil=\{ziyaretciProfili\} onNavigate=\{onNavigate\} \/> : undefined\}/);
   assert.doesNotMatch(sayfa, /solSutun=\{bakanKampusu/);
   /* Şirket dalı ve ziyaretçi dalı ayrı ayrı sarılı. */
   const sirketDali = sayfa.slice(sayfa.indexOf('<SirketSayfasi'), sayfa.indexOf('</React.Suspense>'));
@@ -100,5 +102,6 @@ test('Ağım değişmedi: kendi yan sütununu kendi iskeletinde çiziyor', () =>
   assert.doesNotMatch(agim, /ProfilSayfaDuzeni/);
   /* Faz C: eski alan önerisi kapalı (sektorId null), öneriler mesleki alandan. */
   assert.match(agim, /<AgimYanSutun kullaniciId=\{kullaniciId\} sektorId=\{null\} onNavigate=\{onNavigate\} \/>/);
-  assert.match(agim, /<AlanOnerileri veri=\{alanVerisi\} onNavigate=\{onNavigate\} \/>/);
+  /* 19 Aralık 2026: iki öneri kartı tek "Tanıyor olabileceğin kişiler" kartında (Keşfet'e gider). */
+  assert.match(agim, /<TaniyorOlabilecegin veri=\{alanVerisi\} benId=\{kullaniciId\} onNavigate=\{onNavigate\} \/>/);
 });

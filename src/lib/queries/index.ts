@@ -5,6 +5,7 @@
  * Her fonksiyon hata durumunda throw eder — çağıran taraf try/catch ile karşılar.
  */
 
+import { gorselSuzgecindenGecir } from '../gorsel-suzgeci';
 import { supabase } from '../supabase';
 import type { TablesUpdate } from '../database.types';
 import type {
@@ -27,6 +28,7 @@ import {
   LISTING_COLUMNS,
   STUDENT_SELECT,
   type CompanyRowWithMembers,
+  type EditorOzetiSatiri,
   type ListingRowWithCompany,
   type QuizRowWithQuestions,
   type StudentRowBundle,
@@ -226,6 +228,53 @@ export async function fetchBugunDogrulananIlanSayisi(): Promise<number | null> {
   return nabizAdedi(count);
 }
 
+/**
+ * Bugün (Europe/Istanbul) siteye eklenen ve yayındaki ilan sayısı —
+ * `created_at` ile tek `count` sorgusu (17 Aralık 2026, masaüstü İlanlar
+ * tasarımındaki "Bugün N yeni ilan eklendi" satırı). İlanın kendi yayın
+ * tarihi (`posted_at`) değil: kaynağı günler önce yayımlamış olabilir.
+ * Alınamazsa ya da sıfırsa `null`: arayüz sayaç uydurmuyor.
+ */
+export async function fetchBugunEklenenIlanSayisi(): Promise<number | null> {
+  const { count, error } = await supabase
+    .from('listings')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'published')
+    .gte('created_at', istanbulGunBaslangici());
+  if (error) return null;
+  return nabizAdedi(count);
+}
+
+/**
+ * Yayındaki ilanlara yapılan başvuruların toplamı (17 Aralık 2026, son
+ * masaüstü İlanlar tasarımındaki sayı şeridi). Her ilanın herkese açık
+ * `applicants_count` sütunu toplanıyor; yalnız başvurusu olan ilanlar
+ * indiriliyor. Alınamazsa ya da sıfırsa `null`: kutu çizilmiyor.
+ */
+export async function fetchYayindakiBasvuruSayisi(): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('listings')
+    .select('applicants_count')
+    .eq('status', 'published')
+    .gt('applicants_count', 0);
+  if (error || !data) return null;
+  const toplam = data.reduce(
+    (t: number, satir: { applicants_count: number | null }) => t + (Number(satir.applicants_count) || 0),
+    0,
+  );
+  return toplam > 0 ? toplam : null;
+}
+
+/** Öğrencinin kendi başvuru sayısı (tek `count` sorgusu). Alınamazsa `null`. */
+export async function fetchOgrenciBasvuruSayisi(userId: string): Promise<number | null> {
+  const { count, error } = await supabase
+    .from('applications')
+    .select('id', { count: 'exact', head: true })
+    .eq('student_id', userId);
+  if (error) return null;
+  return count ?? 0;
+}
+
 export async function fetchPublishedListingsCatalog(
   country: string,
   cursor: PublishedListingsCursor | null = null,
@@ -252,18 +301,52 @@ export async function fetchListingByIdPrefix(
   const alt = `${prefix}-0000-0000-0000-000000000000`;
   const ust = `${prefix}-ffff-ffff-ffff-ffffffffffff`;
 
-  const { data, error } = await supabase
-    .from('listings')
-    .select(LISTING_SELECT)
-    .eq('status', 'published')
-    .gte('id', alt)
-    .lte('id', ust)
-    .limit(2);
+  /*
+    İKİ OKUMA AYNI ANDA (23 Aralık 2026): özet eskiden ilan satırı geldikten
+    SONRA isteniyordu, yani her açılışta fazladan bir gidiş dönüş vardı. Özet
+    de aynı kimlik aralığıyla sorulabildiği için ilanın gelmesi beklenmiyor.
+  */
+  const [{ data, error }, ozet] = await Promise.all([
+    supabase
+      .from('listings')
+      .select(LISTING_SELECT)
+      .eq('status', 'published')
+      .gte('id', alt)
+      .lte('id', ust)
+      .limit(2),
+    ilanOzetiOku(alt, ust),
+  ]);
 
   if (error) fail('İlan yüklenemedi', error);
   const rows = (data as unknown as ListingRowWithCompany[]) ?? [];
   if (rows.length !== 1) return null;
-  return toInternshipListing(rows[0]);
+  const ozetSatiri = ozet.data?.find((o) => o.listing_id === rows[0].id) ?? null;
+  return toInternshipListing({ ...rows[0], ilan_ozetleri: ozet.error ? null : ozetSatiri });
+}
+
+/**
+ * Tek ilan sayfası: StajımVar özeti ayrı ve zorunsuz okunuyor (listeler
+ * istemiyor). Okunamazsa ilan özetsiz ve reklamsız çiziliyor; ayrıntı
+ * src/lib/seo/ilan-sayfasi.mjs içinde OZET_SECIMI notunda.
+ */
+async function ilanOzetiOku(alt: string, ust: string) {
+  type Yanit = { data: (EditorOzetiSatiri & { listing_id: string })[] | null; error: unknown };
+  try {
+    /* Tablo üretilmiş tiplerde henüz yok (göç 20270331010000); dar tipli çağrı. */
+    return await (supabase.from('ilan_ozetleri' as never) as never as {
+      select: (s: string) => {
+        gte: (k: string, v: string) => {
+          lte: (k: string, v: string) => { limit: (n: number) => Promise<Yanit> };
+        };
+      };
+    })
+      .select('listing_id, ozet, bolumler, ucret, zorunlu_staj, son_basvuru, rehber')
+      .gte('listing_id', alt)
+      .lte('listing_id', ust)
+      .limit(2);
+  } catch (error) {
+    return { data: null, error } satisfies Yanit;
+  }
 }
 
 /** Şirket sayfası için: şirket bilgisi ve yayındaki ilanları. */
@@ -572,6 +655,8 @@ export async function uploadAvatar(userId: string, file: File): Promise<string> 
   if (file.size > 2 * 1024 * 1024) {
     throw new Error('Fotoğraf en fazla 2 MB olabilir.');
   }
+  /* Uygunsuz görsel süzgeci (20 Aralık 2026). */
+  await gorselSuzgecindenGecir(file);
 
   const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
   // Klasör adı kullanıcı kimliği olmak zorunda: storage politikası bunu şart koşuyor.
@@ -1768,10 +1853,16 @@ export interface PanelOgrencisi {
   basvuru: number;
   sonGorulme: string | null;
   guncellendi: string | null;
+  /** Adı, görünen adı ya da kullanıcı adı ad süzgecine takılıyor (20270329060000). */
+  uygunsuzAd?: boolean;
 }
 
 export interface PanelOgrenciListesi {
   toplam: number;
+  /** E-postasını onaylamamış hesaplar (20270329020000): siteyi kullanamıyor, listede yok. */
+  onaysiz?: number;
+  /** Uygunsuz adlı öğrenci sayısı; bu satırlar listenin başında. */
+  uygunsuzAd?: number;
   satirlar: PanelOgrencisi[];
 }
 
@@ -1787,6 +1878,21 @@ export async function fetchPanelOgrencileri(secenek: {
   } as never);
   if (error) fail('Öğrenci listesi alınamadı', error);
   return data as unknown as PanelOgrenciListesi;
+}
+
+/** Yönetici: okul ve bölümü sıfırla; öğrenci siteye girince yeniden sorulur. */
+export async function panelOkulBolumSifirla(kisiId: string): Promise<void> {
+  const { error } = await supabase.rpc('yonetim_okul_bolum_sifirla' as never, { p_kisi: kisiId } as never);
+  if (error) throw new Error('Okul ve bölüm sıfırlanamadı.');
+}
+
+/** Yönetici: uygunsuz adı düzelt (küfürlü kullanıcı adı nötr biçime döner). */
+export async function panelAdDuzelt(kisiId: string, ad: string): Promise<void> {
+  const { error } = await supabase.rpc('yonetim_ad_duzelt' as never, { p_kisi: kisiId, p_ad: ad } as never);
+  if (!error) return;
+  if ((error.message ?? '').includes('uygunsuz_ad')) throw new Error('Bu ad da uygunsuz; başka bir ad yaz.');
+  if ((error.message ?? '').includes('ad-uzunlugu')) throw new Error('Ad 2–80 karakter olmalı.');
+  throw new Error('Ad düzeltilemedi.');
 }
 
 /* ------------------------------------------------------------------ */

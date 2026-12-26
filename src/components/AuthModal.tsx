@@ -1,4 +1,5 @@
 import { sendPasswordReset, sifreSorunu, signIn, signUpStudent, signUpCompany } from '../lib/auth';
+import { UYGUNSUZ_AD_MESAJI, uygunsuzAdMi } from '../lib/uygunsuz-ad.mjs';
 import { mevcutHesapMetni } from '../lib/kayit-mevcut-hesap.mjs';
 import { ESLESME_RIZA_METNI } from '../lib/eslesme-riza.mjs';
 import { OAuthDugmeleri } from './OAuthDugmeleri';
@@ -198,6 +199,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         const sorun = sifreSorunu(password);
         if (sorun) {
           setAuthError(sorun);
+          return;
+        }
+        /* Küfürlü ad (19 Aralık 2026); sunucu da aynı kuralla reddediyor. */
+        if (uygunsuzAdMi(fullName)) {
+          setAuthError(UYGUNSUZ_AD_MESAJI);
           return;
         }
       }

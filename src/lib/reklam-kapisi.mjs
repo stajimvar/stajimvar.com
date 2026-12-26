@@ -19,8 +19,15 @@
  * eşiği bu sitede bütün içeriği elerdi ve hiçbir şey anlatmazdı.
  */
 
-/** Reklam gösterilebilecek route aileleri. */
-export const REKLAM_ACIK_AILELER = ['/rehber/'];
+/**
+ * Reklam gösterilebilecek route aileleri.
+ *
+ * `/ilan/` 21 Aralık 2026'da eklendi (kullanıcı kararı): yalnız StajımVar
+ * özeti olan ilanda — `editoryalGecti` ilan sayfasında
+ * lib/ilan-editor-ozeti → ilanReklamUygun. Özeti olmayan ilan, şirketin
+ * metninden başka bir şey taşımadığı için reklamsız kalıyor.
+ */
+export const REKLAM_ACIK_AILELER = ['/rehber/', '/ilan/'];
 
 /**
  * Reklamın KAPALI olduğu aileler.
@@ -33,7 +40,6 @@ export const REKLAM_ACIK_AILELER = ['/rehber/'];
 export const REKLAM_KAPALI_AILELER = [
   /* Gömülü araç başka sitenin sayfasında görünüyor; reklam yok (28 Kasım 2026). */
   '/gomulu/',
-  '/ilan/',
   '/sirket/',
   '/firsatlar/',
   '/burslar',
@@ -45,6 +51,7 @@ export const REKLAM_KAPALI_AILELER = [
   '/kvkk-aydinlatma-metni',
   '/cerez-politikasi',
   '/guvenlik',
+  '/hesap-silme',
   '/kullanim-kosullari',
   '/hakkimizda',
   '/iletisim',

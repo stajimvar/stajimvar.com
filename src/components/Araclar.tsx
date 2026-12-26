@@ -28,6 +28,7 @@ import {
   KAYNAK as ASGARI_KAYNAK,
   ORAN as STAJ_ORAN,
   KAPSAM_DISI as STAJ_KAPSAM_DISI,
+  ONCEKI as ASGARI_ONCEKI,
 } from '../lib/asgari-ucret.mjs';
 
 const MEVZUAT_TARIHI = '25 Ağustos 2026';
@@ -889,7 +890,8 @@ export const StajUcretiHesaplama: React.FC<AracProps> = ({ onBack, onNavigate })
           </p>
           <p className="mt-2 text-xs leading-relaxed text-gray-600">
             <strong>Tutar:</strong> {ASGARI_YIL} yılı net asgari ücreti{' '}
-            {bicim(ASGARI_NET_KURUS)} TL.{' '}
+            {bicim(ASGARI_NET_KURUS)} TL (1 Ocak {ASGARI_YIL}'den itibaren; {ASGARI_ONCEKI.yil} günleri için{' '}
+            {bicim(ASGARI_ONCEKI.netKurus)} TL).{' '}
             <a
               href={ASGARI_KAYNAK.karar.adres}
               target="_blank"

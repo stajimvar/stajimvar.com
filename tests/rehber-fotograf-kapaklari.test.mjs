@@ -64,7 +64,13 @@ test('ikonlu kapak üreticisi yeniden görsellerin üstüne yazamaz', () => {
 });
 
 test('kart kapak URLleri tümü yenilenen fotoğraf sürümünü taşır', () => {
+  /*
+    Adres 20 Aralık 2026'dan beri lib/lcp-gorselleri.mjs'te: ön render
+    rehber kapağını aynı adresle `preload` ediyor.
+  */
   const kart = readFileSync(path.join(KOK, 'src/components/RehberKartlari.tsx'), 'utf8');
-  assert.match(kart, /\.avif\?v=rehber-fotograf-20260907-tam/);
-  assert.match(kart, /\.webp\?v=rehber-fotograf-20260907-tam/);
+  assert.match(kart, /rehberKapagi\(rehber\.slug, 'avif'\)/);
+  assert.match(kart, /rehberKapagi\(rehber\.slug, 'webp'\)/);
+  const ortak = readFileSync(path.join(KOK, 'src/lib/lcp-gorselleri.mjs'), 'utf8');
+  assert.match(ortak, /REHBER_KAPAK_SURUMU = 'rehber-fotograf-20260907-tam'/);
 });

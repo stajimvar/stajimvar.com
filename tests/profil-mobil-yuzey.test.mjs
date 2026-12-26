@@ -126,14 +126,16 @@ test('kimlik bloğu ve sosyal başlık sm üstünde kart olmaya devam ediyor', (
     eylemler`) kendi `px-4`ünde. Şirket profilindeki kap sınıfı da
     birebir böyle; iddia o yüzden `px-4 py-5` aramıyor.
   */
-  assert.match(sosyalGorunum, /<header className="border-b border-gray-200 bg-white sm:rounded-2xl sm:border">/);
+  assert.match(sosyalGorunum, /<header className="border-gray-200 bg-white sm:rounded-2xl sm:border">/);
+  /* 23 Aralık 2026: telefonda alt çizgi de yok; hemen altındaki sekme çizgisi ayırıyor. */
+  assert.match(profilBasligi, /<Card mobilYuzey className=\{`max-sm:border-b-0 /);
   /*
     Boşluk kayboldu sanılmasın: kimlik bloğu telefonda px-4 taşıyor.
     24 Eylül 2026 (X kalıbı): iki iç blok (kimlik + sayaç/eylem) teke
     indi — sayaçlar ve haplar kimliğin içinde. Kabın dizesi ortak
     `KIMLIK_BANDI` sabitinde; üst dolgu yok çünkü avatar kapağa biniyor.
   */
-  assert.match(sosyalGorunum, /<div className=\{KIMLIK_BANDI\}>/);
+  assert.match(sosyalGorunum, /<div className=\{OGRENCI_KIMLIK_BANDI\}>/);
   assert.match(
     oku('src/components/sosyal/ProfilKimlikKalibi.tsx'),
     /export const KIMLIK_BANDI = 'px-4 pb-4 sm:px-6 sm:pb-5';/,

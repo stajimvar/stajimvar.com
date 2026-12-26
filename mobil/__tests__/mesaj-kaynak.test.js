@@ -16,8 +16,10 @@ const kod = (yol) => oku(yol).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/
 
 const DOSYALAR = [
   'src/veri/mesaj.ts',
-  'app/(sekmeler)/mesajlar.tsx',
+  'app/mesajlar.tsx',
   'app/sohbet/[id].tsx',
+  'app/sohbet/yeni.tsx',
+  'src/bilesenler/MesajYazmaKutusu.tsx',
   'app/(sekmeler)/_layout.tsx',
   'src/bilesenler/KarsiGorseli.tsx',
 ];
@@ -40,14 +42,14 @@ test('yalnız web\'in RPC yolları çağrılıyor', () => {
   const k = kod('src/veri/mesaj.ts');
   const rpcler = [...k.matchAll(/\.rpc\(\s*'([a-z_]+)'/g)].map((m) => m[1]).sort();
   expect(rpcler).toEqual(
-    ['gorusme_davetine_yanit', 'mesaj_gonder', 'mesaj_sayaclari', 'sohbet_istegini_kabul_et', 'sohbet_istegini_sil', 'sohbet_okundu', 'sohbetlerim'].sort(),
+    ['gorusme_davetine_yanit', 'mesaj_gonder', 'mesaj_sayaclari', 'sohbet_istegini_kabul_et', 'sohbet_istegini_sil', 'sohbet_kimligi', 'sohbet_okundu', 'sohbetlerim'].sort(),
   );
   expect([...k.matchAll(/\.from\(\s*'([a-z_]+)'/g)].map((m) => m[1])).toEqual(['mesajlar']);
 });
 
 test('Realtime aboneliklerinin temizleyicisi etki dönüşünde çağrılıyor', () => {
   const beklenen = [
-    ['app/(sekmeler)/mesajlar.tsx', 'gelenKutusunuDinle', 'useFocusEffect'],
+    ['app/mesajlar.tsx', 'gelenKutusunuDinle', 'useFocusEffect'],
     ['app/sohbet/[id].tsx', 'sohbetiDinle', 'useFocusEffect'],
     ['app/(sekmeler)/_layout.tsx', 'gelenKutusunuDinle', 'useEffect'],
   ];
@@ -66,14 +68,14 @@ test('Realtime aboneliklerinin temizleyicisi etki dönüşünde çağrılıyor',
 });
 
 test('yatay kayan çip satırı yok; kutu seçici bölümlü KapsamSecici', () => {
-  for (const yol of ['app/(sekmeler)/mesajlar.tsx', 'app/sohbet/[id].tsx']) {
+  for (const yol of ['app/mesajlar.tsx', 'app/sohbet/[id].tsx']) {
     expect([yol, /horizontal/.test(kod(yol))]).toEqual([yol, false]);
   }
-  expect(kod('app/(sekmeler)/mesajlar.tsx')).toMatch(/<KapsamSecici<SohbetKutusu>/);
+  expect(kod('app/mesajlar.tsx')).toMatch(/<KapsamSecici<SohbetKutusu>/);
 });
 
 test('liste ekranı kendi hata cümlesini gösteriyor; misafire giriş, girişliye liste', () => {
-  const k = kod('app/(sekmeler)/mesajlar.tsx');
+  const k = kod('app/mesajlar.tsx');
   expect(k).toMatch(/sunucuMetni="Mesajlar şu an yüklenemedi\."/);
   expect(k).toMatch(/oturum\.durum === 'misafir'/);
   expect(k).toMatch(/router\.push\(\{ pathname: '\/sohbet\/\[id\]', params: \{ id: sohbet\.sohbetId \} \}\)/);

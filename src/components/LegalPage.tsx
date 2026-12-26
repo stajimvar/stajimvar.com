@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, CalendarDays, Cookie, FileText, Flag, GraduationCap, Info, Lock, Mail, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, Cookie, FileText, Flag, GraduationCap, Info, Lock, Mail, MessageCircle, Scale, ShieldCheck, UserX } from 'lucide-react';
 import { ODAK_HALKASI } from '../lib/renk-token';
 import { BuSayfada, MetinBolumu, SayfaGezintisi } from './kurumsal/KurumsalKabuk';
 import { Logo } from './Logo';
@@ -53,27 +53,26 @@ const TEMEL_GUNCELLEME = '16 Ağustos 2026';
 
 const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   hakkimizda: '18 Ağustos 2026',
-  // Çerezsiz ziyaret ölçümü eklendi ve AdSense doğrulama betiğinin zaten
-  // yüklendiği açıkça yazıldı; ikisi de bu iki metni değiştirdi.
-  'cerez-politikasi': '19 Ağustos 2026',
+  // 21 Aralık 2026: çerez bandı, izne bağlı AdSense betiği ve AdSense'in
+  // istediği üçüncü taraf reklam çerezi açıklamaları işlendi.
+  'cerez-politikasi': '21 Aralık 2026',
   // 24 Kasım 2026: profil fotoğrafı, sosyal profil ve mesajlar, onaya bağlı
   // iletişim paylaşımı, bildirim e-postaları (Resend), kendi ziyaret ölçümümüz,
   // zorunlu okul/bölüm/şehir ve kullanıcının kendi hesabını silmesi işlendi.
   // "E-posta göndermiyoruz" ve "teklif kabulünde iletişim açılır" ifadeleri
   // artık doğru değildi.
-  // 13 Aralık 2026: Android uygulaması (com.stajimvar.app) aynı hesap ve
-  // veritabanıyla yayına hazırlanırken metin uygulamanın gerçek davranışına
-  // göre genişletildi: paylaşım fotoğrafları ve konum bilgisinin silinmesi,
-  // telefon bildirimi cihaz kaydı (push_cihazlari, 20270306010000), şikâyet
-  // ve engelleme, Expo / Firebase Cloud Messaging / Google Play. "Hesabımı
-  // sil" adı sitedeki gerçek bağlantı adıyla ("Hesabını sil") düzeltildi.
-  // Yurt dışı aktarım dayanağı hukuki onay bekliyor; yer tutucu metinde.
-  gizlilik: '13 Aralık 2026',
-  'kvkk-aydinlatma-metni': '13 Aralık 2026',
+  // 26 Aralık 2026: Android uygulaması (paylaşım fotoğrafları, telefon
+  // bildirimi cihaz kaydı, şikâyet ve engelleme, Expo / Firebase / Google Play)
+  // ile AdSense reklam çerezi açıklamaları birlikte işlendi. Yurt dışı aktarım
+  // dayanağı hukuki onay bekliyor; yer tutucu metinde.
+  gizlilik: '26 Aralık 2026',
+  'kvkk-aydinlatma-metni': '26 Aralık 2026',
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
   guvenlik: '26 Kasım 2026',
   // 29 Kasım 2026: kariyer merkezleri sayfası ilk kez yayımlandı.
   'kariyer-merkezleri-icin': '29 Kasım 2026',
+  // 13 Aralık 2026: hesap silme sayfası ilk kez yayımlandı.
+  'hesap-silme': '13 Aralık 2026',
 };
 
 const guncellemeTarihi = (slug: LegalSlug) => GUNCELLEME[slug] || TEMEL_GUNCELLEME;
@@ -92,6 +91,7 @@ const YASAL_BASLIK: Record<string, string> = {
   'cerez-politikasi': 'Çerez Politikası',
   'kvkk-aydinlatma-metni': 'KVKK Aydınlatma Metni',
   guvenlik: 'Güven Merkezi',
+  'hesap-silme': 'Hesap silme',
 };
 
 /** Başlık alanındaki tek cümlelik özet; metnin yerine geçmiyor. */
@@ -106,6 +106,7 @@ const SAYFA_OZETI: Record<LegalSlug, string> = {
   'kvkk-aydinlatma-metni': '6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında aydınlatma metni.',
   guvenlik: 'Verileriniz nerede duruyor, kim görebiliyor ve nasıl korunuyor — tek sayfada.',
   'kariyer-merkezleri-icin': 'Üniversite kariyer merkezlerinin en sık sorduğu sorular ve okulunuzla ilgili bilgilerin kontrolü.',
+  'hesap-silme': 'StajımVar hesabını web sitesinden ya da mobil uygulamadan kendin silebilirsin.',
 };
 
 const IKON = 'h-7 w-7';
@@ -120,6 +121,7 @@ const SAYFA_IKONU: Record<LegalSlug, React.ReactNode> = {
   'kvkk-aydinlatma-metni': <Scale className={IKON} />,
   guvenlik: <Lock className={IKON} />,
   'kariyer-merkezleri-icin': <GraduationCap className={IKON} />,
+  'hesap-silme': <UserX className={IKON} />,
 };
 
 export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
@@ -202,6 +204,106 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
             className="space-y-9 rounded-2xl border border-gray-200 bg-white p-5 sm:p-8 lg:p-10"
           >
         {kurumsal && <CorporateContent slug={kurumsal} />}
+
+        {/*
+          HESAP SİLME (13 Aralık 2026). Google Play'in istediği, giriş
+          yapmadan açılan silme adresi. Her cümle bugünkü davranıştan:
+          `supabase/functions/hesap-sil` (ne siliniyor, 409 kapıları, bilgi
+          e-postası), `hesap_dosyalari` (logo ve etkinlik kapağı kalıyor),
+          HesapSilmePenceresi (onay adımı) ve Gizlilik'teki silme bölümü.
+          Davranış değişirse bu metin de değişmeli; yeni bir hukuki iddia
+          buraya Gizlilik metninden önce girmemeli.
+        */}
+        {slug === 'hesap-silme' && (
+          <>
+            <Section title="Web sitesinden silmek">
+              <ol className="list-decimal space-y-2 pl-5">
+                <li>stajimvar.com&apos;da hesabına giriş yap.</li>
+                <li>
+                  <strong>Öğrenci hesabında:</strong> Profil sayfanda <strong>Profili düzenle</strong>&apos;ye
+                  gir; sayfanın en altındaki <strong>Hesabını sil</strong> bağlantısına bas.{' '}
+                  <strong>Şirket hesabında:</strong> Şirketim sayfasının ayarlarından{' '}
+                  <strong>E-posta tercihleri</strong>&apos;ni aç; sayfanın en altındaki{' '}
+                  <strong>Hesabını sil</strong> bağlantısına bas.
+                </li>
+                <li>
+                  Açılan pencerede neyin silineceğini okuduğunu işaretle, kutuya{' '}
+                  <strong>SİL</strong> yaz ve <strong>Hesabımı kalıcı olarak sil</strong> düğmesine bas.
+                </li>
+              </ol>
+            </Section>
+
+            <Section title="Mobil uygulamadan silmek">
+              <ol className="list-decimal space-y-2 pl-5">
+                <li>Uygulamada hesabına giriş yap ve <strong>Profil</strong> sekmesine git.</li>
+                <li>
+                  <strong>Hesabımı sil</strong>&apos;e dokun.
+                </li>
+                <li>
+                  Onaylamak için <strong>SİL</strong> yaz ve silmeyi onayla.
+                </li>
+              </ol>
+            </Section>
+
+            <Section title="Neler silinir">
+              <p>Silme geri alınamaz. Hesabın silindiğinde şunlar kalıcı olarak silinir:</p>
+              <ul className="list-disc space-y-1.5 pl-5">
+                <li>giriş hesabın ve profilin,</li>
+                <li>profil fotoğrafın ve kapak görselin,</li>
+                <li>özgeçmiş (CV) dosyan ve başvurularınla şirketlere iletilen CV kopyaları,</li>
+                <li>başvuruların (şirketlere iletilen kopyalar dahil; başvurduğun şirketler de artık göremez),</li>
+                <li>sosyal profilin, paylaşımların ve paylaşım görsellerin,</li>
+                <li>mesajların, bağlantıların, bildirimlerin, kayıtlı aramaların ve kaydettiklerin,</li>
+                <li>onay kayıtların.</li>
+              </ul>
+              <p>
+                Bir şirketin ekibindeysen şirketteki üyeliğin de silinir; şirket sayfası ve
+                ilanları şirkette kalır.
+              </p>
+            </Section>
+
+            <Section title="Neler kalır">
+              <ul className="list-disc space-y-1.5 pl-5">
+                <li>Bir şirket sayfasında kullanılan şirket logosu; şirkete aittir.</li>
+                <li>Etkinliklere yüklenen kapak görselleri; etkinlik içeriğinin parçasıdır.</li>
+                <li>
+                  Ziyaret ölçümü kayıtları: kullanıcı kimliğin kaldırılır, kayıtlar kimliksiz
+                  olarak kalır.
+                </li>
+              </ul>
+              <p>
+                Ayrıntılar için <a href="/gizlilik">Gizlilik Politikası</a>&apos;na bakabilirsin.
+              </p>
+            </Section>
+
+            <Section title="Silindikten sonra">
+              <p>
+                Silme tamamlanınca hesabındaki e-posta adresine &quot;StajımVar hesabın
+                silindi&quot; konulu bir bilgi e-postası gönderilir. E-posta gönderilemezse
+                silme yine de geri alınmaz. Bu adresle artık giriş yapılamaz; istersen aynı
+                adresle yeni bir hesap açabilirsin.
+              </p>
+            </Section>
+
+            <Section title="Hesabın hemen silinemiyorsa">
+              <p>
+                <strong>Bir şirketin tek sahibiysen</strong> hesabın silinmez: şirket sahipsiz
+                kalmasın diye önce şirket yönetimini ekipten birine devretmen gerekir.
+                Devredemiyorsan iletisim@stajimvar.com adresine yaz.
+              </p>
+              <p>
+                <strong>Yönetici hesapları</strong> bu yoldan silinemez.
+              </p>
+            </Section>
+
+            <Section title="Giriş yapamıyorsan">
+              <p>
+                Hesabına giriş yapamıyorsan iletisim@stajimvar.com adresine yaz ve hesabının
+                silinmesini istediğini belirt.
+              </p>
+            </Section>
+          </>
+        )}
 
         {slug === 'gizlilik' && (
           <>
@@ -465,10 +567,63 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 giden veri KVKK madde 9 kapsamında yurt dışına aktarılmış olur. Aktarımın dayanağı:{' '}
                 [HUKUKİ ONAY: aktarım dayanağı].
               </p>
+              {/*
+                AdSense'in yayıncıdan istediği açıklamalar (21 Aralık 2026): üçüncü
+                taraf sağlayıcıların önceki ziyaretlere dayalı reklam için çerez
+                kullandığı, Google'ın reklam çerezleri, kişiselleştirmeyi kapatma
+                yolları ve "Google verileri nasıl kullanıyor" sayfası. Eski metin
+                "betik her sayfada yükleniyor" diyordu; betik artık yalnızca rıza
+                verilmişse ve yalnızca reklama uygun rehberlerde yükleniyor.
+              */}
               <p>
-                Reklam tarafında Google AdSense entegre: doğrulama betiği her sayfada
-                yükleniyor, reklam birimi ise yalnızca öğrenci rehberlerinin bir
-                bölümünde çiziliyor. Ayrıntısı{' '}
+                <strong>Reklam (Google AdSense).</strong> Sitede Google AdSense ile reklam
+                gösteriyoruz. Reklam birimi yalnızca bazı öğrenci rehberlerinde var; ilan,
+                şirket, burs, fırsat, etkinlik, hesap ve yasal sayfalarda reklam
+                göstermiyoruz. AdSense betiği yalnızca çerez bandında reklama izin
+                verirseniz ve yalnızca bu rehberlerde yükleniyor.
+              </p>
+              <p>
+                Google dahil üçüncü taraf sağlayıcılar, bu siteye ya da başka sitelere
+                yaptığınız önceki ziyaretlere dayanarak reklam göstermek için çerez
+                kullanır. Google&apos;ın reklam çerezleri, Google&apos;ın ve iş
+                ortaklarının size bu siteye ve internetteki başka sitelere yaptığınız
+                ziyaretlere göre reklam göstermesini sağlar. Reklam gösterilirken Google,
+                IP adresiniz ve tarayıcı bilgileriniz gibi verileri işleyebilir, çerez ve
+                web işaretçisi (beacon) kullanabilir. Google&apos;ın bu verileri nasıl
+                kullandığını{' '}
+                <a
+                  href="https://policies.google.com/technologies/partner-sites"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-blue-600 hover:underline"
+                >
+                  Google&apos;ın iş ortaklarının sitelerindeki veri kullanımı
+                </a>{' '}
+                sayfasında okuyabilirsiniz.
+              </p>
+              <p>
+                Kişiselleştirilmiş reklamı{' '}
+                <a
+                  href="https://adssettings.google.com"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-blue-600 hover:underline"
+                >
+                  Google Reklam Ayarları
+                </a>{' '}
+                sayfasından kapatabilirsiniz. Üçüncü taraf sağlayıcıların kişiselleştirilmiş
+                reklam çerezlerini{' '}
+                <a
+                  href="https://www.aboutads.info/choices"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-blue-600 hover:underline"
+                >
+                  aboutads.info
+                </a>{' '}
+                üzerinden kapatabilirsiniz. Reklam iznini istediğiniz zaman sayfanın
+                altındaki &quot;Çerez tercihleri&quot; bağlantısından geri alabilirsiniz.
+                Çerezlerin ayrıntısı{' '}
                 <a href="/cerez-politikasi" className="text-blue-600 hover:underline">
                   Çerez Politikası
                 </a>{' '}
@@ -572,36 +727,83 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
         {slug === 'cerez-politikasi' && (
           <>
             <Section title="Kullandığımız çerezler">
+              {/*
+                21 Aralık 2026: eski metin "takip çerezi kullanmıyoruz", "onay bandı
+                göstermiyoruz" ve "AdSense betiği tüm sayfalarda açılıyor" diyordu.
+                Üçü de artık doğru değildi: çerez bandı var, reklam çerezleri
+                yalnızca izinle ve yalnızca reklama uygun rehberlerde devreye
+                giriyor. AdSense'in istediği açıklamalar da buraya eklendi.
+              */}
               <p>
-                Site <strong>takip çerezi kullanmıyor</strong> ve ziyaretinizi kişi
-                bazında izlemiyor.
+                Sitenin çalışması için gereken <strong>zorunlu çerezler</strong> (oturum ve
+                güvenlik) dışında çerez kullanmak için izninizi istiyoruz. İlk ziyaretinizde
+                çıkan çerez bandında reklamı kabul edebilir ya da reddedebilirsiniz.
+                Seçiminizi istediğiniz zaman sayfanın altındaki &quot;Çerez tercihleri&quot;
+                bağlantısından değiştirebilirsiniz.
               </p>
               <p>
                 <strong>Ziyaret ölçümü:</strong> Hangi sayfaların ne kadar görüntülendiğini
                 Cloudflare Web Analytics ile sayıyoruz. Bu araç{' '}
                 <strong>çerez koymuyor</strong> ve parmak izi çıkarmıyor; ziyaret edilen
                 adres, yönlendiren site, ülke ve tarayıcı türü gibi toplu veriler
-                kaydediliyor. Sizi tanımlayan bir kayıt tutulmuyor, bu yüzden onay bandı da
-                göstermiyoruz.
+                kaydediliyor. Sizi tanımlayan bir kayıt tutulmuyor.
               </p>
               <p>
-                <strong>Reklam:</strong> AdSense betiği her sayfada yükleniyor; reklam
-                birimi ise yalnızca öğrenci rehberlerinin bir bölümünde çiziliyor. İlan,
-                şirket, burs, fırsat ve etkinlik sayfalarında reklam birimi yok. Google bir reklam
-                gösterdiğinde kendi reklam ve ölçüm çerezlerini kullanabiliyor; bu
-                çerezler bize değil Google'a ait ve verileri nasıl işlediğini kendi
-                gizlilik politikasında açıklıyor. Birimlere her zaman reklam dönmüyor,
-                ama betik yüklendiği için bu bölüm "reklam yok" diye okunmamalı.
-                Kişiselleştirilmiş reklamı{' '}
+                <strong>Reklam (Google AdSense):</strong> Reklam birimi yalnızca bazı öğrenci
+                rehberlerinde var. İlan, şirket, burs, fırsat, etkinlik, hesap ve yasal
+                sayfalarda reklam göstermiyoruz. AdSense betiği yalnızca çerez bandında
+                reklama izin verdiyseniz ve yalnızca bu rehberlerde yükleniyor; izin
+                vermediyseniz Google&apos;a reklam isteği gitmiyor.
+              </p>
+              <p>
+                Google dahil üçüncü taraf sağlayıcılar, bu siteye ya da başka sitelere
+                yaptığınız önceki ziyaretlere dayanarak reklam göstermek için çerez
+                kullanır. Google&apos;ın reklam çerezleri, Google&apos;ın ve iş
+                ortaklarının size bu siteye ve internetteki başka sitelere yaptığınız
+                ziyaretlere göre reklam göstermesini sağlar. Bu çerezler bize değil
+                Google&apos;a ve iş ortaklarına aittir; Google reklam gösterirken IP adresi,
+                tarayıcı bilgisi, çerez ve web işaretçisi (beacon) kullanabilir.
+                Ayrıntılar{' '}
                 <a
-                  href="https://myadcenter.google.com"
+                  href="https://policies.google.com/technologies/partner-sites"
                   target="_blank"
                   rel="noreferrer noopener"
                   className="font-semibold text-blue-600 hover:underline"
                 >
-                  Google reklam ayarları
+                  Google&apos;ın iş ortaklarının sitelerindeki veri kullanımı
                 </a>{' '}
-                sayfasından kapatabilirsiniz.
+                ve{' '}
+                <a
+                  href="https://policies.google.com/technologies/ads"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="font-semibold text-blue-600 hover:underline"
+                >
+                  Google&apos;ın reklam teknolojileri
+                </a>{' '}
+                sayfalarında.
+              </p>
+              <p>
+                Kişiselleştirilmiş reklamı{' '}
+                <a
+                  href="https://adssettings.google.com"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="font-semibold text-blue-600 hover:underline"
+                >
+                  Google Reklam Ayarları
+                </a>{' '}
+                sayfasından kapatabilirsiniz. Üçüncü taraf sağlayıcıların kişiselleştirilmiş
+                reklam çerezlerini{' '}
+                <a
+                  href="https://www.aboutads.info/choices"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="font-semibold text-blue-600 hover:underline"
+                >
+                  aboutads.info
+                </a>{' '}
+                üzerinden kapatabilirsiniz.
               </p>
               <p>
                 Hesabınız varsa oturumunuzu açık tutmak için bir <strong>oturum
@@ -763,7 +965,16 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 <strong>Reklam:</strong> rehber yazılarında Google reklamları gösterilebiliyor.
                 Google reklam gösterdiğinde kendi çerezlerini kullanabilir; bu çerezler
                 Google&apos;a aittir. Profil, özgeçmiş ve başvuru bilgileriniz reklamverenlere ya
-                da Google&apos;a verilmez. Ayrıntılar{' '}
+                da Google&apos;a verilmez. Google&apos;ın reklam verilerini nasıl kullandığı{' '}
+                <a
+                  href="https://policies.google.com/technologies/partner-sites"
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="font-semibold text-blue-700 hover:underline"
+                >
+                  bu sayfada
+                </a>
+                . Ayrıntılar{' '}
                 <a href="/cerez-politikasi" className="font-semibold text-blue-700 hover:underline">
                   Çerez Politikası
                 </a>
@@ -854,19 +1065,20 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
               <p>
                 <strong>Paylaşım fotoğrafları</strong> — topluluk paylaşımına eklerseniz;
                 paylaşımı göstermek için. Konum (GPS) bilgisi yüklemeden önce silinir.
-                Hukuki sebep: [HUKUKİ ONAY: paylaşım fotoğrafı işleme sebebi].
+                Hukuki sebep sözleşmenin ifası (m.5/2-c).
               </p>
               <p>
                 <strong>Şikâyet ve engelleme kayıtları</strong> — bir profili, paylaşımı ya
                 da mesajı şikâyet ederseniz ya da bir kullanıcıyı engellerseniz; kötüye
                 kullanımı incelemek ve engellediğiniz kişiyle karşılaşmanızı önlemek için.
-                Hukuki sebep: [HUKUKİ ONAY: şikâyet/engelleme işleme sebebi].
+                Hukuki sebep meşru menfaat (m.5/2-f).
               </p>
               <p>
                 <strong>Telefon bildirimi cihaz kaydı</strong> — mobil uygulamada bildirime
                 izin verirseniz cihazın Expo bildirim adresi ve platformu; size telefon
-                bildirimi göndermek için.
-                Hukuki sebep: [HUKUKİ ONAY: cihaz kaydı işleme sebebi].
+                bildirimi göndermek için; hukuki sebep açık rıza (m.5/1). İzni telefonunuzun
+                kendi izin penceresinde verirsiniz ve telefon ayarlarından istediğiniz zaman
+                geri alabilirsiniz.
               </p>
               <p>
                 <strong>Başvuru kaydı</strong> — StajımVar&apos;da açılmış bir ilana

@@ -21,6 +21,24 @@ import { rizaOku, rizaYaz, bandGerekli, KATEGORILER } from '../lib/cerez-rizasi.
  * Bu bileşen yalnızca soruyor; betiği yükleme kararı App'te rızaya bakarak
  * veriliyor. Bandı çizip betiği yine de yüklemek, sormuş gibi yapmak olurdu.
  */
+/**
+ * İlk HTML'deki (index.html) JavaScript'siz bandı kaldırır.
+ *
+ * O kopya bandı ilk boyamada göstermek için var: React bandı ancak paket
+ * inip çalışınca çizebiliyor ve geç beliren band mobilde sayfanın LCP öğesi
+ * oluyordu. React kendi bandını çizdiği karede kopya kalkıyor.
+ */
+export function onRenderCerezBandiniKaldir(): void {
+  if (typeof document === 'undefined') return;
+  document.getElementById('cerez-bandi-onrender')?.remove();
+}
+
+/** Kopyadaki "Tercihler"e React açılmadan basıldıysa panel açık gelsin. */
+function onRenderTercihIstendi(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (window as unknown as { svCerezTercihleri?: boolean }).svCerezTercihleri === true;
+}
+
 export const CerezBandi: React.FC<{
   /** Seçim yapıldığında; App rızayı yeniden okuyup betiği ona göre başlatıyor. */
   onKarar: () => void;
@@ -31,7 +49,19 @@ export const CerezBandi: React.FC<{
   const [gorunur, setGorunur] = React.useState(
     () => acikBasla || bandGerekli(rizaOku(window.localStorage)),
   );
-  const [tercihler, setTercihler] = React.useState(acikBasla);
+  const [tercihler, setTercihler] = React.useState(() => acikBasla || onRenderTercihIstendi());
+
+  /*
+    İlk HTML'deki kopya, React bandı ekrana geldiği karede kalkıyor
+    (useLayoutEffect: boyamadan önce). Kopyadaki "Reddet"/"Kabul et"
+    rızayı zaten yazdıysa `gorunur` yukarıda false başlıyor.
+  */
+  React.useLayoutEffect(() => {
+    onRenderCerezBandiniKaldir();
+    if (onRenderTercihIstendi()) {
+      (window as unknown as { svCerezTercihleri?: boolean }).svCerezTercihleri = false;
+    }
+  }, []);
   const mevcut = rizaOku(window.localStorage);
   const [reklam, setReklam] = React.useState(mevcut.reklam);
   const [olcum, setOlcum] = React.useState(mevcut.olcum);

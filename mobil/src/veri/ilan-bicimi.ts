@@ -72,6 +72,13 @@ const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 
 const GUN_MS = 86400000;
 const TR_FARK_MS = 3 * 3600000;
 
+/** Postgres damgası → Hermes'in de okuduğu ISO biçimi; yalnız tarihse olduğu gibi. */
+export function damgaIso(deger: unknown): string {
+  const s = metin(deger);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  return s.replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})$/, '$1:00');
+}
+
 /**
  * Türkiye takvim günü (epoch'tan gün sayısı). "YYYY-MM-DD" tarih olduğu
  * gibi; zaman damgası Türkiye saatine çevrilip. Okunamazsa null.
@@ -82,7 +89,7 @@ export function trGunu(deger: unknown): number | null {
   if (!s) return null;
   const tarih = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (tarih) return Date.UTC(+tarih[1], +tarih[2] - 1, +tarih[3]) / GUN_MS;
-  const ms = Date.parse(s.replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})$/, '$1:00'));
+  const ms = Date.parse(damgaIso(s));
   return Number.isNaN(ms) ? null : Math.floor((ms + TR_FARK_MS) / GUN_MS);
 }
 

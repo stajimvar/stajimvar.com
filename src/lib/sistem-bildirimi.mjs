@@ -35,7 +35,7 @@ export const STAJIMVAR_LOGOSU = '/logo.png';
  * beğeni). Bunlar dışında kişiye ya da başvuruya bağlanamayan her bildirim
  * StajımVar logosuyla çiziliyor (1 Aralık 2026).
  */
-export const KISI_BILDIRIM_TURLERI = new Set(['baglanti_istegi', 'baglanti_kabul', 'takip', 'paylasim_begeni']);
+export const KISI_BILDIRIM_TURLERI = new Set(['baglanti_istegi', 'baglanti_kabul', 'takip', 'paylasim_begeni', 'paylasim_yorum', 'yorum_yanit', 'yorum_begeni']);
 
 export function sistemBildirimiMi(tur) {
   return SISTEM_TURLERI.has(String(tur ?? ''));

@@ -1,11 +1,13 @@
 import React from 'react';
 import { AlertTriangle, Check, Clock, Copy, ExternalLink, Info, X } from 'lucide-react';
 import {
-  ACIKLAMA_EN_AZ,
+  ACIKLAMA_EN_AZ_KELIME,
   ACIKLAMA_EN_FAZLA,
   CALISMA_SEKILLERI,
+  KELIME_IPUCU,
   STAJ_TURLERI,
   UCRET_SECENEKLERI,
+  aciklamaKelimeSayisi,
   ilanFormDegeri,
   ilanGecerli,
   ilanSatiri,
@@ -468,6 +470,7 @@ export const IlanFormu: React.FC<{
   */
   const baslangicDurumu = ilanBaslangicDurumu({ kademe });
   const bayraklar = ilanBayraklari(deger.aciklama);
+  const aciklamaKelime = aciklamaKelimeSayisi(deger.aciklama);
 
   /*
     POZİSYONA BAĞLI ŞABLONLAR (27 Eylül 2026)
@@ -1322,13 +1325,32 @@ export const IlanFormu: React.FC<{
               aria-describedby={aciklayan('aciklama', `${k}-sayac`)}
               placeholder={'Stajyer hangi işlerde yer alacak ve hangi bilgi ve becerileri arıyorsunuz? Kısa maddelerle yazabilirsiniz, ör.:\n- Günlük raporların hazırlanmasına destek olmak\n- Excel kullanabilmek'}
             />
-            <span
+            {/*
+              KELİME SAYACI (22 Aralık 2026): en az 50 kelime. Eşik karakter
+              değil kelime, çünkü 50 kelimenin altındaki ilan Google'a girmiyor
+              (lib/ilan-kelime-sayisi). Eksikken ne ekleneceği yazıyor; yeterince
+              olunca yalnız sayı kalıyor. `aria-live` yok: her tuşta okunmasın,
+              sayaç alanın açıklaması olarak (`aria-describedby`) okunuyor.
+            */}
+            <p
               id={`${k}-sayac`}
-              className="mt-1 block text-right text-xs tabular-nums"
+              className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs"
               style={{ color: SIRKET_METIN_IKINCIL }}
             >
-              {deger.aciklama.trim().length} / {ACIKLAMA_EN_AZ}–{ACIKLAMA_EN_FAZLA} karakter
-            </span>
+              {aciklamaKelime < ACIKLAMA_EN_AZ_KELIME ? (
+                <span className="font-semibold text-amber-800">
+                  {ACIKLAMA_EN_AZ_KELIME - aciklamaKelime} kelime daha gerekiyor. {KELIME_IPUCU}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                  <Check size={12} aria-hidden="true" /> Yeterli uzunlukta
+                </span>
+              )}
+              <span className="ml-auto tabular-nums">
+                {aciklamaKelime} / {ACIKLAMA_EN_AZ_KELIME} kelime · {deger.aciklama.trim().length} / {ACIKLAMA_EN_FAZLA}{' '}
+                karakter
+              </span>
+            </p>
             <SunucuNotu id={sunucuNotuId('aciklama')} mesajlar={sunucuGerekceleri.aciklama} />
 
             {/*

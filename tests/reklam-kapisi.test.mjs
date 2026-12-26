@@ -34,7 +34,6 @@ const GUCLU = {
 
 const KAPALI_YOLLAR = [
   ['/', 'ana sayfa: içerik şirketlerin ilanları'],
-  ['/ilan/yazilim-stajyeri-abc123', 'ilan detayı'],
   ['/sirket/aselsan', 'şirket sayfası'],
   ['/firsatlar/bir-burs', 'fırsat detayı'],
   ['/burslar', 'burs listesi'],
@@ -75,8 +74,8 @@ test('A–F: kaynak kodda bu yüzeylerde reklam bileşeni kalmadı', () => {
 
   assert.deepEqual(
     kullananlar,
-    ['GuidePages.tsx'],
-    'reklam yalnız rehber sayfasında çizilmeli'
+    ['GuidePages.tsx', 'ListingPage.tsx'],
+    'reklam yalnız rehber ve (StajımVar özeti olan) ilan sayfasında çizilmeli'
   );
 });
 
@@ -256,8 +255,17 @@ test('K: ads.txt tek ve doğru yayıncıyı gösteriyor', () => {
 
 /* ---------------------------- reklam açık aile tek ve dar */
 
-test('reklam açık yüzey yalnız rehber', () => {
-  assert.deepEqual([...REKLAM_ACIK_AILELER], ['/rehber/']);
+test('reklam açık yüzey yalnız rehber ve ilan (21 Aralık 2026)', () => {
+  assert.deepEqual([...REKLAM_ACIK_AILELER], ['/rehber/', '/ilan/']);
+});
+
+test('ilan sayfası: reklam yalnız editoryal kapı geçince (StajımVar özeti)', () => {
+  assert.equal(reklamGosterilebilir('/ilan/yazilim-stajyeri-abc123', false), false, 'özetsiz ilan reklamsız');
+  assert.equal(reklamGosterilebilir('/ilan/yazilim-stajyeri-abc123', true), true, 'özetli ilan reklamlı');
+  /* Aynı önekle başlayan başka yüzeyler açılmadı. */
+  assert.equal(reklamGosterilebilir('/ilan-kurallari', true), false);
+  assert.equal(reklamGosterilebilir('/ilan-bildir', true), false);
+  assert.equal(reklamGosterilebilir('/sirket/ilanlar', true), false);
 });
 
 test('H5: liste ve tablo iki yazımda da sayılıyor', async () => {

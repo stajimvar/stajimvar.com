@@ -65,6 +65,8 @@ interface AramayiKaydetProps {
   onToast: (mesaj: string) => void;
   /** Giriş yoksa çağrılıyor: kapı burada değil, çağıranda. */
   onGirisGerekli: () => void;
+  /** Masaüstünde vurgusuz düğme (/staj-ilanlari panelinin altı); telefonda fark yok. */
+  sade?: boolean;
 }
 
 export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
@@ -72,6 +74,7 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
   studentId,
   onToast,
   onGirisGerekli,
+  sade = false,
 }) => {
   const [acik, setAcik] = React.useState(false);
   const [ad, setAd] = React.useState('');
@@ -144,11 +147,15 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
           zemin, ince mavi kenarlık ve sağda ok. Telefonda düğme olduğu gibi
           — bütün yeni sınıflar `lg:` önekli.
         */
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-bold text-gray-700 hover:bg-gray-50 cursor-pointer lg:flex lg:w-full lg:min-h-12 lg:gap-2 lg:border-blue-200 lg:bg-blue-50/60 lg:px-3 lg:text-gray-900 xl:gap-2.5 xl:px-4 lg:hover:bg-blue-50"
+        className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-bold text-gray-700 hover:bg-gray-50 cursor-pointer ${
+          sade
+            ? 'lg:border-transparent lg:px-2 lg:font-semibold lg:text-gray-600'
+            : 'lg:flex lg:w-full lg:min-h-12 lg:gap-2 lg:border-blue-200 lg:bg-blue-50/60 lg:px-3 lg:text-gray-900 xl:gap-2.5 xl:px-4 lg:hover:bg-blue-50'
+        }`}
       >
-        <BookmarkPlus className="h-4 w-4 lg:h-5 lg:w-5 lg:text-blue-600" aria-hidden="true" />
+        <BookmarkPlus className={sade ? 'h-4 w-4' : 'h-4 w-4 lg:h-5 lg:w-5 lg:text-blue-600'} aria-hidden="true" />
         Bu aramayı kaydet
-        <ChevronRight className="ml-auto hidden h-4 w-4 shrink-0 text-blue-600 xl:block" aria-hidden="true" />
+        {!sade && <ChevronRight className="ml-auto hidden h-4 w-4 shrink-0 text-blue-600 xl:block" aria-hidden="true" />}
       </button>
     );
   }

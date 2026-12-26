@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { kurumLogosu } from './kurum-logosu.mjs';
 
 export type OpportunityType =
   | 'scholarship'
@@ -89,7 +90,7 @@ export interface Opportunity {
 
 const COLUMNS = 'id,slug,title,organization_name,organization_logo_url,cover_image_url,opportunity_type,short_description,description,eligibility,education_levels,eligible_departments,eligible_class_years,cities,countries,minimum_gpa,language_requirements,amount_text,support_type,amount_min,amount_max,currency,payment_period,amount_period_label,amount_note,repayable,amount_verified_at,amount_status,amount_checked_at,amount_source_url,amount_evidence,application_start_at,application_deadline,application_url,source_url,required_documents,status,verified_at,last_checked_at,published_at,departments_verified_at,education_levels_verified_at,cities_verified_at,event_mode,starts_at,ends_at,venue_name,academic_year,age_min,age_max,income_requirement,source_checked_at,source_status,source_failure_count';
 const map = (row: any): Opportunity => ({
-  id: row.id, slug: row.slug, title: row.title, organizationName: row.organization_name, organizationLogoUrl: row.organization_logo_url ?? undefined, coverImageUrl: row.cover_image_url ?? undefined,
+  id: row.id, slug: row.slug, title: row.title, organizationName: row.organization_name, organizationLogoUrl: row.organization_logo_url || kurumLogosu(row.organization_name), coverImageUrl: row.cover_image_url ?? undefined,
   opportunityType: row.opportunity_type, shortDescription: row.short_description ?? '', description: row.description ?? '', eligibility: row.eligibility ?? '',
   educationLevels: row.education_levels ?? [], eligibleDepartments: row.eligible_departments ?? [], eligibleClassYears: row.eligible_class_years ?? [], cities: row.cities ?? [], countries: row.countries ?? [],
   minimumGpa: row.minimum_gpa == null ? undefined : Number(row.minimum_gpa), languageRequirements: row.language_requirements ?? [], amountText: row.amount_text ?? undefined, supportType: row.support_type ?? undefined,

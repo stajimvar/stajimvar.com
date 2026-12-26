@@ -2,7 +2,7 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { AutocompleteField } from './AutocompleteField';
 import { TR_CITIES, TR_UNIVERSITIES } from '../data/turkeyData';
-import { useOkulBolumleri } from '../lib/useOkulBolumleri';
+import { useOkulBolumUyarisi, useOkulBolumleri } from '../lib/useOkulBolumleri';
 import { temelBilgiHatalari, type TemelBilgiler } from '../lib/ogrenci-temel-bilgileri.mjs';
 
 /**
@@ -32,6 +32,8 @@ export const OgrenciTemelBilgileri: React.FC<{
   const hatalar = temelBilgiHatalari(bilgi);
   /* Okul seçilince önce o okulun programları (YÖK Atlas). */
   const bolumSecenekleri = useOkulBolumleri();
+  const okulBolumUyarisi = useOkulBolumUyarisi();
+  const uyari = okulBolumUyarisi(bilgi.university, bilgi.department);
   const yaz = (alan: keyof TemelBilgiler) => (v: string) => setBilgi((o: TemelBilgiler) => ({ ...o, [alan]: v }));
 
   const gonder = async (e: React.FormEvent) => {
@@ -102,6 +104,11 @@ export const OgrenciTemelBilgileri: React.FC<{
 
         {alan('university', 'Okul', TR_UNIVERSITIES, 'Yazmaya başla, listeden seç')}
         {alan('department', 'Bölüm', bolumSecenekleri(bilgi.university), 'Örn. Bilgisayar Mühendisliği')}
+        {uyari && (
+          <p role="status" className="-mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-900">
+            {uyari}
+          </p>
+        )}
         {alan('city', 'Yaşadığın şehir', TR_CITIES, 'Örn. İstanbul')}
 
         {hata && (

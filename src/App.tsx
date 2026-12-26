@@ -45,8 +45,8 @@ import {
   MatchBreakdown,
   CompanyAccount,
 } from './types';
+import { AnaSayfaYedegi } from './components/anasayfa/AnaSayfaYedegi';
 import { Header } from './components/Header';
-import { MatchedInternshipsView } from './components/MatchedInternshipsView';
 import { useGlobalListingPreferences } from './components/useGlobalListingPreferences';
 
 import Footer from './components/Footer';
@@ -61,7 +61,7 @@ import { basvuruKarari, basvuruyaAcikMi } from './lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from './lib/kontrol-nabzi.mjs';
 import { OgrenciProfiliOlustur } from './components/OgrenciProfiliOlustur';
 import { temelBilgilerEksik } from './lib/ogrenci-temel-bilgileri.mjs';
-import { CerezBandi } from './components/CerezBandi';
+import { CerezBandi, onRenderCerezBandiniKaldir } from './components/CerezBandi';
 /*
   Yalnız TİP: `import type` derlemede siliniyor, yani bu satır
   `SosyalProfilSayfasi` parçasını ana pakete çekmiyor. Bileşenin kendisi
@@ -105,9 +105,8 @@ const FIRSAT_LISTE_YOLLARI = new Set([
   '/bana-uygun',
   '/kaydedilen-firsatlar',
 ]);
-import { OpportunitiesHomeSection } from './components/OpportunitiesHomeSection';
-import { AnaSayfaBolumleri, AnaSayfaIlanBaglantilari } from './components/AnaSayfaBolumleri';
-import { AnaSayfaAramaKutusu } from './components/AnaSayfaArama';
+import { tembel } from './lib/tembel';
+import { useGenisEkran } from './components/sosyal/useGenisEkran';
 import { ANASAYFA_SIRKET_BASINA_KART } from './lib/anasayfa-arama.mjs';
 import { basvuruSonucMesaji, basvuruYolu } from './lib/basvuru-yolu.mjs';
 import { basvuruKopyasi } from './lib/basvuru-kopyasi.mjs';
@@ -126,6 +125,8 @@ import { aramaTeriminiOku, aramaAdresi } from './lib/arama-url.mjs';
   rehber gövdeleri (≈310 KB) ana paketten çıkıyor.
 */
 import { listingSlug, idPrefixFromSlug } from './lib/slug';
+import { ilanBellegi } from './lib/ilan-ayrinti';
+import { ilanNiyetiniDinle, ondenYuklemeSerbest } from './lib/ilan-bellek';
 import { konfetiAt } from './lib/konfeti';
 import { CheckCircle2 } from 'lucide-react';
 import { SAYFA_GENISLIGI } from './lib/duzen';
@@ -157,6 +158,52 @@ import { listeTanimi } from './lib/seo/sehir-sayfalari.mjs';
   metnini HER ziyaretçinin ana paketine sokuyordu. Sayfa yalnız şirket
   hesabında açılıyor.
 */
+/*
+  İLAN LİSTESİ VE VİTRİN AYRI PARÇALARDA (23 Aralık 2026): liste ekranı
+  veri tablolarıyla birlikte ana paketin en büyük parçasıydı ama yalnız
+  /staj-ilanlari çiziyor. İkisi de kendi adresinde HTML'den isteniyor ve
+  main.tsx ilk çizimden önce bekliyor (lib/rota-parcalari): yeni bekleme yok.
+*/
+const vitrin = tembel(() => import('./components/anasayfa/AnaSayfaVitrini').then((m) => m.AnaSayfaVitrini));
+const AnaSayfaVitrini = vitrin.Bilesen;
+const ilanListesi = tembel(() => import('./components/MatchedInternshipsView').then((m) => m.MatchedInternshipsView));
+const MatchedInternshipsView = ilanListesi.Bilesen;
+const OpportunitiesHomeSection = React.lazy(() =>
+  import('./components/OpportunitiesHomeSection').then((m) => ({ default: m.OpportunitiesHomeSection })),
+);
+
+const AnaSayfaBolumleri = React.lazy(() =>
+  import('./components/AnaSayfaBolumleri').then((m) => ({ default: m.AnaSayfaBolumleri })),
+);
+const AnaSayfaIlanBaglantilari = React.lazy(() =>
+  import('./components/AnaSayfaBolumleri').then((m) => ({ default: m.AnaSayfaIlanBaglantilari })),
+);
+const AnaSayfaTanitim = React.lazy(() =>
+  import('./components/AnaSayfaBolumleri').then((m) => ({ default: m.AnaSayfaTanitim })),
+);
+const AnaSayfaAramaKutusu = React.lazy(() =>
+  import('./components/AnaSayfaArama').then((m) => ({ default: m.AnaSayfaAramaKutusu })),
+);
+
+/** İlk çizimden önce beklenecek parça; öteki adreslerde `null`. */
+export function ilkRotaParcasi(yol: string): Promise<void> | null {
+  const temiz = yol.replace(/\/+$/, '') || '/';
+  if (temiz === '/') return vitrin.onden();
+  if (temiz === '/staj-ilanlari') return ilanListesi.onden();
+  return null;
+}
+
+/** Katalog ya da liste parçası gelene kadar duran iskelet. */
+const IlanlarYukleniyor = () => (
+  <div className="w-full space-y-4 py-10" role="status" aria-live="polite">
+    <div className="h-40 rounded-3xl bg-gray-100 animate-pulse"/>
+    <div className="h-28 rounded-2xl bg-gray-100 animate-pulse"/>
+    <div className="h-28 rounded-2xl bg-gray-100 animate-pulse"/>
+    <p className="text-center text-xs text-gray-500">
+      İlanlar yükleniyor…
+    </p>
+  </div>
+);
 const SirketAgim = React.lazy(() =>
   import('./sirket/SirketAgim').then((m) => ({ default: m.SirketAgim }))
 );
@@ -201,9 +248,43 @@ const StajGunuHesaplama = React.lazy(() =>
 const LegalPage = React.lazy(() =>
   import('./components/LegalPage').then((m) => ({ default: m.LegalPage }))
 );
+/*
+  İLAN SAYFASI PARÇASI ÖNDEN İNİYOR (23 Aralık 2026, lib/ilan-bellek)
+
+  Parça inmişse `lazy`ye SENKRON çözülen bir söz veriliyor: gerçek bir Promise,
+  parça elde olsa bile sayfayı bir kez askıya alıp ekranı boşaltıyor.
+*/
+type IlanParcasi = { default: typeof import('./components/ListingPage').ListingPage };
+let ilanParcasi: IlanParcasi | null = null;
 const ListingPage = React.lazy(() =>
-  import('./components/ListingPage').then((m) => ({ default: m.ListingPage }))
+  ilanParcasi
+    ? ({ then: (coz: (m: IlanParcasi) => void) => coz(ilanParcasi!) } as unknown as Promise<IlanParcasi>)
+    : import('./components/ListingPage').then((m) => ({ default: m.ListingPage }))
 );
+async function ilanParcasiniOndenIndir(): Promise<void> {
+  if (ilanParcasi || !ondenYuklemeSerbest()) return;
+  /*
+    ÖNDEN İNDİRME DÜŞERSE SAYFA YENİLENMİYOR: index.html her
+    `vite:preloadError`da sayfayı tazeliyor. Bu, açılması İSTENEN parça için
+    doğru; kullanıcının henüz istemediği bir parça için ekranı elinden almak
+    olurdu. Olay yalnız bu parça için susturuluyor; karta basınca olağan yol.
+  */
+  const sustur = (e: Event) => {
+    const yuk = (e as Event & { payload?: unknown }).payload;
+    if (!/ListingPage/.test(String((yuk as Error | undefined)?.message ?? ''))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  window.addEventListener('vite:preloadError', sustur, true);
+  try {
+    const m = await import('./components/ListingPage');
+    if (m?.ListingPage) ilanParcasi = { default: m.ListingPage };
+  } catch {
+    /* Karta basılınca `lazy` yeniden deniyor. */
+  } finally {
+    window.removeEventListener('vite:preloadError', sustur, true);
+  }
+}
 const BasvuruSablonu = React.lazy(() =>
   import('./components/BasvuruSablonu').then((m) => ({ default: m.BasvuruSablonu }))
 );
@@ -228,6 +309,9 @@ const StajIlanlariIcerik = React.lazy(() =>
   import('./components/StajIlanlariIcerik').then((m) => ({ default: m.StajIlanlariIcerik }))
 );
 /* Açık ilanların sayfalı tam listesi (/staj-ilanlari/sayfa/<n>) — bkz. lib/seo/ilan-arsivi.mjs. */
+const YazStajiIlanlari = React.lazy(() =>
+  import('./components/YazStajiIlanlari').then((m) => ({ default: m.YazStajiIlanlari }))
+);
 const SehirIlanlari = React.lazy(() =>
   import('./components/SehirIlanlari').then((m) => ({ default: m.SehirIlanlari }))
 );
@@ -237,6 +321,9 @@ const StajIlanlariArsivi = React.lazy(() =>
 
 const SosyalProfilSayfasi = React.lazy(() =>
   import('./components/sosyal/SosyalProfilSayfasi').then((m) => ({ default: m.SosyalProfilSayfasi }))
+);
+const KuluplerimSayfasi = React.lazy(() =>
+  import('./components/sosyal/KuluplerimSayfasi').then((m) => ({ default: m.KuluplerimSayfasi }))
 );
 const TopluluklarSayfasi = React.lazy(() =>
   import('./components/sosyal/TopluluklarSayfasi').then((m) => ({ default: m.TopluluklarSayfasi }))
@@ -517,6 +604,17 @@ export default function App() {
   }, []);
 
   /*
+    İLK HTML'DEKİ ÇEREZ BANDI (index.html, 20 Aralık 2026)
+
+    Bandı çizen sayfalarda CerezBandi onu kendi bandıyla aynı karede
+    kaldırıyor. Bu satır bandı çizmeyen ekranlar için: uygulama açıldıktan
+    sonra JavaScript'siz kopya ekranda kalmasın.
+  */
+  React.useEffect(() => {
+    onRenderCerezBandiniKaldir();
+  }, []);
+
+  /*
     ESKİ ADRES: /ilanlar  ->  /staj-ilanlari
 
     Önce ana sayfaya gidiyordu: /ilanlar diye bir sayfa yoktu ve liste
@@ -697,6 +795,38 @@ export default function App() {
     PortfolyoSatiri | null | undefined
   >(undefined);
   const globalListings = useGlobalListingPreferences(student?.preferredJobCountries ?? []);
+  /* Karttaki ilan, sayfasının ilk çizimine veriliyor (lib/ilan-bellek). */
+  const katalogIlanlari = globalListings.page?.listings;
+  React.useEffect(() => {
+    if (katalogIlanlari) ilanBellegi.onBilgiYaz(katalogIlanlari);
+  }, [katalogIlanlari]);
+  React.useEffect(() => {
+    const birak = ilanNiyetiniDinle({
+      kok: document,
+      onekBul: idPrefixFromSlug,
+      getir: (onek) => {
+        void ilanParcasiniOndenIndir();
+        return ilanBellegi.ayrinti(onek);
+      },
+    });
+    /* Sayfanın kendi yükü bitsin diye boş an bekleniyor; Safari'de requestIdleCallback yok. */
+    const bosta = typeof window.requestIdleCallback === 'function';
+    /* İlan listesi de: ana sayfadan /staj-ilanlari'na geçiş ana pakettekiyken olduğu gibi beklemesiz. */
+    const indir = () => {
+      void ilanParcasiniOndenIndir();
+      if (ondenYuklemeSerbest()) void ilanListesi.sessizce('MatchedInternshipsView');
+    };
+    const k = bosta
+      ? window.requestIdleCallback(indir, { timeout: 4000 })
+      : window.setTimeout(indir, 2000);
+    return () => {
+      birak();
+      if (bosta) window.cancelIdleCallback(k);
+      else window.clearTimeout(k);
+    };
+  }, []);
+  /* Geniş ekranda "/" dinamik vitrin; telefonda ilan akışı (bkz. AnaSayfaVitrini). */
+  const genisEkran = useGenisEkran();
   /*
     BÜTÜN İLANLARIN LİSTESİ — YALNIZ OTURUM VARKEN
 
@@ -724,7 +854,9 @@ export default function App() {
     let cancelled = false;
     fetchPublishedListings()
       .then((rows) => {
-        if (!cancelled) setAllListings(rows);
+        if (cancelled) return;
+        setAllListings(rows);
+        ilanBellegi.onBilgiYaz(rows);
       })
       .catch(() => {
         /*
@@ -2172,6 +2304,8 @@ export default function App() {
     burası küçük tutuldu.
   */
   const kabukRolu: 'student' | 'company' = session?.role === 'company' ? 'company' : 'student';
+  /* 21 Aralık 2026: vitrin telefonda da (kullanıcı isteği); ilan listesi /staj-ilanlari'nda. */
+  const anaSayfaVitriniGoster = kabukRolu === 'student' && temizYol === '/' && !stajIlanlariAdresi;
 
   /*
     ONAY BEKLEYEN İŞVEREN (7 Kasım 2026, kullanıcı kararı)
@@ -2645,6 +2779,19 @@ export default function App() {
       sosyalAvatarYolu={sosyalAvatarYolu}
       onOpenGuides={() => navigate('/rehber')}
       onOpenOpportunities={() => navigate('/firsatlar')}
+      onOpenStajIlanlari={() => {
+        if (!stajIlanlariAdresi) navigate('/staj-ilanlari');
+        handleTabChange('internships');
+      }}
+      /*
+        Masaüstü "Ana Sayfa" sekmesi (17 Aralık 2026 hata): yalnız sekme
+        durumunu 'internships' yapıyordu; /staj-ilanlari'ndayken durum zaten
+        oydu, adres değişmiyordu ve tıklama hiçbir şey yapmıyordu.
+      */
+      onOpenAnaSayfa={() => {
+        if (temizYol !== '/') navigate('/');
+        handleTabChange('internships');
+      }}
       /*
         "Ücretsiz İlan Ver" ilan verme sayfasına götürüyor. Zaten oradaysa
         götürecek yer yok: kayıt penceresini açıyor, yoksa düğme hiçbir şey
@@ -3050,7 +3197,16 @@ export default function App() {
     telefonda `sr-only` olunca o boşluk boşa çıktı ve üst çubukla liste
     arasında bant olarak kaldı. `sm:` üstünde eskisi gibi.
   */
-  const anaAlanSinifi = `flex-1 ${SAYFA_GENISLIGI} w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-0 sm:pt-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-8`;
+  /*
+    ALT BOŞLUK TELEFONDA DA `pb-8` (16 Aralık 2026).
+
+    `main` telefonda 120 px + güvenli alan alt dolgu taşıyordu: sabit alt
+    menü son kartı örtmesin diye. Ama her kabukta `main`in ardından alt
+    bilgi (`altBilgi`) geliyor ve menü payını o zaten kendi koyu zemininde
+    bırakıyor. İki pay üst üste binince ana sayfanın sonunda, alt bilgiden
+    önce boş bir bant kalıyordu (kullanıcı ekran görüntüsüyle bildirdi).
+  */
+  const anaAlanSinifi = `flex-1 ${SAYFA_GENISLIGI} w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-0 sm:pt-3 pb-8`;
 
 
   /**
@@ -3527,6 +3683,21 @@ export default function App() {
     sonrası buraya geliniyor; engeli kaldırmanın tek yeri. Bildirim
     ayarlarındaki gibi adres oturum istemiyor, içerik istiyor.
   */
+  /* 19 Aralık 2026: kulüplerden ayrılmanın tek yeri (Profil → Ayarlar → Topluluk ve kulüpler). */
+  if (temizYol === '/ayarlar/kulupler') {
+    return icerikSayfasi(
+      session?.userId ? (
+        <React.Suspense fallback={<div className="mx-auto h-24 max-w-3xl animate-pulse rounded-2xl bg-gray-100" />}>
+          <KuluplerimSayfasi benId={session.userId} onNavigate={navigate} />
+        </React.Suspense>
+      ) : (
+        <p className="mx-auto max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600">
+          Kulüplerini görmek için giriş yapman gerekiyor.
+        </p>
+      )
+    );
+  }
+
   if (temizYol === '/ayarlar/engellenenler') {
     return icerikSayfasi(
       session?.userId ? (
@@ -4140,6 +4311,18 @@ export default function App() {
   /* Şehir ve konu sayfası (listeTanimi): lib/seo/sehir-ilanlari, kenarda da çiziliyor. */
   const sehirEslesmesi = temizYol.match(/^\/staj-ilanlari\/([a-z-]+)(?:\/sayfa\/([1-9]\d{0,3}))?$/);
   if (sehirEslesmesi && listeTanimi(sehirEslesmesi[1])) {
+    /* Yaz stajının kendi görünümü var (süzgeç, kaydetme); veri kuralı ve metin yine ortak. */
+    if (sehirEslesmesi[1] === 'yaz-staji') {
+      return icerikSayfasi(
+        <YazStajiIlanlari
+          sayfa={Number(sehirEslesmesi[2] ?? 1)}
+          ogrenciId={student?.id ?? null}
+          onGirisGerekli={() => handleOpenLogin()}
+          onBack={goHome}
+          onNavigate={navigate}
+        />,
+      );
+    }
     return icerikSayfasi(
       <SehirIlanlari slug={sehirEslesmesi[1]} sayfa={Number(sehirEslesmesi[2] ?? 1)} onBack={goHome} onNavigate={navigate} />,
     );
@@ -4321,6 +4504,7 @@ export default function App() {
     '/yonetim/gunluk', '/yonetim/seo', '/yonetim/otomasyonlar', '/yonetim/bildirimler',
     '/yonetim/guvenlik', '/yonetim/veritabani', '/yonetim/raporlar', '/yonetim/ayarlar',
     '/yonetim/crm', '/yonetim/crmsirketler', '/yonetim/crmkisiler', '/yonetim/crmgorevler', '/yonetim/crmaktar', '/yonetim/crmuyum', '/yonetim/crmveri',
+    '/yonetim/sikayetler',
     '/yonetim/alanduzelt',
   ]);
   /* Kaynak detayı (20270211010000): /yonetim/tarama/<kaynak kimliği>; CRM şirketi: /yonetim/crmsirketler/<kimlik>. */
@@ -4642,16 +4826,7 @@ export default function App() {
           />
         ) : (
           <>
-            {icerikSekmesi === 'internships' && globalListings.phase === 'loading' && (
-              <div className="w-full space-y-4 py-10" role="status" aria-live="polite">
-                <div className="h-40 rounded-3xl bg-gray-100 animate-pulse"/>
-                <div className="h-28 rounded-2xl bg-gray-100 animate-pulse"/>
-                <div className="h-28 rounded-2xl bg-gray-100 animate-pulse"/>
-                <p className="text-center text-xs text-gray-500">
-                  İlanlar yükleniyor…
-                </p>
-              </div>
-            )}
+            {icerikSekmesi === 'internships' && globalListings.phase === 'loading' && <IlanlarYukleniyor />}
 
             {icerikSekmesi === 'internships' && globalListings.phase === 'error' && (
               <div className="w-full my-10 rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
@@ -4671,8 +4846,39 @@ export default function App() {
               </div>
             )}
 
-            {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && (
-              <>
+            {/*
+              MASAÜSTÜ ANA SAYFA VİTRİNİ (17 Aralık 2026, kullanıcı kararı)
+
+              "/" geniş ekranda mevsime ve akademik takvime göre değişen
+              vitrin. Telefon ve /staj-ilanlari aşağıdaki ilan akışında
+              kaldı. Ön render HTML'i (scripts/onrender.mjs) değişmedi:
+              arama motoru ana sayfada yine ilan listesini okuyor.
+            */}
+            {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && anaSayfaVitriniGoster && (
+              /*
+                YEDEK TAM EKRAN BOYUNDA: %60 iken alt bilgi ilk ekrana giriyor,
+                vitrin gelince aşağı fırlıyordu (telefonda CLS 0,295 ölçüldü).
+              */
+              <Suspense fallback={<AnaSayfaYedegi />}>
+                <AnaSayfaVitrini
+                  ogrenci={isLoggedIn ? activeStudent : null}
+                  fotografVar={sosyalAvatarYolu === undefined && !activeStudent?.avatarUrl ? null : Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}
+                  katalog={globalListings.page}
+                  basvurular={applications}
+                  onNavigate={navigate}
+                  onGirisYap={() => handleOpenLogin()}
+                  onKayitOl={handleOpenRegister}
+                  /* Terim duruma da yazılıyor: App `?q=`'yu yalnız ilk yüklemede okuyor. */
+                  onAra={(q) => {
+                    setAramaTerimi(q);
+                    navigate(aramaAdresi('/staj-ilanlari', '', q));
+                  }}
+                />
+              </Suspense>
+            )}
+
+            {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && !anaSayfaVitriniGoster && (
+              <Suspense fallback={<IlanlarYukleniyor />}>
               {/*
                 FIRSAT ŞERİDİ İLANLARIN ALTINDA
 
@@ -4722,7 +4928,7 @@ export default function App() {
                 ilFacets={globalListings.country === 'TR' ? globalListings.page.facets.iller : undefined}
                 hasMoreCountriesPage={globalListings.page.hasMore}
                 onLoadMoreCountriesPage={globalListings.loadMore}
-                giris={stajIlanlariAdresi ? { baslik: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].h1, aciklama: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].aciklama } : undefined}
+                giris={stajIlanlariAdresi ? { baslik: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].h1, aciklama: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].aciklama, kisa: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].kisa } : undefined}
                 /* Ana sayfa: ön render'daki "Tüm staj ilanları → · İstanbul staj ilanları →" satırı, aynı yerde (ilk kartların ardında). */
                 ilkKartlarSonrasi={stajIlanlariAdresi ? undefined : <AnaSayfaIlanBaglantilari onNavigate={navigate} />}
                 /*
@@ -4730,6 +4936,7 @@ export default function App() {
                   JavaScript'siz arama formu (ön render'la aynı alanlar) ve
                   şirket başına en fazla 2 kart (lib/anasayfa-arama).
                 */
+                sonKontrolTarihi={stajIlanlariAdresi ? null : globalListings.page.lastVerifiedAt ?? null}
                 ilkKartlarOncesi={
                   stajIlanlariAdresi ? undefined : (
                     <AnaSayfaAramaKutusu
@@ -4769,7 +4976,8 @@ export default function App() {
                 yok: orada bilgi bölümü 42 bölümün tamamına bağlanıyor.
               */}
               {!stajIlanlariAdresi && <AnaSayfaBolumleri onNavigate={navigate} />}
-              </>
+              {!stajIlanlariAdresi && <AnaSayfaTanitim onNavigate={navigate} />}
+              </Suspense>
             )}
 
             {icerikSekmesi === 'badges' && activeStudent && (

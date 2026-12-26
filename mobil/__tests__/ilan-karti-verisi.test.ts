@@ -79,6 +79,7 @@ test('ilan özeti gerçek alanlardan; ücret yalnız is_paid=true ise', () => {
     id: 'a', baslik: 'Yazılım Stajyeri', sirket: 'Örnek A.Ş.', sehir: 'İstanbul',
     logo: 'https://stajimvar.com/isveren-logolari/ornek.png', konum: 'İstanbul', calisma: 'Hibrit',
     ucretli: true, sonBasvuru: '2026-12-20', yayin: '2026-12-10T08:00:00Z', yayinDogrulandi: true, tip: 'Staj',
+    ham: expect.any(Object),
     aranabilir: expect.any(Object),
   });
   const eklenme = ilanOzeti({ id: 'e', title: 'T', posted_at: null, created_at: '2026-12-01T00:00:00Z' });

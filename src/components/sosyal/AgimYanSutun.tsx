@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { alanindakiKisiler, type SosyalAramaSonucu } from '../../lib/queries/sosyal';
 import { fetchPublishedListingsCatalog } from '../../lib/queries';
+import { ilanBellegi } from '../../lib/ilan-ayrinti';
 import type { InternshipListing } from '../../types';
 import { ListingLogo } from '../ListingLogo';
 import { listingSlug } from '../../lib/slug';
@@ -71,6 +72,7 @@ export const AgimYanSutun: React.FC<{
     fetchPublishedListingsCatalog('all')
       .then((sayfa) => {
         if (iptal) return;
+        ilanBellegi.onBilgiYaz(sayfa.listings);
         const sirali = [...sayfa.listings].sort(
           (a, b) => new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime(),
         );

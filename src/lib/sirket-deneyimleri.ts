@@ -1,3 +1,4 @@
+import { uygunsuzMetinMi } from './uygunsuz-ad.mjs';
 import { supabase } from './supabase';
 
 /**
@@ -127,13 +128,18 @@ const satir = (g: DeneyimGirdisi) => ({
   surec: g.surec.trim() || null,
 });
 
+const DENEYIM_UYGUNSUZ_MESAJI = 'Deneyiminde uygunsuz bir ifade var. Düzeltip yeniden gönder.';
+
 export async function deneyimKaydet(companyId: string, g: DeneyimGirdisi, mevcutId: string | null): Promise<void> {
+  /* Küfür süzgeci (20270329060000); sunucu aynı kuralla reddediyor. */
+  if ([g.baslik, g.metin, g.pozisyon, g.surec].some((m) => uygunsuzMetinMi(m))) throw new Error(DENEYIM_UYGUNSUZ_MESAJI);
   const { error } = mevcutId
     ? await db.from('sirket_deneyimleri').update(satir(g)).eq('id', mevcutId)
     : await db.from('sirket_deneyimleri').insert({ company_id: companyId, ...satir(g) });
   if (!error) return;
   if (error.code === '23505') throw new Error('Bu şirket için zaten bir deneyim paylaştınız; onu düzenleyebilirsiniz.');
   if (error.code === '42501') throw new Error('Deneyimi yalnız öğrenci hesapları paylaşabilir.');
+  if ((error.message ?? '').includes('deneyim-uygunsuz')) throw new Error(DENEYIM_UYGUNSUZ_MESAJI);
   throw new Error('Deneyim kaydedilemedi.');
 }
 

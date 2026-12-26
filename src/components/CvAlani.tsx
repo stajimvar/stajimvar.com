@@ -147,8 +147,12 @@ export const CvAlani: React.FC<{
   const dugme =
     'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-sm font-bold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60';
 
+  /* Kompaktta düğmeler dosya satırının sağında: küçük, ikonsuz, metni duruyor. */
+  const satirDugmesi = kompakt ? 'xl:min-h-9 xl:rounded-lg xl:px-2 xl:text-xs' : '';
+  const satirIkonu = `h-4 w-4 ${kompakt ? 'xl:hidden' : ''}`;
+
   return (
-    <div className="space-y-3">
+    <div className={kompakt ? 'space-y-3 lg:space-y-2' : 'space-y-3'}>
       <input
         ref={dosyaRef}
         id={girdiId}
@@ -187,11 +191,12 @@ export const CvAlani: React.FC<{
           </button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-gray-200 bg-white p-4">
-          <div className="flex items-start gap-3">
+        <div className={`rounded-2xl border border-gray-200 bg-white ${kompakt ? 'p-3 xl:flex xl:items-center xl:gap-2 xl:p-2 xl:pl-3' : 'p-4'}`}>
+          <div className={`flex items-start gap-3 ${kompakt ? 'xl:min-w-0 xl:flex-1' : ''}`}>
             <span
               aria-hidden
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"
+              /* Kompaktta geniş ekranda yok: aynı ikon kartın başlığında, yeri dosya bilgisine kalıyor. */
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ${kompakt ? 'xl:hidden' : ''}`}
             >
               <FileText className="h-5 w-5" />
             </span>
@@ -200,7 +205,7 @@ export const CvAlani: React.FC<{
                 {durum === 'yukleniyor' ? 'Yeni PDF yükleniyor…' : 'CV yüklendi'}
               </p>
               {/* Yalnızca gerçekten bilinen alanlar yazılıyor. */}
-              <p className="truncate text-xs text-gray-500">
+              <p className={`truncate text-xs text-gray-500 ${kompakt ? 'lg:whitespace-normal' : ''}`}>
                 {['PDF', baytMetni(bilgi?.bayt), tarihYaz(bilgi?.yuklenme ?? null)]
                   .filter(Boolean)
                   .join(' · ')}
@@ -208,17 +213,17 @@ export const CvAlani: React.FC<{
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className={`mt-3 flex flex-wrap gap-2 ${kompakt ? 'xl:mt-0 xl:shrink-0 xl:flex-nowrap xl:gap-1' : ''}`}>
             <button
               type="button"
               onClick={goruntule}
               disabled={mesgul}
-              className={`${dugme} border-gray-200 bg-white text-gray-800 hover:bg-gray-50`}
+              className={`${dugme} ${satirDugmesi} border-gray-200 bg-white text-gray-800 hover:bg-gray-50`}
             >
               {durum === 'aciliyor' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <ExternalLink className="h-4 w-4" />
+                <ExternalLink className={satirIkonu} />
               )}
               Görüntüle
             </button>
@@ -242,12 +247,12 @@ export const CvAlani: React.FC<{
               type="button"
               onClick={sil}
               disabled={mesgul}
-              className={`${dugme} border-gray-200 bg-white text-red-700 hover:bg-red-50`}
+              className={`${dugme} ${satirDugmesi} border-gray-200 bg-white text-red-700 hover:bg-red-50`}
             >
               {durum === 'siliniyor' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className={satirIkonu} />
               )}
               Sil
             </button>
@@ -262,7 +267,7 @@ export const CvAlani: React.FC<{
       )}
 
       {(!kompakt || cvPath) && (
-        <p className="text-xs leading-relaxed text-gray-500">
+        <p className={`text-xs text-gray-500 ${kompakt ? 'leading-relaxed lg:leading-4' : 'leading-relaxed'}`}>
           StajımVar üzerinden başvurduğunda CV&apos;nin o anki hâli başvuruya eklenir. Daha sonra
           CV&apos;ni değiştirirsen eski başvurular değişmez.
         </p>

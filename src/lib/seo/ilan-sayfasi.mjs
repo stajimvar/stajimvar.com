@@ -27,6 +27,8 @@ import { gercekAciklama, yerTutucuAciklamaMi } from '../ilan-yer-tutucu.mjs';
 import { ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
 import { ilanBolumBaglantilari } from '../ilan-bolum-baglantisi.mjs';
 import { kararSeridi } from '../karar-seridi.mjs';
+import { editorOzeti, editorOzetiHtml } from '../ilan-editor-ozeti.mjs';
+import { ilanInceMi } from '../ilan-kelime-sayisi.mjs';
 
 export const SITE = 'https://stajimvar.com';
 
@@ -39,13 +41,36 @@ export const ILAN_SECIMI =
   'id,title,description,responsibilities,required_skills,duration,min_grade_level,' +
   /* `il`: şehir sayfası bağlantısı ön render ve kenarda aynı ile baksın. */
   'city,il,country_code,work_type,apply_url,application_method,posted_at,created_at,updated_at,' +
+  /* Site haritası `lastmod`: yalnız ziyaretçinin gördüğü içerik değişince ilerliyor (20261025010000). */
+  'content_updated_at,' +
   'application_deadline,is_paid,stipend_text,basvuru_ulkeleri,origin,' +
   /* Karar şeridi (dil, dönem) ve ana sayfanın şirket sınırı (30 Kasım 2026). */
   'term,original_language,company_id,' +
   /* Bölüm sayfası bağlantısı (lib/ilan-bolum-baglantisi). */
   'department,' +
   'basvuru_ulkeleri_kanit,basvuru_ulkeleri_dogrulandi_at,' +
+  /* Şirket metninin kaynağı: StajımVar özeti olan ilanda metnin altında bağlantı (21 Aralık 2026). */
+  'source_url,' +
   'companies(name,slug,website_url,logo_url,industry,location,description)';
+
+/*
+  STAJIMVAR ÖZETİ AYRI VE ZORUNSUZ OKUMA (21 Aralık 2026)
+
+  Özet ilan sorgusuna gömülmüyor, ayrı tablodan okunuyor (göç 20270331010000).
+  Gömülse, tablo henüz yokken (göç yayından önce uygulanmadıysa) ya da tablo
+  okunamazken ilan sorgusunun tamamı 400 dönüyor ve ilan sayfası hiç
+  çizilmiyordu. Ayrı okumada hata "özet yok" demek: sayfa eskisi gibi,
+  özetsiz ve reklamsız çiziliyor. Satır politikası yalnız GEÇERLİ özeti
+  döndürüyor; şirket metni değişen ilanın özeti gelmiyor.
+*/
+export const OZET_SECIMI = 'listing_id,ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber';
+
+/** Özet satırlarını ilanlara `ilan_ozetleri` olarak bağlar (yerinde). */
+export function ozetleriBagla(ilanlar, ozetler) {
+  const harita = new Map((ozetler || []).map((o) => [o.listing_id, o]));
+  for (const ilan of ilanlar || []) ilan.ilan_ozetleri = harita.get(ilan.id) ?? null;
+  return ilanlar;
+}
 
 const AYLAR = [
   'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -248,6 +273,13 @@ export function ilanJobPosting(ilan, konumEtiketi, simdi = Date.now()) {
       address: {
         '@type': 'PostalAddress',
         ...(yerellik ? { addressLocality: yerellik } : {}),
+        /*
+          addressRegion (16 Aralık 2026): Türkiye ilanında il, `il` sütunundan
+          (konum_coz tetikleyicisi; ilçe asla il değil, çok illi metinde boş).
+          Yurt dışı ilanda bölge kaynakta yok, yazılmıyor. streetAddress ve
+          postalCode veride yok: uydurulmuyor (Search Console'da yalnız uyarı).
+        */
+        ...(ulke === 'TR' && String(ilan.il ?? '').trim() ? { addressRegion: String(ilan.il).trim() } : {}),
         addressCountry: ulke,
       },
     };
@@ -306,6 +338,7 @@ export function ilanJobPosting(ilan, konumEtiketi, simdi = Date.now()) {
       ...(guvenliDisAdres(sirket.logo_url) ? { logo: guvenliDisAdres(sirket.logo_url) } : {}),
     },
     ...(jobLocation ? { jobLocation } : {}),
+    ...(ilanUcreti(ilan) ? { baseSalary: ilanUcreti(ilan) } : {}),
     ...(basvuruUlkeleri.length
       ? {
           jobLocationType: 'TELECOMMUTE',
@@ -314,6 +347,58 @@ export function ilanJobPosting(ilan, konumEtiketi, simdi = Date.now()) {
       : {}),
   };
   return { veri, eksik: [] };
+}
+
+/*
+  ÜCRET (baseSalary, 16 Aralık 2026)
+
+  Yalnız ilan ücretli (`is_paid = true`) VE `stipend_text` tek bir tutar, tek
+  bir para birimi ve tek bir dönem (saat, gün, hafta, ay, yıl) söylüyorsa
+  yazılıyor: "Günlük 94 CHF ödenek", "Aylık 25.000 TL". "Asgari staj ücreti"
+  gibi tutarsız metin, aralık ya da dönemi belli olmayan tutar yazılmıyor.
+  Bilinmeyen ücret 0 yazılmıyor (kullanıcının kararı): yanlış ücret Google'da
+  yanıltıcı sayılıyor, alan boş kalıyor.
+*/
+const PARA_BIRIMLERI = [
+  [/(₺|\bTL\b|\bTRY\b|türk lirası)/iu, 'TRY'],
+  [/(€|\bEUR\b|\beuro\b)/iu, 'EUR'],
+  [/(\$|\bUSD\b|dolar)/iu, 'USD'],
+  [/\bCHF\b/iu, 'CHF'],
+  [/(£|\bGBP\b|sterlin)/iu, 'GBP'],
+];
+const DONEMLER = [
+  [/(saatlik|saat başı|\/\s*saat\b|per hour|hourly)/iu, 'HOUR'],
+  [/(günlük|\/\s*gün\b|per day|daily)/iu, 'DAY'],
+  [/(haftalık|\/\s*hafta\b|per week|weekly)/iu, 'WEEK'],
+  [/(aylık|\/\s*ay\b|per month|monthly)/iu, 'MONTH'],
+  [/(yıllık|\/\s*yıl\b|per year|yearly|annual)/iu, 'YEAR'],
+];
+
+function tutarOku(ham) {
+  let t = ham;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
+  else t = t.replace(',', '.');
+  const n = Number(t);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export function ilanUcreti(ilan) {
+  if (ilan.is_paid !== true) return null;
+  const metin = String(ilan.stipend_text ?? '').trim();
+  if (!metin || metin.length > 80) return null;
+  const sayilar = metin.match(/\d[\d.,]*\d|\d/g) || [];
+  if (sayilar.length !== 1 || /\d\s*[-–]\s*\d/.test(metin)) return null;
+  const birimler = PARA_BIRIMLERI.filter(([d]) => d.test(metin));
+  const donemler = DONEMLER.filter(([d]) => d.test(metin));
+  if (birimler.length !== 1 || donemler.length !== 1) return null;
+  const deger = tutarOku(sayilar[0]);
+  if (deger == null) return null;
+  return {
+    '@type': 'MonetaryAmount',
+    currency: birimler[0][1],
+    value: { '@type': 'QuantitativeValue', value: deger, unitText: donemler[0][1] },
+  };
 }
 
 /** Kırıntı yolu: ilanın üst sayfası gerçek merkez `/staj-ilanlari` (eski `/ilan` 404 dönüyordu). */
@@ -393,16 +478,8 @@ export function benzerIlanlariSec(ilan, adaylar, { adet = BENZER_ADET, simdi = D
   Kural metne bakıyor: açıklama dolduğu anda ilan kendiliğinden dizine
   giriyor.
 */
-export const INCE_ILAN_ESIGI = 50;
-
-export function ilanKelimeSayisi(ilan) {
-  const metin = [ilan.description, ...dizi(ilan.responsibilities), ...dizi(ilan.required_skills)]
-    .map((x) => duzMetin(x || ''))
-    .join(' ');
-  return metin.split(/\s+/).filter(Boolean).length;
-}
-
-export const ilanInceMi = (ilan) => ilanKelimeSayisi(ilan) < INCE_ILAN_ESIGI;
+/* Sayım tek yerde: lib/ilan-kelime-sayisi (ilan formu da aynısını kullanıyor). */
+export { INCE_ILAN_ESIGI, ilanKelimeSayisi, ilanInceMi } from '../ilan-kelime-sayisi.mjs';
 
 /*
   BAŞVURMADAN ÖNCE — STAJIMVAR'IN KENDİ BÖLÜMÜ (24 Kasım 2026)
@@ -462,6 +539,37 @@ export function basvurmadanOnce(ilan, simdi = Date.now()) {
   return '<h2>Başvurmadan önce</h2><ul class="sv-once">' + maddeler.map((m) => `<li>${m}</li>`).join('') + '</ul>';
 }
 
+/*
+  ŞİRKET METNİ KATLI (21 Aralık 2026)
+
+  StajımVar özeti olan ilanda şirketin metni özetin ALTINDA, katlanmış
+  duruyor: sayfanın ilk okunan metni bizim yazımız. Metin silinmiyor ve
+  kısaltılmıyor — JobPosting açıklaması (Google for Jobs) sayfadaki metinle
+  aynı olmalı, öğrenci de tamamını açıp okuyabiliyor. Altında metnin
+  alındığı adres ve kaynağa giden bağlantı.
+*/
+function sirketMetniKatli(ilan, aciklama, bolum) {
+  const kaynak = guvenliDisAdres(ilan.source_url) || guvenliDisAdres(ilan.apply_url);
+  let alanAdi = '';
+  try {
+    alanAdi = kaynak ? new URL(kaynak).hostname.replace(/^www\./, '') : '';
+  } catch {
+    alanAdi = '';
+  }
+  const govde =
+    aciklama.map((p) => `<p>${kacir(p)}</p>`).join('') +
+    bolum('Sorumluluklar', dizi(ilan.responsibilities)) +
+    bolum('Aranan nitelikler', dizi(ilan.required_skills));
+  if (!govde) return '';
+  return (
+    '<section class="sv-kaynak-metni"><h2>Şirketin ilan metni</h2>' +
+    `<p class="sv-not">Bu metin ${alanAdi ? `${kacir(alanAdi)} adresindeki ` : 'şirketin '}ilandan alındı; değiştirilmedi.` +
+    (kaynak ? ` <a href="${kacir(kaynak)}" rel="nofollow noopener" target="_blank">Şirketin ilanını aç</a>` : '') +
+    '</p>' +
+    `<details><summary>Metnin tamamını göster</summary>${govde}</details></section>`
+  );
+}
+
 export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirketSayfasiVar = true, benzerler = [] } = {}) {
   const sirket = ilan.companies || {};
   /* Şirket sayfası yoksa bağlantı verilmiyor (kırık iç bağlantı olmasın). */
@@ -514,11 +622,21 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
       '</p>'
     : '';
   const hedef = ilanHedefi({ applicationMethod: ilan.application_method, applyUrl: ilan.apply_url });
-  const ozet = ilanOzeti(
-    ilan,
-    { ad: sirket.name, tanitim: sirket.description, sektor: sirket.industry },
-    { harici: hedef.harici },
-  );
+  /*
+    STAJIMVAR ÖZETİ (21 Aralık 2026, lib/ilan-editor-ozeti): editörün ilan
+    metninden yazdığı özet ve bilgi kutusu, şirket metninin ÜSTÜNDE. Özet
+    varsa şirket metni katlanıyor ve kaynağına bağlanıyor; kısa açıklama
+    için kurulan kalıp özet (lib/ilan-ozeti) çizilmiyor — ikisi aynı işi
+    yapıyor, editörünki daha iyi.
+  */
+  const editor = editorOzeti(ilan);
+  const ozet = editor
+    ? []
+    : ilanOzeti(
+        ilan,
+        { ad: sirket.name, tanitim: sirket.description, sektor: sirket.industry },
+        { harici: hedef.harici },
+      );
   const basvuru = durum.suresiGecti
     ? ''
     : hedef.harici && hedef.adres
@@ -538,13 +656,15 @@ export function ilanGorunurGovde(ilan, konumEtiketi, simdi = Date.now(), { sirke
       : '') +
     (bilgi.length ? `<ul class="sv-bilgi">${bilgi.map((b) => `<li>${b}</li>`).join('')}</ul>` : '') +
     seritHtml +
-    (aciklama.length ? `<h2>İlan açıklaması</h2>${aciklama.map((p) => `<p>${kacir(p)}</p>`).join('')}` : '') +
+    editorOzetiHtml(ilan, editor, { sehir: seritDegeri('Şehir') }) +
+    (editor
+      ? sirketMetniKatli(ilan, aciklama, bolum)
+      : (aciklama.length ? `<h2>İlan açıklaması</h2>${aciklama.map((p) => `<p>${kacir(p)}</p>`).join('')}` : '')) +
     /* Kısa açıklama özeti (lib/ilan-ozeti): tarayıcıdaki sayfayla aynı metin. */
     (ozet.length
       ? `<section class="sv-ozet"><h2>İlan özeti</h2>${ozet.map((p) => `<p>${kacir(p)}</p>`).join('')}<p class="sv-not">${kacir(OZET_NOTU)}</p></section>`
       : '') +
-    bolum('Sorumluluklar', dizi(ilan.responsibilities)) +
-    bolum('Aranan nitelikler', dizi(ilan.required_skills)) +
+    (editor ? '' : bolum('Sorumluluklar', dizi(ilan.responsibilities)) + bolum('Aranan nitelikler', dizi(ilan.required_skills))) +
     bolumBaglantisi +
     basvuru +
     (durum.suresiGecti ? '' : basvurmadanOnce(ilan, simdi)) +
@@ -576,7 +696,13 @@ export function ilanSayfasi(ilan, konumEtiketi, simdi = Date.now(), secenek = {}
       gorunurGovde: ilanGorunurGovde(ilan, konumEtiketi, simdi, secenek),
       /* Kırıntı yolu ilanın kendi grafiğinde; genel kırıntı üreticisi devre dışı. */
       kirintiYok: true,
-      dizinDisi: ilanInceMi(ilan),
+      /*
+        Süresi geçmiş ilan da dizin dışı (15 Aralık 2026): sayfa duruyor,
+        öğrenci bağlantıdan gelirse "kapandı" bilgisini görüyor; ama başvuru
+        almayan bir ilan arama sonucunda ve AdSense incelemesinde ince
+        içerik sayılıyor. Haritada zaten yoktu (onrender HARITADAN_DISLANAN).
+      */
+      dizinDisi: ilanInceMi(ilan) || durum.suresiGecti,
       jsonLd: { '@context': 'https://schema.org', '@graph': [...(veri ? [veri] : []), ilanKirintisi(ilan)] },
     },
   };

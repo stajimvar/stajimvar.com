@@ -320,7 +320,7 @@ export const ProfilFotografiYukleme: React.FC<YuklemeProps> = ({
 
       <form onSubmit={gonder} className="space-y-4" noValidate aria-busy={kilitli}>
         <div className={`${KART} space-y-3`}>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/*
               İKİ FOTOĞRAF YAN YANA: ŞU ANKİ VE SEÇİLEN
 
