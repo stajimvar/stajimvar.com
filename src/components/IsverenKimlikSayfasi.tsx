@@ -1,8 +1,17 @@
-import React from 'react';
-import { ArrowLeft, Building2, ExternalLink, GraduationCap, ShieldCheck } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { ArrowLeft, Building2, CalendarClock, ExternalLink, GraduationCap, ShieldCheck } from 'lucide-react';
 import { BOLUMLER } from '../data/bolumler';
 import type { StajProgrami } from '../data/stajProgramlari';
 import { rehberEylemleri } from '../lib/rehber-eylemleri.mjs';
+import { STAJ_TAKVIMI } from '../data/basvuruTakvimi';
+import {
+  kayitSatirlari,
+  sirketProgramAciklamasi,
+  sirketProgramBasligi,
+  sirketTakvimKaydi,
+} from '../lib/basvuru-takvimi.mjs';
+import { sayfaMetaAyarla } from '../lib/sayfa-meta';
+import { tarihMetni } from '../lib/tarih.mjs';
 
 /**
  * DİZİN KAYNAKLI İŞVEREN SAYFASI
@@ -51,6 +60,23 @@ export const IsverenKimlikSayfasi: React.FC<Props> = ({ program, onBack, onNavig
         .filter((b): b is (typeof BOLUMLER)[number] => Boolean(b)),
     [program.bolumler]
   );
+  /*
+    STAJ PROGRAMI (26 Aralık 2026): kurumun 2027 staj takviminde kaydı
+    varsa başvuru dönemi burada da gösteriliyor ve başlık programı
+    söylüyor. Metin lib/basvuru-takvimi.mjs'ten; ön render aynısını yazıyor.
+  */
+  const takvim = React.useMemo(() => sirketTakvimKaydi(STAJ_TAKVIMI, program.slug), [program.slug]);
+  const takvimBilgi = takvim ? kayitSatirlari(takvim) : null;
+  const programBasligi = takvim ? sirketProgramBasligi(program.isveren) : null;
+
+  useEffect(() => {
+    if (!takvim || !programBasligi) return;
+    return sayfaMetaAyarla({
+      baslik: programBasligi.baslik,
+      aciklama: sirketProgramAciklamasi(takvim),
+      yol: `/sirket/${program.slug}`,
+    });
+  }, [takvim, programBasligi?.baslik, program.slug]);
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 px-4 pb-24 pt-4 sm:px-6 lg:pb-10">
@@ -70,10 +96,51 @@ export const IsverenKimlikSayfasi: React.FC<Props> = ({ program, onBack, onNavig
           {program.sektor}
         </span>
         <h1 className="text-xl font-black leading-tight text-gray-950 sm:text-2xl">
-          {program.isveren} staj ve kariyer
+          {programBasligi ? programBasligi.h1 : `${program.isveren} staj ve kariyer`}
         </h1>
         <p className="text-sm leading-relaxed text-gray-600">{program.ozet}</p>
       </header>
+
+      {takvim && takvimBilgi && (
+        <Bolum baslik={takvim.program}>
+          <p className="inline-flex items-center gap-1.5 text-sm font-bold text-gray-900">
+            <CalendarClock className="h-4 w-4 text-blue-600" aria-hidden />
+            {takvimBilgi.durumEtiketi}
+          </p>
+          <ul className="space-y-1.5 text-sm leading-relaxed text-gray-700">
+            {takvimBilgi.satirlar.map((s: { etiket: string; metin: string; kaynak?: string }) => (
+              <li key={s.etiket}>
+                <span className="font-semibold text-gray-900">{s.etiket}:</span> {s.metin}
+                {s.kaynak && (
+                  <>
+                    {' ('}
+                    <a href={s.kaynak} target="_blank" rel="noopener" className="font-semibold text-blue-700 hover:underline">
+                      kaynak
+                    </a>
+                    {')'}
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="flex flex-wrap gap-x-3 text-sm">
+            <a href={takvim.programUrl} target="_blank" rel="noopener" className="font-semibold text-blue-700 hover:underline">
+              Program sayfası
+            </a>
+            <a
+              href="/staj-takvimi"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/staj-takvimi');
+              }}
+              className="font-semibold text-blue-700 hover:underline"
+            >
+              2027 staj takvimi
+            </a>
+          </p>
+          <p className="text-xs text-gray-500">Son kontrol: {tarihMetni(takvim.kontrol)}.</p>
+        </Bolum>
+      )}
 
       <Bolum baslik="Açık staj ilanları">
         <p className="text-sm leading-relaxed text-gray-600">

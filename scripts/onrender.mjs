@@ -34,7 +34,7 @@
  * geçici bir ilk kare, tarayıcı için kalıcı içerik.
  */
 import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
-import { takvimHtml, takvimOzeti } from '../src/lib/basvuru-takvimi.mjs';
+import { takvimHtml, takvimOzeti, sirketTakvimKaydi, sirketProgramBasligi, sirketProgramAciklamasi, sirketProgramHtml } from '../src/lib/basvuru-takvimi.mjs';
 import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
 import { konumCoz } from '../src/lib/konum-coz.mjs';
 import { firsatAramaBasligi, firsatAramaAciklamasi } from '../src/lib/seo/firsat-meta.mjs';
@@ -2534,10 +2534,14 @@ async function main() {
       .filter(Boolean)
       .join('');
 
-    const aciklama = ozetle(k.summary || '', 155);
+    /* 2027 staj takviminde kaydı olan kurum: başlık programı söylüyor, başvuru dönemi gövdede (26 Aralık 2026). */
+    const takvimKaydi = sirketTakvimKaydi(STAJ_TAKVIMI, k.slug);
+    const programBasligi = takvimKaydi ? sirketProgramBasligi(k.displayName) : null;
+    const aciklama = takvimKaydi ? ozetle(sirketProgramAciklamasi(takvimKaydi), 155) : ozetle(k.summary || '', 155);
     const govdeParcalari = [
-      `<main><h1>${kacir(k.displayName)} staj ve kariyer</h1>`,
+      `<main><h1>${kacir(programBasligi ? programBasligi.h1 : `${k.displayName} staj ve kariyer`)}</h1>`,
       `<p>${kacir(k.summary || '')}</p>`,
+      takvimKaydi ? sirketProgramHtml(takvimKaydi) : '',
       /*
         DİZİNDE OLMAK "DOĞRULANMIŞ İŞVEREN HESABI" DEMEK DEĞİL.
         Rozet dili burada bilerek kullanılmıyor; söylenen şey yalnızca
@@ -2576,11 +2580,18 @@ async function main() {
 
       Süresi geçmiş ilanla aynı kural, aynı mekanizma.
     */
-    HARITADAN_DISLANAN.add(`/sirket/${k.slug}`);
+    /*
+      İSTİSNA (26 Aralık 2026): 2027 staj takviminde kaydı olan kurumun
+      sayfası artık "burada bir şey yok" demiyor; programın başvuru
+      dönemini, kimlerin başvurabileceğini ve kaynağını taşıyor. Bu sayfalar
+      dizine açık ve haritada.
+    */
+    if (!takvimKaydi) HARITADAN_DISLANAN.add(`/sirket/${k.slug}`);
 
     sayfaYaz(`/sirket/${k.slug}`, {
-      dizinDisi: true,
-      baslik: `${k.displayName} Staj ve Kariyer | StajımVar`,
+      dizinDisi: !takvimKaydi,
+      ...(takvimKaydi ? { lastmod: takvimKaydi.kontrol } : {}),
+      baslik: programBasligi ? programBasligi.baslik : `${k.displayName} Staj ve Kariyer | StajımVar`,
       aciklama,
       govde: govdeParcalari.filter(Boolean).join(''),
       /*
