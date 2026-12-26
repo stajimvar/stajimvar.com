@@ -183,7 +183,7 @@ test('okulsuz öğrenciye "Üniversiteni ekle": gerçek adres, /cv içinde doğr
   */
   const LISTE = oku('src/components/profil/KayitListeleri.tsx');
   assert.match(LISTE, /okul: 'universite'/);
-  assert.match(LISTE, /<AutocompleteField\s+id=\{kimlik\(e, 'okul'\)\}/);
+  assert.match(LISTE, /<OkulAlani\s+id=\{kimlik\(e, 'okul'\)\}/);
   assert.match(LISTE, /acikBaslat=\{\(e\) => e\.ana && \(!e\.okul\.trim\(\)/);
   assert.match(DUZENLEME, /useState<Bolum \| null>\(ilkYer\)/);
 });

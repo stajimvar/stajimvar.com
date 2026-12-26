@@ -44,6 +44,7 @@ import {
 import { requestPublishedListingsCatalog } from '../global-listings-api.mjs';
 import { istanbulGunBaslangici, nabizAdedi } from '../kontrol-nabzi.mjs';
 import { istanbulBugun } from '../istanbul-bugun.mjs';
+import { translateError } from '../auth-sozlesmesi.mjs';
 
 /** PostgREST hatalarını tek biçimde yükseltir. */
 function fail(context: string, error: { message: string } | null): never {
@@ -705,6 +706,8 @@ export async function saveStudentProfile(
   const yuk = profilKayitYuku(patch);
   if (Object.keys(yuk).length === 0) return;
   const { error } = await tipsiz.rpc('ogrenci_profilini_kaydet', { p: yuk });
+  /* Okul reddi kişinin düzeltebileceği bir şey: teknik kod yerine cümlesi gösteriliyor. */
+  if (error?.message.includes('okul_listede_yok')) throw new Error(translateError(error.message));
   if (error) fail('Profil kaydedilemedi', error);
 }
 

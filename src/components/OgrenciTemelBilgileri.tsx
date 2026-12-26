@@ -1,7 +1,10 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { AutocompleteField } from './AutocompleteField';
-import { TR_CITIES, TR_UNIVERSITIES } from '../data/turkeyData';
+import { OkulAlani } from './OkulAlani';
+import { TR_CITIES } from '../data/turkeyData';
+import { dunyaOkullariniYukle } from '../lib/dunyaOkullari';
+import { okulDuzelt, okulSorunu } from '../lib/gercek-okul.mjs';
 import { useOkulBolumUyarisi, useOkulBolumleri } from '../lib/useOkulBolumleri';
 import { sehirDuzelt, temelBilgiHatalari, type TemelBilgiler } from '../lib/ogrenci-temel-bilgileri.mjs';
 
@@ -16,8 +19,8 @@ import { sehirDuzelt, temelBilgiHatalari, type TemelBilgiler } from '../lib/ogre
  * KAPATILAMIYOR. Tek çıkış "Çıkış yap": hesabı kullanmak istemeyen
  * kişiyi zorla form doldurmaya bağlamıyoruz.
  *
- * Alanlar listeden öneriyor ama kapalı liste değil: yurt dışındaki okul ya
- * da listede olmayan bölüm yazılabilir.
+ * Okul yalnız gerçek okul listesinden (Türkiye + dünya, 26 Aralık 2026);
+ * bölüm serbest: listede olmayan bölüm yazılabilir.
  */
 export const OgrenciTemelBilgileri: React.FC<{
   baslangic: TemelBilgiler;
@@ -28,23 +31,37 @@ export const OgrenciTemelBilgileri: React.FC<{
   const [denendi, setDenendi] = React.useState(false);
   const [mesgul, setMesgul] = React.useState(false);
   const [hata, setHata] = React.useState('');
+  const [okulHatasi, setOkulHatasi] = React.useState<string | null>(null);
 
-  const hatalar = temelBilgiHatalari(bilgi);
+  const eksikler = temelBilgiHatalari(bilgi);
+  const hatalar = eksikler.university || !okulHatasi ? eksikler : { ...eksikler, university: okulHatasi };
   /* Okul seçilince önce o okulun programları (YÖK Atlas). */
   const bolumSecenekleri = useOkulBolumleri();
   const okulBolumUyarisi = useOkulBolumUyarisi();
   const uyari = okulBolumUyarisi(bilgi.university, bilgi.department);
-  const yaz = (alan: keyof TemelBilgiler) => (v: string) => setBilgi((o: TemelBilgiler) => ({ ...o, [alan]: v }));
+  const yaz = (alan: keyof TemelBilgiler) => (v: string) => {
+    if (alan === 'university') setOkulHatasi(null);
+    setBilgi((o: TemelBilgiler) => ({ ...o, [alan]: v }));
+  };
 
   const gonder = async (e: React.FormEvent) => {
     e.preventDefault();
     setDenendi(true);
-    if (Object.keys(hatalar).length > 0 || mesgul) return;
+    if (Object.keys(eksikler).length > 0 || mesgul) return;
     setMesgul(true);
     setHata('');
+    const dunya = await dunyaOkullariniYukle();
+    const university = okulDuzelt(bilgi.university, dunya);
+    const sorun = okulSorunu(university, baslangic.university, dunya);
+    setOkulHatasi(sorun);
+    if (sorun) {
+      setMesgul(false);
+      document.getElementById('temel-university')?.focus();
+      return;
+    }
     try {
       await onKaydet({
-        university: bilgi.university.trim(),
+        university,
         department: bilgi.department.trim(),
         city: sehirDuzelt(bilgi.city),
       });
@@ -59,28 +76,30 @@ export const OgrenciTemelBilgileri: React.FC<{
     etiket: string,
     secenekler: string[],
     ornek: string
-  ) => (
+  ) => {
+    const ortak = {
+      id: `temel-${id}`,
+      value: bilgi[id],
+      onChange: yaz(id),
+      required: true,
+      klavyeDuzeni: true,
+      className:
+        'min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-900 outline-none focus:border-blue-600',
+    };
+    return (
     <div className="space-y-1">
       <label htmlFor={`temel-${id}`} className="block text-xs font-bold text-gray-700">
         {etiket}
       </label>
-      <AutocompleteField
-        id={`temel-${id}`}
-        value={bilgi[id]}
-        onChange={yaz(id)}
-        options={secenekler}
-        placeholder={ornek}
-        required
-        className="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-900 outline-none focus:border-blue-600"
-        klavyeDuzeni
-      />
+      {id === 'university' ? <OkulAlani {...ortak} /> : <AutocompleteField {...ortak} options={secenekler} placeholder={ornek} />}
       {denendi && hatalar[id] && (
         <p className="text-xs font-semibold text-red-700" role="alert">
           {hatalar[id]}
         </p>
       )}
     </div>
-  );
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
@@ -102,7 +121,7 @@ export const OgrenciTemelBilgileri: React.FC<{
           </p>
         </div>
 
-        {alan('university', 'Okul', TR_UNIVERSITIES, 'Yazmaya başla, listeden seç')}
+        {alan('university', 'Okul', [], '')}
         {alan('department', 'Bölüm', bolumSecenekleri(bilgi.university), 'Örn. Bilgisayar Mühendisliği')}
         {uyari && (
           <p role="status" className="-mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-900">

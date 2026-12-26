@@ -6,7 +6,9 @@ import type { InternshipListing } from '../types';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
 import { useModalErisim } from '../lib/modal-erisim';
 import { AutocompleteField } from './AutocompleteField';
-import { TR_UNIVERSITIES } from '../data/turkeyData';
+import { OkulAlani } from './OkulAlani';
+import { dunyaOkullariniYukle } from '../lib/dunyaOkullari';
+import { OKUL_MESAJI, okulDuzelt, okulSorunu } from '../lib/gercek-okul.mjs';
 import { useOkulBolumleri } from '../lib/useOkulBolumleri';
 
 /**
@@ -99,10 +101,21 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
     setOkulBolumHatasi(null);
     setOkulBolumKaydediliyor(true);
     try {
-      await onOkulBolumKaydet(okul.trim(), bolum.trim());
+      const dunya = await dunyaOkullariniYukle();
+      const duzgun = okulDuzelt(okul, dunya);
+      const sorun = okulSorunu(duzgun, okulBolum?.okul, dunya);
+      if (sorun) {
+        setOkulBolumHatasi(sorun);
+        document.getElementById('basvuru-okul')?.focus();
+        return;
+      }
+      setOkul(duzgun);
+      await onOkulBolumKaydet(duzgun, bolum.trim());
       setOkulBolumKayitli(true);
-    } catch {
-      setOkulBolumHatasi('Kaydedilemedi. Yeniden dene.');
+    } catch (sorun) {
+      /* Okul reddi yeniden denemekle geçmez; nedeni söyleniyor. */
+      const okulReddi = sorun instanceof Error && sorun.message === OKUL_MESAJI;
+      setOkulBolumHatasi(okulReddi ? OKUL_MESAJI : 'Kaydedilemedi. Yeniden dene.');
     } finally {
       setOkulBolumKaydediliyor(false);
     }
@@ -323,8 +336,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
                   <p className="text-xs text-gray-700">Şirket adayın okulunu ve bölümünü görür. Bir kez yazman yeterli; profilinden değiştirebilirsin.</p>
                   <div className="space-y-1">
                     <label htmlFor="basvuru-okul" className="block text-xs font-bold text-gray-700">Okul</label>
-                    <AutocompleteField id="basvuru-okul" value={okul} onChange={setOkul} options={TR_UNIVERSITIES}
-                      placeholder="Yazmaya başla, listeden seç" required klavyeDuzeni
+                    <OkulAlani id="basvuru-okul" value={okul} onChange={setOkul} required klavyeDuzeni
                       className="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-blue-600" />
                   </div>
                   <div className="space-y-1">

@@ -62,6 +62,9 @@ export function ogrenciKayitMetaVerisi(girdi) {
 // Supabase hataları İngilizce ve teknik geliyor; kullanıcıya böyle göstermeyelim.
 // ---------------------------------------------------------------------------
 
+/** Okul listede yok: form kuralı (gercek-okul.mjs) ve sunucu hatası aynı cümleyi söylüyor. */
+export const OKUL_LISTEDE_YOK_MESAJI = 'Okulunu listeden seç.';
+
 /**
  * @param {string} message
  * @returns {string}
@@ -69,6 +72,8 @@ export function ogrenciKayitMetaVerisi(girdi) {
 export function translateError(message) {
   /** @type {Array<[RegExp, string]>} */
   const map = [
+    /* Sunucudaki okul_kontrol (20270406010000): ad gerçek okul listesinde yok. */
+    [/okul_listede_yok/, OKUL_LISTEDE_YOK_MESAJI],
     /*
       SÜRESİ DOLMUŞ / KULLANILMIŞ E-POSTA BAĞLANTISI (10 Kasım 2026)
       Supabase `#error=access_denied&error_code=otp_expired&error_description=

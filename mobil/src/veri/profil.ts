@@ -5,7 +5,8 @@
  *   seçimi ve dönüştürücüsüyle tam profil (tamProfilOku), kart bunun özeti.
  * · Kayıt: web'le aynı yol — ogrenci_profilini_kaydet RPC'si, yük web'in
  *   profilKayitYuku'ndan. Mobil şimdilik yalnız temel bilgileri (okul, bölüm,
- *   şehir) yazar; kural web'in temelBilgiHatalari'si.
+ *   şehir) yazar; kural web'in temelBilgiHatalari'si, okul yalnız gerçek
+ *   okul listesinden (okulSorunu; değişmeyen kayıtlı ad kabul).
  * · CV görüntüleme kısa ömürlü imzalı adresle (CV_IMZA_OMRU); adres
  *   saklanmaz, loglanmaz.
  * · CV yükleme/değiştirme/silme (B4-4c): web'in CvAlani sırası ve kuralları
@@ -21,6 +22,9 @@ import {
   cvProfilYolu,
   cvSorunu,
   cvYoluOgrenciyemi,
+  DUNYA_UNIVERSITELERI,
+  okulDuzelt,
+  okulSorunu,
   profilDolulugu,
   profilKayitYuku,
   STUDENT_SELECT,
@@ -115,10 +119,13 @@ export async function profilOku(kullaniciId: string, istemci = supabaseAl()): Pr
 /** Hata yoksa web'in RPC'siyle kaydeder; hata varsa alan → cümle döner, istek atılmaz. */
 export async function temelBilgileriKaydet(
   bilgi: TemelBilgiler,
+  oncekiOkul: string,
   istemci = supabaseAl(),
 ): Promise<Partial<Record<keyof TemelBilgiler, string>>> {
-  const temiz = { university: bilgi.university.trim(), department: bilgi.department.trim(), city: sehirDuzelt(bilgi.city) };
+  const temiz = { university: okulDuzelt(bilgi.university, DUNYA_UNIVERSITELERI), department: bilgi.department.trim(), city: sehirDuzelt(bilgi.city) };
   const hatalar: Partial<Record<keyof TemelBilgiler, string>> = temelBilgiHatalari(temiz);
+  const okulHatasi = okulSorunu(temiz.university, oncekiOkul, DUNYA_UNIVERSITELERI);
+  if (okulHatasi && !hatalar.university) hatalar.university = okulHatasi;
   if (Object.keys(hatalar).length > 0) return hatalar;
   const { error } = await istemci.rpc('ogrenci_profilini_kaydet', { p: profilKayitYuku(temiz) });
   if (error) throw new Error(translateError(error.message));
