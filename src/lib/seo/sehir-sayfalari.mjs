@@ -40,6 +40,71 @@ export const SEHIR_SAYFALARI = Object.freeze({
  */
 export const KONU_SAYFALARI = Object.freeze({
   'yaz-staji': Object.freeze({ ad: 'Yaz stajı' }),
+  /*
+    GOOGLE'IN ÖNERDİĞİ DARALTMALAR (26 Aralık 2026)
+
+    "staj ilanları" aramasının altında Google Ücretli, Uzaktan, Uzun dönem,
+    Banka gibi daraltmalar öneriyor. Yalnız veride AÇIKÇA işaretlenmiş alanla
+    seçilebilenler açıldı (seçim kuralı sehir-ilanlari.mjs `listeSecicisi`):
+      - ucretli-staj     is_paid = true (ücret yazmayan ilan ücretsiz sayılmıyor)
+      - uzaktan-staj     work_type = 'Remote' (hibrit hariç)
+      - uzun-donem-staj  term Long-term ya da başlıkta uzun dönem / part-time
+      - banka-finans-staji  ilanın alanı "Finans, Bankacılık ve Sigorta"
+    O gün ölçülen açık ilan: 27, 15, 31, 11 (hepsi eşiğin üstünde). Eşik
+    altına düşen sayfa şehir sayfaları gibi kendiliğinden noindex alıyor.
+    Teknokent (0 ilan) ve mühendislik (güvenilir alan yok) açılmadı.
+  */
+  'ucretli-staj': Object.freeze({
+    ad: 'Ücretli staj',
+    h1: 'Ücretli Staj İlanları',
+    baslik: 'Ücretli Staj İlanları | StajımVar',
+    tanim: 'ilanında ücretli olduğunu belirten',
+    giris:
+      'İlanında stajın ücretli olduğunu açıkça yazan açık staj ilanları. Ücret yazmayan ilan ücretsiz demek değil; bu listede yalnız ücretli olduğunu yazanlar var.',
+    bos: 'Şu anda ücretli olduğunu belirten açık staj ilanı yok.',
+    rehber: [
+      ['Zorunlu stajda işyerinin ödemesi gereken en düşük ücreti ', 'staj ücreti hesaplama', '/araclar/staj-ucreti-hesaplama'],
+      [' aracıyla görebilirsin.', '', ''],
+    ],
+  }),
+  'uzaktan-staj': Object.freeze({
+    ad: 'Uzaktan staj',
+    h1: 'Uzaktan Staj İlanları',
+    baslik: 'Uzaktan Staj İlanları | Online Staj Fırsatları - StajımVar',
+    tanim: 'ilanında uzaktan çalışma yazan',
+    giris:
+      'İlanında uzaktan çalışma yazan açık staj ilanları; hibrit ilanlar bu listede yok. Bazı ilanlar yalnız belli ülkelerden başvuru kabul ediyor, ilan sayfasında yazıyor.',
+    bos: 'Şu anda uzaktan çalışma yazan açık staj ilanı yok.',
+    rehber: [
+      ['Zorunlu stajını uzaktan yapacaksan önce okulunun kabul edip etmediğine bak: ', 'zorunlu staj rehberi', '/rehber/zorunlu-staj-rehberi'],
+      ['.', '', ''],
+    ],
+  }),
+  'uzun-donem-staj': Object.freeze({
+    ad: 'Uzun dönem staj',
+    h1: 'Uzun Dönem Staj İlanları',
+    baslik: 'Uzun Dönem Staj İlanları | Part-time Staj - StajımVar',
+    tanim: 'uzun dönem ya da yarı zamanlı',
+    giris:
+      'Okul dönemi boyunca haftada birkaç gün ya da aylarca süren uzun dönem ve yarı zamanlı staj ilanları. Seçim, ilanın dönem bilgisinden ya da başlığında uzun dönem, part-time geçmesinden yapılıyor.',
+    bos: 'Şu anda açık uzun dönem staj ilanı yok.',
+    rehber: [
+      ['Büyük şirketlerin uzun dönem staj programlarının başvuru tarihleri ', '2027 staj takviminde', '/staj-takvimi'],
+      ['.', '', ''],
+    ],
+  }),
+  'banka-finans-staji': Object.freeze({
+    ad: 'Banka ve finans stajı',
+    h1: 'Banka ve Finans Staj İlanları',
+    baslik: 'Banka Staj İlanları | Finans ve Sigorta Stajı - StajımVar',
+    tanim: 'finans, bankacılık ve sigorta alanındaki',
+    giris: 'Finans, bankacılık ve sigorta alanındaki açık staj ilanları.',
+    bos: 'Şu anda finans, bankacılık ve sigorta alanında açık staj ilanı yok.',
+    rehber: [
+      ['Garanti BBVA ve İş Bankası gibi bankaların staj programları ', '2027 staj takviminde', '/staj-takvimi'],
+      ['.', '', ''],
+    ],
+  }),
 });
 
 /** Şehir ya da konu sayfası tanımı; bilinmeyen slug için null. */
