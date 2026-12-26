@@ -61,9 +61,12 @@ const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   // zorunlu okul/bölüm/şehir ve kullanıcının kendi hesabını silmesi işlendi.
   // "E-posta göndermiyoruz" ve "teklif kabulünde iletişim açılır" ifadeleri
   // artık doğru değildi.
-  // 21 Aralık 2026: AdSense reklam çerezi açıklamaları ve Google bağlantıları.
-  gizlilik: '21 Aralık 2026',
-  'kvkk-aydinlatma-metni': '24 Kasım 2026',
+  // 26 Aralık 2026: Android uygulaması (paylaşım fotoğrafları, telefon
+  // bildirimi cihaz kaydı, şikâyet ve engelleme, Expo / Firebase / Google Play)
+  // ile AdSense reklam çerezi açıklamaları birlikte işlendi. Yurt dışı aktarım
+  // dayanağı hukuki onay bekliyor; yer tutucu metinde.
+  gizlilik: '26 Aralık 2026',
+  'kvkk-aydinlatma-metni': '26 Aralık 2026',
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
   guvenlik: '26 Kasım 2026',
   // 29 Kasım 2026: kariyer merkezleri sayfası ilk kez yayımlandı.
@@ -324,6 +327,13 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 <strong>yalnızca siz ayrıca onaylarsanız</strong> paylaşılır. Hesabınızı
                 istediğiniz zaman profil ayarlarınızdan kendiniz silebilirsiniz.
               </p>
+              <p>
+                StajımVar&apos;ın Android uygulaması (paket adı{' '}
+                <code className="px-1.5 py-0.5 rounded bg-gray-100 text-xs">com.stajimvar.app</code>)
+                web sitesiyle <strong>aynı hesabı ve aynı veritabanını</strong> kullanır. Bu
+                metin hem web sitesi hem de mobil uygulama için geçerlidir; yalnız
+                uygulamaya özgü olan kısımlar ayrıca belirtilmiştir.
+              </p>
             </Section>
 
             <Section title="Hangi verileri işliyoruz">
@@ -347,6 +357,29 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 <strong>Sosyal profil ve içerik:</strong> Kullanıcı adınız, paylaşımlarınız,
                 bağlantılarınız, katıldığınız topluluklar ve gönderdiğiniz mesajlar. Bunları
                 yalnızca siz oluşturursanız işleriz.
+              </p>
+              <p>
+                <strong>Paylaşım fotoğrafları:</strong> Topluluk paylaşımına en az 1, en
+                çok 10 fotoğraf ekleyebilirsiniz (JPEG, PNG ya da WebP; her biri en çok
+                5 MB). Fotoğraflar kapalı bir depolama alanına yüklenir; herkese açık ya
+                da süreli imzalı bir adresleri yoktur, yalnızca o paylaşımı görebilen
+                kullanıcılar oturumlarıyla indirebilir. Yüklemeden önce fotoğrafın
+                konum (GPS) bilgisi silinir: web sitesinde fotoğraf tarayıcınızda
+                yeniden çizilir ve EXIF bilgisinin tamamı düşer; mobil uygulamada
+                konum bilgisi ile XMP ve IPTC üst verisi cihazınızda, yüklemeden önce
+                silinir.
+              </p>
+              <p>
+                <strong>Şikâyet ve engelleme kayıtları:</strong> Bir profili, paylaşımı ya
+                da mesajı şikâyet ederseniz şikâyetin konusu, seçtiğiniz sebep ve
+                yazdığınız açıklama; bir kullanıcıyı engellerseniz kimi engellediğiniz
+                kaydedilir.
+              </p>
+              <p>
+                <strong>Telefon bildirimi cihaz kaydı:</strong> Mobil uygulamada bildirime
+                izin verirseniz cihazınızın Expo bildirim adresi (push token) ve platformu
+                (Android) hesabınıza bağlı olarak saklanır. Bildirim izni vermezseniz bu
+                kayıt oluşmaz.
               </p>
               <p>
                 <strong>Bildirim ve e-posta tercihleri:</strong> Hangi bildirimleri e-posta
@@ -441,6 +474,69 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
               </p>
             </Section>
 
+            <Section title="Mobil uygulama ve izinler">
+              <p>
+                Android uygulaması yalnızca şu izinleri kullanır:
+              </p>
+              <p>
+                <strong>İnternet:</strong> Hesabınıza ve verilerinize ulaşmak için
+                zorunludur.
+              </p>
+              <p>
+                <strong>Bildirim:</strong> Android 13 ve sonrasında telefon bildirimi
+                göstermek için sistem sizden ayrıca izin ister. İzin vermezseniz
+                bildirimler yalnızca uygulamanın ve sitenin içinde görünür.
+              </p>
+              <p>
+                <strong>Kamera ve fotoğraflar:</strong> Uygulamada kamera ya da galeri
+                erişimi istenirse bu, yalnızca siz izin verdiğinizde ve yalnızca
+                paylaşmak için seçtiğiniz fotoğraf için kullanılır. İzin vermezseniz
+                uygulama kameranıza ve galerinize erişmez. Bugün fotoğraf ve özgeçmiş
+                dosyası, telefonun kendi dosya seçicisiyle yalnızca sizin seçtiğiniz
+                dosya olarak alınır.
+              </p>
+              <p>
+                Uygulama depolama (dosya erişimi) izni istemez.
+              </p>
+            </Section>
+
+            <Section title="Telefon bildirimleri">
+              <p>
+                Mobil uygulamada bildirime izin verirseniz, sitedeki bildirim zilinde
+                gördüğünüz bildirimlerin bir kısmı telefonunuza da gönderilir: başvuru
+                durumunuzdaki değişiklikler, mesajlar ve bölümünüze uygun yeni ilanlar.
+                Bunun için cihazınızın Expo bildirim adresi (push token) ve platformu
+                saklanır.
+              </p>
+              <p>
+                Bu üç tür için ayrı ayrı tercih tutulur ve başlangıçta açıktır. Tercihi
+                kapalı olan tür telefona gönderilmez; sitedeki bildirim zilinde görünmeye
+                devam eder.
+              </p>
+              <p>
+                <strong>Bildirimde mesaj içeriği yer almaz.</strong> Telefona yalnızca
+                bildirimin başlığı gider (örneğin kimin size mesaj gönderdiği); mesajın
+                metni ya da başvurunun ayrıntısı kilit ekranına gönderilmez.
+              </p>
+              <p>
+                Cihaz kaydınızı yalnızca siz görebilir ve silebilirsiniz. Hesabınızı
+                silerseniz cihaz kayıtlarınız da silinir. Bildirim hizmeti bir adresin
+                artık geçerli olmadığını bildirirse o kayıt da silinir.
+              </p>
+            </Section>
+
+            <Section title="Şikâyet ve engelleme">
+              <p>
+                Bir profili, paylaşımı ya da mesajı uygunsuz bulursanız şikâyet
+                edebilirsiniz. Şikâyetler StajımVar yöneticileri tarafından incelenir.
+              </p>
+              <p>
+                Bir kullanıcıyı engelleyebilirsiniz. Engelleme kaydını yalnızca siz
+                görürsünüz ve istediğiniz zaman kaldırabilirsiniz; engellenen kişi bu
+                kaydı göremez.
+              </p>
+            </Section>
+
             <Section title="Üçüncü taraflar">
               <p>
                 Hizmeti çalıştırmak için şu sağlayıcıları kullanıyoruz; veriyi bizim
@@ -453,6 +549,23 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 gönderimi. <strong>Resend</strong> — bildirim e-postalarının gönderimi (ABD
                 merkezli). <strong>Google ve Microsoft</strong> — yalnızca o hesapla giriş
                 yapmayı seçerseniz.
+              </p>
+              <p>
+                Mobil uygulama için ayrıca: <strong>Expo</strong> — telefon bildirimlerinin
+                iletimi (bildirim adresi ve bildirim başlığı Expo&apos;nun bildirim
+                hizmetine gönderilir). <strong>Google Firebase Cloud Messaging</strong> —
+                bildirimin Android cihazınıza ulaştırılması. <strong>Google Play</strong> —
+                uygulamanın dağıtımı ve güncellenmesi; Google Play, uygulama çökme ve
+                performans raporlarını (Android vitals) kendi koşullarıyla toplar. Bu üç
+                hizmet yalnızca mobil uygulamayı kullanıyorsanız devreye girer.
+              </p>
+              <p>
+                <strong>Yurt dışına aktarım.</strong> Yukarıdaki sağlayıcıların
+                sunucuları Türkiye dışındadır ya da Türkiye dışında bulunabilir
+                (veritabanı Frankfurt&apos;ta; Resend ABD merkezli; Expo ve Google&apos;ın
+                bildirim ve dağıtım sunucuları yurt dışında olabilir). Bu sağlayıcılara
+                giden veri KVKK madde 9 kapsamında yurt dışına aktarılmış olur. Aktarımın dayanağı:{' '}
+                [HUKUKİ ONAY: aktarım dayanağı].
               </p>
               {/*
                 AdSense'in yayıncıdan istediği açıklamalar (21 Aralık 2026): üçüncü
@@ -555,14 +668,26 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
             <Section title="Hesabınızı silmek">
               <p>
                 Hesabınızı kendiniz silebilirsiniz: profil düzenleme sayfasının en
-                altındaki <strong>Hesabımı sil</strong> bağlantısı (şirket hesaplarında
-                şirket profilindeki e-posta tercihlerinin altında). Silme geri alınamaz.
+                altındaki <strong>Hesabını sil</strong> bağlantısı (şirket hesaplarında
+                şirket profilindeki e-posta tercihlerinin altında). Açılan pencerede{' '}
+                <strong>Hesabımı kalıcı olarak sil</strong> düğmesiyle onaylarsınız. Silme
+                geri alınamaz.
+              </p>
+              <p>
+                Mobil uygulama aynı hesabı kullandığı için silinen hesap uygulamada da
+                silinmiş olur. Silme adımlarının herkese açık anlatımı{' '}
+                <a href="/hesap-silme" className="text-blue-600 hover:underline">
+                  Hesap silme
+                </a>{' '}
+                sayfasındadır.
               </p>
               <p>
                 Silindiğinde hesabınız, profiliniz, profil fotoğrafınız ve özgeçmiş
                 dosyanız, başvurularınız (şirketlere iletilen kopyalar dahil), sosyal
-                profiliniz, paylaşımlarınız, mesajlarınız, bildirimleriniz, kayıtlı
-                aramalarınız ve onay kayıtlarınız silinir. Ziyaret ölçümü kayıtlarındaki
+                profiliniz, paylaşımlarınız ve paylaşım fotoğraflarınız, mesajlarınız,
+                bildirimleriniz, telefon bildirimi cihaz kayıtlarınız, engelleme
+                kayıtlarınız, yaptığınız şikâyetler, kayıtlı aramalarınız ve onay
+                kayıtlarınız silinir. Ziyaret ölçümü kayıtlarındaki
                 kullanıcı kimliğiniz kaldırılır; kayıtlar kimliksiz olarak kalır.
               </p>
               <p>
@@ -938,6 +1063,24 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 ifası (m.5/2-c).
               </p>
               <p>
+                <strong>Paylaşım fotoğrafları</strong> — topluluk paylaşımına eklerseniz;
+                paylaşımı göstermek için. Konum (GPS) bilgisi yüklemeden önce silinir.
+                Hukuki sebep sözleşmenin ifası (m.5/2-c).
+              </p>
+              <p>
+                <strong>Şikâyet ve engelleme kayıtları</strong> — bir profili, paylaşımı ya
+                da mesajı şikâyet ederseniz ya da bir kullanıcıyı engellerseniz; kötüye
+                kullanımı incelemek ve engellediğiniz kişiyle karşılaşmanızı önlemek için.
+                Hukuki sebep meşru menfaat (m.5/2-f).
+              </p>
+              <p>
+                <strong>Telefon bildirimi cihaz kaydı</strong> — mobil uygulamada bildirime
+                izin verirseniz cihazın Expo bildirim adresi ve platformu; size telefon
+                bildirimi göndermek için; hukuki sebep açık rıza (m.5/1). İzni telefonunuzun
+                kendi izin penceresinde verirsiniz ve telefon ayarlarından istediğiniz zaman
+                geri alabilirsiniz.
+              </p>
+              <p>
                 <strong>Başvuru kaydı</strong> — StajımVar&apos;da açılmış bir ilana
                 başvurduğunuzda; hukuki sebep açık rıza (m.5/1). Rızayı başvuru anında
                 verirsiniz ve bu an kayda geçer. Telefon ve e-postanızın şirketle
@@ -970,8 +1113,16 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
               <p>
                 <strong>Hizmet sağlayıcılara:</strong> Supabase (veritabanı ve dosyalar,
                 Frankfurt), Cloudflare (barındırma), Google Workspace (kimlik e-postaları)
-                ve Resend (bildirim e-postaları, ABD). Bu sağlayıcılar veriyi yalnızca bizim
-                adımıza işler; bir kısmı yurt dışındadır.
+                ve Resend (bildirim e-postaları, ABD). Mobil uygulamayı kullanıyorsanız
+                ayrıca Expo (telefon bildirimlerinin iletimi), Google Firebase Cloud
+                Messaging (bildirimin Android cihaza ulaştırılması) ve Google Play
+                (uygulamanın dağıtımı; çökme ve performans raporları Google Play&apos;in
+                kendi koşullarıyla). Bu sağlayıcılar veriyi yalnızca bizim adımıza işler.
+              </p>
+              <p>
+                <strong>Yurt dışına aktarım:</strong> Bu sağlayıcıların bir kısmının
+                sunucuları Türkiye dışındadır; bu aktarım KVKK m.9 kapsamındadır. Aktarımın
+                dayanağı: [HUKUKİ ONAY: aktarım dayanağı].
               </p>
               <p>
                 Ayrıntılar{' '}
@@ -989,9 +1140,14 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
             <Section title="Saklama ve silme">
               <p>
                 Verileriniz hesabınız açık kaldığı sürece saklanır. Hesabınızı profil
-                ayarlarınızdaki <strong>Hesabımı sil</strong> bağlantısıyla kendiniz
-                silebilirsiniz. Silindiğinde hesap, profil, dosyalar, başvurular (şirkete
-                iletilen kopyalar dahil), sosyal içerik, mesajlar ve onay kayıtları silinir;
+                ayarlarınızdaki <strong>Hesabını sil</strong> bağlantısıyla kendiniz
+                silebilirsiniz (ayrıntı:{' '}
+                <a href="/hesap-silme" className="text-blue-600 hover:underline">
+                  Hesap silme
+                </a>
+                ). Silindiğinde hesap, profil, dosyalar, başvurular (şirkete
+                iletilen kopyalar dahil), sosyal içerik ve paylaşım fotoğrafları, mesajlar,
+                telefon bildirimi cihaz kayıtları ve onay kayıtları silinir;
                 ziyaret ölçümü kayıtlarından kullanıcı kimliğiniz kaldırılır.
               </p>
             </Section>
