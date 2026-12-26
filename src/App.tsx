@@ -1321,7 +1321,9 @@ export default function App() {
     try {
       await signOut();
     } catch {
-      // Oturum sunucuda zaten düşmüş olabilir; yerel durumu yine de temizle.
+      /* Oturum bu tarayıcıda duruyor (lib/auth signOut): "çıkıldı" demek yanlış olur, yenileyince hesap geri gelirdi. */
+      showToast('Çıkış yapılamadı. Bağlantını kontrol edip yeniden dene.');
+      return;
     }
     setSession(null);
     setStudent(null);

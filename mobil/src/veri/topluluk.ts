@@ -375,14 +375,16 @@ export function gorselOnbelleginiTemizle(): void {
 /**
  * Mevcut oturum dinleyicisine (supabase auth) bağlanır. İlk bildirim
  * (INITIAL_SESSION) yalnız sahibi öğrenir; sonra kimlik değişirse temizlik.
- * Aynı kimlikle token yenilemesi önbelleği silmez.
+ * Aynı kimlikle token yenilemesi önbelleği silmez; SIGNED_OUT dışındaki null da
+ * (bağlantısızken süresi dolmuş belirteç) çıkış değil, kimlik aynı kalıyor.
  */
 function oturumaBagla(istemci: SupabaseClient): void {
   if (bagliIstemciler.has(istemci)) return;
   bagliIstemciler.add(istemci);
   const auth = (istemci as Partial<SupabaseClient>).auth;
   if (!auth || typeof auth.onAuthStateChange !== 'function') return;
-  auth.onAuthStateChange((_olay, oturum) => {
+  auth.onAuthStateChange((olay, oturum) => {
+    if (!oturum && olay !== 'SIGNED_OUT') return;
     const kim = oturum?.user?.id ?? null;
     if (oturumSahibi !== undefined && kim !== oturumSahibi) gorselOnbelleginiTemizle();
     oturumSahibi = kim;

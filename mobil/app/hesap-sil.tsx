@@ -41,6 +41,19 @@ export default function HesapSil() {
     );
   }
 
+  /*
+    Rol okunamadı (bağlantı yok): şirket hesabına öğrencinin silinecekler
+    listesi gösterilmesin. Silme de sunucuda; bağlantı gelince ekran açılıyor.
+  */
+  if (oturum.rol === null) {
+    return (
+      <View style={s.orta}>
+        <Stack.Screen options={BASLIK('Hesabını sil')} />
+        <Text style={[yazi.govde, s.ortaMetin]}>Hesap bilgilerin şu an okunamadı. İnternet bağlantını kontrol et.</Text>
+      </View>
+    );
+  }
+
   const hazir = okudum && onayYazildiMi(onayYazisi) && !siliniyor;
 
   const sil = async () => {

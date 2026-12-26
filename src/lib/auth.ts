@@ -258,8 +258,17 @@ export async function signUpCompany(input: CompanySignUpInput): Promise<AuthResu
 // ---------------------------------------------------------------------------
 
 export async function signOut(): Promise<void> {
-  const { error } = await supabase.auth.signOut();
-  if (error) fail(error.message);
+  /*
+    YALNIZ BU CİHAZ (26 Aralık 2026, kullanıcı kararı): varsayılan 'global'
+    siteden çıkan kişinin telefon uygulamasındaki oturumunu da kapatıyordu.
+
+    Yerel oturum sunucuya sorulmadan önce siliniyor; çevrimdışıyken hata dönse
+    de kişi çıkmış oluyor. Hata yalnız oturum bu tarayıcıda duruyorsa söyleniyor.
+  */
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (!error) return;
+  const { data, error: okumaHatasi } = await supabase.auth.getSession();
+  if (data.session || okumaHatasi) fail(error.message);
 }
 
 /**

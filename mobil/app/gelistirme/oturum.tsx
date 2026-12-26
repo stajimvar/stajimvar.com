@@ -41,7 +41,7 @@ async function adimCalistir(adim: string, e?: string, s?: string): Promise<strin
       const { data, error } = await sb.auth.refreshSession();
       satir.push(error ? `yenile: HATA ${maskele(error)}` : `yenile: TAMAM yeni=${(data.session?.expires_at ?? 0) >= once}`);
     } else if (adim === 'cikis') {
-      const { error } = await sb.auth.signOut();
+      const { error } = await sb.auth.signOut({ scope: 'local' });
       satir.push(error ? `cikis: HATA ${maskele(error)}` : 'cikis: TAMAM');
     }
     const { data } = await sb.auth.getSession();

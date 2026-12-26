@@ -225,6 +225,9 @@ describe('oturum değişince temizlik', () => {
     await m.gorselIndir('u/p/a.jpg', istemci);
     expect(download).toHaveBeenCalledTimes(2);
 
+    /* Bağlantısızken gelen null çıkış değil: önbellek duruyor. */
+    bildir('INITIAL_SESSION', null);
+    expect(m.gorselOnbellektenAl('u/p/a.jpg')).toBeDefined();
     bildir('SIGNED_OUT', null);
     expect(m.gorselOnbellektenAl('u/p/a.jpg')).toBeUndefined();
   });
