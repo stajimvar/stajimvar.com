@@ -215,7 +215,7 @@ test('marka telefonda 28 piksel (önce 23)', () => {
     birbirinden ayrışmasın diye.
   */
   const logo = oku('src/components/Logo.tsx');
-  assert.match(logo, /'text-\[28px\] sm:text-2xl lg:text-\[28px\] tracking-\[-0\.03em\]'/, 'md marka ölçüsü değişmiş');
+  assert.match(logo, /'text-\[length:var\(--logo-punto,28px\)\] sm:text-2xl lg:text-\[28px\] tracking-\[-0\.03em\]'/, 'md marka ölçüsü değişmiş');
   assert.doesNotMatch(logo, /text-xl sm:text-2xl/, 'telefondaki eski 20 piksel geri gelmiş');
   /* Yazı karakteri, ağırlık ve renkler aynı kaldı: değişen yalnız punto. */
   assert.match(logo, /font-black/);

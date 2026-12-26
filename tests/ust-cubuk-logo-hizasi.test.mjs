@@ -24,23 +24,30 @@ const kaynak = readFileSync("src/components/Header.tsx", "utf8");
   Ölçüm (üretim derlemesi, /firsatlar, logo bağlantısı vs "Fırsatlar"
   pili merkez farkı): 1024/1280/1600 pikselde -17 → 0.
 */
-test("logo kabı masaüstünde dikey kaydırmayı bırakıyor ve yüksekliğini bağlantıya eşitliyor", () => {
-  const kap = kaynak.match(/className=\{`absolute left-1\/2 top-1\/2[^`]*`\}/);
+/*
+  LOGO AKIŞTA (26 Aralık 2026): mutlak konumda ortalanan logo yandaki
+  simgelerin genişliğini bilmiyordu; girişli ama profili yüklenmeyen hesapta
+  390 pikselde sağ kümenin 22 piksel altına giriyordu (ölçüldü). Akışta
+  kalınca kutular çakışamıyor; dikey kaydırma da hiç kalmadığı için yukarıdaki
+  birinci hatanın sebebi ortadan kalktı.
+*/
+test("logo mutlak konumda değil; iki yan küme boşluğu bölüşüyor, daralan yalnız logo", () => {
+  const logo = kaynak.indexOf("<Logo\n") > 0 ? kaynak.indexOf("<Logo\n") : kaynak.indexOf("<Logo\r\n");
+  const kap = kaynak.slice(0, logo).match(/className=\{`order-2 [^`]*`\}/);
   assert.ok(kap, "logo kabının sınıf listesi bulunamadı");
   const sinif = kap[0];
-
-  /* Telefonda marka çubuğun ortasında: mutlak konum + iki eksende -%50. */
-  for (const s of ["absolute", "left-1/2", "top-1/2", "-translate-x-1/2", "-translate-y-1/2"]) {
-    assert.ok(sinif.includes(s), `telefon ortalaması için ${s} şart`);
-  }
-
-  /* Masaüstünde akışa dönüş: iki eksende de kaydırma sıfırlanıyor. */
-  for (const s of ["lg:static", "lg:translate-x-0", "lg:translate-y-0"]) {
-    assert.ok(sinif.includes(s), `masaüstü hizası için ${s} şart`);
-  }
-
+  assert.doesNotMatch(sinif, /\babsolute\b|translate/);
   /* Kap bağlantı kadar yüksek: satır kutusu boşluğu kalmıyor. */
   assert.ok(/\bflex\b/.test(sinif) && sinif.includes("items-center"), "kap flex items-center olmalı");
+  assert.ok(sinif.includes("min-w-0") && sinif.includes("lg:order-none") && sinif.includes("lg:shrink-0"));
+
+  assert.match(kaynak, /className="order-1 flex flex-1 [^"]*lg:hidden"/, "sol küme boşluğu paylaşmalı");
+  assert.match(kaynak, /className="order-3 [^"]*max-lg:flex-1 max-lg:justify-end[^"]*"/, "sağ küme boşluğu paylaşmalı");
+  /* Punto kutunun genişliğinden; `Logo` değişkeni okumazsa yazı kutudan taşar. */
+  assert.match(kaynak, /max-sm:\[container-type:inline-size\] max-sm:\[--logo-punto:min\(28px,20\.4cqw\)\]/);
+  assert.match(readFileSync("src/components/Logo.tsx", "utf8"), /text-\[length:var\(--logo-punto,28px\)\]/);
+  /* Ağım'ın kendi çubuğunda marka hâlâ mutlak; 320'de zile girmesin diye 360 altında 20 piksel. */
+  assert.match(readFileSync("src/components/sosyal/AgimSayfasi.tsx", "utf8"), /<h1 className="[^"]*max-\[359px\]:text-\[20px\]/);
 });
 
 test("Header'da hiçbir sınıf ara değer işaretine yapışık yazılmıyor", () => {

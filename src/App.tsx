@@ -36,7 +36,7 @@ import {
   fetchIsAdmin,
   fetchQuizzes,
 } from './lib/queries';
-import { adrestekiEpostaBaglantisi, adrestekiOAuthHatasi, getCurrentUser, oauthProfiliTamamla, onAuthChange, signOut, KVKK_VERSION, type AuthResult } from './lib/auth';
+import { adrestekiEpostaBaglantisi, adrestekiOAuthHatasi, oauthProfiliTamamla, onAuthChange, oturumGuncelMi, signOut, KVKK_VERSION, type AuthResult } from './lib/auth';
 import {
   StudentProfile,
   InternshipListing,
@@ -590,7 +590,42 @@ const BulunamadiSayfasi: React.FC<{
   );
 };
 
+/**
+ * "Yok" cevabı yalnız belirteç bu kişinin ise geçerli: başka hesabın
+ * belirteciyle RLS var olan satırı da gizliyor.
+ */
+async function ogrenciProfiliniOku(kimlik: string): Promise<StudentProfile | null | 'baska-oturum'> {
+  const profil = await fetchStudentProfile(kimlik);
+  return profil || (await oturumGuncelMi(kimlik)) ? profil : 'baska-oturum';
+}
+
+/**
+ * HESAP DEĞİŞİNCE UYGULAMA BAŞTAN KURULUYOR (26 Aralık 2026)
+ *
+ * A açıkken B'nin oturumu gelirse (onay bağlantısı, öteki sekme) A'nın profili,
+ * başvuruları, bildirimleri ve sayfaların kendi durumu ekranda kalıyordu. Tek
+ * tek temizlemek yerine `key` değişiyor: hiçbir ekran eski hesabı taşımıyor.
+ * Giriş ve çıkış baştan kurdurmuyor; onların akışı (dönüş yolu, mesaj) sürüyor.
+ */
 export default function App() {
+  const [kurulum, setKurulum] = useState<{ no: number; oturum: AuthResult | null }>({ no: 0, oturum: null });
+  /* Anahtar kimlik değil sayaç: araya çıkış girip aynı hesaba dönülünce kimlik değişmemiş görünürdü. */
+  return (
+    <Uygulama
+      key={kurulum.no}
+      ilkOturum={kurulum.oturum}
+      onHesapDegisti={(oturum) => setKurulum((k) => ({ no: k.no + 1, oturum }))}
+    />
+  );
+}
+
+function Uygulama({
+  ilkOturum,
+  onHesapDegisti,
+}: {
+  ilkOturum: AuthResult | null;
+  onHesapDegisti: (yeni: AuthResult) => void;
+}) {
   /**
    * Yasal sayfalar için hafif yol tabanlı geçiş. Uygulama tek sayfa olduğu için
    * tam bir router eklemek yerine yalnızca bu üç yol ayrıştırılıyor; Cloudflare
@@ -713,8 +748,8 @@ export default function App() {
 
   // Global State
   /** Supabase oturumu. null = ziyaretçi. */
-  const [session, setSession] = useState<AuthResult | null>(null);
-  const [sessionReady, setSessionReady] = useState(false);
+  const [session, setSession] = useState<AuthResult | null>(ilkOturum);
+  const [sessionReady, setSessionReady] = useState(Boolean(ilkOturum));
   /** Giriş yapmış öğrencinin gerçek profili. */
   const [student, setStudent] = useState<StudentProfile | null>(null);
   /*
@@ -1466,6 +1501,19 @@ export default function App() {
   };
 
   // --- Oturum ---------------------------------------------------------
+  /** Oturum kapandı: sonraki hesap bu sekmede öncekinin verisini görmesin. */
+  const hesapVerisiniBirak = () => {
+    setStudent(null);
+    setProfilYuklenen(null);
+    setApplications([]);
+    setBasvurularYuklenen(null);
+    setSosyalPortfolyoSatiri(undefined);
+    setAcilacakBasvuru(null);
+    setAcilacakAday(null);
+    setAdSoruluyor(false);
+    setCvAkisi(null);
+    setApplyTarget(null);
+  };
   /**
    * Sayfa açıldığında mevcut oturumu okur, sonra değişiklikleri dinler.
    * Dinleyici başka sekmede yapılan çıkışı da yakalar.
@@ -1479,6 +1527,12 @@ export default function App() {
     kapı burada: dinleyicideki eleme kaçırırsa da etkiler tetiklenmiyor.
   */
   const oturumuYaz = React.useCallback((yeni: AuthResult | null) => {
+    const onceki = oturumKimligiRef.current;
+    if (onceki && yeni && onceki !== yeni.userId) {
+      onHesapDegisti(yeni);
+      return;
+    }
+    if (onceki && !yeni) hesapVerisiniBirak();
     setSession((eski) => {
       if (!eski || !yeni) return yeni;
       const ayni =
@@ -1490,21 +1544,7 @@ export default function App() {
   }, []);
 
   React.useEffect(() => {
-    let cancelled = false;
-
-    getCurrentUser()
-      .then((user) => {
-        if (cancelled) return;
-        oturumuYaz(user);
-      })
-      .catch(() => {
-        if (!cancelled) setSession(null);
-      })
-      .finally(() => {
-        if (!cancelled) setSessionReady(true);
-      });
-
-    const unsubscribe = onAuthChange((user) => {
+    const unsubscribe = onAuthChange((user, { giris }) => {
       oturumuYaz(user);
       setSessionReady(true);
 
@@ -1519,7 +1559,7 @@ export default function App() {
         Ad üretmiyoruz (e-postanın baş kısmı gibi): kişi profilinde kendi
         adını görmez ve düzeltebileceğini de bilmez.
       */
-      if (user) {
+      if (user && giris) {
         void oauthProfiliTamamla()
           .then(({ eksikAd }) => {
             if (eksikAd) setAdSoruluyor(true);
@@ -1529,10 +1569,7 @@ export default function App() {
           });
       }
     });
-    return () => {
-      cancelled = true;
-      unsubscribe();
-    };
+    return unsubscribe;
   }, []);
 
   /** Oturum değiştikçe gerçek profili ve başvuruları çeker. */
@@ -1553,9 +1590,9 @@ export default function App() {
     let cancelled = false;
 
     const profilSahibi = session.userId;
-    fetchStudentProfile(profilSahibi)
+    ogrenciProfiliniOku(profilSahibi)
       .then((profile) => {
-        if (cancelled) return;
+        if (cancelled || profile === 'baska-oturum') return;
         setStudent(profile);
         setProfilYuklenen({ kullanici: profilSahibi, durum: profile ? 'hazir' : 'yok' });
       })
@@ -2053,6 +2090,8 @@ export default function App() {
   const ogrenciProfiliniOlustur = async () => {
     if (!session) return;
     const kullanici = session.userId;
+    /* Belirteç başka hesabın: yazma 403 alırdı (canlıda 8 kez). Ekran güncel oturuma geçiyor. */
+    if (!(await oturumGuncelMi(kullanici))) return;
     const profil = await ogrenciProfiliniAc(kullanici);
     if (oturumKimligiRef.current !== kullanici) return;
     if (!profil) throw new Error('Profil açıldı ama okunamadı.');
@@ -2072,9 +2111,9 @@ export default function App() {
     if (!session) return;
     const kullanici = session.userId;
     setProfilYuklenen(null);
-    fetchStudentProfile(kullanici)
+    ogrenciProfiliniOku(kullanici)
       .then((profil) => {
-        if (oturumKimligiRef.current !== kullanici) return;
+        if (oturumKimligiRef.current !== kullanici || profil === 'baska-oturum') return;
         setStudent(profil);
         setProfilYuklenen({ kullanici, durum: profil ? 'hazir' : 'yok' });
       })

@@ -37,11 +37,14 @@ export const Logo: React.FC<LogoProps> = ({
           ve nokta kalkınca marka yalnız kelimeden oluşuyor; 24 pikselde
           sekme çubuğunun yanında küçük kalıyordu.
 
+          `--logo-punto`: yer daralınca üst çubuk küçültüyor (Header);
+          verilmediği yerde 28 piksel.
+
           Yükseklik BUNA BAĞLI DEĞİL: `leading-none` satır yüksekliğini
           puntodan ayırıyor ve çubuğun kendi yüksekliği sabit
           (`h-15` / `sm:h-18`).
         */
-        'text-[28px] sm:text-2xl lg:text-[28px] tracking-[-0.03em]';
+        'text-[length:var(--logo-punto,28px)] sm:text-2xl lg:text-[28px] tracking-[-0.03em]';
 
   /*
     TIKLANABİLİR LOGO GERÇEK BİR BAĞLANTI

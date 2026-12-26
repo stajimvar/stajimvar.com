@@ -5,7 +5,9 @@
  * hata mesajlarını Türkçeleştiriyoruz, rol ve KVKK onayı tek yerden yönetiliyor.
  */
 
+import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { oturumSirasi } from './oturum-sirasi.mjs';
 import { kayitSonucu } from './kayit-mevcut-hesap.mjs';
 import { KVKK_VERSION, SIFRE_EN_AZ, ogrenciKayitMetaVerisi, sifreSorunu, translateError } from './auth-sozlesmesi.mjs';
 import type { CompanyAccount, StudentProfile } from '../types';
@@ -272,21 +274,6 @@ export async function signOut(): Promise<void> {
 }
 
 /**
- * EN SON OKUNAN KULLANICI — `getCurrentUser` ile `onAuthChange` ORTAK.
- *
- * Açılışta kullanıcı İKİ KEZ okunuyordu: bir kez uygulama kendi
- * `getCurrentUser` çağrısıyla, bir kez de hemen ardından gelen
- * `SIGNED_IN` olayı yüzünden. İkisi de aynı `profiles` satırını
- * getiriyordu (canlıda ölçüldü, 13 Eylül 2026).
- *
- * Okuma burada kaydediliyor; dinleyici aynı kimliği görünce ikinci
- * okumayı yapmıyor. Olay okumadan ÖNCE gelirse eleme tutmuyor ve
- * eskisi gibi iki okuma oluyor — yanlış sonuç değil, yalnız
- * kazanılmamış bir tasarruf.
- */
-let sonOkunanKimlik: string | null = null;
-
-/**
  * Profil satırını okur; TAŞIMA HATASINDA bir kez daha dener.
  *
  * Bu okuma açılışta SEKİZ kez yapılıyordu (bkz. `onAuthChange`) ve
@@ -317,77 +304,66 @@ async function profiliOku(
   return null;
 }
 
-export async function getCurrentUser(): Promise<AuthResult | null> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.user) {
-    sonOkunanKimlik = null;
-    return null;
-  }
+/** Depodaki oturumun kullanıcısı; okunamazsa fırlatır (oturum yok ≠ okunamadı). */
+async function oturumKullanicisi(): Promise<User | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session?.user ?? null;
+}
 
-  const profile = await profiliOku(session.user.id);
-
-  /*
-    Oturum var ama profil satırı yok: kimlik KAYDEDİLMİYOR ki bir
-    sonraki oturum olayı yeniden denesin. Kaydedilseydi, satır az sonra
-    oluşsa bile (OAuth dönüşünde profil tamamlanıyor) kullanıcı sayfayı
-    yenileyene kadar girişsiz görünürdü.
-  */
-  if (!profile) {
-    sonOkunanKimlik = null;
-    return null;
-  }
-
-  sonOkunanKimlik = session.user.id;
-
+async function hesabiOku(kullanici: User): Promise<AuthResult | null> {
+  const profile = await profiliOku(kullanici.id);
+  if (!profile) return null;
   return {
-    userId: session.user.id,
+    userId: kullanici.id,
     role: profile.role as UserRole,
-    displayName: profile.full_name || session.user.email?.split('@')[0] || '',
-    hesapOlusturmaAni: session.user.created_at,
-    ...(session.user.user_metadata?.kayit_niyeti === 'isveren' ? { kayitNiyeti: 'isveren' as const } : {}),
+    displayName: profile.full_name || kullanici.email?.split('@')[0] || '',
+    hesapOlusturmaAni: kullanici.created_at,
+    ...(kullanici.user_metadata?.kayit_niyeti === 'isveren' ? { kayitNiyeti: 'isveren' as const } : {}),
   };
 }
 
-/** Oturum değişikliklerini dinler (başka sekmede çıkış yapılması gibi). */
+let etkinSira: ReturnType<typeof oturumSirasi<User, AuthResult>> | null = null;
+
 /**
- * Oturum değişikliklerini dinler.
+ * Açılıştaki oturumu okur, sonra değişiklikleri dinler (öteki sekme dahil).
+ * Geç dönen okumanın yeni oturumu ezmemesi lib/oturum-sirasi.mjs'te.
  *
  * AYNI KULLANICI İÇİN TEKRAR HABER VERİLMİYOR
  * -------------------------------------------
  * Supabase `SIGNED_IN` olayını yalnız girişte yollamıyor: sekme öne
  * gelince, pencere odaklanınca ve oturum yerelden geri kurulunca da
- * yolluyor. Her seferinde `getCurrentUser` çağrılıyor ve çağıran yeni
- * bir nesne alıyordu; App tarafında `session` nesnesine bağlı etkiler
- * de baştan koşuyordu.
+ * yolluyor. ÖLÇÜLDÜ (canlı, 13 Eylül 2026, tek sayfa açılışı):
+ * auth/v1/user, rpc/is_admin, student_profiles, applications ve iki
+ * profiles sorgusundan oluşan küme ALTI KEZ tekrarlandı. Açılıştaki okuma
+ * da aynı sıraya bağlı: ardından gelen `SIGNED_IN` ikinci okuma yapmıyor.
  *
- * ÖLÇÜLDÜ (canlı, 13 Eylül 2026, tek sayfa açılışı): auth/v1/user,
- * rpc/is_admin, student_profiles, applications ve iki profiles
- * sorgusundan oluşan küme ALTI KEZ tekrarlandı — otuz civarı gereksiz
- * istek.
+ * Rol ya da ad sunucuda değişirse ekran bunu sayfa yenilenene kadar
+ * görmüyor; zaten öyleydi (rol değişimi oturum olayı üretmiyor).
  *
- * Kullanıcı kimliği değişmediyse haber verilmiyor. Rol ya da ad
- * sunucuda değişirse ekran bunu sayfa yenilenene kadar görmüyor; zaten
- * öyleydi (rol değişimi oturum olayı üretmiyor).
+ * @param callback `giris`: haber açılış okumasından değil giriş olayından da geldi
  */
-export function onAuthChange(callback: (user: AuthResult | null) => void) {
-  const { data } = supabase.auth.onAuthStateChange(async (event, oturum) => {
-    if (event === 'SIGNED_OUT') {
-      sonOkunanKimlik = null;
-      callback(null);
-      return;
-    }
-    if (event !== 'SIGNED_IN' && event !== 'TOKEN_REFRESHED') return;
+export function onAuthChange(callback: (user: AuthResult | null, bilgi: { giris: boolean }) => void) {
+  const sira = oturumSirasi<User, AuthResult>({ oturumKullanicisi, hesabiOku, yayimla: callback });
+  etkinSira = sira;
+  const { data } = supabase.auth.onAuthStateChange((event, oturum) => sira.olay(event, oturum?.user ?? null));
+  void sira.baslat();
+  return () => {
+    sira.kapat();
+    if (etkinSira === sira) etkinSira = null;
+    data.subscription.unsubscribe();
+  };
+}
 
-    const kimlik = oturum?.user?.id ?? null;
-    /*
-      Aynı kullanıcı yeniden duyuruldu: okunacak yeni bir şey yok.
-      Hafıza `getCurrentUser` ile ORTAK, yani açılıştaki okuma da bu
-      elemeyi besliyor — olay ardından gelince ikinci okuma yapılmıyor.
-    */
-    if (kimlik !== null && kimlik === sonOkunanKimlik) return;
-    callback(await getCurrentUser());
-  });
-  return () => data.subscription.unsubscribe();
+/**
+ * Supabase oturumu hâlâ bu kişinin mi? Değilse ekran güncel oturuma geçiyor.
+ *
+ * "Öğrenci profilin yok" demeden ve o satırı yazmadan önce soruluyor: belirteç
+ * başkasınınsa RLS satırı gizliyor ve var olan profil "yok" görünüyor.
+ * Oturum okunamazsa fırlatır.
+ */
+export async function oturumGuncelMi(kimlik: string): Promise<boolean> {
+  return etkinSira ? etkinSira.guncelMi(kimlik) : (await oturumKullanicisi())?.id === kimlik;
 }
 
 export async function sendPasswordReset(email: string): Promise<void> {
