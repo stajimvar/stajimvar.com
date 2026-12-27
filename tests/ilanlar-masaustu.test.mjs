@@ -137,9 +137,9 @@ test('masaüstü üst bölümü yalnız lg ve üstünde; telefonda şerit olduğ
   const ustBolum = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('sinif="lg:hidden '));
   assert.doesNotMatch(ustBolum, /type="search"/);
   assert.ok(gorunum.indexOf('id="ilan-arama-genis"') < gorunum.indexOf('baslik="Bölüm"'), 'arama süzgeç panelinde');
-  /* Sıra: haplar, görünüm, sıralama; eklenme tarihi burada değil, panelde. */
-  const yerler = ['aria-label="Bölge"', 'aria-label="Görünüm"', 'id="ilan-siralama-genis"'].map((x) => ustBolum.indexOf(x));
-  assert.ok(yerler[0] > 0 && yerler[0] < yerler[1] && yerler[1] < yerler[2], `sıra: ${yerler}`);
+  /* Sıra: haplar, sıralama; eklenme tarihi burada değil, panelde. */
+  const yerler = ['aria-label="Bölge"', 'id="ilan-siralama-genis"'].map((x) => ustBolum.indexOf(x));
+  assert.ok(yerler[0] > 0 && yerler[0] < yerler[1], `sıra: ${yerler}`);
   assert.doesNotMatch(ustBolum, /setDateRange/);
 });
 
@@ -183,10 +183,10 @@ test('son başvuru süzgeci sayılıyor, temizleniyor; rozet panelin bütün sü
   assert.match(gorunum, /onToast && seciliAlanlar\.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && \(/);
 });
 
-test('"Sana Uygun" hapı: yalnız girişli öğrenciye, Yurt Dışı ile görünüm arasında, yerinde süzüyor', () => {
+test('"Sana Uygun" hapı: yalnız girişli öğrenciye, Yurt Dışı ile sıralama arasında, yerinde süzüyor', () => {
   assert.match(gorunum, /const uygunHapiVar = Boolean\(giris && student\?\.id && !kendiSirketId\);/);
   const ust = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('sinif="lg:hidden '));
-  const yerler = ['aria-label="Bölge"', 'aria-label="Sana Uygun İlanlar"', 'aria-label="Görünüm"'].map((x) => ust.indexOf(x));
+  const yerler = ['aria-label="Bölge"', 'aria-label="Sana Uygun İlanlar"', 'id="ilan-siralama-genis"'].map((x) => ust.indexOf(x));
   assert.ok(yerler[0] > 0 && yerler[0] < yerler[1] && yerler[1] < yerler[2], `sıra: ${yerler}`);
   assert.match(ust, /\{uygunHapiVar && \(/);
   assert.match(ust, /aria-pressed=\{uygunAcik\}/);
@@ -214,6 +214,13 @@ test('sağ sütun: kartlar yalnız veri varken; şirket sayfası olmadığı iç
   assert.match(gorunum, /href=\{`\/ilan\/\$\{listingSlug\(ilan\)\}`\}/);
 });
 
+test('tek görünüm liste: ızgara ve geçiş düğmesi yok, eski seçim yok sayılıyor', () => {
+  assert.doesNotMatch(gorunum, /etiket: '(Izgara|Liste) görünümü'|aria-label="Görünüm"|izgaraGorunumu|IZGARA_LISTESI|gorunumSec/);
+  assert.doesNotMatch(gorunum, /getItem\('stajimvar:ilan-gorunumu'\)|setItem\('stajimvar:ilan-gorunumu'/);
+  assert.match(gorunum, /removeItem\('stajimvar:ilan-gorunumu'\)/);
+  assert.match(gorunum, /\{yanAyrinti && sonucSayisi !== null && \(/);
+});
+
 test('yatay kart: yeni öğeler yalnız lg ve üstünde, rozet ve eklenme yalnız veride varsa', () => {
   assert.match(kart, /const Y = \(sinif: string\) => \(yatay \? ` \$\{sinif\}` : ''\);/);
   assert.match(kart, /const yeni = yatay && yeniIlanMi\(listing\.postedAt\);/);
@@ -224,8 +231,7 @@ test('yatay kart: yeni öğeler yalnız lg ve üstünde, rozet ve eklenme yalnı
   for (const [, sinif] of kart.matchAll(/Y\('([^']+)'\)/g)) {
     for (const parca of sinif.split(' ')) assert.match(parca, /^lg:/, `telefona sızan sınıf: ${parca}`);
   }
-  assert.match(gorunum, /yatay=\{yatayKart\}/);
-  assert.match(gorunum, /const yatayKart = !anaGiris && gorunum === 'satir';/);
+  assert.match(gorunum, /yatay=\{!anaGiris\}/);
 });
 
 test('telefonda "Senin İçin" hapı masaüstüyle aynı durumu kullanıyor; bölge hapı görünümden çıkarıyor', () => {

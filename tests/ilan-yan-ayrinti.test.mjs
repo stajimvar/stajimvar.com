@@ -69,10 +69,9 @@ test('ilan metninin başı: kısa metin aynen, uzunu cümlede ya da kelimede kes
   assert.equal(metninBasi('bir iki uc dort bes alti yedi', 12), 'bir iki uc…');
 });
 
-test('yan ayrıntı yalnız öğrenci listesinde, liste görünümünde ve 1280 px üstünde', () => {
-  assert.match(gorunum, /const yatayKart = !anaGiris && gorunum === 'satir';/);
+test('yan ayrıntı yalnız öğrenci listesinde ve 1280 px üstünde', () => {
   assert.match(oku('src/lib/ekran-genisligi.ts'), /const SORGU = '\(min-width: 1280px\)';/);
-  assert.match(gorunum, /const yanAyrinti = yatayKart && cokGenisEkran;/);
+  assert.match(gorunum, /const yanAyrinti = !anaGiris && cokGenisEkran;/);
 });
 
 test('kompakt kart gerçek bağlantı; yan kutuda başvuru yapılmıyor', () => {
