@@ -3,7 +3,7 @@
  *
  * Sayfa metni, ön render gövdesi ve davet kodu yardımcıları bu dosyada;
  * bileşen (KampusElcisi.tsx) ve scripts/onrender.mjs aynı metni çiziyor.
- * Veritabanı: migrations/20270408010000_kampus_elcileri.sql.
+ * Veritabanı: migrations/20270409010000_kampus_elcileri.sql.
  *
  * Davet bağlantısı: https://stajimvar.com/?elci=KOD. Kod herhangi bir
  * sayfada yakalanıp 30 gün tarayıcıda tutuluyor; öğrenci hesabı açılınca

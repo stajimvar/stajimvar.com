@@ -392,7 +392,7 @@ const BasvuruTakvimiSayfasi = React.lazy(() =>
 const StajBelgeleriSayfasi = React.lazy(() =>
   import('./components/StajBelgeleri').then((m) => ({ default: m.StajBelgeleriSayfasi }))
 );
-/* Kampüs elçileri (28 Aralık 2026) — lib/kampus-elcisi, migrations/20270408010000. */
+/* Kampüs elçileri (28 Aralık 2026) — lib/kampus-elcisi, migrations/20270409010000. */
 const KampusElcisiSayfasi = React.lazy(() =>
   import('./components/KampusElcisi').then((m) => ({ default: m.KampusElcisiSayfasi }))
 );

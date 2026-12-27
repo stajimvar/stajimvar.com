@@ -54,7 +54,7 @@ test('ön render metni bileşenle aynı kaynaktan; form yalnız istemcide', () =
 });
 
 test('göç: sayma kuralları ve yetki sınırları', () => {
-  const g = oku('supabase/migrations/20270408010000_kampus_elcileri.sql');
+  const g = oku('supabase/migrations/20270409010000_kampus_elcileri.sql');
   assert.match(g, /status = 'kabul'/);
   assert.match(g, /if basvuru\.user_id = uid then\s+return 'kendi'/);
   assert.match(g, /interval '14 days'/);

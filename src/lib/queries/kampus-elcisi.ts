@@ -1,6 +1,6 @@
 /**
  * Kampüs elçileri sorguları (28 Aralık 2026). Şema:
- * migrations/20270408010000_kampus_elcileri.sql. Tablolar üretilmiş tip
+ * migrations/20270409010000_kampus_elcileri.sql. Tablolar üretilmiş tip
  * dosyasında henüz yok; istemci burada dar bir tipe çevriliyor.
  */
 import { supabase } from '../supabase';
