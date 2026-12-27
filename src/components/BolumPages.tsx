@@ -289,7 +289,7 @@ export const BolumPage: React.FC<
           eşleşen yoksa dolgu ilan yok. Eskiden başlık tahminiyle eşleşenleri
           öne alıp kalanı İLGİSİZ ilanlarla dolduruyordu ve ilk HTML'de yoktu.
         */}
-        <BolumIlanlari bolumSlug={bolum.slug} onNavigate={onNavigate} />
+        <BolumIlanlari bolumSlug={bolum.slug} onNavigate={onNavigate} ogrenciId={ogrenci?.id ?? null} onGirisGerekli={onGirisGerekli} />
       </article>
     </Kabuk>
   );

@@ -181,7 +181,7 @@ test('ön render: ilan okuması alan_idleri taşıyor, bölüm gövdesine ortak 
 
 test('uygulama: bölüm sayfası aynı kuralı kullanıyor; dolgu ilan yok; rehber bloğu değişmedi', () => {
   const sayfa = oku('src/components/BolumPages.tsx');
-  assert.match(sayfa, /<BolumIlanlari bolumSlug=\{bolum\.slug\} onNavigate=\{onNavigate\} \/>/);
+  assert.match(sayfa, /<BolumIlanlari bolumSlug=\{bolum\.slug\} onNavigate=\{onNavigate\} ogrenciId=\{ogrenci\?\.id \?\? null\} onGirisGerekli=\{onGirisGerekli\} \/>/);
   assert.doesNotMatch(sayfa, /RehberdeIlanlar/);
   const blok = oku('src/components/BolumIlanlari.tsx');
   assert.match(blok, /import \{ bolumIlanAlani, bolumIlanlari \} from '\.\.\/lib\/bolum-ilanlari\.mjs';/);

@@ -45,7 +45,8 @@ import { InternshipListing, StudentProfile, MatchBreakdown, ApplicationRecord } 
 import { calculateInternshipMatch } from '../utils/matchingEngine';
 import { InternshipCard } from './InternshipCard';
 import { IlanYanAyrinti, KompaktIlanKarti } from './IlanYanAyrinti';
-import { ilanSecimiKur, secimKaydiEkle, secimKaydiOku } from '../lib/ilan-secimi.mjs';
+import { useIlanSecimi } from '../lib/ilan-secimi-kancasi';
+import { useCokGenisEkran } from '../lib/ekran-genisligi';
 import { ANASAYFA_ILK_KART } from '../lib/anasayfa-baglantilari.mjs';
 import { ANASAYFA_LISTE_KART, ANASAYFA_LISTE_ADIMI } from '../lib/anasayfa-baglantilari.mjs';
 import { seninIcinSec, uygunlukOlcer, SENIN_ICIN_ADET, SENIN_ICIN_ADIMI } from '../lib/senin-icin.mjs';
@@ -666,16 +667,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     return () => m.removeEventListener('change', degisti);
   }, []);
   /* Sağda seçili ilan (IlanYanAyrinti) ancak bu genişlikte sığıyor: 240 + 430 + en az ~490 px. */
-  const [cokGenisEkran, setCokGenisEkran] = useState(
-    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 1280px)').matches,
-  );
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const m = window.matchMedia('(min-width: 1280px)');
-    const degisti = () => setCokGenisEkran(m.matches);
-    m.addEventListener('change', degisti);
-    return () => m.removeEventListener('change', degisti);
-  }, []);
+  const cokGenisEkran = useCokGenisEkran();
   const panelGorunur = filtreAcik || genisEkran;
   const [onlyMandatory, setOnlyMandatory] = useState<boolean>(() => adrestekiFiltre?.mandatory === true);
   const [onlyPaid, setOnlyPaid] = useState<boolean>(false);
@@ -1893,27 +1885,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   */
   const yanAyrinti = yatayKart && cokGenisEkran;
   const listeVar = filteredListings.length > 0 && !(uygunAcik && !uygunluk);
-  const [donusKaydi] = useState(() => (typeof window === 'undefined' ? null : secimKaydiOku(window.history.state)));
-  const [secim] = useState(() => {
-    const depo = ilanSecimiKur(donusKaydi?.id ?? null);
-    depo.listeyiYaz(gorunenIlanlar.map((x) => x.listing.id));
-    return depo;
-  });
-  useLayoutEffect(() => {
-    secim.listeyiYaz(gorunenIlanlar.map((x) => x.listing.id));
-  }, [secim, gorunenIlanlar]);
-  /*
-    GERİ DÖNÜŞ: seçili kart, ilan sayfasına giderken ekranın neresindeyse
-    yine orada. Kaydırma miktarı değil kartın yeri saklanıyor; geri dönüşte
-    süzgeç sıfırlandığı için liste uzayabiliyor.
-  */
-  useLayoutEffect(() => {
-    if (!yanAyrinti || !donusKaydi || donusKaydi.ust === null) return;
-    const kart = document.getElementById(`internship-card-${donusKaydi.id}`);
-    if (kart) window.scrollBy(0, kart.getBoundingClientRect().top - donusKaydi.ust);
-    /* Yalnız açılışta: sonradan pencere genişlerse sayfa kendiliğinden kaymasın. */
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const gorunenIdler = useMemo(() => gorunenIlanlar.map((x) => x.listing.id), [gorunenIlanlar]);
+  const { secim, sec: ilanSec, yeriniYaz } = useIlanSecimi(gorunenIdler, yanAyrinti);
   /* Kartlar `memo`; işlevlerin kendisi sabit, içi her çizimde güncel. */
   const eylemler = useRef({ kaydiDegistir, onRequireLogin });
   eylemler.current = { kaydiDegistir, onRequireLogin };
@@ -1922,18 +1895,10 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     (id: string) => (girisGerekli ? eylemler.current.onRequireLogin?.() : eylemler.current.kaydiDegistir(id)),
     [girisGerekli],
   );
-  const ilanSec = React.useCallback(
-    (id: string) => {
-      secim.sec(id);
-      window.history.replaceState(secimKaydiEkle(window.history.state, id), '');
-    },
-    [secim],
-  );
   const seciliIlanaGit = (ilan: InternshipListing) => {
     const kayit = matchedData.find((x) => x.listing.id === ilan.id);
     if (!kayit) return;
-    const ust = document.getElementById(`internship-card-${ilan.id}`)?.getBoundingClientRect().top ?? null;
-    window.history.replaceState(secimKaydiEkle(window.history.state, ilan.id, ust), '');
+    yeriniYaz(ilan.id);
     onViewDetails(kayit.listing, kayit.match);
   };
   /*
