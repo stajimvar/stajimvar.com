@@ -534,10 +534,11 @@ test('panel disinda acilan baglantilar isaretli', () => {
     menu kaybolmuyor, "panel disinda" isareti de gerekmiyor.
   */
   const sayac = kabuk.split('sarili: true').length - 1;
-  assert.equal(sayac, 4, 'dort eski ekran kabukta sarili (kesfet, bolum, firsatlar, paylasim)');
+  /* 28 Aralik 2026: kampus elcileri de ayni yolla (YonetimSarmal) eklendi. */
+  assert.equal(sayac, 5, 'bes ekran kabukta sarili (kesfet, bolum, firsatlar, paylasim, kampuselci)');
   assert.ok(!kabuk.includes('disarida: true'), 'disarida acilan baglanti kalmamali');
   const app = oku('src/App.tsx');
-  assert.equal(app.split('<YonetimSarmal yol={temizYol} onNavigate={navigate}>').length - 1, 5, 'bes eski rota sarili');
+  assert.equal(app.split('<YonetimSarmal yol={temizYol} onNavigate={navigate}>').length - 1, 6, 'alti rota sarili');
 });
 
 test('yeni panel yollari ile panel sayfalari ortusuyor', () => {

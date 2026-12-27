@@ -122,6 +122,7 @@ const BOTTOM_LINKS: FooterLink[] = [
   { label: "Güven Merkezi", href: "/guvenlik" },
   { label: "Hesap silme", href: "/hesap-silme" },
   { label: "Kariyer merkezleri için", href: "/kariyer-merkezleri-icin" },
+  { label: "Kampüs elçisi ol", href: "/kampus-elcisi" },
   { label: "Kullanım Koşulları", href: "/kullanim-kosullari" },
 ];
 

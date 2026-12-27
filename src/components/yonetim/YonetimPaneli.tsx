@@ -81,6 +81,8 @@ const KIMLIK_YOL: Record<YonetimSayfaKimlik, string> = {
   crmveri: `${YOL_ONEKI}/crmveri`,
   alanduzelt: `${YOL_ONEKI}/alanduzelt`,
   sikayetler: `${YOL_ONEKI}/sikayetler`,
+  /* Kampüs elçileri (28 Aralık 2026): eski ekran gibi YonetimSarmal içinde. */
+  kampuselci: `${YOL_ONEKI}/kampus-elcileri`,
 };
 
 export function yoldanKimlik(yol: string): YonetimSayfaKimlik {

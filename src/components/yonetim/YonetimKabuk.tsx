@@ -25,6 +25,7 @@ import {
   Award,
   LayoutDashboard,
   Library,
+  Megaphone,
   Menu,
   Moon,
   Radio,
@@ -70,7 +71,7 @@ export type YonetimSayfaKimlik =
   | 'sirketler' | 'onay' | 'tarama' | 'kalite' | 'kesfet' | 'bolum' | 'firsatlar' | 'paylasim'
   | 'gunluk' | 'seo' | 'otomasyonlar' | 'bildirimler' | 'guvenlik' | 'veritabani' | 'raporlar' | 'ayarlar'
   | 'crm' | 'crmsirketler' | 'crmkisiler' | 'crmgorevler' | 'crmaktar' | 'crmuyum' | 'crmveri'
-  | 'alanduzelt' | 'sikayetler';
+  | 'alanduzelt' | 'sikayetler' | 'kampuselci';
 
 type Grup = 'genel' | 'platform' | 'crm' | 'operasyon' | 'buyume' | 'sistem';
 
@@ -116,6 +117,7 @@ export const YONETIM_SAYFALARI: {
   { kimlik: 'seo', etiket: 'SEO Merkezi', ikon: TrendingUp, grup: 'buyume' },
   { kimlik: 'kesfet', etiket: 'İçerik (Keşfet)', ikon: Compass, grup: 'buyume', sarili: true },
   { kimlik: 'bolum', etiket: 'Bölüm Yönetimi', ikon: Library, grup: 'buyume', sarili: true },
+  { kimlik: 'kampuselci', etiket: 'Kampüs Elçileri', ikon: Megaphone, grup: 'buyume', sarili: true },
   { kimlik: 'firsatlar', etiket: 'Burs ve Fırsatlar', ikon: Award, grup: 'buyume', sarili: true },
   { kimlik: 'paylasim', etiket: 'Instagram paylaşımı', ikon: Share2, grup: 'buyume', sarili: true },
   { kimlik: 'otomasyonlar', etiket: 'Otomasyonlar', ikon: Workflow, grup: 'sistem' },
