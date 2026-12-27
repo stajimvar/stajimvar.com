@@ -104,3 +104,21 @@ test('iş akışı: elle tetikleme varsayılan kuru, iki zamanlama, anahtar gün
   assert.doesNotMatch(b, /console\.(log|error)\([^)]*TELEGRAM_BOT_TOKEN/);
   assert.doesNotMatch(b, /console\.(log|error)\([^)]*anahtar\b/);
 });
+
+test('geçmiş iletiler: yalnız açık ilanlar, eskiden yeniye, aralıklar çakışmıyor', async () => {
+  const { gecmisIletileri } = await import('../src/lib/telegram-paylasim.mjs');
+  const l = [
+    ilan({ title: 'Eski', posted_at: '2026-12-10T09:00:00Z' }),
+    ilan({ title: 'Yeni', posted_at: '2026-12-25T09:00:00Z' }),
+    ilan({ title: 'Kapalı', posted_at: '2026-12-24T09:00:00Z', application_deadline: '2026-12-20' }),
+    ilan({ title: 'Çok eski', posted_at: '2026-11-01T09:00:00Z', application_deadline: '2027-01-02' }),
+  ];
+  const m = gecmisIletileri(l, [], { simdi: SIMDI });
+  assert.equal(m.length, 3);
+  assert.match(m[0], /^<b>7-20 Aralık arası eklenen/);
+  assert.match(m[0], /Eski/);
+  assert.doesNotMatch(m[0], /Yeni|Kapalı/);
+  assert.match(m[1], /^<b>Bu hafta eklenen staj ilanları \(21-27 Aralık\)/);
+  assert.doesNotMatch(m[1], /Eski|Kapalı/);
+  assert.match(m[2], /Çok eski<\/a>\n  .* · son gün 2 Ocak/);
+});
