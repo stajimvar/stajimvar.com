@@ -26,7 +26,6 @@ import {
   Trophy,
   Users,
   Wifi,
-  Zap,
 } from 'lucide-react';
 import type { ApplicationRecord, InternshipListing, StudentProfile } from '../../types';
 import type { PublishedListingsCatalogPage } from '../../lib/queries';
@@ -34,7 +33,7 @@ import { fetchOnayliSirketler, fetchPopulerIlanlar, fetchSonBasvuruIlanlari } fr
 import { ilanBellegi } from '../../lib/ilan-ayrinti';
 import { fetchOpportunities, fetchSavedListingIds, toggleSavedListing, type Opportunity } from '../../lib/opportunities';
 import { firsatKategorisi } from '../../lib/firsat-kategori.mjs';
-import { kariyerTakvimi, sonGunUyarisi } from '../../lib/kariyer-takvimi.mjs';
+import { kariyerTakvimi, siganSatirSayisi, sonGunUyarisi } from '../../lib/kariyer-takvimi.mjs';
 import { istanbulBugun } from '../../lib/istanbul-bugun.mjs';
 import { anaSayfaDuyurulari } from '../../lib/anasayfa-takvimi.mjs';
 import { anaSayfaBannerlari } from '../../lib/anasayfa-bannerlari.mjs';
@@ -42,6 +41,8 @@ import { profilDolulugu } from '../../lib/cv-hazirlik.mjs';
 import { seninIcinSec } from '../../lib/senin-icin.mjs';
 import { tarihMetni } from '../../lib/tarih.mjs';
 import { basvurulduMu, gosterilecekBasvuru, gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../../lib/ilan-kart-etiketleri.mjs';
+import { ilanIli } from '../../lib/ilan-ili.mjs';
+import { konumEtiketi } from '../../lib/sehir';
 import { calculateInternshipMatch } from '../../utils/matchingEngine';
 import { listingSlug } from '../../lib/slug';
 import { ODAK_HALKASI } from '../../lib/renk-token';
@@ -105,6 +106,14 @@ const SLAYT_SURESI_MS = 7000;
 /* Öne Çıkan İlanlar her sekmede 6 kart: iki sütun, üç satır (18 Aralık 2026,
    site sahibinin isteği — alt satırdaki boşluk dolsun). */
 const ONE_CIKAN_ADEDI = 6;
+
+/*
+  Kariyer Takvimi'nin havuzu ve garanti satırı. Telefonda (lg altı) hep ilk
+  6; geniş ekranda kutuya sığan kadarı. Orada da en az 6: kutunun en az
+  yüksekliği (35rem) iki satır başlıklı altı satırı alıyor.
+*/
+const TAKVIM_HAVUZU = 16;
+const TAKVIM_TEMEL_SATIR = 6;
 
 /* Sol tık uygulama içinde, orta tık / Ctrl+tık yeni sekmede (gerçek <a>). */
 function useBaglanti(onNavigate: (to: string) => void) {
@@ -173,7 +182,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
       .then((v) => !iptal && setFirsatlar(v))
       .catch(() => !iptal && setFirsatlar([]));
     fetchPopulerIlanlar(ONE_CIKAN_ADEDI).then((v) => !iptal && setPopuler(v));
-    fetchSonBasvuruIlanlari(6).then((v) => !iptal && setSonBasvuru(v));
+    fetchSonBasvuruIlanlari(TAKVIM_HAVUZU).then((v) => !iptal && setSonBasvuru(v));
     return () => {
       iptal = true;
     };
@@ -220,13 +229,20 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         })),
         firsatlar: firsatlar ?? [],
         bugun: istanbulBugun(simdi),
-        enFazla: 6,
+        enFazla: TAKVIM_HAVUZU,
       }),
     [sonBasvuru, firsatlar, simdi],
   );
 
+  /* Yalnız her ekranda görünen satırlarla eşleniyor: sığmayıp gizlenen kayıt iki kutudan da düşmesin. */
   const duyurular = React.useMemo(
-    () => anaSayfaDuyurulari({ simdi, sonTarih: enYakinSonTarih, takvim, enFazla: 3 }),
+    () =>
+      anaSayfaDuyurulari({
+        simdi,
+        sonTarih: enYakinSonTarih,
+        takvim: takvim.filter((s) => s.oncelik < TAKVIM_TEMEL_SATIR),
+        enFazla: 3,
+      }),
     [simdi, enYakinSonTarih, takvim],
   );
 
@@ -319,8 +335,11 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
           <div className="order-8 min-w-0 lg:order-none">
             <Duyurular satirlar={duyurular} tik={tik} />
           </div>
-          {/* Takvim sütunun kalanını doldurur. */}
-          <div className="order-9 flex min-w-0 flex-1 flex-col lg:order-none [&>section]:flex-1">
+          {/*
+            Takvim sütunun kalanını doldurur ama UZATMAZ: geniş ekranda kart
+            bu kutuya `absolute` oturuyor, yüksekliği sol sütun belirliyor.
+          */}
+          <div className={`order-9 flex min-w-0 flex-1 flex-col lg:order-none [&>section]:flex-1 ${takvim.length ? 'lg:relative lg:min-h-[35rem]' : ''}`}>
             <KariyerTakvimi satirlar={takvim} bugun={istanbulBugun(simdi)} tik={tik} />
           </div>
         </aside>
@@ -714,10 +733,15 @@ const CALISMA_IKONU: Record<string, typeof Wifi> = { Remote: Wifi, Hybrid: Lapto
 
 const ETIKET_GORUNUMU: Record<string, { ikon: typeof Wifi; renk: string }> = {
   'one-cikan': { ikon: Star, renk: 'bg-blue-600 text-white' },
-  'son-cagri': { ikon: Clock, renk: 'bg-rose-50 text-rose-700' },
-  yeni: { ikon: Zap, renk: 'bg-violet-50 text-violet-700' },
   'uzun-donem': { ikon: CalendarRange, renk: 'bg-amber-50 text-amber-800' },
 };
+
+/*
+  Bu kartta çizilmeyen etiketler (27 Aralık 2026, kullanıcı kararı): "Yeni"
+  ilanların neredeyse hepsinde vardı, "Son Çağrı" ise "N gün kaldı" hapıyla
+  aynı şeyi söylüyordu.
+*/
+const CIZILMEYEN_ETIKETLER = ['yeni', 'son-cagri'];
 
 const HAP = 'inline-flex max-w-full items-center gap-1 rounded-full px-2 py-1';
 
@@ -745,10 +769,9 @@ const UyumCubugu: React.FC<{ yuzde: number }> = ({ yuzde }) => (
   olmayan parça yer de tutmuyor.
 
   Ölçü ekrana değil KARTIN genişliğine bağlı (@container): 1280 px'te kart
-  iki sütunda telefondakinden dar kalıyor. Dar kartta logo küçülüyor ve
-  haplar logonun altına, tam genişliğe iniyor. Kalan süre hapı eklenince
-  satır logonun yanındaki 241 px'e (375 px ekran) sığmıyor; o kartta da
-  haplar tam genişlikte, süre ikinci satıra düşmüyor.
+  iki sütunda telefondakinden dar (228 px) kalıyor; orada logo 48 px,
+  256 px'ten geniş kartta 64 px. Haplar hep en altta ve tam genişlikte
+  (27 Aralık 2026): aynı satırdaki kartlarda aynı hizada bitiyor.
 
   Kaydet düğmesi bağlantının İÇİNDE değil yanında (iç içe etkileşimli öğe
   olmasın). `simdi` yalnız testte saati sabitlemek için.
@@ -766,18 +789,15 @@ export const IlanKarti: React.FC<{
 }> = ({ ilan, tik, kayitli, onKaydet, onayli = false, uyum = null, vurgulu = false, basvuruldu = false, simdi }) => {
   const href = `/ilan/${listingSlug(ilan)}`;
   const son = sonBasvuruDurumu(ilan.applicationDeadline, simdi);
-  const etiketler = ilanEtiketleri(ilan, { simdi }).slice(0, basvuruldu ? 1 : 2);
+  const etiketler = ilanEtiketleri(ilan, { simdi, haric: CIZILMEYEN_ETIKETLER }).slice(0, basvuruldu ? 1 : 2);
   const basvuru = gosterilecekBasvuru(ilan.applicantsCount);
-  /* "Bugün son gün!" tarihin kendisi; yanına bugünün tarihi yazılmıyor. */
-  const tarihHapi = son && !son.bugun;
-  const sureHapi = Boolean(son?.kalanMetni);
-  /* Haplar logonun yanında mı, tam genişlikte mi (yukarıdaki not). Başvuru sayısı da
-     aynı satırdaysa 430 px'te de yan sütuna sığmıyor, hep tam genişlik. */
-  const yerlesim = !sureHapi
-    ? { logo: '@[17rem]:row-span-2', haplar: '@[17rem]:col-span-1 @[17rem]:col-start-2' }
-    : basvuru != null && uyum == null
-      ? { logo: '', haplar: '' }
-      : { logo: '@[24rem]:row-span-2', haplar: '@[24rem]:col-span-1 @[24rem]:col-start-2' };
+  /* Kalan süre yazıyorsa tarih ayrıca hap olmuyor; ekran okuyucuya o hapın içinde veriliyor. */
+  const tarihHapi = son && !son.kalanMetni;
+  /*
+    Türkiye'deki ilanda ilin adı Türkçe ("Istanbul" → "İstanbul"). Yurt dışı
+    ve birden çok ilde olan ilanda metin kaynaktaki gibi kalıyor.
+  */
+  const konum = ilanIli(ilan) ? konumEtiketi(ilan.city) : ilan.city;
   const basvuruMetni = basvuru != null && (
     <span data-basvuru className="ml-auto inline-flex items-center gap-1 whitespace-nowrap font-semibold text-blue-700">
       <Users className="h-3 w-3" aria-hidden /> {sayi(basvuru)} başvuru
@@ -790,17 +810,17 @@ export const IlanKarti: React.FC<{
       <a
         href={href}
         onClick={tik(href)}
-        className={`grid h-full grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3 gap-y-2 rounded-2xl border p-3 shadow-sm transition hover:border-blue-300 hover:shadow-md ${
+        className={`flex h-full flex-col gap-2.5 rounded-2xl border p-3 shadow-sm transition hover:border-blue-300 hover:shadow-md ${
           vurgulu ? 'border-blue-200 bg-blue-50' : 'border-slate-200 bg-white'
         } ${ODAK_HALKASI}`}
       >
-        <ListingLogo
-          name={ilan.companyName}
-          logoUrl={ilan.companyLogo}
-          className={`!h-11 !w-11 self-center @[17rem]:!h-14 @[17rem]:!w-14 @[21rem]:!h-16 @[21rem]:!w-16 ${yerlesim.logo}`}
-        />
-        <div className="flex min-w-0 gap-2">
-          <div className="min-w-0 flex-1 self-center">
+        <div className="flex min-w-0 items-start gap-3">
+          <ListingLogo
+            name={ilan.companyName}
+            logoUrl={ilan.companyLogo}
+            className="!h-12 !w-12 !rounded-[14px] !p-1 @[16rem]:!h-16 @[16rem]:!w-16"
+          />
+          <div className="-mr-2 min-w-0 flex-1">
             {/*
               "Başvuruldu" şirket satırında: kendi satırını açsa etiketsiz kart
               uzardı. Dar kartta (1280 px) o satırda yer yok; orada etiket
@@ -819,7 +839,7 @@ export const IlanKarti: React.FC<{
                 })}
               </div>
             )}
-            <p className="line-clamp-3 break-words text-sm font-bold leading-snug text-slate-900 @[17rem]:line-clamp-2 @[21rem]:text-[15px]">{ilan.title}</p>
+            <p className="line-clamp-3 break-words text-sm font-bold leading-snug text-slate-900 @[21rem]:text-[15px]">{ilan.title}</p>
             <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-600">
               <span className="truncate">{ilan.companyName}</span>
               {onayli && (
@@ -831,39 +851,42 @@ export const IlanKarti: React.FC<{
             </p>
           </div>
           {/* Kaydet düğmesinin yeri. */}
-          <div className="w-8 shrink-0" />
+          <div className="w-7 shrink-0" />
         </div>
-        <div className={`col-span-2 flex flex-wrap items-center gap-1 text-[11px] font-medium text-slate-600 ${yerlesim.haplar}`}>
-          {ilan.city && (
-            <span className={hap}>
-              <MapPin className="h-3 w-3 shrink-0" aria-hidden /> <span className="truncate">{ilan.city}</span>
-            </span>
+        <div className="mt-auto space-y-2">
+          {uyum != null && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+              <UyumCubugu yuzde={uyum} />
+              {basvuruMetni}
+            </div>
           )}
-          {CALISMA_SEKLI[ilan.workType] && (
-            <span className={hap}>
-              {React.createElement(CALISMA_IKONU[ilan.workType], { className: 'h-3 w-3 shrink-0', 'aria-hidden': true })}
-              {CALISMA_SEKLI[ilan.workType]}
-            </span>
-          )}
-          {tarihHapi && (
-            <span className={hap}>
-              <Clock className="h-3 w-3 shrink-0" aria-hidden /> <span className="sr-only">Son başvuru: </span>
-              {son.metin}
-            </span>
-          )}
-          {son?.kalanMetni && (
-            <span data-kalan className={`${HAP} whitespace-nowrap font-semibold ${son.yakin ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700'}`}>
-              <CalendarClock className="h-3 w-3" aria-hidden /> {son.kalanMetni}
-            </span>
-          )}
-          {uyum == null && basvuruMetni}
-        </div>
-        {uyum != null && (
-          <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
-            <UyumCubugu yuzde={uyum} />
-            {basvuruMetni}
+          <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-slate-600">
+            {konum && (
+              <span className={hap}>
+                <MapPin className="h-3 w-3 shrink-0" aria-hidden /> <span className="truncate">{konum}</span>
+              </span>
+            )}
+            {CALISMA_SEKLI[ilan.workType] && (
+              <span className={hap}>
+                {React.createElement(CALISMA_IKONU[ilan.workType], { className: 'h-3 w-3 shrink-0', 'aria-hidden': true })}
+                {CALISMA_SEKLI[ilan.workType]}
+              </span>
+            )}
+            {tarihHapi && (
+              <span className={hap}>
+                <Clock className="h-3 w-3 shrink-0" aria-hidden /> <span className="sr-only">Son başvuru: </span>
+                {son.metin}
+              </span>
+            )}
+            {son?.kalanMetni && (
+              <span data-kalan className={`${HAP} whitespace-nowrap font-semibold ${son.yakin ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700'}`}>
+                <CalendarClock className="h-3 w-3" aria-hidden /> {son.kalanMetni}
+                {!son.bugun && <span className="sr-only">, son başvuru {son.metin}</span>}
+              </span>
+            )}
+            {uyum == null && basvuruMetni}
           </div>
-        )}
+        </div>
       </a>
       <button
         type="button"
@@ -1038,15 +1061,42 @@ const TUR_RENGI: Record<string, string> = {
 
   Kırmızı yalnız bugün ve yarın bitenlerde (27 Aralık 2026): bütün günler
   kırmızıyken acil olan ayırt edilmiyordu. Uyarı yazıyla da veriliyor.
+
+  SIĞAN KADAR SATIR (27 Aralık 2026): geniş ekranda kutunun altı boş
+  kalıyordu (1536 px'te 316 px ölçüldü). Bütün havuz çiziliyor, sığmayan
+  satır `invisible absolute`: ölçülebiliyor ama yer tutmuyor, odak almıyor,
+  okunmuyor. Hangisinin kalacağı `oncelik`ten; her türün en yakın kaydı
+  önce geldiği için görünen listede de her tür var.
 */
 const KariyerTakvimi: React.FC<{
-  satirlar: Array<{ anahtar: string; tarih: string; baslik: string; alt: string; tur: string; href: string }>;
+  satirlar: Array<{ anahtar: string; tarih: string; baslik: string; alt: string; tur: string; href: string; oncelik: number }>;
   bugun: string;
   tik: Tik;
 }> = ({ satirlar, bugun, tik }) => {
+  const listeRef = React.useRef<HTMLUListElement>(null);
+  const [sigan, setSigan] = React.useState(TAKVIM_TEMEL_SATIR);
+  /* Boyamadan önce ölçülüyor; satırlar sonradan belirip kaybolmuyor. */
+  React.useLayoutEffect(() => {
+    const liste = listeRef.current;
+    if (!liste) return;
+    const olc = () => {
+      const yukseklikler: number[] = [];
+      for (const satir of Array.from(liste.children) as HTMLElement[]) {
+        yukseklikler[Number(satir.dataset.oncelik)] = satir.getBoundingClientRect().height;
+      }
+      setSigan(siganSatirSayisi(yukseklikler, liste.getBoundingClientRect().height, parseFloat(getComputedStyle(liste).rowGap) || 0));
+    };
+    olc();
+    if (typeof ResizeObserver === 'undefined') return;
+    const izleyici = new ResizeObserver(olc);
+    izleyici.observe(liste);
+    /* Yazı tipi gelince satır yüksekliği değişebiliyor. */
+    for (const satir of Array.from(liste.children)) izleyici.observe(satir);
+    return () => izleyici.disconnect();
+  }, [satirlar]);
   if (satirlar.length === 0) return null;
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:absolute lg:inset-0">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
           <CalendarClock className="h-4.5 w-4.5 text-rose-600" aria-hidden /> Kariyer Takvimi
@@ -1055,12 +1105,16 @@ const KariyerTakvimi: React.FC<{
           Tümünü Gör
         </a>
       </div>
-      <ul className="mt-3 space-y-1">
+      <ul ref={listeRef} className="relative mt-3 flex min-h-0 flex-1 flex-col gap-1">
         {satirlar.map((s) => {
           const p = tarihParcalari(s.tarih);
           const uyari = sonGunUyarisi(s, bugun);
           return (
-            <li key={s.anahtar}>
+            <li
+              key={s.anahtar}
+              data-oncelik={s.oncelik}
+              className={`shrink-0 ${s.oncelik >= TAKVIM_TEMEL_SATIR ? 'max-lg:hidden' : ''} ${s.oncelik >= sigan ? 'lg:invisible lg:absolute lg:inset-x-0 lg:top-0' : ''}`}
+            >
               <a href={s.href} onClick={tik(s.href)} className={`-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 ${uyari ? 'bg-rose-50 hover:bg-rose-100' : 'hover:bg-slate-50'} ${ODAK_HALKASI}`}>
                 {p && (
                   <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl ${uyari ? 'bg-rose-600 text-white' : 'bg-blue-50 text-blue-700'}`}>
@@ -1133,7 +1187,7 @@ const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
             >
               <span className="relative z-10 flex min-w-0 flex-col pr-16">
                 <span className="block text-sm font-bold text-slate-900">{baslik}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-slate-500">{aciklama}</span>
+                <span className="mt-0.5 block text-[13px] leading-snug text-slate-600">{aciklama}</span>
               </span>
               <picture aria-hidden className="pointer-events-none absolute bottom-1.5 right-1.5">
                 <source type="image/avif" srcSet={`${kok}-128.avif 1x, ${kok}-256.avif 2x`} />

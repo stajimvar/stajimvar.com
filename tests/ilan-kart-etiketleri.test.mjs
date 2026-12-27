@@ -36,6 +36,11 @@ test('en fazla iki etiket, önem sırasıyla; uzun dönem yalnız açık alandan
   assert.deepEqual(idler({ term: 'Long-term 2026' }), ['uzun-donem']);
 });
 
+test('haric tutulan etiket sınırdan önce eleniyor', () => {
+  const ilan = { featured: true, applicationDeadline: '2026-12-24', postedAt: '2026-12-22T00:00:00Z', ilanTipi: 'uzun_donem' };
+  assert.deepEqual(idler(ilan, { haric: ['yeni', 'son-cagri'] }), ['one-cikan', 'uzun-donem']);
+});
+
 test('Başvuruldu yalnız kendi, geri çekilmemiş, site içi başvuruda', () => {
   const ilan = { id: 'i1', applicationMethod: 'internal' };
   const kayit = (ek) => [{ listingId: 'i1', studentId: 'u1', status: 'submitted', ...ek }];
