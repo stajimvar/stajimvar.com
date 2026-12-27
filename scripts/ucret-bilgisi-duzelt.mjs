@@ -58,8 +58,8 @@ const kuru = process.argv.includes('--kuru');
   açılırındaki "Maastricht (2)" idi. Şehir adı, ilanı ücretli
   gösteriyordu.
 */
-const UCRETLI = /ucretli staj|\bmaas\b|\bburs\b|burslu|bursiyer|stipend|yemek ve yol|paid internship/;
-const UCRETSIZ = /ucretsiz staj|unpaid/;
+const UCRETLI = /ucretli staj|\bmaas\b|\bburs\b|burslu|bursiyer|stipend|yemek ve yol|paid internship|competitive (salary|compensation)|\bvergutung\b/;
+const UCRETSIZ = /ucretsiz staj|unpaid|ohne vergutung|unvergutet/;
 
 function katla(metin) {
   return (metin || '')
