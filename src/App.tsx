@@ -377,6 +377,10 @@ const KariyerMerkezleriSayfasi = React.lazy(() =>
 const GomuluStajGunu = React.lazy(() =>
   import('./components/GomuluStajGunu').then((m) => ({ default: m.GomuluStajGunu }))
 );
+/* Gömülebilir staj ilanları (27 Aralık 2026) — üst çubuksuz, kariyer merkezlerinin <iframe>'i için. */
+const GomuluStajIlanlari = React.lazy(() =>
+  import('./components/GomuluStajIlanlari').then((m) => ({ default: m.GomuluStajIlanlari }))
+);
 /* Staj ilanları raporu (28 Kasım 2026) — canlı istatistik, lib/staj-raporu. */
 const BasvuruTakvimiSayfasi = React.lazy(() =>
   import('./components/BasvuruTakvimi').then((m) => ({ default: m.BasvuruTakvimiSayfasi }))
@@ -4423,6 +4427,13 @@ function Uygulama({
     GÖMÜLÜ ARAÇ: kabuk (üst çubuk, alt bilgi, giriş penceresi) YOK — başka
     sitenin çerçevesinde yalnız araç görünsün.
   */
+  if (temizYol === '/gomulu/staj-ilanlari') {
+    return (
+      <React.Suspense fallback={null}>
+        <GomuluStajIlanlari />
+      </React.Suspense>
+    );
+  }
   if (temizYol === '/gomulu/staj-gunu-hesaplama') {
     return (
       <React.Suspense fallback={null}>
