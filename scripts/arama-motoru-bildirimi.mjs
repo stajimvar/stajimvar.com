@@ -37,6 +37,18 @@
     Son 24 saatte gönderilen sayılıp GUNLUK_SINIR'dan düşülüyor. Sıra:
     kapananlar, açılanlar, güncellenenler. Kalan bir sonraki koşuya.
 
+  İLAN DIŞI SAYFALAR YALNIZ INDEXNOW'A (27 Aralık 2026)
+    Rehber, fırsat, bölüm, şirket, üniversite ve konu sayfaları (canlı
+    sitemap-sayfalar.xml, ~320 adres) Bing'e hiç bildirilmiyordu; Bing
+    onları yalnız harita taramasıyla buluyordu. Artık yeni sayfa ve
+    `lastmod`'u ilerleyen sayfa IndexNow'a gidiyor, haritadan çıkan sayfa
+    da bir kez (Bing yeniden tarayıp 404'ü görsün). GOOGLE'A GİTMİYOR:
+    Indexing API yalnız JobPosting içindir. Kayıtlar aynı tabloda,
+    `google_at` boş; ilan planı yalnız /ilan/ kayıtlarına bakıyor, yoksa
+    sayfa kayıtları "kapanan ilan" sanılırdı. Sayfa haritası
+    EN_AZ_SAYFA'dan kısaysa bu adım atlanıyor: bozuk harita toplu
+    kaldırma bildirimi göndermesin.
+
   Durum `arama_motoru_bildirimleri` tablosunda; aynı adres aynı durum için
   ikinci kez gönderilmiyor. Günlüğe yalnız sayılar yazılıyor.
 
@@ -50,6 +62,8 @@ import { createClient } from '@supabase/supabase-js';
 const SITE = 'https://stajimvar.com';
 const INDEXNOW_ANAHTARI = '15a32ef303211026dd5f27e4dd7eda66';
 const GUNLUK_SINIR = 180;
+/* Sayfa haritası bundan kısaysa bozuk sayılıyor (canlıda ~320). */
+export const EN_AZ_SAYFA = 100;
 const kuru = process.argv.includes('--kuru');
 
 const KOK = path.resolve(import.meta.dirname, '..');
@@ -136,6 +150,63 @@ export function haritaOku(xml) {
 
 const gun = (t) => (t ? String(t).slice(0, 10) : null);
 
+export const ilanAdresiMi = (url) => url.startsWith(`${SITE}/ilan/`);
+
+/**
+ * İlan dışı sayfalar için IndexNow planı. harita: Map(adres → lastmod).
+ * yeni: hiç bildirilmemiş ya da IndexNow'a gitmemiş; guncellenen: lastmod
+ * son bildirilenden yeni; kaldirilan: açık bildirilmiş ama haritada yok.
+ */
+export function sayfaPlani(harita, kayitlar) {
+  const sayfaKayitlari = kayitlar.filter((k) => !ilanAdresiMi(k.url));
+  const kayit = new Map(sayfaKayitlari.map((k) => [k.url, k]));
+  const yeni = [];
+  const guncellenen = [];
+  for (const [u, lastmod] of harita) {
+    if (ilanAdresiMi(u)) continue;
+    const k = kayit.get(u);
+    if (!k || k.durum !== 'acik' || !k.indexnow_at) {
+      yeni.push(u);
+      continue;
+    }
+    const bildirilen = k.bildirilen_lastmod || gun(k.indexnow_at);
+    if (lastmod && lastmod > bildirilen) guncellenen.push(u);
+  }
+  const kaldirilan = sayfaKayitlari.filter((k) => k.durum === 'acik' && !harita.has(k.url)).map((k) => k.url);
+  return { yeni, guncellenen, kaldirilan };
+}
+
+async function sayfalariBildir(db, kayitlar) {
+  const yanit = await fetch(`${SITE}/sitemap-sayfalar.xml`);
+  if (!yanit.ok) {
+    console.warn(`Sayfa haritası okunamadı (HTTP ${yanit.status}); sayfa bildirimi atlandı.`);
+    return;
+  }
+  const harita = haritaOku(await yanit.text());
+  if (harita.size < EN_AZ_SAYFA) {
+    console.warn(`Sayfa haritasında yalnız ${harita.size} adres var; bozuk olabilir, sayfa bildirimi atlandı.`);
+    return;
+  }
+  const { yeni, guncellenen, kaldirilan } = sayfaPlani(harita, kayitlar);
+  const gidecek = [...yeni, ...guncellenen, ...kaldirilan];
+  console.log(
+    `Sayfa: ${harita.size} · IndexNow'a gidecek: ${yeni.length} yeni, ${guncellenen.length} güncellenen, ${kaldirilan.length} kaldırılan`,
+  );
+  if (kuru || gidecek.length === 0) return;
+  /* IndexNow tek istekte 10.000 adres alıyor. */
+  const tamam = await indexNowBildir(gidecek);
+  console.log(`Sayfa IndexNow: ${tamam ? 'kabul' : 'REDDEDİLDİ'}`);
+  /* Reddedildiyse kayıt yazılmıyor: sonraki koşuda yeniden denenecek. */
+  if (!tamam) return;
+  const simdi = new Date().toISOString();
+  const satirlar = [
+    ...[...yeni, ...guncellenen].map((url) => ({ url, durum: 'acik', bildirilen_lastmod: harita.get(url) || null })),
+    ...kaldirilan.map((url) => ({ url, durum: 'kapali', bildirilen_lastmod: null })),
+  ].map((r) => ({ ...r, google_at: null, indexnow_at: simdi, son_hata: null, guncellendi_at: simdi }));
+  const { error } = await db.from('arama_motoru_bildirimleri').upsert(satirlar);
+  if (error) throw new Error(`Sayfa bildirim kaydı yazılamadı: ${error.message}`);
+}
+
 /**
  * acik: Set ya da Map(adres → lastmod). Map verilirse güncellenenler de çıkıyor.
  */
@@ -179,8 +250,16 @@ async function main() {
   const acik = haritaOku(await harita.text());
   if (acik.size === 0) throw new Error('İlan haritası boş — kapanış bildirimi yanlışlıkla toplu gitmesin diye durduruldu.');
 
-  const { data: kayitlar, error } = await db.from('arama_motoru_bildirimleri').select('url, durum, google_at, bildirilen_lastmod');
+  const { data: tumKayitlar, error } = await db
+    .from('arama_motoru_bildirimleri')
+    .select('url, durum, google_at, indexnow_at, bildirilen_lastmod');
   if (error) throw new Error(`Bildirim kaydı okunamadı: ${error.message}`);
+
+  /* İlan dışı sayfalar önce ve yalnız IndexNow'a; ilan kotasını etkilemiyor. */
+  await sayfalariBildir(db, tumKayitlar);
+
+  /* İlan planı YALNIZ ilan kayıtlarıyla: sayfa kayıtları "kapanan ilan" sanılmasın. */
+  const kayitlar = tumKayitlar.filter((k) => ilanAdresiMi(k.url));
 
   const { acilan, kapanan, guncellenen } = bildirimPlani(acik, kayitlar);
   const sira = [
