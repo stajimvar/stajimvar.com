@@ -36,6 +36,7 @@
 import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
 import { RAPOR_YOLU, RAPOR_BASLIGI, RAPOR_H1, raporOzetCumlesi, raporHtml } from '../src/lib/staj-sezonu.mjs';
 import { BELGELER_YOLU, BELGELER_BASLIGI, BELGELER_H1, BELGELER_OZETI, belgelerHtml } from '../src/lib/staj-belgeleri.mjs';
+import { ELCI_YOLU, ELCI_BASLIGI, ELCI_H1, ELCI_OZETI, elciHtml } from '../src/lib/kampus-elcisi.mjs';
 import {
   UNIVERSITE_STAJ_YOLU,
   UNIVERSITE_LISTE_BASLIGI,
@@ -1663,6 +1664,8 @@ async function main() {
     [RAPOR_YOLU, RAPOR_BASLIGI, raporOzetCumlesi(SEZON_2027), RAPOR_H1],
     /* Staj belgeleri şablonları (27 Aralık 2026): veri data/staj-belgeleri.json, metin lib/staj-belgeleri.mjs. */
     [BELGELER_YOLU, BELGELER_BASLIGI, BELGELER_OZETI, BELGELER_H1],
+    /* Kampüs elçileri (28 Aralık 2026): metin lib/kampus-elcisi.mjs. */
+    [ELCI_YOLU, ELCI_BASLIGI, ELCI_OZETI, ELCI_H1],
     [UNIVERSITE_STAJ_YOLU, UNIVERSITE_LISTE_BASLIGI, UNIVERSITE_LISTE_OZETI, UNIVERSITE_LISTE_H1],
     ['/staj-programlari', 'Büyük işverenlerde staj başvurusu | StajımVar', 'Aselsan, TUSAŞ, Turkcell, Tüpraş ve diğerleri stajı kendi kariyer sayfasından alıyor. Doğrulanmış başvuru adresleri.', 'Büyük işverenlerde staj'],
     ['/isveren/ilan-ver', 'Stajyer ilanı ver | StajımVar', 'Staj ilanı yayınlamak ücretsiz. Şirket sayfanızı sahiplenin, ilanlarınızı kendiniz girin.', 'Stajyer ilanı ver'],
@@ -1731,6 +1734,7 @@ async function main() {
     '/staj-takvimi': takvimHtml(STAJ_TAKVIMI),
     [RAPOR_YOLU]: raporHtml(SEZON_2027),
     [BELGELER_YOLU]: belgelerHtml(STAJ_BELGELERI),
+    [ELCI_YOLU]: elciHtml(),
     [UNIVERSITE_STAJ_YOLU]: universiteListesiHtml(UNIVERSITE_STAJLARI),
     '/isveren/ilan-ver': merkezListeleri.isverenGirisi,
     '/universite-kariyer-merkezleri': merkezListeleri.kariyerMerkezleri,

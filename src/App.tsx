@@ -133,6 +133,8 @@ import { SAYFA_GENISLIGI } from './lib/duzen';
 import { basvuruBasladiBildir, cikisiDinle, sayfaBildir } from './lib/izleme.mjs';
 import { PAYLASIM_SURUMU } from './lib/basvuru-durumu.mjs';
 import { listeTanimi } from './lib/seo/sehir-sayfalari.mjs';
+import { ELCI_YOLU, bekleyenElciKodu, elciKoduBitti, elciKoduYakala, elciKodunuUnut } from './lib/kampus-elcisi.mjs';
+import { elciDavetiniKaydet } from './lib/queries/kampus-elcisi';
 
 /*
   GECİKMELİ YÜKLEME
@@ -388,6 +390,13 @@ const BasvuruTakvimiSayfasi = React.lazy(() =>
 /* Staj belgeleri şablonları (27 Aralık 2026) — data/staj-belgeleri.json, lib/staj-belgeleri. */
 const StajBelgeleriSayfasi = React.lazy(() =>
   import('./components/StajBelgeleri').then((m) => ({ default: m.StajBelgeleriSayfasi }))
+);
+/* Kampüs elçileri (28 Aralık 2026) — lib/kampus-elcisi, migrations/20270408010000. */
+const KampusElcisiSayfasi = React.lazy(() =>
+  import('./components/KampusElcisi').then((m) => ({ default: m.KampusElcisiSayfasi }))
+);
+const KampusElcileriYonetim = React.lazy(() =>
+  import('./components/yonetim/KampusElcileri').then((m) => ({ default: m.KampusElcileri }))
 );
 /* Üniversite staj rehberleri (27 Aralık 2026) — data/universite-stajlari.json, lib/universite-staj. */
 const UniversiteStajListesiSayfasi = React.lazy(() =>
@@ -769,6 +778,38 @@ function Uygulama({
   /** Supabase oturumu. null = ziyaretçi. */
   const [session, setSession] = useState<AuthResult | null>(ilkOturum);
   const [sessionReady, setSessionReady] = useState(Boolean(ilkOturum));
+
+  /*
+    KAMPÜS ELÇİSİ DAVETİ (28 Aralık 2026): ?elci=KOD hangi sayfada gelirse
+    gelsin 30 gün tarayıcıda tutuluyor; öğrenci oturumu açılınca bir kez
+    sunucuya bildiriliyor. Sayıp saymamaya sunucu karar veriyor (yeni
+    hesap mı, elçinin kendisi mi). Ağ hatasında kod tutuluyor.
+  */
+  React.useEffect(() => {
+    try {
+      elciKoduYakala(window.location.search, window.localStorage);
+    } catch {
+      /* depo kapalı olabilir */
+    }
+  }, []);
+  React.useEffect(() => {
+    if (session?.role !== 'student') return;
+    let depo: Storage | null = null;
+    try {
+      depo = window.localStorage;
+    } catch {
+      return;
+    }
+    const kod = bekleyenElciKodu(depo);
+    if (!kod) return;
+    elciDavetiniKaydet(kod)
+      .then((sonuc) => {
+        if (elciKoduBitti(sonuc)) elciKodunuUnut(depo);
+      })
+      .catch(() => {
+        /* bir sonraki oturumda yeniden denenir */
+      });
+  }, [session?.userId, session?.role]);
   /** Giriş yapmış öğrencinin gerçek profili. */
   const [student, setStudent] = useState<StudentProfile | null>(null);
   /*
@@ -3699,6 +3740,18 @@ function Uygulama({
     vermiyor -- satirlari RLS yalniz yoneticiye veriyor ve karari
     `bolum_talebini_karara_bagla` security definer RPC'si yaziyor.
   */
+  if (temizYol === '/yonetim/kampus-elcileri') {
+    return (
+      <AdminRouteGate authenticated={isLoggedIn} isAdmin={isAdmin} onLogin={handleOpenLogin}>
+        <React.Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+          <YonetimSarmal yol={temizYol} onNavigate={navigate}>
+            <main className="p-4 sm:p-8"><KampusElcileriYonetim onToast={showToast} /></main>
+          </YonetimSarmal>
+        </React.Suspense>
+      </AdminRouteGate>
+    );
+  }
+
   if (temizYol === '/yonetim/bolum-talepleri') {
     return (
       <AdminRouteGate authenticated={isLoggedIn} isAdmin={isAdmin} onLogin={handleOpenLogin}>
@@ -4456,6 +4509,16 @@ function Uygulama({
   }
   if (temizYol === '/staj-belgeleri') {
     return icerikSayfasi(<StajBelgeleriSayfasi onBack={goHome} onNavigate={navigate} />);
+  }
+  if (temizYol === ELCI_YOLU) {
+    return icerikSayfasi(
+      <KampusElcisiSayfasi
+        onBack={goHome}
+        kullaniciId={session?.userId ?? null}
+        ogrenciMi={session?.role === 'student'}
+        onLogin={() => handleOpenLogin()}
+      />
+    );
   }
   if (temizYol === '/universite-staj') {
     return icerikSayfasi(<UniversiteStajListesiSayfasi onBack={goHome} onNavigate={navigate} />);
