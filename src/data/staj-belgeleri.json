@@ -1,0 +1,133 @@
+{
+  "_aciklama": "Staj belgeleri şablonları (27 Aralık 2026). Tek kaynak: /staj-belgeleri sayfası, ön render ve Word dosyaları (scripts/staj-belgeleri-docx.py) bu dosyadan üretiliyor. Metni burada değiştir, sonra betiği çalıştır.",
+  "belgeler": [
+    {
+      "slug": "staj-basvuru-dilekcesi",
+      "baslik": "Staj başvuru dilekçesi",
+      "kim": "Öğrenci yazar, işyerine verir.",
+      "ne": "İlan açmamış bir şirkete ya da kuruma resmî yoldan staj başvurusu yapmak için. Kamu kurumları çoğu zaman dilekçe istiyor; özel şirketlere aynı metni e-postayla da gönderebilirsin.",
+      "metin": [
+        "[Şirket ya da kurum adı]",
+        "İnsan Kaynakları Müdürlüğüne",
+        "",
+        "[Üniversite adı] [Fakülte/Yüksekokul adı] [Bölüm adı] [sınıf]. sınıf öğrencisiyim. Okulumun öğretim planındaki zorunlu staj kapsamında [başlangıç tarihi] – [bitiş tarihi] tarihleri arasında toplam [gün sayısı] iş günü staj yapmam gerekiyor.",
+        "",
+        "Stajımı kurumunuzun [birim adı] biriminde yapmak istiyorum. Zorunlu stajda sigorta primimi okulum ödüyor. Staj yeri olarak kabul edilmem durumunda okulumun istediği staj kabul belgesini doldurmanız yeterli olacaktır.",
+        "",
+        "Gereğini bilgilerinize arz ederim.",
+        "",
+        "[Tarih]",
+        "[Ad Soyad, imza]",
+        "",
+        "Adres: [Adres]",
+        "Telefon: [Telefon]",
+        "E-posta: [E-posta]",
+        "",
+        "Ekler:",
+        "1. Öğrenci belgesi",
+        "2. Özgeçmiş",
+        "3. Okulun staj başvuru ya da kabul formu (varsa)"
+      ],
+      "ipuclari": [
+        "Sigorta cümlesini yalnız stajın zorunluysa ve primi okulun ödüyorsa bırak; gönüllü stajda sigorta işyerinin sorumluluğunda olabilir.",
+        "Tarihleri okulunun staj dönemine ve iş günü şartına göre yaz."
+      ],
+      "rehber": { "yol": "/rehber/ilan-acmayan-sirkete-nasil-yazilir", "etiket": "İlan açmayan şirkete nasıl yazılır?" }
+    },
+    {
+      "slug": "staj-kabul-yazisi",
+      "baslik": "Staj kabul yazısı",
+      "kim": "İşyeri kendi antetli kâğıdına alır, imzalar ve kaşeler.",
+      "ne": "Okulun serbest biçimli kabul yazısı istediği durumda. İşyerine taslak olarak gönder; yazmak zorunda kalmasınlar. Okulun kendi formu varsa onu kullan.",
+      "metin": [
+        "[Üniversite adı]",
+        "[Fakülte/Yüksekokul adı] [Bölüm adı] Bölüm Başkanlığına",
+        "",
+        "Bölümünüz [sınıf]. sınıf öğrencisi [Ad Soyad] ([öğrenci no]), [başlangıç tarihi] – [bitiş tarihi] tarihleri arasında, toplam [gün sayısı] iş günü, haftada [gün sayısı] gün olmak üzere şirketimizin [birim adı] biriminde zorunlu stajını yapmak üzere kabul edilmiştir. Staj süresince öğrenciden [Ad Soyad, unvan] sorumlu olacaktır.",
+        "",
+        "Bilgilerinize arz ederiz.",
+        "",
+        "[Tarih]",
+        "[Yetkili adı soyadı, unvan]",
+        "[İmza, kaşe]"
+      ],
+      "ipuclari": [
+        "Kabul yazısındaki tarihlerle okul formundaki tarihler aynı olmalı; farklıysa staj birimi dosyayı geri çeviriyor.",
+        "Bazı okullar imzalı PDF'i kabul ediyor, bazıları ıslak imzalı aslını istiyor; yönergene bak."
+      ],
+      "rehber": { "yol": "/rehber/staj-kabul-yazisi", "etiket": "Staj kabul yazısı nasıl alınır?" }
+    },
+    {
+      "slug": "staj-defteri-gunluk-sayfa",
+      "baslik": "Staj defteri günlük sayfası",
+      "kim": "Öğrenci her gün doldurur, staj sorumlusu imzalar.",
+      "ne": "Okulun kendi staj defteri yoksa ya da günlük notlarını düzenli tutmak için. Okulun hazır defteri varsa onu kullan; bu sayfayı taslak olarak doldurup deftere geçirebilirsin.",
+      "tablo": {
+        "sutunlar": ["Tarih", "Çalışılan birim", "Yapılan iş", "Öğrendiklerim", "Sorumlu imzası"],
+        "bosSatir": 5
+      },
+      "metin": [
+        "Öğrenci: [Ad Soyad] · Öğrenci no: [öğrenci no] · Bölüm: [Bölüm adı]",
+        "İşyeri: [Şirket adı] · Staj sorumlusu: [Ad Soyad, unvan]"
+      ],
+      "ipuclari": [
+        "\"Toplantıya katıldım\" yerine ne öğrendiğini yaz: hangi araçla, hangi sorunu, nasıl çözdün.",
+        "Gizli müşteri ya da şirket bilgisini deftere yazma; genel ifadeyle anlat."
+      ],
+      "rehber": { "yol": "/rehber/staj-defteri-nasil-doldurulur", "etiket": "Staj defteri nasıl doldurulur?" }
+    },
+    {
+      "slug": "stajyer-degerlendirme-formu",
+      "baslik": "Stajyer değerlendirme formu",
+      "kim": "Staj sorumlusu doldurur; öğrenci okula teslim eder.",
+      "ne": "Okulun kendi değerlendirme formu yoksa ya da işyeri hazır bir form isterse. Okul formu varsa her zaman onu kullan.",
+      "tablo": {
+        "sutunlar": ["Ölçüt", "1 (zayıf)", "2", "3", "4", "5 (çok iyi)"],
+        "satirlar": [
+          ["İşe devam ve dakiklik"],
+          ["Verilen işi zamanında tamamlama"],
+          ["Mesleki bilgiyi uygulama"],
+          ["Öğrenme isteği ve soru sorma"],
+          ["Ekip çalışması ve iletişim"],
+          ["İş sağlığı ve güvenliği kurallarına uyum"],
+          ["Genel değerlendirme"]
+        ]
+      },
+      "metin": [
+        "Öğrenci: [Ad Soyad] · Bölüm: [Bölüm adı] · Staj tarihleri: [başlangıç tarihi] – [bitiş tarihi] · Devamsızlık: [gün]",
+        "Staj sorumlusunun görüşü: [kısa değerlendirme]",
+        "[Staj sorumlusu adı soyadı, unvan] · [Tarih] · [İmza, kaşe]"
+      ],
+      "ipuclari": [
+        "Formu stajın son haftasında iste; sorumlunun izinde olduğu güne kalmasın.",
+        "Kapalı zarfta teslim isteyen okullar var; yönergene bak."
+      ],
+      "rehber": { "yol": "/rehber/zorunlu-staj-rehberi", "etiket": "Zorunlu staj rehberi" }
+    },
+    {
+      "slug": "referans-mektubu-talebi",
+      "baslik": "Referans mektubu isteme e-postası",
+      "kim": "Öğrenci staj bitince staj sorumlusuna gönderir.",
+      "ne": "Staj bittikten sonra, sorumlun seni henüz hatırlarken referans mektubu ya da LinkedIn önerisi istemek için.",
+      "metin": [
+        "Konu: Staj referans mektubu ricası",
+        "",
+        "Merhaba [Ad Soyad],",
+        "",
+        "[başlangıç tarihi] – [bitiş tarihi] arasında [birim adı] biriminde yaptığım staj için tekrar teşekkür ederim. Özellikle [somut bir iş ya da proje] üzerinde çalışmak bana çok şey kattı.",
+        "",
+        "[Başvuracağım program ya da iş] için başvuru hazırlıyorum ve stajdaki çalışmalarımı anlatan kısa bir referans mektubu yazabilirseniz çok sevinirim. Son tarih [tarih]. İşinizi kolaylaştırmak için stajda yaptığım işlerin kısa bir listesini ekledim.",
+        "",
+        "Vakit ayırdığınız için teşekkür ederim.",
+        "",
+        "[Ad Soyad]",
+        "[Telefon]"
+      ],
+      "ipuclari": [
+        "Son tarihten en az iki hafta önce iste.",
+        "Yaptığın işlerin 3-5 maddelik listesini ekle; mektubu yazan kişinin işini kolaylaştırır."
+      ],
+      "rehber": { "yol": "/rehber/staj-basvuru-epostasi", "etiket": "Staj başvuru e-postası" }
+    }
+  ]
+}

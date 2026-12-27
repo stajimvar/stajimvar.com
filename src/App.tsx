@@ -381,6 +381,10 @@ const GomuluStajGunu = React.lazy(() =>
 const BasvuruTakvimiSayfasi = React.lazy(() =>
   import('./components/BasvuruTakvimi').then((m) => ({ default: m.BasvuruTakvimiSayfasi }))
 );
+/* Staj belgeleri şablonları (27 Aralık 2026) — data/staj-belgeleri.json, lib/staj-belgeleri. */
+const StajBelgeleriSayfasi = React.lazy(() =>
+  import('./components/StajBelgeleri').then((m) => ({ default: m.StajBelgeleriSayfasi }))
+);
 /* 2027 staj sezonu raporu (26 Aralık 2026) — dondurulmuş veri, lib/staj-sezonu. */
 const StajSezonuRaporuSayfasi = React.lazy(() =>
   import('./components/StajSezonuRaporu').then((m) => ({ default: m.StajSezonuRaporuSayfasi }))
@@ -4424,6 +4428,9 @@ function Uygulama({
   }
   if (temizYol === '/staj-takvimi') {
     return icerikSayfasi(<BasvuruTakvimiSayfasi onBack={goHome} onNavigate={navigate} />);
+  }
+  if (temizYol === '/staj-belgeleri') {
+    return icerikSayfasi(<StajBelgeleriSayfasi onBack={goHome} onNavigate={navigate} />);
   }
   if (temizYol === '/staj-sezonu-2027') {
     return icerikSayfasi(<StajSezonuRaporuSayfasi onBack={goHome} onNavigate={navigate} />);
