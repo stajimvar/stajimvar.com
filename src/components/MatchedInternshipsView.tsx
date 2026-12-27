@@ -141,6 +141,8 @@ import { useIsverenDizini } from '../lib/isveren-olcum';
 import { SirketSeridi, type IlanBolgesi } from './SirketSeridi';
 import { MobilIlanGirisi, MobilIlanSeridi } from './MobilIlanUstu';
 import { basvurulduMu } from '../lib/ilan-kart-etiketleri.mjs';
+import { useDisBasvurular } from '../lib/dis-basvurular';
+import { saklananSuzgecleriAl, suzgecleriSakla } from '../lib/suzgec-donusu.mjs';
 import { fetchOnayliSirketler } from '../lib/queries/anasayfa';
 import { ListingLogo } from './ListingLogo';
 import { listingSlug } from '../lib/slug';
@@ -1887,10 +1889,30 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   );
   const seciliIlanaGit = (ilan: InternshipListing) => {
     const kayit = matchedData.find((x) => x.listing.id === ilan.id);
-    if (!kayit) return;
     yeriniYaz(ilan.id);
-    onViewDetails(kayit.listing, kayit.match);
+    /* Benzerden gelen ilan, ülke değişince katalogda olmayabilir. */
+    onViewDetails(kayit?.listing ?? ilan, kayit?.match ?? calculateInternshipMatch(student, ilan));
   };
+  /* Benzer ilanların adayları: süzgeçten bağımsız, yüklü katalog. */
+  const katalogIlanlari = useMemo(() => matchedData.map((x) => x.listing), [matchedData]);
+  const disBasvurular = useDisBasvurular(anaGiris ? null : (student?.id ?? null));
+  const basvurdun = (ilan: InternshipListing) =>
+    basvurulduMu(ilan, student?.id, applications) || disBasvurular.has(ilan.id);
+  /*
+    DAHA FAZLA FİLTRE (28 Aralık 2026, kullanıcı onayı): geniş ekranda dört
+    grup açık duruyor, ötekiler tek düğmenin arkasında. Gizli grupta seçim
+    varsa düğme sayısını yazıyor: liste görünmeyen bir nedenle daralmasın.
+  */
+  const gizliSecimSayisi =
+    seciliAlanlar.length +
+    selectedCompanies.length +
+    (dateRange !== 'all' ? 1 : 0) +
+    (sonBasvuruSecimi !== 'all' ? 1 : 0) +
+    (donem ? 1 : 0) +
+    (onlyMandatory ? 1 : 0) +
+    (onlyVoluntary ? 1 : 0) +
+    (onlyPaid ? 1 : 0);
+  const [dahaFazlaFiltre, setDahaFazlaFiltre] = useState(gizliSecimSayisi > 0);
   /*
     /staj-ilanlari masaüstü süzgeç sırası (22 Aralık 2026 tasarımı). Sınıf
     adları DÜZ METİN: Tailwind yalnız kaynakta gördüğü sınıfı üretiyor,
@@ -1902,13 +1924,14 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         tur: 'lg:order-1',
         konum: 'lg:order-2',
         calisma: 'lg:order-3',
-        alan: 'lg:order-4',
-        sirket: 'lg:order-5',
-        bolum: 'lg:order-6',
+        bolum: 'lg:order-4',
+        /* 5: "Daha fazla filtre". Altındakiler kapalıyken yalnız geniş ekranda gizli. */
+        alan: dahaFazlaFiltre ? 'lg:order-6' : 'lg:hidden',
+        sirket: dahaFazlaFiltre ? 'lg:order-7' : 'lg:hidden',
         /* Son Başvuru Tarihi ile aynı sıra; kaynakta önce olduğu için onun üstünde. */
-        tarih: 'lg:order-7',
-        donem: 'lg:order-8',
-        ozellik: 'lg:order-9',
+        tarih: dahaFazlaFiltre ? 'lg:order-8' : 'lg:hidden',
+        donem: dahaFazlaFiltre ? 'lg:order-9' : 'lg:hidden',
+        ozellik: dahaFazlaFiltre ? 'lg:order-10' : 'lg:hidden',
       };
   /*
     /staj-ilanlari SAĞ SÜTUNU: "Öne Çıkan Şirketler" ve "Yaklaşan Son
@@ -2229,6 +2252,55 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     setSearchQuery('');
     if (acikBolumler.length > 0) bolumSec('');
   };
+
+  /* Kayıtlı aramanın sözleşmesinde (lib/kayitli-arama) karşılığı olmayan seçili süzgeçler. */
+  const kaydedilemeyenSuzgecler = [
+    ilanTipleri.length > 0 && 'Çalışma türü',
+    selectedCity === 'diger' && 'Şehir: Diğer',
+    seciliAlanlar.length > 0 && 'Sektör',
+    sonBasvuruSecimi !== 'all' && 'Son başvuru tarihi',
+    donem && `Dönem: ${donem}`,
+    uygunAcik && 'Sana uygun',
+    minMatchScore > 0 && 'Uyum puanı eşiği',
+    subTab !== 'all' && 'Görünüm sekmesi',
+  ].filter((ad): ad is string => Boolean(ad));
+  /* Varsayılan "Türkiye" bir süzgeç sayılmıyor; seçilen yurt dışı ya da ülke sayılıyor. */
+  const aramaEtkin = panelSuzgecSayisi > 0 || subTab !== 'all' || seciliBolge === 'yurtdisi' || (seciliBolge === null && countrySelection !== 'all');
+  const kaydetSatiriVar = Boolean(!anaGiris && genisEkran && onToast && aramaEtkin);
+  /*
+    GİRİŞTEN DÖNÜNCE SÜZGEÇLER: Google girişi sayfayı baştan açıyor ve
+    paneldeki seçimler adreste değil. Giriş istenirken bu sekmede saklanıyor,
+    giriş yapan öğrencinin süzgeçsiz listesine bir kez geri konuyor.
+  */
+  const aramaKaydetGirisi = () => {
+    suzgecleriSakla({
+      selectedCity, workTypes, dateRange, sonBasvuruSecimi, selectedCompanies, seciliAlanlar,
+      ilanTipleri, onlyMandatory, onlyVoluntary, donem, onlyPaid,
+    });
+    onAramaKaydetGirisi?.();
+  };
+  useEffect(() => {
+    if (anaGiris || !student?.id) return;
+    const s = saklananSuzgecleriAl<{
+      selectedCity: string; workTypes: string[]; dateRange: typeof dateRange; sonBasvuruSecimi: typeof sonBasvuruSecimi;
+      selectedCompanies: string[]; seciliAlanlar: string[]; ilanTipleri: string[]; onlyMandatory: boolean;
+      onlyVoluntary: boolean; donem: string; onlyPaid: boolean;
+    }>();
+    /* Sayfa yenilenmediyse seçimler zaten yerinde; sonradan değiştirilen de ezilmiyor. */
+    if (!s || acikSuzgecSayisi > 0 || ilanTipleri.length > 0) return;
+    setSelectedCity(s.selectedCity);
+    setWorkTypes(s.workTypes);
+    setDateRange(s.dateRange);
+    setSonBasvuruSecimi(s.sonBasvuruSecimi);
+    setSelectedCompanies(s.selectedCompanies);
+    setSeciliAlanlar(s.seciliAlanlar);
+    setIlanTipleri(s.ilanTipleri);
+    setOnlyMandatory(s.onlyMandatory);
+    setOnlyVoluntary(s.onlyVoluntary);
+    setDonem(s.donem);
+    setOnlyPaid(s.onlyPaid);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [student?.id]);
 
   const calismaSec = (tur: string) =>
     setWorkTypes((o) => (o.includes(tur) ? o.filter((x) => x !== tur) : [...o, tur]));
@@ -2703,17 +2775,20 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           getirirdi. Sözleşme alanı taşıyana kadar düğme yok. Son başvuru
           süzgeci ve "Sana Uygun" için de aynısı geçerli.
 
-          /staj-ilanlari masaüstünde düğme panelin EN ALTINDA ve sade
-          (22 Aralık 2026 tasarımında yok ama çalışan özellik, kalıyor).
+          /staj-ilanlari geniş ekranında düğme burada DEĞİL, "N ilan"
+          satırında (28 Aralık 2026); ekranda tek tane. Orada düğme bu
+          süzgeçlerle de duruyor, kaydedilemeyeni adıyla söylüyor.
         */}
-        {onToast && seciliAlanlar.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && (
-          <div className={anaGiris ? 'px-3 pb-3' : 'px-3 pb-3 lg:order-last lg:border-t lg:border-gray-100 lg:pt-3 lg:empty:hidden'}>
+        {onToast && (anaGiris || !genisEkran) && seciliAlanlar.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && (
+          <div className="px-3 pb-3">
             <AramayiKaydet
               sade={!anaGiris}
               filtreler={kanonikFiltreler}
+              kaydedilemeyen={kaydedilemeyenSuzgecler}
               studentId={student?.id ?? null}
               onToast={onToast}
-              onGirisGerekli={() => onAramaKaydetGirisi?.()}
+              onGirisGerekli={aramaKaydetGirisi}
+              onNavigate={onNavigate}
             />
           </div>
         )}
@@ -2789,6 +2864,20 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             Başka bölüm isteyen ilanlar çıkar. Bölümünü yazan ilanlar önce gelir; bölüm yazmayan ilanlar "{BOLUM_YOK}" başlığıyla sonra, bölümüne yakın olanlar üstte.
           </p>
         </FiltreBlogu>
+
+        {!anaGiris && (
+          <div className="hidden px-5 py-3 lg:order-5 lg:block">
+            <button
+              type="button"
+              aria-expanded={dahaFazlaFiltre}
+              onClick={() => setDahaFazlaFiltre((o) => !o)}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-3 text-sm font-bold text-blue-700 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            >
+              {dahaFazlaFiltre ? 'Daha az filtre' : 'Daha fazla filtre'}
+              {!dahaFazlaFiltre && gizliSecimSayisi > 0 && ` (${gizliSecimSayisi} seçili)`}
+            </button>
+          </div>
+        )}
 
         {alanSecenekListesi.length > 0 && (
           <FiltreBlogu baslik="Alan" masaustuBaslik={anaGiris ? 'Alan / Departman' : 'Sektör'} ikon={<BookOpen />} sinif={anaGiris ? 'lg:-order-2' : SIRA.alan} varsayilanAcik={anaGiris || seciliAlanlar.length > 0}>
@@ -3131,7 +3220,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
 
         {/* ---- son başvuru tarihi: yalnız /staj-ilanlari masaüstü ---- */}
         {!anaGiris && (
-          <FiltreBlogu baslik="Son Başvuru Tarihi" ikon={<Calendar />} varsayilanAcik={false} sinif="hidden lg:order-7 lg:block">
+          <FiltreBlogu baslik="Son Başvuru Tarihi" ikon={<Calendar />} varsayilanAcik={false} sinif={dahaFazlaFiltre ? 'hidden lg:order-8 lg:block' : 'hidden'}>
             <div className="space-y-0.5">
               <SecenekSatiri tip="radio" etiket="Tümü" secili={sonBasvuruSecimi === 'all'} onChange={() => setSonBasvuruSecimi('all')} />
               {SON_BASVURU_SECENEKLERI.map((a) => {
@@ -3266,8 +3355,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           özellikleri"ndeki kutuda kalıyor. Ücretli ilan yoksa (ve seçili
           değilse) çizilmiyor: basınca boş liste açan bir anahtar yanıltırdı.
         */}
-        {!anaGiris && (paidCount > 0 || onlyPaid) && (
-          <div className="hidden items-center gap-3 px-5 py-3 lg:order-10 lg:flex">
+        {!anaGiris && dahaFazlaFiltre && (paidCount > 0 || onlyPaid) && (
+          <div className="hidden items-center gap-3 px-5 py-3 lg:order-11 lg:flex">
             <DollarSign aria-hidden className="h-5 w-5 shrink-0 text-gray-700" />
             <span id="ucretli-anahtari-etiket" className="flex-1 text-[15px] font-bold text-gray-900">
               Ücretli İlanlar
@@ -4017,11 +4106,22 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 </button>
               )}
               {/* 430 px'lik sütunda bölge hapları satırı dolduruyor: sayı ve sıralama kendi satırında. */}
-              <div className={yanAyrinti ? 'mt-1 flex w-full items-center gap-1.5' : 'ml-auto flex shrink-0 items-center gap-1.5'}>
+              <div className={yanAyrinti || kaydetSatiriVar ? 'mt-1 flex w-full flex-wrap items-center justify-end gap-1.5' : 'ml-auto flex shrink-0 items-center gap-1.5'}>
               {yanAyrinti && sonucSayisi !== null && (
                 <p aria-hidden className="mr-auto pl-1 text-sm font-semibold text-slate-700 tabular-nums">
                   {sonucSayisi.toLocaleString('tr-TR')} ilan
                 </p>
+              )}
+              {kaydetSatiriVar && onToast && (
+                <AramayiKaydet
+                  hap
+                  filtreler={kanonikFiltreler}
+                  kaydedilemeyen={kaydedilemeyenSuzgecler}
+                  studentId={student?.id ?? null}
+                  onToast={onToast}
+                  onGirisGerekli={aramaKaydetGirisi}
+                  onNavigate={onNavigate}
+                />
               )}
               {/*
                 Genişliği SEÇİLİ seçeneğin yazısı belirliyor: çıplak `select`
@@ -4381,7 +4481,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     kayitli={kayitliIlanlar.has(listing.id)}
                     onKaydet={kartKaydet}
                     girisGerekli={girisGerekli}
-                    basvuruldu={basvurulduMu(listing, student?.id, applications)}
+                    basvuruldu={basvurdun(listing)}
                     onayli={sirketOnayli(listing)}
                   />
                   ) : (
@@ -4403,7 +4503,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     yatay={!anaGiris}
                     sade={!anaGiris}
                     onayli={!anaGiris && sirketOnayli(listing)}
-                    basvuruldu={!anaGiris && basvurulduMu(listing, student?.id, applications)}
+                    basvuruldu={!anaGiris && basvurdun(listing)}
                     cografyaEtiketi={seciliBolge === 'tumu'}
                   />
                   )}
@@ -4569,6 +4669,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 onKaydet={kartKaydet}
                 girisGerekli={girisGerekli}
                 onayliMi={sirketOnayli}
+                adaylar={katalogIlanlari}
+                onSec={ilanSec}
               />
             </div>
           )

@@ -1,9 +1,11 @@
 import React from 'react';
-import { ArrowRight, BadgeCheck, Bookmark, Calendar, Check, CheckCircle2, Clock, MapPin, Share2 } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Bookmark, Calendar, Check, ChevronRight, Clock, Eye, MapPin, Share2 } from 'lucide-react';
 import type { InternshipListing } from '../types';
 import { ListingLogo } from './ListingLogo';
 import { ilanBellegi } from '../lib/ilan-ayrinti';
 import { ilanOneki } from '../lib/ilan-bellek';
+import { useBakildi } from '../lib/bakilan-ilanlar-kancasi';
+import { benzerIlanlar } from '../lib/benzer-ilanlar.mjs';
 import { metninBasi, type ilanSecimiKur } from '../lib/ilan-secimi.mjs';
 import { ilaniPaylas } from '../lib/ilan-paylas';
 import { ILAN_TIPI_ETIKETI } from '../lib/ilan-hedefi.mjs';
@@ -44,7 +46,7 @@ function konumMetni(ilan: InternshipListing): string {
   return [...new Set(parcalar)].join(', ');
 }
 
-const HAP = 'inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-medium leading-5';
+const HAP = 'inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-[13px] font-medium leading-5';
 
 /* Ana sayfa kartındaki işaretin aynısı. Ad kısalıyor, işaret kısalmıyor; 16 px, 20 px'lik satırın içinde: sonradan gelince kart uzamıyor. */
 const SirketAdi: React.FC<{ ad: string; onayli: boolean; className: string }> = ({ ad, onayli, className }) => (
@@ -83,6 +85,11 @@ export const KompaktIlanKarti = React.memo<KompaktIlanKartiProps>(function Kompa
 }) {
   const seciliMi = () => secim.oku() === ilan.id;
   const secili = React.useSyncExternalStore(secim.abone, seciliMi, seciliMi);
+  /*
+    BAKTIN: açık olan kart soluk değil, başvurulan da değil ("Başvurdun" daha
+    çok şey söylüyor). Solukluk saydamlık değil, ton: yazı okunur kalıyor.
+  */
+  const bakildi = useBakildi(ilan.id) && !secili && !basvuruldu;
   const konum = konumMetni(ilan);
   /* "Staj" yazılmıyor: listenin çoğu o, ayırt etmiyor. */
   const tur = ilan.ilanTipi && ilan.ilanTipi !== 'staj' ? ILAN_TIPI_ETIKETI[ilan.ilanTipi] : null;
@@ -92,17 +99,17 @@ export const KompaktIlanKarti = React.memo<KompaktIlanKartiProps>(function Kompa
     : kayitli
       ? 'Kayıtlardan çıkar'
       : 'Daha sonra bakmak için kaydet';
-  const notrHap = `${HAP} ${secili ? 'bg-white' : 'bg-slate-100'} text-slate-700`;
+  const notrHap = `${HAP} ${secili || bakildi ? 'bg-white' : 'bg-slate-100'} text-slate-700`;
   return (
     <div
       id={`internship-card-${ilan.id}`}
       className={`group relative flex min-w-0 items-start gap-3 rounded-2xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-blue-600 ${
-        secili ? 'border-blue-600 bg-blue-50' : 'border-gray-200 bg-white hover:border-gray-300'
+        secili ? 'border-blue-600 bg-blue-50' : bakildi ? 'border-gray-200 bg-slate-50 hover:border-gray-300' : 'border-gray-200 bg-white hover:border-gray-300'
       }`}
     >
-      <ListingLogo name={ilan.companyName} logoUrl={ilan.companyLogo || undefined} className="!rounded-[14px] !p-1" />
+      <ListingLogo name={ilan.companyName} logoUrl={ilan.companyLogo || undefined} className={`!rounded-[14px] !p-1 ${bakildi ? 'opacity-60' : ''}`} />
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 break-words pr-9 text-[15px] font-semibold leading-5 text-slate-900">
+        <h3 className={`line-clamp-2 break-words pr-9 text-[15px] font-semibold leading-5 ${bakildi ? 'text-slate-600' : 'text-slate-900'}`}>
           <a
             href={`/ilan/${listingSlug(ilan)}`}
             aria-current={secili ? 'true' : undefined}
@@ -117,13 +124,8 @@ export const KompaktIlanKarti = React.memo<KompaktIlanKartiProps>(function Kompa
           </a>
         </h3>
         <SirketAdi ad={ilan.companyName} onayli={onayli} className="mt-0.5 pr-9 text-[13px]" />
-        {(konum || tur || son || basvuruldu) && (
+        {(konum || tur || son || basvuruldu || bakildi) && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {basvuruldu && (
-              <span className={`${HAP} gap-1 bg-emerald-50 text-emerald-800`}>
-                <CheckCircle2 aria-hidden className="h-3.5 w-3.5" /> Başvuruldu
-              </span>
-            )}
             {konum && (
               <span className={notrHap}>
                 <span className="truncate">{konum}</span>
@@ -134,6 +136,16 @@ export const KompaktIlanKarti = React.memo<KompaktIlanKartiProps>(function Kompa
               <span className={son.yakin ? `${HAP} bg-rose-50 text-rose-700` : son.kalanMetni ? `${HAP} bg-blue-100 text-blue-800` : notrHap}>
                 {!son.bugun && <span className="sr-only">Son başvuru {son.metin} </span>}
                 {son.kalanMetni ?? <span aria-hidden>{son.metin}</span>}
+              </span>
+            )}
+            {basvuruldu && (
+              <span className={`${HAP} gap-1 bg-emerald-100 text-emerald-800`}>
+                <Check aria-hidden className="h-3.5 w-3.5" /> Başvurdun
+              </span>
+            )}
+            {bakildi && (
+              <span className={`${HAP} gap-1 bg-slate-200 text-slate-700`}>
+                <Eye aria-hidden className="h-3.5 w-3.5" /> Baktın
               </span>
             )}
           </div>
@@ -164,14 +176,34 @@ interface IlanYanAyrintiProps {
   onKaydet: (id: string) => void;
   girisGerekli: boolean;
   onayliMi: (satir: InternshipListing) => boolean;
+  /** Benzer ilanların seçildiği ilanlar: sayfanın elindeki satırlar, yeni sorgu yok. */
+  adaylar: readonly InternshipListing[];
+  /** Benzer ilan aynı kutuda açılıyor; listede olmasa da. */
+  onSec: (id: string) => void;
 }
 
 export const IlanYanAyrinti: React.FC<IlanYanAyrintiProps> = ({ secim, bul, kayitlilar, onayliMi, ...kalan }) => {
   const id = React.useSyncExternalStore(secim.abone, secim.oku, secim.oku);
-  const satir = id ? bul(id) : undefined;
+  /* Benzerden açılıp geri dönülen ilan listede olmayabilir; satırı bellekte. */
+  const satir = id ? (bul(id) ?? ilanBellegi.oku(ilanOneki(id))?.ilan) : undefined;
+  /* Basılan bağlantı kutuyla birlikte sökülüyor; odak yeni ilanın başlığına geçiyor. */
+  const benzerdenGelen = React.useRef<string | null>(null);
   if (!satir) return null;
   /* `key`: seçim değişince kutu baştan kuruluyor; iç kaydırma başa dönüyor, eski ilanın geç yanıtı yazılamıyor. */
-  return <SeciliIlan key={satir.id} satir={satir} kayitli={kayitlilar.has(satir.id)} onayli={onayliMi(satir)} {...kalan} />;
+  return (
+    <SeciliIlan
+      key={satir.id}
+      satir={satir}
+      kayitli={kayitlilar.has(satir.id)}
+      onayli={onayliMi(satir)}
+      {...kalan}
+      odaklan={benzerdenGelen.current === satir.id}
+      onSec={(yeni) => {
+        benzerdenGelen.current = yeni;
+        kalan.onSec(yeni);
+      }}
+    />
+  );
 };
 
 const BASLIK = 'text-base font-bold text-slate-900';
@@ -191,8 +223,14 @@ const BilgiKutusu: React.FC<{ Ikon: typeof MapPin; etiket: string; acil?: boolea
 );
 
 const SeciliIlan: React.FC<
-  Omit<IlanYanAyrintiProps, 'secim' | 'bul' | 'kayitlilar' | 'onayliMi'> & { satir: InternshipListing; kayitli: boolean; onayli: boolean }
-> = ({ satir, kayitli, onayli, onIlanaGit, onKaydet, girisGerekli }) => {
+  Omit<IlanYanAyrintiProps, 'secim' | 'bul' | 'kayitlilar' | 'onayliMi'> & { satir: InternshipListing; kayitli: boolean; onayli: boolean; odaklan: boolean }
+> = ({ satir, kayitli, onayli, onIlanaGit, onKaydet, girisGerekli, adaylar, onSec, odaklan }) => {
+  const baslikRef = React.useRef<HTMLHeadingElement>(null);
+  React.useEffect(() => {
+    if (odaklan) baslikRef.current?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const benzerler = React.useMemo(() => benzerIlanlar(satir, adaylar), [satir, adaylar]);
   const [{ ilan, durum }, setAyrinti] = React.useState<{
     ilan: InternshipListing;
     durum: 'yukleniyor' | 'tam' | 'yok' | 'hata';
@@ -260,7 +298,7 @@ const SeciliIlan: React.FC<
           <ListingLogo name={ilan.companyName} logoUrl={ilan.companyLogo || undefined} className="!h-16 !w-16 !rounded-2xl" />
           <div className="min-w-0">
             <SirketAdi ad={ilan.companyName} onayli={onayli} className="text-sm font-medium" />
-            <h2 className="mt-0.5 line-clamp-3 break-words text-xl font-extrabold leading-7 tracking-tight text-slate-950">{ilan.title}</h2>
+            <h2 ref={baslikRef} tabIndex={-1} className="mt-0.5 outline-none line-clamp-3 break-words text-xl font-extrabold leading-7 tracking-tight text-slate-950">{ilan.title}</h2>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-1.5 2xl:gap-2">
@@ -359,6 +397,37 @@ const SeciliIlan: React.FC<
             {ceviri && <p className="mt-1 text-xs text-slate-600">Otomatik Türkçe çeviri; şirketin resmî ilanı esas alınır.</p>}
             <p className="mt-2 whitespace-pre-line break-words text-sm leading-6 text-slate-700">{metin}</p>
           </div>
+        )}
+
+        {/* Metin gelmeden çizilmiyor: gelince aşağı itilirdi. */}
+        {durum !== 'yukleniyor' && benzerler.length > 0 && (
+          <section aria-labelledby="benzer-ilanlar" className="border-t border-gray-100 pt-5">
+            <h3 id="benzer-ilanlar" className={BASLIK}>Benzer ilanlar</h3>
+            <ul className="-mx-2 mt-1">
+              {benzerler.map((b) => (
+                <li key={b.id}>
+                  <a
+                    href={`/ilan/${listingSlug(b)}`}
+                    onClick={(e) => {
+                      if (!duzTik(e)) return;
+                      e.preventDefault();
+                      onSec(b.id);
+                    }}
+                    className={`group flex min-h-11 items-center gap-3 rounded-xl p-2 hover:bg-gray-50 ${ODAK_HALKASI}`}
+                  >
+                    <ListingLogo name={b.companyName} logoUrl={b.companyLogo || undefined} className="!h-12 !w-12 !rounded-xl !p-1" />
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 break-words text-sm font-semibold leading-5 text-slate-900 group-hover:text-blue-700">{b.title}</span>
+                      <span className="block truncate text-[13px] leading-5 text-slate-600">
+                        {[b.companyName, konumMetni(b)].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                    <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-500" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
 

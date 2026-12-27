@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookmarkPlus, ChevronRight } from 'lucide-react';
+import { BookmarkPlus, Check, ChevronRight } from 'lucide-react';
 import {
   aramayiKaydet,
   fetchEslesmeIcinIlanlar,
@@ -45,7 +45,8 @@ export function kaydedilenler(filtreler: unknown): string[] {
   const liste: string[] = [];
   if (f.q) liste.push(`Arama: “${f.q}”`);
   if (f.country === 'remote') liste.push('Uzaktan (Remote)');
-  else if (f.country !== 'all') liste.push(`Ülke: ${f.country}`);
+  else if (f.country !== 'all') liste.push(`Ülke: ${f.country === 'TR' ? 'Türkiye' : f.country}`);
+  if (f.bolge) liste.push('Yurt dışındaki ilanlar');
   if (f.city !== 'all') liste.push(`Şehir: ${f.city}`);
   if (f.workTypes.length) liste.push(`Çalışma biçimi: ${f.workTypes.join(', ')}`);
   if (f.companies.length) liste.push(`Şirket: ${f.companies.join(', ')}`);
@@ -67,7 +68,15 @@ interface AramayiKaydetProps {
   onGirisGerekli: () => void;
   /** Masaüstünde vurgusuz düğme (/staj-ilanlari panelinin altı); telefonda fark yok. */
   sade?: boolean;
+  /** Liste başlığındaki hap ("N ilan" satırı, /staj-ilanlari geniş ekran). */
+  hap?: boolean;
+  /** Şu an seçili olan ama kayıtlı aramanın taşıyamadığı süzgeçlerin adları. */
+  kaydedilemeyen?: readonly string[];
+  /** Verilirse kaydın ardından Ayarlar'daki listeye bağlantı çiziliyor. */
+  onNavigate?: (yol: string) => void;
 }
+
+const KAYITLILAR_YOLU = '/ayarlar/bildirimler';
 
 export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
   filtreler,
@@ -75,7 +84,14 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
   onToast,
   onGirisGerekli,
   sade = false,
+  hap = false,
+  kaydedilemeyen = [],
+  onNavigate,
 }) => {
+  const adKimligi = React.useId();
+  /* Kaydedilen süzgeçlerin imzası: süzgeç değişince "Kaydedildi" kalkıyor. */
+  const imza = JSON.stringify([filtreleriDogrula(filtreler), kaydedilemeyen]);
+  const [kaydedilenImza, setKaydedilenImza] = React.useState<string | null>(null);
   const [acik, setAcik] = React.useState(false);
   const [ad, setAd] = React.useState('');
   /* VARSAYILAN KAPALI. */
@@ -83,7 +99,7 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
   const [kaydediliyor, setKaydediliyor] = React.useState(false);
 
   /* Filtre yoksa işlem hiç çizilmiyor. */
-  if (filtreBosMu(filtreler)) return null;
+  if (filtreBosMu(filtreler) && !(hap && kaydedilemeyen.length > 0)) return null;
 
   const kaydet = async () => {
     if (!studentId) {
@@ -127,6 +143,7 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
         onToast('Arama kaydedildi. Taban işaretlenemedi; ilk özet eski ilanları da içerebilir.');
       }
 
+      setKaydedilenImza(imza);
       setAcik(false);
       setAd('');
       setEposta(false);
@@ -137,25 +154,53 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
     }
   };
 
+  /* Yalnız ülke seçiliyse kaydedilecek bir arama yok: süzgeçlerin hepsi dışarıda kalırdı. */
+  const kaydedilecekVar = kaydedilenler({ ...filtreler, country: 'all' }).length > 0 || Boolean(filtreleriDogrula(filtreler).bolge);
+  const bosKayit = !kaydedilecekVar && kaydedilemeyen.length > 0;
+
+  if (kaydedilenImza === imza) {
+    return (
+      <p role="status" className="inline-flex min-h-11 flex-wrap items-center gap-x-2 text-[13px] font-semibold text-emerald-800">
+        <span className="inline-flex items-center gap-1">
+          <Check aria-hidden className="h-4 w-4" /> Kaydedildi
+        </span>
+        {onNavigate && (
+          <a
+            href={KAYITLILAR_YOLU}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onNavigate(KAYITLILAR_YOLU);
+            }}
+            className="inline-flex min-h-11 items-center rounded-sm text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            Aramalarım
+          </a>
+        )}
+      </p>
+    );
+  }
+
   if (!acik) {
     return (
       <button
         type="button"
-        onClick={() => setAcik(true)}
+        /* Misafir formu doldurup sonra geri çevrilmiyor: önce giriş. */
+        onClick={() => (studentId ? setAcik(true) : onGirisGerekli())}
         /*
           MASAÜSTÜ (10 Ekim 2026, referans tasarım): tam genişlik, açık mavi
           zemin, ince mavi kenarlık ve sağda ok. Telefonda düğme olduğu gibi
           — bütün yeni sınıflar `lg:` önekli.
         */
-        className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-bold text-gray-700 hover:bg-gray-50 cursor-pointer ${
+        className={hap ? 'inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-blue-300 bg-white px-3 text-[13px] font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600' : `inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 text-sm font-bold text-gray-700 hover:bg-gray-50 cursor-pointer ${
           sade
             ? 'lg:border-transparent lg:px-2 lg:font-semibold lg:text-gray-600'
             : 'lg:flex lg:w-full lg:min-h-12 lg:gap-2 lg:border-blue-200 lg:bg-blue-50/60 lg:px-3 lg:text-gray-900 xl:gap-2.5 xl:px-4 lg:hover:bg-blue-50'
         }`}
       >
-        <BookmarkPlus className={sade ? 'h-4 w-4' : 'h-4 w-4 lg:h-5 lg:w-5 lg:text-blue-600'} aria-hidden="true" />
+        <BookmarkPlus className={sade || hap ? 'h-4 w-4' : 'h-4 w-4 lg:h-5 lg:w-5 lg:text-blue-600'} aria-hidden="true" />
         Bu aramayı kaydet
-        {!sade && <ChevronRight className="ml-auto hidden h-4 w-4 shrink-0 text-blue-600 xl:block" aria-hidden="true" />}
+        {!sade && !hap && <ChevronRight className="ml-auto hidden h-4 w-4 shrink-0 text-blue-600 xl:block" aria-hidden="true" />}
       </button>
     );
   }
@@ -171,27 +216,40 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
         görünüm sekmesi), biri listeye özel bir kova (şehirde "diğer").
       */}
       <div className="rounded-xl bg-gray-50 p-3">
-        <p className="text-xs font-bold uppercase tracking-wide text-gray-500">
-          Kaydedilecek filtreler
-        </p>
-        <ul className="mt-1 space-y-0.5 text-xs text-gray-800">
-          {kaydedilenler(filtreler).map((satir) => (
-            <li key={satir} className="break-words">
-              · {satir}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-[11px] leading-relaxed text-gray-600">
-          Kaydedilmeyenler: {KAYDEDILMEYEN_FILTRELER.join(', ')}. Bunlar listeyi nasıl
-          sıraladığını/gösterdiğini belirliyor, hangi ilanların uyduğunu değil.
-        </p>
+        {!bosKayit && (
+          <>
+            <p className="text-[13px] font-bold text-gray-700">
+              Kaydedilecek filtreler
+            </p>
+            <ul className="mb-2 mt-1 space-y-0.5 text-[13px] text-gray-800">
+              {kaydedilenler(filtreler).map((satir) => (
+                <li key={satir} className="break-words">
+                  · {satir}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {kaydedilemeyen.length > 0 ? (
+          <p className="text-[13px] font-semibold leading-relaxed text-amber-800">
+            Seçili ama kaydedilemeyen: {kaydedilemeyen.join(', ')}.{' '}
+            {bosKayit
+              ? 'Geriye kaydedilecek bir filtre kalmıyor; önce şehir, bölüm ya da arama metni gibi bir filtre ekle.'
+              : 'Kayıtlı arama bunlara bakmaz, bu yüzden daha çok ilan gösterir.'}
+          </p>
+        ) : (
+          <p className="text-[13px] leading-relaxed text-gray-600">
+            Kaydedilmeyenler: {KAYDEDILMEYEN_FILTRELER.join(', ')}. Bunlar listeyi nasıl
+            sıraladığını/gösterdiğini belirliyor, hangi ilanların uyduğunu değil.
+          </p>
+        )}
       </div>
 
-      <label className="block text-sm font-semibold text-gray-800" htmlFor="arama-adi">
+      <label className="block text-sm font-semibold text-gray-800" htmlFor={adKimligi}>
         Aramaya bir ad ver <span className="font-normal text-gray-600">(isteğe bağlı)</span>
       </label>
       <input
-        id="arama-adi"
+        id={adKimligi}
         value={ad}
         onChange={(o) => setAd(o.target.value)}
         placeholder="Örn. İstanbul yazılım stajı"
@@ -204,7 +262,7 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
         Kutu işaretli gelseydi kullanıcı istemediği bir aboneliği
         farkında olmadan açardı.
       */}
-      <label className="flex items-start gap-2.5 text-xs leading-relaxed text-gray-700">
+      <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-gray-700">
         <input
           type="checkbox"
           checked={eposta}
@@ -218,7 +276,7 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
         <button
           type="button"
           onClick={kaydet}
-          disabled={kaydediliyor}
+          disabled={kaydediliyor || bosKayit}
           className="inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
         >
           {kaydediliyor ? 'Kaydediliyor…' : 'Aramayı kaydet'}
