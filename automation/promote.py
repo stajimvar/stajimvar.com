@@ -181,9 +181,14 @@ def detect_voluntary_staj(description: str | None) -> bool | None:
 # listesiydi -- "Istanbul, Ankara, Antalya, Adana, Bursa ve Izmir
 # ofisleri". Yani Bursa'daki her ilan "ucretli" olarak isaretlenebilirdi.
 _UCRETLI = re.compile(
-    r"ucretli staj|\bmaas\b|\bburs\b|burslu|bursiyer|stipend|yemek ve yol|paid internship"
+    r"ucretli staj|\bmaas\b|\bburs\b|burslu|bursiyer|stipend|yemek ve yol|paid internship|competitive (salary|compensation)|\bvergutung\b"
 )
-_UCRETSIZ = re.compile(r"ucretsiz staj|unpaid")
+# 27 Aralik 2026: "competitive salary/compensation" ve Almanca "Verguetung"
+# eklendi. Olculdu: 6 acik ilan ucretli oldugunu boyle yaziyordu (Etribes
+# "Verguetung: 2.410 EUR brutto", Allianz "attraktive Verguetung", Evyap,
+# inca, Lucida AI "competitive salary") ama ucret bilgisi bos kaliyordu.
+# "ohne Verguetung" ucretsiz demek; ucretsiz kalibi once bakiliyor.
+_UCRETSIZ = re.compile(r"ucretsiz staj|unpaid|ohne vergutung|unvergutet")
 
 
 def detect_paid(description: str | None) -> bool | None:

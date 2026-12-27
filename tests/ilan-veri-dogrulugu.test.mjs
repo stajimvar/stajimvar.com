@@ -371,3 +371,14 @@ test('"42 şirket kaynağı" yalnız yapılandırılmış ve aktif kaynakları s
     assert.ok(!adlar.includes(k), `${k} eklenmediği hâlde sayıya girmemeli`);
   }
 });
+
+test('ücretli kalıbı "competitive salary" ve "Vergütung"u tanıyor; "ohne Vergütung" ücretsiz (27 Aralık 2026)', () => {
+  const satir = PROMOTE.match(/^\s*r"ucretli staj.*$/m)[0].replace(/^\s*r"/, '').replace(/"\s*$/, '');
+  const kalip = new RegExp(satir);
+  assert.equal(kalip.test('we offer a competitive salary'), true);
+  assert.equal(kalip.test('competitive compensation'), true);
+  assert.equal(kalip.test('vergutung: 2.410 eur brutto'), true);
+  assert.equal(kalip.test('competitive environment'), false);
+  assert.match(PROMOTE, /_UCRETSIZ = re\.compile\(r"ucretsiz staj\|unpaid\|ohne vergutung\|unvergutet"\)/);
+  assert.match(DUZELT, /const UCRETSIZ = \/ucretsiz staj\|unpaid\|ohne vergutung\|unvergutet\/;/);
+});
