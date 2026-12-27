@@ -56,13 +56,31 @@ export async function fetchSonBasvuruIlanlari(adet = 4): Promise<InternshipListi
 /**
  * Verilen şirketlerden yönetici onaylı olanlar (`companies.verified`, herkese
  * açık sütun). Katalog RPC'si bu alanı taşımıyor; tek küçük sorgu, yalnız
- * kartta görünen şirketler için. Hata olursa tik çizilmiyor.
+ * kartta görünen şirketler için. `idler` verilmezse onaylıların tamamı
+ * (liste parça parça gelirken tek istek yetsin). Hata olursa tik çizilmiyor.
  */
-export async function fetchOnayliSirketler(idler: string[]): Promise<Set<string>> {
-  if (idler.length === 0) return new Set();
-  const { data, error } = await supabase.from('companies').select('id').eq('verified', true).in('id', idler);
+export async function fetchOnayliSirketler(idler?: string[]): Promise<Set<string>> {
+  if (idler?.length === 0) return new Set();
+  const sorgu = supabase.from('companies').select('id').eq('verified', true);
+  const { data, error } = await (idler ? sorgu.in('id', idler) : sorgu);
   if (error || !data) return new Set();
   return new Set((data as Array<{ id: string }>).map((s) => s.id));
+}
+
+/**
+ * Aynı işaret, ilan kimliğinden: şehir ve bölüm sayfalarının sorgusu (ön
+ * renderla ortak) şirket kimliğini taşımıyor. Şirket ADIYLA eşlenmiyor, aynı
+ * adlı iki şirket karışmasın. Liste başına tek istek; hata olursa işaret yok.
+ */
+export async function fetchOnayliIlanlar(ilanIdleri: readonly string[]): Promise<Set<string>> {
+  if (ilanIdleri.length === 0) return new Set();
+  const { data, error } = await supabase
+    .from('listings')
+    .select('id, companies!inner ( verified )')
+    .eq('companies.verified', true)
+    .in('id', [...ilanIdleri]);
+  if (error || !data) return new Set();
+  return new Set((data as unknown as Array<{ id: string }>).map((s) => s.id));
 }
 
 /**

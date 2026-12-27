@@ -3,6 +3,7 @@ import type { InternshipListing } from '../types';
 import type { SadeIlan } from './SadeIlanKarti';
 import { IlanYanAyrinti, KompaktIlanKarti } from './IlanYanAyrinti';
 import { toInternshipListing, type ListingRowWithCompany } from '../lib/queries/mappers';
+import { fetchOnayliIlanlar } from '../lib/queries/anasayfa';
 import { useIlanSecimi } from '../lib/ilan-secimi-kancasi';
 import { useKayitliIlanlar } from '../lib/kayitli-ilanlar';
 import { listingSlug } from '../lib/slug';
@@ -25,6 +26,31 @@ const satiraCevir = (ilan: SadeIlan): InternshipListing =>
     ...ilan,
   } as unknown as ListingRowWithCompany);
 
+/**
+ * Şirketi onaylı ilanlar. Yaz stajının satırları `companies.verified`
+ * taşıyor, orada istek yok; ötekilerde listenin tamamı için tek istek.
+ */
+function useOnayliIlanlar(ilanlar: readonly SadeIlan[]): ReadonlySet<string> {
+  const [gelen, setGelen] = React.useState<ReadonlySet<string>>(() => new Set());
+  const satirda = React.useMemo(() => {
+    const onay = (i: SadeIlan) => (i.companies as { verified?: boolean | null } | null)?.verified;
+    return ilanlar.some((i) => onay(i) !== undefined) ? new Set(ilanlar.filter((i) => onay(i) === true).map((i) => i.id)) : null;
+  }, [ilanlar]);
+  /* Anahtar kimliklerden: sayfa yeniden çizilince dizi yenileniyor, aynı liste ikinci kez sorulmasın. */
+  const sorulacak = satirda ? '' : ilanlar.map((i) => i.id).join(',');
+  React.useEffect(() => {
+    if (!sorulacak) return;
+    let iptal = false;
+    fetchOnayliIlanlar(sorulacak.split(','))
+      .then((idler) => !iptal && setGelen(idler))
+      .catch(() => undefined);
+    return () => {
+      iptal = true;
+    };
+  }, [sorulacak]);
+  return satirda ?? gelen;
+}
+
 interface Props {
   ilanlar: readonly SadeIlan[];
   onNavigate: (yol: string) => void;
@@ -38,6 +64,7 @@ interface Props {
 export const YanAyrintiliIlanlar: React.FC<Props> = ({ ilanlar, onNavigate, kayitlilar, onKaydet, girisGerekli, children }) => {
   const satirlar = React.useMemo(() => ilanlar.map(satiraCevir), [ilanlar]);
   const idler = React.useMemo(() => satirlar.map((s) => s.id), [satirlar]);
+  const onaylilar = useOnayliIlanlar(ilanlar);
   const { secim, sec, yeriniYaz } = useIlanSecimi(idler, true);
   return (
     <div className="grid grid-cols-[26.875rem_minmax(0,1fr)] gap-4">
@@ -53,6 +80,7 @@ export const YanAyrintiliIlanlar: React.FC<Props> = ({ ilanlar, onNavigate, kayi
                 onKaydet={onKaydet}
                 girisGerekli={girisGerekli}
                 basvuruldu={false}
+                onayli={onaylilar.has(ilan.id)}
               />
             </li>
           ))}
@@ -76,6 +104,7 @@ export const YanAyrintiliIlanlar: React.FC<Props> = ({ ilanlar, onNavigate, kayi
             kayitlilar={kayitlilar}
             onKaydet={onKaydet}
             girisGerekli={girisGerekli}
+            onayliMi={(satir) => onaylilar.has(satir.id)}
           />
         </div>
       </div>
