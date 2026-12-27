@@ -64,7 +64,7 @@ test('sayı kesin toplamdan; varsayılan sıranın adı uygulanan sırayı söyl
 });
 
 test('tik companies.verified sorgusundan, Başvuruldu ortak kuraldan', () => {
-  assert.match(LISTE, /onayliSirketler\.has\(listing\.companyId\)/);
+  assert.match(LISTE, /onayliSirketler\.has\(ilan\.companyId\)/);
   assert.match(LISTE, /basvuruldu=\{!anaGiris && basvurulduMu\(listing, student\?\.id, applications\)\}/);
   const blok = KART.slice(KART.indexOf('data-telefon-haplari'), KART.indexOf('data-sade-satir="bilgi"'));
   assert.match(blok, /flex-wrap/);

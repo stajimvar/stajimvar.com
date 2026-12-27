@@ -1199,12 +1199,26 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   const [gorunum, setGorunum] = useState<'satir' | 'izgara'>('satir');
   /*
     MAVİ TİK — `companies.verified` (25 Aralık 2026). Katalog bu alanı
-    taşımıyor; ana sayfa vitrinindeki sorgu kullanılıyor. Tik yalnız telefon
-    kartında olduğu için geniş ekranda istek atılmıyor. Her şirket bir kez
-    soruluyor; okunamazsa tik yok.
+    taşımıyor; ana sayfa vitrinindeki sorgu kullanılıyor. Tik telefon
+    kartında ve yan ayrıntılı listede (1280 px ve üstü); arada istek
+    atılmıyor. Her şirket bir kez soruluyor; okunamazsa tik yok.
+
+    Geniş ekranda katalog on kadar parçayla geliyor; şirketleri parça parça
+    sormak yerine onaylıların tamamı (27 Aralık 2026'da 6 şirket) açılışta
+    TEK istekle okunuyor. İşaret geç gelmiyor, liste de her parçada
+    yeniden çizilmiyor.
   */
   const [onayliSirketler, setOnayliSirketler] = useState<Set<string>>(() => new Set());
   const sorulanSirketler = useRef(new Set<string>());
+  const tumOnaylilarSoruldu = useRef(false);
+  const genisListe = cokGenisEkran && gorunum === 'satir';
+  useEffect(() => {
+    if (!giris || !genisListe || tumOnaylilarSoruldu.current) return;
+    tumOnaylilarSoruldu.current = true;
+    fetchOnayliSirketler().then((gelen) => {
+      if (gelen.size > 0) setOnayliSirketler((o) => new Set([...o, ...gelen]));
+    });
+  }, [giris, genisListe]);
   useEffect(() => {
     if (!giris || !window.matchMedia('(max-width: 639.98px)').matches) return;
     const yeniler = [...new Set(gorunenIlanlar.map((x) => x.listing.companyId))].filter(
@@ -1216,6 +1230,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       if (gelen.size > 0) setOnayliSirketler((o) => new Set([...o, ...gelen]));
     });
   }, [giris, gorunenIlanlar]);
+  const sirketOnayli = (ilan: InternshipListing) => Boolean(ilan.companyId && onayliSirketler.has(ilan.companyId));
   /* Kayıtlı seçim ilk çizimden sonra, BOYAMADAN ÖNCE okunuyor: ızgarayı seçmiş kişide sütunlar gözünün önünde yer değiştirmesin. */
   useLayoutEffect(() => {
     try {
@@ -4442,6 +4457,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     onKaydet={kartKaydet}
                     girisGerekli={girisGerekli}
                     basvuruldu={basvurulduMu(listing, student?.id, applications)}
+                    onayli={sirketOnayli(listing)}
                   />
                   ) : (
                   <InternshipCard
@@ -4461,7 +4477,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     satir={satirGorunumu}
                     yatay={yatayKart}
                     sade={!anaGiris}
-                    onayli={!anaGiris && Boolean(listing.companyId && onayliSirketler.has(listing.companyId))}
+                    onayli={!anaGiris && sirketOnayli(listing)}
                     basvuruldu={!anaGiris && basvurulduMu(listing, student?.id, applications)}
                     cografyaEtiketi={seciliBolge === 'tumu'}
                   />
@@ -4627,6 +4643,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                 kayitlilar={kayitliIlanlar}
                 onKaydet={kartKaydet}
                 girisGerekli={girisGerekli}
+                onayliMi={sirketOnayli}
               />
             </div>
           )

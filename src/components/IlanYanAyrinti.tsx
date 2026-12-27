@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Bookmark, Calendar, Check, CheckCircle2, Clock, MapPin, Share2 } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Bookmark, Calendar, Check, CheckCircle2, Clock, MapPin, Share2 } from 'lucide-react';
 import type { InternshipListing } from '../types';
 import { ListingLogo } from './ListingLogo';
 import { ilanBellegi } from '../lib/ilan-ayrinti';
@@ -7,7 +7,7 @@ import { ilanOneki } from '../lib/ilan-bellek';
 import { metninBasi, type ilanSecimiKur } from '../lib/ilan-secimi.mjs';
 import { ilaniPaylas } from '../lib/ilan-paylas';
 import { ILAN_TIPI_ETIKETI } from '../lib/ilan-hedefi.mjs';
-import { sonBasvuruDurumu } from '../lib/ilan-kart-etiketleri.mjs';
+import { sonBasvuruDurumu, sonGunMetni } from '../lib/ilan-kart-etiketleri.mjs';
 import { sonGunUyarisi } from '../lib/kariyer-takvimi.mjs';
 import { istanbulBugun } from '../lib/istanbul-bugun.mjs';
 import { editorOzeti } from '../lib/ilan-editor-ozeti.mjs';
@@ -19,7 +19,6 @@ import { ulkeAdi } from '../lib/ulke-adi';
 import { ulkeRozetiGerekli } from '../lib/ulke-rozeti.mjs';
 import { COGRAFYA, ilanCografyasi } from '../lib/ilan-cografyasi.mjs';
 import { listingSlug } from '../lib/slug';
-import { tarihMetni } from '../lib/tarih.mjs';
 import { sonKontrolMetni } from '../lib/zaman';
 import { ODAK_HALKASI } from '../lib/renk-token';
 
@@ -47,6 +46,18 @@ function konumMetni(ilan: InternshipListing): string {
 
 const HAP = 'inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-medium leading-5';
 
+/* Ana sayfa kartındaki işaretin aynısı. Ad kısalıyor, işaret kısalmıyor; 16 px, 20 px'lik satırın içinde: sonradan gelince kart uzamıyor. */
+const SirketAdi: React.FC<{ ad: string; onayli: boolean; className: string }> = ({ ad, onayli, className }) => (
+  <p className={`flex items-center gap-1 leading-5 text-slate-600 ${className}`}>
+    <span className="truncate">{ad}</span>
+    {onayli && (
+      <span role="img" aria-label="Onaylı şirket" title="Onaylı şirket" className="shrink-0">
+        <BadgeCheck className="h-4 w-4 fill-blue-600 text-white" aria-hidden />
+      </span>
+    )}
+  </p>
+);
+
 interface KompaktIlanKartiProps {
   ilan: InternshipListing;
   secim: SecimDeposu;
@@ -55,6 +66,8 @@ interface KompaktIlanKartiProps {
   onKaydet: (id: string) => void;
   girisGerekli: boolean;
   basvuruldu: boolean;
+  /** Yalnız `companies.verified`; bilinmiyorsa `false` ve işaret yok. */
+  onayli: boolean;
 }
 
 /* `memo`: seçim depodan geliyor, liste çizilmeden yalnız iki kart yenileniyor. Props'lar bu yüzden sabit başvuru. */
@@ -66,6 +79,7 @@ export const KompaktIlanKarti = React.memo<KompaktIlanKartiProps>(function Kompa
   onKaydet,
   girisGerekli,
   basvuruldu,
+  onayli,
 }) {
   const seciliMi = () => secim.oku() === ilan.id;
   const secili = React.useSyncExternalStore(secim.abone, seciliMi, seciliMi);
@@ -102,7 +116,7 @@ export const KompaktIlanKarti = React.memo<KompaktIlanKartiProps>(function Kompa
             {ilan.title}
           </a>
         </h3>
-        <p className="mt-0.5 truncate pr-9 text-[13px] leading-5 text-slate-600">{ilan.companyName}</p>
+        <SirketAdi ad={ilan.companyName} onayli={onayli} className="mt-0.5 pr-9 text-[13px]" />
         {(konum || tur || son || basvuruldu) && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {basvuruldu && (
@@ -149,14 +163,15 @@ interface IlanYanAyrintiProps {
   kayitlilar: ReadonlySet<string>;
   onKaydet: (id: string) => void;
   girisGerekli: boolean;
+  onayliMi: (satir: InternshipListing) => boolean;
 }
 
-export const IlanYanAyrinti: React.FC<IlanYanAyrintiProps> = ({ secim, bul, kayitlilar, ...kalan }) => {
+export const IlanYanAyrinti: React.FC<IlanYanAyrintiProps> = ({ secim, bul, kayitlilar, onayliMi, ...kalan }) => {
   const id = React.useSyncExternalStore(secim.abone, secim.oku, secim.oku);
   const satir = id ? bul(id) : undefined;
   if (!satir) return null;
   /* `key`: seçim değişince kutu baştan kuruluyor; iç kaydırma başa dönüyor, eski ilanın geç yanıtı yazılamıyor. */
-  return <SeciliIlan key={satir.id} satir={satir} kayitli={kayitlilar.has(satir.id)} {...kalan} />;
+  return <SeciliIlan key={satir.id} satir={satir} kayitli={kayitlilar.has(satir.id)} onayli={onayliMi(satir)} {...kalan} />;
 };
 
 const BASLIK = 'text-base font-bold text-slate-900';
@@ -176,8 +191,8 @@ const BilgiKutusu: React.FC<{ Ikon: typeof MapPin; etiket: string; acil?: boolea
 );
 
 const SeciliIlan: React.FC<
-  Omit<IlanYanAyrintiProps, 'secim' | 'bul' | 'kayitlilar'> & { satir: InternshipListing; kayitli: boolean }
-> = ({ satir, kayitli, onIlanaGit, onKaydet, girisGerekli }) => {
+  Omit<IlanYanAyrintiProps, 'secim' | 'bul' | 'kayitlilar' | 'onayliMi'> & { satir: InternshipListing; kayitli: boolean; onayli: boolean }
+> = ({ satir, kayitli, onayli, onIlanaGit, onKaydet, girisGerekli }) => {
   const [{ ilan, durum }, setAyrinti] = React.useState<{
     ilan: InternshipListing;
     durum: 'yukleniyor' | 'tam' | 'yok' | 'hata';
@@ -224,7 +239,7 @@ const SeciliIlan: React.FC<
   const uyari = ilan.applicationDeadline
     ? sonGunUyarisi({ tarih: ilan.applicationDeadline.slice(0, 10), tur: 'Staj' }, bugun)
     : null;
-  const sonMetni = [tarihMetni(ilan.applicationDeadline, { yil: false }), uyari ?? son?.kalanMetni].filter(Boolean).join(' · ');
+  const sonMetni = [sonGunMetni(ilan.applicationDeadline, bugun), uyari ?? son?.kalanMetni].filter(Boolean).join(' · ');
   const beceriler = ilan.requiredSkills.length > 0 ? [...new Set([...ilan.requiredSkills, ...ilan.preferredSkills])] : [];
   const editor = durum === 'tam' ? editorOzeti(ilan) : null;
   const metin = durum === 'tam' && !editor ? metninBasi(ilan.description) : '';
@@ -244,7 +259,7 @@ const SeciliIlan: React.FC<
         <div className="flex items-center gap-4">
           <ListingLogo name={ilan.companyName} logoUrl={ilan.companyLogo || undefined} className="!h-16 !w-16 !rounded-2xl" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-slate-600">{ilan.companyName}</p>
+            <SirketAdi ad={ilan.companyName} onayli={onayli} className="text-sm font-medium" />
             <h2 className="mt-0.5 line-clamp-3 break-words text-xl font-extrabold leading-7 tracking-tight text-slate-950">{ilan.title}</h2>
           </div>
         </div>

@@ -8,7 +8,8 @@
 import { basvuruYolu } from './basvuru-yolu.mjs';
 import { calendarDay, daysUntilDeadline } from './opportunity-domain.mjs';
 import { SON_BASVURU_YAKIN_GUN, yeniIlanMi } from './ilanlar-yan-sutun.mjs';
-import { kisaTarihMetni } from './tarih.mjs';
+import { istanbulBugun } from './istanbul-bugun.mjs';
+import { kisaTarihMetni, tarihMetni } from './tarih.mjs';
 
 /* Bundan uzağı "372 gün kaldı" diye saymak bilgi değil; tarih hapı yetiyor.
    /staj-ilanlari süzgecindeki "30 gün içinde" seçeneğiyle aynı pencere. */
@@ -23,6 +24,16 @@ export const SANA_UYGUN_ESIGI = 80;
   Yalnız herkese açık yüzey; işveren paneli gerçek sayıyı hep görüyor.
 */
 export const BASVURU_SAYISI_ESIGI = 10;
+
+/**
+ * Yan kutudaki son gün. Yıl yalnız içinde bulunulan yıldan (İstanbul)
+ * farklıysa: 21 Aralık 2027'de biten ilan 27 Aralık 2026'da "21 Aralık"
+ * görünüyor, geçmiş sanılıyordu.
+ */
+export function sonGunMetni(sonBasvuru, bugun = istanbulBugun()) {
+  const tam = tarihMetni(sonBasvuru);
+  return tam?.endsWith(` ${bugun.slice(0, 4)}`) ? tarihMetni(sonBasvuru, { yil: false }) : tam;
+}
 
 /** Herkese gösterilecek başvuru sayısı ya da null. */
 export function gosterilecekBasvuru(adet) {
