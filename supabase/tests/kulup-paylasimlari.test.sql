@@ -119,14 +119,14 @@ select kpt.ok(kpt.goren('a3f00001-0000-4000-8000-000000000004') = 'eski,profil',
 select kpt.kimlik('a3f00001-0000-4000-8000-000000000003');
 select kpt.ok(exists (select 1 from public.akis_paylasimlari(50) a join kpt_t t using (id) where t.ad = 'profil'),
   'ayni alandakinin ana akisinda profil paylasimi var');
-select kpt.reddeder(format('insert into public.post_comments (post_id, author_id, metin) values (%L, auth.uid(), %L)', id, 'selam'),
+select kpt.reddeder(format('insert into public.post_comments (post_id, metin) values (%L, %L)', id, 'selam'),
   'new row violates row-level security policy for table "post_comments"', 'uye olmayan kulup paylasimina yorum yazamaz') from kpt_t where ad = 'kulup';
 select kpt.kimlik('a3f00001-0000-4000-8000-000000000004');
 select kpt.ok(exists (select 1 from public.akis_paylasimlari(50) a join kpt_t t using (id) where t.ad = 'profil'),
   'baska alandaki baglantinin ana akisinda profil paylasimi var');
 
 select kpt.kimlik('a3f00001-0000-4000-8000-000000000002');
-insert into public.post_comments (post_id, author_id, metin) select id, auth.uid(), 'Merhaba' from kpt_t where ad = 'kulup';
+insert into public.post_comments (post_id, metin) select id, 'Merhaba' from kpt_t where ad = 'kulup';
 select kpt.ok((select count(*) = 1 from public.post_comments c join kpt_t t on t.id = c.post_id where t.ad = 'kulup'),
   'kulup uyesi yorum yazabiliyor');
 
