@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { kariyerTakvimi } from '../src/lib/kariyer-takvimi.mjs';
+import { kariyerTakvimi, sonGunUyarisi } from '../src/lib/kariyer-takvimi.mjs';
 
 const bugun = '2026-12-18';
 const ilan = (id, tarih) => ({ id, title: `İlan ${id}`, companyName: 'Şirket', applicationDeadline: tarih, href: `/ilan/${id}` });
@@ -59,6 +59,16 @@ test('kariyer etkinliği başlangıç günüyle girer; geçmiş etkinlik girmez'
     bugun,
   });
   assert.deepEqual(t.map((s) => [s.anahtar, s.tarih, s.tur]), [['firsat-e1', '2026-12-22', 'Etkinlik']]);
+});
+
+test('son gün uyarısı yalnız bugün ve yarın; ay ve yıl sınırında da; etkinlikte yok', () => {
+  const u = (tarih, b, tur = 'Staj') => sonGunUyarisi({ tarih, tur }, b);
+  assert.equal(u('2026-12-18', bugun), 'Bugün son gün');
+  assert.equal(u('2026-12-19', bugun), 'Yarın son gün');
+  assert.equal(u('2026-12-20', bugun), null);
+  assert.equal(u('2026-12-17', bugun), null);
+  assert.equal(u('2027-01-01', '2026-12-31'), 'Yarın son gün');
+  assert.equal(u('2026-12-18', bugun, 'Etkinlik'), null);
 });
 
 test('ana sayfa: takvim, rehber kartları ve doğru vitrin metinleri yerinde; masaüstü menüde Fırsatlar yok', () => {

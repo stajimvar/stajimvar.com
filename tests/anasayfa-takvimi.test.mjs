@@ -69,6 +69,14 @@ test('duyurular: en fazla 3, canlı son başvuru ikinci sırada, bağlantılar t
   assert.equal(new Set(satirlar.map((s) => s.href)).size, satirlar.length);
 });
 
+test('duyurular: Kariyer Takvimi\'nde duran son başvuru tekrar yazılmıyor', () => {
+  const sonTarih = { baslik: 'Örnek A.Ş.: Stajyer', tarih: '20 Aralık', href: '/ilan/ornek' };
+  const turler = (takvim) =>
+    anaSayfaDuyurulari({ simdi: tarih('2026-12-17T12:00:00Z'), sonTarih, takvim }).map((s) => s.tur);
+  assert.ok(!turler([{ href: '/ilan/ornek' }]).includes('son-tarih'));
+  assert.ok(turler([{ href: '/ilan/baska' }]).includes('son-tarih'));
+});
+
 test('takvimdeki tarih yalnız ay düzeyinde: gün uydurulmuyor', () => {
   for (const d of ANASAYFA_DONEMLERI) {
     for (const ay of d.aylar) {

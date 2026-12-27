@@ -24,6 +24,24 @@ export const TAKVIM_TURU = {
   'kariyer-etkinlikleri': 'Etkinlik',
 };
 
+/**
+ * Son günü bugün ya da yarın olan satırın uyarısı; diğerlerinde null.
+ * Etkinlikte takvimdeki gün başlangıç günü, son başvuru değil: "son gün"
+ * demek yanlış olurdu.
+ *
+ * @param {{ tarih: string, tur: string }} satir
+ * @param {string} bugun Europe/Istanbul günü (YYYY-AA-GG, `istanbulBugun`)
+ * @returns {'Bugün son gün' | 'Yarın son gün' | null}
+ */
+export function sonGunUyarisi({ tarih, tur }, bugun) {
+  if (tur === TAKVIM_TURU['kariyer-etkinlikleri']) return null;
+  /* Takvim günleri UTC'de çıkarılıyor: ikisi de saatsiz gün, saat dilimi karışmıyor. */
+  const fark = (Date.parse(`${tarih}T00:00:00Z`) - Date.parse(`${bugun}T00:00:00Z`)) / 86_400_000;
+  if (fark === 0) return 'Bugün son gün';
+  if (fark === 1) return 'Yarın son gün';
+  return null;
+}
+
 const gunu = (deger) => (typeof deger === 'string' ? deger.slice(0, 10) : '');
 
 /**

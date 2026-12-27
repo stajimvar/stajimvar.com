@@ -11,6 +11,9 @@ import { usePanoKaydirma } from '../usePanoKaydirma';
  * önceki/sonraki düğmeleri; elle seçimde sayaç baştan. Yalnız geniş ekranda
  * (vitrin `genisEkran`da çiziliyor); telefon değişmedi.
  */
+const OK_GORUNURLUGU =
+  'pointer-events-none opacity-0 group-hover/pano:pointer-events-auto group-hover/pano:opacity-100 group-has-[:focus-visible]/pano:pointer-events-auto group-has-[:focus-visible]/pano:opacity-100';
+
 type Tik = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => void;
 
 export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
@@ -70,7 +73,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
   const kaydirma = usePanoKaydirma((yon) => setSira((s) => (((s + yon) % adet) + adet) % adet));
 
   return (
-    <div className="relative">
+    <div className="group/pano relative">
     <section
       aria-roledescription="carousel"
       aria-label="StajımVar'da neler var"
@@ -133,11 +136,18 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
           </a>
         );
       })}
+      {/*
+        OKLAR İSTENİNCE (27 Aralık 2026): görselin üstünde sürekli durmuyor;
+        fare panoya gelince ya da panoda klavye odağı varken görünüyor.
+        Yalnız `opacity`: düğmeler sekme sırasında kalıyor. Gizliyken tıklama
+        almıyor; yoksa dokunmatik tablette görünmeyen ok banner'ın
+        bağlantısını örterdi (orada kaydırma ve noktalar var).
+      */}
       <button
         type="button"
         onClick={() => git(sira - 1)}
         aria-label="Önceki banner"
-        className="absolute left-3 top-1/2 hidden h-9 w-9 sm:grid -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white"
+        className={`absolute left-3 top-1/2 hidden h-9 w-9 sm:grid -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white ${OK_GORUNURLUGU}`}
       >
         <ChevronLeft aria-hidden className="h-5 w-5" />
       </button>
@@ -145,7 +155,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
         type="button"
         onClick={() => git(sira + 1)}
         aria-label="Sonraki banner"
-        className="absolute right-3 top-1/2 hidden h-9 w-9 sm:grid -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white"
+        className={`absolute right-3 top-1/2 hidden h-9 w-9 sm:grid -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-blue-700 shadow-md transition hover:bg-white ${OK_GORUNURLUGU}`}
       >
         <ChevronRight aria-hidden className="h-5 w-5" />
       </button>
