@@ -64,7 +64,11 @@ on conflict (profile_id) do update set department_id = excluded.department_id, s
 insert into public.community_members (sector_id, profile_id)
 select sector_id, profile_id from public.social_profiles where profile_id in ('a3f00001-0000-4000-8000-000000000001', 'a3f00001-0000-4000-8000-000000000002', 'a3f00001-0000-4000-8000-000000000004')
 on conflict do nothing;
+/* Kabul edilmiş bağlantı hazırlanıyor. 1 ile 4 başka alanda; bağlantı kurma
+   kuralı burada sınanmıyor, bu yüzden satır tetikleyicisiz yazılıyor. */
+set local session_replication_role = replica;
 insert into public.connections (requester_id, addressee_id, durum) values ('a3f00001-0000-4000-8000-000000000001', 'a3f00001-0000-4000-8000-000000000004', 'kabul');
+set local session_replication_role = origin;
 
 /* Mesleki alan, alan kuralının okuduğu yerden: 1-2-3 aynı, 4 farklı. */
 select kpt.ok(
