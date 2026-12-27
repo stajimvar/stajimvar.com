@@ -21,6 +21,7 @@ import {
   Plane,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Star,
   Target,
   Trophy,
@@ -29,7 +30,7 @@ import {
 } from 'lucide-react';
 import type { ApplicationRecord, InternshipListing, StudentProfile } from '../../types';
 import type { PublishedListingsCatalogPage } from '../../lib/queries';
-import { fetchOnayliSirketler, fetchPopulerIlanlar, fetchSonBasvuruIlanlari } from '../../lib/queries/anasayfa';
+import { fetchOnayliSirketler, fetchPopulerIlanlar, fetchSeninIcinIlanlari, fetchSonBasvuruIlanlari } from '../../lib/queries/anasayfa';
 import { ilanBellegi } from '../../lib/ilan-ayrinti';
 import { fetchOpportunities, fetchSavedListingIds, toggleSavedListing, type Opportunity } from '../../lib/opportunities';
 import { firsatKategorisi } from '../../lib/firsat-kategori.mjs';
@@ -39,6 +40,7 @@ import { anaSayfaDuyurulari } from '../../lib/anasayfa-takvimi.mjs';
 import { anaSayfaBannerlari } from '../../lib/anasayfa-bannerlari.mjs';
 import { profilDolulugu } from '../../lib/cv-hazirlik.mjs';
 import { seninIcinSec } from '../../lib/senin-icin.mjs';
+import { seninIcinSatirlari, sonSiteIciBasvuru } from '../../lib/senin-icin-kutusu.mjs';
 import { tarihMetni } from '../../lib/tarih.mjs';
 import { basvurulduMu, gosterilecekBasvuru, gosterilecekUyum, ilanEtiketleri, sonBasvuruDurumu } from '../../lib/ilan-kart-etiketleri.mjs';
 import { ilanIli } from '../../lib/ilan-ili.mjs';
@@ -87,6 +89,10 @@ interface AnaSayfaVitriniProps {
   katalog: PublishedListingsCatalogPage;
   /** App'in başvuru listesi; ilan detayındaki "Başvurdun" ile aynı kaynak. */
   basvurular: ApplicationRecord[];
+  /** "Senin için" kutusu: null = misafir / işveren (Duyurular), 'bekliyor' = oturum henüz okunmadı. */
+  seninIcin: SeninIcinGirdisi;
+  /** Başvurularım ekranının kendi adresi yok; App sekmeyi açıyor. */
+  onBasvurulariAc: () => void;
   onNavigate: (to: string) => void;
   onGirisYap: () => void;
   onKayitOl: () => void;
@@ -98,6 +104,8 @@ interface AnaSayfaVitriniProps {
   */
   onAra: (terim: string) => void;
 }
+
+type SeninIcinGirdisi = 'bekliyor' | { kullaniciId: string; basvurularHazir: boolean } | null;
 
 type SekmeId = 'senin-icin' | 'yeni' | 'populer' | 'son-basvuru';
 
@@ -166,6 +174,8 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   fotografVar,
   katalog,
   basvurular,
+  seninIcin,
+  onBasvurulariAc,
   onNavigate,
   onGirisYap,
   onKayitOl,
@@ -246,6 +256,36 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
     [simdi, enYakinSonTarih, takvim],
   );
 
+  /*
+    KAYDEDİLENLER TEK OKUMA: kartlardaki yer imi ve "Senin için" kutusu
+    aynı listeyi kullanıyor. Misafirde istek yok.
+  */
+  const kayitSahibi = ogrenci?.id ?? (seninIcin && seninIcin !== 'bekliyor' ? seninIcin.kullaniciId : null);
+  const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(() => new Set());
+  const [kayitDurumu, setKayitDurumu] = React.useState<{ sahibi: string; durum: 'hazir' | 'hata' } | null>(null);
+  React.useEffect(() => {
+    setKayitlilar(new Set());
+    if (!kayitSahibi) return;
+    let iptal = false;
+    fetchSavedListingIds(kayitSahibi)
+      .then((idler) => {
+        if (iptal) return;
+        setKayitlilar(new Set(idler.map(String)));
+        setKayitDurumu({ sahibi: kayitSahibi, durum: 'hazir' });
+      })
+      .catch(() => !iptal && setKayitDurumu({ sahibi: kayitSahibi, durum: 'hata' }));
+    return () => {
+      iptal = true;
+    };
+  }, [kayitSahibi]);
+  const kisisel = useSeninIcin({
+    girdi: seninIcin,
+    kayitlilar,
+    kayitDurumu: kayitDurumu && kayitDurumu.sahibi === kayitSahibi ? kayitDurumu.durum : 'bekliyor',
+    basvurular,
+    simdi,
+  });
+
   return (
     <div className="w-full" data-testid="anasayfa-vitrini">
       {/*
@@ -311,6 +351,8 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
                 populer={populer}
                 sonBasvuru={sonBasvuru}
                 basvurular={basvurular}
+                kayitlilar={kayitlilar}
+                setKayitlilar={setKayitlilar}
                 tik={tik}
                 onGirisYap={onGirisYap}
               />
@@ -333,7 +375,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             onKayitOl={onKayitOl}
           />
           <div className="order-8 min-w-0 lg:order-none">
-            <Duyurular satirlar={duyurular} tik={tik} />
+            <Duyurular satirlar={duyurular} tik={tik} kisisel={kisisel} onBasvurulariAc={onBasvurulariAc} />
           </div>
           {/*
             Takvim sütunun kalanını doldurur ama UZATMAZ: geniş ekranda kart
@@ -679,7 +721,129 @@ export const KarsilamaKutusu: React.FC<{
 
 const DUYURU_IKONU = { takvim: CalendarClock, rehber: BookOpen, 'son-tarih': Clock } as const;
 
+type SeninIcinSatiri = ReturnType<typeof seninIcinSatirlari>[number];
+
+/**
+ * "Senin için" satırları; 'bekliyor' = okunuyor, boş dizi = Duyurular.
+ * İstekler bitmeden karar verilmiyor: Duyurular önce görünüp sonra
+ * değişseydi ekran parlardı.
+ */
+function useSeninIcin({ girdi, kayitlilar, kayitDurumu, basvurular, simdi }: {
+  girdi: SeninIcinGirdisi;
+  kayitlilar: Set<string>;
+  kayitDurumu: 'bekliyor' | 'hazir' | 'hata';
+  basvurular: ApplicationRecord[];
+  simdi: Date;
+}): SeninIcinSatiri[] | 'bekliyor' {
+  const [ilanlar, setIlanlar] = React.useState<Awaited<ReturnType<typeof fetchSeninIcinIlanlari>> | 'hata' | null>(null);
+  const kullaniciId = girdi && girdi !== 'bekliyor' ? girdi.kullaniciId : null;
+  const girdilerHazir = Boolean(girdi && girdi !== 'bekliyor' && girdi.basvurularHazir) && kayitDurumu === 'hazir';
+  /* Sonradan kaydedilen ilan yeni istek açmıyor; kaydı kaldırılan satır ise hemen düşüyor. */
+  const girdiler = React.useRef({ kayitlilar, basvurular });
+  girdiler.current = { kayitlilar, basvurular };
+  React.useEffect(() => {
+    setIlanlar(null);
+    if (!kullaniciId || !girdilerHazir) return;
+    let iptal = false;
+    const basvuru = sonSiteIciBasvuru(girdiler.current.basvurular) as ApplicationRecord | null;
+    const idler = [...new Set([...girdiler.current.kayitlilar, ...(basvuru ? [String(basvuru.listingId)] : [])])];
+    fetchSeninIcinIlanlari(idler)
+      .then((v) => !iptal && setIlanlar(v))
+      .catch(() => !iptal && setIlanlar('hata'));
+    return () => {
+      iptal = true;
+    };
+  }, [kullaniciId, girdilerHazir]);
+
+  return React.useMemo(() => {
+    if (!girdi) return [];
+    if (kayitDurumu === 'hata' || ilanlar === 'hata') return [];
+    if (!ilanlar) return 'bekliyor';
+    return seninIcinSatirlari({ ilanlar, kayitliIdler: kayitlilar, basvurular, simdi });
+  }, [girdi, kayitDurumu, ilanlar, kayitlilar, basvurular, simdi]);
+}
+
+const SENIN_ICIN_GORUNUMU = {
+  kayitli: { ikon: Bookmark, kutu: 'bg-rose-50 text-rose-600', alt: 'text-rose-700' },
+  basvuru: { ikon: CheckCircle2, kutu: 'bg-emerald-50 text-emerald-700', alt: 'text-emerald-700' },
+} as const;
+
+const SeninIcinKutusu: React.FC<{ satirlar: SeninIcinSatiri[] | 'bekliyor'; tik: Tik; onBasvurulariAc: () => void }> = ({
+  satirlar,
+  tik,
+  onBasvurulariAc,
+}) => (
+  <section
+    className="col-start-1 row-start-1 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+    data-testid="senin-icin-kutusu"
+    aria-busy={satirlar === 'bekliyor'}
+  >
+    {satirlar === 'bekliyor' ? (
+      /* Başlık yazılmıyor: sonuç Duyurular da olabilir. */
+      <span className="sr-only">Yükleniyor</span>
+    ) : (
+      <>
+        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+          <Sparkles className="h-4.5 w-4.5 text-blue-600" aria-hidden /> Senin için
+        </h2>
+        <ul className="mt-3 divide-y divide-slate-100">
+          {satirlar.map((s) => {
+            const { ikon: Ikon, kutu, alt } = SENIN_ICIN_GORUNUMU[s.tur];
+            /* Üç satırda aralık sıkışıyor: kutu iki satırlı Duyurular'ın boyunu aşmasın. */
+            const sinif = `flex w-full gap-3 rounded-lg ${satirlar.length > 2 ? 'py-1' : 'py-3'} text-left hover:bg-slate-50 ${ODAK_HALKASI}`;
+            const ic = (
+              <>
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${kutu}`}>
+                  <Ikon className="h-4 w-4" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-slate-900">{s.baslik}</span>
+                  <span className={`mt-0.5 block truncate text-[13px] leading-4 ${alt}`}>{s.alt}</span>
+                </span>
+              </>
+            );
+            const href = s.ilan ? `/ilan/${listingSlug(s.ilan)}` : null;
+            return (
+              <li key={s.ilan?.id ?? s.tur}>
+                {href ? (
+                  <a href={href} onClick={tik(href)} className={sinif}>{ic}</a>
+                ) : (
+                  /* Düğme, bağlantı değil: Başvurularım'ın adresi yok, yeni sekmede ana sayfa açılırdı. */
+                  <button type="button" onClick={onBasvurulariAc} className={`cursor-pointer ${sinif}`}>{ic}</button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </>
+    )}
+  </section>
+);
+
 const Duyurular: React.FC<{
+  satirlar: Array<{ baslik: string; alt: string; href: string; tur: string; yeni: boolean }>;
+  tik: Tik;
+  kisisel: SeninIcinSatiri[] | 'bekliyor';
+  onBasvurulariAc: () => void;
+}> = ({ satirlar, tik, kisisel, onBasvurulariAc }) => {
+  if (!kisisel.length) return <DuyuruKutusu satirlar={satirlar} tik={tik} />;
+  /*
+    BOY DUYURULAR'DAN: aynı ızgara hücresinde görünmez Duyurular duruyor
+    (`invisible`: odak ve ekran okuyucu da görmüyor). Beklerken, dolunca ve
+    Duyurular'a dönünce kutu aynı boyda; altındaki takvim oynamıyor.
+    Telefonda takvimin boyu buna bağlı değil: dolunca boşluk bırakılmıyor.
+  */
+  return (
+    <div className="grid">
+      <div aria-hidden className={`invisible col-start-1 row-start-1 min-w-0 ${kisisel === 'bekliyor' ? '' : 'max-lg:hidden'}`}>
+        <DuyuruKutusu satirlar={satirlar} tik={tik} />
+      </div>
+      <SeninIcinKutusu satirlar={kisisel} tik={tik} onBasvurulariAc={onBasvurulariAc} />
+    </div>
+  );
+};
+
+const DuyuruKutusu: React.FC<{
   satirlar: Array<{ baslik: string; alt: string; href: string; tur: string; yeni: boolean }>;
   tik: Tik;
 }> = ({ satirlar, tik }) => {
@@ -907,25 +1071,14 @@ const OneCikanIlanlar: React.FC<{
   populer: InternshipListing[] | null;
   sonBasvuru: InternshipListing[] | null;
   basvurular: ApplicationRecord[];
+  /* Kaydedilenler yukarıda okunuyor; "Senin için" kutusuyla ortak. */
+  kayitlilar: Set<string>;
+  setKayitlilar: React.Dispatch<React.SetStateAction<Set<string>>>;
   tik: Tik;
   onGirisYap: () => void;
-}> = ({ ogrenci, katalog, populer, sonBasvuru, basvurular, tik, onGirisYap }) => {
+}> = ({ ogrenci, katalog, populer, sonBasvuru, basvurular, kayitlilar, setKayitlilar, tik, onGirisYap }) => {
   /* Kaydedilen ilanlar (saved_listings, yalnız kendi satırları). Misafir kaydet'e basınca giriş açılır. */
   const kullaniciId = ogrenci?.id ?? null;
-  const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(() => new Set());
-  React.useEffect(() => {
-    if (!kullaniciId) {
-      setKayitlilar(new Set());
-      return;
-    }
-    let iptal = false;
-    fetchSavedListingIds(kullaniciId)
-      .then((idler) => !iptal && setKayitlilar(new Set(idler.map(String))))
-      .catch(() => undefined);
-    return () => {
-      iptal = true;
-    };
-  }, [kullaniciId]);
   const kaydet = (ilanId: string) => {
     if (!kullaniciId) {
       onGirisYap();

@@ -1628,13 +1628,14 @@ export const Header: React.FC<HeaderProps> = ({
                 */}
                 {/* Geniş ekranda burada; telefonda sol kümede (bkz. `mesajDugmesiCizilsin`). */}
                 {genisEkran && mesajDugmesiCizilsin && onNavigate && (
-                  <MesajKutusuDugmesi onNavigate={onNavigate} />
+                  <MesajKutusuDugmesi onNavigate={onNavigate} yazili={userRole === 'student'} />
                 )}
                 {onBildirimAc && (
                   <BildirimDugmesi
                     okunmamis={okunmamisBildirim ?? null}
                     renk="#2563EB"
                     onAc={onBildirimAc}
+                    yazili={genisEkran && userRole === 'student'}
                   />
                 )}
                 {/*
@@ -1686,15 +1687,20 @@ export const Header: React.FC<HeaderProps> = ({
                   "yeni sekmede aç" ve ekran okuyucunun "bağlantı" demesi
                   bir <button> ile çalışmıyor. Ok simgesi de gitti: aşağı
                   bakan ok "altında bir menü var" der, artık yok.
+
+                  YALNIZ İLK AD (28 Aralık 2026, onaylanan tasarım): hesap
+                  türü satırı öğrencide kalktı. İşveren niyetli hesapta
+                  duruyor: onay beklediğini başka yerden göremez. 1280 px
+                  altında yalnız son parçası, arama kutusuna yer kalsın.
                 */}
                 {userRole === 'student' && activeStudent && (
                   <a
                     href="/cv"
                     id="user-profile-menu-btn"
                     data-testid="header-hesap-baglantisi"
-                    aria-label={`Profilim ve CV — ${adYazimi(activeStudent.fullName)}, öğrenci hesabı`}
+                    aria-label={`Profilim ve CV — ${adYazimi(activeStudent.fullName)}, ${hesapEtiketi}`}
                     aria-current={cvEkranindaMi ? 'page' : undefined}
-                    title="Profilim ve CV"
+                    title={`Profilim ve CV · ${hesapEtiketi}`}
                     onClick={baglantiTiklamasi(() => {
                       if (onOpenProfilVeCv) {
                         onOpenProfilVeCv();
@@ -1729,11 +1735,16 @@ export const Header: React.FC<HeaderProps> = ({
                       yedekAdres={activeStudent.avatarUrl || null}
                       className="h-8 w-8 shrink-0 rounded-full text-xs ring-1 ring-gray-200 sm:h-9 sm:w-9"
                     />
-                    <span className="hidden min-w-0 max-w-[11rem] flex-col leading-tight md:flex">
-                      <span className="truncate text-sm font-bold text-gray-900">
-                        {adYazimi(activeStudent.fullName)}
+                    <span className="flex min-w-0 flex-col leading-tight">
+                      <span className="max-w-[7rem] truncate text-sm font-bold text-gray-900">
+                        {adYazimi(activeStudent.fullName).split(' ')[0]}
                       </span>
-                      <span className="truncate text-[11px] text-gray-600">{hesapEtiketi}</span>
+                      {hesapEtiketi !== 'Öğrenci hesabı' && (
+                        <>
+                          <span className="hidden max-w-[13rem] truncate text-[13px] text-gray-600 xl:block">{hesapEtiketi}</span>
+                          <span className="max-w-[7rem] truncate text-[13px] text-gray-600 xl:hidden">{hesapEtiketi.split(' · ').pop()}</span>
+                        </>
+                      )}
                     </span>
                   </a>
                 )}

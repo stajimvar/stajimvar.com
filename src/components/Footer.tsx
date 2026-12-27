@@ -107,7 +107,7 @@ const SOCIALS: { name: string; href: string; icon: ReactNode }[] = [
   { name: "X", href: "https://x.com/StajimVar", icon: <IconX /> },
   { name: "TikTok", href: "https://www.tiktok.com/@stajimvar", icon: <IconTiktok /> },
   { name: "YouTube", href: "https://www.youtube.com/@stajimvar", icon: <IconYoutube /> },
-  { name: "Telegram", href: "", icon: <IconTelegram /> },
+  { name: "Telegram", href: "https://t.me/stajimvar", icon: <IconTelegram /> },
 ];
 
 const BOTTOM_LINKS: FooterLink[] = [

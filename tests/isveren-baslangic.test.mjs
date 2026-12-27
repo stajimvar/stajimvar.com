@@ -114,7 +114,11 @@ test('onay bekleyen işverende öğrenci profili açılmıyor; üst çubuk işve
   assert.match(app, /'İşveren hesabı · onay bekleniyor'/);
   const header = oku('src/components/Header.tsx');
   assert.match(header, /hesapEtiketi = 'Öğrenci hesabı',/);
+  /* Görünen satır öğrencide yok (28 Aralık 2026); işveren niyetli hesapta duruyor. */
+  assert.match(header, /\{hesapEtiketi !== 'Öğrenci hesabı' && \(/);
   assert.match(header, /\{hesapEtiketi\}<\/span>/);
+  assert.match(header, /aria-label=\{`Profilim ve CV — [^`]*, \$\{hesapEtiketi\}`\}/);
+  assert.match(header, /title=\{`Profilim ve CV · \$\{hesapEtiketi\}`\}/);
 });
 
 test('şirket profili gönderilince niyet hesaba yazılıyor; yönetici yeni şirketi onaylayabiliyor', () => {

@@ -1,0 +1,76 @@
+import React from 'react';
+import { ChevronRight } from 'lucide-react';
+import { ODAK_HALKASI } from '../../lib/renk-token';
+import { listingSlug } from '../../lib/slug';
+import { seninIcinSec, uygunlukOlcer } from '../../lib/senin-icin.mjs';
+import { sonBasvuruDurumu } from '../../lib/ilan-kart-etiketleri.mjs';
+import type { InternshipListing, StudentProfile } from '../../types';
+import { CompanyLogo } from '../CompanyLogo';
+
+/**
+ * SANA UYGUN İLANLAR — kendi profilinde sol menünün altında.
+ *
+ * Seçim ana sayfadaki "Senin İçin" ile aynı kural ve aynı kayıtlar:
+ * App'in her rotada zaten okuduğu katalog sayfası. Yeni istek yok, bu
+ * yüzden profil açılışına bir şey eklenmiyor; katalog geç gelirse kutu da
+ * geç geliyor ve altında kayacak bir içerik yok.
+ *
+ * EŞLEŞMEYEN İLAN YOK: ortak kural listeyi en yenilerle doldurabiliyor
+ * (kademe 3). Burada en çok üç satır var ve başlık "sana uygun" diyor;
+ * bölüme ya da şehre uymayan ilan bu başlığın altına yazılmıyor.
+ */
+const ADET = 3;
+const HEDEF = '/staj-ilanlari';
+
+export const ProfilUygunIlanlar: React.FC<{
+  ogrenci: StudentProfile;
+  ilanlar: InternshipListing[] | undefined;
+  onNavigate: (yol: string) => void;
+}> = ({ ogrenci, ilanlar, onNavigate }) => {
+  const secilenler = React.useMemo(() => {
+    const olc = uygunlukOlcer(ogrenci);
+    const secim = ilanlar && olc ? seninIcinSec(ilanlar, ogrenci, { adet: ADET }) : null;
+    return ((secim?.kayitlar ?? []) as InternshipListing[]).filter((i) => (olc?.(i)?.kademe ?? 3) < 3);
+  }, [ilanlar, ogrenci]);
+  if (secilenler.length === 0) return null;
+
+  const git = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => {
+    if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+    olay.preventDefault();
+    onNavigate(yol);
+  };
+  return (
+    <section aria-labelledby="profil-uygun-ilanlar" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <h2 id="profil-uygun-ilanlar" className="text-lg font-extrabold text-gray-900">Sana uygun ilanlar</h2>
+      <ul className="mt-2 divide-y divide-gray-100">
+        {secilenler.map((ilan) => {
+          const yol = `/ilan/${listingSlug(ilan)}`;
+          const son = sonBasvuruDurumu(ilan.applicationDeadline);
+          return (
+            <li key={ilan.id}>
+              <a href={yol} onClick={git(yol)} className={`group flex items-start gap-3 rounded-lg py-3 ${ODAK_HALKASI}`}>
+                <CompanyLogo name={ilan.companyName} logoUrl={ilan.companyLogo} className="h-12 w-12 shrink-0 rounded-xl p-1 text-sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 text-sm font-bold leading-snug text-gray-900 group-hover:text-blue-700">{ilan.title}</span>
+                  <span className="mt-0.5 block truncate text-[13px] text-gray-600">{ilan.companyName}</span>
+                  {son?.kalanMetni && (
+                    <span className={`mt-0.5 block text-[13px] font-bold ${son.yakin ? 'text-rose-700' : 'text-blue-700'}`}>
+                      {son.kalanMetni}
+                    </span>
+                  )}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <a
+        href={HEDEF}
+        onClick={git(HEDEF)}
+        className={`mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}
+      >
+        Tümünü gör <ChevronRight aria-hidden className="h-4 w-4" />
+      </a>
+    </section>
+  );
+};

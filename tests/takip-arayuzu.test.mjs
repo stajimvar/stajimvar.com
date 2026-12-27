@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { darHali } from './profil-karti-kaynagi.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -32,7 +33,7 @@ const SIRKET_GORUNUM = oku('src/sirket/SirketProfilGorunumu.tsx');
 const SIRKET_AGIM = oku('src/sirket/SirketAgim.tsx');
 const OGRENCI_AGIM = oku('src/components/sosyal/AgimSayfasi.tsx');
 const OGRENCI_GORUNUM = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
-const PROFIL_BASLIGI = oku('src/components/ProfilBasligi.tsx');
+const PROFIL_BASLIGI = darHali(oku('src/components/ProfilBasligi.tsx'));
 const BAGLANTI_DUGMESI = oku('src/components/sosyal/BaglantiDugmesi.tsx');
 const APP = oku('src/App.tsx');
 

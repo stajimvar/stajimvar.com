@@ -1,6 +1,6 @@
 import { useSayfaAramasiKaydet } from '../lib/sayfa-aramasi';
 import { cvCagrisiKapatildiMi, cvCagrisiniKapat, cvVarMi, profilDolulugu } from '../lib/cv-hazirlik.mjs';
-import React, { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   Search,
   Filter,
@@ -26,7 +26,6 @@ import {
   Users,
   X,
   ArrowRight,
-  List as ListeIkonu,
   Home,
   BookOpen,
   FileText,
@@ -77,8 +76,6 @@ const HERO_ALT_SATIR = 'Staj, part-time ve MT programlarını keşfet.';
 const HERO_ALT_SATIR_GENIS = "Türkiye'nin en kapsamlı staj ve kariyer fırsatlarını keşfet.";
 /* Son masaüstü tasarımı (17 Aralık 2026): kartın sağındaki işaretli tür listesi. Yalnız gösterim. */
 const HERO_MASAUSTU_LISTESI = ['Staj', 'Part-time', 'Tam zamanlı', 'MT Programı'] as const;
-/* Izgara görünümü (geniş ekran): iki sütun; kart olmayan satırlar (başlık, bağlantı şeridi) tam genişlik. */
-const IZGARA_LISTESI = "lg:grid lg:grid-cols-2 lg:[&>:not([id^='internship-card'])]:col-span-2";
 const BOLGE_HAPLARI = [
   { id: 'tumu', etiket: 'Tüm İlanlar' },
   { id: 'turkiye', etiket: 'Türkiye' },
@@ -1193,11 +1190,6 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     [anaSayfaListesi, sayfali, masaustuSayfa, gosterilenIlanlar, listeSiniri],
   );
   /*
-    GÖRÜNÜM: "satir" (tek satırlık kompakt kart) ya da "izgara" (iki
-    sütun). Yalnız ana sayfada ve geniş ekranda; seçim tarayıcıda.
-  */
-  const [gorunum, setGorunum] = useState<'satir' | 'izgara'>('satir');
-  /*
     MAVİ TİK — `companies.verified` (25 Aralık 2026). Katalog bu alanı
     taşımıyor; ana sayfa vitrinindeki sorgu kullanılıyor. Tik telefon
     kartında ve yan ayrıntılı listede (1280 px ve üstü); arada istek
@@ -1211,14 +1203,13 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   const [onayliSirketler, setOnayliSirketler] = useState<Set<string>>(() => new Set());
   const sorulanSirketler = useRef(new Set<string>());
   const tumOnaylilarSoruldu = useRef(false);
-  const genisListe = cokGenisEkran && gorunum === 'satir';
   useEffect(() => {
-    if (!giris || !genisListe || tumOnaylilarSoruldu.current) return;
+    if (!giris || !cokGenisEkran || tumOnaylilarSoruldu.current) return;
     tumOnaylilarSoruldu.current = true;
     fetchOnayliSirketler().then((gelen) => {
       if (gelen.size > 0) setOnayliSirketler((o) => new Set([...o, ...gelen]));
     });
-  }, [giris, genisListe]);
+  }, [giris, cokGenisEkran]);
   useEffect(() => {
     if (!giris || !window.matchMedia('(max-width: 639.98px)').matches) return;
     const yeniler = [...new Set(gorunenIlanlar.map((x) => x.listing.companyId))].filter(
@@ -1231,22 +1222,14 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     });
   }, [giris, gorunenIlanlar]);
   const sirketOnayli = (ilan: InternshipListing) => Boolean(ilan.companyId && onayliSirketler.has(ilan.companyId));
-  /* Kayıtlı seçim ilk çizimden sonra, BOYAMADAN ÖNCE okunuyor: ızgarayı seçmiş kişide sütunlar gözünün önünde yer değiştirmesin. */
-  useLayoutEffect(() => {
+  /* Izgara görünümü kalktı (28 Aralık 2026): tarayıcıda kalmış eski seçim okunmuyor, yalnız siliniyor. */
+  useEffect(() => {
     try {
-      if (window.localStorage.getItem('stajimvar:ilan-gorunumu') === 'izgara') setGorunum('izgara');
+      window.localStorage.removeItem('stajimvar:ilan-gorunumu');
     } catch {
-      /* Depolama kapalı: varsayılan liste görünümü. */
+      /* Depolama kapalı: silinecek bir şey de yok. */
     }
   }, []);
-  const gorunumSec = (yeni: 'satir' | 'izgara') => {
-    setGorunum(yeni);
-    try {
-      window.localStorage.setItem('stajimvar:ilan-gorunumu', yeni);
-    } catch {
-      /* Depolama kapalıysa seçim yalnız bu ziyarette geçerli. */
-    }
-  };
 
 
   const topMatch = matchedData.sort((a, b) => b.match.overallScore - a.match.overallScore)[0];
@@ -1883,22 +1866,14 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   */
   const anaGiris = !giris;
   /*
-    Görünüm seçimi: ana sayfada kompakt satır / ızgara; /staj-ilanlari
-    masaüstünde (22 Aralık 2026 tasarımı) yatay kart / ızgara. Aynı durum ve
-    aynı saklanan seçim; telefonda seçici yok, kart değişmiyor.
-  */
-  const satirGorunumu = anaGiris && gorunum === 'satir';
-  const izgaraGorunumu = gorunum === 'izgara';
-  const yatayKart = !anaGiris && gorunum === 'satir';
-  /*
     ÜÇ SÜTUN: SÜZGEÇ / KOMPAKT LİSTE / SEÇİLİ İLAN (27 Aralık 2026)
 
-    Yalnız /staj-ilanlari, liste görünümü, 1280 px ve üstü. Daha dar ekranda
-    ve ızgarada karta basınca ilanın sayfası açılıyor, düzen eskisi gibi.
+    Yalnız /staj-ilanlari, 1280 px ve üstü. Daha dar ekranda karta basınca
+    ilanın sayfası açılıyor.
     Seçim bu bileşenin durumu DEĞİL (lib/ilan-secimi): karta basınca liste
     yeniden çizilmiyor.
   */
-  const yanAyrinti = yatayKart && cokGenisEkran;
+  const yanAyrinti = !anaGiris && cokGenisEkran;
   const listeVar = filteredListings.length > 0 && !(uygunAcik && !uygunluk);
   const gorunenIdler = useMemo(() => gorunenIlanlar.map((x) => x.listing.id), [gorunenIlanlar]);
   const { secim, sec: ilanSec, yeriniYaz } = useIlanSecimi(gorunenIdler, yanAyrinti);
@@ -2339,10 +2314,9 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         sütun yan yana ve aralarında nefes payı gerekiyor.
       */}
       {/*
-        /staj-ilanlari masaüstü (22 Aralık 2026 tasarımı): sol süzgeç ~300,
-        sağ sütun ~336 piksel; sağda artık şirket logoları ve son başvuru
-        listesi var, 240 piksellik sütunda dört logo 50 pikselin altına
-        iniyordu. Ana sayfanın sütunları değişmedi.
+        /staj-ilanlari: 1280 pikselden itibaren süzgeç / liste / ayrıntı;
+        1024-1279'da 12'lik ızgara (süzgeç, liste, sağ sütun). Ayrıntı ile
+        `xl` aynı eşikte olduğu için o sayfanın başka bir `xl` düzeni yok.
       */}
       <div className={`grid grid-cols-1 items-start gap-0 sm:gap-6 lg:grid-cols-12 xl:[&>*]:col-auto ${
         yanAyrinti
@@ -2351,7 +2325,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             : 'xl:gap-4 xl:grid-cols-[15rem_minmax(0,1fr)]'
           : anaGiris
           ? 'xl:grid-cols-[17rem_minmax(0,1fr)_15rem] 2xl:grid-cols-[19rem_minmax(0,1fr)_17rem]'
-          : 'xl:grid-cols-[18.75rem_minmax(0,1fr)_21rem] 2xl:grid-cols-[19rem_minmax(0,1fr)_22rem]'
+          : ''
       } ${YUZEY.kolon}`}>
 
         {/*
@@ -3665,7 +3639,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               tasarımı): arama kutusu, içinde süzgeç düğmesi ve aynı satırda
               bölge hapları. Telefondaki satır (`lg:hidden`) olduğu gibi.
               17 Aralık 2026 tasarımı: aynı satırda ayrı süzgeç düğmesi,
-              sıralama ve görünüm seçimi; bölge seçimi sol paneldeki
+              sıralama; bölge seçimi sol paneldeki
               Lokasyon bloğuna taşındı (varsayılan Türkiye aynı).
               Arama aynı `searchQuery`; süzgeç düğmesi masaüstünde hep açık
               olan sol paneli gösterip ilk kutusuna odaklanıyor. Sığmazsa
@@ -3720,33 +3694,6 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   ))}
                 </select>
                 <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-700" />
-              </div>
-              {/*
-                GÖRÜNÜM SEÇİMİ (16 Aralık 2026, bilgisayar tasarımı) — yalnız
-                geniş ekranda. Liste: her ilan tek satırlık kompakt kart.
-                Izgara: aynı kartlar iki sütunda. Seçim tarayıcıda saklanıyor.
-              */}
-              <div role="group" aria-label="Görünüm" className="flex h-11 shrink-0 items-center gap-1 rounded-2xl border border-gray-200 bg-white p-1 shadow-xs">
-                {(
-                  [
-                    { id: 'izgara', etiket: 'Izgara görünümü', Ikon: LayoutGrid },
-                    { id: 'satir', etiket: 'Liste görünümü', Ikon: ListeIkonu },
-                  ] as const
-                ).map(({ id, etiket, Ikon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={gorunum === id}
-                    aria-label={etiket}
-                    title={etiket}
-                    onClick={() => gorunumSec(id)}
-                    className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl transition-colors ${
-                      gorunum === id ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <Ikon aria-hidden className="h-4 w-4" />
-                  </button>
-                ))}
               </div>
             </div>
           )}
@@ -4014,8 +3961,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           <>
           {/*
             /staj-ilanlari MASAÜSTÜ ÜST BÖLÜMÜ (22 Aralık 2026 tasarımı):
-            TEK SATIR — bölge hapları, girişli öğrenciye "Sana Uygun", görünüm seçimi, en sağda sıralama
-            (sığmazsa son ikisi birlikte alta sarıyor). Altındaki sayaç satırı
+            TEK SATIR — bölge hapları, girişli öğrenciye "Sana Uygun", en sağda sıralama
+            (sığmazsa alta sarıyor; 1280 px ve üstünde sayıyla birlikte kendi satırında). Altındaki sayaç satırı
             kalktı (kullanıcı isteği): sayı hapta ve sağ sütunda zaten yazıyor,
             burada yalnız ekran okuyucuya kalıyor. Eklenme tarihi ve arama sol
             panelde. Telefonda şerit (aşağıda) olduğu gibi.
@@ -4069,35 +4016,13 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   Sana Uygun
                 </button>
               )}
-              {/* 430 px'lik sütunda bölge hapları satırı dolduruyor: sayı ve seçiciler kendi satırında. */}
+              {/* 430 px'lik sütunda bölge hapları satırı dolduruyor: sayı ve sıralama kendi satırında. */}
               <div className={yanAyrinti ? 'mt-1 flex w-full items-center gap-1.5' : 'ml-auto flex shrink-0 items-center gap-1.5'}>
               {yanAyrinti && sonucSayisi !== null && (
                 <p aria-hidden className="mr-auto pl-1 text-sm font-semibold text-slate-700 tabular-nums">
                   {sonucSayisi.toLocaleString('tr-TR')} ilan
                 </p>
               )}
-              <div role="group" aria-label="Görünüm" className="flex shrink-0 items-center rounded-2xl bg-white shadow-xs ring-1 ring-gray-200">
-                {(
-                  [
-                    { id: 'satir', etiket: 'Liste görünümü', Ikon: ListeIkonu },
-                    { id: 'izgara', etiket: 'Izgara görünümü', Ikon: LayoutGrid },
-                  ] as const
-                ).map(({ id, etiket, Ikon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={gorunum === id}
-                    aria-label={etiket}
-                    title={etiket}
-                    onClick={() => gorunumSec(id)}
-                    className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-                      gorunum === id ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <Ikon aria-hidden className="h-4 w-4" />
-                  </button>
-                ))}
-              </div>
               {/*
                 Genişliği SEÇİLİ seçeneğin yazısı belirliyor: çıplak `select`
                 en uzun seçenek kadar yer kaplıyor ve satırı ikiye bölüyordu.
@@ -4396,7 +4321,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                           : 'Şehrine göre seçtik.'}
                     </p>
                   </div>
-                  <div className={`grid gap-1.5 sm:gap-3 ${izgaraGorunumu ? 'lg:grid-cols-2' : ''}`}>
+                  <div className="grid gap-1.5 sm:gap-3">
                     {seninIcin.kayitlar.slice(0, seninIcinSiniri).map(({ listing, match, hasApplied }: { listing: InternshipListing; match: MatchBreakdown; hasApplied: boolean }) => (
                       <InternshipCard
                         key={`senin-icin-${listing.id}`}
@@ -4412,7 +4337,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                         kendiIlanim={Boolean(kendiSirketId && listing.companyId === kendiSirketId)}
                         yuzey
                         cografyaEtiketi={seciliBolge === 'tumu'}
-                        satir={satirGorunumu}
+                        satir={anaGiris}
                       />
                     ))}
                   </div>
@@ -4436,7 +4361,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               {sayfali && gorunenIlanlar.length === 0 && (
                 <p className="py-6 text-center text-sm text-gray-500">İlanlar yükleniyor…</p>
               )}
-              <div className={`flex flex-col gap-1.5 sm:gap-3 lg:gap-2.5 ${anaGiris ? '' : 'max-sm:-mx-1.5 max-sm:gap-2.5'} ${izgaraGorunumu ? IZGARA_LISTESI : ''}`}>
+              <div className={`flex flex-col gap-1.5 sm:gap-3 lg:gap-2.5 ${anaGiris ? '' : 'max-sm:-mx-1.5 max-sm:gap-2.5'}`}>
                 {gorunenIlanlar.map(({ listing, match, hasApplied }, index) => (
                 <React.Fragment key={listing.id}>
                   {/*
@@ -4474,8 +4399,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     onGirisGerekli={onRequireLogin}
                     kendiIlanim={Boolean(kendiSirketId && listing.companyId === kendiSirketId)}
                     yuzey
-                    satir={satirGorunumu}
-                    yatay={yatayKart}
+                    satir={anaGiris}
+                    yatay={!anaGiris}
                     sade={!anaGiris}
                     onayli={!anaGiris && sirketOnayli(listing)}
                     basvuruldu={!anaGiris && basvurulduMu(listing, student?.id, applications)}

@@ -340,7 +340,7 @@ test('arayış anahtarları profil kartının içinde; ayrı bölüm profil ile 
   assert.match(CV, /arayisAlani=\{\s*<ArayisKartlari\s+kompakt/);
   assert.doesNotMatch(CV, /<div className="order-0 min-w-0 lg:order-none">\s*<ArayisKartlari/);
   const KART = readFileSync(new URL('../src/components/ProfilBasligi.tsx', import.meta.url), 'utf8');
-  assert.match(KART, /\{arayisAlani && <div className="mt-3">\{arayisAlani\}<\/div>\}/);
+  assert.match(KART, /\{arayisAlani && \(\s*<div className=\{duzen\('mt-3', '[^']*'\)\}>\{arayisAlani\}<\/div>\s*\)\}/);
   const ARAYIS = readFileSync(new URL('../src/components/ArayisKartlari.tsx', import.meta.url), 'utf8');
   /* Rızanın özü kompakt görünümde de her zaman yazıyor. */
   assert.match(ARAYIS, /yalnız StajımVar’ın doğruladığı şirketler seni ilgili listede görür/);

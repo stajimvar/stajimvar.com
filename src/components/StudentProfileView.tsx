@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArayisKartlari } from './ArayisKartlari';
 import { profilDolulugu } from '../lib/cv-hazirlik.mjs';
 import { konfetiAt } from '../lib/konfeti';
-import type { StudentProfile, SkillQuiz, ApplicationRecord } from '../types';
+import type { StudentProfile, SkillQuiz, ApplicationRecord, InternshipListing } from '../types';
 /*
   `uploadAvatar` ÇAĞRISI KALDIRILDI
 
@@ -19,7 +19,10 @@ import { ProfilDuzenleme, type DuzenlemeBolumu } from './ProfilDuzenleme';
 import { ayrilmaOnayi } from '../lib/kaydedilmemis-degisiklik.mjs';
 import { fetchOpenSavedListingCount } from '../lib/opportunities';
 import { useModalErisim } from '../lib/modal-erisim';
-import { ProfilSayfaDuzeni } from './sosyal/ProfilSayfaDuzeni';
+import { ProfilSayfaDuzeni, useSolSutunAcik } from './sosyal/ProfilSayfaDuzeni';
+import { ProfilUygunIlanlar } from './sosyal/ProfilUygunIlanlar';
+import { ProfilOnerileri } from './sosyal/ProfilOnerileri';
+import { DisaridanProfil } from './sosyal/DisaridanProfil';
 import { kurucuRozetleriGetir } from '../lib/queries/sosyal';
 import { ProfilBasligi, type EksikAdim } from './ProfilBasligi';
 import type { PortfolyoSatiri } from './sosyal/SosyalProfilSayfasi';
@@ -152,6 +155,8 @@ interface StudentProfileViewProps {
   sosyalPortfolyoSatiri?: PortfolyoSatiri | null;
   /** İlanlar sekmesindeki "Kaydettiklerim" kategorisine geçiş. */
   onKaydedilenlere?: () => void;
+  /** App'in her rotada okuduğu katalog sayfası; "Sana uygun ilanlar" bundan seçiyor. */
+  katalogIlanlari?: InternshipListing[];
   /*
     HESAP EYLEMLERİ SAYFANIN EN ALTINDA
 
@@ -190,6 +195,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
   sosyalAvatarYolu,
   sosyalPortfolyoSatiri,
   onKaydedilenlere,
+  katalogIlanlari,
   onSubTabChange,
   onLogout,
   onHesabiSil,
@@ -536,10 +542,52 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
   */
 
   /* Sağ sütun kartları: geniş ekranda sağ sütunda, dar ekranda profilin Hakkında sekmesinde. */
+  /*
+    ÜÇ SÜTUNLU MASAÜSTÜ (28 Aralık 2026, kullanıcı onayı). Satır gelmediyse
+    (null) sol menü çizilmiyor; o zaman "Ayarlar"ın tek yeri kart, bu yüzden
+    kart da eski düzeninde kalıyor. Henüz okunmadıysa (undefined) yeni düzen:
+    yoksa kart satır gelince biçim değiştirirdi.
+  */
+  const solAcik = useSolSutunAcik();
+  const ucSutun = solAcik && sosyalPortfolyoSatiri !== null;
+
+  /*
+    "BAŞKASI GİBİ GÖR" geçmişe `#disaridan` ekliyor (`#duzenle` kalıbı):
+    tarayıcının geri tuşu profile dönüyor, siteden çıkmıyor.
+  */
+  const [disaridan, setDisaridan] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#disaridan',
+  );
+  const disaridanEklendi = useRef(false);
+  useEffect(() => {
+    const onPop = () => {
+      disaridanEklendi.current = false;
+      setDisaridan(window.location.hash === '#disaridan');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const disaridanAc = () => {
+    window.history.pushState(window.history.state, '', `${window.location.pathname}${window.location.search}#disaridan`);
+    disaridanEklendi.current = true;
+    setDisaridan(true);
+    window.scrollTo(0, 0);
+  };
+  const disaridanKapat = () => {
+    if (disaridanEklendi.current) window.history.back();
+    else {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
+      setDisaridan(false);
+    }
+    window.scrollTo(0, 0);
+  };
+
   const yanKartlar = sosyalPortfolyoSatiri?.profilId ? (
             <>
               <ProfilHakkinda
-                sehir={student.city || null}
+                /* Üç sütunda şehir orta kartta yazıyor; iki kez söylenmiyor. */
+                sehir={ucSutun ? null : student.city || null}
+                bosMetin={ucSutun && student.city ? 'Bağlantı eklemedin.' : undefined}
                 linkedin={student.linkedinUrl || null}
                 portfolyo={student.portfolioUrl || null}
                 onDuzenle={kisiselAc}
@@ -581,6 +629,19 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
           quizzes={quizzes}
           onStartQuiz={onStartQuiz}
           onHesabiSil={onHesabiSil}
+        />
+      </div>
+    );
+  }
+
+  if (disaridan) {
+    return (
+      <div className="w-full pb-16">
+        <DisaridanProfil
+          kullaniciId={student.id}
+          onKapat={disaridanKapat}
+          /* Doğrudan `#disaridan` ile açılınca portfolyo paneli hiç kurulmuyor ve gezinme de gelmiyor. */
+          onNavigate={(yol) => (sosyalPortfolyoSatiri ? sosyalPortfolyoSatiri.onNavigate(yol) : window.location.assign(yol))}
         />
       </div>
     );
@@ -661,24 +722,43 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
       <ProfilSayfaDuzeni
         solSutun={
           sosyalPortfolyoSatiri?.profilId ? (
+            <div className="space-y-4">
             <ProfilMenusu
-              ad={student.fullName}
-              kullaniciAdi={sosyalPortfolyoSatiri.kullaniciAdi}
-              avatarYolu={sosyalAvatarYolu ?? null}
-              yedekAdres={student.avatarUrl || null}
-              onPaylasimlar={() => document.getElementById('portfolyo-basligi')?.parentElement?.scrollIntoView({ behavior: 'smooth' })}
               onAktivite={onBasvurulariAc ? () => onBasvurulariAc('all') : undefined}
               onKaydedilenler={onKaydedilenlere}
-              onAyarlar={kisiselAc}
+              onBaskasiGibi={disaridanAc}
+              /*
+                Ayarlar gerçek ayarlar sayfasını açıyor (kartın içindeki
+                `ProfilAyarlarSayfasi`, var olan olayla). Önce düzenlemeyi
+                açıyordu; onun düğmesi kartta "Profili düzenle".
+              */
+              onAyarlar={() => window.dispatchEvent(new Event('stajimvar:profil-menusu'))}
               onPaylasimYap={() => {
                 const kutu = document.getElementById('profil-paylasim-metni') as HTMLTextAreaElement | null;
                 kutu?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 kutu?.focus({ preventScroll: true });
               }}
             />
+            <ProfilUygunIlanlar ogrenci={student} ilanlar={katalogIlanlari} onNavigate={sosyalPortfolyoSatiri.onNavigate} />
+            </div>
           ) : undefined
         }
-        yanSutun={yanKartlar ?? undefined}
+        yanSutunUzun={ucSutun}
+        yanSutun={
+          ucSutun && yanKartlar && sosyalPortfolyoSatiri?.profilId ? (
+            /* Üç sütunda yazı en küçük 13 piksel; kartlar başka yerlerde 12 ile paylaşılıyor. */
+            <div className="space-y-4 [&_.text-xs]:text-[13px]">
+              {yanKartlar}
+              <ProfilOnerileri
+                kullaniciId={sosyalPortfolyoSatiri.profilId}
+                bolumId={sosyalPortfolyoSatiri.bolumId}
+                onNavigate={sosyalPortfolyoSatiri.onNavigate}
+              />
+            </div>
+          ) : (
+            yanKartlar ?? undefined
+          )
+        }
       >
       <div className="grid grid-cols-1 gap-0 sm:gap-6 lg:grid-cols-12 items-start">
 
@@ -716,6 +796,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
           */
           <ProfilBasligi
             className="-mx-4 sm:mx-0"
+            genisDuzen={ucSutun}
             ad={student.fullName}
             avatarUrl={student.avatarUrl}
             /*

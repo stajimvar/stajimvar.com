@@ -318,7 +318,7 @@ test('/staj-ilanlari telefon kartı: tek satır bilgi, tek satır tarih ve eylem
     for (const s of sinif.split(' ')) assert.match(s, /^max-/, s);
   }
   const gorunum = oku('src/components/MatchedInternshipsView.tsx');
-  assert.match(gorunum, /yatay=\{yatayKart\}\s*sade=\{!anaGiris\}/);
+  assert.match(gorunum, /yatay=\{!anaGiris\}\s*sade=\{!anaGiris\}/);
 });
 
 test('/staj-ilanlari başlığı telefonda tek cümle; uzun açıklama masaüstünde ve ön renderda duruyor', async () => {

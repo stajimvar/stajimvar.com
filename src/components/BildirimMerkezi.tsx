@@ -1029,6 +1029,25 @@ export const BildirimMerkezi: React.FC<{
   );
 };
 
+/*
+  YAZILI BİÇİM: masaüstü üst çubuğunda soldaki menüyle aynı dil (20 px
+  simge, altında 13 px yazı). 1280 px altında yazı gizli: arama kutusuna
+  yer kalsın; erişilebilir ad her genişlikte aynı.
+*/
+export const YAZILI_DUGME =
+  'relative flex min-h-11 min-w-11 shrink-0 cursor-pointer select-none flex-col items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 py-2 text-[13px] font-semibold text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900';
+
+export const YaziliDugmeIci: React.FC<{ ikon: typeof Bell; yazi: string; sayi: number | null }> = ({ ikon: Ikon, yazi, sayi }) => (
+  <>
+    {/* Rozet simgeye bağlı: düğme yazıyla genişleyince köşeye kaçmasın. */}
+    <span className="relative px-1.5">
+      <Ikon aria-hidden className="h-5 w-5 text-gray-400" />
+      <BildirimRozeti sayi={sayi} renk="#DC2626" />
+    </span>
+    <span aria-hidden className="hidden xl:block">{yazi}</span>
+  </>
+);
+
 /** Header'daki zil düğmesi. Rozet yalnız sayı bilindiğinde çiziliyor. */
 export const BildirimDugmesi: React.FC<{
   okunmamis: number | null;
@@ -1036,7 +1055,8 @@ export const BildirimDugmesi: React.FC<{
   onAc: () => void;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ okunmamis, renk, onAc, className, style }) => (
+  yazili?: boolean;
+}> = ({ okunmamis, renk, onAc, className, style, yazili = false }) => (
   <button
     type="button"
     onClick={onAc}
@@ -1052,7 +1072,7 @@ export const BildirimDugmesi: React.FC<{
       konumlandırılmış ataya kaçar, küçük hedefte de zil telefonda
       ıskalanır.
     */
-    className={`relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors ${
+    className={yazili ? `${YAZILI_DUGME} ${ODAK_HALKASI}` : `relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors ${
       className ?? 'text-gray-700 hover:bg-gray-100'
     }`}
     style={style}
@@ -1064,7 +1084,13 @@ export const BildirimDugmesi: React.FC<{
       ölçüde duruyordu. Dokunma hedefi DEĞİŞMEDİ: düğme 44 piksel
       kalıyor, büyüyen yalnız görünen simge.
     */}
-    <Bell className="h-6 w-6" />
-    <BildirimRozeti sayi={okunmamis} renk={renk} />
+    {yazili ? (
+      <YaziliDugmeIci ikon={Bell} yazi="Bildirimler" sayi={okunmamis} />
+    ) : (
+      <>
+        <Bell className="h-6 w-6" />
+        <BildirimRozeti sayi={okunmamis} renk={renk} />
+      </>
+    )}
   </button>
 );

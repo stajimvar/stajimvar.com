@@ -585,6 +585,7 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
  *   · Boşken de çiziliyor: Keşfet'in tek kapısı; uydurma kişi yok.
  */
 export const TANIYOR_OLABILECEGIN_SINIRI = 5;
+const PROFILDE_ONERI_SINIRI = 3;
 
 type OneriKisisi = AlanUyesi & { altSatir: string };
 
@@ -616,10 +617,11 @@ function useBaglantiIstegi(benId: string, kisi: OneriKisisi, gonderilmisti = fal
   return { durum, hataMetni, gonder };
 }
 
-const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol: string) => void }> = ({
+const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol: string) => void; profilde?: boolean }> = ({
   kisi,
   benId,
   onNavigate,
+  profilde = false,
 }) => {
   const { durum, hataMetni, gonder } = useBaglantiIstegi(benId, kisi);
   const yol = profilYolu(kisi.kullaniciAdi);
@@ -644,10 +646,10 @@ const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol
             onClick={() => void gonder()}
             disabled={durum === 'gonderiliyor'}
             aria-label={`${ad} ile bağlantı kur`}
-            className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
+            className={`inline-flex ${profilde ? 'min-h-11' : 'min-h-9'} shrink-0 cursor-pointer items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
           >
             <UserPlus aria-hidden className="h-3.5 w-3.5" />
-            {durum === 'gonderiliyor' ? 'Gönderiliyor…' : 'Bağlantı kur'}
+            {durum === 'gonderiliyor' ? 'Gönderiliyor…' : profilde ? 'Bağlan' : 'Bağlantı kur'}
           </button>
         )}
       </div>
@@ -660,22 +662,32 @@ export const TaniyorOlabilecegin: React.FC<{
   veri: MeslekiAlanVerisi;
   benId: string;
   onNavigate: (yol: string) => void;
-}> = ({ veri, benId, onNavigate }) => {
+  /**
+   * Kendi profilinde sağ sütunun son kutusu (28 Aralık 2026): en çok üç
+   * kişi, ölçüler o sütunun kartlarıyla aynı. Kimse yoksa ya da henüz
+   * bilinmiyorsa kutu yok: profil Keşfet'in kapısı değil.
+   */
+  profilde?: boolean;
+}> = ({ veri, benId, onNavigate, profilde = false }) => {
   if (veri.durum !== 'hazir' || !veri.alan) return null;
-  const kisiler = oneriKisileri(veri).slice(0, TANIYOR_OLABILECEGIN_SINIRI);
+  const kisiler = oneriKisileri(veri).slice(0, profilde ? PROFILDE_ONERI_SINIRI : TANIYOR_OLABILECEGIN_SINIRI);
+  if (profilde && kisiler.length === 0) return null;
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-4" aria-labelledby="tanisabilecegin">
+    <section
+      className={profilde ? 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm' : 'rounded-2xl border border-gray-200 bg-white p-4'}
+      aria-labelledby="tanisabilecegin"
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id="tanisabilecegin" className="text-sm font-extrabold text-gray-900">
-            Tanışabileceğin kişiler
+          <h2 id="tanisabilecegin" className={`${profilde ? 'text-lg' : 'text-sm'} font-extrabold text-gray-900`}>
+            {profilde ? 'Tanıyor olabileceğin kişiler' : 'Tanışabileceğin kişiler'}
           </h2>
           <p className="mt-0.5 text-xs text-gray-500">Alanından ve ilişkili alanlardan</p>
         </div>
         <a
           href="/agim/kesfet"
           onClick={gitme(onNavigate, '/agim/kesfet')}
-          className="inline-flex min-h-9 shrink-0 items-center text-xs font-bold text-blue-700 hover:text-blue-800"
+          className={`inline-flex ${profilde ? 'min-h-11' : 'min-h-9'} shrink-0 items-center text-xs font-bold text-blue-700 hover:text-blue-800`}
         >
           Tümünü gör
         </a>
@@ -683,7 +695,7 @@ export const TaniyorOlabilecegin: React.FC<{
       {kisiler.length > 0 ? (
         <ul className="mt-2 divide-y divide-gray-100">
           {kisiler.map((k) => (
-            <OneriSatiri key={k.profilId} kisi={k} benId={benId} onNavigate={onNavigate} />
+            <OneriSatiri key={k.profilId} kisi={k} benId={benId} onNavigate={onNavigate} profilde={profilde} />
           ))}
         </ul>
       ) : !veri.oneriHazir ? (

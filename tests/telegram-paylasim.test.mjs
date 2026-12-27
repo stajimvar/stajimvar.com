@@ -133,3 +133,26 @@ test('geçmiş iletiler: posted_at boş olanlar da tarihine göre sıralanıyor'
   ];
   assert.match(gecmisIletileri(l, { simdi: SIMDI })[0], /^<b>[^\n]*\n\n• <a [^>]*>Boş tarihli yeni</);
 });
+
+test('görselli iletiler: açıklama 1024 karakteri aşmıyor, sığmayan sayılıyor', async () => {
+  const { gunlukFotoIletileri, haftalikFotoIletisi, ACIKLAMA_SINIRI } = await import('../src/lib/telegram-paylasim.mjs');
+  const l = Array.from({ length: 9 }, (_, k) => ilan({ title: 'Çok uzun bir staj ilanı başlığı '.repeat(4) + k }));
+  l.push(ilan({ posted_at: '2026-11-01T00:00:00Z', application_deadline: '2026-12-29' }));
+  const x = gunlukFotoIletileri(l, { simdi: SIMDI });
+  assert.deepEqual(x.map((i) => i.tur), ['yeni', 'son-tarih']);
+  for (const i of x) assert.ok(i.aciklama.length <= ACIKLAMA_SINIRI, String(i.aciklama.length));
+  const yeni = x[0];
+  assert.equal(yeni.kart.satirlar.length + yeni.kart.daha, 9);
+  assert.match(yeni.aciklama, new RegExp(`ve ${yeni.kart.daha} ilan daha sitede`));
+  assert.equal(gunlukFotoIletileri([ilan({ posted_at: '2026-11-01T00:00:00Z' })], { simdi: SIMDI }).length, 0);
+  assert.equal(haftalikFotoIletisi([], { simdi: SIMDI }), null);
+});
+
+test('kart görseli: SVG kaçışı ve baş harf rozeti', async () => {
+  const { kartSvg, yerelLogoAdresi } = await import('../scripts/telegram-gorsel.mjs');
+  const svg = kartSvg({ etiket: '28 Aralık', baslik: ['3 yeni', 'staj ilanı'], satirlar: [{ sirket: 'A & <B>', unvan: 'X', sag: 'İstanbul' }], daha: 2 });
+  assert.match(svg, /A &amp; &lt;B&gt;/);
+  assert.match(svg, /ve 2 ilan daha sitede/);
+  assert.equal(yerelLogoAdresi('Henkel Türkiye'), 'https://stajimvar.com/isveren-logolari/henkel-turkiye.png');
+  assert.equal(yerelLogoAdresi('Böyle Bir Şirket Yok'), null);
+});

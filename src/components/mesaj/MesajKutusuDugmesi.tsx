@@ -1,7 +1,7 @@
 import React from 'react';
 import { MessageCircle } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
-import { BildirimRozeti } from '../BildirimMerkezi';
+import { BildirimRozeti, YAZILI_DUGME, YaziliDugmeIci } from '../BildirimMerkezi';
 import { useMesajSayaclari } from './mesajDinleme';
 
 /**
@@ -27,7 +27,9 @@ export const MesajKutusuDugmesi: React.FC<{
   renk?: string;
   /** Köşe ve renk; ölçü (44×44) ve `relative` her zaman buradan. */
   className?: string;
-}> = ({ onNavigate, renk = '#2563EB', className }) => {
+  /** Masaüstü üst çubuğu: simgenin altında "Mesajlar" yazısı (BildirimMerkezi, YAZILI_DUGME). */
+  yazili?: boolean;
+}> = ({ onNavigate, renk = '#2563EB', className, yazili = false }) => {
   const sayac = useMesajSayaclari(true);
   const toplam = sayac ? sayac.okunmamisSohbet + sayac.bekleyenIstek : null;
   return (
@@ -44,12 +46,18 @@ export const MesajKutusuDugmesi: React.FC<{
         aynı), Ağım çubuğu `rounded-full`. İkisi aynı dizede dursaydı
         hangisinin kazanacağı CSS sırasına kalırdı.
       */
-      className={`relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center ${RENK_GECISI} ${
+      className={yazili ? `${YAZILI_DUGME} ${ODAK_HALKASI}` : `relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center ${RENK_GECISI} ${
         className ?? 'rounded-xl text-gray-700 hover:bg-gray-100'
       } ${ODAK_HALKASI}`}
     >
-      <MessageCircle aria-hidden className="h-6 w-6" />
-      <BildirimRozeti sayi={toplam} renk={renk} />
+      {yazili ? (
+        <YaziliDugmeIci ikon={MessageCircle} yazi="Mesajlar" sayi={toplam} />
+      ) : (
+        <>
+          <MessageCircle aria-hidden className="h-6 w-6" />
+          <BildirimRozeti sayi={toplam} renk={renk} />
+        </>
+      )}
     </a>
   );
 };
