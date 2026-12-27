@@ -64,7 +64,7 @@ export function belgelerHtml(belgeler) {
   for (const b of belgeler) {
     html += `<section id="${kacir(b.slug)}"><h2>${kacir(b.baslik)}</h2>`;
     html += `<p><strong>Kim doldurur:</strong> ${kacir(b.kim)}</p><p>${kacir(b.ne)}</p>`;
-    if (b.metin?.length) html += `<pre>${kacir(belgeMetni(b))}</pre>`;
+    if (b.metin?.length) html += `<pre style="white-space:pre-wrap;font-family:inherit">${kacir(belgeMetni(b))}</pre>`;
     if (b.tablo) {
       html +=
         '<table><thead><tr>' +

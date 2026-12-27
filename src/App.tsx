@@ -385,6 +385,13 @@ const BasvuruTakvimiSayfasi = React.lazy(() =>
 const StajBelgeleriSayfasi = React.lazy(() =>
   import('./components/StajBelgeleri').then((m) => ({ default: m.StajBelgeleriSayfasi }))
 );
+/* Üniversite staj rehberleri (27 Aralık 2026) — data/universite-stajlari.json, lib/universite-staj. */
+const UniversiteStajListesiSayfasi = React.lazy(() =>
+  import('./components/UniversiteStaj').then((m) => ({ default: m.UniversiteStajListesiSayfasi }))
+);
+const UniversiteStajSayfasi = React.lazy(() =>
+  import('./components/UniversiteStaj').then((m) => ({ default: m.UniversiteStajSayfasi }))
+);
 /* 2027 staj sezonu raporu (26 Aralık 2026) — dondurulmuş veri, lib/staj-sezonu. */
 const StajSezonuRaporuSayfasi = React.lazy(() =>
   import('./components/StajSezonuRaporu').then((m) => ({ default: m.StajSezonuRaporuSayfasi }))
@@ -4431,6 +4438,14 @@ function Uygulama({
   }
   if (temizYol === '/staj-belgeleri') {
     return icerikSayfasi(<StajBelgeleriSayfasi onBack={goHome} onNavigate={navigate} />);
+  }
+  if (temizYol === '/universite-staj') {
+    return icerikSayfasi(<UniversiteStajListesiSayfasi onBack={goHome} onNavigate={navigate} />);
+  }
+  if (temizYol.startsWith('/universite-staj/')) {
+    return icerikSayfasi(
+      <UniversiteStajSayfasi slug={temizYol.slice('/universite-staj/'.length)} onBack={goHome} onNavigate={navigate} />
+    );
   }
   if (temizYol === '/staj-sezonu-2027') {
     return icerikSayfasi(<StajSezonuRaporuSayfasi onBack={goHome} onNavigate={navigate} />);

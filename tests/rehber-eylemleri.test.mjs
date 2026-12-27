@@ -32,6 +32,7 @@ const GECERLI_YOLLAR = new Set([
   '/kyk',
   '/yurtdisi-firsatlari',
   '/universite-kariyer-merkezleri',
+  '/universite-staj',
   '/bolumler',
 ]);
 

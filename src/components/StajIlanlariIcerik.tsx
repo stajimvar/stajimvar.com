@@ -126,6 +126,7 @@ const STAJ_TURU_REHBERLERI: ReadonlyArray<readonly [string, string]> = [
   ['/rehber/staj-defteri-nasil-doldurulur', 'Staj defteri nasıl doldurulur?'],
   ['/araclar/staj-ucreti-hesaplama', 'Staj ücreti hesaplama'],
   ['/staj-belgeleri', 'Staj belgeleri şablonları (Word)'],
+  ['/universite-staj', 'Üniversitene göre zorunlu staj kuralları'],
 ];
 
 /* Konu sayfaları (26 Aralık 2026): lib/seo/sehir-sayfalari.mjs KONU_SAYFALARI; yaz stajı ayrı satırda. */
