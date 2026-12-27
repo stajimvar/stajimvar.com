@@ -107,6 +107,7 @@ const FIRSAT_LISTE_YOLLARI = new Set([
 ]);
 import { tembel } from './lib/tembel';
 import { useGenisEkran } from './components/sosyal/useGenisEkran';
+import { oturumIziVar } from './lib/ertelenen-istemci.mjs';
 import { ANASAYFA_SIRKET_BASINA_KART } from './lib/anasayfa-arama.mjs';
 import { basvuruSonucMesaji, basvuruYolu } from './lib/basvuru-yolu.mjs';
 import { basvuruKopyasi } from './lib/basvuru-kopyasi.mjs';
@@ -4959,6 +4960,15 @@ function Uygulama({
                   fotografVar={sosyalAvatarYolu === undefined && !activeStudent?.avatarUrl ? null : Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}
                   katalog={globalListings.page}
                   basvurular={applications}
+                  /* Oturum izi varsa okunana dek "misafir" sayılmıyor: Duyurular bir an görünüp değişmesin. */
+                  seninIcin={
+                    !sessionReady
+                      ? oturumIziVar(window.location, () => Object.keys(window.localStorage)) ? 'bekliyor' : null
+                      : session && session.role !== 'company' && session.kayitNiyeti !== 'isveren'
+                        ? { kullaniciId: session.userId, basvurularHazir: basvurularYuklenen === session.userId }
+                        : null
+                  }
+                  onBasvurulariAc={() => handleTabChange('applications')}
                   onNavigate={navigate}
                   onGirisYap={() => handleOpenLogin()}
                   onKayitOl={handleOpenRegister}

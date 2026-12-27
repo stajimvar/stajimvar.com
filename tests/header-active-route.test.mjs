@@ -119,7 +119,7 @@ test("üst çubuktaki hesap düğmesi menü açmıyor, /cv'ye giden gerçek bağ
   assert.match(dugme, /onClick=\{baglantiTiklamasi\(\(\) => \{\s*if \(onOpenProfilVeCv\) \{\s*onOpenProfilVeCv\(\);/);
   /* Erişilebilir ad hedefi söylüyor, bir menüyü değil. */
   assert.match(dugme, /aria-label=\{`Profilim ve CV — /);
-  assert.match(dugme, /title="Profilim ve CV"/);
+  assert.match(dugme, /title=\{`Profilim ve CV · \$\{hesapEtiketi\}`\}/);
   assert.match(dugme, /aria-current=\{cvEkranindaMi \? 'page' : undefined\}/);
 
   /* Menü nitelikleri, menünün kendisi ve aşağı ok bu düğmeden gitti. */
