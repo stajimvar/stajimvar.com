@@ -68,14 +68,16 @@ const ilan = (applicationDeadline) => ({
   workType: 'Hybrid',
   applicationDeadline,
 });
-/* Kırmızı "Son Çağrı" etiketinde ve kalan sürede; tarih hapı hep nötr (23 Aralık 2026 kartı). */
+/* 27 Aralık 2026: kalan süre yazıyorsa tarih hapı yok, tarih o hapın içinde ekran okuyucuya. "Yeni" ve "Son Çağrı" çizilmiyor. */
 const tarih = (html) => html.match(/Son başvuru: <\/span>([^<]+)</)?.[1];
+const okunan = (html) => html.match(/<span class="sr-only">, son başvuru (?:<!-- -->)?([^<]+)</)?.[1];
 const kalan = (html) => html.match(/data-kalan="true" class="([^"]+)">.*?<\/svg> ([^<]+)</);
 
-test('3 gün kala: Son Çağrı, kırmızı kalan süre, aynı yıl → yılsız', () => {
+test('3 gün kala: kırmızı kalan süre, tarih yalnız ekran okuyucuda, aynı yıl → yılsız', () => {
   const h = ciz(ilan('2026-12-24'), SIMDI);
-  assert.equal(tarih(h), '24 Ara');
-  assert.match(h, /data-etiket="son-cagri"/);
+  assert.equal(tarih(h), undefined);
+  assert.equal(okunan(h), '24 Ara');
+  assert.doesNotMatch(h, /data-etiket/);
   assert.match(kalan(h)[1], /text-rose-700/);
   assert.equal(kalan(h)[2], '3 gün kaldı');
 });
@@ -125,4 +127,16 @@ test('konum ve çalışma modeli hapları ikonlu; Uzaktan etikette tekrarlanmaz'
     assert.match(h, new RegExp(`lucide-${ikon}[^>]*>.*?</svg>${metin}</span>`));
     assert.equal(h.split(metin).length - 1, 1);
   }
+});
+
+test('"Yeni" çizilmez, yerini de tutmaz: "Öne Çıkan" ve "Uzun Dönem" kalır', () => {
+  const h = ciz({ ...ilan('2026-12-24'), postedAt: '2026-12-20T00:00:00Z', featured: true, ilanTipi: 'uzun_donem' }, SIMDI);
+  assert.deepEqual([...h.matchAll(/data-etiket="([^"]+)"/g)].map((m) => m[1]), ['one-cikan', 'uzun-donem']);
+});
+
+test('Türkiye ilanında il adı Türkçe; yurt dışı şehir olduğu gibi', () => {
+  const sehir = (ek) => ciz({ ...ilan(''), ...ek }, SIMDI).match(/lucide-map-pin.*?<span class="truncate">([^<]+)</)[1];
+  assert.equal(sehir({ city: 'Istanbul', countryCode: 'TR' }), 'İstanbul');
+  assert.equal(sehir({ city: 'Berlin, DE', countryCode: 'DE' }), 'Berlin, DE');
+  assert.equal(sehir({ city: 'Istanbul, Ankara', countryCode: 'TR' }), 'Istanbul, Ankara');
 });

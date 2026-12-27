@@ -51,7 +51,11 @@ const gunu = (deger) => (typeof deger === 'string' ? deger.slice(0, 10) : '');
  *   bugun: string,
  *   enFazla?: number,
  * }} girdi
- * @returns {Array<{ anahtar: string, tarih: string, baslik: string, alt: string, tur: string, href: string }>}
+ * `oncelik`: satır eksiltilirken kalma sırası (0 en önce). İlk sıralar her
+ * türün en yakın kaydı; önceliği N'den küçük satırlar, `enFazla: N` ile
+ * üretilen listenin aynısı.
+ *
+ * @returns {Array<{ anahtar: string, tarih: string, baslik: string, alt: string, tur: string, href: string, oncelik: number }>}
  */
 export function kariyerTakvimi({ ilanlar = [], firsatlar = [], bugun, enFazla = 6 }) {
   const satirlar = [];
@@ -103,5 +107,26 @@ export function kariyerTakvimi({ ilanlar = [], firsatlar = [], bugun, enFazla = 
     ilkler.push(s);
   }
   const kalan = satirlar.filter((s) => !ilkler.includes(s));
-  return [...ilkler.slice(0, enFazla), ...kalan].slice(0, enFazla).sort(sira);
+  return [...ilkler, ...kalan]
+    .slice(0, enFazla)
+    .map((s, oncelik) => ({ ...s, oncelik }))
+    .sort(sira);
+}
+
+/**
+ * Verilen yüksekliğe YARIM kalmadan sığan satır sayısı.
+ *
+ * @param {number[]} yukseklikler satır yükseklikleri, öncelik sırasıyla
+ * @param {number} alan
+ * @param {number} aralik satırlar arası boşluk
+ */
+export function siganSatirSayisi(yukseklikler, alan, aralik) {
+  let toplam = -aralik;
+  let adet = 0;
+  for (const y of yukseklikler) {
+    toplam += aralik + y;
+    if (toplam > alan) break;
+    adet += 1;
+  }
+  return adet;
 }

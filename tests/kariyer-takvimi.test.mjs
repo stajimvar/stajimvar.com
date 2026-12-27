@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { kariyerTakvimi, sonGunUyarisi } from '../src/lib/kariyer-takvimi.mjs';
+import { kariyerTakvimi, siganSatirSayisi, sonGunUyarisi } from '../src/lib/kariyer-takvimi.mjs';
 
 const bugun = '2026-12-18';
 const ilan = (id, tarih) => ({ id, title: `İlan ${id}`, companyName: 'Şirket', applicationDeadline: tarih, href: `/ilan/${id}` });
@@ -48,6 +48,26 @@ test('en yakın tarihler hep staj olsa da her türün en yakın kaydı takvimde 
   });
   assert.deepEqual(t.map((s) => s.tur), ['Staj', 'Staj', 'Staj', 'Burs', 'Yarışma', 'Program']);
   assert.deepEqual(t.map((s) => s.tarih), ['2026-12-19', '2026-12-20', '2026-12-21', '2027-01-15', '2027-02-01', '2027-03-01']);
+});
+
+test('havuz büyüyünce ilk N satır aynı: her tür görünen listede kalıyor', () => {
+  const girdi = {
+    ilanlar: Array.from({ length: 12 }, (_, i) => ilan(String(i), `2026-12-${19 + i}`)),
+    firsatlar: [firsat('b', 'scholarship', '2027-01-15'), firsat('y', 'competition', '2027-02-01'), firsat('p', 'international', '2027-03-01')],
+    bugun,
+  };
+  const havuz = kariyerTakvimi({ ...girdi, enFazla: 16 });
+  for (const n of [6, 8, 11]) {
+    assert.deepEqual(havuz.filter((s) => s.oncelik < n), kariyerTakvimi({ ...girdi, enFazla: n }));
+  }
+  assert.deepEqual([...new Set(havuz.filter((s) => s.oncelik < 6).map((s) => s.tur))].sort(), ['Burs', 'Program', 'Staj', 'Yarışma']);
+});
+
+test('sığan satır: yarım satır sayılmıyor, aralık yalnız satırların arasında', () => {
+  assert.equal(siganSatirSayisi([60, 80, 60], 208, 4), 3);
+  assert.equal(siganSatirSayisi([60, 80, 60], 207, 4), 2);
+  assert.equal(siganSatirSayisi([60], 59, 4), 0);
+  assert.equal(siganSatirSayisi([], 500, 4), 0);
 });
 
 test('kariyer etkinliği başlangıç günüyle girer; geçmiş etkinlik girmez', () => {

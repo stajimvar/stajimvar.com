@@ -51,7 +51,7 @@ test('Ana sayfa telefonda: pano → arama → kategori ızgarası → öne çık
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<BannerSirasi/), 'order-6');
   assert.equal(sira(/className="(order-\d+) flex min-w-0 flex-col md:order-none \[&>section\]:flex-1">\s*<KariyeriniGelistir/), 'order-7');
   assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<Duyurular/), 'order-8');
-  assert.equal(sira(/className="(order-\d+) flex min-w-0 flex-1 flex-col lg:order-none \[&>section\]:flex-1">\s*<KariyerTakvimi/), 'order-9');
+  assert.equal(sira(/className=\{`(order-\d+) flex min-w-0 flex-1 flex-col lg:order-none \[&>section\]:flex-1 [^`]*`\}>\s*<KariyerTakvimi/), 'order-9');
   /* Sayılı kartlar yalnız geniş ekranda; ızgara ve arama yalnız dar ekranda — ikisi aynı anda yok. */
   assert.match(kod, /<div className="hidden min-w-0 lg:block">\s*<KategoriKartlari/);
 });

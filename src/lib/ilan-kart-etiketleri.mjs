@@ -87,12 +87,15 @@ export function gosterilecekUyum(ogrenci, ilan, hesapla) {
  * türünden ya da işverenin seçtiği dönemden; serbest `duration` metni
  * ("90 iş günü", "3-12 ay") yorumlanmıyor. Uyum da etiket değil: kartın
  * altındaki "Sana Uygunluk" çubuğu aynı şeyi yüzdesiyle söylüyor.
+ *
+ * `haric`: yüzeyin çizmediği etiketler. Sınırdan ÖNCE eleniyor; yoksa
+ * çizilmeyen etiket yer kaplayıp "Uzun Dönem"i düşürürdü.
  */
-export function ilanEtiketleri(ilan, { simdi = new Date() } = {}) {
+export function ilanEtiketleri(ilan, { simdi = new Date(), haric = [] } = {}) {
   const etiketler = [];
   if (ilan.featured === true) etiketler.push({ id: 'one-cikan', etiket: 'Öne Çıkan' });
   if (sonBasvuruDurumu(ilan.applicationDeadline, simdi)?.yakin) etiketler.push({ id: 'son-cagri', etiket: 'Son Çağrı' });
   if (yeniIlanMi(ilan.postedAt, simdi)) etiketler.push({ id: 'yeni', etiket: 'Yeni' });
   if (ilan.ilanTipi === 'uzun_donem' || ilan.term === 'Long-term 2026') etiketler.push({ id: 'uzun-donem', etiket: 'Uzun Dönem' });
-  return etiketler.slice(0, EN_FAZLA_ETIKET);
+  return etiketler.filter((e) => !haric.includes(e.id)).slice(0, EN_FAZLA_ETIKET);
 }
