@@ -72,6 +72,11 @@ jobs:
             MOD="${{ inputs.mod }}"
             KURU="${{ inputs.kuru && '--kuru' || '' }}"
           elif [ "${{ github.event.schedule }}" = "30 6 * * 1" ]; then
+            # 28 Aralık 2026 haftalık iletisi gece elle gönderildi; aynı gün tekrar gitmesin.
+            if [ "$(TZ=Europe/Istanbul date +%F)" = "2026-12-28" ]; then
+              echo "28 Aralık haftalık iletisi zaten gönderildi, atlanıyor."
+              exit 0
+            fi
             MOD=haftalik; KURU=""
           else
             MOD=gunluk; KURU=""
