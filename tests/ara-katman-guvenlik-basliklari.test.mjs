@@ -57,7 +57,9 @@ test('onRequest her yanıtı güvenlik başlığı sarmalayıcısından geçiriy
 });
 
 test('çerçeve izni yalnız gömülü araç adresinde; ara katman ile _headers aynı adresi söylüyor', () => {
-  assert.match(araKatman, /const GOMULU_ADRESLER = new Set\(\['\/gomulu\/staj-gunu-hesaplama'\]\);/);
+  /* 27 Aralık 2026: ilan kutucuğu ikinci gömülü adres; joker yok. */
+  assert.match(araKatman, /const GOMULU_ADRESLER = new Set\(\['\/gomulu\/staj-gunu-hesaplama', '\/gomulu\/staj-ilanlari'\]\);/);
   assert.match(araKatman, /frame-ancestors \*; upgrade-insecure-requests/);
   assert.match(oku('public/_headers'), /\n\/gomulu\/staj-gunu-hesaplama\n/);
+  assert.match(oku('public/_headers'), /\n\/gomulu\/staj-ilanlari\n/);
 });

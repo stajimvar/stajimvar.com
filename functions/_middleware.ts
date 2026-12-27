@@ -110,6 +110,8 @@ const UYGULAMA_ADRESLERI = new Set([
   '/cv',
   /* Gömülebilir araç (28 Kasım 2026): ön render yok, kabuk 200 ile gelmeli. */
   '/gomulu/staj-gunu-hesaplama',
+  /* Gömülebilir ilan kutucuğu (27 Aralık 2026): aynı gerekçe. */
+  '/gomulu/staj-ilanlari',
   /* Yazdırılabilir CV kendi adresine taşındı; kabuk 200 ile gelmeli. */
   '/cv/yazdir',
   /*
@@ -604,8 +606,8 @@ const GUVENLIK_BASLIKLARI: Record<string, string> = {
     "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests",
 };
 
-/* Başka sitelerin <iframe>'ine girebilen TEK adres (bkz. _headers GÖMÜLEBİLİR ARAÇLAR). */
-const GOMULU_ADRESLER = new Set(['/gomulu/staj-gunu-hesaplama']);
+/* Başka sitelerin <iframe>'ine girebilen adresler (bkz. _headers GÖMÜLEBİLİR ARAÇLAR); joker yok. */
+const GOMULU_ADRESLER = new Set(['/gomulu/staj-gunu-hesaplama', '/gomulu/staj-ilanlari']);
 const GOMULU_CSP =
   "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors *; upgrade-insecure-requests";
 

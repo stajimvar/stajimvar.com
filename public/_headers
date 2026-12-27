@@ -147,3 +147,12 @@
   ! Content-Security-Policy
   Content-Security-Policy: object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors *; upgrade-insecure-requests
   X-Robots-Tag: noindex
+
+# /gomulu/staj-ilanlari (27 Aralık 2026): kariyer merkezlerinin ilan kutucuğu.
+# Aynı gerekçe: form yok, oturum yok, yalnız ilan listesi ve yeni sekmede
+# açılan bağlantılar. İlanlar ana sitede dizinde; bu kopya dizine girmiyor.
+/gomulu/staj-ilanlari
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  Content-Security-Policy: object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors *; upgrade-insecure-requests
+  X-Robots-Tag: noindex

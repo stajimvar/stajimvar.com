@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { BOLUMLER } from '../data/bolumler';
+import { GomuluKodUretici } from './GomuluKodUretici';
 import { REHBER_SAYILARI } from '../data/rehberler';
 import { KAYNAK_SISTEMLERI, KAYNAK_TOPLAM } from '../data/kaynak-sistemleri';
 import {
@@ -604,15 +605,36 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
             menüsü gösterilebiliyor. Her satır okulunuzun kendi sayfasına bağlantı veriyor.
           </p>
           <p>
+            <strong>Staj rehberi:</strong> 19 üniversite için{' '}
+            <a className="font-semibold text-blue-700 hover:underline" href="/universite-staj">
+              üniversite staj rehberleri
+            </a>{' '}
+            sayfasında zorunlu staj süresi, sigorta ve başvuru adımlarının özeti. Her bilgi
+            okulunuzun resmî yönergesine ya da fakülte sayfasına bağlantı veriyor; yanlış
+            ya da eskimiş bir satır görürseniz düzeltiyoruz.
+          </p>
+          <p>
             <strong>İlanlar:</strong> kariyer merkezinizin duyurduğu stajları yalnız siz
             isterseniz, sizin belirttiğiniz bağlantıyla ücretsiz yayımlarız.
           </p>
         </S>
 
+        {/* Gömülebilir ilan kutucuğu (27 Aralık 2026): lib/gomulu-ilanlar.mjs, /gomulu/staj-ilanlari. */}
+        <S baslik="Sitenize ekleyebileceğiniz ilan kutucuğu">
+          <p>
+            Kariyer merkezi ya da bölüm sayfanıza güncel staj ilanlarını gösteren küçük bir
+            kutucuk ekleyebilirsiniz. Ücretsiz, kayıt gerektirmiyor, çerez ya da reklam
+            içermiyor. İlanlar her gün kontrol ediliyor; süresi geçen kendiliğinden düşüyor.
+            Bölüm seçerseniz yalnız o alandaki ilanlar görünüyor. Her ilan yeni sekmede
+            açılıyor.
+          </p>
+          <GomuluKodUretici />
+        </S>
+
         <S baslik="Güncelleme ve kaldırma sizin elinizde">
           <p>
             Bilgilerin düzeltilmesini, güncellenmesini ya da okulunuzla ilgili içeriğin
-            (kariyer merkezi kaydı, kampüs duyuruları, yemek menüsü) tamamen
+            (kariyer merkezi kaydı, staj rehberi, kampüs duyuruları, yemek menüsü) tamamen
             kaldırılmasını isteyebilirsiniz. Kurumsal e-posta adresinizden{' '}
             <a
               className="font-semibold text-blue-700 hover:underline"
