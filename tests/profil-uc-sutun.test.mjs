@@ -50,7 +50,9 @@ test('karttan kalkan iki işlev aynı ekranda duruyor: Ayarlar solda, özgeçmi�
 });
 
 test('sol menü: kendi profilinde kimlik ve Paylaşımlar yok, başkasınınkinde duruyor', () => {
-  const kendi = cv.slice(cv.indexOf('<ProfilMenusu'), cv.indexOf('/>', cv.indexOf('<ProfilMenusu')));
+  /* İlk menü "Başkası gibi gör" önizlemesinin; kendi profilininki ikincisi. */
+  const kendiYeri = cv.lastIndexOf('<ProfilMenusu');
+  const kendi = cv.slice(kendiYeri, cv.indexOf('/>', kendiYeri));
   assert.doesNotMatch(kendi, /avatarYolu|onPaylasimlar=/);
   assert.match(kendi, /onBaskasiGibi=\{disaridanAc\}/);
   const sayfa = kod('src/components/sosyal/SosyalProfilSayfasi.tsx');
@@ -69,4 +71,20 @@ test('uygun ilanlar: ortak kural, App kataloğu, eşleşmeyen ilan yok; önerile
   assert.match(ilanlar, /if \(secilenler\.length === 0\) return null;/);
   assert.doesNotMatch(ilanlar, /supabase|fetch|lib\/queries/);
   assert.match(kod('src/components/sosyal/MeslekiAlanParcalari.tsx'), /if \(profilde && kisiler\.length === 0\) return null;/);
+});
+
+test('sıkı yatay kimlik yalnız geniş ekranda ve kişi profilinde; resmî hesap eski düzende', () => {
+  const g = readFileSync(new URL('../src/components/sosyal/SosyalProfilGorunumu.tsx', import.meta.url), 'utf8');
+  assert.match(g, /const yatay = solAcik && !sahibiMi && !profil\.resmiMi;/);
+  assert.match(g, /const duzen = \(eski: string, genis: string\) => \(yatay \? genis : eski\);/);
+});
+
+test('önizlemede menü satırı seçili, kilit notu gerçek listeden ve sıfırda yok', () => {
+  const d = readFileSync(new URL('../src/components/sosyal/DisaridanProfil.tsx', import.meta.url), 'utf8');
+  const cv = readFileSync(new URL('../src/components/StudentProfileView.tsx', import.meta.url), 'utf8');
+  assert.match(cv, /onProfil=\{disaridanKapat\}[\s\S]{0,400}baskasiGibiSecili/);
+  assert.match(d, /veri\?\.paylasimlar\?\.filter\(\(p\) => !p\.arsivAni && p\.kitle === kitle\)/);
+  assert.match(d, /!gizliMi && gizliler\.length > 0 &&/);
+  /* Menünün olmadığı genişlikte geri dönüş yolu kalıyor. */
+  assert.match(d, /\{!menuVar && \(\s*<button[\s\S]{0,120}onClick=\{onKapat\}/);
 });

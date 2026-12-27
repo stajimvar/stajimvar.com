@@ -584,6 +584,29 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
     window.scrollTo(0, 0);
   };
 
+  /*
+    ÖNİZLEMEDEKİ MENÜDEN AYARLAR VE PAYLAŞIM YAP: ikisinin hedefi (kart ve
+    paylaşım kutusu) önizlemede çizilmiyor. Önce profile dönülüyor, hedef
+    ekrana gelince eylem yapılıyor; kutu ancak portfolyo satırı okununca var.
+  */
+  const donunce = useRef<'ayarlar' | 'paylasim' | null>(null);
+  const donupYap = (eylem: 'ayarlar' | 'paylasim') => {
+    donunce.current = eylem;
+    disaridanKapat();
+  };
+  const paylasimKutusunaGit = () => {
+    const kutu = document.getElementById('profil-paylasim-metni') as HTMLTextAreaElement | null;
+    kutu?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    kutu?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (disaridan || !donunce.current) return;
+    if (donunce.current === 'ayarlar') window.dispatchEvent(new Event('stajimvar:profil-menusu'));
+    else if (document.getElementById('profil-paylasim-metni')) paylasimKutusunaGit();
+    else return;
+    donunce.current = null;
+  }, [disaridan, sosyalPortfolyoSatiri]);
+
   const yanKartlar = sosyalPortfolyoSatiri?.profilId ? (
             <>
               <ProfilHakkinda
@@ -650,6 +673,17 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         <DisaridanProfil
           kullaniciId={student.id}
           onKapat={disaridanKapat}
+          solSutun={
+            <ProfilMenusu
+              onProfil={disaridanKapat}
+              onAktivite={onBasvurulariAc ? () => onBasvurulariAc('all') : undefined}
+              onKaydedilenler={onKaydedilenlere}
+              onBaskasiGibi={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              baskasiGibiSecili
+              onAyarlar={() => donupYap('ayarlar')}
+              onPaylasimYap={() => donupYap('paylasim')}
+            />
+          }
           /* Doğrudan `#disaridan` ile açılınca portfolyo paneli hiç kurulmuyor ve gezinme de gelmiyor. */
           onNavigate={(yol) => (sosyalPortfolyoSatiri ? sosyalPortfolyoSatiri.onNavigate(yol) : window.location.assign(yol))}
         />
@@ -743,11 +777,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
                 açıyordu; onun düğmesi kartta "Profili düzenle".
               */
               onAyarlar={() => window.dispatchEvent(new Event('stajimvar:profil-menusu'))}
-              onPaylasimYap={() => {
-                const kutu = document.getElementById('profil-paylasim-metni') as HTMLTextAreaElement | null;
-                kutu?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                kutu?.focus({ preventScroll: true });
-              }}
+              onPaylasimYap={paylasimKutusunaGit}
             />
             <ProfilUygunIlanlar ogrenci={student} ilanlar={katalogIlanlari} onNavigate={sosyalPortfolyoSatiri.onNavigate} />
             </div>

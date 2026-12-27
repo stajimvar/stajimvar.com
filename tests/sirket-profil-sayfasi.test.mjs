@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { darHali } from './profil-karti-kaynagi.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -26,7 +27,7 @@ const SOSYAL = oku('src/lib/queries/sosyal.ts');
 const SAYFA = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
 const OLUSTUR = oku('src/components/sosyal/PaylasimOlustur.tsx');
 const IZGARA = oku('src/components/sosyal/PaylasimIzgarasi.tsx');
-const OGRENCI_GORUNUM = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
+const OGRENCI_GORUNUM = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
 const PANEL = oku('src/sirket/SirketPaneli.tsx');
 const TIPLER = oku('src/lib/database.types.ts');
 
@@ -387,7 +388,7 @@ test('tanım listesi düğmeyle değiştirildi, ÖĞRENCİ tarafı bozulmadı', 
   */
   assert.match(GORUNUM, /<div className=\{SAYAC_SATIRI\}>/);
   assert.doesNotMatch(GORUNUM, /<dl className=\{SAYAC_SATIRI\}>/);
-  const ogrenci = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
+  const ogrenci = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
   assert.match(ogrenci, /<dl className=\{OGRENCI_SAYAC_SATIRI\}>/);
 });
 

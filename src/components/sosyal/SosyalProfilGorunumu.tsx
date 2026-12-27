@@ -35,6 +35,7 @@ import {
   SAYAC_SAYISI,
 } from './ProfilKimlikKalibi';
 import { ResmiTik } from './ResmiTik';
+import { useSolSutunAcik } from './ProfilSayfaDuzeni';
 import { ProfilAyarMenusu } from './ProfilAyarMenusu';
 import { EngelMenusu } from './EngelMenusu';
 import { profilinMeslekiAlani } from '../../lib/queries/mesleki-alan';
@@ -361,6 +362,17 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
   */
   const adAyri = Boolean(profil.gorunenAd);
   /*
+    YATAY SIKI KİMLİK (28 Aralık 2026, kullanıcı onayı): üç sütunlu genişlikte
+    kendi profilindeki kartın geniş düzeniyle aynı ızgara:
+    fotoğraf solda, kimlik sağında. DOM sırası değişmiyor, yalnız hücreler
+    veriliyor. Resmî hesap ve dar ekran eski sınıflarla olduğu gibi.
+  */
+  const solAcik = useSolSutunAcik();
+  const yatay = solAcik && !sahibiMi && !profil.resmiMi;
+  const duzen = (eski: string, genis: string) => (yatay ? genis : eski);
+  /* Meta satırını böler: okul ayrı, bölüm ve sınıf ayrı satırda okunsun. */
+  const satirSonu = yatay ? <span aria-hidden className="basis-full" /> : null;
+  /*
     Katılma satırı resmî hesapta da var: öğrenci kimliği gibi gizlenecek
     bir bilgi değil, hesabın yaşı. Okunamazsa (null) satır yok.
   */
@@ -416,9 +428,9 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
         {/* ------------------------------------------- kimlik bandı */}
         {/* Kapak yokken kimlik bandının üst boşluğu (avatar binmediği için). */}
         {!profil.kapakFotografiYolu && <div aria-hidden className="h-3 sm:h-4 lg:h-6" />}
-        <div className={OGRENCI_KIMLIK_BANDI}>
-          <div className={OGRENCI_KIMLIK_IZGARASI}>
-          <div className={OGRENCI_AVATAR_SATIRI}>
+        <div className={duzen(OGRENCI_KIMLIK_BANDI, 'grid grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_1fr] gap-x-5 px-6 pb-5')}>
+          <div className={duzen(OGRENCI_KIMLIK_IZGARASI, 'contents')}>
+          <div className={duzen(OGRENCI_AVATAR_SATIRI, 'contents')}>
             {/*
               FOTOĞRAF KAPAĞA YARI YARIYA BİNİYOR (`AVATAR_BINMESI`: 40 / 56
               / 72). `relative` kap kapağın ÜSTÜNDE çizdiriyor. Halka
@@ -428,11 +440,16 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
               görüntüleyici. Kalem `sahibiMi` kapısının arkasında:
               ziyaretçide prop hiç gitmiyor, DOM'a girmiyor.
             */}
-            <div className={profil.kapakFotografiYolu ? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start'}>
+            <div
+              className={duzen(
+                profil.kapakFotografiYolu ? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start',
+                `relative row-span-2 self-start ${profil.kapakFotografiYolu ? '-mt-14' : ''}`,
+              )}
+            >
               <ProfilFotografi
                 ad={baslik}
                 yol={profil.avatarYolu}
-                className={`${OGRENCI_AVATAR_OLCUSU} shrink-0 ${
+                className={`${duzen(OGRENCI_AVATAR_OLCUSU, 'h-35 w-35 rounded-full text-4xl')} shrink-0 ${
                   profil.kapakFotografiYolu ? 'ring-4 ring-white' : ''
                 }`}
                 buyutme={{
@@ -467,7 +484,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
               CSS ile gizleme yok: sahibe özel her düğme `sahibiMi`
               koşulunun İÇİNDE; ziyaretçide DOM'a girmiyor.
             */}
-            <div className={OGRENCI_HAP_SIRASI}>
+            <div className={duzen(OGRENCI_HAP_SIRASI, `col-start-3 row-start-1 self-start ${profil.kapakFotografiYolu ? 'pt-3' : ''}`)}>
               {sahibiMi && onPaylas && onGorunurluk && (
                 <ProfilAyarMenusu
                   onPaylas={onPaylas}
@@ -509,8 +526,8 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             dar ekranda alt satıra iniyor, kırpılmıyor. Tik kardeş düğüm ve
             `shrink-0` (ResmiTik): ad sarsa da yerinde duruyor.
           */}
-          <div className={OGRENCI_AD_BLOGU}>
-          <div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 lg:mt-3">
+          <div className={duzen(OGRENCI_AD_BLOGU, `col-start-2 row-start-1 min-w-0 ${profil.kapakFotografiYolu ? 'pt-3' : ''}`)}>
+          <div className={`flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 ${duzen('lg:mt-3', '')}`}>
             <h1 className={OGRENCI_AD}>
               {baslik}
             </h1>
@@ -535,7 +552,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             Sarma (`break-words`) ve satır sonları (`whitespace-pre-line`)
             aynen duruyor; okunabilirlik için tek genişlik sınırı burada.
           */}
-          {profil.biyografi && <p className={BIYOGRAFI}>{profil.biyografi}</p>}
+          {profil.biyografi && <p className={duzen(BIYOGRAFI, `${BIYOGRAFI} col-span-3 row-start-3`)}>{profil.biyografi}</p>}
 
           {/*
             META SATIRI — alan, bölüm · sınıf, şehir, katılma; ikonlu, gri,
@@ -550,7 +567,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
           {((ogrenciKimligiGorunur && (okul || meslekiAlanAdi || profil.bolumAdi || profil.sinifEtiketi)) ||
             profil.sehir ||
             katilma) && (
-            <div className={OGRENCI_META_SATIRI}>
+            <div className={duzen(OGRENCI_META_SATIRI, 'col-span-2 col-start-2 row-start-2 mt-2 flex flex-wrap content-start items-center gap-x-4 gap-y-1 text-sm text-gray-600')}>
               {/*
                 OKUL: resmî hesapta çizilmiyor — sunucu zaten vermiyor
                 (`sosyal_okullari` resmî hesabı dışarıda bırakıyor), arayüz
@@ -565,6 +582,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
                   />
                 </MetaOgesi>
               )}
+              {ogrenciKimligiGorunur && okul && satirSonu}
               {/*
                 BÖLÜM VE SINIF İKİ AYRI ÖĞE, "·" İLE BİRLEŞMİYOR: bölüm adı
                 katalogdan (`departments`), sınıf etiketi kullanıcının
@@ -582,6 +600,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
                   {profil.sinifEtiketi}
                 </MetaOgesi>
               )}
+              {ogrenciKimligiGorunur && (profil.bolumAdi || profil.sinifEtiketi) && satirSonu}
               {/*
                 SIRA İKİ EKRANDA AYNI (kullanıcı bildirimi, 24 Eylül 2026):
                 okul → bölüm → sınıf → alan → şehir → katılma. /cv kartında
@@ -618,7 +637,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             sarıyor, sessizce kırpılmıyor.
           */}
           {ogrenciKimligiGorunur && profil.bolumEtiketi && (
-            <p className="mt-1 max-w-2xl break-words text-xs text-gray-600 sm:text-sm">
+            <p className={`mt-1 max-w-2xl break-words text-xs text-gray-600 sm:text-sm ${duzen('', 'col-span-3')}`}>
               <span className="font-semibold">Eğitim notu:</span> {profil.bolumEtiketi}
             </p>
           )}
@@ -635,7 +654,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             `min-h-11` yükseklikte, sayı gelince altı zıplamıyor.
           */}
           {sayacDurumu === 'yukleniyor' && (
-            <div aria-busy="true" className={OGRENCI_SAYAC_SATIRI}>
+            <div aria-busy="true" className={duzen(OGRENCI_SAYAC_SATIRI, 'col-span-3 mt-3 flex flex-wrap items-center gap-x-5')}>
               <span aria-hidden className={SAYAC_OGESI}>
                 <span className="h-4 w-5 animate-pulse rounded bg-gray-100" />
                 <span className="h-4 w-14 animate-pulse rounded bg-gray-100" />
@@ -651,14 +670,14 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             </div>
           )}
           {sayacDurumu === 'hazir' && sayaclar && (
-            <dl className={OGRENCI_SAYAC_SATIRI}>
+            <dl className={duzen(OGRENCI_SAYAC_SATIRI, 'col-span-3 mt-3 flex flex-wrap items-center gap-x-5')}>
               <Sayac etiket="paylaşım" deger={sayaclar.paylasim} />
               <BaglantiSayaci deger={sayaclar.baglanti} sahibiMi={sahibiMi} onNavigate={onNavigate} />
               <Sayac etiket="takip" deger={sayaclar.takip} />
             </dl>
           )}
           {(sayacDurumu === 'hata' || (sayacDurumu === 'hazir' && !sayaclar)) && (
-            <p className={`${OGRENCI_SAYAC_SATIRI} ${SAYAC_ETIKETI} min-h-11 text-sm`}>Sayaçlar şu anda alınamadı.</p>
+            <p className={`${duzen(OGRENCI_SAYAC_SATIRI, 'col-span-3 mt-3 flex flex-wrap items-center gap-x-5')} ${SAYAC_ETIKETI} min-h-11 text-sm`}>Sayaçlar şu anda alınamadı.</p>
           )}
 
           {/*
@@ -681,7 +700,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             gidiliyor, kişi orada adıyla ve "Engeli kaldır"la duruyor.
           */}
           {!sahibiMi && bakanId && (
-            <div className="flex items-start gap-2">
+            <div className={`flex items-start gap-2 ${duzen('', 'col-span-3')}`}>
               <div className={`${ZIYARETCI_EYLEMLERI} min-w-0 flex-1`}>
                 {onMesaj && <MesajHapi onMesaj={onMesaj} etiket={mesajEtiketi} />}
                 <BaglantiDugmesi bakanId={bakanId} hedefId={profil.profilId} />
@@ -709,7 +728,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             </p>
           )}
           {bildirim && (
-            <p role="status" className="mt-3 text-sm font-semibold text-gray-700">
+            <p role="status" className={`mt-3 text-sm font-semibold text-gray-700 ${duzen('', 'col-span-3')}`}>
               {bildirim}
             </p>
           )}

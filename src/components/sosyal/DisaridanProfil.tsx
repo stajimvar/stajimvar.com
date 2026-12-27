@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Eye } from 'lucide-react';
+import { ArrowLeft, Lock } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   kendiSosyalProfiliGetir,
@@ -16,7 +16,7 @@ import { profilinMeslekiAlani } from '../../lib/queries/mesleki-alan';
 import { disaridanGorunenler } from '../../lib/disaridan-gorunum.mjs';
 import { ProfilHakkinda } from './ProfilYanParcalari';
 import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
-import { ProfilSayfaDuzeni } from './ProfilSayfaDuzeni';
+import { ProfilSayfaDuzeni, useSolSutunAcik } from './ProfilSayfaDuzeni';
 import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
 
 /**
@@ -54,7 +54,9 @@ export const DisaridanProfil: React.FC<{
   kullaniciId: string;
   onKapat: () => void;
   onNavigate: (yol: string) => void;
-}> = ({ kullaniciId, onKapat, onNavigate }) => {
+  /** Profil menüsü; yalnız üç sütunlu genişlikte çiziliyor. */
+  solSutun?: React.ReactNode;
+}> = ({ kullaniciId, onKapat, onNavigate, solSutun }) => {
   const [veri, setVeri] = React.useState<Veri | null>(null);
   const [durum, setDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const [deneme, setDeneme] = React.useState(0);
@@ -90,60 +92,87 @@ export const DisaridanProfil: React.FC<{
   );
   const gizliMi = Boolean(veri && !veri.profil.yayindaMi);
 
-  const aciklama = gizliMi
-    ? 'Profilin gizli: başkaları profilini ve paylaşımlarını göremez, aşağıdaki cümleyi görür.'
-    : secilen === 'alan'
-      ? 'Bağlantın olmayan ama seninle aynı mesleki alandaki bir üye profilini böyle görür. Yalnız bağlantılarına açık paylaşımların görünmez.'
-      : 'Bağlantın ve alan arkadaşın olmayan bir üye profilini böyle görür. Bağlantılarına ya da alan grubuna açık paylaşımların görünmez.';
+  /* Menü varken geri dönüş onun "Profil" satırı; menüsüz genişlikte düğme burada. */
+  const menuVar = useSolSutunAcik() && Boolean(solSutun);
+
+  /*
+    GÖRÜNMEYENLERİN SAYISI gerçek listeden; sıfırsa cümle yok. İkinci bakışta
+    alan paylaşımları da gizli: yalnız ilkini saymak eksiği saklamak olurdu.
+  */
+  const sayi = (kitle: string) => veri?.paylasimlar?.filter((p) => !p.arsivAni && p.kitle === kitle).length ?? 0;
+  const baglantiya = sayi('baglantilarim');
+  const alana = secilen === 'diger' ? sayi('alan-toplulugum') : 0;
+  const gizliler = [
+    baglantiya > 0 && `${baglantiya} paylaşımın yalnız bağlantılarına`,
+    alana > 0 && `${alana} paylaşımın yalnız alanındaki üyelere`,
+  ].filter(Boolean);
 
   const ustBilgi = (
-    <section aria-label="Başkası gibi gör" className="mb-4 rounded-2xl border border-blue-200 bg-blue-50 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="flex items-center gap-2 text-base font-extrabold text-gray-900">
-          <Eye aria-hidden className="h-5 w-5 shrink-0 text-blue-700" /> Profilin dışarıdan
-        </h2>
+    <section aria-label="Başkası gibi gör" className="mb-4 rounded-2xl border border-blue-200 bg-blue-50 px-4 pb-1 pt-3 sm:px-5">
+      {!menuVar && (
         <button
           type="button"
           onClick={onKapat}
-          className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 bg-white px-4 text-sm font-bold text-gray-900 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
+          className={`mb-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 bg-white px-4 text-sm font-bold text-gray-900 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
         >
           <ArrowLeft aria-hidden className="h-4 w-4" /> Profilime dön
         </button>
-      </div>
-      {/* Notun yeri baştan ayrılıyor: metin gelince alttaki profil kaymasın. */}
-      {durum === 'yukleniyor' && <div aria-hidden className="mt-3 h-[142px] animate-pulse rounded-xl bg-blue-100/60" />}
+      )}
+      {/* Kutunun yeri baştan ayrılıyor: metin gelince alttaki profil kaymasın. */}
+      {durum === 'yukleniyor' && <div aria-hidden className="mb-2 h-[118px] animate-pulse rounded-xl bg-blue-100/60" />}
       {durum === 'hazir' && (
         <>
-          {!gizliMi && veri?.alanVar && (
-            <div role="group" aria-label="Kimin gözünden" className="mt-3 flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'alan', etiket: 'Alanındaki bir üye' },
-                  { id: 'diger', etiket: 'Başka alandan bir üye' },
-                ] as const
-              ).map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  aria-pressed={secilen === b.id}
-                  onClick={() => setBakis(b.id)}
-                  className={`min-h-11 cursor-pointer rounded-full border px-4 text-sm font-bold ${RENK_GECISI} ${ODAK_HALKASI} ${
-                    secilen === b.id
-                      ? 'border-blue-600 bg-blue-600 text-white'
-                      : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
-                  }`}
-                >
-                  {b.etiket}
-                </button>
-              ))}
-            </div>
-          )}
-          <p className="mt-3 text-sm leading-relaxed text-gray-800">{aciklama}</p>
-          {!gizliMi && (
-            <p className="mt-1 text-[13px] leading-relaxed text-gray-600">
-              Mesaj, bağlantı ve paylaş düğmeleri burada çizilmez. Kulüplerini yalnız aynı kulübün üyeleri görür. Giriş
-              yapmayanlar profilini göremez.
+          <div className="flex min-h-11 flex-wrap items-center gap-2">
+            <h2 className="text-[15px] font-bold text-gray-900">
+              {gizliMi
+                ? 'Profilin gizli: başkaları aşağıdaki cümleyi görür.'
+                : veri?.alanVar
+                  ? 'Profilini böyle görüyor:'
+                  : 'Bağlantın olmayan bir üye profilini böyle görüyor.'}
+            </h2>
+            {!gizliMi && veri?.alanVar && (
+              <div role="group" aria-label="Kimin gözünden" className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: 'alan', etiket: 'Alanındaki bir üye' },
+                    { id: 'diger', etiket: 'Başka alandan bir üye' },
+                  ] as const
+                ).map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    aria-pressed={secilen === b.id}
+                    onClick={() => setBakis(b.id)}
+                    className={`min-h-11 cursor-pointer rounded-full border px-4 text-sm font-bold ${RENK_GECISI} ${ODAK_HALKASI} ${
+                      secilen === b.id
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-gray-300 bg-white text-gray-800 hover:bg-gray-50'
+                    }`}
+                  >
+                    {b.etiket}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {!gizliMi && gizliler.length > 0 && (
+            <p className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-blue-900">
+              <Lock aria-hidden className="mt-1 h-4 w-4 shrink-0" />
+              <span>
+                <b className="font-bold">{gizliler.join(', ')} açık,</b> burada görünmez. Bu notu yalnız sen görürsün.
+              </span>
             </p>
+          )}
+          {!gizliMi && (
+            <details className="text-[13px] leading-relaxed text-gray-700">
+              <summary className={`flex min-h-11 w-fit cursor-pointer items-center font-semibold text-blue-800 hover:underline ${ODAK_HALKASI}`}>
+                Burada çizilmeyenler
+              </summary>
+              <p className="pb-3">
+                Bakan kişi bağlantın değil sayılır. Mesaj, bağlantı ve paylaş düğmelerini o görür, burada çizilmez.
+                Kulüplerini yalnız aynı kulübün üyeleri görür. Giriş yapmayanlar profilini göremez.
+              </p>
+            </details>
           )}
         </>
       )}
@@ -210,6 +239,7 @@ export const DisaridanProfil: React.FC<{
 
   return (
     <ProfilSayfaDuzeni
+      solSutun={solSutun}
       yanSutun={
         veri && durum === 'hazir' && !gizliMi ? (
           hakkinda
