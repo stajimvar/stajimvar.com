@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Eye, ImagePlus, LogOut, Mail, Pencil, Plus, Users } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Eye, ImagePlus, LogOut, Mail, Pencil, Plus, Users } from 'lucide-react';
 import {
   IKINCIL_DUGME,
   KUTU,
@@ -16,6 +16,7 @@ import { SirketProfilGorunumu, type SayacDurumu } from './SirketProfilGorunumu';
 import { SirketSayfasi } from './SirketSayfasi';
 import { SirketEkibi } from './SirketEkibi';
 import { EpostaTercihleri } from './EpostaTercihleri';
+import { IsverenRozeti } from './IsverenRozeti';
 import { KapakFotografiYukleme } from '../components/sosyal/KapakFotografiYukleme';
 import { ProfilAyarlarSayfasi, type AyarBolumu } from '../components/ProfilAyarlarSayfasi';
 import { ProfilSayfaDuzeni } from '../components/sosyal/ProfilSayfaDuzeni';
@@ -95,6 +96,8 @@ const ONIZLE_YOLU = '/sirket/profil/onizle';
 const EKIP_YOLU = '/sirket/profil/ekip';
 /* E-posta tercihleri (20270106010000). */
 const EPOSTA_YOLU = '/sirket/profil/eposta';
+/* İşveren rozeti (27 Aralık 2026): yalnız doğrulanmış şirkette. */
+const ROZET_YOLU = '/sirket/profil/rozet';
 const ILAN_OLUSTUR_YOLU = '/sirket/ilan/yeni';
 const ADAYLAR_YOLU = '/sirket/adaylar';
 
@@ -301,6 +304,21 @@ export const SirketProfili: React.FC<{
     );
   }
 
+  /* --------------------------------------------------------- işveren rozeti */
+  if (yol.startsWith(ROZET_YOLU) && baglam.dogrulandi && baglam.slug) {
+    return (
+      <ProfilSayfaDuzeni>
+      <div className="space-y-3">
+        {geriSatiri}
+        <h1 className="text-xl font-extrabold tracking-tight" style={{ color: SIRKET_METIN }}>
+          İşveren rozeti
+        </h1>
+        <IsverenRozeti slug={baglam.slug} ad={baglam.ad} />
+      </div>
+      </ProfilSayfaDuzeni>
+    );
+  }
+
   /* ---------------------------------------------------------------- ekip */
   if (yol.startsWith(EKIP_YOLU) && baglam.companyId) {
     return (
@@ -473,6 +491,19 @@ export const SirketProfili: React.FC<{
             onNavigate(EKIP_YOLU);
           },
         },
+        ...(baglam.dogrulandi && baglam.slug
+          ? [
+              {
+                anahtar: 'rozet',
+                etiket: 'İşveren rozeti',
+                ikon: <BadgeCheck aria-hidden className="h-5 w-5" />,
+                onClick: () => {
+                  setAyarlarAcik(false);
+                  onNavigate(ROZET_YOLU);
+                },
+              },
+            ]
+          : []),
         {
           anahtar: 'onizle',
           etiket: 'Öğrencinin gördüğü sayfa',

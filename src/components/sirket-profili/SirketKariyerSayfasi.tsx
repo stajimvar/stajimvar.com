@@ -21,6 +21,7 @@ import type { SirketAcikKimlik } from '../../lib/sirket-veri';
 import { SirketSayfasiEkleri } from '../../sirket/SirketSayfasiEkleri';
 import { KapakFotografi } from '../sosyal/KapakFotografi';
 import { DeneyimlerSekmesi } from './DeneyimlerSekmesi';
+import { StajyerlerimizBolumu } from './StajyerlerimizBolumu';
 import { ListingLogo } from '../ListingLogo';
 
 /**
@@ -719,6 +720,10 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
               </div>
             ) : (
               <BosDurum simge={<Building2 className="h-7 w-7" />} baslik={`${kimlik.ad} henüz tanıtım bilgisi eklemedi`} />
+            )}
+            {/* Yalnız sekme açıkken yükleniyor; stajyer deneyimi yoksa hiç çizilmiyor. */}
+            {sekme === 'hakkinda' && kimlik.id && (
+              <StajyerlerimizBolumu companyId={kimlik.id} onTumDeneyimler={() => sekmeSec('deneyimler', true)} />
             )}
           </div>
           <div className="space-y-4">
