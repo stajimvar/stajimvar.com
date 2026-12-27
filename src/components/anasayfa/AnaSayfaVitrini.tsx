@@ -34,7 +34,7 @@ import { fetchOnayliSirketler, fetchPopulerIlanlar, fetchSonBasvuruIlanlari } fr
 import { ilanBellegi } from '../../lib/ilan-ayrinti';
 import { fetchOpportunities, fetchSavedListingIds, toggleSavedListing, type Opportunity } from '../../lib/opportunities';
 import { firsatKategorisi } from '../../lib/firsat-kategori.mjs';
-import { kariyerTakvimi } from '../../lib/kariyer-takvimi.mjs';
+import { kariyerTakvimi, sonGunUyarisi } from '../../lib/kariyer-takvimi.mjs';
 import { istanbulBugun } from '../../lib/istanbul-bugun.mjs';
 import { anaSayfaDuyurulari } from '../../lib/anasayfa-takvimi.mjs';
 import { anaSayfaBannerlari } from '../../lib/anasayfa-bannerlari.mjs';
@@ -208,11 +208,6 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
     return ilk ? { ...ilk, tarih: tarihMetni(ilk.tarih, { yil: false }) ?? ilk.tarih } : null;
   }, [sonBasvuru, firsatlar]);
 
-  const duyurular = React.useMemo(
-    () => anaSayfaDuyurulari({ simdi, sonTarih: enYakinSonTarih, enFazla: 3 }),
-    [simdi, enYakinSonTarih],
-  );
-
   const takvim = React.useMemo(
     () =>
       kariyerTakvimi({
@@ -228,6 +223,11 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         enFazla: 6,
       }),
     [sonBasvuru, firsatlar, simdi],
+  );
+
+  const duyurular = React.useMemo(
+    () => anaSayfaDuyurulari({ simdi, sonTarih: enYakinSonTarih, takvim, enFazla: 3 }),
+    [simdi, enYakinSonTarih, takvim],
   );
 
   return (
@@ -321,7 +321,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
           </div>
           {/* Takvim sütunun kalanını doldurur. */}
           <div className="order-9 flex min-w-0 flex-1 flex-col lg:order-none [&>section]:flex-1">
-            <KariyerTakvimi satirlar={takvim} tik={tik} />
+            <KariyerTakvimi satirlar={takvim} bugun={istanbulBugun(simdi)} tik={tik} />
           </div>
         </aside>
       </div>
@@ -399,13 +399,13 @@ const KategoriKartlari: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
   tik,
 }) => {
   const kartlar = [
-    { etiket: 'Staj İlanları', birim: 'ilan', deger: sayilar.toplam, href: '/staj-ilanlari', ikon: Briefcase, renk: 'bg-blue-50 text-blue-700' },
-    { etiket: 'Yurt Dışı', birim: 'ilan', deger: sayilar.yurtDisi, href: '/staj-ilanlari?bolge=yurtdisi', ikon: Globe2, renk: 'bg-sky-50 text-sky-700' },
+    { etiket: 'Staj İlanları', birim: 'ilan', deger: sayilar.toplam, href: '/staj-ilanlari', ikon: Briefcase, kutu: 'border-blue-200 bg-blue-50 hover:border-blue-300', renk: 'text-blue-700' },
+    { etiket: 'Yurt Dışı', birim: 'ilan', deger: sayilar.yurtDisi, href: '/staj-ilanlari?bolge=yurtdisi', ikon: Globe2, kutu: 'border-cyan-200 bg-cyan-50 hover:border-cyan-300', renk: 'text-cyan-700' },
     ...(firsatlarHazir
       ? [
-          { etiket: 'Burslar', birim: 'burs/destek', deger: sayilar.burslar, href: '/firsatlar?kategori=burslar', ikon: GraduationCap, renk: 'bg-emerald-50 text-emerald-700' },
-          { etiket: 'Programlar', birim: 'program', deger: sayilar.programlar, href: '/firsatlar?kategori=programlar', ikon: Plane, renk: 'bg-violet-50 text-violet-700' },
-          { etiket: 'Yarışmalar', birim: 'yarışma', deger: sayilar.yarismalar, href: '/firsatlar?kategori=yarismalar', ikon: Trophy, renk: 'bg-amber-50 text-amber-700' },
+          { etiket: 'Burslar', birim: 'burs/destek', deger: sayilar.burslar, href: '/firsatlar?kategori=burslar', ikon: GraduationCap, kutu: 'border-emerald-200 bg-emerald-50 hover:border-emerald-300', renk: 'text-emerald-700' },
+          { etiket: 'Programlar', birim: 'program', deger: sayilar.programlar, href: '/firsatlar?kategori=programlar', ikon: Plane, kutu: 'border-violet-200 bg-violet-50 hover:border-violet-300', renk: 'text-violet-700' },
+          { etiket: 'Yarışmalar', birim: 'yarışma', deger: sayilar.yarismalar, href: '/firsatlar?kategori=yarismalar', ikon: Trophy, kutu: 'border-amber-200 bg-amber-50 hover:border-amber-300', renk: 'text-amber-700' },
         ]
       : []),
   ].filter((k) => k.deger > 0);
@@ -414,23 +414,22 @@ const KategoriKartlari: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
   /* İnce kartlar (18 Aralık 2026): ilk ekranda bannerlara yer kalsın. */
   return (
     <nav aria-label="Kategoriler" className={`grid content-start grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 ${firsatlarHazir ? '' : 'lg:max-xl:min-h-32'}`}>
-      {kartlar.map(({ etiket, birim, deger, href, ikon: Ikon, renk }) => (
+      {kartlar.map(({ etiket, birim, deger, href, ikon: Ikon, kutu, renk }) => (
         <a
           key={href}
           href={href}
           onClick={tik(href)}
-          className={`group flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2.5 shadow-sm transition hover:border-blue-200 hover:shadow-md ${ODAK_HALKASI}`}
+          className={`group flex items-center gap-2.5 rounded-xl border px-2.5 py-2.5 shadow-sm transition hover:shadow-md ${kutu} ${ODAK_HALKASI}`}
         >
-          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${renk}`}>
-            <Ikon className="h-[18px] w-[18px]" aria-hidden />
+          <span className={`grid h-[42px] w-[42px] shrink-0 place-items-center rounded-lg bg-white ${renk}`}>
+            <Ikon className="h-6 w-6" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-bold leading-snug text-slate-900">{etiket}</span>
-            <span className="flex items-center gap-1 text-[11px] text-slate-500 2xl:text-xs">
-              <span className="truncate">
-                {sayi(deger)} {birim}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue-600 transition group-hover:translate-x-0.5" aria-hidden />
+            <span className="flex items-baseline gap-1 whitespace-nowrap text-[11px] text-slate-600">
+              <span className={`text-lg font-extrabold leading-6 ${renk}`}>{sayi(deger)}</span> {birim}
+              {/* Beş sütunun en dar hâlinde (xl) "burs/destek" kesilmesin diye ok yalnız 2xl'de. */}
+              <ArrowRight className={`hidden h-3.5 w-3.5 shrink-0 self-center transition group-hover:translate-x-0.5 2xl:block ${renk}`} aria-hidden />
             </span>
           </span>
         </a>
@@ -1036,11 +1035,15 @@ const TUR_RENGI: Record<string, string> = {
 /*
   KARİYER TAKVİMİ: son başvurusu yaklaşan ilan, burs, yarışma ve program;
   kariyer etkinliği varsa başlangıç günüyle. Satır yoksa bölüm çizilmiyor.
+
+  Kırmızı yalnız bugün ve yarın bitenlerde (27 Aralık 2026): bütün günler
+  kırmızıyken acil olan ayırt edilmiyordu. Uyarı yazıyla da veriliyor.
 */
 const KariyerTakvimi: React.FC<{
   satirlar: Array<{ anahtar: string; tarih: string; baslik: string; alt: string; tur: string; href: string }>;
+  bugun: string;
   tik: Tik;
-}> = ({ satirlar, tik }) => {
+}> = ({ satirlar, bugun, tik }) => {
   if (satirlar.length === 0) return null;
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -1055,22 +1058,27 @@ const KariyerTakvimi: React.FC<{
       <ul className="mt-3 space-y-1">
         {satirlar.map((s) => {
           const p = tarihParcalari(s.tarih);
+          const uyari = sonGunUyarisi(s, bugun);
           return (
             <li key={s.anahtar}>
-              <a href={s.href} onClick={tik(s.href)} className={`flex items-center gap-3 rounded-lg py-2 hover:bg-slate-50 ${ODAK_HALKASI}`}>
+              <a href={s.href} onClick={tik(s.href)} className={`-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 ${uyari ? 'bg-rose-50 hover:bg-rose-100' : 'hover:bg-slate-50'} ${ODAK_HALKASI}`}>
                 {p && (
-                  <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-rose-50 text-rose-700">
+                  <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl ${uyari ? 'bg-rose-600 text-white' : 'bg-blue-50 text-blue-700'}`}>
                     <span className="text-base font-extrabold leading-none">{p.gun}</span>
                     <span className="mt-0.5 text-[10px] font-semibold uppercase">{p.ay}</span>
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-slate-900">{s.baslik}</span>
+                  <span className="line-clamp-2 text-sm font-semibold text-slate-900">{s.baslik}</span>
                   <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
                     <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${TUR_RENGI[s.tur] ?? 'bg-slate-100 text-slate-700'}`}>
                       {s.tur}
                     </span>
-                    {s.alt && <span className="truncate">{s.alt}</span>}
+                    {uyari ? (
+                      <span className="font-bold text-rose-700">{uyari}</span>
+                    ) : (
+                      s.alt && <span className="truncate">{s.alt}</span>
+                    )}
                   </span>
                 </span>
               </a>

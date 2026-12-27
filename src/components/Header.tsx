@@ -31,6 +31,7 @@ import { BildirimDugmesi } from './BildirimMerkezi';
 import { MesajKutusuDugmesi } from './mesaj/MesajKutusuDugmesi';
 import { useGenisEkran } from './sosyal/useGenisEkran';
 import { useSayfaAramasi } from '../lib/sayfa-aramasi';
+import { aramaAdresi } from '../lib/arama-url.mjs';
 import { KullaniciAramaSonuclari } from './sosyal/KullaniciArama';
 import { ProfilFotografi } from './sosyal/ProfilFotografi';
 
@@ -210,8 +211,8 @@ interface HeaderProps {
   MASAÜSTÜ ÜST MENÜ SEKMESİ — ÖĞRENCİ VE İŞVEREN AYNI DİL (10 Ekim 2026)
 
   Öğrenci menüsü #327 ile bağımsız sekmelere geçti: simge üstte, yazı
-  altta; etkin sekmede mavi simge ve yazı, açık mavi zemin, altta 3 px
-  mavi çizgi. İşveren menüsü gri kapsülde kalmıştı. İki menü artık
+  altta; etkin sekmede mavi simge ve yazı, altta 3 px mavi çizgi (açık
+  mavi zemin 27 Aralık 2026'da kalktı). İşveren menüsü gri kapsülde kalmıştı. İki menü artık
   sınıflarını BURADAN alıyor; biri değişince öteki geride kalmıyor.
 
   İki menü de yalnız masaüstünde çiziliyor (`hidden lg:flex`); telefonun
@@ -221,7 +222,7 @@ const MASAUSTU_MENU = 'hidden lg:flex items-stretch gap-1 shrink-0';
 const MASAUSTU_SEKME =
   'relative flex flex-col items-center justify-center gap-1 min-w-[68px] xl:min-w-[84px] px-3 py-2 xl:px-4 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer select-none whitespace-nowrap shrink-0';
 const MASAUSTU_SEKME_AKTIF =
-  'bg-blue-50 text-blue-700 font-bold after:absolute after:inset-x-3 after:-bottom-px after:h-[3px] after:rounded-full after:bg-blue-600';
+  'text-blue-700 font-bold after:absolute after:inset-x-3 after:-bottom-px after:h-[3px] after:rounded-full after:bg-blue-600';
 const MASAUSTU_SEKME_PASIF = 'text-gray-600 hover:text-gray-900 hover:bg-gray-50';
 const masaustuSekme = (aktif: boolean) =>
   `${MASAUSTU_SEKME} ${aktif ? MASAUSTU_SEKME_AKTIF : MASAUSTU_SEKME_PASIF}`;
@@ -645,6 +646,27 @@ export const Header: React.FC<HeaderProps> = ({
   const [kisiSorgusu, setKisiSorgusu] = useState('');
   const [kisiListesiAcik, setKisiListesiAcik] = useState(false);
   const kisiAramaKabi = useRef<HTMLDivElement>(null);
+  /*
+    "ARA" DÜĞMESİ VE ENTER (27 Aralık 2026)
+
+    Kutu yazarken süzüyor ama ana sayfada ve rehber yazısında süzülecek
+    liste yok: terim adrese yazılıyor, ekranda bir şey değişmiyordu.
+    Gönderince terim, listesi olan sayfaya taşınıyor. Listenin kendisindeyken
+    sonuç zaten ekranda; adres değişmiyor ki açık süzgeçler düşmesin.
+  */
+  const ustAramaGonder = (olay: React.FormEvent) => {
+    olay.preventDefault();
+    if (sosyaldeMi) {
+      if (kisiSorgusu) setKisiListesiAcik(true);
+      return;
+    }
+    const liste = rehberSayfasindaMi ? '/rehber' : '/staj-ilanlari';
+    if (bulunulanYol.replace(/\/+$/, '') === liste) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    onNavigate?.(aramaAdresi(liste, '', searchQuery ?? ''));
+  };
   /* Sayfadan çıkınca sorgu sıfırlanıyor: /cv'de yazılan ad /topluluklar'da liste açmasın. */
   useEffect(() => {
     setKisiSorgusu('');
@@ -1290,7 +1312,7 @@ export const Header: React.FC<HeaderProps> = ({
             (userRole === 'student' || rehberSayfasindaMi) &&
             activeTab !== 'company-portal' &&
             (sosyaldeMi ? kisiAramasiCizilsin : Boolean(onSearchChange)) && (
-            <div className="hidden lg:block flex-1 min-w-0 max-w-xl mx-4">
+            <div className="hidden lg:block flex-1 min-w-0 max-w-xl mx-2 xl:mx-4">
               <div
                 ref={kisiAramaKabi}
                 className="relative"
@@ -1314,59 +1336,69 @@ export const Header: React.FC<HeaderProps> = ({
                   setKisiListesiAcik(false);
                 }}
               >
-                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                {/*
-                  ARAMA BULUNULAN SAYFAYA GÖRE DAVRANIYOR
+                <form role="search" className="relative" onSubmit={ustAramaGonder}>
+                  {/* lg-xl arası kutu ~180 px: büyüteç orada çizilmiyor, yer tutucuya yer kalsın ("Ara" zaten söylüyor). */}
+                  <Search className="hidden xl:block w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  {/*
+                    ARAMA BULUNULAN SAYFAYA GÖRE DAVRANIYOR
 
-                  Kutu her sayfada ilan listesine götürüyordu: Rehber
-                  sayfasında bir şey aramak, kullanıcıyı rehberden atıp ilan
-                  listesine düşürüyordu. Rehberin kendi arama kutusu vardı ve
-                  aynı ekranda iki arama kutusu "hangisi neyi arıyor"
-                  sorusunu doğuruyordu — o kutu kaldırıldı, işi bu üstlendi.
+                    Kutu her sayfada ilan listesine götürüyordu: Rehber
+                    sayfasında bir şey aramak, kullanıcıyı rehberden atıp ilan
+                    listesine düşürüyordu. Rehberin kendi arama kutusu vardı ve
+                    aynı ekranda iki arama kutusu "hangisi neyi arıyor"
+                    sorusunu doğuruyordu — o kutu kaldırıldı, işi bu üstlendi.
 
-                  Rehberdeyken sekme değiştirilmiyor ve metin de öyle diyor:
-                  yazılan şeyin nerede aranacağı yazının kendisinden belli
-                  olmalı. Sosyal sayfalarda aynı kutu kişi arıyor; bkz.
-                  `sosyaldeMi`.
-                */}
-                <input
-                  type="search"
-                  value={sosyaldeMi ? kisiSorgusu : (searchQuery ?? '')}
-                  onChange={(e) => {
-                    if (sosyaldeMi) {
-                      setKisiSorgusu(e.target.value);
-                      setKisiListesiAcik(true);
-                      return;
+                    Rehberdeyken sekme değiştirilmiyor ve metin de öyle diyor:
+                    yazılan şeyin nerede aranacağı yazının kendisinden belli
+                    olmalı. Sosyal sayfalarda aynı kutu kişi arıyor; bkz.
+                    `sosyaldeMi`.
+                  */}
+                  <input
+                    type="search"
+                    value={sosyaldeMi ? kisiSorgusu : (searchQuery ?? '')}
+                    onChange={(e) => {
+                      if (sosyaldeMi) {
+                        setKisiSorgusu(e.target.value);
+                        setKisiListesiAcik(true);
+                        return;
+                      }
+                      onSearchChange?.(e.target.value);
+                    }}
+                    onFocus={() => {
+                      if (sosyaldeMi) {
+                        if (kisiSorgusu) setKisiListesiAcik(true);
+                        return;
+                      }
+                      if (rehberSayfasindaMi) return;
+                      // Arama yapan kişi ilan listesini görmek istiyor.
+                      if (activeTab !== 'internships') setActiveTab('internships');
+                    }}
+                    autoComplete={sosyaldeMi ? 'off' : undefined}
+                    aria-controls={sosyaldeMi ? 'ust-kisi-arama-sonuclari' : undefined}
+                    placeholder={
+                      sosyaldeMi
+                        ? 'Kullanıcı adıyla ara'
+                        : rehberSayfasindaMi
+                          ? 'Rehberlerde ara'
+                          : 'Pozisyon veya şirket ara'
                     }
-                    onSearchChange?.(e.target.value);
-                  }}
-                  onFocus={() => {
-                    if (sosyaldeMi) {
-                      if (kisiSorgusu) setKisiListesiAcik(true);
-                      return;
+                    aria-label={
+                      sosyaldeMi
+                        ? 'Kişi ara'
+                        : rehberSayfasindaMi
+                          ? 'Rehberlerde ara'
+                          : 'Staj ilanlarında ara'
                     }
-                    if (rehberSayfasindaMi) return;
-                    // Arama yapan kişi ilan listesini görmek istiyor.
-                    if (activeTab !== 'internships') setActiveTab('internships');
-                  }}
-                  autoComplete={sosyaldeMi ? 'off' : undefined}
-                  aria-controls={sosyaldeMi ? 'ust-kisi-arama-sonuclari' : undefined}
-                  placeholder={
-                    sosyaldeMi
-                      ? 'Kullanıcı adıyla ara'
-                      : rehberSayfasindaMi
-                        ? 'Rehberlerde ara'
-                        : 'Pozisyon veya şirket ara'
-                  }
-                  aria-label={
-                    sosyaldeMi
-                      ? 'Kişi ara'
-                      : rehberSayfasindaMi
-                        ? 'Rehberlerde ara'
-                        : 'Staj ilanlarında ara'
-                  }
-                  className="w-full pl-10 pr-3 py-2.5 rounded-2xl border border-gray-200 bg-gray-50/80 text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-blue-600 focus:bg-white transition-colors"
-                />
+                    className="h-[46px] w-full text-ellipsis pl-3 pr-14 xl:pl-10 xl:pr-[76px] rounded-2xl border border-slate-400 bg-white text-sm font-medium text-gray-900 placeholder:text-slate-500 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors"
+                  />
+                  {/* Sağ iç boşluk düğmeyi ve tarayıcının temizleme çarpısını ayırıyor. */}
+                  <button
+                    type="submit"
+                    className="absolute right-1 top-1 bottom-1 px-2.5 xl:px-4 rounded-xl bg-blue-600 text-sm font-bold text-white hover:bg-blue-700 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  >
+                    Ara
+                  </button>
+                </form>
                 {/*
                   Sonuçlar kutunun altında açılır listede. Liste yalnız
                   bir şey yazılmışken açık: boş kutuya odaklanınca "en az 3

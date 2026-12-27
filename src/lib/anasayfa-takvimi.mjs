@@ -181,9 +181,12 @@ export function donemSlaytlari(simdi = new Date(), enFazla = 2) {
  *      yalnız buradan gelir;
  *   2. geçerli dönemlerin takvim ve rehber satırları.
  *
- * @param {{ simdi?: Date, sonTarih?: { baslik: string, tarih: string, href: string } | null, enFazla?: number }} secenek
+ * `takvim` verilirse orada zaten duran kayıt burada ikinci kez yazılmıyor
+ * (adresle eşleniyor); iki kutu sağ sütunda alt alta.
+ *
+ * @param {{ simdi?: Date, sonTarih?: { baslik: string, tarih: string, href: string } | null, takvim?: Array<{ href: string }>, enFazla?: number }} secenek
  */
-export function anaSayfaDuyurulari({ simdi = new Date(), sonTarih = null, enFazla = 3 } = {}) {
+export function anaSayfaDuyurulari({ simdi = new Date(), sonTarih = null, takvim = [], enFazla = 3 } = {}) {
   const yil = yazStajiYili(simdi);
   const ay = istanbulAyi(simdi);
   const donemler = gecerliDonemler(simdi);
@@ -195,7 +198,7 @@ export function anaSayfaDuyurulari({ simdi = new Date(), sonTarih = null, enFazl
   }
   /* Önce her dönemin takvim satırı, sonra rehberler. */
   satirlar.sort((a, b) => (a.tur === b.tur ? 0 : a.tur === 'takvim' ? -1 : 1));
-  if (sonTarih) {
+  if (sonTarih && !takvim.some((t) => t.href === sonTarih.href)) {
     satirlar.splice(Math.min(1, satirlar.length), 0, {
       baslik: sonTarih.baslik,
       alt: `Son başvuru: ${sonTarih.tarih}`,

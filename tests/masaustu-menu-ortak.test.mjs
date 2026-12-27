@@ -50,7 +50,7 @@ test('menü yalnız masaüstünde çiziliyor', () => {
 });
 
 test('etkin sekme: mavi zemin, mavi yazı, altta 3 px çizgi', () => {
-  assert.match(BASLIK, /const MASAUSTU_SEKME_AKTIF =\s*'bg-blue-50 text-blue-700 [^']*after:h-\[3px\][^']*after:bg-blue-600'/);
+  assert.match(BASLIK, /const MASAUSTU_SEKME_AKTIF =\s*'text-blue-700 [^']*after:h-\[3px\][^']*after:bg-blue-600'/);
   assert.match(BASLIK, /const MASAUSTU_SEKME_PASIF = '[^']*hover:bg-gray-50'/);
 });
 
