@@ -295,6 +295,8 @@ export interface PortfolyoSatiri {
   */
   profilId: string | null;
   sektorId: string | null;
+  /** Kişi önerileri mesleki alanı bölümden buluyor. */
+  bolumId: string | null;
   /*
     KAPAK, BİYOGRAFİ VE KATILMA TARİHİ — AYNI NESNEDE
 
@@ -1180,6 +1182,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       kullaniciAdi: profil?.kullaniciAdi ?? null,
       profilId: profil?.profilId ?? null,
       sektorId: profil?.sektorId ?? null,
+      bolumId: profil?.bolumId ?? null,
       biyografi: profil?.biyografi ?? null,
       kapakFotografiYolu: profil?.kapakFotografiYolu ?? null,
       katilmaAni: profil?.katilmaAni ?? null,

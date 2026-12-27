@@ -83,11 +83,11 @@ export const PROFIL_SOL_SUTUNU = 'w-[330px] min-w-0 sticky';
 */
 const SOL_BOSLUK = 16;
 
-const SolSutun: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const ref = React.useRef<HTMLDivElement>(null);
+/* Kutu state'te: sağ sütun kırılımda sökülüp takılıyor ve ölçüm yeni kutuya bağlanmalı. */
+function useYapismaUstu(): [(kutu: HTMLElement | null) => void, number] {
+  const [kutu, setKutu] = React.useState<HTMLElement | null>(null);
   const [ust, setUst] = React.useState(SOL_BOSLUK);
   React.useLayoutEffect(() => {
-    const kutu = ref.current;
     if (!kutu) return;
     const hesapla = () => setUst(Math.min(SOL_BOSLUK, window.innerHeight - kutu.offsetHeight - SOL_BOSLUK));
     hesapla();
@@ -98,7 +98,12 @@ const SolSutun: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       gozlemci?.disconnect();
       window.removeEventListener('resize', hesapla);
     };
-  }, []);
+  }, [kutu]);
+  return [setKutu, ust];
+}
+
+const SolSutun: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [ref, ust] = useYapismaUstu();
   return (
     <div ref={ref} className={PROFIL_SOL_SUTUNU} style={{ top: ust }}>
       {children}
@@ -153,9 +158,16 @@ export const ProfilSayfaDuzeni: React.FC<{
    * piksellik sütuna sığdırılmıyor; içerik olduğu gibi çiziliyor.
    */
   devreDisi?: boolean;
+  /**
+   * Yan sütun ekrandan uzun olabiliyor: sol sütunun yapışma kuralı ona da
+   * uygulansın, alttaki kutu sayfa bitmeden görünsün. Yalnız kendi
+   * profilin üç sütunlu hâli istiyor; öteki sayfaların sütunu aynı.
+   */
+  yanSutunUzun?: boolean;
   children: React.ReactNode;
-}> = ({ yanSutun, solSutun, devreDisi = false, children }) => {
+}> = ({ yanSutun, solSutun, devreDisi = false, yanSutunUzun = false, children }) => {
   const genis = useGenisEkran(XL_SORGUSU);
+  const [yanRef, yanUst] = useYapismaUstu();
   const solAcik = useSolSutunAcik();
   if (devreDisi) return <>{children}</>;
   const sol = solAcik && solSutun ? solSutun : null;
@@ -164,7 +176,12 @@ export const ProfilSayfaDuzeni: React.FC<{
       {sol && <SolSutun>{sol}</SolSutun>}
       <div className={sol ? `${PROFIL_ANA_SUTUNU} shrink-0` : PROFIL_ANA_SUTUNU}>{children}</div>
       {genis && yanSutun && (
-        <aside aria-label="Önerilenler" className={PROFIL_YAN_SUTUNU}>
+        <aside
+          aria-label="Önerilenler"
+          ref={yanRef}
+          className={PROFIL_YAN_SUTUNU}
+          style={yanSutunUzun ? { top: yanUst } : undefined}
+        >
           {yanSutun}
         </aside>
       )}
