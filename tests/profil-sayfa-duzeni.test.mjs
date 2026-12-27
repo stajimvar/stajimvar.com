@@ -44,7 +44,7 @@ test('yan sütun yalnız xl ve üstünde ve yalnız verildiğinde DOM\'a giriyor
   */
   assert.match(genisEkran, /export const XL_SORGUSU = '\(min-width: 1280px\)';/);
   assert.match(duzen, /const genis = useGenisEkran\(XL_SORGUSU\);/);
-  assert.match(duzen, /\{genis && yanSutun && \(\s*<aside aria-label="Önerilenler" className=\{PROFIL_YAN_SUTUNU\}>/);
+  assert.match(duzen, /\{genis && yanSutun && \(\s*<aside\s+aria-label="Önerilenler"\s+ref=\{yanRef\}\s+className=\{PROFIL_YAN_SUTUNU\}/);
   assert.doesNotMatch(yorumsuz(duzen), /hidden xl:block|hidden lg:block/);
   /* Düzenleme kipi için kap devre dışı bırakılabiliyor. */
   assert.match(duzen, /if \(devreDisi\) return <>\{children\}<\/>;/);
@@ -58,7 +58,7 @@ test('/cv ana görünümü kapta; düzenleme kendi tek sütununda; yan sütun sa
   assert.match(cv, /if \(duzenleme\) \{\s*return \(\s*<div className="w-full animate-in fade-in duration-200">\s*<ProfilDuzenleme/);
   assert.match(cv, /<ProfilSayfaDuzeni\s+solSutun=/);
   /* 20 Aralık 2026 (kullanıcı tasarımı): solda profil menüsü, sağda Hakkında / Kulüpler / CV & Kariyer. */
-  assert.match(cv, /solSutun=\{\s*sosyalPortfolyoSatiri\?\.profilId \? \(\s*<ProfilMenusu/);
+  assert.match(cv, /solSutun=\{\s*sosyalPortfolyoSatiri\?\.profilId \? \(\s*<div className="space-y-4">\s*<ProfilMenusu/);
   assert.match(cv, /<ProfilHakkinda[\s\S]*?<ProfilKulupleri[\s\S]*?<ProfilCvKarti/);
   assert.doesNotMatch(cv, /<AgimYanSutun|<KampusumPaneli/);
   /* İçerideki 12'lik iskelet aynen: kap onu sarıyor, değiştirmiyor. */

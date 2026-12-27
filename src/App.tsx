@@ -3475,6 +3475,7 @@ function Uygulama({
                 */
                 sosyalAvatarYolu={sosyalAvatarYolu}
                 sosyalPortfolyoSatiri={sosyalPortfolyoSatiri}
+                katalogIlanlari={katalogIlanlari}
                 onBasvurulariAc={(altSekme) => {
                   /*
                     Birleşik ekran KENDİ ADRESİNDE de açılıyor (`/cv`).

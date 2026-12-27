@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { darHali } from './profil-karti-kaynagi.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +39,7 @@ const yukleme = oku('src/components/sosyal/KapakFotografiYukleme.tsx');
 const avatarYukleme = oku('src/components/sosyal/ProfilFotografiYukleme.tsx');
 const sayfa = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
 const gorunum = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
-const baslik = oku('src/components/ProfilBasligi.tsx');
+const baslik = darHali(oku('src/components/ProfilBasligi.tsx'));
 const menu = oku('src/components/sosyal/ProfilAyarMenusu.tsx');
 const goruntuleyici = oku('src/components/sosyal/ProfilFotografiGoruntuleyici.tsx');
 const sirket = oku('src/sirket/SirketProfilGorunumu.tsx');

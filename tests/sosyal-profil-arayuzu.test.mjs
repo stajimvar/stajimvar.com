@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { darHali } from './profil-karti-kaynagi.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -96,7 +97,7 @@ const sayacOgesi = oku('src/ui/StatItem.tsx');
 const ogrenciProfili = oku('src/components/StudentProfileView.tsx');
 /* 6 Ekim 2026: "Profilini düzenle" kendi bileşeninde. */
 const duzenlemeEkrani = oku('src/components/ProfilDuzenleme.tsx');
-const profilBasligi = oku('src/components/ProfilBasligi.tsx');
+const profilBasligi = darHali(oku('src/components/ProfilBasligi.tsx'));
 const sayfa = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
 const duzenleme = oku('src/components/sosyal/SosyalProfilDuzenleme.tsx');
 const alanlar = oku('src/components/sosyal/SosyalFormAlanlari.tsx');
@@ -668,7 +669,7 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
     dizesini yazarsa test düşer.
   */
   const sirket = oku('src/sirket/SirketProfilGorunumu.tsx');
-  const cvKarti = oku('src/components/ProfilBasligi.tsx');
+  const cvKarti = darHali(oku('src/components/ProfilBasligi.tsx'));
   const kalip = oku('src/components/sosyal/ProfilKimlikKalibi.tsx');
   const ekranlar = { sirket, ziyaretci: gorunum, cv: cvKarti };
 

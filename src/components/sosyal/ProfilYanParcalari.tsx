@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Crown,
   Download,
+  Eye,
   FileText,
   Info,
   Link2,
@@ -50,19 +51,28 @@ function git(onNavigate: (yol: string) => void, yol: string) {
   };
 }
 
+/*
+  KENDİ PROFİLİNDE SADE MENÜ (28 Aralık 2026, kullanıcı onayı): fotoğraf, ad
+  ve "Paylaşımlar" satırı yok, ikisi de orta sütunda duruyor. Başkasının
+  profilinde orta sütun başka birinin olduğu için kimlik satırı kalıyor;
+  bu yüzden ikisi de isteğe bağlı prop.
+*/
 export const ProfilMenusu: React.FC<{
-  ad: string;
-  kullaniciAdi: string | null;
-  avatarYolu: string | null;
-  yedekAdres: string | null;
-  onPaylasimlar: () => void;
+  /** Verilirse üstte bakanın fotoğrafı ve adı çiziliyor. */
+  ad?: string;
+  kullaniciAdi?: string | null;
+  avatarYolu?: string | null;
+  yedekAdres?: string | null;
+  onPaylasimlar?: () => void;
   onAktivite?: () => void;
   onKaydedilenler?: () => void;
+  /** Yalnız kendi profilinde: profili ziyaretçi görünümüyle açar. */
+  onBaskasiGibi?: () => void;
   onAyarlar: () => void;
   onPaylasimYap: () => void;
   /** Başkasının profilinde menü bakanın kendisinin: "Profil" seçili değil, kendi profiline gider. */
   onProfil?: () => void;
-}> = ({ ad, kullaniciAdi, avatarYolu, yedekAdres, onPaylasimlar, onAktivite, onKaydedilenler, onAyarlar, onPaylasimYap, onProfil }) => {
+}> = ({ ad, kullaniciAdi, avatarYolu = null, yedekAdres = null, onPaylasimlar, onAktivite, onKaydedilenler, onBaskasiGibi, onAyarlar, onPaylasimYap, onProfil }) => {
   const ogeler = [
     {
       etiket: 'Profil',
@@ -70,21 +80,24 @@ export const ProfilMenusu: React.FC<{
       secili: !onProfil,
       onClick: onProfil ?? (() => window.scrollTo({ top: 0, behavior: 'smooth' })),
     },
-    { etiket: 'Paylaşımlar', ikon: PenLine, secili: false, onClick: onPaylasimlar },
+    ...(onPaylasimlar ? [{ etiket: 'Paylaşımlar', ikon: PenLine, secili: false, onClick: onPaylasimlar }] : []),
     ...(onAktivite ? [{ etiket: 'Aktivite', ikon: TrendingUp, secili: false, onClick: onAktivite }] : []),
     ...(onKaydedilenler ? [{ etiket: 'Kaydedilenler', ikon: Bookmark, secili: false, onClick: onKaydedilenler }] : []),
+    ...(onBaskasiGibi ? [{ etiket: 'Başkası gibi gör', ikon: Eye, secili: false, onClick: onBaskasiGibi }] : []),
     { etiket: 'Ayarlar', ikon: Settings, secili: false, onClick: onAyarlar },
   ];
   return (
     <nav aria-label="Profil menüsü" className={KART}>
-      <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
-        <ProfilFotografi ad={ad} yol={avatarYolu} yedekAdres={yedekAdres} className="h-14 w-14 shrink-0 rounded-full" />
-        <div className="min-w-0">
-          <p className="truncate text-base font-extrabold text-gray-900">{ad}</p>
-          {kullaniciAdi && <p className="truncate text-sm text-gray-500">@{kullaniciAdi}</p>}
+      {ad && (
+        <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
+          <ProfilFotografi ad={ad} yol={avatarYolu} yedekAdres={yedekAdres} className="h-14 w-14 shrink-0 rounded-full" />
+          <div className="min-w-0">
+            <p className="truncate text-base font-extrabold text-gray-900">{ad}</p>
+            {kullaniciAdi && <p className="truncate text-sm text-gray-500">@{kullaniciAdi}</p>}
+          </div>
         </div>
-      </div>
-      <ul className="mt-3 space-y-1">
+      )}
+      <ul className={ad ? 'mt-3 space-y-1' : 'space-y-1'}>
         {ogeler.map((o) => {
           const Ikon = o.ikon;
           return (
@@ -122,7 +135,9 @@ export const ProfilHakkinda: React.FC<{
   onDuzenle?: () => void;
   /** Başkasının profilinde ek satırlar (mesleki alan gibi). */
   ekSatirlar?: string[];
-}> = ({ sehir, linkedin, portfolyo, onDuzenle, ekSatirlar = [] }) => {
+  /** Satır yokken yazılan cümle; şehir orta sütundaysa yalnız bağlantıdan söz ediyor. */
+  bosMetin?: string;
+}> = ({ sehir, linkedin, portfolyo, onDuzenle, ekSatirlar = [], bosMetin = 'Şehir ve bağlantı eklemedin.' }) => {
   const baglanti = (adres: string) => adres.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
   const satirlar = [
     sehir ? { ikon: MapPin, metin: sehir, href: null as string | null } : null,
@@ -158,7 +173,7 @@ export const ProfilHakkinda: React.FC<{
         <p className="mt-2 text-sm text-gray-600">
           {onDuzenle ? (
             <>
-              Şehir ve bağlantı eklemedin.{' '}
+              {bosMetin}{' '}
               <button type="button" onClick={onDuzenle} className="cursor-pointer font-bold text-blue-700 hover:underline">
                 Ekle
               </button>
