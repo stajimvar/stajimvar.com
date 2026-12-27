@@ -54,6 +54,20 @@ export async function fetchSonBasvuruIlanlari(adet = 4): Promise<InternshipListi
 }
 
 /**
+ * "Senin için" kutusunun ilanları: kaydedilenler ve son başvurunun ilanı,
+ * tek istekte. Hata FIRLATIYOR: boş dizi "kaydın yok" demek olurdu, oysa
+ * kutu hatada Duyurular'a dönüyor.
+ */
+export async function fetchSeninIcinIlanlari(
+  idler: string[],
+): Promise<Array<{ id: string; title: string; status: string; sonTarih: string | null }>> {
+  if (idler.length === 0) return [];
+  const { data, error } = await supabase.from('listings').select('id, title, status, application_deadline').in('id', idler);
+  if (error) throw error;
+  return (data ?? []).map((s) => ({ id: s.id, title: s.title, status: s.status, sonTarih: s.application_deadline }));
+}
+
+/**
  * Verilen şirketlerden yönetici onaylı olanlar (`companies.verified`, herkese
  * açık sütun). Katalog RPC'si bu alanı taşımıyor; tek küçük sorgu, yalnız
  * kartta görünen şirketler için. `idler` verilmezse onaylıların tamamı
