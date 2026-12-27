@@ -105,6 +105,8 @@ export const YanAyrintiliIlanlar: React.FC<Props> = ({ ilanlar, onNavigate, kayi
             onKaydet={onKaydet}
             girisGerekli={girisGerekli}
             onayliMi={(satir) => onaylilar.has(satir.id)}
+            adaylar={satirlar}
+            onSec={sec}
           />
         </div>
       </div>

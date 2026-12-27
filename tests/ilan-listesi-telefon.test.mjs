@@ -65,9 +65,10 @@ test('sayı kesin toplamdan; varsayılan sıranın adı uygulanan sırayı söyl
 
 test('tik companies.verified sorgusundan, Başvuruldu ortak kuraldan', () => {
   assert.match(LISTE, /onayliSirketler\.has\(ilan\.companyId\)/);
-  assert.match(LISTE, /basvuruldu=\{!anaGiris && basvurulduMu\(listing, student\?\.id, applications\)\}/);
+  assert.match(LISTE, /basvuruldu=\{!anaGiris && basvurdun\(listing\)\}/);
+  assert.match(LISTE, /basvurulduMu\(ilan, student\?\.id, applications\) \|\| disBasvurular\.has\(ilan\.id\)/);
   const blok = KART.slice(KART.indexOf('data-telefon-haplari'), KART.indexOf('data-sade-satir="bilgi"'));
   assert.match(blok, /flex-wrap/);
-  assert.match(blok, /\{basvuruldu && \(/);
+  assert.match(blok, /\{durum && \(/);
   assert.doesNotMatch(blok.slice(0, blok.indexOf('</ul>')), /İlanı İncele|<a /);
 });

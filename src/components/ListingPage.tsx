@@ -9,6 +9,7 @@ import {
 import { ODAK_HALKASI, RENK_GECISI } from '../lib/renk-token';
 import type { InternshipListing } from '../types';
 import { ilanBellegi } from '../lib/ilan-ayrinti';
+import { bakilanIlanlar } from '../lib/bakilan-ilanlar-kancasi';
 import { ilaniPaylas } from '../lib/ilan-paylas';
 import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
 import { ListingLogo } from './ListingLogo';
@@ -199,6 +200,11 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   useEffect(() => {
     ilkVeriKullanildi();
   }, []);
+  /* Listedeki "Baktın" işareti (lib/bakilan-ilanlar); yalnız bu cihazda. */
+  const acilanId = listing?.id;
+  useEffect(() => {
+    if (acilanId) bakilanIlanlar.ekle(acilanId);
+  }, [acilanId]);
   const [paylasimDurumu, setPaylasimDurumu] = useState<'hazir' | 'kopyalandi'>('hazir');
 
   /**

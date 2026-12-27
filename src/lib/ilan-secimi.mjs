@@ -10,14 +10,18 @@
  * ilki seçili oluyor ve istenen unutuluyor: süzgeç temizlenince seçim ekranda
  * görünmeyen eski karta sıçramasın. Listeye HENÜZ girmemiş istenen ise
  * bekleniyor; katalog parça parça geliyor, yenilemede sonradan girebiliyor.
+ *
+ * LİSTE DIŞI SEÇİM (28 Aralık 2026): "Benzer ilanlar"dan basılan ilan
+ * süzgecin dışında olabilir. Listede yokken basılan ilan seçili kalıyor; liste
+ * yalnız uzarsa (yeni sayfa geldi) da duruyor, süzgeçle değişirse düşüyor.
  */
-export function ilanSecimiKur(istenen = null) {
+export function ilanSecimiKur(istenen = null, disarida = false) {
   let idler = [];
-  let secili = null;
+  let secili = disarida ? istenen : null;
   const aboneler = new Set();
 
   const yenile = () => {
-    const listede = istenen !== null && idler.includes(istenen);
+    const listede = istenen !== null && (disarida || idler.includes(istenen));
     if (!listede && istenen !== null && secili === istenen) istenen = null;
     const yeni = listede ? istenen : (idler[0] ?? null);
     if (yeni === secili) return;
@@ -28,14 +32,21 @@ export function ilanSecimiKur(istenen = null) {
   return {
     /** Ekrandaki listenin kimlikleri, sırasıyla. */
     listeyiYaz(yeniIdler) {
+      if (disarida) {
+        const kume = new Set(yeniIdler);
+        disarida = !kume.has(istenen) && idler.every((id) => kume.has(id));
+      }
       idler = yeniIdler;
       yenile();
     },
     sec(id) {
       istenen = id;
+      disarida = !idler.includes(id);
       yenile();
     },
     oku: () => secili,
+    /** Seçili ilan ekrandaki listede değil. */
+    disaridaMi: () => disarida,
     abone(haber) {
       aboneler.add(haber);
       return () => {
@@ -54,11 +65,12 @@ export function ilanSecimiKur(istenen = null) {
 export function secimKaydiOku(durum) {
   const kayit = durum && typeof durum === 'object' ? durum.ilanSecimi : null;
   if (!kayit || typeof kayit.id !== 'string') return null;
-  return { id: kayit.id, ust: Number.isFinite(kayit.ust) ? kayit.ust : null };
+  return { id: kayit.id, ust: Number.isFinite(kayit.ust) ? kayit.ust : null, ...(kayit.disarida === true ? { disarida: true } : {}) };
 }
 
-export function secimKaydiEkle(durum, id, ust = null) {
-  return { ...(durum && typeof durum === 'object' ? durum : {}), ilanSecimi: ust === null ? { id } : { id, ust } };
+export function secimKaydiEkle(durum, id, ust = null, disarida = false) {
+  const kayit = { id, ...(ust === null ? {} : { ust }), ...(disarida ? { disarida: true } : {}) };
+  return { ...(durum && typeof durum === 'object' ? durum : {}), ilanSecimi: kayit };
 }
 
 /**

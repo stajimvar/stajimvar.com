@@ -144,27 +144,28 @@ test('masaüstü üst bölümü yalnız lg ve üstünde; telefonda şerit olduğ
 });
 
 test('/staj-ilanlari süzgeç paneli: sıra, yalnız ilanı olan tür, Ücretli anahtarı; ana sayfa aynı', () => {
-  /* Sıra: Çalışma Türü, Şehir, Çalışma Modeli, Alan, Şirket, Üniversite Bölümü; ana sayfada eski sıra. */
+  /* Sıra: Çalışma Türü, Şehir, Çalışma Modeli, Üniversite Bölümü; ötekiler "Daha fazla filtre"nin arkasında. Ana sayfada eski sıra. */
   const sira = gorunum.match(/const SIRA:[\s\S]+?\};/);
   assert.ok(sira, 'SIRA haritası yok');
   assert.match(sira[0], /anaGiris\s*\?\s*\{\}/);
-  const beklenen = ['tur', 'konum', 'calisma', 'alan', 'sirket', 'bolum'];
+  const beklenen = ['tur', 'konum', 'calisma', 'bolum'];
   beklenen.forEach((ad, i) => assert.match(sira[0], new RegExp(`${ad}: 'lg:order-${i + 1}'`)));
-  assert.match(sira[0], /donem: 'lg:order-8'/);
-  assert.match(sira[0], /ozellik: 'lg:order-9'/);
+  for (const [ad, n] of [['alan', 6], ['sirket', 7], ['donem', 9], ['ozellik', 10]]) {
+    assert.match(sira[0], new RegExp(`${ad}: dahaFazlaFiltre \\? 'lg:order-${n}' : 'lg:hidden'`));
+  }
   /* Eklenme tarihi panelde, bütün seçenekleriyle; Son Başvuru Tarihi ayrı ve hemen altında. */
-  assert.match(sira[0], /tarih: 'lg:order-7'/);
+  assert.match(sira[0], /tarih: dahaFazlaFiltre \? 'lg:order-8' : 'lg:hidden'/);
   const tarih = gorunum.slice(gorunum.indexOf('<FiltreBlogu baslik="Tarih"'), gorunum.indexOf('<FiltreBlogu baslik="Son Başvuru Tarihi"'));
   assert.match(tarih, /masaustuBaslik=\{anaGiris \? undefined : 'Eklenme Tarihi'\}/);
   for (const id of ['all', '1', '3', '7', '30']) assert.ok(tarih.includes(`{ id: '${id}', etiket:`), id);
   assert.match(tarih, /adet=\{genisEkran \? zamanSayilari\?\.eklenme\[a\.id\] : undefined\}/);
   assert.match(gorunum, /masaustuBaslik=\{anaGiris \? 'Alan \/ Departman' : 'Sektör'\}/);
-  assert.match(gorunum, /\{!anaGiris && \(\s*<FiltreBlogu baslik="Son Başvuru Tarihi"[^>]*\/>\} varsayilanAcik=\{false\} sinif="hidden lg:order-7 lg:block">/);
+  assert.match(gorunum, /\{!anaGiris && \(\s*<FiltreBlogu baslik="Son Başvuru Tarihi"[^>]*\/>\} varsayilanAcik=\{false\} sinif=\{dahaFazlaFiltre \? 'hidden lg:order-8 lg:block' : 'hidden'\}>/);
   assert.match(gorunum, /sinif=\{anaGiris \? 'lg:-order-3' : SIRA\.tur\}/);
   assert.match(gorunum, /sinif=\{anaGiris \? 'lg:-order-1' : SIRA\.konum\}/);
   assert.match(gorunum, /sinif=\{anaGiris \? 'lg:-order-2' : SIRA\.alan\}/);
   assert.match(gorunum, /if \(!gorunur && !\(tur\.masaustundeHep && anaGiris\)\) return null;/);
-  assert.match(gorunum, /\{!anaGiris && \(paidCount > 0 \|\| onlyPaid\) && \(\s*<div className="hidden items-center gap-3 px-5 py-3 lg:order-10 lg:flex">/);
+  assert.match(gorunum, /\{!anaGiris && dahaFazlaFiltre && \(paidCount > 0 \|\| onlyPaid\) && \(\s*<div className="hidden items-center gap-3 px-5 py-3 lg:order-11 lg:flex">/);
   assert.match(gorunum, /role="switch"\s*aria-checked=\{onlyPaid\}/);
   /* Bölge seçimi orta sütunda; panelde ikinci kez çizilmiyor. */
   assert.match(gorunum, /className=\{anaGiris \? 'hidden grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 lg:grid' : 'hidden'\}/);
@@ -180,7 +181,7 @@ test('son başvuru süzgeci sayılıyor, temizleniyor; rozet panelin bütün sü
   assert.match(temizle, /setSearchQuery\(''\)/);
   assert.match(temizle, /bolumSec\(''\)/);
   /* Kayıtlı arama son başvuruyu bilmiyor: seçiliyken "kaydet" yok (alan ile aynı kural). */
-  assert.match(gorunum, /onToast && seciliAlanlar\.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && \(/);
+  assert.match(gorunum, /onToast && \(anaGiris \|\| !genisEkran\) && seciliAlanlar\.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && \(/);
 });
 
 test('"Sana Uygun" hapı: yalnız girişli öğrenciye, Yurt Dışı ile sıralama arasında, yerinde süzüyor', () => {
