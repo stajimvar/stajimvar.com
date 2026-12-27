@@ -238,7 +238,7 @@ const SeciliIlan: React.FC<
     <section
       aria-label="Seçili ilan"
       data-yan-ayrinti
-      className="flex h-[calc(100vh-104px)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+      className="flex h-[calc(100vh-104px)] max-h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
     >
       <div className="shrink-0 border-b border-gray-100 p-4 2xl:p-5">
         <div className="flex items-center gap-4">

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SayfaKabugu } from './SayfaKabugu';
 import { SadeIlanKarti, type SadeIlan } from './SadeIlanKarti';
+import { KaydedilenYanAyrintiliIlanlar } from './YanAyrintiliIlanlar';
+import { useCokGenisEkran } from '../lib/ekran-genisligi';
 import { supabase } from '../lib/supabase';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import { ARSIV_SAYFA_BOYU, arsivSayfaNumaralari } from '../lib/seo/ilan-arsivi.mjs';
@@ -26,9 +28,12 @@ async function sehirIlanlariniGetir(secici: ReturnType<typeof listeSecicisi>): P
 export const SehirIlanlari: React.FC<{
   slug: string;
   sayfa: number;
+  ogrenciId: string | null;
+  onGirisGerekli: () => void;
   onBack: () => void;
   onNavigate: (yol: string) => void;
-}> = ({ slug, sayfa, onBack, onNavigate }) => {
+}> = ({ slug, sayfa, ogrenciId, onGirisGerekli, onBack, onNavigate }) => {
+  const cokGenis = useCokGenisEkran();
   const tanim = listeTanimi(slug);
   const secici = listeSecicisi(slug);
   /*
@@ -94,8 +99,43 @@ export const SehirIlanlari: React.FC<{
   };
 
   if (!tanim || !metin) return null;
+  const listeAlti = gecerli && (
+    <>
+      {toplamSayfa! > 1 && (
+        <nav aria-label="Sayfalar" className="flex flex-wrap items-center gap-3 text-sm font-bold">
+          {sayfa > 1 && (
+            <a href={sehirYolu(slug, sayfa - 1)} onClick={(e) => git(e, sehirYolu(slug, sayfa - 1))} className="inline-flex min-h-11 items-center text-blue-700 hover:underline">
+              ← Önceki sayfa
+            </a>
+          )}
+          {arsivSayfaNumaralari(sayfa, toplamSayfa!).map((k, i) =>
+            k === null ? (
+              <span key={`b-${i}`} aria-hidden="true" className="text-gray-500">…</span>
+            ) : k === sayfa ? (
+              <span key={k} aria-current="page" className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-900">{k}</span>
+            ) : (
+              <a key={k} href={sehirYolu(slug, k)} onClick={(e) => git(e, sehirYolu(slug, k))} className="inline-flex min-h-11 min-w-11 items-center justify-center text-blue-700 hover:underline">
+                {k}
+              </a>
+            ),
+          )}
+          {sayfa < toplamSayfa! && (
+            <a href={sehirYolu(slug, sayfa + 1)} onClick={(e) => git(e, sehirYolu(slug, sayfa + 1))} className="inline-flex min-h-11 items-center text-blue-700 hover:underline">
+              Sonraki sayfa →
+            </a>
+          )}
+        </nav>
+      )}
+      <p>
+        <a href="/staj-ilanlari" onClick={(e) => git(e, '/staj-ilanlari')} className="text-sm font-bold text-blue-700 hover:underline">
+          Türkiye'deki tüm staj ilanları →
+        </a>
+      </p>
+    </>
+  );
   return (
-    <SayfaKabugu onBack={onBack}>
+    /* 1280 px üstünde geniş: 430 px liste + ~626 px kutu; kutunun satırı okunur uzunlukta kalıyor. */
+    <SayfaKabugu onBack={onBack} icerikGenisligi="max-w-3xl xl:max-w-6xl">
       <div className="space-y-5">
         <nav aria-label="Sayfa yolu" className="text-sm text-gray-600">
           <a href="/staj-ilanlari" onClick={(e) => git(e, '/staj-ilanlari')} className="font-semibold hover:text-blue-700">
@@ -134,41 +174,27 @@ export const SehirIlanlari: React.FC<{
                 ))}
               </p>
             )}
-            <ul className="space-y-1.5 sm:space-y-3">
-              {bu.map((ilan) => (
-                <SadeIlanKarti key={ilan.id} ilan={ilan} onNavigate={onNavigate} />
-              ))}
-            </ul>
-            {toplamSayfa! > 1 && (
-              <nav aria-label="Sayfalar" className="flex flex-wrap items-center gap-3 text-sm font-bold">
-                {sayfa > 1 && (
-                  <a href={sehirYolu(slug, sayfa - 1)} onClick={(e) => git(e, sehirYolu(slug, sayfa - 1))} className="inline-flex min-h-11 items-center text-blue-700 hover:underline">
-                    ← Önceki sayfa
-                  </a>
-                )}
-                {arsivSayfaNumaralari(sayfa, toplamSayfa!).map((k, i) =>
-                  k === null ? (
-                    <span key={`b-${i}`} aria-hidden="true" className="text-gray-500">…</span>
-                  ) : k === sayfa ? (
-                    <span key={k} aria-current="page" className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-900">{k}</span>
-                  ) : (
-                    <a key={k} href={sehirYolu(slug, k)} onClick={(e) => git(e, sehirYolu(slug, k))} className="inline-flex min-h-11 min-w-11 items-center justify-center text-blue-700 hover:underline">
-                      {k}
-                    </a>
-                  ),
-                )}
-                {sayfa < toplamSayfa! && (
-                  <a href={sehirYolu(slug, sayfa + 1)} onClick={(e) => git(e, sehirYolu(slug, sayfa + 1))} className="inline-flex min-h-11 items-center text-blue-700 hover:underline">
-                    Sonraki sayfa →
-                  </a>
-                )}
-              </nav>
+            {cokGenis && bu.length > 0 ? (
+              /* `key`: geri tuşuyla başka sayfa numarasına dönünce o kaydın seçimi okunsun. */
+              <KaydedilenYanAyrintiliIlanlar
+                key={`${slug}-${sayfa}`}
+                ilanlar={bu}
+                onNavigate={onNavigate}
+                ogrenciId={ogrenciId}
+                onGirisGerekli={onGirisGerekli}
+              >
+                <div className="mt-5 space-y-5">{listeAlti}</div>
+              </KaydedilenYanAyrintiliIlanlar>
+            ) : (
+              <>
+                <ul className="space-y-1.5 sm:space-y-3">
+                  {bu.map((ilan) => (
+                    <SadeIlanKarti key={ilan.id} ilan={ilan} onNavigate={onNavigate} />
+                  ))}
+                </ul>
+                {listeAlti}
+              </>
             )}
-            <p>
-              <a href="/staj-ilanlari" onClick={(e) => git(e, '/staj-ilanlari')} className="text-sm font-bold text-blue-700 hover:underline">
-                Türkiye'deki tüm staj ilanları →
-              </a>
-            </p>
           </>
         )}
       </div>

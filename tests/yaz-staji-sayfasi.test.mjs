@@ -74,5 +74,7 @@ test('onay işareti yalnız companies.verified === true iken; misafir kaydederke
   const b = fs.readFileSync(new URL('../src/components/YazStajiIlanlari.tsx', import.meta.url), 'utf8');
   assert.equal(b.match(/<BadgeCheck/g).length, 1);
   assert.match(b, /companies\?\.verified === true && \(\s*<>\s*<BadgeCheck/);
-  assert.match(b, /if \(!ogrenciId\) return onGirisGerekli\(\);/);
+  assert.match(b, /useKayitliIlanlar\(ogrenciId, onGirisGerekli\)/);
+  const kanca = fs.readFileSync(new URL('../src/lib/kayitli-ilanlar.ts', import.meta.url), 'utf8');
+  assert.match(kanca, /if \(!ogrenciId\) return guncel\.current\.onGirisGerekli\(\);/);
 });

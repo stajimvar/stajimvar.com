@@ -4387,7 +4387,14 @@ function Uygulama({
       );
     }
     return icerikSayfasi(
-      <SehirIlanlari slug={sehirEslesmesi[1]} sayfa={Number(sehirEslesmesi[2] ?? 1)} onBack={goHome} onNavigate={navigate} />,
+      <SehirIlanlari
+        slug={sehirEslesmesi[1]}
+        sayfa={Number(sehirEslesmesi[2] ?? 1)}
+        ogrenciId={student?.id ?? null}
+        onGirisGerekli={() => handleOpenLogin()}
+        onBack={goHome}
+        onNavigate={navigate}
+      />,
     );
   }
   const arsivEslesmesi = temizYol.match(/^\/staj-ilanlari\/sayfa\/([1-9]\d{0,3})$/);

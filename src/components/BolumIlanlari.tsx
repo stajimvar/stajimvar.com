@@ -1,5 +1,6 @@
 import React from 'react';
 import { SadeIlanKarti } from './SadeIlanKarti';
+import { useCokGenisEkran } from '../lib/ekran-genisligi';
 import { bolumIlanAlani, bolumIlanlari } from '../lib/bolum-ilanlari.mjs';
 /*
   YALNIZ TİP: `lib/queries` gövdesi Supabase istemcisini kuruyor; ön render
@@ -7,6 +8,7 @@ import { bolumIlanAlani, bolumIlanlari } from '../lib/bolum-ilanlari.mjs';
   aynı gerekçe).
 */
 import type { BolumIlanSatiri } from '../lib/queries';
+import type { KaydedilenYanAyrintiliIlanlar } from './YanAyrintiliIlanlar';
 
 /**
  * BÖLÜM SAYFASINDA GÜNCEL STAJ İLANLARI (14 Ekim 2026)
@@ -28,7 +30,9 @@ type Durum =
 export const BolumIlanlari: React.FC<{
   bolumSlug: string;
   onNavigate: (yol: string) => void;
-}> = ({ bolumSlug, onNavigate }) => {
+  ogrenciId?: string | null;
+  onGirisGerekli?: () => void;
+}> = ({ bolumSlug, onNavigate, ogrenciId = null, onGirisGerekli }) => {
   const [durum, setDurum] = React.useState<Durum>({ tur: 'yukleniyor' });
   const uygun = bolumIlanAlani(bolumSlug) !== null;
 
@@ -52,7 +56,27 @@ export const BolumIlanlari: React.FC<{
     };
   }, [bolumSlug, uygun]);
 
-  if (!uygun || durum.tur === 'yukleniyor') return null;
+  /*
+    Geniş ekranın yan ayrıntılı listesi de aynı gerekçeyle efektin içinde:
+    ilan okuma kodunu (Supabase) getiriyor. Parça inmezse eski kartlar
+    çiziliyor; inene kadar blok bekliyor, önce kart sonra liste görünmesin.
+  */
+  const cokGenis = useCokGenisEkran();
+  const [yanListe, setYanListe] = React.useState<{ Liste: typeof KaydedilenYanAyrintiliIlanlar | null } | null>(null);
+  React.useEffect(() => {
+    if (!uygun || !cokGenis || yanListe) return;
+    let iptal = false;
+    import('./YanAyrintiliIlanlar').then(
+      (m) => !iptal && setYanListe({ Liste: m.KaydedilenYanAyrintiliIlanlar }),
+      () => !iptal && setYanListe({ Liste: null }),
+    );
+    return () => {
+      iptal = true;
+    };
+  }, [uygun, cokGenis, yanListe]);
+
+  if (!uygun || durum.tur === 'yukleniyor' || (cokGenis && !yanListe)) return null;
+  const Liste = cokGenis ? yanListe?.Liste : null;
 
   const git = (yol: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -77,7 +101,8 @@ export const BolumIlanlari: React.FC<{
   const baslik = durum.alanAdi ? `${durum.alanAdi} alanında açık staj ilanları` : 'Açık staj ilanları';
 
   return (
-    <section className="mt-8" aria-labelledby="bolum-ilanlari-baslik">
+    /* Metin 688 px okuma genişliğinde kalıyor; yalnız yan ayrıntılı liste 1072 px'e taşıyor. */
+    <section className={`mt-8 ${Liste && durum.ilanlar.length > 0 ? 'xl:-mx-48' : ''}`} aria-labelledby="bolum-ilanlari-baslik">
       <h2 id="bolum-ilanlari-baslik" className="text-lg font-bold text-gray-900">
         {baslik}
       </h2>
@@ -85,6 +110,12 @@ export const BolumIlanlari: React.FC<{
         <p className="mt-2 text-sm leading-6 text-gray-600">
           Şu anda bu alanda açık staj ilanı yok. {tumIlanlar('Tüm staj ilanlarına göz at →')}
         </p>
+      ) : Liste ? (
+        <div className="mt-3">
+          <Liste key={bolumSlug} ilanlar={durum.ilanlar} onNavigate={onNavigate} ogrenciId={ogrenciId} onGirisGerekli={() => onGirisGerekli?.()}>
+            <p className="mt-3">{tumIlanlar('Tüm staj ilanları →')}</p>
+          </Liste>
+        </div>
       ) : (
         <>
           <ul className="mt-3 space-y-1.5 sm:space-y-3">

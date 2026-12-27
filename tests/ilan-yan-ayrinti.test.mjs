@@ -70,7 +70,7 @@ test('ilan metninin başı: kısa metin aynen, uzunu cümlede ya da kelimede kes
 
 test('yan ayrıntı yalnız öğrenci listesinde, liste görünümünde ve 1280 px üstünde', () => {
   assert.match(gorunum, /const yatayKart = !anaGiris && gorunum === 'satir';/);
-  assert.match(gorunum, /matchMedia\('\(min-width: 1280px\)'\)/);
+  assert.match(oku('src/lib/ekran-genisligi.ts'), /const SORGU = '\(min-width: 1280px\)';/);
   assert.match(gorunum, /const yanAyrinti = yatayKart && cokGenisEkran;/);
 });
 
@@ -84,4 +84,21 @@ test('kompakt kart gerçek bağlantı; yan kutuda başvuru yapılmıyor', () => 
 test('"Sınıflandırılmadı" geniş ekranda yalnız seçiliyken görünüyor', () => {
   assert.match(gorunum, /tur\.id === 'siniflandirilmadi' && !ilanTipleri\.includes\(tur\.id\)/);
   assert.match(gorunum, /if \(dardaKalan\) return <div key=\{tur\.id\} className="lg:hidden">/);
+});
+
+test('şehir, konu ve bölüm sayfaları aynı kartı, kutuyu ve seçimi kullanıyor; dar ekranda eski kartlar', () => {
+  const ortak = oku('src/components/YanAyrintiliIlanlar.tsx');
+  assert.match(ortak, /import \{ IlanYanAyrinti, KompaktIlanKarti \} from '\.\/IlanYanAyrinti';/);
+  for (const kod of [ortak, gorunum]) assert.match(kod, /useIlanSecimi\(/);
+  assert.match(oku('src/components/SehirIlanlari.tsx'), /cokGenis && bu\.length > 0 \? \([\s\S]+<SadeIlanKarti /);
+  assert.match(oku('src/components/YazStajiIlanlari.tsx'), /\) : cokGenis \? \([\s\S]+<YanAyrintiliIlanlar/);
+  const bolum = oku('src/components/BolumIlanlari.tsx');
+  assert.match(bolum, /durum\.ilanlar\.length === 0 \? \([\s\S]+\) : Liste \? \([\s\S]+<SadeIlanKarti /);
+  /* Ön render bu dosyayı Node'da çalıştırıyor: Supabase getiren parça yalnız efektte. */
+  assert.match(bolum, /import type \{ KaydedilenYanAyrintiliIlanlar \} from '\.\/YanAyrintiliIlanlar';/);
+});
+
+test('kutu listeden uzun olmuyor: az ilanlı sayfada altında ekran boyu boşluk kalmıyor', () => {
+  assert.match(oku('src/components/YanAyrintiliIlanlar.tsx'), /min-h-\[32rem\] min-w-0 \[contain:size\]/);
+  assert.match(yan, /h-\[calc\(100vh-104px\)\] max-h-full/);
 });

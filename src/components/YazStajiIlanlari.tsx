@@ -18,6 +18,7 @@ import {
 import { SayfaKabugu } from './SayfaKabugu';
 import { CompanyLogo } from './CompanyLogo';
 import type { SadeIlan } from './SadeIlanKarti';
+import { YanAyrintiliIlanlar } from './YanAyrintiliIlanlar';
 import { supabase } from '../lib/supabase';
 import { SAYFA_GENISLIGI } from '../lib/duzen';
 import { KART_EYLEMI } from '../lib/kart-cta';
@@ -25,7 +26,8 @@ import { ODAK_HALKASI } from '../lib/renk-token';
 import { listingSlug } from '../lib/slug';
 import { calismaEtiketi, ilanKonumEtiketi } from '../lib/sehir';
 import { aciklanmisCalisma } from '../lib/karar-seridi.mjs';
-import { fetchSavedListingIds, toggleSavedListing } from '../lib/opportunities';
+import { useKayitliIlanlar } from '../lib/kayitli-ilanlar';
+import { useCokGenisEkran } from '../lib/ekran-genisligi';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import { ARSIV_SAYFA_BOYU, arsivSayfaNumaralari } from '../lib/seo/ilan-arsivi.mjs';
 import { listeMetni, listeSecicisi, sehirIlanlari, sehirYolu } from '../lib/seo/sehir-ilanlari.mjs';
@@ -49,7 +51,7 @@ const SLUG = 'yaz-staji';
   (sehirIlanlari + listeSecicisi).
 */
 const YAZ_ILAN_SECIMI =
-  'id,title,city,il,ilce,country_code,work_type,origin,alan_idleri,posted_at,created_at,updated_at,application_deadline,status,companies(name,logo_url,verified)';
+  'id,title,city,il,ilce,country_code,work_type,origin,alan_idleri,posted_at,created_at,updated_at,application_deadline,ilan_tipi,status,companies(name,logo_url,verified)';
 
 interface YazIlani extends SadeIlan {
   origin: string | null;
@@ -155,32 +157,8 @@ export const YazStajiIlanlari: React.FC<{
     };
   }, []);
 
-  const [kayitlilar, setKayitlilar] = useState<Set<string>>(() => new Set());
-  useEffect(() => {
-    setKayitlilar(new Set());
-    if (!ogrenciId) return;
-    let iptal = false;
-    fetchSavedListingIds(ogrenciId)
-      .then((idler) => !iptal && setKayitlilar(new Set(idler)))
-      .catch(() => undefined);
-    return () => {
-      iptal = true;
-    };
-  }, [ogrenciId]);
-  const kaydet = (ilanId: string) => {
-    if (!ogrenciId) return onGirisGerekli();
-    const kayitliydi = kayitlilar.has(ilanId);
-    const yaz = (ekle: boolean) =>
-      setKayitlilar((onceki) => {
-        const yeni = new Set(onceki);
-        if (ekle) yeni.add(ilanId);
-        else yeni.delete(ilanId);
-        return yeni;
-      });
-    yaz(!kayitliydi);
-    /* Sunucu kabul etmezse görünüm geri alınıyor (ilan listesiyle aynı). */
-    toggleSavedListing(ogrenciId, ilanId, kayitliydi).catch(() => yaz(kayitliydi));
-  };
+  const { kayitlilar, kaydet } = useKayitliIlanlar(ogrenciId, onGirisGerekli);
+  const cokGenis = useCokGenisEkran();
 
   const [suzgec, setSuzgec] = useState<Suzgec>(BOS_SUZGEC);
   const [sira, setSira] = useState('onerilen');
@@ -243,6 +221,31 @@ export const YazStajiIlanlari: React.FC<{
       </a>
     );
   };
+
+  const listeAlti = (
+    <>
+      {toplamSayfa > 1 && (
+        <nav aria-label="Sayfalar" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold">
+          {buSayfa > 1 && sayfaDugmesi(buSayfa - 1, '← Önceki sayfa', 'once')}
+          {arsivSayfaNumaralari(buSayfa, toplamSayfa).map((k, i) =>
+            k === null ? (
+              <span key={`b-${i}`} aria-hidden="true" className="text-gray-500">…</span>
+            ) : k === buSayfa ? (
+              <span key={k} aria-current="page" className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-900">{k}</span>
+            ) : (
+              sayfaDugmesi(k, k, String(k))
+            ),
+          )}
+          {buSayfa < toplamSayfa && sayfaDugmesi(buSayfa + 1, 'Sonraki sayfa →', 'sonra')}
+        </nav>
+      )}
+      <p className="mt-4">
+        <a href="/staj-ilanlari" onClick={(e) => git(e, '/staj-ilanlari')} className={`inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}>
+          Türkiye'deki tüm staj ilanları →
+        </a>
+      </p>
+    </>
+  );
 
   return (
     <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} ustBosluk="pt-2 sm:pt-4">
@@ -349,7 +352,7 @@ export const YazStajiIlanlari: React.FC<{
       {gecerli && ilanlar!.length === 0 && <p className="mt-5 text-sm text-gray-700">{metin.bos}</p>}
 
       {gecerli && ilanlar!.length > 0 && (
-        <div className="mt-4 grid items-start gap-4 sm:mt-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
+        <div className="mt-4 grid items-start gap-4 sm:mt-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-4">
           <div className="min-w-0">
             <button
               type="button"
@@ -447,6 +450,18 @@ export const YazStajiIlanlari: React.FC<{
                 <p className="mt-1 text-sm text-gray-600">Filtreleri temizleyince {ilanlar!.length} ilan yeniden listelenir.</p>
                 <button type="button" onClick={temizle} className={`mt-4 ${KART_EYLEMI.kenar}`}>Temizle</button>
               </div>
+            ) : cokGenis ? (
+              /* `key`: geri tuşuyla başka sayfa numarasına dönünce o kaydın seçimi okunsun. */
+              <YanAyrintiliIlanlar
+                key={sayfa}
+                ilanlar={bu}
+                onNavigate={onNavigate}
+                kayitlilar={kayitlilar}
+                onKaydet={kaydet}
+                girisGerekli={!ogrenciId}
+              >
+                {listeAlti}
+              </YanAyrintiliIlanlar>
             ) : (
               <ul className="space-y-3 sm:space-y-4">
                 {bu.map((ilan) => {
@@ -508,26 +523,7 @@ export const YazStajiIlanlari: React.FC<{
               </ul>
             )}
 
-            {toplamSayfa > 1 && (
-              <nav aria-label="Sayfalar" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold">
-                {buSayfa > 1 && sayfaDugmesi(buSayfa - 1, '← Önceki sayfa', 'once')}
-                {arsivSayfaNumaralari(buSayfa, toplamSayfa).map((k, i) =>
-                  k === null ? (
-                    <span key={`b-${i}`} aria-hidden="true" className="text-gray-500">…</span>
-                  ) : k === buSayfa ? (
-                    <span key={k} aria-current="page" className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-900">{k}</span>
-                  ) : (
-                    sayfaDugmesi(k, k, String(k))
-                  ),
-                )}
-                {buSayfa < toplamSayfa && sayfaDugmesi(buSayfa + 1, 'Sonraki sayfa →', 'sonra')}
-              </nav>
-            )}
-            <p className="mt-4">
-              <a href="/staj-ilanlari" onClick={(e) => git(e, '/staj-ilanlari')} className={`inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}>
-                Türkiye'deki tüm staj ilanları →
-              </a>
-            </p>
+            {(!cokGenis || sonuc.length === 0) && listeAlti}
           </div>
         </div>
       )}
