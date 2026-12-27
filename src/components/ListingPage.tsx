@@ -9,6 +9,7 @@ import {
 import { ODAK_HALKASI, RENK_GECISI } from '../lib/renk-token';
 import type { InternshipListing } from '../types';
 import { ilanBellegi } from '../lib/ilan-ayrinti';
+import { ilaniPaylas } from '../lib/ilan-paylas';
 import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
 import { ListingLogo } from './ListingLogo';
 import { TakvimeEkle } from './TakvimeEkle';
@@ -205,24 +206,9 @@ export const ListingPage: React.FC<ListingPageProps> = ({
    * (WhatsApp, mesaj, e-posta); masaüstünde adres panoya kopyalanır.
    */
   const paylas = async (ilan: InternshipListing) => {
-    const adres = window.location.href;
-    const metin = `${ilan.title} — ${ilan.companyName}`;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: metin, text: `${metin} ilanına bak:`, url: adres });
-        return;
-      } catch {
-        // Kullanıcı vazgeçti veya paylaşım reddedildi; kopyalamaya düş.
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(adres);
-      setPaylasimDurumu('kopyalandi');
-      setTimeout(() => setPaylasimDurumu('hazir'), 2500);
-    } catch {
-      // Pano izni yoksa yapacak bir şey yok; sessiz kal.
-    }
+    if (!(await ilaniPaylas(ilan, window.location.href))) return;
+    setPaylasimDurumu('kopyalandi');
+    setTimeout(() => setPaylasimDurumu('hazir'), 2500);
   };
 
   useEffect(() => {

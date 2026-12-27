@@ -184,7 +184,7 @@ test('ana sayfa konumu: React satırı ilk ANASAYFA_ILK_KART kartın ardına koy
   const mv = oku('src/components/MatchedInternshipsView.tsx');
   assert.match(mv, /import \{ ANASAYFA_ILK_KART \} from '\.\.\/lib\/anasayfa-baglantilari\.mjs';/);
   /* Kartın HEMEN ardında, aynı Fragment içinde; başka öğe araya girmiyor. */
-  assert.match(mv, /cografyaEtiketi=\{seciliBolge === 'tumu'\}\n\s*\/>\n\s*\{ilkKartlarSonrasi && index === Math\.min\(ANASAYFA_ILK_KART, gosterilenIlanlar\.length\) - 1 && ilkKartlarSonrasi\}/);
+  assert.match(mv, /cografyaEtiketi=\{seciliBolge === 'tumu'\}\n\s*\/>\n\s*(?:\)\}\n\s*)?\{ilkKartlarSonrasi && index === Math\.min\(ANASAYFA_ILK_KART, gosterilenIlanlar\.length\) - 1 && ilkKartlarSonrasi\}/);
   /* Kural: hangi kartın ardında? (React'teki ifadenin aynısı) */
   const sira = (n) => Math.min(ANASAYFA_ILK_KART, n) - 1;
   assert.equal(sira(40), 5);
