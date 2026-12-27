@@ -1,0 +1,25 @@
+/**
+ * İlan paylaşımı (ilan sayfası ve İlanlar'daki yan kutu). İşletim sisteminin
+ * paylaşım menüsü varsa o açılıyor; yoksa ya da vazgeçilirse adres panoya
+ * kopyalanıyor. Kopyalandıysa `true` dönüyor: düğme yalnız o zaman
+ * "Kopyalandı" diyor.
+ */
+export async function ilaniPaylas(ilan: { title: string; companyName: string }, adres: string): Promise<boolean> {
+  const metin = `${ilan.title} — ${ilan.companyName}`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: metin, text: `${metin} ilanına bak:`, url: adres });
+      return false;
+    } catch {
+      // Kullanıcı vazgeçti veya paylaşım reddedildi; kopyalamaya düş.
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(adres);
+    return true;
+  } catch {
+    // Pano izni yoksa yapacak bir şey yok; sessiz kal.
+    return false;
+  }
+}
