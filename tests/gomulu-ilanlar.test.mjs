@@ -91,3 +91,17 @@ test('başlıklar ve kenar: yalnız iki gömülü adres çerçeveye açık, ikis
   const k = oku('src/components/GomuluStajIlanlari.tsx');
   assert.ok((k.match(/target="_blank"/g) || []).length >= 3);
 });
+
+test('şirket başına en çok iki ilan; başka şirket kalmazsa fazlası sona ekleniyor', async () => {
+  const { sirketCesitliligi } = await import('../src/lib/gomulu-ilanlar.mjs');
+  const b = (id, sirket) => ({ id, companies: { name: sirket } });
+  const liste = [b(1, 'A'), b(2, 'A'), b(3, 'A'), b(4, 'B'), b(5, 'A'), b(6, 'C')];
+  assert.deepEqual(sirketCesitliligi(liste, 4).map((i) => i.id), [1, 2, 4, 6]);
+  assert.deepEqual(sirketCesitliligi(liste, 6).map((i) => i.id), [1, 2, 4, 6, 3, 5]);
+  const genel = genelIlanlar({
+    ilanlar: ['a', 'b', 'c', 'd'].map((id) => ilan(id, { title: `İlan ${id}`, companies: { name: 'Tek', logo_url: null } })).concat(ilan('e')),
+    simdi: SIMDI,
+    adet: 3,
+  });
+  assert.deepEqual(genel.map((i) => i.id), ['a', 'b', 'e']);
+});
