@@ -21,16 +21,16 @@
       "vitrin-ogrenciler-512.webp"
     ]
   },
-  "banner-v4-yaz-staji": {
+  "banner-v5-yaz-staji": {
     "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
     "etiket": "Yaz stajı bannerı",
     "tur": "yapay-zeka",
-    "kaynak": "27 Aralık 2026'da site sahibinin isteğiyle yarışma bannerıyla aynı düzende yapay zekâyla (Higgsfield) üretildi; 1072×358'e kırpılıp küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "kaynak": "27 Aralık 2026'da site sahibinin isteği ve onayıyla yapay zekâyla (Higgsfield) üretildi; küçük boyutta okunsun diye yalnız logo ve başlık var. 1072×358'e kırpılıp küçültüldü, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
     "dosyalar": [
-      "banner-v4-yaz-staji-400.avif",
-      "banner-v4-yaz-staji-400.webp",
-      "banner-v4-yaz-staji-1072.avif",
-      "banner-v4-yaz-staji-1072.webp"
+      "banner-v5-yaz-staji-400.avif",
+      "banner-v5-yaz-staji-400.webp",
+      "banner-v5-yaz-staji-1072.avif",
+      "banner-v5-yaz-staji-1072.webp"
     ]
   },
   "banner-v3-burs": {
@@ -45,28 +45,28 @@
       "banner-v3-burs-1072.webp"
     ]
   },
-  "banner-v4-erasmus": {
+  "banner-v5-erasmus": {
     "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
     "etiket": "Erasmus+ bannerı",
     "tur": "yapay-zeka",
-    "kaynak": "27 Aralık 2026'da site sahibinin isteğiyle yarışma bannerıyla aynı düzende yapay zekâyla (Higgsfield) üretildi; 1072×358'e kırpılıp küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "kaynak": "27 Aralık 2026'da site sahibinin isteği ve onayıyla yapay zekâyla (Higgsfield) üretildi; küçük boyutta okunsun diye yalnız logo ve başlık var. 1072×358'e kırpılıp küçültüldü, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
     "dosyalar": [
-      "banner-v4-erasmus-400.avif",
-      "banner-v4-erasmus-400.webp",
-      "banner-v4-erasmus-1072.avif",
-      "banner-v4-erasmus-1072.webp"
+      "banner-v5-erasmus-400.avif",
+      "banner-v5-erasmus-400.webp",
+      "banner-v5-erasmus-1072.avif",
+      "banner-v5-erasmus-1072.webp"
     ]
   },
-  "banner-v3-yarisma": {
+  "banner-v5-yarisma": {
     "alt": "görseldeki yazı (lib/anasayfa-bannerlari.mjs)",
     "etiket": "Yarışma bannerı (veri gelene kadar gizli)",
     "tur": "yapay-zeka",
-    "kaynak": "27 Aralık 2026'da site sahibinin isteğiyle, Erasmus+ bannerının tarzı örnek verilerek yapay zekâyla (Higgsfield) üretildi; 1072×358'e kırpılıp küçültüldü. Yazı görselin içinde, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
+    "kaynak": "27 Aralık 2026'da site sahibinin isteği ve onayıyla yapay zekâyla (Higgsfield) üretildi; küçük boyutta okunsun diye yalnız logo ve başlık var. 1072×358'e kırpılıp küçültüldü, görünürlüğü lib/anasayfa-bannerlari.mjs belirliyor.",
     "dosyalar": [
-      "banner-v3-yarisma-400.avif",
-      "banner-v3-yarisma-400.webp",
-      "banner-v3-yarisma-1072.avif",
-      "banner-v3-yarisma-1072.webp"
+      "banner-v5-yarisma-400.avif",
+      "banner-v5-yarisma-400.webp",
+      "banner-v5-yarisma-1072.avif",
+      "banner-v5-yarisma-1072.webp"
     ]
   },
   "rehber-cv": {

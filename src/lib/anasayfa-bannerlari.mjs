@@ -34,10 +34,10 @@ export const YAZ_STAJI_BANNER_YILI = 2027;
 export const ANASAYFA_BANNERLARI = {
   'yaz-staji': {
     id: 'yaz-staji',
-    dosya: 'banner-v4-yaz-staji',
+    dosya: 'banner-v5-yaz-staji',
     genislik: 1072,
     yukseklik: 358,
-    alt: 'Yaz Stajı İlanları Yayında! Türkiye’nin önde gelen şirketlerinin yaz stajı fırsatlarını şimdi keşfet. Yaz Stajı İlanlarını Gör',
+    alt: 'Yaz Stajı İlanları Yayında!',
     href: '/staj-ilanlari/yaz-staji',
   },
   burs: {
@@ -50,18 +50,18 @@ export const ANASAYFA_BANNERLARI = {
   },
   erasmus: {
     id: 'erasmus',
-    dosya: 'banner-v4-erasmus',
+    dosya: 'banner-v5-erasmus',
     genislik: 1072,
     yukseklik: 358,
-    alt: 'Erasmus+ ile Yurt Dışında Deneyim Kazan! Staj, eğitim ve gönüllülük programlarıyla uluslararası deneyim edin, dünyanı genişlet. Detayları Gör',
+    alt: 'Erasmus+ ile Yurt Dışında Deneyim Kazan!',
     href: '/firsatlar?kategori=programlar',
   },
   yarisma: {
     id: 'yarisma',
-    dosya: 'banner-v3-yarisma',
+    dosya: 'banner-v5-yarisma',
     genislik: 1072,
     yukseklik: 358,
-    alt: 'Yarışmalara Katıl, Fark Yarat! Bilgi, yetenek ve fikirlerinle ödüllü yarışmalarda yerini al. Yarışmaları İncele',
+    alt: 'Yarışmalara Katıl, Fark Yarat!',
     href: '/firsatlar?kategori=yarismalar',
   },
 };
