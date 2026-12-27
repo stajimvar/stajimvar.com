@@ -36,6 +36,19 @@
 import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
 import { RAPOR_YOLU, RAPOR_BASLIGI, RAPOR_H1, raporOzetCumlesi, raporHtml } from '../src/lib/staj-sezonu.mjs';
 import { BELGELER_YOLU, BELGELER_BASLIGI, BELGELER_H1, BELGELER_OZETI, belgelerHtml } from '../src/lib/staj-belgeleri.mjs';
+import {
+  UNIVERSITE_STAJ_YOLU,
+  UNIVERSITE_LISTE_BASLIGI,
+  UNIVERSITE_LISTE_H1,
+  UNIVERSITE_LISTE_OZETI,
+  universiteListesiHtml,
+  universiteHtml,
+  universiteBasligi,
+  universiteH1,
+  universiteOzeti,
+  universiteStajYolu,
+  ayniSehirdekiler,
+} from '../src/lib/universite-staj.mjs';
 import { takvimHtml, takvimOzeti, sirketTakvimKaydi, sirketProgramBasligi, sirketProgramAciklamasi, sirketProgramHtml } from '../src/lib/basvuru-takvimi.mjs';
 import { sayaclariDuzenle, sayacSatiri } from '../src/lib/site-sayaclari.mjs';
 import { konumCoz } from '../src/lib/konum-coz.mjs';
@@ -1616,6 +1629,11 @@ async function main() {
     'basvuru-takvimi'
   );
   const STAJ_BELGELERI = JSON.parse(fs.readFileSync(path.join(kok, 'src', 'data', 'staj-belgeleri.json'), 'utf8')).belgeler;
+  /* Üniversite staj rehberleri (27 Aralık 2026): veri data/universite-stajlari.json, metin lib/universite-staj.mjs. */
+  const UNIVERSITE_STAJLARI = JSON.parse(
+    fs.readFileSync(path.join(kok, 'src', 'data', 'universite-stajlari.json'), 'utf8')
+  ).universiteler;
+  const { KARIYER_MERKEZLERI } = await icerikDerle(path.join(kok, 'src', 'data', 'kariyerMerkezleri.ts'), 'kariyer-merkezleri-veri');
   const { SEZON_2027 } = await icerikDerle(
     path.join(kok, 'src', 'data', 'stajSezonu2027.ts'),
     'staj-sezonu-2027'
@@ -1645,6 +1663,7 @@ async function main() {
     [RAPOR_YOLU, RAPOR_BASLIGI, raporOzetCumlesi(SEZON_2027), RAPOR_H1],
     /* Staj belgeleri şablonları (27 Aralık 2026): veri data/staj-belgeleri.json, metin lib/staj-belgeleri.mjs. */
     [BELGELER_YOLU, BELGELER_BASLIGI, BELGELER_OZETI, BELGELER_H1],
+    [UNIVERSITE_STAJ_YOLU, UNIVERSITE_LISTE_BASLIGI, UNIVERSITE_LISTE_OZETI, UNIVERSITE_LISTE_H1],
     ['/staj-programlari', 'Büyük işverenlerde staj başvurusu | StajımVar', 'Aselsan, TUSAŞ, Turkcell, Tüpraş ve diğerleri stajı kendi kariyer sayfasından alıyor. Doğrulanmış başvuru adresleri.', 'Büyük işverenlerde staj'],
     ['/isveren/ilan-ver', 'Stajyer ilanı ver | StajımVar', 'Staj ilanı yayınlamak ücretsiz. Şirket sayfanızı sahiplenin, ilanlarınızı kendiniz girin.', 'Stajyer ilanı ver'],
     ['/universite-kariyer-merkezleri', 'Üniversite kariyer merkezleri | StajımVar', 'Staj formu, sigorta yazısı ve onay imzası kendi okulundan çıkıyor. Kariyer merkezlerinin doğrulanmış adresleri.', 'Üniversite kariyer merkezleri'],
@@ -1712,6 +1731,7 @@ async function main() {
     '/staj-takvimi': takvimHtml(STAJ_TAKVIMI),
     [RAPOR_YOLU]: raporHtml(SEZON_2027),
     [BELGELER_YOLU]: belgelerHtml(STAJ_BELGELERI),
+    [UNIVERSITE_STAJ_YOLU]: universiteListesiHtml(UNIVERSITE_STAJLARI),
     '/isveren/ilan-ver': merkezListeleri.isverenGirisi,
     '/universite-kariyer-merkezleri': merkezListeleri.kariyerMerkezleri,
   };
@@ -1726,6 +1746,25 @@ async function main() {
       aciklama,
       govde: `<main><h1>${kacir(h1)}</h1><p>${kacir(aciklama)}</p>${ek}</main>`,
       ...(EK_JSONLD[yol] ? { jsonLd: EK_JSONLD[yol] } : {}),
+    });
+    sayac++;
+  }
+
+  /*
+    ÜNİVERSİTE STAJ REHBERLERİ (27 Aralık 2026): her okul için bir sayfa.
+    Metin bileşenle (UniversiteStaj.tsx) aynı işlevden; `lastmod` verinin
+    kontrol günü, derleme günü değil.
+  */
+  for (const u of UNIVERSITE_STAJLARI) {
+    const kariyerMerkezi = KARIYER_MERKEZLERI.find((m) => m.universite === u.universite)?.url ?? null;
+    sayfaYaz(universiteStajYolu(u.slug), {
+      baslik: universiteBasligi(u),
+      aciklama: universiteOzeti(u),
+      lastmod: u.kontrol,
+      govde:
+        `<main><h1>${kacir(universiteH1(u))}</h1><p>${kacir(universiteOzeti(u))}</p>` +
+        universiteHtml(u, { ayniSehir: ayniSehirdekiler(u, UNIVERSITE_STAJLARI), kariyerMerkezi }) +
+        '</main>',
     });
     sayac++;
   }

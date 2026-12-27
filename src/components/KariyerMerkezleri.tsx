@@ -5,6 +5,7 @@ import { KARIYER_MERKEZLERI, type KariyerMerkezi } from '../data/kariyerMerkezle
 import { profilMerkezi } from '../lib/rehber-arama.mjs';
 import type { StudentProfile } from '../types';
 import { universiteKodu as kodUret } from '../lib/universite-logosu.mjs';
+import { UNIVERSITE_STAJ_SLUGLARI } from '../data/universiteStajSluglari';
 
 /**
  * /universite-kariyer-merkezleri — doğrulanmış dış bağlantı dizini.
@@ -126,6 +127,16 @@ const MerkezKarti: React.FC<{ merkez: KariyerMerkezi; oneCikan?: boolean }> = ({
         ))}
       </ul>
 
+      {/* Okulun staj rehberi varsa (27 Aralık 2026): kuralların özeti ve resmî kaynakları. */}
+      {UNIVERSITE_STAJ_SLUGLARI[merkez.universite] && (
+        <a
+          href={`/universite-staj/${UNIVERSITE_STAJ_SLUGLARI[merkez.universite]}`}
+          className="inline-flex min-h-11 items-center text-sm font-bold text-blue-700 hover:underline"
+        >
+          {merkez.universite} staj rehberi
+        </a>
+      )}
+
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
         <a
           href={merkez.url}
@@ -196,6 +207,13 @@ export const KariyerMerkezleriIcerik: React.FC<{ ogrenci?: StudentProfile | null
         olduğu şirketlerin stajlarını orada duyuruyor. Bu ilanlar genelde başka hiçbir
         yerde yayınlanmıyor — kendi okulunun sayfasına bakmak, herkese açık ilan
         sitelerinde olmayan bir kaynağa bakmak demek.
+      </p>
+      <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+        Zorunlu staj kaç iş günü, sigortayı kim yapıyor, formu ne zaman vermen gerekiyor:{' '}
+        <a href="/universite-staj" className="font-semibold text-blue-600 hover:underline">
+          üniversite staj rehberleri
+        </a>{' '}
+        19 okulun kendi yönergesini özetliyor.
       </p>
     </section>
 

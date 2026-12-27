@@ -75,6 +75,12 @@ const EYLEM = {
     aciklama: 'Staj formu, sigorta yazısı ve onay imzası kendi okulundan çıkıyor.',
     yol: '/universite-kariyer-merkezleri',
   },
+  universiteStaj: {
+    aile: AILELER.CAREER_CENTERS,
+    baslik: 'Okulunun staj kurallarını gör',
+    aciklama: 'Zorunlu staj süresi, sigorta ve başvuru adımları; 19 üniversitenin kendi yönergesinden.',
+    yol: '/universite-staj',
+  },
   bolumler: {
     aile: AILELER.DEPARTMENTS,
     baslik: 'Bölümüne göre staj yolunu gör',
@@ -104,16 +110,16 @@ const ESLEME = {
   // --- staj bulma
   'staj-nasil-bulunur': ['ilanlar', 'isverenler', 'bolumler'],
   'sahte-staj-ilanlari': ['ilanlar', 'kariyerMerkezleri'],
-  'staj-basvurusu-gerekli-belgeler': ['kariyerMerkezleri', 'ilanlar'],
+  'staj-basvurusu-gerekli-belgeler': ['universiteStaj', 'kariyerMerkezleri', 'ilanlar'],
   'uzaktan-staj-kabul-edilir-mi': ['kariyerMerkezleri', 'ilanlar'],
   'yeni-mezun-programlari': ['isverenler', 'ilanlar'],
   'ulusal-staj-programi': ['ilanlar', 'isverenler'],
   'yaz-staji-ne-zaman-basvurulur': ['ilanlar', 'isverenler', 'cv'],
 
   // --- zorunlu staj ve okul işleri
-  'staj-sigortasi-kim-yapar': ['kariyerMerkezleri', 'bolumler'],
+  'staj-sigortasi-kim-yapar': ['universiteStaj', 'kariyerMerkezleri', 'bolumler'],
   'staj-ucreti-nasil-hesaplanir': ['ilanlar'],
-  'stajda-izin-ve-devamsizlik': ['kariyerMerkezleri'],
+  'stajda-izin-ve-devamsizlik': ['universiteStaj', 'kariyerMerkezleri'],
   'stajyerin-gorev-ve-sorumluluklari': ['bolumler'],
   'kotu-gecen-stajda-ne-yapilir': ['kariyerMerkezleri'],
   'stajin-ilk-haftasi': ['kariyerMerkezleri'],
@@ -122,7 +128,7 @@ const ESLEME = {
   'yaz-okulu-ve-staj': ['kariyerMerkezleri', 'ilanlar'],
   'staj-kabul-yazisi': ['kariyerMerkezleri', 'ilanlar'],
   'staj-sigortasi-emeklilige-sayilir-mi': ['kariyerMerkezleri', 'ilanlar'],
-  'bolum-bolum-staj-rehberi': ['bolumler', 'kariyerMerkezleri', 'ilanlar'],
+  'bolum-bolum-staj-rehberi': ['bolumler', 'universiteStaj', 'ilanlar'],
 
   // --- burs ve destek
   'burslar-hangi-aylarda-acilir': ['burslar'],

@@ -1,0 +1,1616 @@
+{
+  "kontrol": "2026-12-27",
+  "universiteler": [
+    {
+      "slug": "bogazici-universitesi",
+      "universite": "Boğaziçi Üniversitesi",
+      "kisaAd": "Boğaziçi Üniversitesi",
+      "sehir": "İstanbul",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "bolum",
+      "stajBirimi": {
+        "ad": "Bölüm staj sorumlusu/komisyonu; sigorta Hesap İşleri Şube Müdürlüğü",
+        "url": "https://kariyermerkezi.bogazici.edu.tr/tr/sikca-sorulan-sorular"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi - Makina Mühendisliği",
+          "staj": "En az 40 gün; iki ayrı kuruluşta, her işyerinde en az 15 iş günü; en az 15 günü Üretim Stajı, kalanı Tasarım ve Geliştirme Stajı olabilir",
+          "url": "https://me.bogazici.edu.tr/tr/pages/staj/2243"
+        },
+        {
+          "ad": "Mühendislik Fakültesi - Endüstri Mühendisliği",
+          "staj": "Dört yıllık lisans boyunca en az 40 iş günü",
+          "url": "https://ie.bogazici.edu.tr/tr/pages/staj/8709"
+        },
+        {
+          "ad": "İktisadi ve İdari Bilimler Fakültesi - Uluslararası Ticaret",
+          "staj": "Toplam 60 iş günü; her biri en az 20, en fazla 40 iş günü olan iki staj",
+          "url": "https://intt.bogazici.edu.tr/tr/pages/zorunlu-staj/14755"
+        }
+      ],
+      "surec": [
+        "Staj yerini öğrenci bulur; bölüm uygun bulmalıdır (Makina: işyeri isterse dekanlıktan zorunlu staj yazısı alınır)",
+        "Staj bilgi formu doldurulup bölüme verilir; Uluslararası Ticaret'te en geç bir hafta önce, Makina'da süreç yaklaşık bir ay önce başlatılır",
+        "Bölüm formu Hesap İşleri Şube Müdürlüğüne iletir, şube sigorta girişini yapar",
+        "Sigorta girişi tamamlanınca ve bölüm/işyeri onayıyla staja başlanır",
+        "Staj sonunda staj defteri/raporu ve işyerinin doldurduğu değerlendirme formu bölüme teslim edilir",
+        "Bölüm komisyonu inceler; staj geçer/kalır olarak işlenir"
+      ],
+      "sigorta": {
+        "ozet": "İş kazası ve meslek hastalığı sigortası primini üniversite öder (5510 sayılı Kanun 5/b); bölüm formu Hesap İşleri Şube Müdürlüğüne iletir, giriş orada yapılır. Makina: giriş başlangıçtan en geç 1 gün önce yapılmış olmalı, bir hafta önce danışmana hatırlatılır. Uluslararası Ticaret: form en geç bir hafta önce bölüme. Kariyer Merkezi'ne göre eğitim dönemi içindeki isteğe bağlı stajlar için sigorta yapılmıyor.",
+        "url": "https://me.bogazici.edu.tr/tr/pages/staj/2243"
+      },
+      "belgeler": [
+        "Zorunlu Staj Bilgi Formu / Staj Bilgi Formu",
+        "Staj Defteri",
+        "Staj Sicil Formu / Stajyer Değerlendirme Formu (işyeri doldurur)",
+        "Staj Yeri Değerlendirme Formu (Uluslararası Ticaret, öğrenci doldurur)",
+        "Ücretli stajda Staj Ücretlerine Devlet Katkısı Bilgi Formu ve bordro/dekont (Makina)",
+        "Yapay Zekâ Kullanım Beyanı, kullanıldıysa (Makina)"
+      ],
+      "donemler": "Makina: yaz tatili, 15 iş günü sığıyorsa yarıyıl tatili; en az dört yarıyıl tamamlanmış olmalı. Uluslararası Ticaret: yaz veya kış tatilleri, yurt içi ya da yurt dışı; düzenli öğrenciler dört, düzensizler üç dönemden sonra.",
+      "teslim": "Makina: defter ve belgeler, takip eden dönemde derslerin başlamasından itibaren bir ay içinde; geciken her gün süreden düşülür, en fazla bir hafta ek beklenir. Uluslararası Ticaret: belgeler elektronik olarak bölüme e-postayla, mümkün olan en kısa sürede; defterin zaman aşımı staj bitiminden itibaren 6 ay; INTT400 dersinde Moodle'a yüklenir.",
+      "notlar": [
+        "Makina: iş günü en az 8 saat, haftada en fazla 6 gün; üniversite laboratuvarındaki çalışma zorunlu staj sayılmaz; defter Turnitin'e yüklenir.",
+        "Uluslararası Ticaret: el yazısı ve Türkçe raporlar kabul edilmez.",
+        "İşletme Bölümü: SGK primli stajların toplamı 60 iş gününü aşmamalı; azami eğitim süresi aşılmamış olmalı; ders alınan dönemler dışında yapılmalı."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Makina Mühendisliği staj sayfası",
+          "url": "https://me.bogazici.edu.tr/tr/pages/staj/2243"
+        },
+        {
+          "etiket": "Endüstri Mühendisliği staj sayfası",
+          "url": "https://ie.bogazici.edu.tr/tr/pages/staj/8709"
+        },
+        {
+          "etiket": "Uluslararası Ticaret zorunlu staj sayfası",
+          "url": "https://intt.bogazici.edu.tr/tr/pages/zorunlu-staj/14755"
+        },
+        {
+          "etiket": "İşletme Bölümü staj sayfası",
+          "url": "https://mgmt.bogazici.edu.tr/tr/lisans/staj"
+        },
+        {
+          "etiket": "Kariyer Merkezi sıkça sorulan sorular",
+          "url": "https://kariyermerkezi.bogazici.edu.tr/tr/sikca-sorulan-sorular"
+        }
+      ]
+    },
+    {
+      "slug": "marmara-universitesi",
+      "universite": "Marmara Üniversitesi",
+      "kisaAd": "Marmara Üniversitesi",
+      "sehir": "İstanbul",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "fakulte",
+      "yonerge": {
+        "ad": "Marmara Üniversitesi Mühendislik Fakültesi Öğrenci Staj Yönergesi",
+        "url": "https://cse-eng.marmara.edu.tr/dosya/eng/cse/documents/general/2019%20staj_yonergesi.pdf",
+        "tarih": "Senato 04.12.2018, karar 372-10"
+      },
+      "stajBirimi": {
+        "ad": "Fakülte/Bölüm Staj Komisyonu; SGK işlemleri Fakülte Muhasebe Birimi (Mühendislik Fakültesi)",
+        "url": "https://eng.marmara.edu.tr/ogrenci/staj-esaslari-ve-belgeler"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi",
+          "staj": "En az 60 iş günü; her biri 20-40 iş günü olan dönemlere bölünebilir, en az iki işyerinde; staja 4. yarıyıldan sonra başlanır",
+          "url": "https://cse-eng.marmara.edu.tr/dosya/eng/cse/documents/general/2019%20staj_yonergesi.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi - Bilgisayar Mühendisliği",
+          "staj": "Toplam en az 60 iş günü, CSE3000 ve CSE4000 olmak üzere iki staj dersi; bölüm önerisi 2. ve 3. sınıf yazında 30'ar iş günü",
+          "url": "https://cse-eng.marmara.edu.tr/lisans-programi/staj"
+        },
+        {
+          "ad": "İşletme Fakültesi (Yönetim Bilişim Sistemleri; Uluslararası Ticaret ve İşletmecilik; Uluslararası Finans)",
+          "staj": "Lisans boyunca toplam 60 iş günü zorunlu staj; ilk üç yarıyılın derslerini başarmış olmak gerekir",
+          "url": "https://isletme.marmara.edu.tr/ogrenci/staj-ile-ilgili-islemler/zorunlu-staj-uygulama-esaslari-ve-basvuru-formu"
+        }
+      ],
+      "surec": [
+        "Staj yerini öğrenci bulur; Bölüm Staj Komisyonu uygunluğa karar verir",
+        "Stajdan önce komisyonun yazılı onayı alınır; onaysız başlanan staj geçersizdir",
+        "İmzalı staj sözleşmesi ve iş güvenliği eğitimi belgesi başlangıçtan en az 15 gün önce Bölüm Staj Komisyonuna verilir",
+        "Komisyon onaylı staj başvuru formu başlangıçtan en az 15 gün önce Fakülte Muhasebe Birimine iletilir; sonra işe giriş bildirgesi öğrenciye verilir, öğrenci işyerine iletir",
+        "Staj bitince imzalı değerlendirme formu ve staj raporu Bölüm Staj Komisyonuna teslim edilir",
+        "Komisyon stajı başarılı ya da başarısız sayar; düzeltme, sözlü sınav veya sunum isteyebilir"
+      ],
+      "sigorta": {
+        "ozet": "Mühendislik Fakültesi: iş kazası ve meslek hastalığı sigortası 5510 sayılı Kanun 5(b) kapsamında Rektörlükçe yapılır, işlemleri Fakülte Muhasebe Birimi yürütür; başvuru formu başlangıçtan en az 15 gün önce iletilmeli. İşletme Fakültesi: öğrenci 4A işe giriş bildirgesini e-Devlet'ten alıp işverene verir; başlangıç, formun doldurulduğu tarihten en az iki gün sonra olmalı, belgelerin son teslimi başlangıçtan 5 iş günü önce.",
+        "url": "https://cse-eng.marmara.edu.tr/dosya/eng/cse/documents/general/2019%20staj_yonergesi.pdf"
+      },
+      "belgeler": [
+        "Staj Sözleşmesi",
+        "Zorunlu Staj Başvuru Formu",
+        "İş güvenliği eğitimi belgesi",
+        "SGK Güvence Beyanı Belgesi",
+        "Staj Değerlendirme Formu",
+        "Staj raporu",
+        "Staj ücretlerine işsizlik fonu (devlet katkısı) çizelgesi",
+        "İşletme Fakültesi: İşyeri Staj Kabul Formu ve e-Devlet SGK müstehaklık (sağlık provizyon) yazısı"
+      ],
+      "donemler": "Mühendislik Fakültesi: yaz tatilinde ve/veya 10 iş günü sığıyorsa yarıyıl tatilinde; diğer dönemlere Bölüm Staj Komisyonu karar verir; yaz okulu gibi durumlarda haftada en az 3 iş günü. İşletme Fakültesi: esas olarak bahar finalleri bitişi ile güz yarıyılı başlangıcı arası.",
+      "teslim": "Mühendislik Fakültesi: rapor, değerlendirme formu ve belgeler akademik takvimdeki tarihte Bölüm Başkanlığına verilir; değerlendirme formunu işyeri doldurur, kapalı mühürlü zarfla getirilir ya da postalanır. Bilgisayar Mühendisliği: yaz stajı için son gün güz dönemi derslerinin ilk haftasının salı günü.",
+      "notlar": [
+        "Mühendislik Fakültesi: hafta beş iş günüdür; cumartesi yalnız işyerinde iş günüyse ve onaylı yazıyla belgelenirse sayılır; resmi tatiller sayılmaz.",
+        "Mühendislik Fakültesi: staj yerinde eğitim alınan dalda en az bir mühendis bulunmalı.",
+        "Mühendislik Fakültesi: izin staj süresinin %10'unu aşamaz; izinsiz üç gün üst üste devamsızlık stajı sonlandırır.",
+        "Bilgisayar Mühendisliği: online staj kabul edilmez, aynı işyerinde ikinci staj yapılamaz, rapor İngilizce yazılır.",
+        "İktisat Fakültesi sayfası yalnız isteğe bağlı yaz stajını anlatıyor: lisans boyunca en fazla 60 takvim günü (40 iş günü), online staj kabul edilmez."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Mühendislik Fakültesi Öğrenci Staj Yönergesi (2018)",
+          "url": "https://cse-eng.marmara.edu.tr/dosya/eng/cse/documents/general/2019%20staj_yonergesi.pdf"
+        },
+        {
+          "etiket": "Mühendislik Fakültesi staj esasları ve belgeler",
+          "url": "https://eng.marmara.edu.tr/ogrenci/staj-esaslari-ve-belgeler"
+        },
+        {
+          "etiket": "Bilgisayar Mühendisliği staj sayfası",
+          "url": "https://cse-eng.marmara.edu.tr/lisans-programi/staj"
+        },
+        {
+          "etiket": "İşletme Fakültesi zorunlu staj uygulama esasları",
+          "url": "https://isletme.marmara.edu.tr/ogrenci/staj-ile-ilgili-islemler/zorunlu-staj-uygulama-esaslari-ve-basvuru-formu"
+        },
+        {
+          "etiket": "İktisat Fakültesi isteğe bağlı staj işlemleri (İngilizce)",
+          "url": "https://ikf.marmara.edu.tr/en/students/intership/procedures-related-to-internship"
+        }
+      ]
+    },
+    {
+      "slug": "yildiz-teknik-universitesi",
+      "universite": "Yıldız Teknik Üniversitesi",
+      "kisaAd": "YTÜ",
+      "sehir": "İstanbul",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "Yıldız Teknik Üniversitesi Staj Yönergesi",
+        "url": "https://bme.yildiz.edu.tr/sites/bme.yildiz.edu.tr/files/inline-files/Ek.5.1_Y%C3%96-103-YT%C3%9C_Staj_Y%C3%B6nergesi_3.pdf",
+        "tarih": "Senato 23.05.2023, karar 2023/05-05"
+      },
+      "stajBirimi": {
+        "ad": "Bölüm Staj Komisyonu; sigorta girişi Dekanlık",
+        "url": "https://bme.yildiz.edu.tr/sites/bme.yildiz.edu.tr/files/inline-files/Ek.5.1_Y%C3%96-103-YT%C3%9C_Staj_Y%C3%B6nergesi_3.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Elektrik-Elektronik Fakültesi",
+          "staj": "İki zorunlu staj: 30 gün genel ve 30 gün mesleki, toplam 60 gün; her biri 3 AKTS (Fakülte Kurulu 15.06.2023)",
+          "url": "https://ehm.yildiz.edu.tr/sites/ehm.yildiz.edu.tr/files/2023-07/EEF%20Staj%20Uygulama%20%C4%B0lkeleri.pdf"
+        },
+        {
+          "ad": "İktisadi ve İdari Bilimler Fakültesi",
+          "staj": "Bölüm ayrımı yok; genel kural en az 10, en fazla 30 iş günü; tek seferde ya da iki parça; 4. yarıyıldan sonra",
+          "url": "https://iib.yildiz.edu.tr/sites/iib.yildiz.edu.tr/files/2022-05/Staj-%C4%B0ktisadi%20ve%20%C4%B0dari%20Bilimler%20Fak%C3%BCltesi%20Staj%20Uygulama%20Esaslar%C4%B1.pdf"
+        }
+      ],
+      "surec": [
+        "Staj yerini öğrenci bulur; Bölüm Staj Komisyonu uygunluğa karar verir",
+        "Formlar (SGK staj formu, sağlık sigortası beyanı vb.) ilgili birimlere onaylatılır; formlar Kalite Koordinatörlüğü sitesinde",
+        "Zorunlu stajda komisyon değerlendirir, bölüm başkanı Dekanlığa iletir",
+        "Öğrenci staja ancak Dekanlık sigorta girişini yaptıktan sonra başlar",
+        "Staj defteri her sayfası işyeri yetkilisince onaylanarak tutulur",
+        "Sicil ve değerlendirme formu ile defter staj bitiminden itibaren 1 ay içinde bölüm başkanlığına verilir",
+        "Komisyon 1 ay içinde kabul, kısmi kabul, red ya da düzeltme kararı verir; kabul edilen staj 'G (Geçti)' olarak işlenir"
+      ],
+      "sigorta": {
+        "ozet": "5510 sayılı Kanun 5/1-b kapsamında iş kazası ve meslek hastalığı sigortası; girişini Dekanlık yapar, primi üniversite öder. Yönergede belge için gün sınırı yok. Elektrik-Elektronik Fakültesi başvuru belgelerini başlangıçtan en erken 30, en geç 10 gün önce; İİBF başlangıçtan en az 10 gün önce bölüme ister.",
+        "url": "https://bme.yildiz.edu.tr/sites/bme.yildiz.edu.tr/files/inline-files/Ek.5.1_Y%C3%96-103-YT%C3%9C_Staj_Y%C3%B6nergesi_3.pdf"
+      },
+      "belgeler": [
+        "SGK Staj Formu",
+        "Genel Sağlık Sigortası Beyan ve Taahhüt Formu",
+        "Staj Defteri",
+        "Staj Sicil ve Değerlendirme Formu",
+        "İşsizlik Fonu Katkısı Bilgi Formu"
+      ],
+      "donemler": "Yarıyıl ve yaz tatili ayları; dönem içinde, yaz okulu ya da bütünleme döneminde haftada en az 3 iş günü olmak şartıyla; ders ve sınav günlerinde staj yapılmaz. İsteğe bağlı staj 4. yarıyıldan sonra.",
+      "teslim": "Staj Sicil ve Değerlendirme Formu ile staj defteri, staj bitiminden itibaren 1 ay içinde bölüm başkanlığına verilir; 1 ay içinde gelmeyen defter değerlendirilmez. İİBF belgeleri ıslak imzalı ister, e-postayla gelen evrakı işleme almaz.",
+      "notlar": [
+        "Zorunlu staj en az 20 iş günü; en fazla iki parçaya bölünür, her parça en az 10 iş günü.",
+        "İş günü haftanın beş günüdür; cumartesi ve pazar yalnız işyeri o günlerde çalışıyorsa sayılır; resmi tatiller sayılmaz.",
+        "En fazla 30 iş günü üniversite laboratuvar, atölye ve uygulama merkezlerinde yapılabilir.",
+        "Erasmus+ yurt dışı stajı en az 60 iş günü olmalı.",
+        "İsteğe bağlı staj en fazla iki kez yapılabilir.",
+        "Toplam staj kredisi 5-10 AKTS arasındadır."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "YTÜ Staj Yönergesi YÖ-103 (2023)",
+          "url": "https://bme.yildiz.edu.tr/sites/bme.yildiz.edu.tr/files/inline-files/Ek.5.1_Y%C3%96-103-YT%C3%9C_Staj_Y%C3%B6nergesi_3.pdf"
+        },
+        {
+          "etiket": "Elektrik-Elektronik Fakültesi Staj Uygulama İlkeleri (2023)",
+          "url": "https://ehm.yildiz.edu.tr/sites/ehm.yildiz.edu.tr/files/2023-07/EEF%20Staj%20Uygulama%20%C4%B0lkeleri.pdf"
+        },
+        {
+          "etiket": "İİBF Lisans Öğretimi Staj Uygulama İlkeleri",
+          "url": "https://iib.yildiz.edu.tr/sites/iib.yildiz.edu.tr/files/2022-05/Staj-%C4%B0ktisadi%20ve%20%C4%B0dari%20Bilimler%20Fak%C3%BCltesi%20Staj%20Uygulama%20Esaslar%C4%B1.pdf"
+        },
+        {
+          "etiket": "Öğrenci Rehberlik ve Kariyer Merkezi (ÖRKAM) staj ilanları",
+          "url": "https://orkam.yildiz.edu.tr/is-ve-staj-ilanlari/"
+        }
+      ]
+    },
+    {
+      "slug": "istanbul-teknik-universitesi",
+      "universite": "İstanbul Teknik Üniversitesi",
+      "kisaAd": "İTÜ",
+      "sehir": "İstanbul",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "İTÜ Staj Genel Esasları",
+        "url": "https://www.sis.itu.edu.tr/TR/mevzuat/staj-genel-esaslar.php",
+        "tarih": "Senato 28.04.2022, sayı 802; 2024 ve 2025 değişiklikleriyle"
+      },
+      "stajBirimi": {
+        "ad": "İTÜ Kariyer ve Staj Merkezi (sigorta ve portal kaydı); Bölüm Staj Komisyonu (onay ve rapor)",
+        "url": "https://ikm.itu.edu.tr/staj-merkezi"
+      },
+      "fakulteler": [
+        {
+          "ad": "Genel kural (tüm fakülteler)",
+          "staj": "Toplam 30-45 iş günü zorunlu staj; her staj dönemi 10-30 iş günü",
+          "url": "https://www.sis.itu.edu.tr/TR/mevzuat/staj-genel-esaslar.php"
+        },
+        {
+          "ad": "İnşaat Fakültesi ve Mimarlık Fakültesi",
+          "staj": "Üst sınır 60 iş günü",
+          "url": "https://www.sis.itu.edu.tr/TR/mevzuat/staj-genel-esaslar.php"
+        },
+        {
+          "ad": "Makina Fakültesi",
+          "staj": "Toplam 44 iş günü: 1. Grup Staj 22 iş günü ve 2. Grup Staj 22 iş günü; parçalar en az 10 iş günü; 1. grup 2. gruptan önce (Fakülte Kurulu 20.09.2024)",
+          "url": "https://mkn.itu.edu.tr/docs/librariesprovider39/staj-belgeleri/it%C3%BC-makina-fak%C3%BCltesi-staj-uygulama-esaslar%C4%B1_webe.pdf?sfvrsn=5c6c5494_4"
+        },
+        {
+          "ad": "Elektrik-Elektronik Fakültesi",
+          "staj": "Toplam zorunlu staj en az 30, en fazla 45 iş günü; tür ve sayı bölüm ek esaslarında",
+          "url": "https://ee.itu.edu.tr/ogrenciler/staj-bilgileri"
+        },
+        {
+          "ad": "Fen-Edebiyat Fakültesi - Matematik Mühendisliği",
+          "staj": "Zorunlu staj 30 çalışma günü; tek seferde 10 günden az staj kabul edilmez",
+          "url": "https://matmuh.itu.edu.tr/docs/librariesprovider58/staj-ile-ilgili-belgeler/staj_basvuru_kilavuzu_4.pdf"
+        },
+        {
+          "ad": "Siber Güvenlik MYO",
+          "staj": "Alt sınır 42, üst sınır 60 iş günü",
+          "url": "https://www.sis.itu.edu.tr/TR/mevzuat/staj-genel-esaslar.php"
+        }
+      ],
+      "surec": [
+        "Staj yerini öğrenci bulur",
+        "İlk kez başvuran öğrenci çevrim içi iş sağlığı ve güvenliği sınavını geçer",
+        "İTÜ Portal'da staj kaydı başlangıçtan en geç 15 gün önce yapılır",
+        "Portalın ürettiği staj sözleşmesi ve EK-1 başvuru formu firmaya, komisyona ve dekanlığa onaylatılıp portala yüklenir",
+        "Kariyer ve Staj Merkezi sigorta işe girişini başlangıçtan 3 gün önce toplu yapar; bildirge portala ve öğrencinin İTÜ e-postasına gelir",
+        "Başlangıç formu (EK-2) ilk 5 gün içinde, bitiş formu (EK-3) bitişten sonra 5 gün içinde yüklenir",
+        "Staj raporu portala yüklenir; bölüm komisyonu bir ay içinde kabul eder ya da düzeltme ister"
+      ],
+      "sigorta": {
+        "ozet": "Yurt içi stajlarda 5510 sayılı Kanun 5(b) kapsamında iş kazası ve meslek hastalığı sigortası; işlemleri Kariyer ve Staj Merkezi yürütür, girişi başlangıçtan 3 gün önce toplu yapar, erken yapılamaz. Kayıt başlangıçtan en geç 15 gün önce. Yurt dışı ve Erasmus stajlarında SGK kapsamı yok, öğrenci özel sigorta yaptırır.",
+        "url": "https://ikm.itu.edu.tr/staj-merkezi"
+      },
+      "belgeler": [
+        "İTÜ Öğrenci Staj Sözleşmesi",
+        "EK-1 Staj Başvuru Formu",
+        "Staj Çalışma Takvimi",
+        "EK-2 Başlangıç Formu",
+        "EK-3 Bitiş Formu",
+        "Staj raporu",
+        "İSG eğitimi/sınavı",
+        "Yurt dışı stajında: firma kabul belgesi, sigorta belgesi, pasaport fotokopisi"
+      ],
+      "donemler": "Yaz stajı ve dönem içi staj; sınav ve ders günlerinde staj yapılmaz; haftada en az 3, en fazla 6 gün; yarım gün staj yapılamaz. Başvuru için en az 30 kredi tamamlanmış olmalı.",
+      "teslim": "Rapor portala yüklenir. Yaz stajında akademik yılın başından itibaren en geç 1 ay, dönem içi stajda bitişten sonra 15 gün; mezun olacaklar akademik takvimdeki son giriş tarihinden en az 15 gün önce. Komisyon bir ay içinde değerlendirir, düzeltme için 2 hafta verilir.",
+      "notlar": [
+        "İş günü, kurumun faaliyet gösterdiği gündür; cumartesi ve pazar dahildir.",
+        "Resmi tatiller ve dini bayram arifeleri staj günü sayılmaz; işyeri çalıştığı belgelenirse yapılabilir.",
+        "Devamsızlık staj günlerinin en fazla %10'u.",
+        "Her 20 iş günü için en az 6 AKTS.",
+        "Gönüllü staj tüm eğitim boyunca en fazla 50 iş günü, başlangıçtan en az 15 gün önce portaldan başvurulur.",
+        "Uzun dönem staj: iş birliği olan kurumlarda ikinci sınıf sonunda en az 45 iş günü; zorunlu stajdan muafiyet sağlayabilir.",
+        "Denizcilik Fakültesi bu genel süre ve rapor kurallarına tabi değil.",
+        "Rapor Türkçe ya da İngilizce, A4, Times New Roman 12 punto; her sayfa birim yetkilisince imzalanır."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "İTÜ Staj Genel Esasları (ÖİDB)",
+          "url": "https://www.sis.itu.edu.tr/TR/mevzuat/staj-genel-esaslar.php"
+        },
+        {
+          "etiket": "İTÜ Kariyer ve Staj Merkezi - Staj Merkezi",
+          "url": "https://ikm.itu.edu.tr/staj-merkezi"
+        },
+        {
+          "etiket": "İTÜ Staj Esasları 2024 (İşletme Mühendisliği sayfası)",
+          "url": "https://islmuh.itu.edu.tr/ogrenciler/staj/i-t%C3%BC-staj-esaslar%C4%B1-2024"
+        },
+        {
+          "etiket": "Makina Fakültesi Staj Uygulama Esasları (2024)",
+          "url": "https://mkn.itu.edu.tr/docs/librariesprovider39/staj-belgeleri/it%C3%BC-makina-fak%C3%BCltesi-staj-uygulama-esaslar%C4%B1_webe.pdf?sfvrsn=5c6c5494_4"
+        },
+        {
+          "etiket": "Elektrik Elektronik Fakültesi staj bilgileri",
+          "url": "https://ee.itu.edu.tr/ogrenciler/staj-bilgileri"
+        },
+        {
+          "etiket": "Matematik Mühendisliği staj başvuru kılavuzu",
+          "url": "https://matmuh.itu.edu.tr/docs/librariesprovider58/staj-ile-ilgili-belgeler/staj_basvuru_kilavuzu_4.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "istanbul-universitesi",
+      "universite": "İstanbul Üniversitesi",
+      "kisaAd": "İstanbul Üniversitesi",
+      "sehir": "İstanbul",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "İstanbul Üniversitesi Lisans Programları Staj Yönergesi",
+        "url": "https://cdn.istanbul.edu.tr/FileHandler2.ashx?f=istanbul-universitesi-staj-yonergesi.pdf"
+      },
+      "stajBirimi": {
+        "ad": "Bölüm Staj Komisyonu (fakülte dekanlığı ile)",
+        "url": "https://cdn.istanbul.edu.tr/FileHandler2.ashx?f=istanbul-universitesi-staj-yonergesi.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Su Bilimleri Fakültesi",
+          "staj": "2017 ve sonrası kayıtlılar: en az iki farklı işyerinde, her birinde 20-40 iş günü, toplam 60 iş günü; 2017 öncesi kayıtlılar: 40 iş günü (19.03.2019 fakülte kurulu kararı)",
+          "url": "https://cdn.istanbul.edu.tr/FileHandler2.ashx?f=staj_yonergesi.pdf"
+        },
+        {
+          "ad": "Bilgisayar Mühendisliği Bölümü",
+          "staj": "Toplam 50 iş günü, her dönem en az 20 gün; Staj-1 ve Staj-2 (tarihsiz bölüm kuralları belgesi)",
+          "url": "https://cdn.istanbul.edu.tr/FileHandler2.ashx?f=bilgisayar-muh-bol-staj-kurallari.pdf"
+        }
+      ],
+      "surec": [
+        "Staj yerini öğrenci kendisi bulur ya da ilan edilen yerlerden seçer; kendi bulduğu yere Bölüm Staj Komisyonu karar verir",
+        "Zorunlu Staj Formu (EK-1) doldurulup komisyon onayına sunulur",
+        "Staj Defteri (EK-2) ve Staj Sicil Fişi (EK-3) staja başlanacak güne kadar işyerine verilir",
+        "Staj boyunca defter doldurulur ve işyeri yetkilisine onaylatılır",
+        "Defter ve ekleri, fakültede derslerin başladığı tarihi izleyen bir ay içinde imza karşılığı teslim edilir",
+        "Komisyon kabul, kısmen kabul ya da red kararı verir; gerekirse mülakat yapar; karara 7 gün içinde Fakülte Yönetim Kuruluna itiraz edilebilir"
+      ],
+      "sigorta": {
+        "ozet": "Yönergede SGK hükmü yok. Su Bilimleri Fakültesi formlarına göre iş kazası ve meslek hastalığı sigortasını Dekanlık yaptırır ve primi öder; Staj Beyan ve Taahhütname Formu ıslak imzalı olarak staj başlangıcından önce Staj Komisyonuna verilir; tarih değişikliği ya da vazgeçme en az 5 iş günü önce bildirilir.",
+        "url": "https://cdn.istanbul.edu.tr/FileHandler2.ashx?f=2_3_4-numarali-formlar.pdf"
+      },
+      "belgeler": [
+        "Zorunlu Staj Formu (EK-1)",
+        "Staj Defteri (EK-2)",
+        "Staj Sicil Fişi (EK-3)",
+        "Staj Beyan ve Taahhütname Formu (Su Bilimleri Fakültesi)",
+        "İş Yeri Stajı Sözleşmesi (Su Bilimleri Fakültesi)",
+        "Yurt dışı stajda defterin yeminli Türkçe çevirisi"
+      ],
+      "donemler": "Fakültede en erken 2. yarıyılını tamamlayan öğrenciler yaz tatillerinde staj yapar; süre, yarıyıl ve zamanlamayı Fakülte Kurulu belirler.",
+      "teslim": "Staj defteri ve ekleri, fakültenin eğitim-öğretime başladığı tarihi izleyen bir ay içinde Bölüm Sekreterliğine (yoksa Öğrenci Bürosuna) imza karşılığı verilir; süresinde verilmeyen staj geçersiz sayılır. Sicil fişini işyeri doldurur, kapalı zarfla öğrenciye verir ya da kayıtlı posta ile gönderir.",
+      "notlar": [
+        "Süre fiilen çalışılan gün üzerinden hesaplanır.",
+        "Mazeret izni 10 günü geçerse o dönemin stajı baştan tekrarlanır.",
+        "Staj defteri Türkçe yazılır.",
+        "Komisyon staj yerini ziyaret edebilir; öğrenci yerinde bulunmazsa staj geçersiz sayılır.",
+        "Bilgisayar Mühendisliği bölüm kurallarına göre cumartesi yalnız şirket o gün çalışıyor ve bu belgelenirse sayılır; pazar ve bayram sayılmaz."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "İÜ Lisans Programları Staj Yönergesi",
+          "url": "https://cdn.istanbul.edu.tr/FileHandler2.ashx?f=istanbul-universitesi-staj-yonergesi.pdf"
+        },
+        {
+          "etiket": "Staj yönergesi ve Su Bilimleri Fakültesi uygulama şeması",
+          "url": "https://cdn.istanbul.edu.tr/FileHandler2.ashx?f=staj_yonergesi.pdf"
+        },
+        {
+          "etiket": "Su Bilimleri Fakültesi zorunlu staj formları",
+          "url": "https://cdn.istanbul.edu.tr/FileHandler2.ashx?f=2_3_4-numarali-formlar.pdf"
+        },
+        {
+          "etiket": "Bilgisayar Mühendisliği Bölümü staj kuralları",
+          "url": "https://cdn.istanbul.edu.tr/FileHandler2.ashx?f=bilgisayar-muh-bol-staj-kurallari.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "ankara-universitesi",
+      "universite": "Ankara Üniversitesi",
+      "kisaAd": "Ankara Üniversitesi",
+      "sehir": "Ankara",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "fakulte",
+      "yonerge": {
+        "ad": "Ankara Üniversitesi Mühendislik Fakültesi Staj Yönergesi",
+        "url": "https://civil.eng.ankara.edu.tr/wp-content/uploads/sites/385/2025/02/2025-Staj-Yonergesi.pdf",
+        "tarih": "Kabul tarihi metinde yok; 16/03/2016 tarihli önceki yönergenin yerini alıyor, dayanağı 08.08.2017 tarihli Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği"
+      },
+      "stajBirimi": {
+        "ad": "Bölüm Staj Komisyonu (BSK); sigorta işlemleri Fakülte Dekanlığı",
+        "url": "https://civil.eng.ankara.edu.tr/wp-content/uploads/sites/385/2025/02/2025-Staj-Yonergesi.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi",
+          "staj": "Toplam en az 30 iş günü; staj sayısı, süresi ve zamanı bölüm akademik kurulunca belirlenir; en erken 4. yarıyıl sonunda",
+          "url": "https://civil.eng.ankara.edu.tr/wp-content/uploads/sites/385/2025/02/2025-Staj-Yonergesi.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi – Yazılım Mühendisliği Bölümü",
+          "staj": "Toplam en az 30 iş günü, kesintisiz; 4. yarıyıl sonundan itibaren, 7. yarıyılda YMH419 İş Yeri Stajı dersi",
+          "url": "https://sw.eng.ankara.edu.tr/wp-content/uploads/sites/392/2026/04/YMH-Staj-Kilavuzu.pdf"
+        }
+      ],
+      "surec": [
+        "Öğrenci staj yeri ve tarihlerini belirler; kendi bulduğu işletme için başlamadan önce BSK onayı alır",
+        "Başvuru belgeleri bahar dersleri bitmeden ve başlangıçtan en az 20 gün önce BSK'ya / bölüm sekreterliğine teslim edilir",
+        "BSK listeyi bölüm başkanlığı üzerinden Dekanlık Öğrenci İşleri'ne iletir; fakülte sigorta girişini yapar",
+        "Öğrenci başlamadan önce SGK priminin yatırıldığını kontrol eder; prim yatmadan staja başlanmaz",
+        "Stajyer değerlendirme formu ilk gün kapalı zarfla işyeri sorumlusuna verilir",
+        "Staj raporu BSK formatında hazırlanır ve süresi içinde teslim edilir; gerekirse sözlü sınav yapılır"
+      ],
+      "sigorta": {
+        "ozet": "Mühendislik Fakültesi yönergesine göre 5510 sayılı Kanun uyarınca sigortayı fakülte yapar; belgeler başlangıçtan en az 20 gün önce verilir; öğrenci primin yattığını kontrol etmekle yükümlüdür; yer ya da tarih değişirse BSK'ya hemen bildirilir.",
+        "url": "https://civil.eng.ankara.edu.tr/wp-content/uploads/sites/385/2025/02/2025-Staj-Yonergesi.pdf"
+      },
+      "belgeler": [
+        "Staj başvuru formu / Staj Bilgi Formu (EK-1)",
+        "SGK aktivasyon belgesi (provizyon)",
+        "İşyeri kabul belgesi",
+        "Nüfus cüzdanı fotokopisi",
+        "Staj taahhüt belgesi ve öğrenci kimlik kartı fotokopisi (Yazılım Müh.)",
+        "Stajyer Değerlendirme Formu (EK-2, işyeri doldurur)",
+        "Staj raporu"
+      ],
+      "donemler": "Esas olarak yaz ayları; yaz okulu alanlar ders olmayan günlerde haftada en az 3 iş günü, son sınıflar zorunlu stajı dönem içinde haftada en az 3 iş günü yapabilir; ders günlerinde staj yapılamaz.",
+      "teslim": "Fakülte yönergesi: değerlendirme formu ve rapor Ekim sonuna kadar bölüme/BSK'ya; süre aşılırsa staj kabul edilmez, eksik rapora 15 gün ek süre. Yazılım Müh. kılavuzu raporu ara sınav döneminin son gününe kadar bölüme ve PDF olarak e-postayla istiyor.",
+      "notlar": [
+        "Fakülte yönergesinde genel cumartesi kuralı yok; Staj Bilgi Formu cumartesi çalışılıp çalışılmayacağını soruyor.",
+        "3. ve 4. sınıfta BSK onayıyla isteğe bağlı staj yapılabiliyor; Yazılım Müh. bunun için ortalama en az 3.00 ve 120 AKTS istiyor, yılda en fazla 3 öğrenci.",
+        "Yazılım Müh. notu: işyeri formu %20, sözlü sınav %20, rapor %60."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Ankara Üniversitesi Mühendislik Fakültesi Staj Yönergesi (İnşaat Müh. sitesinde, 2025)",
+          "url": "https://civil.eng.ankara.edu.tr/wp-content/uploads/sites/385/2025/02/2025-Staj-Yonergesi.pdf"
+        },
+        {
+          "etiket": "Yazılım Mühendisliği Staj Kılavuzu (2026)",
+          "url": "https://sw.eng.ankara.edu.tr/wp-content/uploads/sites/392/2026/04/YMH-Staj-Kilavuzu.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "gazi-universitesi",
+      "universite": "Gazi Üniversitesi",
+      "kisaAd": "Gazi Üniversitesi",
+      "sehir": "Ankara",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "Gazi Üniversitesi Uygulamalı Eğitimler Yönergesi",
+        "url": "https://webupload.gazi.edu.tr/upload/735/2021/9/2/aea598a5-b200-4301-9d0f-44fbd29bdbe8-3-%20uygulamal%C4%B1%20e%C4%9Fitimler%20y%C3%B6nergesi.pdf",
+        "tarih": "Yönerge metninde kabul tarihi yazmıyor; Makine Mühendisliği staj usul ve esasları onu 02/09/2021 tarihli yönerge olarak anıyor"
+      },
+      "stajBirimi": {
+        "ad": "Birim uygulamalı eğitimler (staj) komisyonları; sigorta işlemleri dekanlık/müdürlük",
+        "url": "https://webupload.gazi.edu.tr/upload/735/2021/9/2/aea598a5-b200-4301-9d0f-44fbd29bdbe8-3-%20uygulamal%C4%B1%20e%C4%9Fitimler%20y%C3%B6nergesi.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Endüstri Mühendisliği Bölümü (rehberde fakülte adı yazmıyor)",
+          "staj": "Staj I (ENM 301, üretim firması) ve Staj II (ENM 401, üretim ya da hizmet), her biri kesintisiz 20 iş günü",
+          "url": "https://webupload.gazi.edu.tr/upload/357/2025/5/23/9e26583c-33a0-4110-affc-e24c22620c28-staj-rehberi-gu-ncellenmis-versiyon-1.pdf"
+        },
+        {
+          "ad": "Teknoloji Fakültesi – İnşaat Mühendisliği Bölümü",
+          "staj": "Toplam 40 iş günü: 20 iş günü yapı şantiyesi (ilk staj şantiyede), 20 iş günü ofis/alan",
+          "url": "https://webupload.gazi.edu.tr/upload/243/2024/5/13/ca2c67b5-353c-4ded-8fde-8beb519d0b05-staj-bilgilendirme-ilan-13052024.pdf"
+        },
+        {
+          "ad": "Teknoloji Fakültesi – Endüstri staj yönergesi (2011)",
+          "staj": "Lisans için toplam en az 60 iş günü, bir dönemde en az 20 iş günü; ön lisans için en az 36 iş günü",
+          "url": "https://webupload.gazi.edu.tr/upload/292/2024/12/27/44544378-8d37-4f8a-b0b5-9f9b6da244c0-2_staj_yonergesi.pdf"
+        }
+      ],
+      "surec": [
+        "Başvuru, birimin uygulamalı eğitimler komisyonunun ilan ettiği tarihlerde yönerge ve birim usul-esaslarına göre yapılır",
+        "Komisyon işletmeyi uygun bulursa EK-1 başvuru ve kabul formunu onaylar",
+        "Öğrenci onaylı formları ilan edilen sürede komisyona ve işletmeye teslim eder",
+        "Ücretli stajda EK-2 İşsizlik Fonu Katkısı Bilgi Formu öğrenci ve işletmece imzalanır",
+        "Sigorta işlemleri dekanlık/müdürlükçe yapılır; komisyon onayı olmadan işletme ya da tarih değiştirilemez",
+        "Staj sonunda dosya/rapor ve işletme değerlendirme formu birimin belirlediği sürede bölüme teslim edilir"
+      ],
+      "sigorta": {
+        "ozet": "Yönergeye göre zorunlu staj yapan öğrenciler 5510 sayılı Kanun'un 5. maddesi kapsamında sigortalanır, primleri üniversite öder, işlemleri dekan/müdür yürütür; yurt dışı stajların primi karşılanmaz. Ne kadar önce belge verileceği birime göre değişiyor: Endüstri Müh. rehberi başvuru belgelerini başlangıçtan en az 20-25 gün önce (en geç 3 iş günü önce) istiyor.",
+        "url": "https://webupload.gazi.edu.tr/upload/735/2021/9/2/aea598a5-b200-4301-9d0f-44fbd29bdbe8-3-%20uygulamal%C4%B1%20e%C4%9Fitimler%20y%C3%B6nergesi.pdf"
+      },
+      "belgeler": [
+        "EK-1 İşletmede Mesleki Eğitim ve Staj Başvuru ve Kabul Formu (fotoğraflı, birden çok asıl nüsha)",
+        "EK-2 İşsizlik Fonu Katkısı Bilgi Formu (ücretli stajda)",
+        "Staj yeri uygunluk beyan formu (Endüstri Müh.)",
+        "Sigorta taahhütnamesi, e-Devlet müstehaklık belgesi, nüfus cüzdanı fotokopisi (Teknoloji Fak. İnşaat Müh.)",
+        "Staj sicil fişi / gizli staj başarı belgesi (işletme doldurur, kapalı zarf)",
+        "Staj dosyası/defteri ve raporu"
+      ],
+      "donemler": "Yönergeye göre esas olarak yarıyıl ya da yaz tatili; koşullar uygunsa eğitimi aksatmadan başka zamanlarda, yaz okulu ve sınav dönemlerinde haftada en az üç gün yapılabilir; dersi ya da sınavı olan gün staj yapılamaz; tüm derslerini bitiren öğrenci herhangi bir ayda yapabilir.",
+      "teslim": "Birime göre: Endüstri Müh. raporu izleyen dönemin ders kayıtlarının son gününe kadar Bölüm Öğrenci İşleri'ne; Teknoloji Fak. İnşaat Müh. defter ve sicil fişlerini güz yarıyılı başlangıç haftasında Bölüm Sekreterliği'ne; 2011 tarihli Teknoloji Fak. endüstri yönergesi dosya ve raporu izleyen dönemin başından itibaren en geç 15 gün içinde bölüm staj komisyonuna istiyor.",
+      "notlar": [
+        "Yönerge: staj en az 20 iş günü; mazeretler en geç 2 iş günü içinde bildirilir; vazgeçme en az 3 iş günü önce bildirilir, fazla yatan prim öğrenciden alınır; üst üste 3 gün izinsiz devamsızlık başarısızlık sayılır.",
+        "Cumartesi: Endüstri Müh. ve Teknoloji Fak. İnşaat Müh. cumartesinin sayılması için firmanın bunu belgelemesini istiyor; 2011 yönergesinde kurum cumartesi çalışıyorsa hafta 6 iş günü, pazar ve resmî tatil sayılmıyor.",
+        "Endüstri Müh.: mazeretsiz 3 günden fazla devamsızlıkta kurum stajı sonlandırabilir."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Gazi Üniversitesi Uygulamalı Eğitimler Yönergesi",
+          "url": "https://webupload.gazi.edu.tr/upload/735/2021/9/2/aea598a5-b200-4301-9d0f-44fbd29bdbe8-3-%20uygulamal%C4%B1%20e%C4%9Fitimler%20y%C3%B6nergesi.pdf"
+        },
+        {
+          "etiket": "Endüstri Mühendisliği – Staj rehberi (güncellenmiş, 2025)",
+          "url": "https://webupload.gazi.edu.tr/upload/357/2025/5/23/9e26583c-33a0-4110-affc-e24c22620c28-staj-rehberi-gu-ncellenmis-versiyon-1.pdf"
+        },
+        {
+          "etiket": "Teknoloji Fakültesi İnşaat Mühendisliği – Staj bilgilendirme (13.05.2024)",
+          "url": "https://webupload.gazi.edu.tr/upload/243/2024/5/13/ca2c67b5-353c-4ded-8fde-8beb519d0b05-staj-bilgilendirme-ilan-13052024.pdf"
+        },
+        {
+          "etiket": "Teknoloji Fakültesi Endüstri Staj Yönergesi (Senato 01.03.2011)",
+          "url": "https://webupload.gazi.edu.tr/upload/292/2024/12/27/44544378-8d37-4f8a-b0b5-9f9b6da244c0-2_staj_yonergesi.pdf"
+        },
+        {
+          "etiket": "Makine Mühendisliği – Staj usul ve esasları güncellemesi (2021)",
+          "url": "https://webupload.gazi.edu.tr/upload/360/2021/10/6/2b84c2c8-ff9c-454e-a1fb-058b3a131f71-20211006_usulesaslarguncelleme.pdf"
+        },
+        {
+          "etiket": "Kariyer Planlama Uygulama ve Araştırma Merkezi Yönetmeliği",
+          "url": "https://webupload.gazi.edu.tr/upload/30/2026/2/5/df460f55-3e01-4555-a1ee-f692afdd56b0-gu-kapum-yonetmeligi.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "hacettepe-universitesi",
+      "universite": "Hacettepe Üniversitesi",
+      "kisaAd": "Hacettepe Üniversitesi",
+      "sehir": "Ankara",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "bolum",
+      "stajBirimi": {
+        "ad": "Bölüm Staj Koordinatörlükleri (ilan ve kariyer desteği için Kariyer Gelişimi Uygulama ve Araştırma Merkezi – KARMER)",
+        "url": "https://karmer.hacettepe.edu.tr/en/"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi – Endüstri Mühendisliği Bölümü",
+          "staj": "Mezuniyet için iki zorunlu staj, her biri kesintisiz en az 20 iş günü; 1. staj 3. dönemden, 2. staj 5. dönemden sonraki yazda",
+          "url": "https://ie.hacettepe.edu.tr/docs/staj/Staj_Ilkeleri_02.06.25.pdf"
+        }
+      ],
+      "surec": [
+        "Öğrenci işletmeyi kendisi bulur ya da koordinatörlüğün ilan ettiği kontenjanlara başvurur",
+        "İşletmenin uygunluğu Staj Koordinatörlüğü'ne onaylatılır; onaysız işletmedeki staj sayılmaz",
+        "Kontenjan sonucundan sonra 5 iş günü içinde kabul bildirilir",
+        "Başlangıçtan en az 1 ay önce başvuru-kabul formu, işletme bildirim formu ve sağlık hizmeti beyan formu koordinatörlüğe teslim edilir",
+        "Stajyer değerlendirme formu işletmeye verilir; staj boyunca günlük tutulur",
+        "Rapor, günlük ve değerlendirme formu izleyen dönemin 3. haftasının son iş gününe kadar koordinatörlüğe teslim edilir"
+      ],
+      "sigorta": {
+        "ozet": "Endüstri Müh. ilkelerine göre zorunlu stajda öğrenci Sosyal Güvenlik Kanunu kapsamında iş kazası-meslek hastalığı ve hastalık sigortasına tabi; bölüm stajı zorunlu/gönüllü olarak ilgili birime bildirir, belgeler başlangıçtan en az 1 ay önce koordinatörlüğe ulaşmalı. Kimin girişi yaptığı belgede adıyla yazmıyor.",
+        "url": "https://ie.hacettepe.edu.tr/docs/staj/Staj_Ilkeleri_02.06.25.pdf"
+      },
+      "belgeler": [
+        "İş Yerine Başvuru ve Kabul Formu (işletme, öğrenci, koordinatörlük imzalı)",
+        "Staj İşletmesi Bildirim Formu",
+        "Sağlık Hizmeti Beyan ve Taahhütname Formu",
+        "Stajyer Değerlendirme Formu (fotoğraflı, işletme doldurur, kapalı zarf)",
+        "Staj günlüğü ve İngilizce staj raporu"
+      ],
+      "donemler": "Endüstri Müh.: eğitim-öğretim dönemleri dışında, yaz döneminde; yaz okulu dersleriyle çakışan staj sayılmıyor. Gönüllü staj belgesinde yaz veya ara tatil öneriliyor.",
+      "teslim": "Endüstri Müh.: rapor, günlük ve değerlendirme formu stajı izleyen dönemin 3. haftasının son iş gününe kadar Staj Koordinatörlüğü'ne (posta ile de gönderilebilir). Sonuçlar 5 hafta içinde ilan ediliyor; 50 altı rapor 2 hafta içinde düzeltilir.",
+      "notlar": [
+        "Endüstri Müh.: işletme cumartesi çalışıyorsa ve belgelenirse cumartesi iş günü sayılabiliyor.",
+        "Endüstri Müh.: Work and Travel çalışmaları zorunlu staj sayılmıyor; AIESEC, Erasmus, IAESTE ile bulunan yerler değerlendirmeye alınıyor.",
+        "Gönüllü staj (bby.hacettepe.edu.tr koordinatörlük belgesi): en az 20 iş günü, haftada en az 3 gün, hafta sonu yok; üniversite yılda en fazla 30 iş günü iş kazası-meslek hastalığı primi ödüyor; formlar başlangıçtan en az 15 iş günü önce teslim edilmeli; işe giriş bildirgesi öğrencice e-Devlet'ten alınıyor."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Endüstri Mühendisliği – Staj İlkeleri (rev. 02.06.2025)",
+          "url": "https://ie.hacettepe.edu.tr/docs/staj/Staj_Ilkeleri_02.06.25.pdf"
+        },
+        {
+          "etiket": "Bölüm Staj Koordinatörlüğü – Gönüllü staj başvuru süreci",
+          "url": "https://bby.hacettepe.edu.tr/gonullu-staj-basvuru-sureci_guncel.pdf"
+        },
+        {
+          "etiket": "KARMER – Kariyer Gelişimi Uygulama ve Araştırma Merkezi",
+          "url": "https://karmer.hacettepe.edu.tr/en/"
+        },
+        {
+          "etiket": "Jeoloji Mühendisliği – Staj notlarının işlenmesi duyurusu (2021)",
+          "url": "https://jeomuh.hacettepe.edu.tr/2021_duyuru/staj_2021.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "orta-dogu-teknik-universitesi",
+      "universite": "Orta Doğu Teknik Üniversitesi",
+      "kisaAd": "ODTÜ",
+      "sehir": "Ankara",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "bolum",
+      "stajBirimi": {
+        "ad": "Bölüm yaz stajı ofisleri / staj koordinatörleri; SGK girişi için Personel Daire Başkanlığı (PDB) Stajyer/Kısmi Zamanlı Öğrenci İşlemleri Birimi",
+        "url": "https://pdb.metu.edu.tr/system/files/formlar/digerformlar/sgk_bilgilendirme.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "İnşaat Mühendisliği Bölümü (kaynakta fakülte adı yazmıyor)",
+          "staj": "İki staj dersi: CE 300 şantiye stajı 20 iş günü, CE 400 şantiye ya da ofis (proje) stajı 30 iş günü",
+          "url": "https://ce.metu.edu.tr/en/summer-practice"
+        },
+        {
+          "ad": "Maden Mühendisliği Bölümü (kaynakta fakülte adı yazmıyor)",
+          "staj": "İki zorunlu yaz stajı, her biri en az 20 iş günü ve saha stajı olmalı (ofis stajı zorunlu sayılmıyor); yalnız yaz döneminde, farklı şirketlerde",
+          "url": "https://mine.metu.edu.tr/tr/system/files/yaz_staji_sureclerinin_uygulama_usul_ve_esaslari.pdf"
+        },
+        {
+          "ad": "Psikoloji Bölümü (kaynakta fakülte adı yazmıyor)",
+          "staj": "PSY 300 Lisans Stajı: en az 4 hafta (20 iş günü), en erken 2. sınıftan sonraki yaz",
+          "url": "https://psy.metu.edu.tr/tr/system/files/PDFLER/yaz_staji_yonergesi.pdf"
+        }
+      ],
+      "surec": [
+        "Öğrenci staj yerini kendisi bulur; bölümün staj sayfası ve eski yılların staj listeleri kullanılabilir",
+        "Kabul alınan şirket ve tarih bilgileri bölümün staj kabul/onay formuna ya da çevrim içi başvurusuna girilir (İnşaat Müh.: başlangıçtan en az 15 gün önce)",
+        "Sigorta beyan/talep formu bölüme verilir; bölüm tarihleri PDB'ye bildirir, PDB SGK e-bildirge ile girişi yapar",
+        "Şirket isterse bölümden 'zorunlu staj' yazısı alınır",
+        "Staj başlamadan 2-3 gün önce e-Devlet'ten 4A işe giriş bildirgesi görüntülenir",
+        "Staj sırasında günlük/özet formları doldurulur, sonunda değerlendirme formu şirkete doldurtulup kapalı zarfla bölüme ulaştırılır",
+        "Rapor izleyen güz döneminde ODTÜClass/Turnitin üzerinden teslim edilir ve ilgili staj dersine kayıt yapılır"
+      ],
+      "sigorta": {
+        "ozet": "Zorunlu stajda SGK girişini PDB'nin stajyer birimi e-bildirge ile yapar; bölüm koordinatörleri bilgileri hazırlar. Metin tarihlerin staj başlangıcından yaklaşık 1 ay önce bildirilmesini istiyor (aynı metindeki örnekte 20 gün geçiyor). Bildirilen tarihler sonradan değiştirilemez, geriye dönük giriş yapılamaz. Maden Müh. sayfasına göre üniversite 20 iş gününü sigortalar, fazlasını şirket karşılar.",
+        "url": "https://pdb.metu.edu.tr/system/files/formlar/digerformlar/sgk_bilgilendirme.pdf"
+      },
+      "belgeler": [
+        "Staj kabul/onay formu (bölüm formatı)",
+        "Sigorta beyanı ve taahhüt formu / sigorta talep formu",
+        "e-Devlet'ten 4A işe giriş bildirgesi",
+        "Staj kılavuzu/rehberi sayfaları (fotoğraflı, bölümde onaylı)",
+        "Gerekirse zorunlu staj yazısı (Türkçe/İngilizce)",
+        "Günlük özet formları ve staj raporu",
+        "Şirketçe doldurulan değerlendirme formu ve staj yeri anketi"
+      ],
+      "donemler": "Bölüm sayfalarına göre esas olarak yaz tatili; Elektrik-Elektronik Müh. yaz ve kış tatillerini de sayıyor. Maden Müh. zorunlu stajı yalnız yaz döneminde kabul ediyor.",
+      "teslim": "Bölüme göre değişiyor: Elektrik-Elektronik Müh. raporu ve formları 30 Ekim'e kadar ODTÜClass'a yükletiyor; Maden Müh. ve Psikoloji izleyen güz döneminde ODTÜClass/Turnitin ile teslim istiyor; İnşaat Müh. özet formları ve raporu dönem başında teslim alıyor.",
+      "notlar": [
+        "Elektrik-Elektronik Müh.: OHS101 ve OHS301 geçilmeden yapılan staj EE300/EE400'e sayılmıyor; rapor benzerlik oranı %20'yi aşarsa reddediliyor.",
+        "Maden Müh.: rapor benzerlik oranı %25'i aşarsa değerlendirilmiyor; aynı yaz iki staj yapılırsa en az bir gün ara olmalı.",
+        "İnşaat Müh.: her gün için imzalı özet formu olmayan rapor kabul edilmiyor."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "PDB – Zorunlu stajda SGK uygulama süreci (Ocak 2009)",
+          "url": "https://pdb.metu.edu.tr/system/files/formlar/digerformlar/sgk_bilgilendirme.pdf"
+        },
+        {
+          "etiket": "İnşaat Mühendisliği – Summer Practice",
+          "url": "https://ce.metu.edu.tr/en/summer-practice"
+        },
+        {
+          "etiket": "Maden Mühendisliği – Yaz Stajı Süreçlerinin Uygulama Usul ve Esasları (Ekim 2022)",
+          "url": "https://mine.metu.edu.tr/tr/system/files/yaz_staji_sureclerinin_uygulama_usul_ve_esaslari.pdf"
+        },
+        {
+          "etiket": "Elektrik-Elektronik Mühendisliği – Summer Practice",
+          "url": "https://eee.metu.edu.tr/summer-practice"
+        },
+        {
+          "etiket": "Elektrik-Elektronik Mühendisliği – Summer Practice Steps",
+          "url": "https://eee.metu.edu.tr/summer-practice/steps"
+        },
+        {
+          "etiket": "Psikoloji – Lisans Programı Yaz Stajı Yönergesi",
+          "url": "https://psy.metu.edu.tr/tr/system/files/PDFLER/yaz_staji_yonergesi.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "dokuz-eylul-universitesi",
+      "universite": "Dokuz Eylül Üniversitesi",
+      "kisaAd": "Dokuz Eylül Üniversitesi",
+      "sehir": "İzmir",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "Dokuz Eylül Üniversitesi Uygulamalı Eğitimler Yönergesi",
+        "url": "https://ogrenci.deu.edu.tr/dokuz-eyluel-ueniversitesi-oegrenci-staj-yoenergesi/",
+        "tarih": "Senato 19.08.2021 (585/26) kabul; bazı maddeler 14.05.2026 kararıyla değişti"
+      },
+      "stajBirimi": {
+        "ad": "Birim Uygulamalı Eğitimler Komisyonu (her fakültede); Mühendislik Fakültesinde Fakülte Staj Komisyonu ve bölüm staj komisyonları",
+        "url": "https://eng.deu.edu.tr/tr/staj-islemleri/"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi (genel)",
+          "staj": "Fakülte dışı stajlar toplam en az 6, en çok 16 hafta (1 hafta = 5 iş günü); staj sayısı bölüm uygulama esaslarında",
+          "url": "https://eng.deu.edu.tr/yonetmelik/Staj_Yonergesi.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi – Bilgisayar Mühendisliği",
+          "staj": "Toplam en az 60 iş günü; en az 20 iş günü yazılım, en az 10 iş günü donanım/ağ alanında; en çok 4 parça, her parça en az 10 iş günü",
+          "url": "https://ceng.deu.edu.tr/staj-uygulama-esaslari/"
+        },
+        {
+          "ad": "İktisadi ve İdari Bilimler Fakültesi",
+          "staj": "Zorunlu değil, isteğe bağlı staj; 2026 yazı için en az 20, en fazla 30 gün, tek seferde",
+          "url": "https://iibf.deu.edu.tr/2026-yaz-donemi-staj-basvurulari/27579/"
+        }
+      ],
+      "surec": [
+        "Staj yerini öğrenci kendisi bulur; bölüm staj komisyonu uygunluğa karar verir (MF)",
+        "Öğrenci Staj Başvuru ve Kabul Formu üç nüsha hazırlanır, komisyon ve kurum onayı alınır (MF)",
+        "Onaylı form staj başlangıcından en az 7 gün önce bölüm aracılığıyla Öğrenci İşleri Birimine verilir (MF)",
+        "Öğrenci İşleri listedeki öğrencilerin SGK girişini yapar (MF)",
+        "Staj bitince defter, sonraki yarıyılın ilk 30 gününde bölüm staj komisyonuna teslim edilir (MF)",
+        "İİBF isteğe bağlı stajında belgeler başlangıçtan en geç 7 gün önce fakülte birimine elden ya da e-postayla verilir; SGK işe giriş bildirgesi e-postayla gelir, öğrenci kuruma iletir"
+      ],
+      "sigorta": {
+        "ozet": "Üniversite yönergesine göre sigortalama işlerini dekan/müdür yürütür. Mühendislik Fakültesinde Öğrenci İşleri SGK girişini yapar; onaylı form en az 7 gün önce verilir. Bilgisayar Mühendisliği SGK girişi için listenin en az 7 gün önce verilmesini ister. Devamsızlık nedeniyle uzayan günlerin ek sigorta gideri öğrenciye aittir.",
+        "url": "https://eng.deu.edu.tr/yonetmelik/Staj_Yonergesi.pdf"
+      },
+      "belgeler": [
+        "Uygulamalı eğitim (staj) kabul formu",
+        "Staj defteri / uygulamalı eğitim dosyası",
+        "İşletme değerlendirme formu",
+        "İİBF isteğe bağlı staj için: başvuru formu, kimlik fotokopisi, e-Devlet SGK SPAS müstehaklık belgesi, kabul belgesi, 4. sınıflar için transkript"
+      ],
+      "donemler": "Esas olarak yarıyıl ve yaz tatili; üniversite yönergesine göre dönem içi, yaz okulu ve sınav döneminde de haftada en az 3 gün ve ders/sınav olmayan günlerde yapılabilir. MF yönergesine göre en erken bütünlemelerin bitiminden sonraki ilk iş günü başlar. İİBF 2026 yazı: 1 Temmuz – 11 Eylül 2026.",
+      "teslim": "MF: staj defteri, stajın bittiği dönemden sonraki yarıyılın ilk 30 günü içinde bölüm staj komisyonuna; istenen düzeltme bir ay içinde yapılmazsa staj reddedilir.",
+      "notlar": [
+        "MF yönergesine göre cumartesi normalde iş günü sayılmaz; işyeri cumartesi çalışıyorsa sayılır. Resmî ve dini bayramlar sayılmaz.",
+        "Bilgisayar Mühendisliğinde cumartesi, işyeri belgelerse iş günü sayılır; aynı kurumda toplam en fazla 8 hafta staj yapılabilir.",
+        "İİBF'de ilk staj süresinde tamamlanmazsa ikinci staj hakkı kullanılamaz; sigorta girişi yapılmış staj iptal edilecekse 7 gün içinde dilekçe verilmelidir.",
+        "Mühendislik Fakültesi Öğrenci Staj Yönergesi 2018 tarihli (Senato 20.03.2018, 483/13); üniversite yönergesi 2021'de geldi, fakülte metninin güncel olup olmadığı fakülte sayfasında belirtilmiyor."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "DEÜ Uygulamalı Eğitimler Yönergesi",
+          "url": "https://ogrenci.deu.edu.tr/dokuz-eyluel-ueniversitesi-oegrenci-staj-yoenergesi/"
+        },
+        {
+          "etiket": "DEÜ Mühendislik Fakültesi Öğrenci Staj Yönergesi (2018)",
+          "url": "https://eng.deu.edu.tr/yonetmelik/Staj_Yonergesi.pdf"
+        },
+        {
+          "etiket": "DEÜ MF Staj İşlemleri sayfası",
+          "url": "https://eng.deu.edu.tr/tr/staj-islemleri/"
+        },
+        {
+          "etiket": "DEÜ Bilgisayar Mühendisliği Staj Uygulama Esasları",
+          "url": "https://ceng.deu.edu.tr/staj-uygulama-esaslari/"
+        },
+        {
+          "etiket": "DEÜ İİBF 2026 Yaz Dönemi Staj Başvuruları duyurusu",
+          "url": "https://iibf.deu.edu.tr/2026-yaz-donemi-staj-basvurulari/27579/"
+        },
+        {
+          "etiket": "DEÜ YBS staj sayfası",
+          "url": "https://ybs.deu.edu.tr/staj/"
+        }
+      ]
+    },
+    {
+      "slug": "ege-universitesi",
+      "universite": "Ege Üniversitesi",
+      "kisaAd": "Ege Üniversitesi",
+      "sehir": "İzmir",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "bolum",
+      "stajBirimi": {
+        "ad": "Bölüm Staj Komisyonları; sözleşme ve sigorta için Dekanlık Öğrenci İşleri",
+        "url": "https://me.ege.edu.tr/files/me/icerik/Staj_prosedurleri_12022026.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi – Makine Mühendisliği Bölümü",
+          "staj": "Zorunlu Staj-I ve Staj-II, her biri fiilen en az 20 iş günü",
+          "url": "https://me.ege.edu.tr/files/me/icerik/Staj_prosedurleri_12022026.pdf"
+        },
+        {
+          "ad": "Kimya Mühendisliği Bölümü (kaynakta fakülte adı yazmıyor)",
+          "staj": "İki zorunlu staj, her biri 20 iş günü (toplam 40); 2. ve 3. sınıf sonunda",
+          "url": "https://chemeng.ege.edu.tr/files/chemeng/icerik/Staj bilgilendirme 2024_25.pdf"
+        },
+        {
+          "ad": "Çeşme Turizm Fakültesi",
+          "staj": "Yönergede toplam 40 iş günü yazıyor; 6. yarıyılda staj dersine kaydolanlar için tek seferde 75 gün de geçiyor",
+          "url": "https://turizm.ege.edu.tr/files/turizm/icerik/StajYonergesi17062022.pdf"
+        },
+        {
+          "ad": "Sağlık Bilimleri Fakültesi – Ebelik Bölümü",
+          "staj": "Staj I (4. yarıyıl) ve Staj II (6. yarıyıl), her biri en az 20 iş günü (160 saat)",
+          "url": "https://ebelik.ege.edu.tr/files/ebelik/icerik/uygulamaliegitimyonergesi.pdf"
+        }
+      ],
+      "surec": [
+        "Öğrenci staj yerini kendisi bulur (bölüm komisyonu destek olabilir)",
+        "Başvuru formu işverene ve bölüm staj komisyonuna onaylatılır (Makine Müh.: formu transkriptle e-postayla gönderir)",
+        "Başvuru ve sigorta belgeleri başlangıçtan önce teslim edilir: Makine Müh. en az 20 gün, Kimya Müh. en geç 15 gün önce",
+        "Staj sözleşmesi üç nüsha düzenlenir, bir nüsha dekanlık öğrenci işlerine verilir (Makine Müh.; Kimya Müh.'de ücretli stajda)",
+        "Dekanlık sigorta girişini yapar; SGK belgesi e-Devlet'ten '4A İşe Giriş Çıkış Bildirgesi' ile alınır",
+        "Staj sonunda değerlendirme formu kapalı zarfla, rapor ve anketlerle birlikte bölümün belirttiği sürede teslim edilir"
+      ],
+      "sigorta": {
+        "ozet": "Makine Müh. prosedürüne göre sigortayı dekanlık yapar, giriş başlangıçtan 2 gün önce işlenir, kapsam 20 iş günü (hafta sonlarıyla 30 gün); geç başvuruda sigorta yapılmaz; yurt dışı stajlar sigortalanmaz. Kimya Müh.'e göre primi SKS Daire Başkanlığı öder, yalnız 20 iş günü sigortalanır, evrak en geç 15 gün önce teslim edilir.",
+        "url": "https://me.ege.edu.tr/files/me/icerik/Staj_prosedurleri_12022026.pdf"
+      },
+      "belgeler": [
+        "Staj başvuru formu (işveren onaylı, ıslak imzalı ve kaşeli)",
+        "Güncel transkript (Makine Müh.)",
+        "Staj sözleşmesi (3 nüsha)",
+        "Nüfus cüzdanı ve öğrenci kimliği fotokopisi / öğrenci belgesi (Kimya Müh.)",
+        "SGK giriş belgesi (e-Devlet)",
+        "Staj değerlendirme formu (kapalı zarf), öğrenci ve işveren anketleri",
+        "Staj raporu",
+        "Stajyer provizyon belgesi ve devam çizelgesi (Çeşme Turizm Fak.)"
+      ],
+      "donemler": "Makine Müh.: bahar finallerinin bitişi ile güz açılışı arası; eğitim döneminde yalnız staj dışında dersi kalmayan ve o yıl mezun olabilecek öğrenciler. Kimya Müh.: 2025 için üç yaz dönemi ilan edilmiş. Çeşme Turizm Fak.: ders ve sınav dönemleri dışında, koşullar uygunsa dönem içinde haftada en az üç gün.",
+      "teslim": "Makine Müh.: değerlendirme formu en geç Eylül'ün son iş günü staj komisyonuna elden, rapor firma yetkilisince kurumsal e-postayla Ekim'in son iş gününe kadar. Kimya Müh.: rapor staj bitiminden en geç 2 hafta içinde staj danışmanına. Çeşme Turizm Fak.: rapor, değerlendirme formu ve devam çizelgesi staj bitiminden 10 gün içinde Staj Bürosu'na.",
+      "notlar": [
+        "Makine Müh.: firma çalışıyorsa cumartesi staj yapılabilir, pazar yapılamaz; resmî tatil ve kapalı günler sayılmaz, bitiş uzatılır; taranmış değerlendirme formu geçersiz.",
+        "Çeşme Turizm Fak.: haftada 6 iş günü sayılıyor (cumartesi dahil), çalışılan resmî tatil ve bayram günleri staj günü sayılıyor; fazla mesai ve gece vardiyası ek gün sayılmıyor.",
+        "Kimya Müh.: her iki staj da tek işyerinde tamamlanmalı; mazeretsiz devamsızlık stajı iptal ettiriyor.",
+        "Ebelik: gönüllü stajlarda SGK işlemi yapılmıyor; iş sağlığı ve güvenliği sertifikası stajdan önce alınmalı."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Makine Mühendisliği – Staj Prosedürleri (rev. 12.02.2026)",
+          "url": "https://me.ege.edu.tr/files/me/icerik/Staj_prosedurleri_12022026.pdf"
+        },
+        {
+          "etiket": "Kimya Mühendisliği – Staj bilgilendirme 2024-25",
+          "url": "https://chemeng.ege.edu.tr/files/chemeng/icerik/Staj bilgilendirme 2024_25.pdf"
+        },
+        {
+          "etiket": "Çeşme Turizm Fakültesi Staj Yönergesi",
+          "url": "https://turizm.ege.edu.tr/files/turizm/icerik/StajYonergesi17062022.pdf"
+        },
+        {
+          "etiket": "Sağlık Bilimleri Fakültesi Ebelik Bölümü Uygulamalı Eğitimler Yönergesi",
+          "url": "https://ebelik.ege.edu.tr/files/ebelik/icerik/uygulamaliegitimyonergesi.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "cukurova-universitesi",
+      "universite": "Çukurova Üniversitesi",
+      "kisaAd": "Çukurova Üniversitesi",
+      "sehir": "Adana",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "Çukurova Üniversitesi Uygulamalı Eğitimler Yönergesi",
+        "url": "https://cmfmakine.cu.edu.tr/storage/anamenu_icerikleri/Belgeler/Staj%20Evraklar%C4%B1/%C3%87.%C3%9C%20Uygulamal%C4%B1%20E%C4%9Fitimler%20Y%C3%B6nergesi.pdf",
+        "tarih": "Senato 22.02.2022, 06/07 sayılı karar"
+      },
+      "stajBirimi": {
+        "ad": "Bölüm staj komisyonları/danışmanları; sigortalama işlemleri dekanlık/müdürlük (İnşaat Mühendisliği'nde Dekanlık Staj Bürosu)",
+        "url": "https://cmfmakine.cu.edu.tr/storage/anamenu_icerikleri/Belgeler/Staj%20Evraklar%C4%B1/%C3%87.%C3%9C%20Uygulamal%C4%B1%20E%C4%9Fitimler%20Y%C3%B6nergesi.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik-Mimarlık Fakültesi – Bilgisayar Mühendisliği Bölümü",
+          "staj": "İki staj, her biri 20 iş günü; ayrı dönemlerde",
+          "url": "https://bmb.cu.edu.tr/storage/belgeler/formlar/Staj_Yonergesi.pdf"
+        },
+        {
+          "ad": "İnşaat Mühendisliği Bölümü (2026 yaz stajı uygulama ilkeleri)",
+          "staj": "Her staj 20 iş günü, tek seferde ve bölünmeden; 1. devre (şantiye) 4. yarıyıldan sonra, 2. devre (şantiye veya büro) 6. yarıyıldan sonra; yaz döneminde yalnız bir staj",
+          "url": "https://imb.cu.edu.tr/storage/staj%202025/staj2026/Yaz%20%20Staj%C4%B1%20Uygulama%20Uygulama%20I%CC%87lkeleri%20-BilgilendirmeToplant%C4%B1s%C4%B1.pdf"
+        },
+        {
+          "ad": "Kozan İşletme Fakültesi – Turizm İşletmeciliği",
+          "staj": "Zorunlu staj 'Mesleki Uygulama' dersi olarak 14 hafta (bir yarıyıl), 8. yarıyıl bahar döneminde; isteğe bağlı yaz stajı 30-60 iş günü",
+          "url": "https://kozanif.cu.edu.tr/storage/Y%C3%B6netmelik%20ve%20Y%C3%B6nergeler/Kozan%20%C4%B0%C5%9Fletme%20Fak%C3%BCltesi%20Staj%20Y%C3%B6nergesi.pdf"
+        }
+      ],
+      "surec": [
+        "Staj yeri bilgi formu ilan edilen süre içinde danışmana onaylatılır; onaysız başlanan staj başarısız sayılır (Bilgisayar Mühendisliği)",
+        "İnşaat Mühendisliği'nde işyeri ve SGK işlemleri başvuru formu işyerine imzalatılıp danışmana onaylatılır, belgeler Dekanlık Staj Bürosuna şahsen verilir",
+        "Staj başladıktan sonra stajda ilk üç gün içinde işletme değiştirilebilir (yönerge)",
+        "Staj sonunda staj defteri/raporu ve kapalı zarfta değerlendirme formu bölüme teslim edilir",
+        "Değerlendirme görüşmesi/mülakat yapılır; katılmayan öğrenci başarısız sayılır"
+      ],
+      "sigorta": {
+        "ozet": "Yönergeye göre sigortalama işlemlerini dekan veya müdür yürütür; kaç gün önce belge istendiği yönergede yazmıyor. İnşaat Mühendisliği'nde işlemler Dekanlık Staj Bürosuna başvuruyla başlar; işyerinde zaten sigortalı olan formu doldurmaz; yurt dışı stajda sigorta yapılmaz. Kozan İşletme Fakültesinde zorunlu stajda primi üniversite yatırır, başvuru ve sigorta evrakı başlangıçtan en az 30 gün önce bölüme verilir.",
+        "url": "https://cmfmakine.cu.edu.tr/storage/anamenu_icerikleri/Belgeler/Staj%20Evraklar%C4%B1/%C3%87.%C3%9C%20Uygulamal%C4%B1%20E%C4%9Fitimler%20Y%C3%B6nergesi.pdf"
+      },
+      "belgeler": [
+        "Uygulamalı eğitim/staj kabul formu",
+        "Staj yeri bilgi formu",
+        "İşyeri ve SGK işlemleri başvuru formu (İnşaat Mühendisliği)",
+        "Staj defteri / staj raporu",
+        "İşletme (staj) değerlendirme formu, kapalı kaşeli zarfta",
+        "Ücretli stajda İşsizlik Fonu Katkısı Formu (İnşaat Mühendisliği)",
+        "SGK provizyon (müstehaklık) belgesi, nüfus cüzdanı fotokopisi, ikamet belgesi, 2 fotoğraf (Kozan İşletme Fakültesi)"
+      ],
+      "donemler": "Yönergeye göre stajlar yarıyıl veya yaz tatiline denk gelen aylarda; olmuyorsa eğitim dönemi, yaz okulu veya sınav dönemlerinde haftada en az üç gün ve ders/sınav günlerine denk gelmeden.",
+      "teslim": "Yönergede süre yok. İnşaat Mühendisliği: staj defteri ve kapalı zarftaki değerlendirme fişi, 2026-2027 güz dönemi başından itibaren iki hafta içinde ilgili danışmana imza karşılığı. Bilgisayar Mühendisliği: Bölüm Kurulunun ilan ettiği tarihe kadar bölüm başkanlığına; geç teslim başarısız sayılır.",
+      "notlar": [
+        "Bilgisayar Mühendisliği'nde haftada 5 iş günü esas; işletme cumartesi/pazar çalışıyorsa ve belgelenirse o işletmenin iş günleri esas alınır",
+        "İnşaat Mühendisliği'nde staj pazartesi-cuma, haftada en fazla 5 gün; yaz okulunda ders alan yaz stajı yapamaz",
+        "İnşaat Mühendisliği'nde belgeler ıslak imzalı olmalı; fotokopi, faks, dijital çıktı kabul edilmiyor",
+        "İş kazası aynı gün bölüme bildirilir (yönerge)"
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Ç.Ü. Uygulamalı Eğitimler Yönergesi (Makine Mühendisliği sitesindeki kopya)",
+          "url": "https://cmfmakine.cu.edu.tr/storage/anamenu_icerikleri/Belgeler/Staj%20Evraklar%C4%B1/%C3%87.%C3%9C%20Uygulamal%C4%B1%20E%C4%9Fitimler%20Y%C3%B6nergesi.pdf"
+        },
+        {
+          "etiket": "Bilgisayar Mühendisliği Staj Yönergesi",
+          "url": "https://bmb.cu.edu.tr/storage/belgeler/formlar/Staj_Yonergesi.pdf"
+        },
+        {
+          "etiket": "İnşaat Mühendisliği 2026 Yaz Stajı Uygulama İlkeleri",
+          "url": "https://imb.cu.edu.tr/storage/staj%202025/staj2026/Yaz%20%20Staj%C4%B1%20Uygulama%20Uygulama%20I%CC%87lkeleri%20-BilgilendirmeToplant%C4%B1s%C4%B1.pdf"
+        },
+        {
+          "etiket": "Kozan İşletme Fakültesi Staj Yönergesi",
+          "url": "https://kozanif.cu.edu.tr/storage/Y%C3%B6netmelik%20ve%20Y%C3%B6nergeler/Kozan%20%C4%B0%C5%9Fletme%20Fak%C3%BCltesi%20Staj%20Y%C3%B6nergesi.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "akdeniz-universitesi",
+      "universite": "Akdeniz Üniversitesi",
+      "kisaAd": "Akdeniz Üniversitesi",
+      "sehir": "Antalya",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "Akdeniz Üniversitesi Lisans Eğitimi Yapan Programlar İçin Birim İçi/Dışı Uygulama Yönergesi",
+        "url": "https://webis.akdeniz.edu.tr/uploads/1030/content/Birim%20%C4%B0%C3%A7i-D%C4%B1%C5%9F%C4%B1%20Uygulama%20Y%C3%B6nergesi.pdf",
+        "tarih": "Senato 28.05.2010 (10/87); değişiklikler 10.02.2012 ve 19.08.2015"
+      },
+      "stajBirimi": {
+        "ad": "Bölüm (Birim Dışı Uygulama) Staj Komisyonları; sigorta için fakülte Mali İşler/Staj Birimi",
+        "url": "https://webis.akdeniz.edu.tr/uploads/1112/content/Staj%20Son_2026/STAJ%20S%C3%9CRE%C3%87%20%C3%87%C4%B0ZELGES%C4%B0.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi – Makine Mühendisliği Bölümü",
+          "staj": "45 iş günü: 25 iş günü temel, 20 iş günü meslek birim dışı uygulaması",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1112/content/Staj%20Son_2026/Birim%20D%C4%B1%C5%9F%C4%B1%20Uygulama%20Esaslar%C4%B1.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi – Çevre Mühendisliği Bölümü",
+          "staj": "Toplam en az 60 iş günü, iki dönemde 30'ar iş günü (uygulama stajı 4. yarıyıldan, büro stajı 6. yarıyıldan sonra); bir kurumda en az 15 iş günü",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1114/content/E101-01_Rev03_birim-disi-uygulama-staj-esaslari.pdf"
+        },
+        {
+          "ad": "Mimarlık Fakültesi",
+          "staj": "Her staj 20 iş günü; Mimarlık 3 staj, İç Mimarlık 2 staj, Peyzaj Mimarlığı ve Şehir ve Bölge Planlama tek staj, iki aşamalı",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1107/content/birim-d%C4%B1s%C4%B1-staj-ilkeleri-2026/2026_staj%20ilkeleri.pdf"
+        },
+        {
+          "ad": "İktisadi ve İdari Bilimler Fakültesi",
+          "staj": "Zorunlu staj yok; isteğe bağlı yaz stajı en az 20, en fazla 40 iş günü (IV. ve VI. yarıyıl sonunda; 2026'da 06.07–30.08)",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1171/content/(2025-2026)%20%C4%B0ste%C4%9Fe%20Ba%C4%9Fl%C4%B1%20Staj%20%C3%96nemli%20Hususlar.pdf"
+        }
+      ],
+      "surec": [
+        "Staj yerini öğrenci bulur; bölüm uygun görürse kabul eder",
+        "Makine Mühendisliği'nde başvuru dilekçesi ve staj başvuru çizelgesi işletmeye, sonra staj komisyonu üyesine imzalatılır",
+        "Çizelge sigorta işlemleri için fakülte Mali İşler birimine verilir; başvurular başlangıçtan en az 10 gün önce tamamlanır",
+        "Sigorta girişi yapılmadan başlanan günler stajdan sayılmaz",
+        "Staj boyunca günlük defter tutulur, puantaj işyerine onaylatılır",
+        "Defter ve kapalı zarftaki işyeri değerlendirme formu bölüme teslim edilir/yüklenir",
+        "Sözlü (gerekirse uygulamalı) sınavla değerlendirilir; başarısız olan işyerini değiştirerek stajı yeniler"
+      ],
+      "sigorta": {
+        "ozet": "Üniversite geneli yönergede sigorta hükmü yok. Fakülte belgelerine göre işlemleri fakülte Mali İşler birimi yürütür ve primi üniversite öder. Makine Mühendisliği'nde başvuru en az 10 gün önce; Çevre Mühendisliği'nde zorunlu staj çizelgesi stajdan en geç 10 gün önce Mali İşler'e; İİBF isteğe bağlı stajında işe giriş başlangıçtan 1 iş günü önce yapılır ve SPAS müstehaklık belgesi istenir.",
+        "url": "https://webis.akdeniz.edu.tr/uploads/1112/content/Staj%20Son_2026/STAJ%20S%C3%9CRE%C3%87%20%C3%87%C4%B0ZELGES%C4%B0.pdf"
+      },
+      "belgeler": [
+        "Staj başvuru formu/dilekçesi",
+        "Zorunlu (birim dışı uygulama) staj çizelgesi",
+        "Staja kabul belgesi (Mimarlık Fakültesi)",
+        "Puantaj formu/cetveli",
+        "Staj (uygulama) defteri",
+        "Kapalı zarfta işyeri değerlendirme formu",
+        "e-Devlet SPAS müstehaklık belgesi, nüfus cüzdanı fotokopisi, stajyer yükümlülükleri formu (İİBF)"
+      ],
+      "donemler": "Fakülte esaslarına göre ders ve sınav dönemleri dışında (bahar sınavları sonu ile güz dersleri arası, güz sınavları sonu ile bahar dersleri arası); Makine Mühendisliği'nde komisyon onayıyla dönem içinde de yapılabilir; yaz okulunda ders alan yazın staj yapamaz.",
+      "teslim": "Yönergede gün yok; defter ve kapalı zarf çalışma bitince öğrencinin birimine verilir. Makine Mühendisliği: PDF olarak staj bitiminden itibaren 15 gün içinde bölüm sitesindeki teslim bağlantısına, kabul edilen evrak sonuçtan sonra 15 gün içinde bölüm sekreterliğine. Çevre Mühendisliği: rapor yarıyılın ilk gününden sonra 15 gün içinde komisyona. Mimarlık: staj dosyası güz yarıyılının ilk 2 haftasında komisyona, puantaj staj bitiminden 5 gün içinde Staj Birimine.",
+      "notlar": [
+        "Asgari süreyi üniversite yönergesi değil her bölüm belirler",
+        "İİBF isteğe bağlı stajında hafta sonu ve resmî tatiller sayılmaz",
+        "Çevre Mühendisliği'nde Turnitin benzerliği %25'in üstündeki raporlar değerlendirilmez",
+        "Puantaj veya evrak süresinde teslim edilmezse staj geçersiz sayılır (Makine, Çevre, Mimarlık)"
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Birim İçi/Dışı Uygulama Yönergesi",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1030/content/Birim%20%C4%B0%C3%A7i-D%C4%B1%C5%9F%C4%B1%20Uygulama%20Y%C3%B6nergesi.pdf"
+        },
+        {
+          "etiket": "Makine Mühendisliği Birim Dışı Uygulama Esasları (2026)",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1112/content/Staj%20Son_2026/Birim%20D%C4%B1%C5%9F%C4%B1%20Uygulama%20Esaslar%C4%B1.pdf"
+        },
+        {
+          "etiket": "Makine Mühendisliği Staj Süreç Çizelgesi",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1112/content/Staj%20Son_2026/STAJ%20S%C3%9CRE%C3%87%20%C3%87%C4%B0ZELGES%C4%B0.pdf"
+        },
+        {
+          "etiket": "Çevre Mühendisliği Birim Dışı Uygulama (Staj) Esasları (21.02.2022)",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1114/content/E101-01_Rev03_birim-disi-uygulama-staj-esaslari.pdf"
+        },
+        {
+          "etiket": "Mimarlık Fakültesi Birim Dışı Uygulama (Staj) İlkeleri (20.04.2026)",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1107/content/birim-d%C4%B1s%C4%B1-staj-ilkeleri-2026/2026_staj%20ilkeleri.pdf"
+        },
+        {
+          "etiket": "İİBF 2025-2026 İsteğe Bağlı Staj Önemli Hususlar",
+          "url": "https://webis.akdeniz.edu.tr/uploads/1171/content/(2025-2026)%20%C4%B0ste%C4%9Fe%20Ba%C4%9Fl%C4%B1%20Staj%20%C3%96nemli%20Hususlar.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "bursa-uludag-universitesi",
+      "universite": "Bursa Uludağ Üniversitesi",
+      "kisaAd": "Bursa Uludağ Üniversitesi",
+      "sehir": "Bursa",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "Bursa Uludağ Üniversitesi Uygulamalı Eğitimler Yönergesi",
+        "url": "https://uludag.edu.tr/dosyalar/mmf/uygulamali_egitimler_yonergesi.pdf",
+        "tarih": "Senato 07.04.2022 kabul ve yürürlük"
+      },
+      "stajBirimi": {
+        "ad": "Birim Uygulamalı Eğitimler Komisyonu; bölüm staj komisyonları",
+        "url": "https://uludag.edu.tr/dosyalar/mmf/uygulamali_egitimler_yonergesi.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi – İnşaat Mühendisliği",
+          "staj": "Mezuniyet için en az 60 iş günü (şantiye veya büro); bitirme durumunda olmayan bir takvim yılında en fazla 45 iş günü yapabilir",
+          "url": "https://uludag.edu.tr/dosyalar/insaat/Menuler/Lisans/staj/insaat_muh_bolumu_staj_ilkeleri.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi – Elektrik-Elektronik Mühendisliği",
+          "staj": "II. ve III. grup stajları 30'ar iş günü, toplam 60 iş günü; tek staj en az 20 iş günü",
+          "url": "https://uludag.edu.tr/dosyalar/eem/Dosyalar/2021_2022_Yaz/staj_uygulama_ilkeleri_guncell.pdf"
+        },
+        {
+          "ad": "İktisadi ve İdari Bilimler Fakültesi",
+          "staj": "Zorunlu değil, isteğe bağlı; kesintisiz 20 iş günü, eğitim boyunca en az 1, en fazla 2 kez (2011 yönergesi)",
+          "url": "https://www.uludag.edu.tr/uploads/5/yonetmelik_yonerge/yonergeler/yonerge38.pdf"
+        }
+      ],
+      "surec": [
+        "Öğrenci staj yerini kendisi bulur (bölüm yer bulmakla yükümlü değil)",
+        "Zorunlu staj formu üç nüsha hazırlanıp işyerine imzalatılır (Bilgisayar Müh.)",
+        "SGK işlemleri için formlar staj başlangıcından en az 10 gün önce bölüm staj komisyonu üyesine verilir (Bilgisayar Müh.)",
+        "SGK için e-Devlet müstehaklık belgesi alınır",
+        "Staj defteri başlamadan önce alınır; sayfaları yetkili mühendise onaylatılır",
+        "Defter ve kapalı zarfta sicil belgesi komisyona teslim edilir; mülakat staj döneminden sonra duyurulur"
+      ],
+      "sigorta": {
+        "ozet": "Üniversite yönergesine göre öğrenciler iş kazası, meslek hastalığı ve hastalık sigortasına tabi, primleri ilgili birim öder; ne kadar önce yapılacağı yönergede yazmıyor. Bilgisayar Mühendisliği SGK formlarının en az 10 gün önce komisyona verilmesini ve e-Devlet müstehaklık belgesini istiyor; sigortayı staj yeri yapacaksa komisyona bildirilmeli.",
+        "url": "https://www.uludag.edu.tr/bm/staj-10098"
+      },
+      "belgeler": [
+        "Uygulamalı eğitim (zorunlu staj) başvuru formu",
+        "Uygulamalı eğitim ücretleri işsizlik fonu katkısı formu",
+        "e-Devlet SGK müstehaklık belgesi",
+        "Staj defteri",
+        "Staj sicil belgesi (kapalı zarfta)",
+        "Staj anket formu (EEM)",
+        "Cumartesi çalışır belgesi (cumartesi staj yapılıyorsa)"
+      ],
+      "donemler": "Esas olarak yarıyıl veya yaz tatili; sınav ve ders günlerinde staj yapılamaz (üniversite yönergesi). EEM'de dönem içi staj haftada 3 gün (çarşamba-cuma), dönem dışı staj haftada 5 gün. Bahar döneminde ders alan öğrenci yaz stajına en erken bütünleme haftasından sonra başlar (Bilgisayar Müh.).",
+      "teslim": "İnşaat Mühendisliğinde defter staj bitiminden sonraki 30 gün içinde komisyon üyesine; EEM'de defter ve sicil belgesi ilan edilen son tarihten önce imza karşılığı komisyona. Dosya eksikleri 15 iş günü içinde tamamlanır (üniversite yönergesi).",
+      "notlar": [
+        "Cumartesi: EEM'de yalnız dönem dışı stajda ve işyeri cumartesi tam gün çalışıyorsa, imzalı belgeyle sayılır; Bilgisayar Mühendisliğinde cumartesi çalışır belgesi deftere eklenir.",
+        "Üniversite yönergesine göre staj en az 20 iş günüdür, süreyi birim belirler.",
+        "EEM'de aynı işletmede en fazla 30 iş günü staj yapılabilir.",
+        "İnşaat Mühendisliğinde küçük bakım-onarım işlerinde yapılan staj kabul edilmez; dönem dışı staj 4. yarıyıl sonundan itibaren yapılabilir."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "BUÜ Uygulamalı Eğitimler Yönergesi (Senato 07.04.2022)",
+          "url": "https://uludag.edu.tr/dosyalar/mmf/uygulamali_egitimler_yonergesi.pdf"
+        },
+        {
+          "etiket": "BUÜ Mühendislik Fakültesi staj sayfası",
+          "url": "https://www.uludag.edu.tr/mmf/staj-8135"
+        },
+        {
+          "etiket": "BUÜ İnşaat Müh. staj ilkeleri",
+          "url": "https://uludag.edu.tr/dosyalar/insaat/Menuler/Lisans/staj/insaat_muh_bolumu_staj_ilkeleri.pdf"
+        },
+        {
+          "etiket": "BUÜ EEM staj uygulama ilkeleri",
+          "url": "https://uludag.edu.tr/dosyalar/eem/Dosyalar/2021_2022_Yaz/staj_uygulama_ilkeleri_guncell.pdf"
+        },
+        {
+          "etiket": "BUÜ Bilgisayar Müh. staj sayfası",
+          "url": "https://www.uludag.edu.tr/bm/staj-10098"
+        },
+        {
+          "etiket": "UÜ İİBF Öğrenci Staj Yönergesi (Senato 20.05.2011)",
+          "url": "https://www.uludag.edu.tr/uploads/5/yonetmelik_yonerge/yonergeler/yonerge38.pdf"
+        },
+        {
+          "etiket": "BUÜ Maliye Bölümü staj sayfası",
+          "url": "https://uludag.edu.tr/maliye/konu/view?id=8565&title=staj"
+        }
+      ]
+    },
+    {
+      "slug": "ataturk-universitesi",
+      "universite": "Atatürk Üniversitesi",
+      "kisaAd": "Atatürk Üniversitesi",
+      "sehir": "Erzurum",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "Atatürk Üniversitesi Uygulamalı Eğitimler Yönergesi",
+        "url": "https://atauni.edu.tr/muhendislik-fakultesi/wp-content/uploads/sites/2/2020/07/ATATURK-UNIVERSITESI-UYGULAMALI-EGITIMLER-YONERGESI.pdf",
+        "tarih": "Senato 14.01.2022, 1/4 sayılı karar (tarih İİBF Staj Uygulama Esaslarında geçiyor; yönerge metninde yazmıyor)"
+      },
+      "stajBirimi": {
+        "ad": "Bölüm/program staj komisyonları; sigorta girişini Sağlık, Kültür ve Spor Daire Başkanlığı yapar",
+        "url": "https://atauni.edu.tr/muhendislik-fakultesi/wp-content/uploads/sites/2/2020/07/ATATURK-UNIVERSITESI-UYGULAMALI-EGITIMLER-YONERGESI.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "İktisadi ve İdari Bilimler Fakültesi",
+          "staj": "Zorunlu, 20 iş günü; staj dersi 6 AKTS, 4. veya 6. yarıyılda bir kez alınır; eğitim süresince yalnız bir kez staj",
+          "url": "https://atauni.edu.tr/iktisadi-ve-idari-bilimler-fakultesi/wp-content/uploads/sites/64/2023/01/2-IIBF-STAJ-UYGULAMA-ESASLARI.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi – Makine Mühendisliği Bölümü",
+          "staj": "2018 ve sonrası girişliler için 40 iş günü, parçalanamaz",
+          "url": "https://atauni.edu.tr/makine-muhendisligi/wp-content/uploads/sites/136/2020/07/Staj-Yol-Haritasi-Eylul-2024.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi – İnşaat Mühendisliği Bölümü",
+          "staj": "En az 60 iş günü; Staj I ve Staj II her biri en az 30 iş günü; büro stajı en fazla 30 iş günü",
+          "url": "https://eski.atauni.edu.tr/yuklemeler/3c84eefeefb180d0a6d2944337616012.pdf"
+        }
+      ],
+      "surec": [
+        "Yönerge ve bölüm staj esasları okunur, staj yeri seçilir; yer bölüm staj komisyonunca onaylanmalı",
+        "Staj yeri, başlangıçtan en az 30 gün önce bölüm staj komisyonuna bildirilir",
+        "OBS'de staj ön başvurusu en geç başlangıçtan 20 gün önce yapılır",
+        "Staj başvuru formu sırasıyla firma, staj komisyonu ve dekanlığa imzalatılır; OBS'de başvuru tamamlanır",
+        "Formun bir nüshası ve staj taahhütnamesi komisyona teslim edilir",
+        "SKS Daire Başkanlığı sigorta girişini yapar; öğrenci SGK belgesini e-Devlet'ten alıp ilk gün işyerine verir",
+        "Staj boyunca günlük defter tutulur, her sayfa işyeri staj yöneticisince imzalanır",
+        "Staj dosyası ve değerlendirme formu komisyona teslim edilir; komisyon gerekirse mülakat yapar, not 100 üzerinden verilir"
+      ],
+      "sigorta": {
+        "ozet": "İş kazası ve meslek hastalığı sigortası (bakmakla yükümlü olunmayanlara genel sağlık sigortası) primlerini üniversite öder; işlemleri Sağlık, Kültür ve Spor Daire Başkanlığı yürütür. Staj dosyası başlangıçtan en geç 20 gün önce birime verilir; SKS girişi başlangıçtan 2-3 iş günü önce yapılır. Yurt dışı stajda bu sigorta yok.",
+        "url": "https://atauni.edu.tr/saglik-kultur-ve-spor-daire-baskanligi/wp-content/uploads/sites/220/2020/07/Staj-Uygulama-Esaslari.pdf"
+      },
+      "belgeler": [
+        "Zorunlu staj formu / staj başvuru formu (fotoğraflı, birim onaylı)",
+        "Nüfus cüzdanı fotokopisi",
+        "Staj taahhütnamesi",
+        "Staja başlama (SGK) belgesi",
+        "Staj defteri",
+        "Staj değerlendirme formu (işveren)",
+        "İşyeri bilgi formu ve kapalı zarfta staj sicil fişi (Makine Mühendisliği)"
+      ],
+      "donemler": "Esas olarak yarıyıl veya yaz tatili; aynı sürede ve haftada en az üç gün olmak şartıyla eğitim dönemi, yaz okulu veya sınav dönemlerinde de yapılabilir.",
+      "teslim": "Yönergeye göre staj dosyası, stajın bittiğini izleyen akademik yılın ilk 20 iş günü içinde bölüm/program staj komisyonuna. İİBF'de dosya izleyen dönemin ders kayıt haftasından en geç 21 gün önce DBS'ye yüklenir, asıllar dönem başından itibaren 1 ay içinde Fakülte Belge Yönetim Ofisine. Makine Mühendisliği'nde staj bitiminden 1 ay içinde sorumlu staj danışmanına.",
+      "notlar": [
+        "Haftada en fazla 5 iş günü; resmî tatilde staj yok; özel kurumlarda bayramlar dışında cumartesi staj yapılabilir",
+        "SGK sistemine bir öğrenci için ayda yalnız bir staj girilebilir",
+        "İİBF'de telafi edilen günler staj süresinin %20'sini aşamaz; sonuca 5 iş günü içinde itiraz",
+        "Üniversite sigorta primi dışında stajyere ücret ödemez"
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Atatürk Üniversitesi Uygulamalı Eğitimler Yönergesi",
+          "url": "https://atauni.edu.tr/muhendislik-fakultesi/wp-content/uploads/sites/2/2020/07/ATATURK-UNIVERSITESI-UYGULAMALI-EGITIMLER-YONERGESI.pdf"
+        },
+        {
+          "etiket": "İİBF Staj Uygulama Esasları (Fakülte Kurulu 23.11.2022)",
+          "url": "https://atauni.edu.tr/iktisadi-ve-idari-bilimler-fakultesi/wp-content/uploads/sites/64/2023/01/2-IIBF-STAJ-UYGULAMA-ESASLARI.pdf"
+        },
+        {
+          "etiket": "İİBF Öğrenciler için Staj Yol Haritası",
+          "url": "https://atauni.edu.tr/iktisadi-ve-idari-bilimler-fakultesi/wp-content/uploads/sites/64/2023/05/4-Ogrenciler-icin-Staj-Yol-Haritasi.pdf"
+        },
+        {
+          "etiket": "SKS Daire Başkanlığı Staj Uygulama Esasları",
+          "url": "https://atauni.edu.tr/saglik-kultur-ve-spor-daire-baskanligi/wp-content/uploads/sites/220/2020/07/Staj-Uygulama-Esaslari.pdf"
+        },
+        {
+          "etiket": "Makine Mühendisliği Staj Yol Haritası (Eylül 2024)",
+          "url": "https://atauni.edu.tr/makine-muhendisligi/wp-content/uploads/sites/136/2020/07/Staj-Yol-Haritasi-Eylul-2024.pdf"
+        },
+        {
+          "etiket": "İnşaat Mühendisliği Staj Uygulama Esasları (eski site)",
+          "url": "https://eski.atauni.edu.tr/yuklemeler/3c84eefeefb180d0a6d2944337616012.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "eskisehir-osmangazi-universitesi",
+      "universite": "Eskişehir Osmangazi Üniversitesi",
+      "kisaAd": "ESOGÜ",
+      "sehir": "Eskişehir",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "universite",
+      "yonerge": {
+        "ad": "Eskişehir Osmangazi Üniversitesi Uygulamalı Eğitimler Yönergesi",
+        "url": "https://stf.esogu.edu.tr/Storage/stf/Uploads/UYGULAMALI-EĞİTİMLER-YÖNERGESİ[1].pdf",
+        "tarih": "Senato kabulü 09.03.2022"
+      },
+      "stajBirimi": {
+        "ad": "Birim/bölüm Uygulamalı Eğitim Alt Komisyonu (yerleştirme, işyeri onayı, değerlendirme); SGK işlemleri dekanlık/müdürlük",
+        "url": "https://stf.esogu.edu.tr/Storage/stf/Uploads/UYGULAMALI-EĞİTİMLER-YÖNERGESİ[1].pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik-Mimarlık Fakültesi – Elektrik-Elektronik Mühendisliği Bölümü",
+          "staj": "Mezuniyet için toplam 40 iş günü; çift anadalda 20 iş günü; bir işyerinde en fazla 30 iş günü sayılır; ilk staj 4. yarıyıldan sonra",
+          "url": "https://eee.ogu.edu.tr/Storage/ElektrikElektronikMuhendisligiTr/Uploads/EEM_Staj_İlkeleri.pdf"
+        },
+        {
+          "ad": "Turizm Fakültesi – Turizm İşletmeciliği Bölümü",
+          "staj": "75 gün (2021-2022 müfredatına tabi öğrenciler); tek seferde ya da en fazla iki parça; en az 2 yarıyıl tamamlanmış olmalı",
+          "url": "https://tf.ogu.edu.tr/Storage/TurizmFakultesi/Uploads/turizm_fakultesi_staj_yonergesi-(2).pdf"
+        },
+        {
+          "ad": "İktisadi ve İdari Bilimler Fakültesi",
+          "staj": "Staj öğrencinin isteğine bağlı; SGK kapsamında sayılan staj en az 20, en fazla 30 iş günü",
+          "url": "https://iibf.ogu.edu.tr/Storage/IktisadiIdariBilimler/Uploads/Staj-Hakkında-Genel-Bilgiler.pdf"
+        }
+      ],
+      "surec": [
+        "Staj yerini öğrenci kendisi bulur; alt komisyon yerin uygunluğuna karar verir, kontenjanları tercih ve not ortalamasına göre dağıtır",
+        "Yurt dışında staj için alt komisyon onayı gerekir",
+        "İİBF'de: kurum staj başvuru formunu onaylar, öğrenci ıslak imzalı formu bölüme verir",
+        "İİBF'de: belgeler staj başlangıcından en az 5 iş günü önce bölüm sekreterliğine teslim edilir, bölüm SGK girişi için dekanlığa iletir",
+        "Staj sonunda onaylı staj defteri ve staj değerlendirme formu alt komisyona teslim edilir",
+        "Alt komisyon/sorumlu öğretim elemanı değerlendirir; sonuç öğrenci bilgi sisteminde ilan edilir",
+        "Sonuca ilandan sonra 7 iş günü içinde yazılı itiraz yapılabilir"
+      ],
+      "sigorta": {
+        "ozet": "Yönergeye göre 5510 sayılı Kanun kapsamındaki sigorta işlemlerini dekan/müdür yürütür; yönergede kaç gün önce belge istendiği yazmıyor. İİBF'de belgeler başlangıçtan en az 5 iş günü önce bölüme verilir; Elektrik-Elektronik Mühendisliği'nde sigorta başvurusu başlangıçtan en erken 20, en geç 5 iş günü önce yapılır.",
+        "url": "https://iibf.ogu.edu.tr/Storage/IktisadiIdariBilimler/Uploads/Staj-Hakkında-Genel-Bilgiler.pdf"
+      },
+      "belgeler": [
+        "Staj başvuru formu (kurum onaylı, ıslak imzalı)",
+        "Kimlik fotokopisi",
+        "e-Devlet'ten provizyon (müstehaklık) belgesi",
+        "Staj taahhütnamesi",
+        "Onaylı staj defteri",
+        "Staj değerlendirme formu",
+        "Ücretli stajda İşsizlik Fonu Katkısı Bilgi Formu ve banka dekontu (Elektrik-Elektronik Mühendisliği)"
+      ],
+      "donemler": "Genelde yarıyıl veya yaz tatilinde, hafta içi; ders ve sınav günlerine denk gelmemek şartıyla dönem içinde de yapılabilir; yaz okulu ve bütünleme döneminde haftada en az 3 gün olmalı.",
+      "teslim": "Staj defteri ve değerlendirme formu, stajın bittiğini izleyen dönemin ilk 3 haftası içinde Uygulamalı Eğitim Alt Komisyonuna; değerlendirme dönem başından itibaren 2 ay içinde tamamlanır. (Elektrik-Elektronik Mühendisliği'nde evrak, izleyen dönemin başlangıcından sonra en geç 15 gün içinde danışmana.)",
+      "notlar": [
+        "İşyeri cumartesi/pazar çalışıyor ve bu belgelenmişse hafta sonu günleri iş gününe sayılır",
+        "Raporlu devamsızlıkta 5 iş gününe, diğer mazeretlerde 3 iş gününe kadar telafi yapılabilir",
+        "İş kazasında belgeler 1 iş günü içinde bölüme ve alt komisyona bildirilir",
+        "Elektrik-Elektronik Mühendisliği'nde staj defteri İngilizce ve günlük tutulur, her sayfa sorumlu mühendisçe imzalanır"
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "ESOGÜ Uygulamalı Eğitimler Yönergesi (stf.esogu.edu.tr fakülte sitesindeki kopya)",
+          "url": "https://stf.esogu.edu.tr/Storage/stf/Uploads/UYGULAMALI-EĞİTİMLER-YÖNERGESİ[1].pdf"
+        },
+        {
+          "etiket": "Elektrik-Elektronik Mühendisliği Staj İlkeleri",
+          "url": "https://eee.ogu.edu.tr/Storage/ElektrikElektronikMuhendisligiTr/Uploads/EEM_Staj_İlkeleri.pdf"
+        },
+        {
+          "etiket": "Turizm Fakültesi Staj Yönergesi",
+          "url": "https://tf.ogu.edu.tr/Storage/TurizmFakultesi/Uploads/turizm_fakultesi_staj_yonergesi-(2).pdf"
+        },
+        {
+          "etiket": "İİBF Staj Hakkında Genel Bilgiler",
+          "url": "https://iibf.ogu.edu.tr/Storage/IktisadiIdariBilimler/Uploads/Staj-Hakkında-Genel-Bilgiler.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "selcuk-universitesi",
+      "universite": "Selçuk Üniversitesi",
+      "kisaAd": "Selçuk Üniversitesi",
+      "sehir": "Konya",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "bolum",
+      "stajBirimi": {
+        "ad": "Bölüm Staj Komisyonu (Teknoloji Fakültesi örneği); sigorta dağılım listesi bölüm başkanlığı üzerinden dekanlığa",
+        "url": "https://webadmin.selcuk.edu.tr/uploads/Contents/teknoloji-makine_muhendisligi/icerik/56395/Teknoloji%20Fak%C3%BCltesi%20staj_yonerge_2023_638502562332538546.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Teknoloji Fakültesi",
+          "staj": "Toplam 40 iş günü, iki staj (Staj I ve Staj II, her biri en az 20 iş günü); en az iki farklı işletmede ya da aynı işletmenin farklı birimlerinde; ön lisans diplomasıyla ayrılanlar 20 iş günü; en az 4 yarıyıl tamamlanmış olmalı",
+          "url": "https://webadmin.selcuk.edu.tr/uploads/Contents/teknoloji-makine_muhendisligi/icerik/56395/Teknoloji%20Fak%C3%BCltesi%20staj_yonerge_2023_638502562332538546.pdf"
+        },
+        {
+          "ad": "Teknoloji Fakültesi – Bilgisayar Mühendisliği Bölümü (staj rehberi, 16.03.2022)",
+          "staj": "Toplam 60 iş günü, Staj 1 ve Staj 2 her biri 30 iş günü; ikisi aynı işyerinde ama farklı alanlarda yapılabilir",
+          "url": "https://tf.selcuk.edu.tr/dosyalar/files/033001/staj/16032022/Staj_Rehberi_16032022.pdf"
+        },
+        {
+          "ad": "Ziraat Fakültesi",
+          "staj": "40 iş günü; VI. yarıyıl sonunda, ders ve sınav dönemleri dışında",
+          "url": "https://webadmin.selcuk.edu.tr/uploads/contents/ziraat_fakultesi/icerik/23770/Staj%20Yönergesi_639075423333106420.pdf"
+        },
+        {
+          "ad": "Turizm Fakültesi (2026 staj başvuru duyurusu)",
+          "staj": "30 günlük staj; iki staj yapanlar için toplam 60 gün (2026'da 22 Haziran–7 Ağustos / 22 Haziran–11 Eylül aralıkları)",
+          "url": "https://webadmin.selcuk.edu.tr/uploads//contents/turizm/duyuruO/45760/2026 Staj Başvuru İşlemleri_639082090801597253.pdf"
+        }
+      ],
+      "surec": [
+        "Staj dersi seçilir ve danışman onayı alınır (Teknoloji Fakültesi)",
+        "Kurumdan staj kabul belgesi alınır ve bölümün ilan ettiği tarihe kadar Bölüm Staj Komisyonuna verilir",
+        "Komisyon onayı ve SGK kaydından sonra staja başlanır; onaysız başlanan staj geçersizdir",
+        "Staj yeri değişikliği için komisyon onayı gerekir",
+        "Staj sonunda staj raporu bölüm başkanlığına, işyeri değerlendirme formu kapalı 'GİZLİ' zarfla bölüme ulaştırılır",
+        "Ziraat Fakültesinde başvuru staj başlangıcından en az 15 gün önce bölüm başkanlığına yapılır; komisyon yazılı/sözlü sınav yapabilir"
+      ],
+      "sigorta": {
+        "ozet": "Teknoloji Fakültesi yönergesine göre iş kazası ve meslek hastalığı primlerini üniversite öder; öğrenci sigorta belgelerini bölüm başkanlığına verir, komisyon listeyi bölüm üzerinden dekanlığa bildirir. Yönergede kaç gün önce yapılacağı yazmıyor. Turizm Fakültesinde fakülte sigortasıyla staj yapacaklardan e-Devlet SPAS müstehaklık belgesi isteniyor.",
+        "url": "https://webadmin.selcuk.edu.tr/uploads/Contents/teknoloji-makine_muhendisligi/icerik/56395/Teknoloji%20Fak%C3%BCltesi%20staj_yonerge_2023_638502562332538546.pdf"
+      },
+      "belgeler": [
+        "Staj başvuru formu",
+        "Staj kabul belgesi",
+        "Staj değerlendirme formu (kapalı, imzalı zarfla)",
+        "Staj raporu (her staj günü için en az bir sayfa, işyeri onaylı)",
+        "Staj taahhütnamesi (Bilgisayar Mühendisliği, Form 5)",
+        "Staj devam formu (Bilgisayar Mühendisliği, Form 3)",
+        "e-Devlet SPAS müstehaklık belgesi ve kimlik fotokopisi (Turizm Fakültesi)"
+      ],
+      "donemler": "Teknoloji Fakültesinde esas olarak yarıyıl veya yaz tatili; eğitimi aksatmamak şartıyla diğer zamanlarda, yaz okulu ve sınav dönemlerinde haftada en az üç gün olmak üzere yapılabilir; ders/sınav günlerinde yapılamaz.",
+      "teslim": "Teknoloji Fakültesi: yaz stajlarının raporu eğitim döneminin ikinci haftası mesai bitimine kadar, dönem içi stajlarda yarıyıl sonu sınavlarından en az iki hafta önce Bölüm Staj Komisyonuna/Bölüm Başkanlığına; süresinde gelmeyen belgelerde staj reddedilir.",
+      "notlar": [
+        "Teknoloji Fakültesinde kurum cumartesi çalışıyor ve belgeliyorsa cumartesi staj yapılabilir; haftada en fazla 6 gün, pazar ve resmî tatilde staj yok; bir iş günü en az 8 saat",
+        "Bilgisayar Mühendisliği rehberi (2022) 60 iş günü derken Teknoloji Fakültesi yönergesi (2023) 40 iş günü diyor; bölümün güncel uygulaması teyit edilmeli",
+        "Turizm Fakültesinde e-postayla yapılan başvuru kabul edilmiyor; şahsen veya kargo/posta ile"
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "Teknoloji Fakültesi Staj Uygulama Yönergesi (2023)",
+          "url": "https://webadmin.selcuk.edu.tr/uploads/Contents/teknoloji-makine_muhendisligi/icerik/56395/Teknoloji%20Fak%C3%BCltesi%20staj_yonerge_2023_638502562332538546.pdf"
+        },
+        {
+          "etiket": "Bilgisayar Mühendisliği Staj Rehberi (16.03.2022)",
+          "url": "https://tf.selcuk.edu.tr/dosyalar/files/033001/staj/16032022/Staj_Rehberi_16032022.pdf"
+        },
+        {
+          "etiket": "Ziraat Fakültesi Staj Yönergesi",
+          "url": "https://webadmin.selcuk.edu.tr/uploads/contents/ziraat_fakultesi/icerik/23770/Staj%20Yönergesi_639075423333106420.pdf"
+        },
+        {
+          "etiket": "Turizm Fakültesi 2026 Staj Başvuru İşlemleri",
+          "url": "https://webadmin.selcuk.edu.tr/uploads//contents/turizm/duyuruO/45760/2026 Staj Başvuru İşlemleri_639082090801597253.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "sakarya-universitesi",
+      "universite": "Sakarya Üniversitesi",
+      "kisaAd": "Sakarya Üniversitesi",
+      "sehir": "Sakarya",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "fakulte",
+      "yonerge": {
+        "ad": "Sakarya Üniversitesi Mühendislik Fakültesi Zorunlu Staj Yönergesi",
+        "url": "https://mme.sakarya.edu.tr/sites/mme.sakarya.edu.tr/file/9_SAU_MF_Staj_Yonergesi.pdf",
+        "tarih": "Senato 23.05.2022, 615 sayılı kararla güncellendi"
+      },
+      "stajBirimi": {
+        "ad": "Fakülte/Bölüm Staj Komisyonları; başvurular SABİS staj sistemi üzerinden",
+        "url": "https://me.sakarya.edu.tr/sites/me.sakarya.edu.tr/file/Staj_Basvuru_Asamalari.pdf"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi",
+          "staj": "İki staj, her biri kesintisiz en az 20 iş günü (toplam 40 iş günü)",
+          "url": "https://mme.sakarya.edu.tr/sites/mme.sakarya.edu.tr/file/9_SAU_MF_Staj_Yonergesi.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi – UMDE",
+          "staj": "Uygulamalı Mühendislik Deneyimi Eğitimi 7. veya 8. yarıyılda, dönem boyunca işletmede; en az 15 AKTS'lik teknik seçmeli yerine sayılır (zorunlu staj yerine geçtiği yazmıyor)",
+          "url": "https://ie.sakarya.edu.tr/sites/ie.sakarya.edu.tr/file/UMDE_YONERGE_2024.pdf"
+        },
+        {
+          "ad": "İşletme Fakültesi",
+          "staj": "İşletmede Mesleki Eğitim (İME) dersi esas olarak 8. yarıyılda, tam zamanlı; toplam süre gün olarak yazmıyor",
+          "url": "https://islf.sakarya.edu.tr/sites/islf.sakarya.edu.tr/file/EK-8_Isletme_Fakultesi_Isletmede_Mesleki_Egitim_Yonergesi.pdf"
+        },
+        {
+          "ad": "Siyasal Bilgiler Fakültesi – İslam İktisadı ve Finans Bölümü",
+          "staj": "Mezuniyet için zorunlu Mesleki Uygulamalar dersi, 8. yarıyılda 14 hafta",
+          "url": "https://iif.sakarya.edu.tr/sites/iif.sakarya.edu.tr/file/_9416768__Yeni_Yonerge__SBF_Mesleki_Uygulama_Yonergesi.pdf"
+        }
+      ],
+      "surec": [
+        "SABİS hesabıyla staj.sabis.sakarya.edu.tr üzerinden bölüm seçilip staj başvurusu açılır",
+        "GSS/SGK beyanı e-Devlet müstehaklık belgesine göre işaretlenir; staj dönemi ve firma seçilir (listede yoksa firma eklenip komisyon onayı beklenir)",
+        "Sistemin ürettiği Staj Kabul Formu firmaya imzalatılıp kaşelenir",
+        "Onaylı form ve e-Devlet SGK müstehaklık/provizyon belgesi sisteme yüklenip 'Onaya Gönder' denir; duyurudaki son başvuru tarihine uyulur",
+        "Onaydan sonra SGK giriş belgesi sistemde 'STAJLARIM' menüsünden alınır",
+        "Staj bitiminden sonra 10 iş günü içinde staj defteri ve değerlendirme formu taranıp sisteme yüklenir; MF'de sözlü savunma/mülakat yapılır"
+      ],
+      "sigorta": {
+        "ozet": "Mühendislik Fakültesinde iş kazası ve meslek hastalığı sigortasını fakülte yapar; başvuru staj yazılımından olur, onaylı kabul formu olmadan sigorta yapılmaz ve sigortasız öğrenci staja başlayamaz. Kaç gün önce yapılacağı yönergede yazmıyor; duyurulardaki son başvuru tarihi (2025 yazında başlangıçtan yaklaşık 2 hafta önce) esas. Yurt dışı primleri fakülte karşılamaz.",
+        "url": "https://mme.sakarya.edu.tr/sites/mme.sakarya.edu.tr/file/9_SAU_MF_Staj_Yonergesi.pdf"
+      },
+      "belgeler": [
+        "Staj Kabul Formu (firma imzalı ve kaşeli)",
+        "e-Devlet SGK müstehaklık ve provizyon belgesi",
+        "Staj defteri / staj dokümanı (fiziki ya da elektronik)",
+        "Staj Değerlendirme Formu (staj fişi; işletme doldurur, kapalı zarf)",
+        "İşletme Fakültesi İME için ayrıca: üç nüsha sözleşme, e-Devlet müstehaklık belgesi, imzalı taahhütname"
+      ],
+      "donemler": "MF: esas olarak yarıyıl veya yaz tatili; uygun değilse derslerle çakışmamak ve haftada en az 3 gün olmak şartıyla dönem içi, yaz okulu ya da sınav döneminde. Dersleri bitiren her ay yapabilir. 2025 yazında iki dönem açıldı (30.06–28.07 ve 18.08–12.09.2025).",
+      "teslim": "Defter ve değerlendirme formu staj bitiminden sonra 10 iş günü içinde SABİS staj sistemine taranıp yüklenir; fiziksel evrak getirilmez (2025 yaz duyurusu). MF yönergesine göre doküman komisyonun belirlediği tarihte teslim edilir ve sözlü savunma yapılır.",
+      "notlar": [
+        "Yaz stajında hafta sonları ve tatil günleri sayılmaz (2025 yaz duyurusu); UMDE'de de cumartesi ve pazar çalışma günü değildir.",
+        "İlk stajdan önce ilk dört yarıyılın tüm dersleri alınmış olmalıdır (MF 2022).",
+        "Mazeretli devamsızlık staj süresinin %10'unu geçmez ve komisyon kabul ederse staj eksiksiz sayılır.",
+        "Başka üniversitede yaz okulunda ders alacak öğrenciler o yaz staj başvurusu yapamaz (2025 duyurusu).",
+        "İşletme Fakültesi İME'sinde işletme 3308 sayılı Kanun kapsamında ücret öder (20+ personelde asgari ücretin en az %30'u)."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "SAÜ MF Zorunlu Staj Yönergesi (Senato 23.05.2022)",
+          "url": "https://mme.sakarya.edu.tr/sites/mme.sakarya.edu.tr/file/9_SAU_MF_Staj_Yonergesi.pdf"
+        },
+        {
+          "etiket": "SAÜ MF Zorunlu Staj Yönergesi (Senato 22.05.2020, önceki sürüm)",
+          "url": "https://eee.sakarya.edu.tr/sites/eee.sakarya.edu.tr/file/Muhendislik_Fakultesi_Zorunlu_Staji_Yonergesi1.pdf"
+        },
+        {
+          "etiket": "SAÜ MF UMDE Yönergesi (15.08.2024)",
+          "url": "https://ie.sakarya.edu.tr/sites/ie.sakarya.edu.tr/file/UMDE_YONERGE_2024.pdf"
+        },
+        {
+          "etiket": "SAÜ Makine Müh. Staj Başvuru Aşamaları",
+          "url": "https://me.sakarya.edu.tr/sites/me.sakarya.edu.tr/file/Staj_Basvuru_Asamalari.pdf"
+        },
+        {
+          "etiket": "SAÜ Bilgisayar Müh. 2025 Yaz Staj Duyurusu",
+          "url": "https://cs.sakarya.edu.tr/sites/cs.sakarya.edu.tr/file/2025_Yaz_Staj_Duyurusu.pdf"
+        },
+        {
+          "etiket": "SAÜ İşletme Fakültesi İşletmede Mesleki Eğitim Yönergesi (Senato 09.02.2023)",
+          "url": "https://islf.sakarya.edu.tr/sites/islf.sakarya.edu.tr/file/EK-8_Isletme_Fakultesi_Isletmede_Mesleki_Egitim_Yonergesi.pdf"
+        },
+        {
+          "etiket": "SAÜ SBF İslam İktisadı ve Finans Mesleki Uygulama Yönergesi (Senato 30.12.2025)",
+          "url": "https://iif.sakarya.edu.tr/sites/iif.sakarya.edu.tr/file/_9416768__Yeni_Yonerge__SBF_Mesleki_Uygulama_Yonergesi.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "karadeniz-teknik-universitesi",
+      "universite": "Karadeniz Teknik Üniversitesi",
+      "kisaAd": "KTÜ",
+      "sehir": "Trabzon",
+      "kontrol": "2026-12-27",
+      "yonergeKapsami": "fakulte",
+      "yonerge": {
+        "ad": "KTÜ Mühendislik Fakültesi Staj Yönergesi",
+        "url": "https://www.ktu.edu.tr/dosyalar/makina_44ae8.pdf",
+        "tarih": "Ocak 2022; 01.01.2022'den itibaren uygulanır"
+      },
+      "stajBirimi": {
+        "ad": "Sağlık, Kültür ve Spor Daire Başkanlığı Öğrenci Staj SGK İşlemleri Birimi (sigorta); bölüm staj komisyonları; Kariyer Merkezi Staj ve Kariyer Komisyonu",
+        "url": "https://www.ktu.edu.tr/sks/staj"
+      },
+      "fakulteler": [
+        {
+          "ad": "Mühendislik Fakültesi (yönerge, Makine Mühendisliği metni)",
+          "staj": "Mezuniyet için toplam 60 iş günü; Makine Mühendisliğinde 20'şer iş günlük üç staj (İşletme-Organizasyon 10+10)",
+          "url": "https://www.ktu.edu.tr/dosyalar/makina_44ae8.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi (MF-TL-05 Staj Talimatı, 01.11.2025)",
+          "staj": "En az 40 iş günü; mezuniyet durumu dışında tek staj 20 iş gününden kısa olamaz",
+          "url": "https://www.ktu.edu.tr/dosyalar/muhendislik_HWASF.pdf"
+        },
+        {
+          "ad": "Mühendislik Fakültesi – Endüstri Mühendisliği (2007 yönergesi)",
+          "staj": "İki staj, 30 + 30 iş günü",
+          "url": "https://ktu.edu.tr/dosyalar/14_07_00_62ff5.pdf"
+        },
+        {
+          "ad": "İktisadi ve İdari Bilimler Fakültesi – İşletme Bölümü",
+          "staj": "Zorunlu değil; isteğe bağlı staj en az 20 iş günü, esas olarak yaz aylarında",
+          "url": "https://www.ktu.edu.tr/dosyalar/isletme_50461.pdf"
+        }
+      ],
+      "surec": [
+        "Staj işlemleri KTÜ Bilgi Yönetim Sistemi (BYS) staj modülünden yürür",
+        "Başvuru evrakları staj başlangıcından en az 20 gün önce BYS'ye yüklenir (Makine Mühendisliği için en az 30 gün önce)",
+        "SKS birimi SGK işe giriş bildirgesini işbaşından en az 1 gün önce elektronik olarak verir",
+        "Öğrenci 4A işe giriş bildirgesini e-Devlet'ten alıp kuruma verir",
+        "Staj sonunda defter/dosya komisyonun belirlediği tarihe kadar BYS'ye yüklenir; uzatma, iptal ve sonlandırma da BYS'den yapılır"
+      ],
+      "sigorta": {
+        "ozet": "Zorunlu stajda SGK işlemlerini SKS Daire Başkanlığı Öğrenci Staj SGK İşlemleri Birimi yapar ve primleri öder. Evraklar staj başlangıcından 20 gün önceye kadar BYS'ye yüklenir; işe giriş bildirgesi başlamadan en az 1 gün önce verilir. MF yönergesine göre 60 iş gününü aşan stajın primi öğrenciye aittir.",
+        "url": "https://www.ktu.edu.tr/sks/staj"
+      },
+      "belgeler": [
+        "Staj başvuru formu",
+        "Staj işyeri kabul dilekçesi",
+        "Aile sağlık yardım sorgulama belgesi",
+        "Sağlık provizyon belgesi / SPAS müstehaklık sorgulaması",
+        "Kimlik fotokopisi",
+        "4A işe giriş bildirgesi",
+        "Staj dosyası/defteri ve staj sicil fişi"
+      ],
+      "donemler": "Yaz tatili ve yeterli süre varsa yarıyıl tatili; ders, yaz okulu ve sınav dönemlerinde de staj günlerinde ders/sınav olmamak şartıyla yapılabilir (MF yönergesi 2022). Dersleri bitirenler komisyonun belirlediği tarihlerde dönem içinde de yapabilir (MF-TL-05).",
+      "teslim": "Staj dosyası komisyonun belirlediği tarihe kadar Staj Yönetim Sistemi'ne yüklenir; zamanında yüklenmeyen dosya değerlendirilmez. İİBF isteğe bağlı stajında dosya ve anketler staj bitiminden sonra 15 gün içinde BYS'ye yüklenir.",
+      "notlar": [
+        "Cumartesi stajı yalnız özel kurumlarda, resmî tatil dışında yapılabilir; haftada en fazla 6 gün çalışılır.",
+        "Stajdan önce en az dört yarıyıl eğitim alınmış olmalıdır (MF).",
+        "Kaynaklar arasında süre farkı var: 2022 MF yönergesi 60 iş günü, 01.11.2025 tarihli MF-TL-05 talimatı en az 40 iş günü diyor; bölümün güncel esasına bakılmalı.",
+        "İİBF İşletme isteğe bağlı stajında başvuru en az 10 gün önce BYS'den yapılır; başarılı olana bölüm staj tamamlama sertifikası verir."
+      ],
+      "kaynaklar": [
+        {
+          "etiket": "KTÜ Mühendislik Fakültesi Staj Yönergesi (Ocak 2022, Makine Müh. metni)",
+          "url": "https://www.ktu.edu.tr/dosyalar/makina_44ae8.pdf"
+        },
+        {
+          "etiket": "KTÜ MF Staj Talimatı MF-TL-05 (01.11.2025)",
+          "url": "https://www.ktu.edu.tr/dosyalar/muhendislik_HWASF.pdf"
+        },
+        {
+          "etiket": "KTÜ MF Staj Yönergesi (2007)",
+          "url": "https://ktu.edu.tr/dosyalar/14_07_00_62ff5.pdf"
+        },
+        {
+          "etiket": "KTÜ SKS staj (SGK) sayfası",
+          "url": "https://www.ktu.edu.tr/sks/staj"
+        },
+        {
+          "etiket": "KTÜ İİBF İşletme İsteğe Bağlı Staj Usul ve Esasları",
+          "url": "https://www.ktu.edu.tr/dosyalar/isletme_50461.pdf"
+        },
+        {
+          "etiket": "KTÜ İşletme 1. Sınıf Uyum Programı 2026-2027",
+          "url": "https://www.ktu.edu.tr/dosyalar/isletme_zBZwd.pdf"
+        },
+        {
+          "etiket": "KTÜ Kariyer Merkezi Staj ve Kariyer Komisyonu",
+          "url": "https://www.ktu.edu.tr/kariyer/stajvekariyerkomisyonu"
+        }
+      ]
+    }
+  ]
+}
