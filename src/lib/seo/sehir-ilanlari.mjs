@@ -46,7 +46,19 @@ export const SEHIR_ESIGI = 10;
 
 /** Kenar ve uygulamanın okuduğu alanlar; hepsi ziyaretçiye açık kolonlar. */
 export const SEHIR_ILAN_SECIMI =
-  'id,title,city,il,ilce,country_code,work_type,posted_at,created_at,updated_at,application_deadline,status,companies(name,logo_url)';
+  'id,title,city,il,ilce,country_code,work_type,is_paid,term,alan_idleri,posted_at,created_at,updated_at,application_deadline,status,companies(name,logo_url)';
+
+/** "Finans, Bankacılık ve Sigorta" alanı (sectors tablosu, slug finans-bankacilik-sigorta). */
+export const FINANS_ALANI = 'e3f947e4-cddd-4743-9717-f1f786dfe720';
+const UZUN_DONEM = /(uzun\s*dönem|long[\s-]*term|part[\s-]*time|yarı\s*zamanlı)/iu;
+
+/** Konu sayfalarının seçim kuralları (yaz stajı ayrı: başlık ve yıl). */
+const KONU_SECICILERI = {
+  'ucretli-staj': (i) => i.is_paid === true,
+  'uzaktan-staj': (i) => i.work_type === 'Remote',
+  'uzun-donem-staj': (i) => String(i.term || '').startsWith('Long-term') || UZUN_DONEM.test(String(i.title || '')),
+  'banka-finans-staji': (i) => Array.isArray(i.alan_idleri) && i.alan_idleri.includes(FINANS_ALANI),
+};
 
 /**
  * Adresi çözer. Bilinen şehir değilse null (ara katman dokunmuyor).
@@ -104,7 +116,7 @@ export function listeSecicisi(slug) {
   if (!tanim) return null;
   if (tanim.tur === 'sehir') return tanim.il;
   if (slug === 'yaz-staji') return (i, bugun) => yazStajiIlaniMi(i, yazStajiYili(bugun));
-  return null;
+  return KONU_SECICILERI[slug] ?? null;
 }
 
 /**
@@ -192,6 +204,20 @@ export function listeMetni(slug, { sayfa = 1, toplamSayfa = 1, liste = [], bugun
         (toplamSayfa > 1 ? ` Sayfa ${sayfa}/${toplamSayfa}.` : ''),
       bos: `Şu anda ${tanim.bulunma} açık staj ilanı yok.`,
       rehber: null,
+    };
+  }
+  if (slug !== 'yaz-staji') {
+    return {
+      kirinti: tanim.ad,
+      h1: ilkSayfa ? tanim.h1 : tanim.h1.toLocaleLowerCase('tr').replace(/^./, (h) => h.toLocaleUpperCase('tr')),
+      baslik: ilkSayfa ? tanim.baslik : `${tanim.h1} — sayfa ${sayfa}/${toplamSayfa} | StajımVar`,
+      aciklama:
+        `${tanim.tanim[0].toLocaleUpperCase('tr')}${tanim.tanim.slice(1)} ${adet} açık staj ilanı, ${sirketSayisi} şirketten. ` +
+        `Başvuru şirketin kendi sayfasında${sayfaEki}.`,
+      /* Sayı satırı yok: sayfa bileşeni (SehirIlanlari) çizmiyor; ön render da çizmemeli. */
+      giris: tanim.giris + (!ilkSayfa ? ` Sayfa ${sayfa}/${toplamSayfa}.` : ''),
+      bos: tanim.bos,
+      rehber: ilkSayfa ? tanim.rehber : null,
     };
   }
   const yil = yazStajiYili(bugun);
@@ -300,7 +326,7 @@ export function sehirSayfasi({ slug, sayfa = 1, ilanlar, etiketler, bugun = ista
       diye sayıyor (lib/yaz-staji-suzgec); burada "Ofisten 155" çelişirdi.
     */
     /* Düz bilgi satırı: `.sv-alt` mavi vurgu, bağlantı gibi görünüyordu (telefonda görüldü). */
-    (dagilim && !metin.sayilar ? `<p>Çalışma şekli: ${kacir(dagilim)}</p>` : '') +
+    (dagilim && listeTanimi(slug)?.tur === 'sehir' ? `<p>Çalışma şekli: ${kacir(dagilim)}</p>` : '') +
     (dilim.length
       ? ilanKartlariHtml(dilim, etiketler)
       : `<p>${kacir(metin.bos)}</p>`) +

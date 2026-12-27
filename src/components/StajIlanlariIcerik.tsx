@@ -127,6 +127,14 @@ const STAJ_TURU_REHBERLERI: ReadonlyArray<readonly [string, string]> = [
   ['/araclar/staj-ucreti-hesaplama', 'Staj ücreti hesaplama'],
 ];
 
+/* Konu sayfaları (26 Aralık 2026): lib/seo/sehir-sayfalari.mjs KONU_SAYFALARI; yaz stajı ayrı satırda. */
+const STAJ_TURLERI: ReadonlyArray<readonly [string, string]> = [
+  ['ucretli-staj', 'Ücretli staj'],
+  ['uzaktan-staj', 'Uzaktan staj'],
+  ['uzun-donem-staj', 'Uzun dönem staj'],
+  ['banka-finans-staji', 'Banka ve finans'],
+];
+
 /* İstanbul ve yaz stajı ayrı satırda; bunlar lib/seo/sehir-sayfalari.mjs'teki diğer şehirler. */
 const DIGER_SEHIRLER: ReadonlyArray<readonly [string, string]> = [
   ['ankara', 'Ankara'],
@@ -273,6 +281,17 @@ export const StajIlanlariIcerik: React.FC<
           <p className="mt-1.5 text-sm text-gray-700">
             Diğer şehirler:{' '}
             {DIGER_SEHIRLER.map(([slug, ad], i) => (
+              <React.Fragment key={slug}>
+                {i > 0 ? ' · ' : ''}
+                <Bag href={`/staj-ilanlari/${slug}`} onNavigate={onNavigate} className={BAG}>
+                  {ad}
+                </Bag>
+              </React.Fragment>
+            ))}
+          </p>
+          <p className="mt-1.5 text-sm text-gray-700">
+            Staj türüne göre:{' '}
+            {STAJ_TURLERI.map(([slug, ad], i) => (
               <React.Fragment key={slug}>
                 {i > 0 ? ' · ' : ''}
                 <Bag href={`/staj-ilanlari/${slug}`} onNavigate={onNavigate} className={BAG}>

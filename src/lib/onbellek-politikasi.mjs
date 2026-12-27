@@ -57,6 +57,8 @@ export const BELGE_BOLUMLERI = [
   '/ilan', '/bolum', '/rehber',
   '/staj-ilanlari/istanbul', '/staj-ilanlari/ankara', '/staj-ilanlari/izmir', '/staj-ilanlari/kocaeli', '/staj-ilanlari/bursa',
   '/staj-ilanlari/yaz-staji',
+  /* 26 Aralık 2026: konu sayfaları da aynı kenar çiziminden geçiyor. */
+  '/staj-ilanlari/ucretli-staj', '/staj-ilanlari/uzaktan-staj', '/staj-ilanlari/uzun-donem-staj', '/staj-ilanlari/banka-finans-staji',
 ];
 
 const kirp = (yol) => yol.replace(/\/+$/, '') || '/';
