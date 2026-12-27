@@ -68,7 +68,7 @@ const sorgular = oku('src/lib/queries/sosyal.ts');
   Kurulum ekranına bağlı iddialar (kurulum RPC'si, kurulum hata kodları,
   kurulumdaki bölüm listesi) bu dosyadan kalktı. Kalanlar duruyor.
 */
-const gorunum = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
+const gorunum = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
 const menu = oku('src/components/sosyal/ProfilAyarMenusu.tsx');
 const izgara = oku('src/components/sosyal/PaylasimIzgarasi.tsx');
 /*
@@ -758,7 +758,7 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
   const eylemSatiri = (kaynak) => kaynak.slice(kaynak.search(/className=\{(OGRENCI_)?SAYAC_SATIRI\}/));
   assert.match(
     eylemSatiri(gorunum),
-    /\{!sahibiMi && bakanId && \(\s*<div className="flex items-start gap-2">\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} etiket=\{mesajEtiketi\} \/>\}\s*<BaglantiDugmesi/,
+    /\{!sahibiMi && bakanId && \(\s*<div className=\{`flex items-start gap-2 [^`]*`\}>\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} etiket=\{mesajEtiketi\} \/>\}\s*<BaglantiDugmesi/,
   );
   /* ENGELLE (20270225010000): öğrenci profilinde eylem satırının sağında "⋯". */
   assert.match(eylemSatiri(gorunum), /<BaglantiDugmesi[^]*?<\/div>\s*<div className="mt-3 shrink-0">\s*<EngelMenusu/);

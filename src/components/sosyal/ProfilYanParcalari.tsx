@@ -68,11 +68,13 @@ export const ProfilMenusu: React.FC<{
   onKaydedilenler?: () => void;
   /** Yalnız kendi profilinde: profili ziyaretçi görünümüyle açar. */
   onBaskasiGibi?: () => void;
+  /** "Başkası gibi gör" açıkken o satır seçili. */
+  baskasiGibiSecili?: boolean;
   onAyarlar: () => void;
   onPaylasimYap: () => void;
   /** Başkasının profilinde menü bakanın kendisinin: "Profil" seçili değil, kendi profiline gider. */
   onProfil?: () => void;
-}> = ({ ad, kullaniciAdi, avatarYolu = null, yedekAdres = null, onPaylasimlar, onAktivite, onKaydedilenler, onBaskasiGibi, onAyarlar, onPaylasimYap, onProfil }) => {
+}> = ({ ad, kullaniciAdi, avatarYolu = null, yedekAdres = null, onPaylasimlar, onAktivite, onKaydedilenler, onBaskasiGibi, baskasiGibiSecili = false, onAyarlar, onPaylasimYap, onProfil }) => {
   const ogeler = [
     {
       etiket: 'Profil',
@@ -83,7 +85,7 @@ export const ProfilMenusu: React.FC<{
     ...(onPaylasimlar ? [{ etiket: 'Paylaşımlar', ikon: PenLine, secili: false, onClick: onPaylasimlar }] : []),
     ...(onAktivite ? [{ etiket: 'Aktivite', ikon: TrendingUp, secili: false, onClick: onAktivite }] : []),
     ...(onKaydedilenler ? [{ etiket: 'Kaydedilenler', ikon: Bookmark, secili: false, onClick: onKaydedilenler }] : []),
-    ...(onBaskasiGibi ? [{ etiket: 'Başkası gibi gör', ikon: Eye, secili: false, onClick: onBaskasiGibi }] : []),
+    ...(onBaskasiGibi ? [{ etiket: 'Başkası gibi gör', ikon: Eye, secili: baskasiGibiSecili, onClick: onBaskasiGibi }] : []),
     { etiket: 'Ayarlar', ikon: Settings, secili: false, onClick: onAyarlar },
   ];
   return (

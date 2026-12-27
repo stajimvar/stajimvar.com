@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { darHali } from './profil-karti-kaynagi.mjs';
 import fs from 'node:fs';
 
 /**
@@ -30,7 +31,7 @@ const card = oku('src/ui/Card.tsx');
 const tokens = oku('src/ui/tokens.ts');
 const ogrenciProfili = oku('src/components/StudentProfileView.tsx');
 const profilBasligi = oku('src/components/ProfilBasligi.tsx');
-const sosyalGorunum = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
+const sosyalGorunum = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
 const kabuk = oku('src/components/SayfaKabugu.tsx');
 
 /* --------------------------------------------------------------- zemin */
