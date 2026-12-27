@@ -54,7 +54,7 @@ insert into public.student_profiles (id)
 select ('a2f00001-0000-4000-8000-00000000000' || n)::uuid from generate_series(1, 2) n
 on conflict (id) do nothing;
 insert into public.social_profiles (profile_id, username, gorunen_ad, sector_id, yayinda_mi)
-select ('a2f00001-0000-4000-8000-00000000000' || n)::uuid, 'pvttest' || n, 'pvttest',
+select ('a2f00001-0000-4000-8000-00000000000' || n)::uuid, 'pvttest' || chr(96 + n), 'pvttest',
        (select id from public.sectors order by sira limit 1), true
   from generate_series(1, 2) n
 on conflict (profile_id) do update set sector_id = excluded.sector_id, yayinda_mi = true;
