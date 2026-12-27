@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
-import { gunlukIleti, haftalikIleti, gecmisIletileri } from '../src/lib/telegram-paylasim.mjs';
+import { gunlukIleti, haftalikIleti, gecmisIletileri, gunlukFotoIletileri, haftalikFotoIletisi } from '../src/lib/telegram-paylasim.mjs';
 
 const kok = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -37,7 +37,7 @@ async function derle(giris, ad) {
 }
 
 const ILAN_ALANLARI =
-  'id,title,description,responsibilities,required_skills,city,il,country_code,work_type,application_deadline,posted_at,created_at,status,companies(name)';
+  'id,title,description,responsibilities,required_skills,city,il,country_code,work_type,application_deadline,posted_at,created_at,status,companies(name,logo_url)';
 
 async function ilanlariGetir() {
   const adres = process.env.SUPABASE_URL;
@@ -71,7 +71,67 @@ async function gonder(metin) {
   if (!y.ok || !govde.ok) throw new Error(`Telegram reddetti: HTTP ${y.status} ${govde.description || ''}`);
 }
 
+/* Görselli ileti (28 Aralık 2026): kart + bağlantılı açıklama. TELEGRAM_GORSEL=0 ile kapanır. */
+const GORSEL = process.env.TELEGRAM_GORSEL !== '0';
+
+async function fotoGonder(png, aciklama) {
+  const anahtar = process.env.TELEGRAM_BOT_TOKEN;
+  const kanal = process.env.TELEGRAM_KANAL;
+  if (!anahtar || !kanal) throw new Error('TELEGRAM_BOT_TOKEN ve TELEGRAM_KANAL gerekli');
+  const form = new FormData();
+  form.append('chat_id', kanal);
+  form.append('caption', aciklama);
+  form.append('parse_mode', 'HTML');
+  form.append('photo', new Blob([png], { type: 'image/png' }), 'stajimvar.png');
+  const y = await fetch(`https://api.telegram.org/bot${anahtar}/sendPhoto`, { method: 'POST', body: form });
+  const govde = await y.json().catch(() => ({}));
+  if (!y.ok || !govde.ok) throw new Error(`Telegram reddetti: HTTP ${y.status} ${govde.description || ''}`);
+}
+
+/** Görselli iletileri sırayla gönderir; görsel basılamazsa aynı metni yazı olarak yollar. */
+async function fotolariGonder(iletiler) {
+  const { kartPng } = await import('./telegram-gorsel.mjs');
+  for (const x of iletiler) {
+    console.log(`${x.tur} iletisi (${x.aciklama.length} karakter):\n\n${x.aciklama}\n`);
+    let png = null;
+    try {
+      png = await kartPng(x.kart);
+    } catch (h) {
+      console.error(`görsel basılamadı: ${h.message || h}`);
+    }
+    if (KURU) {
+      if (png) {
+        const dosya = path.join(kok, 'node_modules', '.cache', `telegram-${x.tur}.png`);
+        fs.writeFileSync(dosya, png);
+        console.log(`Kuru koşu: görsel ${dosya} (${png.length} bayt), kanala gönderilmedi.`);
+      }
+      continue;
+    }
+    if (png) await fotoGonder(png, x.aciklama);
+    else await gonder(x.aciklama);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  if (!KURU) console.log(`${iletiler.length} görselli ileti kanala gönderildi.`);
+}
+
 async function main() {
+  if (GORSEL && (MOD === 'gunluk' || MOD === 'haftalik')) {
+    let iletiler;
+    if (MOD === 'gunluk') {
+      const { ilanKonumEtiketi } = await derle('src/lib/sehir.ts', 'sehir');
+      const konum = (i) => (i.il || i.city ? ilanKonumEtiketi(i) : '');
+      iletiler = gunlukFotoIletileri(await ilanlariGetir(), { konum });
+    } else {
+      const { STAJ_TAKVIMI } = await derle('src/data/basvuruTakvimi.ts', 'takvim');
+      iletiler = [haftalikFotoIletisi(STAJ_TAKVIMI)].filter(Boolean);
+    }
+    if (!iletiler.length) {
+      console.log(`${MOD}: paylaşılacak bir şey yok, ileti gönderilmedi.`);
+      return;
+    }
+    await fotolariGonder(iletiler);
+    return;
+  }
   let ileti;
   if (MOD === 'gecmis') {
     const { ilanKonumEtiketi } = await derle('src/lib/sehir.ts', 'sehir');
