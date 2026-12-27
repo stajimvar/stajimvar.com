@@ -42,5 +42,5 @@ test('veri yeri ve sertifika ifadesi Güven Merkezi ile tutarlı', () => {
 });
 
 test('sayfanın kendi güncelleme tarihi var (temel tarih 16 Ağustos değil)', () => {
-  assert.match(oku('src/components/LegalPage.tsx'), /'kariyer-merkezleri-icin': '29 Kasım 2026'/);
+  assert.match(oku('src/components/LegalPage.tsx'), /'kariyer-merkezleri-icin': '27 Aralık 2026'/);
 });

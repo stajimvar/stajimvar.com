@@ -34,6 +34,29 @@ export function gomuluParametreleri(arama) {
 
 const sade = (m) => String(m || '').trim().toLocaleLowerCase('tr').replace(/\s+/g, ' ');
 
+/*
+  ŞİRKET BAŞINA EN ÇOK İKİ İLAN (27 Aralık 2026)
+
+  Canlıda makine bölümü seçilince altı ilanın altısı da aynı şirketti
+  (Türkiye ilanlarının yarısı tek işverenden). Kutucuk bir kariyer
+  merkezinin sayfasında duruyor; tek şirketin listesi gibi görünmemeli.
+  Sıra korunuyor; sınırı aşan ilanlar, başka şirket kalmazsa sona ekleniyor.
+*/
+export const SIRKET_BASINA_EN_COK = 2;
+
+export function sirketCesitliligi(ilanlar, adet, sinir = SIRKET_BASINA_EN_COK) {
+  const sayac = new Map();
+  const once = [];
+  const sonra = [];
+  for (const ilan of ilanlar) {
+    const sirket = sade(ilan.companies?.name) || ilan.id;
+    const n = sayac.get(sirket) || 0;
+    sayac.set(sirket, n + 1);
+    (n < sinir ? once : sonra).push(ilan);
+  }
+  return [...once, ...sonra].slice(0, Math.max(0, adet));
+}
+
 /** Bölüm verilmediğinde: güncel, ince olmayan, tekrarsız ilanlar; Türkiye önce. Girdi en yeni önce sıralı. */
 export function genelIlanlar({ ilanlar, simdi = Date.now(), adet = GOMULU_VARSAYILAN_ADET }) {
   const kimlik = new Set();
@@ -52,16 +75,17 @@ export function genelIlanlar({ ilanlar, simdi = Date.now(), adet = GOMULU_VARSAY
   }
   const tr = secilen.filter((i) => i.country_code === 'TR');
   const diger = secilen.filter((i) => i.country_code !== 'TR');
-  return [...tr, ...diger].slice(0, Math.max(0, adet));
+  return sirketCesitliligi([...tr, ...diger], adet);
 }
 
 /** Kutucuğun göstereceği ilanlar ve başlığı. */
 export function gomuluSecim({ bolum, adet = GOMULU_VARSAYILAN_ADET, ilanlar, sektorler, simdi = Date.now() }) {
   if (bolum) {
-    const s = bolumIlanlari({ bolumSlug: bolum, ilanlar, sektorler, simdi, adet });
+    /* Bölüm sayfasının seçimi, tamamı; şirket sınırı ondan sonra. */
+    const s = bolumIlanlari({ bolumSlug: bolum, ilanlar, sektorler, simdi, adet: Number.MAX_SAFE_INTEGER });
     return {
       baslik: s.alan?.ad ? `${s.alan.ad} alanında güncel staj ilanları` : 'Güncel staj ilanları',
-      ilanlar: s.ilanlar,
+      ilanlar: sirketCesitliligi(s.ilanlar, adet),
       tumu: `${SITE_ADRESI}/bolum/${bolum}`,
     };
   }

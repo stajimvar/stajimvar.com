@@ -67,7 +67,7 @@ const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
   guvenlik: '26 Kasım 2026',
   // 29 Kasım 2026: kariyer merkezleri sayfası ilk kez yayımlandı.
-  'kariyer-merkezleri-icin': '29 Kasım 2026',
+  'kariyer-merkezleri-icin': '27 Aralık 2026',
   // 13 Aralık 2026: hesap silme sayfası ilk kez yayımlandı.
   'hesap-silme': '13 Aralık 2026',
 };
