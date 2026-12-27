@@ -98,14 +98,14 @@ test('Staj Türleri sütunu istenen sırada; yurt dışı stajı tek yerde', () 
   assert.ok(APP.includes(String.raw`/^\/staj-ilanlari\/sayfa\/([1-9]\d{0,3})$/`), 'ilan arşivi rotası yok');
 });
 
-test('sosyal hesaplar dolu, Telegram boş; başlık ikonlarla görünüyor', () => {
+test('sosyal hesaplar dolu (Telegram kanalı 27 Aralık 2026); başlık ikonlarla görünüyor', () => {
   const hesap = (ad) => FOOTER.match(new RegExp(`name: "${ad}", href: "([^"]*)"`))?.[1];
   assert.equal(hesap('Instagram'), 'https://www.instagram.com/stajimvar/');
   assert.equal(hesap('LinkedIn'), 'https://www.linkedin.com/company/stajimvar/');
   assert.equal(hesap('X'), 'https://x.com/StajimVar');
   assert.equal(hesap('TikTok'), 'https://www.tiktok.com/@stajimvar');
   assert.equal(hesap('YouTube'), 'https://www.youtube.com/@stajimvar');
-  assert.equal(hesap('Telegram'), '');
+  assert.equal(hesap('Telegram'), 'https://t.me/stajimvar');
   assert.match(FOOTER, /target="_blank" rel="noopener noreferrer"/);
 });
 

@@ -64,6 +64,7 @@ test('resmi hesaplar markaya bagli', () => {
     'https://www.instagram.com/stajimvar/',
     'https://www.tiktok.com/@stajimvar',
     'https://www.youtube.com/@stajimvar',
+    'https://t.me/stajimvar',
   ]) {
     assert.ok(blok.includes(adres), `${adres} eksik`);
   }

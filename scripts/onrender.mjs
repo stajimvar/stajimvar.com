@@ -2962,6 +2962,8 @@ async function main() {
             'https://www.instagram.com/stajimvar/',
             'https://www.tiktok.com/@stajimvar',
             'https://www.youtube.com/@stajimvar',
+            /* Telegram kanalı (27 Aralık 2026): ilan ve takvim paylaşımı. */
+            'https://t.me/stajimvar',
           ],
         },
         {
