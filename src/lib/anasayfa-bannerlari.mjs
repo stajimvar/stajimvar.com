@@ -34,7 +34,7 @@ export const YAZ_STAJI_BANNER_YILI = 2027;
 export const ANASAYFA_BANNERLARI = {
   'yaz-staji': {
     id: 'yaz-staji',
-    dosya: 'banner-v3-yaz-staji',
+    dosya: 'banner-v4-yaz-staji',
     genislik: 1072,
     yukseklik: 358,
     alt: 'Yaz Stajı İlanları Yayında! Türkiye’nin önde gelen şirketlerinin yaz stajı fırsatlarını şimdi keşfet. Yaz Stajı İlanlarını Gör',
@@ -50,7 +50,7 @@ export const ANASAYFA_BANNERLARI = {
   },
   erasmus: {
     id: 'erasmus',
-    dosya: 'banner-v3-erasmus',
+    dosya: 'banner-v4-erasmus',
     genislik: 1072,
     yukseklik: 358,
     alt: 'Erasmus+ ile Yurt Dışında Deneyim Kazan! Staj, eğitim ve gönüllülük programlarıyla uluslararası deneyim edin, dünyanı genişlet. Detayları Gör',
