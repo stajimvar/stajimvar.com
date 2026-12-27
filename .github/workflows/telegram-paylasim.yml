@@ -50,6 +50,8 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      # Kart görselinin yazı tipi (28 Aralık 2026); yoksa DejaVu Sans'a düşüyor.
+      - run: (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter) >/dev/null 2>&1 || true
 
       - name: Sırları doğrula
         run: |
