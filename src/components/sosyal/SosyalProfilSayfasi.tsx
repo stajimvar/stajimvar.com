@@ -11,10 +11,13 @@ import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   SosyalHata,
+  gorunenYetenekleriKaydet,
   kendiSosyalProfiliGetir,
+  oneCikanPaylasimiKaydet,
   paylasimlariGetir,
   profilFotografiKaldir,
   profilKapagiKaldir,
+  profilVitriniGetir,
   sosyalKullaniciAdiCoz,
   sosyalOkullariniGetir,
   sosyalProfilGorunurluguAyarla,
@@ -22,6 +25,7 @@ import {
   sosyalProfiliGetir,
   sosyalProfilimiTamamla,
   sosyalSayaclariGetir,
+  type ProfilVitrini,
   type SosyalPaylasim,
   type SosyalProfil,
   type SosyalSayaclar,
@@ -318,6 +322,10 @@ export interface PortfolyoSatiri {
   kapakFotografiYolu: string | null;
   /** `social_profiles.created_at` (ISO); null ise katılma satırı yok. */
   katilmaAni: string | null;
+  /** Profilde görünen yetenekler; `null` okunamadı. */
+  yetenekler: string[] | null;
+  /** Yazma iyimser; hata olursa seçim geri alınıp fırlatılıyor. */
+  onYeteneklerKaydet: (yetenekler: string[]) => Promise<void>;
   sayaclar: SosyalSayaclar | null;
   sayacDurumu: 'yukleniyor' | 'hazir' | 'hata';
   /** Yalnız iki sunucu önkoşulu sağlanınca var; yoksa kart düğme çizmiyor. */
@@ -553,6 +561,13 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const [profil, setProfil] = React.useState<SosyalProfil | null>(null);
   const [profilDurumu, setProfilDurumu] = React.useState<Durum>('yukleniyor');
   const [profilDeneme, setProfilDeneme] = React.useState(0);
+  /*
+    VİTRİN PROFİL SATIRIYLA BİRLİKTE BEKLENİYOR: sonradan gelseydi Hakkında
+    kutusu uzar, öne çıkan paylaşım da çizilmiş listenin başına sıçrardı.
+    Okuma hata fırlatmıyor; `null` profili düşürmüyor. Kimliği içinde, çünkü
+    aynı state önce kendi, sonra bakılan profili taşıyor.
+  */
+  const [vitrin, setVitrin] = React.useState<ProfilVitrini | null>(null);
 
   const [sayaclar, setSayaclar] = React.useState<SosyalSayaclar | null>(null);
   const [sayacDurumu, setSayacDurumu] = React.useState<Durum>('yukleniyor');
@@ -728,6 +743,42 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   /* Görüntülenen profil: sahip dalında kendi satırı, ziyaretçi dalında öteki. */
   const gosterilenProfil = sahibiMi ? profil : ziyaretciProfili;
 
+  const gosterilenVitrin = vitrin && vitrin.profilId === gosterilenProfil?.profilId ? vitrin : null;
+
+  /*
+    İYİMSER YAZMA, GERİ ALMALI: ekran hemen değişiyor; sunucu reddederse
+    yalnız DEĞİŞTİRİLEN alan eski hâline dönüyor (öteki alan o sırada
+    kaydedilmiş olabilir) ve hata basılan yerde yazılsın diye fırlatılıyor.
+    Kilit alan başına: art arda iki öne çıkarmada geç gelen hata, sonraki
+    seçimi ezerdi.
+  */
+  const vitrinKilidi = React.useRef(new Set<string>());
+  const vitriniDegistir = async <A extends 'yetenekler' | 'oneCikanId'>(
+    alan: A,
+    yeni: ProfilVitrini[A],
+    yaz: () => Promise<void>,
+  ) => {
+    if (!sahibiMi || !gosterilenVitrin) return;
+    if (vitrinKilidi.current.has(alan)) {
+      throw new SosyalHata('Önceki değişikliğin kaydediliyor. Birazdan yeniden dene.', 'islemde');
+    }
+    const eski = gosterilenVitrin[alan];
+    vitrinKilidi.current.add(alan);
+    setVitrin((v) => (v ? { ...v, [alan]: yeni } : v));
+    try {
+      await yaz();
+    } catch (sorun) {
+      setVitrin((v) => (v ? { ...v, [alan]: eski } : v));
+      throw sorun;
+    } finally {
+      vitrinKilidi.current.delete(alan);
+    }
+  };
+  const yetenekleriKaydet = (yetenekler: string[]) =>
+    vitriniDegistir('yetenekler', yetenekler, () => gorunenYetenekleriKaydet(kullaniciId as string, yetenekler));
+  const oneCikar = (postId: string | null) =>
+    vitriniDegistir('oneCikanId', postId, () => oneCikanPaylasimiKaydet(kullaniciId as string, postId));
+
   /* Oturum yoksa mevcut giriş akışı açılıyor; sayfa da kapıyı çiziyor. */
   React.useEffect(() => {
     if (!oturumHazir || kullaniciId) return;
@@ -743,10 +794,15 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     if (!kullaniciId) return;
     let iptal = false;
     setProfilDurumu('yukleniyor');
-    kendiSosyalProfiliGetir(kullaniciId)
-      .then((satir) => {
+    Promise.all([
+      kendiSosyalProfiliGetir(kullaniciId),
+      /* Yalnız sahibin portfolyo paneli çiziyor; öteki kipler sormuyor. */
+      gomulu && !duzenlemeKipi ? profilVitriniGetir(kullaniciId) : null,
+    ])
+      .then(([satir, vitrinSatiri]) => {
         if (iptal) return;
         setProfil(satir);
+        if (gomulu) setVitrin(vitrinSatiri);
         setProfilDurumu('hazir');
       })
       .catch(() => {
@@ -755,7 +811,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     return () => {
       iptal = true;
     };
-  }, [kullaniciId, profilDeneme]);
+  }, [kullaniciId, profilDeneme, gomulu, duzenlemeKipi]);
 
   /*
     FOTOĞRAF YOLU ÇEVRELEYEN EKRANA BİLDİRİLİYOR
@@ -878,13 +934,14 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         setZiyaretciDurumu('yok');
         return;
       }
-      const satir = await sosyalProfiliGetir(kimlik);
+      const [satir, vitrinSatiri] = await Promise.all([sosyalProfiliGetir(kimlik), profilVitriniGetir(kimlik)]);
       if (iptal) return;
       if (!satir) {
         setZiyaretciDurumu('yok');
         return;
       }
       setZiyaretciProfili(satir);
+      setVitrin(vitrinSatiri);
       setZiyaretciDurumu('hazir');
     })().catch(() => {
       if (!iptal) setZiyaretciDurumu('hata');
@@ -1130,9 +1187,9 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     fonksiyonlar ise BİR KEZ kuruluyor ve çağrıldıkları anda ref'ten
     okuyor. Tıklama her zaman commit'ten sonra geldiği için ref güncel.
   */
-  const guncel = React.useRef({ paylas, gorunurlukDegistir, onNavigate, yayindaMi });
+  const guncel = React.useRef({ paylas, gorunurlukDegistir, onNavigate, yayindaMi, yetenekleriKaydet });
   React.useEffect(() => {
-    guncel.current = { paylas, gorunurlukDegistir, onNavigate, yayindaMi };
+    guncel.current = { paylas, gorunurlukDegistir, onNavigate, yayindaMi, yetenekleriKaydet };
   });
   const sabitEylemler = React.useMemo(
     () => ({
@@ -1147,6 +1204,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       kaydedilenler: () => setGorunum('kaydedilenler'),
       arsiv: () => setGorunum('arsiv'),
       navigate: (yol: string) => guncel.current.onNavigate(yol),
+      yetenekleriKaydet: (yetenekler: string[]) => guncel.current.yetenekleriKaydet(yetenekler),
     }),
     [],
   );
@@ -1186,6 +1244,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       biyografi: profil?.biyografi ?? null,
       kapakFotografiYolu: profil?.kapakFotografiYolu ?? null,
       katilmaAni: profil?.katilmaAni ?? null,
+      yetenekler: gosterilenVitrin?.yetenekler ?? null,
+      onYeteneklerKaydet: sabitEylemler.yetenekleriKaydet,
       sayaclar,
       sayacDurumu,
       onPaylasimOlustur: yayindaMi && alaniVarMi ? sabitEylemler.paylasimOlustur : undefined,
@@ -1212,6 +1272,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     profil?.biyografi,
     profil?.kapakFotografiYolu,
     profil?.katilmaAni,
+    gosterilenVitrin?.yetenekler,
     sayaclar,
     sayacDurumu,
     yayindaMi,
@@ -1553,12 +1614,14 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
                 />
               ) : undefined
             }
-            yanSutun={kullaniciId ? <ZiyaretciYanSutun profil={ziyaretciProfili} onNavigate={onNavigate} /> : undefined}
+            yanSutun={kullaniciId ? <ZiyaretciYanSutun profil={ziyaretciProfili} onNavigate={onNavigate} yetenekler={gosterilenVitrin?.yetenekler} /> : undefined}
           >
           <SosyalProfilGorunumu
             profil={ziyaretciProfili}
             sahibiMi={false}
             kampusPaneli={undefined}
+            yetenekler={gosterilenVitrin?.yetenekler}
+            oneCikanId={gosterilenVitrin?.oneCikanId ?? null}
             bakanId={kullaniciId}
             onNavigate={onNavigate}
             /*
@@ -2232,7 +2295,14 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
 
       {profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir' && (
         <div className="-mx-4 sm:mx-0">
-          <ProfilPaylasimListesi paylasimlar={paylasimlar} profil={profil} onNavigate={onNavigate} />
+          <ProfilPaylasimListesi
+            paylasimlar={paylasimlar}
+            profil={profil}
+            onNavigate={onNavigate}
+            oneCikanId={gosterilenVitrin?.oneCikanId ?? null}
+            /* Durum okunamadıysa düğme yok: neyin öne çıktığı bilinmeden değiştirilemez. */
+            onOneCikar={gosterilenVitrin ? oneCikar : undefined}
+          />
         </div>
       )}
       {/* Telefonda ızgara Instagram'daki gibi ekranın iki kenarına yaslı. */}
@@ -2243,6 +2313,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           onYenidenDene={() => setPaylasimDeneme((sayi) => sayi + 1)}
           sahibiMi
           onArsivlendi={paylasimlariTazele}
+          oneCikarma={gosterilenVitrin ? { oneCikanId: gosterilenVitrin.oneCikanId, onOneCikar: oneCikar } : undefined}
           gorunum="galeri"
           kullaniciAdi={profil?.kullaniciAdi ?? null}
         />

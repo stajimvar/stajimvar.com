@@ -137,7 +137,9 @@ export const ProfilHakkinda: React.FC<{
   ekSatirlar?: string[];
   /** Satır yokken yazılan cümle; şehir orta sütundaysa yalnız bağlantıdan söz ediyor. */
   bosMetin?: string;
-}> = ({ sehir, linkedin, portfolyo, onDuzenle, ekSatirlar = [], bosMetin = 'Şehir ve bağlantı eklemedin.' }) => {
+  /** Kutunun altındaki yetenek bölümü (`ProfilYetenekleri`); boşsa bölüm hiç yok. */
+  yetenekBolumu?: React.ReactNode;
+}> = ({ sehir, linkedin, portfolyo, onDuzenle, yetenekBolumu, ekSatirlar = [], bosMetin = 'Şehir ve bağlantı eklemedin.' }) => {
   const baglanti = (adres: string) => adres.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
   const satirlar = [
     sehir ? { ikon: MapPin, metin: sehir, href: null as string | null } : null,
@@ -169,7 +171,7 @@ export const ProfilHakkinda: React.FC<{
             );
           })}
         </ul>
-      ) : (
+      ) : !onDuzenle && yetenekBolumu ? null : (
         <p className="mt-2 text-sm text-gray-600">
           {onDuzenle ? (
             <>
@@ -182,6 +184,9 @@ export const ProfilHakkinda: React.FC<{
             'Henüz bilgi eklenmemiş.'
           )}
         </p>
+      )}
+      {yetenekBolumu && (
+        <div className={satirlar.length > 0 || onDuzenle ? 'mt-4 border-t border-gray-100 pt-3' : 'mt-3'}>{yetenekBolumu}</div>
       )}
     </section>
   );

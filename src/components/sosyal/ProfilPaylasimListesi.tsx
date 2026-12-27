@@ -9,6 +9,7 @@ import {
   type SosyalProfil,
 } from '../../lib/queries/sosyal';
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
+import { oneCikaniBasaAl } from '../../lib/profil-vitrini.mjs';
 import { AkisKarti } from './AkisKarti';
 
 /**
@@ -28,12 +29,18 @@ export const ProfilPaylasimListesi: React.FC<{
   profil: SosyalProfil;
   onNavigate: (yol: string) => void;
   bosMetin?: string;
-}> = ({ paylasimlar, profil, onNavigate, bosMetin = 'Henüz paylaşımın yok. Yukarıdaki kutudan ilk paylaşımını yap.' }) => {
+  /** Öne çıkan paylaşımın kimliği; bakanın listesinde yoksa hiçbir şey çizilmiyor. */
+  oneCikanId?: string | null;
+  /** Yalnız sahibinde: seçilen kimlik ya da kaldırmak için `null`. */
+  onOneCikar?: (postId: string | null) => Promise<void>;
+}> = ({ paylasimlar: gelen, profil, onNavigate, oneCikanId = null, onOneCikar, bosMetin = 'Henüz paylaşımın yok. Yukarıdaki kutudan ilk paylaşımını yap.' }) => {
   const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(new Set());
   const [yorumlar, setYorumlar] = React.useState<Map<string, number>>(new Map());
 
-  const anahtar = paylasimlar.map((p) => p.id).join(',');
+  const { liste: paylasimlar, oneCikanId: basta } = oneCikaniBasaAl(gelen, oneCikanId);
+  /* Anahtar sıradan bağımsız: öne çıkarınca beğeni ve yorum sayıları yeniden sorulmasın. */
+  const anahtar = gelen.map((p) => p.id).join(',');
   React.useEffect(() => {
     const idler = anahtar ? anahtar.split(',') : [];
     if (!idler.length) return;
@@ -82,6 +89,8 @@ export const ProfilPaylasimListesi: React.FC<{
           kayitliMi={kayitlilar.has(p.id)}
           yorumAdedi={yorumlar.get(p.id) ?? 0}
           telefonKarti
+          oneCikan={p.id === basta}
+          onOneCikar={onOneCikar ? () => onOneCikar(p.id === basta ? null : p.id) : undefined}
           onProfilAc={(ad) => onNavigate(profilYolu(ad))}
           onBegeniDegisti={(id, yeni) => setBegeniler((o) => new Map(o).set(id, yeni))}
           onKayitDegisti={(id, k) =>

@@ -4,8 +4,10 @@ import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   kendiSosyalProfiliGetir,
   paylasimlariGetir,
+  profilVitriniGetir,
   sosyalOkullariniGetir,
   sosyalSayaclariGetir,
+  type ProfilVitrini,
   type SosyalPaylasim,
   type SosyalProfil,
   type SosyalSayaclar,
@@ -13,6 +15,7 @@ import {
 import { profilinMeslekiAlani } from '../../lib/queries/mesleki-alan';
 import { disaridanGorunenler } from '../../lib/disaridan-gorunum.mjs';
 import { ProfilHakkinda } from './ProfilYanParcalari';
+import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
 import { ProfilSayfaDuzeni } from './ProfilSayfaDuzeni';
 import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
 
@@ -42,6 +45,7 @@ interface Veri {
   sayaclar: SosyalSayaclar | null;
   okul: string | null;
   alanVar: boolean;
+  vitrin: ProfilVitrini | null;
 }
 
 const KART = 'rounded-2xl border border-gray-200 bg-white p-5';
@@ -62,14 +66,15 @@ export const DisaridanProfil: React.FC<{
     (async () => {
       const profil = await kendiSosyalProfiliGetir(kullaniciId);
       if (!profil) throw new Error('Profil satırı yok');
-      const [paylasimlar, sayaclar, okullar, alan] = await Promise.all([
+      const [paylasimlar, sayaclar, okullar, alan, vitrin] = await Promise.all([
         paylasimlariGetir(profil.profilId).catch(() => null),
         sosyalSayaclariGetir(profil.profilId).catch(() => null),
         sosyalOkullariniGetir([profil.profilId]).catch(() => null),
         profilinMeslekiAlani(profil.profilId, profil.bolumId).catch(() => null),
+        profilVitriniGetir(profil.profilId),
       ]);
       if (iptal) return;
-      setVeri({ profil, paylasimlar, sayaclar, okul: okullar?.get(profil.profilId) ?? null, alanVar: Boolean(alan) });
+      setVeri({ profil, paylasimlar, sayaclar, okul: okullar?.get(profil.profilId) ?? null, alanVar: Boolean(alan), vitrin });
       setDurum('hazir');
     })().catch(() => !iptal && setDurum('hata'));
     return () => {
@@ -145,6 +150,16 @@ export const DisaridanProfil: React.FC<{
     </section>
   );
 
+  const yetenekler = veri?.vitrin?.yetenekler ?? [];
+  const hakkinda = veri && (
+    <ProfilHakkinda
+      sehir={veri.profil.sehir ?? null}
+      linkedin={null}
+      portfolyo={null}
+      yetenekBolumu={yetenekler.length > 0 ? <ZiyaretciYetenekleri yetenekler={yetenekler} /> : undefined}
+    />
+  );
+
   let govde: React.ReactNode;
   if (durum === 'yukleniyor') {
     govde = <div aria-busy="true" className="h-80 animate-pulse rounded-2xl bg-gray-100" />;
@@ -183,6 +198,9 @@ export const DisaridanProfil: React.FC<{
         sayaclar={veri.sayaclar && veri.paylasimlar ? { ...veri.sayaclar, paylasim: gorunenler.length } : null}
         sayacDurumu="hazir"
         paylasimlar={gorunenler}
+        /* Sahibin oturumu hepsini okuyor; süzülen listede yoksa kart etiketi de yok. */
+        oneCikanId={veri.vitrin?.oneCikanId ?? null}
+        hakkindaIcerigi={hakkinda}
         paylasimDurumu={veri.paylasimlar ? 'hazir' : 'hata'}
         onPaylasimlariYenile={() => setDeneme((n) => n + 1)}
         onNavigate={onNavigate}
@@ -194,7 +212,7 @@ export const DisaridanProfil: React.FC<{
     <ProfilSayfaDuzeni
       yanSutun={
         veri && durum === 'hazir' && !gizliMi ? (
-          <ProfilHakkinda sehir={veri.profil.sehir ?? null} linkedin={null} portfolyo={null} />
+          hakkinda
         ) : durum === 'yukleniyor' ? (
           /* Sütun sonradan açılsaydı ortadaki profil yana kayardı. */
           <div aria-hidden className="h-[102px] animate-pulse rounded-2xl bg-gray-100" />

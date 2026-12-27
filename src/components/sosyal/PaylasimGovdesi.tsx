@@ -1,5 +1,5 @@
 import React from 'react';
-import { Archive, Bookmark, ChevronLeft, ChevronRight, Heart } from 'lucide-react';
+import { Archive, Bookmark, ChevronLeft, ChevronRight, Heart, Pin } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI, RENK_PRIMARY } from '../../lib/renk-token';
 import {
   SOSYAL_PAYLASIM_KOVASI,
@@ -19,6 +19,7 @@ import { gezinmeKarari, parmakKaymasi, yonuBelirle } from '../../lib/kaydirma-ge
 import { tarihMetni } from '../../lib/tarih.mjs';
 import { useGorselAdresleri } from './useGorselAdresleri';
 import { PaylasimAciklamasi } from './PaylasimAciklamasi';
+import { useOneCikar } from './OneCikarma';
 
 /**
  * PAYLAŞIM GÖVDESİ — TEK GÖNDERİNİN ŞERİDİ, METNİ VE EYLEMLERİ
@@ -171,6 +172,12 @@ const KITLE_METNI: Record<SosyalPaylasim['kitle'], string> = {
   sirket: 'Şirket paylaşımı — herkes',
 };
 
+/** Sahibin öne çıkarma eylemi; ızgaradan gövdeye aynı nesne iniyor. */
+export interface OneCikarmaEylemi {
+  oneCikanId: string | null;
+  onOneCikar: (postId: string | null) => Promise<void>;
+}
+
 export type GovdeYerlesimi = 'diyalog' | 'akis';
 
 interface GovdeProps {
@@ -189,6 +196,8 @@ interface GovdeProps {
    * bloğu düşürüp kalıyor.
    */
   onArsivlendi: (paylasimId: string) => void;
+  /** Yalnız sahibin kendi profil listesinde; arşiv ve kayıt listelerinde verilmiyor. */
+  oneCikarma?: OneCikarmaEylemi;
 }
 
 export const PaylasimGovdesi: React.FC<GovdeProps> = ({
@@ -197,7 +206,13 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
   yerlesim,
   aktif,
   onArsivlendi,
+  oneCikarma,
 }) => {
+  const oneCikanMi = oneCikarma?.oneCikanId === paylasim.id;
+  const vitrin = useOneCikar(
+    oneCikanMi,
+    oneCikarma ? () => oneCikarma.onOneCikar(oneCikanMi ? null : paylasim.id) : undefined,
+  );
   const diyalog = yerlesim === 'diyalog';
   const [indeks, setIndeks] = React.useState(0);
   const [arsivAsamasi, setArsivAsamasi] = React.useState<
@@ -818,6 +833,19 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
               </button>
             )}
           </div>
+
+          {/* Kendi satırında: "Öne çıkarmayı kaldır" yukarıdaki satıra sığmayıp Arşivle'yi kırardı. */}
+          {sahibiMi && oneCikarma && (
+            <button type="button" ref={vitrin.dugmeRef} onClick={() => void vitrin.cevir()} className={DUGME}>
+              <Pin aria-hidden className="h-4 w-4" />
+              {vitrin.etiket}
+            </button>
+          )}
+          {sahibiMi && vitrin.hata && (
+            <p role="alert" className="text-[13px] font-semibold leading-relaxed text-rose-700">
+              {vitrin.hata}
+            </p>
+          )}
 
           {etkilesimDurumu === 'hazir' && etkilesimHatasi && (
             <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">

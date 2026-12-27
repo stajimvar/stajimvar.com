@@ -199,6 +199,12 @@ interface GorunumProps {
    * çizilmiyor.
    */
   kampusPaneli?: React.ReactNode;
+  /** Kişinin profilinde göstermeyi seçtiği yetenekler; Hakkında sekmesinde. */
+  yetenekler?: string[];
+  /** Öne çıkan paylaşım; bakanın listesinde yoksa hiçbir iz bırakmıyor. */
+  oneCikanId?: string | null;
+  /** "Başkası gibi gör"de Hakkında sekmesinin içeriği: orada bakan kimliği yok. */
+  hakkindaIcerigi?: React.ReactNode;
 }
 
 /*
@@ -293,6 +299,9 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
   okul = null,
   onMesaj,
   kampusPaneli,
+  yetenekler,
+  oneCikanId = null,
+  hakkindaIcerigi,
 }) => {
   /*
     Başlıkta görünen ad yoksa kullanıcı adı geçiyor. Uydurma bir ad
@@ -722,7 +731,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             [
               { id: 'liste', etiket: 'Paylaşımlar' },
               { id: 'medya', etiket: 'Medya' },
-              ...(bakanId && !sahibiMi ? [{ id: 'hakkinda', etiket: 'Hakkında' }] : []),
+              ...((bakanId || hakkindaIcerigi) && !sahibiMi ? [{ id: 'hakkinda', etiket: 'Hakkında' }] : []),
             ] as const
           ).map((t) => {
             const secili = sekme === t.id;
@@ -749,13 +758,13 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             );
           })}
         </div>
-        {sekme === 'hakkinda' && bakanId && (
+        {sekme === 'hakkinda' && (bakanId || hakkindaIcerigi) && (
           <div className="space-y-4 px-4 sm:px-0 xl:hidden">
-            <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} />
+            {hakkindaIcerigi ?? <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} yetenekler={yetenekler} />}
           </div>
         )}
         {sekme === 'liste' && paylasimDurumu === 'hazir' && (
-          <ProfilPaylasimListesi paylasimlar={paylasimlar} profil={profil} onNavigate={onNavigate} bosMetin="Henüz paylaşım yok." />
+          <ProfilPaylasimListesi paylasimlar={paylasimlar} profil={profil} onNavigate={onNavigate} oneCikanId={oneCikanId} bosMetin="Henüz paylaşım yok." />
         )}
         <div className={(sekme === 'liste' && paylasimDurumu === 'hazir') || sekme === 'hakkinda' ? 'hidden' : ''}>
         <PaylasimIzgarasi
