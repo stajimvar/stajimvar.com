@@ -134,3 +134,38 @@ export function faaliyetSehirleriHatasi(metin) {
 export function kulturHatasi(metin) {
   return String(metin ?? '').trim().length > KULTUR_UZUNLUK ? `En fazla ${KULTUR_UZUNLUK} karakter.` : '';
 }
+
+/*
+  STAJ BİLGİLERİ (20270412010000): şirket künyesinde iki bilgi.
+  Zorunlu staj üç durumlu: formdaki seçim ('' | 'evet' | 'hayir')
+  kayıtta null | true | false; null "belirtilmedi", sayfada çizilmiyor.
+  Ücret İKİ durumlu (true | null): zorunlu stajda ücret yasal zorunluluk
+  (3308 sayılı Kanun md. 25), "ücret ödemiyor" diye bir rozet öğrenciyi
+  ve şirketi yanıltırdı.
+*/
+/** @param {string} secim '' | 'evet' | 'hayir' @returns {boolean | null} */
+export function ucDurumKayit(secim) {
+  if (secim === 'evet') return true;
+  if (secim === 'hayir') return false;
+  return null;
+}
+
+/** @param {unknown} deger kayıttaki değer @returns {'' | 'evet' | 'hayir'} */
+export function ucDurumSecim(deger) {
+  if (deger === true) return 'evet';
+  if (deger === false) return 'hayir';
+  return '';
+}
+
+/**
+ * Şirket sayfasındaki kısa bilgiler; belirtilmeyen bilgi listede yok.
+ * @param {{ zorunluStajKabul?: boolean | null, stajyereUcret?: boolean | null }} k
+ * @returns {{ metin: string, olumlu: boolean }[]}
+ */
+export function stajBilgileri(k) {
+  const sonuc = [];
+  if (k?.zorunluStajKabul === true) sonuc.push({ metin: 'Zorunlu stajı kabul ediyor', olumlu: true });
+  if (k?.zorunluStajKabul === false) sonuc.push({ metin: 'Zorunlu staj kabul etmiyor', olumlu: false });
+  if (k?.stajyereUcret === true) sonuc.push({ metin: 'Stajyere ücret ödüyor', olumlu: true });
+  return sonuc;
+}

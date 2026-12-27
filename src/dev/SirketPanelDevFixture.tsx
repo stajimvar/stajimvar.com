@@ -837,6 +837,8 @@ const PROFIL_TAM: SirketProfilDegeri = {
   kurulusYili: '2019',
   kultur: '',
   faaliyetSehirleri: 'İstanbul, Ankara',
+  zorunluStaj: '',
+  stajyereUcret: false,
 };
 const PROFIL_EKSIK: SirketProfilDegeri = {
   ...PROFIL_TAM,

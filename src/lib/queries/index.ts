@@ -368,7 +368,9 @@ export async function fetchCompanyPage(slug: string): Promise<{
              /* Şirket sayfası ekleri (20270108010000). */
              yanHaklar?: string[]; linkedinUrl?: string; instagramUrl?: string; videoUrl?: string;
              /* Kuruluş yılı, kültür, faaliyet şehirleri (20270207010000). */
-             kurulusYili?: number; kultur?: string; faaliyetSehirleri?: string[] };
+             kurulusYili?: number; kultur?: string; faaliyetSehirleri?: string[];
+             /* Staj bilgileri (20270412010000). */
+             zorunluStajKabul?: boolean | null; stajyereUcret?: boolean | null };
   listings: InternshipListing[];
   /** Aynı sektör ya da aynı şehirdeki, yayında ilanı olan şirketler. */
   benzerler: { slug: string; name: string; logoUrl?: string; industry?: string }[];
@@ -380,12 +382,14 @@ export async function fetchCompanyPage(slug: string): Promise<{
     verified: boolean; claimed_at: string | null; yan_haklar: string[] | null;
     linkedin_url: string | null; instagram_url: string | null; tanitim_video_url: string | null;
     kurulus_yili: number | null; sirket_kulturu: string | null; faaliyet_sehirleri: string[] | null;
+    zorunlu_staj_kabul: boolean | null; stajyere_ucret: boolean | null;
   };
   const { data: company, error } = (await supabase
     .from('companies')
     .select(
       'id,name,slug,logo_url,website_url,industry,location,size,description,verified,claimed_at,' +
-        'yan_haklar,linkedin_url,instagram_url,tanitim_video_url,kurulus_yili,sirket_kulturu,faaliyet_sehirleri',
+        'yan_haklar,linkedin_url,instagram_url,tanitim_video_url,kurulus_yili,sirket_kulturu,faaliyet_sehirleri,' +
+        'zorunlu_staj_kabul,stajyere_ucret',
     )
     .eq('slug', slug)
     .maybeSingle()) as unknown as { data: SirketSatiri | null; error: Parameters<typeof fail>[1] };
@@ -492,6 +496,8 @@ export async function fetchCompanyPage(slug: string): Promise<{
       kurulusYili: company.kurulus_yili ?? undefined,
       kultur: company.sirket_kulturu?.trim() || undefined,
       faaliyetSehirleri: Array.isArray(company.faaliyet_sehirleri) ? company.faaliyet_sehirleri : undefined,
+      zorunluStajKabul: typeof company.zorunlu_staj_kabul === 'boolean' ? company.zorunlu_staj_kabul : null,
+      stajyereUcret: company.stajyere_ucret === true ? true : null,
     },
     listings: (rows as unknown as ListingRowWithCompany[]).map(toInternshipListing),
   };

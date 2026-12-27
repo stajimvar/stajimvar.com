@@ -16,7 +16,7 @@ import {
   BOS_SECIM, CALISMA_ETIKETI, SIRALAMALAR, ilanlariSirala, ilanlariSuz, secimSayisi, sureEtiketi,
   suzgecSecenekleri, ucretEtiketi,
 } from '../../lib/sirket-ilanlari.mjs';
-import { INSTAGRAM_DESENI, LINKEDIN_DESENI } from '../../lib/sirket-sayfasi-ek.mjs';
+import { INSTAGRAM_DESENI, LINKEDIN_DESENI, stajBilgileri } from '../../lib/sirket-sayfasi-ek.mjs';
 import type { SirketAcikKimlik } from '../../lib/sirket-veri';
 import { SirketSayfasiEkleri } from '../../sirket/SirketSayfasiEkleri';
 import { KapakFotografi } from '../sosyal/KapakFotografi';
@@ -543,6 +543,7 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
   const instagram = kimlik.instagramUrl && INSTAGRAM_DESENI.test(kimlik.instagramUrl) ? kimlik.instagramUrl : null;
   const site = guvenliDisAdres(kimlik.siteUrl ?? undefined);
   const ilanSehirleri = [...new Set(ilanlar.map((i) => (i.city ? konumEtiketi(i.city) : '')).filter(Boolean))];
+  const stajBilgisi = stajBilgileri(kimlik);
   const kunye: Array<[string, React.ReactNode]> = [
     kimlik.sektor && ['Sektör', kimlik.sektor],
     kimlik.kurulusYili && ['Kuruluş yılı', String(kimlik.kurulusYili)],
@@ -550,6 +551,8 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
     kimlik.konum && ['Merkez', kimlik.konum],
     kimlik.faaliyetSehirleri?.length && ['Faaliyet gösterilen şehirler', kimlik.faaliyetSehirleri.join(', ')],
     ilanSehirleri.length > 0 && ['İlan verilen şehirler', ilanSehirleri.join(', ')],
+    /* Staj bilgileri (20270412010000): şirketin kendi beyanı; belirtilmediyse satır yok. */
+    stajBilgisi.length > 0 && ['Staj', stajBilgisi.map((b) => b.metin).join(' · ')],
     site && ['Web sitesi', <a key="s" href={site} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold text-blue-700 hover:underline">{site.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>],
     linkedin && ['LinkedIn', <a key="l" href={linkedin} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">Şirket sayfası</a>],
     instagram && ['Instagram', <a key="i" href={instagram} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">@{instagram.replace(/\/$/, '').split('/').pop()}</a>],

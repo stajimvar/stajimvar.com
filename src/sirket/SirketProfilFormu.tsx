@@ -444,6 +444,37 @@ export const SirketProfilFormu: React.FC<{
                 </Alan>
                 {ekHatalar.kultur && <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">{ekHatalar.kultur}</p>}
               </div>
+              {/* Staj bilgileri (20270412010000): şirket sayfasının künyesinde; belirtilmeyen çizilmiyor. */}
+              <div>
+                <Alan etiket="Zorunlu staj kabul ediyor musunuz?" htmlFor={`${kimlik}-zorunlu`}>
+                  <select
+                    id={`${kimlik}-zorunlu`}
+                    value={deger.zorunluStaj}
+                    onChange={(e) => yaz('zorunluStaj')(e.target.value)}
+                    className={FORM_ALAN}
+                  >
+                    <option value="">Belirtmek istemiyorum</option>
+                    <option value="evet">Evet, kabul ediyoruz</option>
+                    <option value="hayir">Hayır, kabul etmiyoruz</option>
+                  </select>
+                </Alan>
+              </div>
+              <div className="flex items-end">
+                <label htmlFor={`${kimlik}-ucret`} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold" style={{ color: SIRKET_METIN }}>
+                  <input
+                    id={`${kimlik}-ucret`}
+                    type="checkbox"
+                    checked={deger.stajyereUcret}
+                    onChange={(e) => {
+                      const v = e.target.checked;
+                      setDurum((d) => (d === 'tamam' || d === 'hata' ? 'hazir' : d));
+                      setDeger((o) => (o ? { ...o, stajyereUcret: v } : o));
+                    }}
+                    className="h-5 w-5 rounded border-slate-300"
+                  />
+                  Stajyerlerimize ücret ödüyoruz
+                </label>
+              </div>
               <div className="sm:col-span-2">
                 <Alan etiket="Yan haklar" htmlFor={`${kimlik}-yanhak`} not="Her satıra bir tane, en fazla 12.">
                   <textarea
@@ -554,6 +585,8 @@ const ALAN_ADLARI: Record<keyof SirketProfilDegeri, string> = {
   kurulusYili: 'kuruluş yılı',
   kultur: 'şirket kültürü',
   faaliyetSehirleri: 'faaliyet şehirleri',
+  zorunluStaj: 'zorunlu staj',
+  stajyereUcret: 'stajyer ücreti',
 };
 
 /* --------------------------------------------------------- üst özet */

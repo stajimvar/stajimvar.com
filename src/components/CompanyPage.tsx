@@ -231,6 +231,8 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
       kurulusYili: veri.company.kurulusYili ?? null,
       kultur: veri.company.kultur ?? null,
       faaliyetSehirleri: veri.company.faaliyetSehirleri ?? [],
+      zorunluStajKabul: veri.company.zorunluStajKabul ?? null,
+      stajyereUcret: veri.company.stajyereUcret ?? null,
     };
     const git = (yol: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
