@@ -110,8 +110,8 @@ const dahaSatiri = (n, ne) => (n > 0 ? `<i>ve ${n} ${ne} daha sitede</i>` : '');
 
 const konumVarsayilan = (i) => i.il || i.city || '';
 
-function ilanSatiri(ilan, konum) {
-  const alt = [ilan.companies?.name, konum(ilan)].filter(Boolean).join(' · ');
+function ilanSatiri(ilan, konum, ek = '') {
+  const alt = [ilan.companies?.name, konum(ilan), ek].filter(Boolean).join(' · ');
   return `• <a href="${kacir(SITE + ilanYolu(ilan))}">${kacir(ilan.title)}</a>\n  ${kacir(alt)}`;
 }
 
@@ -169,4 +169,55 @@ export function haftalikIleti(takvim, { simdi = Date.now() } = {}) {
   if (acik.length) parcalar.push('<b>Başvurusu açık</b>', ...acik.map(satir));
   if (yakinda.length) parcalar.push('<b>İki hafta içinde açılıyor</b>', ...yakinda.map(satir));
   return sigdir(parcalar[0], parcalar.slice(1), `<a href="${SITE}/staj-takvimi">Takvimin tamamı</a>`);
+}
+
+/*
+ * GEÇMİŞE DÖNÜK İLETİLER (27 Aralık 2026) — kanal ilk açıldığında bir
+ * kez, elle tetiklenerek. Telegram geçmiş tarih atamıyor; iletiler
+ * gönderildiği gün görünüyor, başlıklar hangi günleri kapsadığını
+ * söylüyor. Yalnız başvurusu hâlâ açık ilanlar. Sıra: eskiden yeniye,
+ * en son yaklaşan son tarihler.
+ */
+export const GECMIS_EN_COK = 10;
+
+function aralikIlanlari(ilanlar, simdi, bas, son) {
+  return temizle(ilanlar, simdi).filter((i) => {
+    const t = Date.parse(i.posted_at || i.created_at || '');
+    return Number.isFinite(t) && t >= bas && t < son;
+  });
+}
+
+function ilanIletisi(baslik, hepsi, konum, ek = () => '') {
+  const secilen = sirketCesitliligi(hepsi, GECMIS_EN_COK);
+  if (!secilen.length) return null;
+  const satirlar = [...secilen.map((i) => ilanSatiri(i, konum, ek(i))), dahaSatiri(hepsi.length - secilen.length, 'ilan')].filter(Boolean);
+  return sigdir(`<b>${kacir(baslik)}</b>`, satirlar, `<a href="${SITE}/staj-ilanlari">Tüm staj ilanları</a>`);
+}
+
+const gunAraligi = (a, b) => {
+  const [, aa] = a.split('-');
+  const [, ba] = b.split('-');
+  return aa === ba ? `${Number(a.slice(8))}-${gunMetni(b)}` : `${gunMetni(a)} – ${gunMetni(b)}`;
+};
+
+export function gecmisIletileri(ilanlar, { simdi = Date.now(), konum = konumVarsayilan } = {}) {
+  const gun = 24 * 3600 * 1000;
+  const bugun = istanbulGunu(simdi);
+  const t = (g) => Date.parse(`${gunEkle(bugun, g)}T00:00:00+03:00`);
+  const eski = aralikIlanlari(ilanlar, simdi, t(-20), t(-6));
+  const yeni = aralikIlanlari(ilanlar, simdi, t(-6), simdi + gun);
+  /* İlk iki iletide görünenler son tarih iletisinde tekrar edilmiyor. */
+  const gorulen = new Set([...sirketCesitliligi(eski, GECMIS_EN_COK), ...sirketCesitliligi(yeni, GECMIS_EN_COK)].map((i) => i.id));
+  const yaklasan = temizle(ilanlar, simdi)
+    .filter((i) => !gorulen.has(i.id))
+    .map((i) => ({ i, d: sonBasvuruDurumu(i, simdi).tarih }))
+    .filter((x) => x.d && x.d >= bugun && x.d <= gunEkle(bugun, 15))
+    .sort((a, b) => a.d.localeCompare(b.d))
+    .map((x) => x.i);
+  /* Takvim özeti ayrı: haftalık iş akışı pazartesi zaten gönderiyor. */
+  return [
+    ilanIletisi(`${gunAraligi(gunEkle(bugun, -20), gunEkle(bugun, -7))} arası eklenen, başvurusu hâlâ açık staj ilanları`, eski, konum),
+    ilanIletisi(`Bu hafta eklenen staj ilanları (${gunAraligi(gunEkle(bugun, -6), bugun)})`, yeni, konum),
+    ilanIletisi('Son başvurusu yaklaşan staj ilanları', yaklasan, konum, (i) => `son gün ${gunMetni(sonBasvuruDurumu(i, simdi).tarih)}`),
+  ].filter(Boolean);
 }

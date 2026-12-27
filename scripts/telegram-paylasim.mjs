@@ -3,6 +3,7 @@
  *
  *   node scripts/telegram-paylasim.mjs --mod=gunluk [--kuru]
  *   node scripts/telegram-paylasim.mjs --mod=haftalik [--kuru]
+ *   node scripts/telegram-paylasim.mjs --mod=gecmis [--kuru]   (bir kez, elle)
  *
  * Metin src/lib/telegram-paylasim.mjs'te. Bu betik yalnız okuyor ve
  * gönderiyor: ilanlar anonim anahtarla (satır politikası yalnız yayındaki
@@ -12,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
-import { gunlukIleti, haftalikIleti } from '../src/lib/telegram-paylasim.mjs';
+import { gunlukIleti, haftalikIleti, gecmisIletileri } from '../src/lib/telegram-paylasim.mjs';
 
 const kok = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -72,6 +73,22 @@ async function gonder(metin) {
 
 async function main() {
   let ileti;
+  if (MOD === 'gecmis') {
+    const { ilanKonumEtiketi } = await derle('src/lib/sehir.ts', 'sehir');
+    const konum = (i) => (i.il || i.city ? ilanKonumEtiketi(i) : '');
+    const iletiler = gecmisIletileri(await ilanlariGetir(), { konum });
+    iletiler.forEach((m, n) => console.log(`gecmis iletisi ${n + 1}/${iletiler.length} (${m.length} karakter):\n\n${m}\n`));
+    if (KURU) {
+      console.log('Kuru koşu: kanala gönderilmedi.');
+      return;
+    }
+    for (const m of iletiler) {
+      await gonder(m);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    console.log(`${iletiler.length} ileti kanala gönderildi.`);
+    return;
+  }
   if (MOD === 'gunluk') {
     const { ilanKonumEtiketi } = await derle('src/lib/sehir.ts', 'sehir');
     const konum = (i) => (i.il || i.city ? ilanKonumEtiketi(i) : '');

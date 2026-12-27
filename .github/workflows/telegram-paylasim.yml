@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       mod:
-        description: "gunluk ya da haftalik"
+        description: "gunluk, haftalik ya da gecmis (kanal açılışında bir kez)"
         type: choice
-        options: [gunluk, haftalik]
+        options: [gunluk, haftalik, gecmis]
         default: gunluk
       kuru:
         description: "Kanala göndermeden yalnız iletiyi göster"
