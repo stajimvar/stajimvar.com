@@ -1,0 +1,106 @@
+/*
+  TELEGRAM KANALI PAYLAŞIMI (27 Aralık 2026)
+
+  Kilitler: yalnız son 24 saatin ilanı, süresi geçen ve ince ilan yok,
+  şirket başına iki ilan, HTML kaçışı, boş günde ileti yok, ileti sınırı,
+  elle tetiklemede varsayılan kuru koşu, bot anahtarı günlüğe yazılmıyor.
+*/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { gunlukIleti, haftalikIleti, yeniIlanlar, sonTarihiYaklasanlar, ILETI_SINIRI, pencereSonu } from '../src/lib/telegram-paylasim.mjs';
+
+const oku = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const uzun = 'Staj programı kapsamında yazılım geliştirme, test ve dokümantasyon işlerinde ekibe destek olacak öğrenciler arıyoruz. '.repeat(8);
+const SIMDI = Date.parse('2026-12-27T15:00:00Z');
+let n = 0;
+const ilan = (o = {}) => {
+  n += 1;
+  const id = `${String(n).padStart(8, '0')}-x`;
+  return { id, title: `İlan ${n}`, description: uzun, status: 'published', country_code: 'TR', city: 'İstanbul', companies: { name: `Şirket ${n}` }, posted_at: '2026-12-27T09:00:00Z', ...o };
+};
+
+test('yeni: yalnız son 24 saat, süresi geçen ve ince ilan yok, Türkiye önce', () => {
+  const l = [
+    ilan({ country_code: 'DE' }),
+    ilan(),
+    ilan({ posted_at: '2026-12-25T09:00:00Z' }),
+    ilan({ application_deadline: '2026-12-20' }),
+    ilan({ description: 'kısa' }),
+    ilan({ posted_at: null, created_at: '2026-12-27T08:00:00Z' }),
+  ];
+  const s = yeniIlanlar(l, SIMDI).map((i) => i.title);
+  assert.deepEqual(s, ['İlan 2', 'İlan 6', 'İlan 1']);
+});
+
+test('şirket başına en çok iki ilan', () => {
+  const l = [1, 2, 3].map((k) => ilan({ title: `Aynı ${k}`, companies: { name: 'Tek' } })).concat(ilan());
+  assert.deepEqual(yeniIlanlar(l, SIMDI, 3).map((i) => i.title), ['Aynı 1', 'Aynı 2', l[3].title]);
+});
+
+test('son tarih: yalnız tam iki gün sonrası, her ilan bir kez', () => {
+  const l = [
+    ilan({ posted_at: '2026-11-01T00:00:00Z', application_deadline: '2026-12-29' }),
+    ilan({ posted_at: '2026-11-01T00:00:00Z', application_deadline: '2026-12-28' }),
+    ilan({ posted_at: '2026-11-01T00:00:00Z', application_deadline: '2026-12-30' }),
+  ];
+  assert.deepEqual(sonTarihiYaklasanlar(l, SIMDI).map((i) => i.application_deadline), ['2026-12-29']);
+  const ertesi = SIMDI + 24 * 3600 * 1000;
+  assert.deepEqual(sonTarihiYaklasanlar(l, ertesi).map((i) => i.application_deadline), ['2026-12-30']);
+});
+
+test('pencere zamanlanmış saate sabit: gecikmeli çalışma ilanı iki kez düşürmüyor', () => {
+  const l = [ilan({ posted_at: '2026-12-27T15:10:00Z' }), ilan({ posted_at: '2026-12-26T15:30:00Z' })];
+  assert.equal(pencereSonu(Date.parse('2026-12-27T15:40:00Z')), Date.parse('2026-12-27T15:00:00Z'));
+  assert.equal(pencereSonu(Date.parse('2026-12-27T14:00:00Z')), Date.parse('2026-12-26T15:00:00Z'));
+  assert.deepEqual(yeniIlanlar(l, Date.parse('2026-12-27T15:40:00Z')).map((i) => i.posted_at), ['2026-12-26T15:30:00Z']);
+  assert.deepEqual(yeniIlanlar(l, Date.parse('2026-12-28T15:05:00Z')).map((i) => i.posted_at), ['2026-12-27T15:10:00Z']);
+});
+
+test('sığmayanlar sayılıyor', () => {
+  const l = Array.from({ length: 11 }, () => ilan());
+  assert.match(gunlukIleti(l, { simdi: SIMDI }), /<i>ve 3 yeni ilan daha sitede<\/i>/);
+});
+
+test('günlük ileti: HTML kaçışı, bağlantılar, boş günde null', () => {
+  const m = gunlukIleti([ilan({ title: 'A <b> & C', companies: { name: 'X & Y' } })], { simdi: SIMDI });
+  assert.match(m, /^<b>Yeni staj ilanları · 27 Aralık<\/b>/);
+  assert.match(m, /A &lt;b&gt; &amp; C/);
+  assert.match(m, /X &amp; Y · İstanbul/);
+  assert.match(m, /href="https:\/\/stajimvar\.com\/ilan\//);
+  assert.match(m, /<a href="https:\/\/stajimvar\.com\/staj-ilanlari">Tüm staj ilanları<\/a>$/);
+  assert.equal(gunlukIleti([ilan({ posted_at: '2026-12-01T00:00:00Z' })], { simdi: SIMDI }), null);
+});
+
+test('ileti sınırı aşılmıyor', () => {
+  const l = Array.from({ length: 40 }, (_, k) => ilan({ title: 'U'.repeat(500) + k, posted_at: '2026-11-01T00:00:00Z', application_deadline: '2026-12-29' }));
+  l.push(...Array.from({ length: 10 }, (_, k) => ilan({ title: 'Y'.repeat(500) + k })));
+  const m = gunlukIleti(l, { simdi: SIMDI });
+  assert.ok(m.length <= ILETI_SINIRI + 100, String(m.length));
+});
+
+test('haftalık: açık ve iki hafta içinde açılacak programlar, yoksa null', () => {
+  const k = (o) => ({ isveren: 'A', program: 'P', programUrl: 'https://ornek.com/p', kontrol: '2026-12-26', ...o });
+  const t = [
+    k({ isveren: 'Açık', donem2027: { acilis: '2026-12-01', kapanis: '2027-01-10', kaynak: 'x' } }),
+    k({ isveren: 'Yakın', donem2027: { acilis: '2027-01-05', kapanis: '2027-02-01', kaynak: 'x' } }),
+    k({ isveren: 'Uzak', donem2027: { acilis: '2027-03-01', kaynak: 'x' } }),
+    k({ isveren: 'Kapandı', donem2027: { kapanis: '2026-12-01', kaynak: 'x' } }),
+  ];
+  const m = haftalikIleti(t, { simdi: SIMDI });
+  assert.match(m, /Açık: P/);
+  assert.match(m, /Yakın: P/);
+  assert.doesNotMatch(m, /Uzak|Kapandı/);
+  assert.equal(haftalikIleti([t[2]], { simdi: SIMDI }), null);
+});
+
+test('iş akışı: elle tetikleme varsayılan kuru, iki zamanlama, anahtar günlüğe yazılmıyor', () => {
+  const w = oku('.github/workflows/telegram-paylasim.yml');
+  assert.match(w, /kuru:\n\s+description: .*\n\s+type: boolean\n\s+default: true/);
+  assert.match(w, /cron: "0 15 \* \* \*"/);
+  assert.match(w, /cron: "30 6 \* \* 1"/);
+  assert.match(w, /SUPABASE_ANON_KEY: \$\{\{ secrets\.VITE_SUPABASE_ANON_KEY \}\}/);
+  const b = oku('scripts/telegram-paylasim.mjs');
+  assert.doesNotMatch(b, /console\.(log|error)\([^)]*TELEGRAM_BOT_TOKEN/);
+  assert.doesNotMatch(b, /console\.(log|error)\([^)]*anahtar\b/);
+});

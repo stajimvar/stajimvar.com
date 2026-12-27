@@ -1,0 +1,77 @@
+name: Telegram kanalı paylaşımı
+
+# t.me/stajimvar (27 Aralık 2026)
+#
+# Günlük 18.00 (İstanbul): son 24 saatte yayına giren ilanlar ve son
+# başvurusu üç gün içinde dolanlar. Pazartesi 09.30: 2027 staj takviminde
+# açık ve iki hafta içinde açılacak programlar. Paylaşacak bir şey yoksa
+# ileti gönderilmiyor. Metin src/lib/telegram-paylasim.mjs'te.
+#
+# Elle tetiklemede varsayılan KURU: ileti yalnız günlüğe yazılıyor.
+# Kanal herkese açık; gerçek gönderim için kutuyu bilerek kaldırmak gerekiyor.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "gunluk ya da haftalik"
+        type: choice
+        options: [gunluk, haftalik]
+        default: gunluk
+      kuru:
+        description: "Kanala göndermeden yalnız iletiyi göster"
+        type: boolean
+        default: true
+  schedule:
+    - cron: "0 15 * * *"
+    - cron: "30 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-paylasim
+  cancel-in-progress: false
+
+jobs:
+  paylas:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_KANAL: ${{ secrets.TELEGRAM_KANAL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+
+      - name: Sırları doğrula
+        run: |
+          eksik=""
+          [ -z "$SUPABASE_URL" ] && eksik="$eksik SUPABASE_URL"
+          [ -z "$SUPABASE_ANON_KEY" ] && eksik="$eksik VITE_SUPABASE_ANON_KEY"
+          [ -z "$TELEGRAM_BOT_TOKEN" ] && eksik="$eksik TELEGRAM_BOT_TOKEN"
+          [ -z "$TELEGRAM_KANAL" ] && eksik="$eksik TELEGRAM_KANAL"
+          if [ -n "$eksik" ]; then
+            echo "::error::Depo sırları eksik:$eksik"
+            exit 1
+          fi
+          echo "Sırlar tanımlı."
+
+      - name: Paylaş
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MOD="${{ inputs.mod }}"
+            KURU="${{ inputs.kuru && '--kuru' || '' }}"
+          elif [ "${{ github.event.schedule }}" = "30 6 * * 1" ]; then
+            MOD=haftalik; KURU=""
+          else
+            MOD=gunluk; KURU=""
+          fi
+          node scripts/telegram-paylasim.mjs --mod="$MOD" $KURU
