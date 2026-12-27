@@ -124,3 +124,12 @@ test('geçmiş iletiler: yalnız açık ilanlar, eskiden yeniye, aralıklar çak
   const tekrar = gecmisIletileri([ilan({ title: 'Yakın', posted_at: '2026-12-25T09:00:00Z', application_deadline: '2026-12-29' })], { simdi: SIMDI });
   assert.equal(tekrar.length, 1, 'ilk iletide görünen ilan son tarih iletisinde tekrar etmiyor');
 });
+
+test('geçmiş iletiler: posted_at boş olanlar da tarihine göre sıralanıyor', async () => {
+  const { gecmisIletileri } = await import('../src/lib/telegram-paylasim.mjs');
+  const l = [
+    ...Array.from({ length: 10 }, (_, k) => ilan({ title: `Eski${k}`, posted_at: '2026-12-09T09:00:00Z' })),
+    ilan({ title: 'Boş tarihli yeni', posted_at: null, created_at: '2026-12-19T09:00:00Z' }),
+  ];
+  assert.match(gecmisIletileri(l, { simdi: SIMDI })[0], /^<b>[^\n]*\n\n• <a [^>]*>Boş tarihli yeni</);
+});

@@ -88,10 +88,12 @@ export function pencereSonu(simdi = Date.now()) {
 export function yeniIlanlarinHepsi(ilanlar, simdi = Date.now()) {
   const son = pencereSonu(simdi);
   const bas = son - 24 * 3600 * 1000;
-  return temizle(ilanlar, simdi).filter((i) => {
-    const t = Date.parse(i.posted_at || i.created_at || '');
-    return Number.isFinite(t) && t >= bas && t < son;
-  });
+  return yeniOnce(
+    temizle(ilanlar, simdi).filter((i) => {
+      const t = Date.parse(i.posted_at || i.created_at || '');
+      return Number.isFinite(t) && t >= bas && t < son;
+    })
+  );
 }
 
 export const yeniIlanlar = (ilanlar, simdi = Date.now(), adet = YENI_EN_COK) =>
@@ -180,11 +182,20 @@ export function haftalikIleti(takvim, { simdi = Date.now() } = {}) {
  */
 export const GECMIS_EN_COK = 10;
 
+const yayinZamani = (i) => Date.parse(i.posted_at || i.created_at || '');
+
+/* Yeniden eskiye; Türkiye yine önce (sort kararlı). Veritabanı sırası
+   posted_at boş olanları sona attığı için burada yeniden sıralanıyor. */
+const yeniOnce = (liste) =>
+  [...liste].sort((a, b) => (b.country_code === 'TR') - (a.country_code === 'TR') || yayinZamani(b) - yayinZamani(a));
+
 function aralikIlanlari(ilanlar, simdi, bas, son) {
-  return temizle(ilanlar, simdi).filter((i) => {
-    const t = Date.parse(i.posted_at || i.created_at || '');
-    return Number.isFinite(t) && t >= bas && t < son;
-  });
+  return yeniOnce(
+    temizle(ilanlar, simdi).filter((i) => {
+      const t = yayinZamani(i);
+      return Number.isFinite(t) && t >= bas && t < son;
+    })
+  );
 }
 
 function ilanIletisi(baslik, hepsi, konum, ek = () => '') {
