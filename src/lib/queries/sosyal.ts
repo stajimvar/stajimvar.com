@@ -26,6 +26,7 @@
  */
 
 import { UYGUNSUZ_GORSEL_MESAJI, gorselUygunsuzMu } from '../gorsel-suzgeci';
+import { vitrinHataCumlesi } from '../profil-vitrini.mjs';
 import { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../uygunsuz-ad.mjs';
 import { supabase } from '../supabase';
 import {
@@ -553,6 +554,66 @@ export async function sosyalProfilGuncelle(
   if (error.code === '23514') throw kisitHatasi(error);
   hata('Profil güncellenemedi', error);
 }
+
+// ------------------------------------------------------------------ Vitrin
+
+/** Profilde görünen yetenekler ve öne çıkan paylaşım (20270408010000). */
+export interface ProfilVitrini {
+  profilId: string;
+  yetenekler: string[];
+  oneCikanId: string | null;
+}
+
+/**
+ * Vitrin AYRI okunuyor ve hata FIRLATMIYOR: iki alan `PROFIL_KOLONLARI`na
+ * eklenseydi okunamadıkları anda profilin tamamı düşerdi. `null` = okunamadı.
+ *
+ * Paylaşımın kimliği sütundan değil GÖMMEDEN geliyor: gömme `posts`un okuma
+ * kuralından geçiyor, yani bakanın göremediği bir paylaşım öne çıkarılmışsa
+ * kimliği de ona gitmiyor.
+ */
+export async function profilVitriniGetir(profilId: string): Promise<ProfilVitrini | null> {
+  try {
+    const { data, error } = await db
+      .from('social_profiles')
+      .select('gorunen_yetenekler, one_cikan:posts!one_cikan_post_id ( id )')
+      .eq('profile_id', profilId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      profilId,
+      yetenekler: Array.isArray(data.gorunen_yetenekler) ? data.gorunen_yetenekler : [],
+      oneCikanId: data.one_cikan?.id ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function vitrinGuncelle(kullaniciId: string, govde: Record<string, unknown>, yedek: string): Promise<void> {
+  const { data, error } = await db
+    .from('social_profiles')
+    .update(govde)
+    .eq('profile_id', kullaniciId)
+    .select('profile_id');
+  if (error) throw new SosyalHata(vitrinHataCumlesi(error.message, yedek), 'sunucu');
+  /* Sıfır satır sessiz başarı değil (bkz. `paylasimiArsivle`). */
+  if (!data?.length) throw new SosyalHata(yedek, 'satir-yok');
+}
+
+export const gorunenYetenekleriKaydet = (kullaniciId: string, yetenekler: string[]) =>
+  vitrinGuncelle(
+    kullaniciId,
+    { gorunen_yetenekler: yetenekler },
+    'Yeteneklerin kaydedilemedi; profilindeki seçimin değişmedi. Yeniden deneyebilirsin.',
+  );
+
+export const oneCikanPaylasimiKaydet = (kullaniciId: string, postId: string | null) =>
+  vitrinGuncelle(
+    kullaniciId,
+    { one_cikan_post_id: postId },
+    'Öne çıkan paylaşımın değiştirilemedi; eski hâli duruyor. Yeniden deneyebilirsin.',
+  );
 
 // ------------------------------------------------------------------ Sayaçlar
 

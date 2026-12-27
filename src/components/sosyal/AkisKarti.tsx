@@ -1,5 +1,5 @@
 import React from 'react';
-import { BadgeCheck, Bookmark, Heart, MessageCircle, Send } from 'lucide-react';
+import { BadgeCheck, Bookmark, Heart, MessageCircle, Pin, Send } from 'lucide-react';
 import { YUZEY } from '../../ui/tokens';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
@@ -18,6 +18,7 @@ import { ResmiTik } from './ResmiTik';
 import { PaylasimAciklamasi } from './PaylasimAciklamasi';
 import { gecenSure } from '../../lib/gecen-sure.mjs';
 import { YorumBolumu } from './YorumBolumu';
+import { useOneCikar } from './OneCikarma';
 
 /**
  * Akıştaki tek paylaşım.
@@ -86,9 +87,15 @@ interface Props {
    * paylaşım sayfaları vermiyor; geniş ekranda bir şey değiştirmiyor.
    */
   telefonKarti?: boolean;
+  /** Profil listesinde öne çıkan paylaşım: kartın başında etiketi çiziliyor. */
+  oneCikan?: boolean;
+  /** Yalnız sahibin kendi profil listesinde: öne çıkar / kaldır. Verilmezse düğme DOM'a girmiyor. */
+  onOneCikar?: () => Promise<void>;
 }
 
 const EYLEM = `inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
+
+const ONE_CIKAR = `inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-gray-600 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
 export const AkisKarti: React.FC<Props> = ({
   paylasim,
@@ -103,7 +110,10 @@ export const AkisKarti: React.FC<Props> = ({
   yorumAdedi = 0,
   yorumlarAcikBaslar = false,
   telefonKarti = false,
+  oneCikan = false,
+  onOneCikar,
 }) => {
+  const vitrin = useOneCikar(oneCikan, onOneCikar);
   const tk = (sinif: string) => (telefonKarti ? ` ${sinif}` : '');
   const [yorumlarAcik, setYorumlarAcik] = React.useState(yorumlarAcikBaslar);
   const [yorumSayisi, setYorumSayisi] = React.useState(yorumAdedi);
@@ -175,6 +185,21 @@ export const AkisKarti: React.FC<Props> = ({
       (ayırıcı çizgisi yoktu, komşu paylaşımlar birbirine yapışıyordu).
     */
     <article className={`bg-white ${YUZEY.kabuk}${tk('max-lg:mx-2.5 max-lg:rounded-2xl max-lg:border')}`}>
+      {oneCikan && (
+        <div className={`flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-4 pt-1${tk('max-lg:px-3.5')}`}>
+          <p className="inline-flex items-center gap-1.5 text-[13px] font-bold text-blue-700">
+            <Pin aria-hidden className="h-4 w-4" /> Öne çıkan paylaşım
+          </p>
+          {onOneCikar && (
+            <button type="button" ref={vitrin.dugmeRef} onClick={() => void vitrin.cevir()} className={ONE_CIKAR}>
+              {vitrin.etiket}
+            </button>
+          )}
+        </div>
+      )}
+      {vitrin.hata && (
+        <p role="alert" className="px-4 pt-2 text-[13px] font-semibold text-rose-700">{vitrin.hata}</p>
+      )}
       {/* -------------------------------------------------- yazar satırı */}
       <header className={`flex items-center gap-3 px-4 py-2.5${tk('max-lg:px-3.5 max-lg:pb-2 max-lg:pt-3')}`}>
         <button type="button" onClick={profilAc} className={`shrink-0 cursor-pointer rounded-full ${ODAK_HALKASI}`}>
@@ -256,6 +281,11 @@ export const AkisKarti: React.FC<Props> = ({
             className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 cursor-pointer ${ODAK_HALKASI}${tk('max-lg:min-h-11')}`}
           >
             Sessize al
+          </button>
+        )}
+        {onOneCikar && !oneCikan && (
+          <button type="button" ref={vitrin.dugmeRef} onClick={() => void vitrin.cevir()} className={`shrink-0 ${ONE_CIKAR}`}>
+            <Pin aria-hidden className="h-4 w-4" /> {vitrin.etiket}
           </button>
         )}
       </header>

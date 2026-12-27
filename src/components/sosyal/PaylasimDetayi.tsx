@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { type SosyalPaylasim } from '../../lib/queries/sosyal';
-import { DUGME, PaylasimGovdesi } from './PaylasimGovdesi';
+import { DUGME, PaylasimGovdesi, type OneCikarmaEylemi } from './PaylasimGovdesi';
 import { useGenisEkran } from './useGenisEkran';
 
 /**
@@ -78,6 +78,8 @@ interface DetayProps {
    * yazar adı gönderi satırında gelmiyor, uydurulmuyor.
    */
   kullaniciAdi?: string | null;
+  /** Sahibin öne çıkarma eylemi; bkz. `PaylasimGovdesi`. */
+  oneCikarma?: OneCikarmaEylemi;
 }
 
 export const PaylasimDetayi: React.FC<DetayProps> = ({
@@ -88,6 +90,7 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
   onKapat,
   onArsivlendi,
   kullaniciAdi = null,
+  oneCikarma,
 }) => {
   const genisEkran = useGenisEkran();
   const panelRef = React.useRef<HTMLDivElement>(null);
@@ -323,6 +326,7 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
             yerlesim="diyalog"
             aktif
             onArsivlendi={diyalogdaArsivlendi}
+            oneCikarma={oneCikarma}
           />
         </div>
       </div>,
@@ -370,6 +374,7 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
             kok={akisRef}
             blokRef={paylasim.id === baslangicId ? baslangicRef : null}
             onArsivlendi={akistaArsivlendi}
+            oneCikarma={oneCikarma}
           />
         ))}
       </div>
@@ -386,6 +391,7 @@ interface BlokProps {
   /** Dokunulan gönderiyse açılış kaydırması bu ref üzerinden. */
   blokRef: React.RefObject<HTMLElement | null> | null;
   onArsivlendi: (paylasimId: string) => void;
+  oneCikarma?: OneCikarmaEylemi;
 }
 
 /*
@@ -402,7 +408,7 @@ interface BlokProps {
   Gözlemci yoksa (eski tarayıcı) blok hemen aktif: tembel yükleme bir
   iyileştirme, içeriğin ön koşulu değil.
 */
-const AkisBlogu: React.FC<BlokProps> = ({ paylasim, sahibiMi, kok, blokRef, onArsivlendi }) => {
+const AkisBlogu: React.FC<BlokProps> = ({ paylasim, sahibiMi, kok, blokRef, onArsivlendi, oneCikarma }) => {
   const yerelRef = React.useRef<HTMLElement>(null);
   const [aktif, setAktif] = React.useState(false);
 
@@ -439,6 +445,7 @@ const AkisBlogu: React.FC<BlokProps> = ({ paylasim, sahibiMi, kok, blokRef, onAr
         yerlesim="akis"
         aktif={aktif}
         onArsivlendi={onArsivlendi}
+        oneCikarma={oneCikarma}
       />
     </article>
   );

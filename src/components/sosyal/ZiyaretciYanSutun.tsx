@@ -7,6 +7,7 @@ import {
   type SosyalProfil,
 } from '../../lib/queries/sosyal';
 import { ProfilHakkinda, ProfilKulupleri } from './ProfilYanParcalari';
+import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
 
 /**
  * BAŞKASININ PROFİLİNDE SAĞ SÜTUN (20 Aralık 2026, kullanıcı isteği:
@@ -20,7 +21,9 @@ import { ProfilHakkinda, ProfilKulupleri } from './ProfilYanParcalari';
 export const ZiyaretciYanSutun: React.FC<{
   profil: SosyalProfil;
   onNavigate: (yol: string) => void;
-}> = ({ profil, onNavigate }) => {
+  /** Yalnız kişinin profilinde göstermeyi seçtikleri. */
+  yetenekler?: string[];
+}> = ({ profil, onNavigate, yetenekler = [] }) => {
   const [kulupler, setKulupler] = React.useState<AlanToplulugu[] | null>(null);
   const [kurucular, setKurucular] = React.useState<string[]>([]);
 
@@ -41,7 +44,7 @@ export const ZiyaretciYanSutun: React.FC<{
 
   return (
     <>
-      <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} />
+      <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} yetenekBolumu={yetenekler.length > 0 ? <ZiyaretciYetenekleri yetenekler={yetenekler} /> : undefined} />
       <ProfilKulupleri
         kulupler={kulupler}
         kurucuAdlari={kurucular}

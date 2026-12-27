@@ -130,15 +130,16 @@ test('kalıcı silme yok; sahibin tek yolu arşiv ve o da sahibiMi dalının iç
   assert.doesNotMatch(yorumsuz(detay) + yorumsuz(govde) + yorumsuz(izgara), /sil(?:<|\b)/i);
   assert.match(rpcGocu, /yayimlanmis-paylasim-iptal-edilemez/);
   /*
-    Gövdede sahibe özel DÖRT parça var (görünürlük satırı, eylem
-    satırının sağ ucundaki Arşivle, arşiv sorusu, arşiv hatası) ve hepsi
+    Gövdede sahibe özel ALTI parça var (görünürlük satırı, eylem
+    satırının sağ ucundaki Arşivle, öne çıkar düğmesi ve hatası, arşiv
+    sorusu, arşiv hatası) ve hepsi
     koşulun İÇİNDE: ziyaretçide DOM'a hiç girmiyorlar, CSS ile
     gizlenmiyorlar. Arşivle düğmesi `ml-auto` ile beğen/kaydet satırının
     sağ ucunda, ayrı bir `order-3` şeridi yok. Katman ve akış `sahibiMi`yi
     gövdeye olduğu gibi geçiriyor; ne başlık ne blok kabı sahibe özel bir
     şey çiziyor.
   */
-  assert.equal(govde.split('{sahibiMi && ').length - 1, 4);
+  assert.equal(govde.split('{sahibiMi && ').length - 1, 6);
   assert.match(govde, /\{sahibiMi && arsivAsamasi === 'kapali' && \(\s*<button[\s\S]{0,200}?className=\{`\$\{DUGME\} ml-auto`\}/);
   assert.doesNotMatch(govde, /order-3/);
   assert.doesNotMatch(yorumsuz(detay), /sahibiMi &&|sahibiMi \?/);

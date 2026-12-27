@@ -5,6 +5,7 @@ import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { tarihMetni } from '../../lib/tarih.mjs';
 import { IKON_TONU } from '../../ui/tokens';
 import { PaylasimDetayi } from './PaylasimDetayi';
+import type { OneCikarmaEylemi } from './PaylasimGovdesi';
 import { useGorselAdresleri } from './useGorselAdresleri';
 
 /**
@@ -73,6 +74,8 @@ interface IzgaraProps {
   sahibiMi?: boolean;
   /** Arşivleme başarılı olduğunda listeyi tazeleyen çağrı. */
   onArsivlendi?: () => void;
+  /** Sahibin öne çıkarma eylemi; ayrıntı katmanındaki düğme. */
+  oneCikarma?: OneCikarmaEylemi;
   /**
    * Boş listenin cümlesi.
    *
@@ -413,6 +416,7 @@ export const PaylasimIzgarasi: React.FC<IzgaraProps> = ({
   onYenidenDene,
   sahibiMi = false,
   onArsivlendi,
+  oneCikarma,
   bosMetni,
   onGeriYukle,
   geriYuklenenId = null,
@@ -477,6 +481,7 @@ export const PaylasimIzgarasi: React.FC<IzgaraProps> = ({
       onKapat={() => setAcikId(null)}
       onArsivlendi={onArsivlendi}
       kullaniciAdi={kullaniciAdi}
+      oneCikarma={oneCikarma}
     />
   );
 

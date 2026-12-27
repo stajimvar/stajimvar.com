@@ -23,6 +23,8 @@ import { ProfilSayfaDuzeni, useSolSutunAcik } from './sosyal/ProfilSayfaDuzeni';
 import { ProfilUygunIlanlar } from './sosyal/ProfilUygunIlanlar';
 import { ProfilOnerileri } from './sosyal/ProfilOnerileri';
 import { DisaridanProfil } from './sosyal/DisaridanProfil';
+import { SahipYetenekleri } from './sosyal/ProfilYetenekleri';
+import { secilebilirYetenekler } from '../lib/profil-vitrini.mjs';
 import { kurucuRozetleriGetir } from '../lib/queries/sosyal';
 import { ProfilBasligi, type EksikAdim } from './ProfilBasligi';
 import type { PortfolyoSatiri } from './sosyal/SosyalProfilSayfasi';
@@ -591,6 +593,14 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
                 linkedin={student.linkedinUrl || null}
                 portfolyo={student.portfolioUrl || null}
                 onDuzenle={kisiselAc}
+                yetenekBolumu={
+                  <SahipYetenekleri
+                    secilenler={sosyalPortfolyoSatiri.yetenekler}
+                    cvdekiler={secilebilirYetenekler(student.skills)}
+                    onKaydet={sosyalPortfolyoSatiri.onYeteneklerKaydet}
+                    onCvyeEkle={() => bolumeGit('yetenek')}
+                  />
+                }
               />
               <ProfilKulupleri
                 kulupler={kulupler}
