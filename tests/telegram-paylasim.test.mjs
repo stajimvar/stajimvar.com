@@ -113,7 +113,7 @@ test('geçmiş iletiler: yalnız açık ilanlar, eskiden yeniye, aralıklar çak
     ilan({ title: 'Kapalı', posted_at: '2026-12-24T09:00:00Z', application_deadline: '2026-12-20' }),
     ilan({ title: 'Çok eski', posted_at: '2026-11-01T09:00:00Z', application_deadline: '2027-01-02' }),
   ];
-  const m = gecmisIletileri(l, [], { simdi: SIMDI });
+  const m = gecmisIletileri(l, { simdi: SIMDI });
   assert.equal(m.length, 3);
   assert.match(m[0], /^<b>7-20 Aralık arası eklenen/);
   assert.match(m[0], /Eski/);
@@ -121,4 +121,6 @@ test('geçmiş iletiler: yalnız açık ilanlar, eskiden yeniye, aralıklar çak
   assert.match(m[1], /^<b>Bu hafta eklenen staj ilanları \(21-27 Aralık\)/);
   assert.doesNotMatch(m[1], /Eski|Kapalı/);
   assert.match(m[2], /Çok eski<\/a>\n  .* · son gün 2 Ocak/);
+  const tekrar = gecmisIletileri([ilan({ title: 'Yakın', posted_at: '2026-12-25T09:00:00Z', application_deadline: '2026-12-29' })], { simdi: SIMDI });
+  assert.equal(tekrar.length, 1, 'ilk iletide görünen ilan son tarih iletisinde tekrar etmiyor');
 });

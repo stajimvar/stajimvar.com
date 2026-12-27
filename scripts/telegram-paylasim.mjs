@@ -75,9 +75,8 @@ async function main() {
   let ileti;
   if (MOD === 'gecmis') {
     const { ilanKonumEtiketi } = await derle('src/lib/sehir.ts', 'sehir');
-    const { STAJ_TAKVIMI } = await derle('src/data/basvuruTakvimi.ts', 'takvim');
     const konum = (i) => (i.il || i.city ? ilanKonumEtiketi(i) : '');
-    const iletiler = gecmisIletileri(await ilanlariGetir(), STAJ_TAKVIMI, { konum });
+    const iletiler = gecmisIletileri(await ilanlariGetir(), { konum });
     iletiler.forEach((m, n) => console.log(`gecmis iletisi ${n + 1}/${iletiler.length} (${m.length} karakter):\n\n${m}\n`));
     if (KURU) {
       console.log('Kuru koşu: kanala gönderilmedi.');

@@ -176,7 +176,7 @@ export function haftalikIleti(takvim, { simdi = Date.now() } = {}) {
  * kez, elle tetiklenerek. Telegram geçmiş tarih atamıyor; iletiler
  * gönderildiği gün görünüyor, başlıklar hangi günleri kapsadığını
  * söylüyor. Yalnız başvurusu hâlâ açık ilanlar. Sıra: eskiden yeniye,
- * en son takvim.
+ * en son yaklaşan son tarihler.
  */
 export const GECMIS_EN_COK = 10;
 
@@ -200,32 +200,24 @@ const gunAraligi = (a, b) => {
   return aa === ba ? `${Number(a.slice(8))}-${gunMetni(b)}` : `${gunMetni(a)} – ${gunMetni(b)}`;
 };
 
-export function gecmisIletileri(ilanlar, takvim, { simdi = Date.now(), konum = konumVarsayilan } = {}) {
+export function gecmisIletileri(ilanlar, { simdi = Date.now(), konum = konumVarsayilan } = {}) {
   const gun = 24 * 3600 * 1000;
   const bugun = istanbulGunu(simdi);
   const t = (g) => Date.parse(`${gunEkle(bugun, g)}T00:00:00+03:00`);
-  const iletiler = [
-    ilanIletisi(
-      `${gunAraligi(gunEkle(bugun, -20), gunEkle(bugun, -7))} arası eklenen, başvurusu hâlâ açık staj ilanları`,
-      aralikIlanlari(ilanlar, simdi, t(-20), t(-6)),
-      konum
-    ),
-    ilanIletisi(
-      `Bu hafta eklenen staj ilanları (${gunAraligi(gunEkle(bugun, -6), bugun)})`,
-      aralikIlanlari(ilanlar, simdi, t(-6), simdi + gun),
-      konum
-    ),
-    ilanIletisi(
-      `Son başvurusu iki hafta içinde dolan staj ilanları`,
-      temizle(ilanlar, simdi)
-        .map((i) => ({ i, d: sonBasvuruDurumu(i, simdi).tarih }))
-        .filter((x) => x.d && x.d >= bugun && x.d <= gunEkle(bugun, YAKINDA_GUN))
-        .sort((a, b) => a.d.localeCompare(b.d))
-        .map((x) => x.i),
-      konum,
-      (i) => `son gün ${gunMetni(sonBasvuruDurumu(i, simdi).tarih)}`
-    ),
-    haftalikIleti(takvim, { simdi }),
-  ];
-  return iletiler.filter(Boolean);
+  const eski = aralikIlanlari(ilanlar, simdi, t(-20), t(-6));
+  const yeni = aralikIlanlari(ilanlar, simdi, t(-6), simdi + gun);
+  /* İlk iki iletide görünenler son tarih iletisinde tekrar edilmiyor. */
+  const gorulen = new Set([...sirketCesitliligi(eski, GECMIS_EN_COK), ...sirketCesitliligi(yeni, GECMIS_EN_COK)].map((i) => i.id));
+  const yaklasan = temizle(ilanlar, simdi)
+    .filter((i) => !gorulen.has(i.id))
+    .map((i) => ({ i, d: sonBasvuruDurumu(i, simdi).tarih }))
+    .filter((x) => x.d && x.d >= bugun && x.d <= gunEkle(bugun, 15))
+    .sort((a, b) => a.d.localeCompare(b.d))
+    .map((x) => x.i);
+  /* Takvim özeti ayrı: haftalık iş akışı pazartesi zaten gönderiyor. */
+  return [
+    ilanIletisi(`${gunAraligi(gunEkle(bugun, -20), gunEkle(bugun, -7))} arası eklenen, başvurusu hâlâ açık staj ilanları`, eski, konum),
+    ilanIletisi(`Bu hafta eklenen staj ilanları (${gunAraligi(gunEkle(bugun, -6), bugun)})`, yeni, konum),
+    ilanIletisi('Son başvurusu yaklaşan staj ilanları', yaklasan, konum, (i) => `son gün ${gunMetni(sonBasvuruDurumu(i, simdi).tarih)}`),
+  ].filter(Boolean);
 }
