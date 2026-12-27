@@ -1865,7 +1865,7 @@ export const STAJ_REHBERLERI: Rehber[] = [
         baslik: 'Örnek metin',
         paragraflar: [
           'İşyerinin yazacak vakti olmayabilir. Aşağıdaki metni doldurup taslak olarak gönder; işyeri kendi antetli ' +
-            'kâğıdına alıp imzalasın.',
+            'kâğıdına alıp imzalasın. Aynı metnin Word şablonu [staj belgeleri](/staj-belgeleri#staj-kabul-yazisi) sayfasında.',
           '"[Üniversite adı] [Fakülte/Yüksekokul adı] [Bölüm adı] Bölüm Başkanlığına. Bölümünüz [sınıf]. sınıf ' +
             'öğrencisi [Ad Soyad] ([öğrenci no]), [başlangıç tarihi] - [bitiş tarihi] tarihleri arasında, toplam [gün sayısı] ' +
             'iş günü, haftada [gün sayısı] gün olmak üzere şirketimizin [birim adı] biriminde zorunlu stajını yapmak üzere ' +
