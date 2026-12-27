@@ -2298,6 +2298,7 @@ begin
     'public.resmi_hesap_isaretle(uuid, boolean)',
     'public.bolum_talebini_karara_bagla(uuid, text, uuid, uuid, text, text)',
     'public.sosyal_paylasim_baslat(uuid, text, text)',
+    'public.sosyal_kulup_paylasimi_baslat(uuid, uuid, text)',
     'public.sosyal_profil_kur(text, text, boolean, text, text, text, text)',
     'public.sirket_ozel_bilgilerim(uuid)',
     'public.takipcilerim(integer, integer)'
