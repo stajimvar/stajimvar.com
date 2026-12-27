@@ -58,9 +58,9 @@ export const ANASAYFA_BANNERLARI = {
   },
   yarisma: {
     id: 'yarisma',
-    dosya: 'banner-v2-yarisma',
+    dosya: 'banner-v3-yarisma',
     genislik: 1072,
-    yukseklik: 352,
+    yukseklik: 358,
     alt: 'Yarışmalara Katıl, Fark Yarat! Bilgi, yetenek ve fikirlerinle ödüllü yarışmalarda yerini al. Yarışmaları İncele',
     href: '/firsatlar?kategori=yarismalar',
   },
