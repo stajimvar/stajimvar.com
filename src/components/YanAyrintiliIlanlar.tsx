@@ -93,7 +93,11 @@ export const YanAyrintiliIlanlar: React.FC<Props> = ({ ilanlar, onNavigate, kayi
         sayfada ekran boyu kutu, altında kocaman bir boşluk bırakırdı.
       */}
       <div className="min-h-[32rem] min-w-0 [contain:size]">
-        <div className="sticky top-[88px] h-[calc(100vh-104px)] max-h-full">
+        {/*
+          `--text-xs` yalnız burada 13 px: aynı ayrıntı paneli ana ilan
+          listesinde de çiziliyor ve oradaki yazı boyu değişmiyor.
+        */}
+        <div className="sticky top-[88px] [--text-xs:0.8125rem] h-[calc(100vh-104px)] max-h-full">
           <IlanYanAyrinti
             secim={secim}
             bul={(id) => satirlar.find((s) => s.id === id)}

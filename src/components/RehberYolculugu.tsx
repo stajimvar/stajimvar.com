@@ -93,7 +93,7 @@ export const YolHaritasiKarti: React.FC<{
         </span>
       </div>
       <div className="flex flex-col justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-5 pb-5 pt-4 md:col-span-3 md:px-8 md:py-6">
-        <span className="w-fit rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-blue-700">
+        <span className="w-fit rounded-full bg-blue-100 px-2.5 py-0.5 text-[13px] font-bold uppercase tracking-wide text-blue-700">
           {rozet}
         </span>
         <p className="mt-2 text-xl font-extrabold leading-tight text-gray-900 group-hover:text-blue-700 sm:text-2xl">
@@ -152,17 +152,17 @@ export const RehberYolKarti: React.FC<{
             <span className="flex items-center gap-1.5">
               <span
                 aria-hidden
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[11px] font-black tabular-nums text-white"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[13px] font-black tabular-nums text-white"
               >
                 {adim.no}
               </span>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">
+              <span className="text-[13px] font-bold uppercase tracking-wider text-blue-700">
                 <span className="sr-only">Adım {adim.no}: </span>
                 {adim.ad}
               </span>
             </span>
           ) : ustEtiket ? (
-            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700">{ustEtiket}</span>
+            <span className="text-[13px] font-bold uppercase tracking-wider text-blue-700">{ustEtiket}</span>
           ) : null}
           <span
             className={`${adim || ustEtiket ? 'mt-1 ' : ''}block break-words text-[15px] font-extrabold leading-snug text-gray-900 group-hover:text-blue-700`}
@@ -174,7 +174,7 @@ export const RehberYolKarti: React.FC<{
         <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-blue-600 transition-transform group-hover:translate-x-0.5" />
       </a>
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 pb-2">
-        <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+        <span className="inline-flex items-center gap-1 text-[13px] leading-[18px] text-gray-500">
           <Clock aria-hidden className="h-3.5 w-3.5" />
           {rehberOkumaDakika(rehber)} dk okuma
         </span>

@@ -89,10 +89,10 @@ export const BolumEylemleri: React.FC<{
             <MapPin className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-bold text-gray-900">
+            <span className="block truncate text-[13px] leading-[18px] font-bold text-gray-900">
               {merkez ? merkez.universite : 'Okulunun kariyer merkezi'}
             </span>
-            <span className="block truncate text-[11px] text-gray-600">
+            <span className="block truncate text-[13px] text-gray-600">
               {merkez ? 'Staj formu ve onay imzası' : 'Üniversiteni bul'}
             </span>
           </span>
@@ -114,10 +114,10 @@ export const BolumEylemleri: React.FC<{
             {takipte ? <BellRing className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-bold text-gray-900">
+            <span className="block truncate text-[13px] leading-[18px] font-bold text-gray-900">
               {takipte ? 'Bu bölümü takip ediyorsun' : 'Bu bölümü takip et'}
             </span>
-            <span className="block truncate text-[11px] text-gray-600">
+            <span className="block truncate text-[13px] text-gray-600">
               {ogrenci?.id
                 ? `${bolumAdi} ilanları öne çıksın`
                 : 'Takip etmek için giriş yap'}
@@ -131,10 +131,10 @@ export const BolumEylemleri: React.FC<{
             <Wallet className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-bold text-gray-900">
+            <span className="block truncate text-[13px] leading-[18px] font-bold text-gray-900">
               Staj ücretini hesapla
             </span>
-            <span className="block truncate text-[11px] text-gray-600">Sana en az ne ödenmeli</span>
+            <span className="block truncate text-[13px] text-gray-600">Sana en az ne ödenmeli</span>
           </span>
         </button>
 
@@ -143,8 +143,8 @@ export const BolumEylemleri: React.FC<{
             <CalendarDays className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-bold text-gray-900">Bitiş tarihini bul</span>
-            <span className="block truncate text-[11px] text-gray-600">20 veya 30 iş günü</span>
+            <span className="block truncate text-[13px] leading-[18px] font-bold text-gray-900">Bitiş tarihini bul</span>
+            <span className="block truncate text-[13px] text-gray-600">20 veya 30 iş günü</span>
           </span>
         </button>
       </div>

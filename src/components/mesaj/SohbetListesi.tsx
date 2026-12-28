@@ -23,7 +23,7 @@ import { gelenKutusunaAbone } from './mesajDinleme';
  * cümle, örnek satır yok), dolu.
  */
 
-const SEKME = `inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-xs font-bold ${RENK_GECISI} ${ODAK_HALKASI}`;
+const SEKME = `inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-[13px] leading-[18px] font-bold ${RENK_GECISI} ${ODAK_HALKASI}`;
 
 function icTiklama(onNavigate: (yol: string) => void, yol: string) {
   return (olay: React.MouseEvent<HTMLAnchorElement>) => {

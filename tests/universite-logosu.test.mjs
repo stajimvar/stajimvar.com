@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { universiteKodu, universiteLogosu, ROZET_LOGOLARI } from '../src/lib/universite-logosu.mjs';
+import { universiteKodu, universiteLogosu, universiteSayfaLogosu, ROZET_LOGOLARI, SAYFA_LOGOLARI } from '../src/lib/universite-logosu.mjs';
 
 /*
   OKUL ROZETİNDEKİ LOGOLAR
@@ -99,6 +99,18 @@ test('kod üretimi tek yerde', () => {
   );
   assert.match(bilesen, /export \{ universiteKodu \} from '\.\.\/lib\/universite-logosu\.mjs';/);
   assert.doesNotMatch(bilesen, /function universiteKodu/);
+});
+
+test('sayfa logoları klasörle birebir; dosyası olmayan okul istek atmıyor', () => {
+  const dosyalar = fs.readdirSync(KLASOR).filter((d) => d.endsWith('.png')).map((d) => d.slice(0, -4));
+  assert.deepEqual([...SAYFA_LOGOLARI].sort(), dosyalar.sort());
+  assert.equal(universiteSayfaLogosu('Ankara Üniversitesi'), null);
+  assert.equal(universiteSayfaLogosu('Sabancı Üniversitesi'), '/universite-logolari/sabanci-universitesi.png');
+  for (const ad of ['KariyerMerkezleri.tsx', 'UniversiteStaj.tsx']) {
+    const kaynak = fs.readFileSync(path.join(KOK, 'src', 'components', ad), 'utf8');
+    assert.match(kaynak, /universiteSayfaLogosu\(/, ad);
+    assert.doesNotMatch(kaynak, /\/universite-logolari\/\$/, ad);
+  }
 });
 
 test('profil başlığında okul rozeti yok (25 Eylül 2026)', () => {

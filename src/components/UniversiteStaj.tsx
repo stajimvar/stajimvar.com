@@ -4,7 +4,7 @@ import { SayfaKabugu } from './SayfaKabugu';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import VERI from '../data/universite-stajlari.json';
 import { KARIYER_MERKEZLERI } from '../data/kariyerMerkezleri';
-import { universiteKodu } from '../lib/universite-logosu.mjs';
+import { universiteSayfaLogosu } from '../lib/universite-logosu.mjs';
 import {
   BOLUM_BASLIKLARI as B,
   UNIVERSITE_LISTE_BASLIGI,
@@ -86,23 +86,27 @@ const icBag = (onNavigate: Gezinti['onNavigate']) =>
     );
   };
 
-const Logo: React.FC<{ ad: string }> = ({ ad }) => (
-  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white p-1">
-    <img
-      src={`/universite-logolari/${universiteKodu(ad)}.png`}
-      alt=""
-      aria-hidden="true"
-      width={40}
-      height={40}
-      decoding="async"
-      onError={(e) => {
-        const kap = e.currentTarget.parentElement;
-        if (kap) kap.style.display = 'none';
-      }}
-      className="h-10 w-10 object-contain"
-    />
-  </span>
-);
+const Logo: React.FC<{ ad: string }> = ({ ad }) => {
+  const adres = universiteSayfaLogosu(ad);
+  if (!adres) return null;
+  return (
+    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white p-1">
+      <img
+        src={adres}
+        alt=""
+        aria-hidden="true"
+        width={40}
+        height={40}
+        decoding="async"
+        onError={(e) => {
+          const kap = e.currentTarget.parentElement;
+          if (kap) kap.style.display = 'none';
+        }}
+        className="h-10 w-10 object-contain"
+      />
+    </span>
+  );
+};
 
 /** Kariyer merkezi dizinindeki doğrulanmış adres (varsa). */
 export function kariyerMerkeziAdresi(universite: string): string | null {
@@ -284,7 +288,7 @@ export const UniversiteStajSayfasi: React.FC<Gezinti & { slug: string }> = ({ sl
               </li>
             ))}
           </ul>
-          <p className="text-xs text-gray-600">Son kontrol: {tarihYazisi(u.kontrol)}.</p>
+          <p className="text-[13px] leading-[18px] text-gray-600">Son kontrol: {tarihYazisi(u.kontrol)}.</p>
         </section>
 
         <section className="space-y-2">

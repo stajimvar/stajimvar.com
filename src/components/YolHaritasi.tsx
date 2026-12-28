@@ -216,7 +216,7 @@ export const YolHaritasi: React.FC<{
             </span>
             <span className="min-w-0">
               <span className="block font-bold text-gray-900">Büyük işverenler</span>
-              <span className="block text-xs font-semibold text-indigo-700">
+              <span className="block text-[13px] leading-[18px] font-semibold text-indigo-700">
                 {STAJ_PROGRAMLARI.length} doğrulanmış işveren
               </span>
             </span>
@@ -224,7 +224,7 @@ export const YolHaritasi: React.FC<{
 
           <LogoSeridi klasor="isveren-logolari" kodlar={ONIZLEME_ISVERENLER} adlar={isverenAdlari} />
 
-          <span className="text-xs leading-relaxed text-gray-600">
+          <span className="text-[13px] leading-relaxed text-gray-600">
             Başvurular şirketin kendi kariyer sayfasından alınıyor; adresleri biz doğruladık.
           </span>
         </button>
@@ -241,7 +241,7 @@ export const YolHaritasi: React.FC<{
             </span>
             <span className="min-w-0">
               <span className="block font-bold text-gray-900">Kariyer merkezleri</span>
-              <span className="block text-xs font-semibold text-amber-700">
+              <span className="block text-[13px] leading-[18px] font-semibold text-amber-700">
                 {merkez ? merkez.universite : `${KARIYER_MERKEZLERI.length} üniversite`}
               </span>
             </span>
@@ -253,7 +253,7 @@ export const YolHaritasi: React.FC<{
             adlar={ONIZLEME_UNIVERSITELER.map((u) => u[1])}
           />
 
-          <span className="text-xs leading-relaxed text-gray-600">
+          <span className="text-[13px] leading-relaxed text-gray-600">
             {merkez
               ? 'Kariyer merkezine, staj yönergesine ve gerekli belgelere buradan ulaş.'
               : 'Üniversiteni bul: staj formu, sigorta yazısı ve onay imzası oradan geçiyor.'}
@@ -279,7 +279,7 @@ export const YolHaritasi: React.FC<{
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
               {ARAC_IKONLARI[slug]}
             </span>
-            <span className="min-w-0 truncate text-xs font-bold text-gray-900">
+            <span className="min-w-0 truncate text-[13px] leading-[18px] font-bold text-gray-900">
               {ARAC_EYLEMLERI[slug]}
             </span>
           </button>

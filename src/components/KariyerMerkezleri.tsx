@@ -4,7 +4,7 @@ import { SayfaKabugu } from './SayfaKabugu';
 import { KARIYER_MERKEZLERI, type KariyerMerkezi } from '../data/kariyerMerkezleri';
 import { profilMerkezi } from '../lib/rehber-arama.mjs';
 import type { StudentProfile } from '../types';
-import { universiteKodu as kodUret } from '../lib/universite-logosu.mjs';
+import { universiteSayfaLogosu } from '../lib/universite-logosu.mjs';
 import { UNIVERSITE_STAJ_SLUGLARI } from '../data/universiteStajSluglari';
 
 /**
@@ -82,7 +82,7 @@ const MerkezKarti: React.FC<{ merkez: KariyerMerkezi; oneCikan?: boolean }> = ({
   merkez,
   oneCikan = false,
 }) => {
-  const kod = kodUret(merkez.universite);
+  const logo = universiteSayfaLogosu(merkez.universite);
   return (
     <div
       className={`flex h-full flex-col gap-2.5 rounded-2xl border bg-white p-4 ${
@@ -90,25 +90,27 @@ const MerkezKarti: React.FC<{ merkez: KariyerMerkezi; oneCikan?: boolean }> = ({
       }`}
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white p-1">
-          <img
-            src={`/universite-logolari/${kod}.png`}
-            alt=""
-            aria-hidden="true"
-            width={36}
-            height={36}
-            loading="lazy"
-            decoding="async"
-            onError={(e) => {
-              const kap = e.currentTarget.parentElement;
-              if (kap) kap.style.display = 'none';
-            }}
-            className="h-9 w-9 object-contain"
-          />
-        </span>
+        {logo && (
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white p-1">
+            <img
+              src={logo}
+              alt=""
+              aria-hidden="true"
+              width={36}
+              height={36}
+              loading="lazy"
+              decoding="async"
+              onError={(e) => {
+                const kap = e.currentTarget.parentElement;
+                if (kap) kap.style.display = 'none';
+              }}
+              className="h-9 w-9 object-contain"
+            />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="font-bold leading-snug text-gray-900">{merkez.universite}</p>
-          <p className="mt-0.5 text-xs font-semibold text-gray-600">{merkez.sehir}</p>
+          <p className="mt-0.5 text-[13px] leading-[18px] font-semibold text-gray-600">{merkez.sehir}</p>
         </div>
       </div>
 
@@ -120,7 +122,7 @@ const MerkezKarti: React.FC<{ merkez: KariyerMerkezi; oneCikan?: boolean }> = ({
         {['Staj yönergesi', 'Gerekli belgeler', 'İlan panosu'].map((etiket) => (
           <li
             key={etiket}
-            className="rounded-lg bg-gray-100 px-2 py-1 text-[11px] font-semibold text-gray-600"
+            className="rounded-lg bg-gray-100 px-2 py-1 text-[13px] font-semibold text-gray-600"
           >
             {etiket}
           </li>
@@ -142,7 +144,7 @@ const MerkezKarti: React.FC<{ merkez: KariyerMerkezi; oneCikan?: boolean }> = ({
           href={merkez.url}
           target="_blank"
           rel="noopener"
-          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[13px] leading-[18px] font-bold text-blue-700 hover:underline"
         >
           Resmî siteye git
           <ExternalLink className="h-3.5 w-3.5" />
@@ -154,7 +156,7 @@ const MerkezKarti: React.FC<{ merkez: KariyerMerkezi; oneCikan?: boolean }> = ({
         */}
         <a
           href={`/iletisim?konu=${encodeURIComponent(`Hatalı bağlantı: ${merkez.universite}`)}`}
-          className="inline-flex min-h-11 items-center text-[11px] font-semibold text-gray-600 hover:text-gray-900 hover:underline"
+          className="inline-flex min-h-11 items-center text-[13px] font-semibold text-gray-600 hover:text-gray-900 hover:underline"
         >
           Hatalı bağlantı bildir
         </a>
@@ -229,12 +231,12 @@ export const KariyerMerkezleriIcerik: React.FC<{ ogrenci?: StudentProfile | null
         </a>{' '}
         kontrol edip ekleriz.
       </p>
-      <p className="text-xs text-gray-600 leading-relaxed">
+      <p className="text-[13px] text-gray-600 leading-relaxed">
         Bağlantılar üniversitelerin kendi sayfalarına gidiyor. İçerikleri onlara ait;
         başvuru koşulları ve takvim için o sayfalara bakın. Bu liste bağımsızdır;
         listelenen üniversitelerle bir iş birliği anlamına gelmez.
       </p>
-      <p className="text-xs text-gray-600 leading-relaxed">
+      <p className="text-[13px] text-gray-600 leading-relaxed">
         Kariyer merkezi çalışanı mısınız? Bilgilerin güncellenmesi ya da kaldırılması ve
         öğrenci verisiyle ilgili sorular için{' '}
         <a href="/kariyer-merkezleri-icin" className="font-semibold text-blue-600 hover:underline">

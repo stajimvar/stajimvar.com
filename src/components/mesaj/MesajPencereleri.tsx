@@ -52,7 +52,7 @@ const KucukPencere: React.FC<{ benId: string; pencere: Pencere }> = ({ benId, pe
           ad={ad}
           yol={kisi?.avatarYolu ?? null}
           yedekAdres={kisi?.logoAdresi ?? null}
-          className="h-8 w-8 shrink-0 rounded-full text-xs"
+          className="h-8 w-8 shrink-0 rounded-full text-[13px]"
         />
         <span className="min-w-0 truncate text-sm font-bold text-gray-900">{ad}</span>
         {yeni && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600" />}

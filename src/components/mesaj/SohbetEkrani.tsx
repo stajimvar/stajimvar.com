@@ -486,7 +486,7 @@ export const SohbetEkrani: React.FC<{
               <span className="truncate text-sm font-extrabold text-gray-900">{karsi.ad}</span>
               <ResmiTik resmiMi={karsi.resmiMi} className="h-3.5 w-3.5" />
             </span>
-            <span className="block truncate text-xs text-gray-500">@{karsi.kullaniciAdi}</span>
+            <span className="block truncate text-[13px] leading-[18px] text-gray-500">@{karsi.kullaniciAdi}</span>
           </span>
         </a>
         {/*
@@ -592,7 +592,7 @@ export const SohbetEkrani: React.FC<{
           className="h-full overflow-y-auto overscroll-contain px-3 py-4 sm:px-4"
         >
           {eskiYukleniyor && (
-            <p role="status" className="pb-3 text-center text-xs text-gray-500">
+            <p role="status" className="pb-3 text-center text-[13px] leading-[18px] text-gray-500">
               Eski mesajlar yükleniyor…
             </p>
           )}
@@ -610,12 +610,12 @@ export const SohbetEkrani: React.FC<{
               return (
                 <li key={m.id}>
                   {ayrac && (
-                    <p className="py-3 text-center text-xs font-semibold text-gray-500">{gunAyraci(m.olusturmaAni)}</p>
+                    <p className="py-3 text-center text-[13px] leading-[18px] font-semibold text-gray-500">{gunAyraci(m.olusturmaAni)}</p>
                   )}
                   <div className={`group flex items-center gap-1 ${benim ? 'justify-end' : 'justify-start'}`}>
                     <div className={benim ? BALON_BENIM : BALON_KARSI}>
                       {m.davetDurumu && (
-                        <p className={`mb-1 text-[11px] font-bold uppercase tracking-wide ${benim ? 'text-white' : 'text-blue-700'}`}>
+                        <p className={`mb-1 text-[13px] font-bold uppercase tracking-wide ${benim ? 'text-white' : 'text-blue-700'}`}>
                           Görüşme daveti
                         </p>
                       )}
@@ -647,7 +647,7 @@ export const SohbetEkrani: React.FC<{
                         </div>
                       )}
                       {m.davetDurumu && (m.davetDurumu !== 'bekliyor' || benim) && (
-                        <p className={`mt-1.5 text-xs font-semibold ${benim ? 'text-white' : 'text-gray-700'}`}>
+                        <p className={`mt-1.5 text-[13px] leading-[18px] font-semibold ${benim ? 'text-white' : 'text-gray-700'}`}>
                           {m.davetDurumu === 'kabul'
                             ? 'Davet kabul edildi'
                             : m.davetDurumu === 'red'
@@ -656,7 +656,7 @@ export const SohbetEkrani: React.FC<{
                         </p>
                       )}
                       {davetHatasi?.id === m.id && (
-                        <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-700">
+                        <p role="alert" className="mt-1.5 text-[13px] leading-[18px] font-semibold text-rose-700">
                           {davetHatasi.metin}
                         </p>
                       )}

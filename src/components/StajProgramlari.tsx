@@ -126,7 +126,7 @@ export const Kart: React.FC<{
 
         <div className="min-w-0 flex-1">
           <p className="font-bold leading-snug text-gray-900">{program.isveren}</p>
-          <p className="mt-0.5 text-xs font-semibold uppercase tracking-wide text-gray-600">
+          <p className="mt-0.5 text-[13px] leading-[18px] font-semibold uppercase tracking-wide text-gray-600">
             {program.sektor}
           </p>
         </div>
@@ -169,7 +169,7 @@ export const Kart: React.FC<{
                   e.preventDefault();
                   onNavigate(`/bolum/${slug}`);
                 }}
-                className="inline-flex min-h-11 items-center rounded-lg bg-gray-100 px-2.5 text-[11px] font-semibold text-gray-600 hover:bg-blue-50 hover:text-blue-700"
+                className="inline-flex min-h-11 items-center rounded-lg bg-gray-100 px-2.5 text-[13px] font-semibold text-gray-600 hover:bg-blue-50 hover:text-blue-700"
               >
                 {bolum.ad}
               </a>
@@ -190,7 +190,7 @@ export const Kart: React.FC<{
         nokta hiçbir şey söylemez.
       */}
       {olcum && (
-        <dl className="flex flex-col gap-1 pt-0.5 text-[11px] leading-snug">
+        <dl className="flex flex-col gap-1 pt-0.5 text-[13px] leading-snug">
           <div className="flex items-start gap-1.5">
             <dt className="sr-only">Program durumu</dt>
             <span
@@ -237,7 +237,7 @@ export const Kart: React.FC<{
       )}
       {/* Ölçüm okunamadığında (ön render) eski tek satır korunuyor. */}
       {!olcum && kontrol && (
-        <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-500">
+        <p className="inline-flex items-center gap-1 text-[13px] font-semibold text-gray-500">
           <ShieldCheck className="h-3 w-3" />
           Son başarılı kontrol: {kontrol}
         </p>
@@ -262,7 +262,7 @@ export const Kart: React.FC<{
               onNavigate(`/sirket/${program.slug}`);
             }
           }}
-          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[13px] leading-[18px] font-bold text-blue-700 hover:underline"
         >
           Şirketi incele
         </a>
@@ -281,7 +281,7 @@ export const Kart: React.FC<{
           adrese tıklanabilir düğme koymak, öğrenciyi 404'e göndermek.
         */}
         {baglanti.tur === 'yok' ? (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-400">
+          <span className="inline-flex items-center gap-1.5 text-[13px] leading-[18px] font-semibold text-gray-400">
             Bağlantı bozuk — yeniden kontrol edilecek
           </span>
         ) : (
@@ -289,7 +289,7 @@ export const Kart: React.FC<{
             href={baglanti.adres ?? program.kariyerUrl}
             target="_blank"
             rel="noopener"
-            className={`inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold ${
+            className={`inline-flex min-h-11 items-center gap-1.5 text-[13px] leading-[18px] font-semibold ${
               baglanti.tur === 'program'
                 ? 'text-emerald-700 hover:underline'
                 : 'text-gray-500 hover:text-gray-800 hover:underline'
@@ -481,7 +481,7 @@ export const StajProgramlariSayfasi: React.FC<{
         */}
         <section className="grid gap-2.5 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-3">
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-gray-700">İşveren ara</span>
+            <span className="mb-1 block text-[13px] leading-[18px] font-bold text-gray-700">İşveren ara</span>
             <input
               value={arama}
               onChange={(e) => setArama(e.target.value)}
@@ -490,7 +490,7 @@ export const StajProgramlariSayfasi: React.FC<{
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-gray-700">Bölüm</span>
+            <span className="mb-1 block text-[13px] leading-[18px] font-bold text-gray-700">Bölüm</span>
             <select
               value={bolumSuzgeci}
               onChange={(e) => setBolumSuzgeci(e.target.value)}
@@ -505,7 +505,7 @@ export const StajProgramlariSayfasi: React.FC<{
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-gray-700">Sektör</span>
+            <span className="mb-1 block text-[13px] leading-[18px] font-bold text-gray-700">Sektör</span>
             <select
               value={sektorSuzgeci}
               onChange={(e) => setSektorSuzgeci(e.target.value)}
@@ -602,7 +602,7 @@ export const StajProgramlariSayfasi: React.FC<{
         */}
         <div className="flex items-start gap-2.5 rounded-2xl border border-gray-200 bg-gray-50 p-4">
           <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
-          <p className="text-xs leading-relaxed text-gray-600">
+          <p className="text-[13px] leading-relaxed text-gray-600">
             StajımVar bağımsız bir dizindir; gösterilen kurumlarla ortaklık anlamına gelmez.
             Logolar ve marka adları sahiplerine aittir ve yalnızca kurumu tanıtmak için
             kullanılmaktadır. Buradaki kayıtlar StajımVar ilanı değil, işverenin kendi başvuru
