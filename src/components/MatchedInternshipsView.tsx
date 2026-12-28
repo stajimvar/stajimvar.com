@@ -416,7 +416,7 @@ const UYGUN_ETIKETI = 'Sana uygun';
 const IlanKartIskeleti: React.FC<{ metin: string }> = ({ metin }) => (
   <div data-ilan-iskeleti>
     <p role="status" className="pb-2 text-center text-[13px] text-gray-600">{metin}</p>
-    <div aria-hidden className="flex flex-col gap-2.5 max-sm:-mx-1.5 sm:gap-3 lg:gap-2.5">
+    <div aria-hidden className="flex flex-col gap-2.5 sm:gap-3 lg:gap-2.5">
       {[0, 1, 2, 3, 4, 5].map((n) => (
         <div key={n} className="flex h-32 animate-pulse items-start gap-3 rounded-2xl border border-gray-200 bg-white p-3.5 motion-reduce:animate-none">
           <div className="h-14 w-14 shrink-0 rounded-xl bg-gray-100" />
@@ -2455,7 +2455,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
       : null;
 
   return (
-    <div className="w-full pb-12">
+    /* Telefonda İlanlar'ın altındaki bilgi bölümü kendi boşluğunu veriyor; ikisi üst üste gelince 150 pikseli geçiyordu. */
+    <div className={`w-full pb-12 ${anaGiris ? '' : 'max-sm:pb-0'}`}>
       {/*
         İKİ SÜTUNLU DÜZEN (yalnızca lg ve üstü)
 
@@ -4622,7 +4623,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
               {sayfali && gorunenIlanlar.length === 0 && (
                 <p className="py-6 text-center text-sm text-gray-500">İlanlar yükleniyor…</p>
               )}
-              <div className={`flex flex-col gap-1.5 sm:gap-3 lg:gap-2.5 ${anaGiris ? '' : 'max-sm:-mx-1.5 max-sm:gap-2.5'}`}>
+              <div className={`flex flex-col gap-1.5 sm:gap-3 lg:gap-2.5 ${anaGiris ? '' : 'max-sm:gap-2.5'}`}>
                 {gorunenIlanlar.map(({ listing, match, hasApplied }, index) => (
                 <React.Fragment key={listing.id}>
                   {/*

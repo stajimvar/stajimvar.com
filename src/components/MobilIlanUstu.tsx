@@ -27,7 +27,7 @@ export const MobilIlanGirisi: React.FC<{
         height={166}
         alt=""
         decoding="async"
-        className="pointer-events-none absolute right-1 top-1.5 h-auto w-[8.5rem] max-[23.6875rem]:w-[7.25rem]"
+        className="pointer-events-none absolute right-2.5 top-1.5 h-auto w-[5.5rem]"
       />
     </picture>
     {/*
@@ -38,12 +38,10 @@ export const MobilIlanGirisi: React.FC<{
     <p aria-hidden className="relative text-[22px] font-extrabold leading-7 tracking-tight text-slate-900">
       Staj İlanları
     </p>
-    <p className="relative mt-1 min-h-10 max-w-[60%] text-[13px] leading-5 text-slate-600">
-      Staj, part-time ve yeni mezun programlarını keşfet.
-    </p>
     <form
       role="search"
-      className="relative mt-3"
+      /* Aradaki boşluk laptop görselinin boyu: arama kutusu görselin üstüne binmiyor. */
+      className="relative mt-6.5"
       onSubmit={(e) => {
         /* Liste yazdıkça süzülüyor; "Ara" tuşu yalnız klavyeyi kapatıyor. */
         e.preventDefault();

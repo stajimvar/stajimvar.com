@@ -1,6 +1,9 @@
 import React from 'react';
+import { ChevronDown } from 'lucide-react';
 import { BOLUMLER } from '../data/bolumler';
 import { STAJ_ILANLARI_METNI } from '../lib/staj-ilanlari-metni.mjs';
+import { ODAK_HALKASI } from '../lib/renk-token';
+import { useGenisEkran } from './sosyal/useGenisEkran';
 
 /**
  * /staj-ilanlari — "staj ilanları" arama niyetinin BİRİNCİL sayfası.
@@ -68,6 +71,41 @@ const KART = 'rounded-2xl border border-gray-200 bg-white p-5 sm:p-6';
 const BASLIK3 = 'text-base font-extrabold tracking-tight text-gray-900 sm:text-lg';
 const METIN = 'text-[15px] leading-relaxed text-gray-700';
 const BAG = 'font-semibold text-blue-700 hover:underline';
+
+/**
+ * BİLGİ KARTI: telefonda dokununca açılan başlık, `sm` ve üstünde açık kart
+ * (29 Aralık 2026, kullanıcı isteği). Telefonda beş açık kart ekranlarca
+ * sürüyordu.
+ *
+ * Yerel `<details>`: klavye ve ekran okuyucu kendiliğinden, metin ve
+ * bağlantılar kapalıyken de HTML'de. Ön render ekranı bilmiyor ve hep
+ * `<details>` basıyor; geniş ekranda uygulama açılana kadar içeriği
+ * `::details-content` kuralı gösteriyor, sayfa sonradan uzamıyor.
+ */
+const Kart: React.FC<{ baslik: React.ReactNode; sinif?: string; children: React.ReactNode }> = ({ baslik, sinif = '', children }) => {
+  const genis = useGenisEkran('(min-width: 640px)');
+  if (genis) {
+    return (
+      <div className={`${KART} ${sinif}`}>
+        <h3 className={BASLIK3}>{baslik}</h3>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <details
+      className={`group sm:rounded-2xl sm:border sm:border-gray-200 sm:bg-white sm:p-6 sm:[&::details-content]:[block-size:auto] sm:[&::details-content]:[content-visibility:visible] ${sinif}`}
+    >
+      <summary
+        className={`flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 sm:min-h-0 sm:p-0 [&::-webkit-details-marker]:hidden ${ODAK_HALKASI} max-sm:focus-visible:-outline-offset-2`}
+      >
+        <h3 className="text-[15px] font-semibold leading-5 text-gray-900 sm:text-lg sm:font-extrabold sm:tracking-tight">{baslik}</h3>
+        <ChevronDown aria-hidden className="h-5 w-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180 motion-reduce:transition-none sm:hidden" />
+      </summary>
+      <div className="px-4 pb-4 sm:p-0">{children}</div>
+    </details>
+  );
+};
 
 /** Tarihi "14 Eylül 2026" biçiminde yazıyor; geçersizse null. */
 export function tarihYaz(deger: string | null | undefined): string | null {
@@ -219,12 +257,12 @@ export const StajIlanlariIcerik: React.FC<
   const bolumler = BOLUMLER.slice().sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
 
   return (
-    <section aria-labelledby="staj-ilanlari-bilgi" className="mt-10 border-t border-gray-200 pt-8 sm:mt-12">
+    <section aria-labelledby="staj-ilanlari-bilgi" className="mt-7 border-gray-200 sm:mt-12 sm:border-t sm:pt-8">
       <h2 id="staj-ilanlari-bilgi" className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
         Staj ilanları hakkında
       </h2>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      <div className="mt-3 divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white sm:mt-5 sm:grid sm:gap-4 sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent lg:grid-cols-2">
         {/*
           SAYILAR VE SON KONTROL
 
@@ -235,8 +273,7 @@ export const StajIlanlariIcerik: React.FC<
           <a href>; her ilan oradan birkaç tık uzakta. Bkz.
           src/lib/seo/ilan-arsivi.mjs.
         */}
-        <div className={KART}>
-          <h3 className={BASLIK3}>Listede şu an ne var?</h3>
+        <Kart baslik="Listede şu an ne var?">
           {(typeof toplam === 'number' || kontrolTarihi) && (
             <ul className={`mt-3 space-y-1.5 ${METIN}`}>
               {typeof toplam === 'number' && (
@@ -302,14 +339,13 @@ export const StajIlanlariIcerik: React.FC<
               </React.Fragment>
             ))}
           </p>
-        </div>
+        </Kart>
 
         {/*
           İLANLARI NASIL DERLİYORUZ — arama sonucundan gelen kişinin ilk
           sorusu: "bu liste nereden geliyor, başvuruyu kime yapacağım".
         */}
-        <div className={KART}>
-          <h3 className={BASLIK3}>İlanlar nereden geliyor?</h3>
+        <Kart baslik="İlanlar nereden geliyor?">
           <p className={`mt-3 ${METIN}`}>
             İlanları aracı sitelerden değil, şirketlerin kendi kariyer sayfalarından
             derliyoruz. Çoğu ilanda başvuru şirketin kendi sayfasında tamamlanıyor.
@@ -318,12 +354,11 @@ export const StajIlanlariIcerik: React.FC<
             Kaynağı doğrulanmayan kayıt listeye girmiyor. Bir ilan kapandığında
             listeden düşüyor; kapanmış bir ilan açıkmış gibi gösterilmiyor.
           </p>
-        </div>
+        </Kart>
 
         {/* -------------------------------------------------------- şehir */}
         {sehirler.length > 0 && (
-          <div className={KART}>
-            <h3 className={BASLIK3}>{metin.sehir}</h3>
+          <Kart baslik={metin.sehir}>
             <p className="mt-2 text-sm leading-relaxed text-gray-600">
               Şehir süzgeci yukarıdaki listenin içinde.
             </p>
@@ -337,7 +372,7 @@ export const StajIlanlariIcerik: React.FC<
                 </li>
               ))}
             </ul>
-          </div>
+          </Kart>
         )}
 
         {/*
@@ -345,8 +380,7 @@ export const StajIlanlariIcerik: React.FC<
           iki sütunlu ızgarada yalnız kalıp yanında boşluk bırakmasın diye
           tam genişlik.
         */}
-        <div className={`${KART} ${sehirler.length === 0 ? 'lg:col-span-2' : ''}`}>
-          <h3 className={BASLIK3}>Staj türüne göre ne değişiyor?</h3>
+        <Kart baslik="Staj türüne göre ne değişiyor?" sinif={sehirler.length === 0 ? 'lg:col-span-2' : ''}>
           <p className={`mt-2 ${METIN}`}>
             Zorunlu staj, gönüllü staj ve uzaktan staj başvuru biçimi, evrak ve sigorta
             tarafında birbirinden ayrılıyor. Her birinin kendi rehberi var:
@@ -360,7 +394,7 @@ export const StajIlanlariIcerik: React.FC<
               </li>
             ))}
           </ul>
-        </div>
+        </Kart>
 
         {/*
           SIK SORULAN SORULAR (19 Aralık 2026)
@@ -372,8 +406,16 @@ export const StajIlanlariIcerik: React.FC<
           kalmasın, güncel bilgi rehberde. Yapısal veri (FAQPage) eklenmiyor:
           Google bu zengin sonucu yalnız resmî ve sağlık sitelerine gösteriyor.
         */}
-        <div className={`${KART} lg:col-span-2`}>
-          <h3 className={BASLIK3}>Staj ilanları hakkında sık sorulanlar</h3>
+        <Kart
+          baslik={
+            /* Telefonda bölüm başlığı hemen üstte aynı sözü söylüyor; orada yalnız "Sık sorulanlar" görünüyor. */
+            <>
+              <span className="max-sm:hidden">Staj ilanları hakkında </span>
+              <span className="max-sm:inline-block max-sm:first-letter:uppercase">sık sorulanlar</span>
+            </>
+          }
+          sinif="lg:col-span-2"
+        >
           <dl className="mt-3 space-y-4">
             {SIK_SORULANLAR.map(([soru, cevap, baglantilar]) => (
               <div key={soru}>
@@ -392,11 +434,10 @@ export const StajIlanlariIcerik: React.FC<
               </div>
             ))}
           </dl>
-        </div>
+        </Kart>
 
         {/* -------------------------------------------------------- bölüm */}
-        <div className={`${KART} lg:col-span-2`}>
-          <h3 className={BASLIK3}>Bölümüne göre staj</h3>
+        <Kart baslik="Bölümüne göre staj" sinif="lg:col-span-2">
           <p className={`mt-2 ${METIN}`}>
             Her bölüm için ayrı bir sayfa var: staj nerede yapılır, stajyer gerçekte ne
             iş yapar, başvurmadan önce ne öğrenmek işe yarar.
@@ -410,7 +451,7 @@ export const StajIlanlariIcerik: React.FC<
               </li>
             ))}
           </ul>
-        </div>
+        </Kart>
       </div>
     </section>
   );
