@@ -2970,4 +2970,672 @@ export const STAJ_REHBERLERI: Rehber[] = [
       aciklama: 'İlk gün ve ilk haftada netleştirmen gerekenler.',
     },
   }),
+  metinRehberi({
+    slug: 'kis-staji',
+    guncelleme: '2026-12-28',
+    baslik: 'Kış stajı: yarıyıl tatilinde staj yapılır mı?',
+    seoBaslik: 'Kış stajı nasıl yapılır? Yarıyıl tatilinde zorunlu staj ve gün hesabı',
+    ozet: 'Yarıyıl tatilinde staj yapmanın kuralları, tatilin kaç iş gününe denk geldiği, stajın bölünüp bölünemeyeceği ve ne zaman başvurulacağı.',
+    konu: 'staj',
+    etiketler: ['kış stajı', 'yarıyıl tatili', 'zorunlu staj', 'staj süresi', 'staj yönergesi'],
+    aciklama: 'Yarıyıl tatilinde zorunlu staj yapılabilir mi, tatil kaç iş günü sürüyor, staj parçalara bölünebilir mi, bütünleme ve ders kaydıyla çakışırsa ne olur.',
+    hizliCevap: 'Evet, yapılabilir: yönetmelik stajın yarıyıl ya da yaz tatilinde yapılmasını esas alıyor. Ama yarıyıl tatili çoğu üniversitede iki üç hafta sürüyor ve en az 20 iş günlük bir zorunlu staj buna sığmıyor. Kış stajına karar vermeden önce bölüm yönergende stajın bölünüp bölünemeyeceğine, en kısa parçanın kaç gün olduğuna ve bütünleme haftasının kullanılıp kullanılamayacağına bak. İşyerini de en az üç hafta önceden bul.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Staj denince çoğu öğrencinin aklına yaz gelir. Yaz stajında rekabet yüksek: aynı haftalarda çok sayıda öğrenci aynı işyerlerine yazıyor. Kışın aday az, işyerleri daha rahat cevap veriyor. Karşılığında süre kısa ve sınav takvimi sıkışık. Kış stajını işe yarar kılan şey, bu iki tarafı baştan hesaplamak.',
+        ],
+      },
+      {
+        baslik: 'Kural ne diyor?',
+        paragraflar: [
+          'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği\'nin 13. maddesi stajların "yarıyıl veya yaz tatiline rastlayan aylarda" yapılmasını esas alıyor ve sürenin 20 iş gününden az olamayacağını söylüyor. Yani kış stajı kurala aykırı değil.',
+          'Yönetmelik bir çerçeve çiziyor; asıl kuralları üniversiten ve bölümün belirliyor. Hangi sınıftan itibaren staj yapılabileceği, stajın bölünüp bölünemeyeceği ve hangi haftaların kullanılabileceği bölüm yönergesinde yazıyor. Yönergeni bulamıyorsan [okulun staj birimiyle nasıl çalışılır](/rehber/universite-staj-birimi) yazısına bak.',
+        ],
+      },
+      {
+        baslik: 'Yarıyıl tatili kaç iş günü?',
+        paragraflar: [
+          'Aşağıdaki iki örnek 2026-2027 akademik takviminden. Sınavların bittiği hafta ile bahar derslerinin başladığı hafta arasındaki iş günleri sayıldı.',
+        ],
+        tablo: {
+          sutunlar: ['Üniversite', 'Takvim', 'Stajın sığacağı süre'],
+          satirlar: [
+            [
+              'Atatürk Üniversitesi',
+              'Bütünleme 18-24 Ocak, bahar dersleri 8 Şubat 2027',
+              '25 Ocak-5 Şubat: 10 iş günü. Bütünlemen yoksa ve okul izin veriyorsa 18 Ocak\'tan itibaren 15 iş günü.',
+            ],
+            [
+              'İzmir Yüksek Teknoloji Enstitüsü',
+              'Finaller 11-22 Ocak, bahar dersleri 15 Şubat 2027',
+              '25 Ocak-12 Şubat: 15 iş günü.',
+            ],
+          ],
+        },
+        uyari: 'Bu tarihler örnek. Kendi üniversitenin akademik takvimine bak; aynı üniversitede tıp, diş hekimliği ya da hazırlık programlarının takvimi farklı olabiliyor.',
+      },
+      {
+        paragraflar: [
+          'İki örnekte de tatil 20 iş gününe yetmiyor. Bu yüzden kış stajının kaderini çoğu zaman tek bir soru belirliyor: Bölümün stajı parçalara bölmene izin veriyor mu?',
+        ],
+      },
+      {
+        baslik: 'Staj bölünebilir mi?',
+        paragraflar: [
+          'Cevap okuldan okula, hatta aynı fakültede bölümden bölüme değişiyor. Üç gerçek örnek:',
+        ],
+        liste: [
+          'Marmara Üniversitesi Fen Fakültesi: 20 günlük stajın "bir seferde ve aynı iş yerinde" tamamlanması gerekiyor. Burada kış stajı ancak tatil 20 iş günü sürerse mümkün.',
+          'İstanbul Gedik Üniversitesi Elektrik-Elektronik Mühendisliği: staj, 4. yarıyıldan sonra 15 günden az olmayan parçalar halinde farklı zamanlarda yapılabiliyor.',
+          'Aynı fakültede Metalurji ve Malzeme Mühendisliği: staj art arda ya da farklı zamanlarda bölünerek yapılabiliyor.',
+        ],
+      },
+      {
+        paragraflar: [
+          'Yönergende bölmekle ilgili bir cümle yoksa varsayımla hareket etme. Staj komisyonuna e-postayla sor: "Zorunlu stajımın 10 iş gününü yarıyıl tatilinde, kalanını yaz tatilinde aynı işyerinde yapabilir miyim?" Gelen cevabı sakla; staj sonunda gün sayısı tartışılırsa dayanağın o olur.',
+        ],
+      },
+      {
+        baslik: 'Kış stajı kimin için mantıklı?',
+        liste: [
+          'Bölümü stajı bölmeye izin veren öğrenci: ilk parçayı kışın yapar, yazın daha kısa bir staj kalır ya da yazı ikinci bir staja ayırır.',
+          'İsteğe bağlı staj yapmak isteyen: zorunlu gün sayısı derdi yok, iki üç hafta bir işyerini tanımak için yeterli. Farkları [gönüllü staj](/rehber/gonullu-staj-rehberi) yazısında anlattık.',
+          'Derslerini bitirmiş son sınıf öğrencisi: bazı yönergeler dersi kalmayan öğrencinin dönem içinde de staj yapmasına izin veriyor. Kırıkkale Üniversitesi yönergesi bunu ders almamak şartıyla ve birim yönetim kurulu kararıyla mümkün kılıyor.',
+          'Başka şehirde ailesinin yanında tatil geçirecek öğrenci: memleketindeki bir işyerinde kısa staj, kirayla uğraşmadan deneyim demek.',
+        ],
+      },
+      {
+        baslik: 'Kış stajı için zaman çizelgesi',
+        sirali: [
+          'Aralık başı: yönergeyi oku, bölmeyle ilgili kuralı netleştir, gerekirse komisyona yazılı sor.',
+          'Aralık ortası: işyeri ara. Büyük şirketlerin programlı stajları kışın genelde açılmıyor; küçük ve orta ölçekli işyerlerine doğrudan yaz. Nasıl yazılacağı [ilan açmayan şirkete nasıl yazılır](/rehber/ilan-acmayan-sirkete-nasil-yazilir) yazısında.',
+          'Ocak başı: staj formunu işyerine imzalatıp okula teslim et. İmza, kaşe ve sigorta girişi birkaç hafta sürebiliyor; final haftasına bırakma.',
+          'Final haftası: bütünlemeye kalma ihtimalini hesaba kat. Başlangıç tarihini buna göre işyeriyle konuş.',
+          'Staj boyunca: her gün kısa not tut, defteri bu notlardan doldur. Ayrıntılar [staj defteri nasıl doldurulur](/rehber/staj-defteri-nasil-doldurulur) yazısında.',
+        ],
+      },
+      {
+        baslik: 'Bütünleme ve ders kaydıyla çakışırsa',
+        paragraflar: [
+          'Bütünleme sınavı bir staj gününe denk gelirse o gün stajda sayılmaz; çoğu yönerge stajın sınav olan günlerde yapılmasını zaten yasaklıyor. Devamsızlık kuralları da sıkı: Marmara Fen yönergesinde üç gün üst üste devamsızlık stajın sona ermesine yol açıyor. Bu yüzden bütünlemen varsa stajı bütünleme bittikten sonra başlat.',
+          'Bahar dönemi ders kaydı genellikle derslerin başlamasından birkaç gün önce yapılıyor. Stajın son haftasına denk geliyorsa, kayıt için gereken saati ve danışman onayını önceden planla, işyerine de haber ver. İzin kuralları için [stajda izin ve devamsızlık](/rehber/stajda-izin-ve-devamsizlik) yazısına bakabilirsin.',
+        ],
+      },
+      {
+        kontrol: {
+          baslik: 'Kış stajından önce kontrol',
+          maddeler: [
+            'Yönergemde yarıyıl tatilinde staj yapılabildiğini gördüm.',
+            'Stajın bölünüp bölünemeyeceğini ve en kısa parçayı biliyorum.',
+            'Akademik takvime göre kaç iş günüm olduğunu saydım.',
+            'Bütünleme ihtimalini başlangıç tarihine kattım.',
+            'Staj formunu en az üç hafta önceden teslim ettim.',
+          ],
+        },
+      },
+    ],
+    sss: [
+      {
+        soru: 'Yarıyıl tatilinde zorunlu staj yapılır mı?',
+        cevap: 'Yönetmelik stajın yarıyıl ya da yaz tatilinde yapılmasını esas alıyor, yani mümkün. Ama tatil çoğu üniversitede 20 iş gününden kısa; stajı bölmeye izin verilip verilmediğini bölüm yönergenden kontrol etmen gerekiyor.',
+      },
+      {
+        soru: 'Kış stajı kaç gün olmalı?',
+        cevap: 'Zorunlu stajın toplamı en az 20 iş günü. Kışın yapacağın parçanın en az kaç gün olabileceğini bölüm yönergesi belirliyor; örneğin bir yönerge parçaların 15 günden az olmamasını istiyor.',
+      },
+      {
+        soru: 'Bütünlemem varsa staja başlayabilir miyim?',
+        cevap: 'Sınav günleri stajda sayılmıyor ve devamsızlık stajını riske atıyor. Bütünleme bittikten sonra başlamak en güvenlisi.',
+      },
+      {
+        soru: 'Kış stajında sigorta nasıl yapılıyor?',
+        cevap: 'Zorunlu stajda süreç yazınkiyle aynı: formu okula teslim edersin, sigorta girişini okul yapar. Ayrıntılar staj sigortasını kim yapar yazısında.',
+      },
+    ],
+    kaynaklar: [
+      {
+        etiket: 'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği, m.13',
+        adres: 'https://www.resmigazete.gov.tr/eskiler/2021/06/20210617-2.htm',
+        kurum: 'Resmî Gazete',
+        tur: 'belge',
+        destekledigi: 'Stajın yarıyıl veya yaz tatilinde yapılmasının esas olduğu ve en az 20 iş günü sürdüğü.',
+      },
+      {
+        etiket: 'Atatürk Üniversitesi 2026-2027 Akademik Takvimi',
+        adres: 'https://atauni.edu.tr/ogrenci-isleri-daire-baskanligi/wp-content/uploads/sites/18/2026/06/Akademik-Takvim_2026_2027.pdf',
+        kurum: 'Atatürk Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Bütünleme sınavlarının 18-24 Ocak, bahar derslerinin 8 Şubat 2027\'de olduğu.',
+      },
+      {
+        etiket: 'İYTE 2026-2027 Akademik Takvimi',
+        adres: 'https://ogrenciisleri.iyte.edu.tr/wp-content/uploads/sites/99/2026/03/2026-2027-Akademik-Takvim.pdf',
+        kurum: 'İzmir Yüksek Teknoloji Enstitüsü',
+        tur: 'belge',
+        destekledigi: 'Yarıyıl sonu sınavlarının 11-22 Ocak, bahar derslerinin 15 Şubat 2027\'de başladığı.',
+      },
+      {
+        etiket: 'Marmara Üniversitesi Fen Fakültesi Staj Yönergesi (2024)',
+        adres: 'https://marmara.edu.tr/dosya/oidb/Mevzuat/Fen%20Fakultesi%20Staj%20Yonergesi%20(1).pdf',
+        kurum: 'Marmara Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Stajın bir seferde ve aynı işyerinde tamamlanması (m.6/4) ve üç gün üst üste devamsızlığın stajı sonlandırması (m.8/4).',
+      },
+      {
+        etiket: 'İstanbul Gedik Üniversitesi Mühendislik Fakültesi Staj Yönergesi',
+        adres: 'https://www.gedik.edu.tr/wp-content/uploads/2025/05/muhendislik-fakultesi-staj-yonergesi.pdf',
+        kurum: 'İstanbul Gedik Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Elektrik-Elektronik bölümünde stajın 15 günden az olmayan parçalarla, Metalurji bölümünde bölünerek yapılabilmesi (EK.2 m.2.2, EK.7).',
+      },
+      {
+        etiket: 'Kırıkkale Üniversitesi Staj ve Zorunlu Uygulamalı Eğitim Yönergesi (2022)',
+        adres: 'https://panel.kku.edu.tr/Content/adalet/6-K%C4%B1r%C4%B1kkale%20%C3%9Cniversitesi%20Staj%20ve%20Zorunlu%20Uygulamal%C4%B1%20E%C4%9Fitim%20Y%C3%B6nergesi-2022.pdf',
+        kurum: 'Kırıkkale Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Dersi kalmayan öğrencinin birim yönetim kurulu kararıyla dönem içinde staj yapabilmesi (m.7/2).',
+      },
+    ],
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Zorunlu staj rehberi',
+      yol: '/rehber/zorunlu-staj-rehberi',
+      aciklama: 'Okulun kurallarından teslime kadar zorunlu stajın adımları.',
+    },
+  }),
+  metinRehberi({
+    slug: 'staj-kabul-edilmezse',
+    guncelleme: '2026-12-28',
+    baslik: 'Stajım kabul edilmedi: eksik gün, ret ve itiraz',
+    seoBaslik: 'Staj kabul edilmezse ne olur? Eksik gün, staj reddi ve itiraz süresi',
+    ozet: 'Staj komisyonu stajını ya da bazı günlerini kabul etmezse ne olur, en sık ret sebepleri, düzeltme süresi, itiraz ve yeniden staj.',
+    konu: 'staj',
+    etiketler: ['staj reddi', 'eksik gün', 'itiraz', 'staj komisyonu', 'zorunlu staj'],
+    aciklama: 'Staj komisyonu stajını ya da bazı günlerini kabul etmezse ne yapmalısın: en sık ret sebepleri, düzeltme süresi, itiraz dilekçesi ve yeniden staj.',
+    hizliCevap: 'Önce gerekçeyi yazılı öğren. Eksik imza, kaşe ya da belge gibi düzeltilebilir bir sebepse çoğu yönerge düzeltme için süre veriyor; bu süreyi kaçırma. Kararın yanlış olduğunu düşünüyorsan itiraz süresi kısa: örneğin Kırıkkale Üniversitesi ve Konya Teknik Üniversitesi Makine Mühendisliği yönergelerinde 5 iş günü. Kabul edilmeyen günler ya da başarısız sayılan staj yeniden yapılıyor.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Staj bitti, defter teslim edildi, sonra listede adının yanında "kabul edilmedi" ya da beklediğinden az bir gün sayısı çıktı. Bu durum öğrencilerin düşündüğünden sık yaşanıyor ve çoğu zaman sebebi stajın kendisi değil, belgeler. İyi haber: sebebi erken öğrenip doğru adımı atarsan kaybı çoğu zaman küçültebilirsin.',
+        ],
+      },
+      {
+        baslik: 'Sonuç nasıl açıklanıyor?',
+        paragraflar: [
+          'Yönetmeliğe göre komisyon, işyerinin değerlendirme formuna ve senin staj dosyana bakarak stajı başarılı ya da başarısız sayıyor; başarısız sayılan öğrenci yeniden staj yapıyor. Okullar bunu farklı biçimlerde uyguluyor:',
+          'Gedik Üniversitesi Mühendislik Fakültesi kabul edilen gün sayısını ilan ediyor ve kabul edilmeyen günlerin tekrar edilmesini istiyor. Kırıkkale Üniversitesi stajı 100 puan üzerinden değerlendirip harf notuna çeviriyor. Marmara Fen Fakültesi\'nde toplam puan 50 ve üzeriyse "yeterli" notu veriliyor. Kendi okulunun hangi yolu izlediğini yönergenin değerlendirme maddesinden öğrenebilirsin.',
+        ],
+      },
+      {
+        baslik: 'En sık ret sebepleri',
+        tablo: {
+          sutunlar: ['Sebep', 'Ne yapılır'],
+          satirlar: [
+            [
+              'Defter ya da rapor zamanında teslim edilmedi',
+              'Teslim tarihini staja başlamadan öğren. Konya Teknik Makine yönergesinde zamanında teslim edilmeyen evrak değerlendirmeye alınmıyor.',
+            ],
+            [
+              'İmza, kaşe ya da değerlendirme formu eksik',
+              'Düzeltme süresi isteyip işyerine geri dön. Konya Teknik\'te 15 gün, Marmara Fen\'de bir ay düzeltme süresi var.',
+            ],
+            [
+              'Devamsızlık ve eksik gün',
+              'Mazeretli de olsa gidilmeyen günler stajdan düşebiliyor. Kırıkkale\'de mazeretli günlerin telafisi stajın yüzde 20\'sini geçemiyor.',
+            ],
+            [
+              'Yapılan iş bölümle ilgisiz bulundu',
+              'Staja başlamadan işyerini ve görevini komisyona onaylat.',
+            ],
+            [
+              'Mülakata gelinmedi',
+              'Kırıkkale yönergesinde çağrıldığı halde mülakata gelmeyen öğrencinin stajı reddediliyor. Duyuruları takip et.',
+            ],
+            [
+              'Defter genel ve kopya izlenimi veriyor',
+              'Her günü o gün yaptığın işle, kendi cümlelerinle yaz. Komisyon defteri mülakatta sana sorabilir.',
+            ],
+          ],
+        },
+      },
+      {
+        paragraflar: [
+          'Bölümlere göre hangi işlerin staj olarak kabul edildiğini [bölüm bölüm staj rehberi](/rehber/bolum-bolum-staj-rehberi) yazısında topladık. Mülakata çağrıldıysan [staj sunumu ve staj mülakatı](/rehber/staj-sunumu) yazısı hazırlanmana yardım eder.',
+        ],
+      },
+      {
+        baslik: 'Karar gelince ilk iki gün',
+        sirali: [
+          'Gerekçeyi yazılı iste. Bölüm sekreterliğine ya da staj komisyonuna kısa bir e-posta at: hangi günler, hangi sebeple kabul edilmedi?',
+          'Yönergende itiraz maddesini bul. Kime yapılacağını ve süresini not et. Süre çoğu zaman sonucun ilan edildiği günden başlıyor, sana e-posta geldiği günden değil.',
+          'Belgelerini topla: defterin fotoğrafları, imzalı form, işyeriyle yazışmalar, varsa sigorta giriş belgesi. Teslimden önce defteri fotoğraflamanın neden önemli olduğunu [staj defteri](/rehber/staj-defteri-nasil-doldurulur) yazısında anlattık.',
+          'Karar ver: Sorun eksik bir imza ya da belgeyse düzeltme yoluna git. Komisyonun bir bilgiyi yanlış değerlendirdiğini düşünüyorsan itiraz et.',
+        ],
+      },
+      {
+        baslik: 'İtiraz dilekçesi nasıl yazılır?',
+        paragraflar: [
+          'İtiraz bir şikâyet metni değil; komisyona gözden kaçan bir bilgiyi gösterme fırsatı. Kısa tut, tarih ve belge ver, ne istediğini açıkça yaz. Kime yazılacağı okula göre değişiyor: Konya Teknik Makine\'de bölüm başkanlığına 5 iş günü içinde yapılıyor ve bölüm kurulu 7 gün içinde karar veriyor; Gedik Mühendislik\'te itirazı fakülte yönetim kurulu karara bağlıyor.',
+        ],
+        karsilastirma: {
+          kotuBaslik: 'Zayıf itiraz',
+          iyiBaslik: 'Güçlü itiraz',
+          kotu: [
+            'Stajımın kabul edilmemesi haksızlıktır, tekrar değerlendirilmesini istiyorum.',
+            'Ben her gün gittim, işyeri de memnundu.',
+            '(Belge eklemeden, süre geçtikten sonra yazmak.)',
+          ],
+          iyi: [
+            '8-12 Temmuz tarihli beş günün imzasız olduğu gerekçesiyle kabul edilmediğini öğrendim.',
+            'Bu günlere ait imzalı sayfaların fotoğrafları ve işyeri sorumlusunun yazısı ektedir.',
+            'Söz konusu beş günün staj sürem içinde sayılmasını arz ederim.',
+          ],
+        },
+      },
+      {
+        baslik: 'Yeniden staj gerekiyorsa',
+        liste: [
+          'Tamamı mı, eksik günler mi? Gün sayısıyla değerlendiren okullarda yalnız kabul edilmeyen günleri tamamlamak yetebiliyor. Puanla değerlendirenlerde başarısız staj baştan yapılıyor.',
+          'Aynı işyeri olur mu? Çoğu okulda olabiliyor, ama yeni bir staj formu ve yeni sigorta girişi gerekiyor.',
+          'Ne zaman? Bölümün izin veriyorsa yarıyıl tatilinde eksik günleri tamamlayabilirsin; seçenekleri [kış stajı](/rehber/kis-staji) yazısında anlattık.',
+          'Mezuniyete etkisi: zorunlu staj tamamlanmadan mezun olunamıyor. Zaman daralıyorsa [staj yeri bulamazsan](/rehber/staj-yeri-bulamazsam) yazısındaki seçeneklere bak.',
+        ],
+      },
+      {
+        kontrol: {
+          baslik: 'Bir dahaki stajda reddi önlemek için',
+          maddeler: [
+            'Teslim tarihini ve teslim yerini staja başlamadan öğrendim.',
+            'İşyerini ve görevimi komisyona önceden onaylattım.',
+            'Defterin her sayfasını haftalık imzalattım.',
+            'Teslimden önce her sayfanın fotoğrafını çektim.',
+            'Devamsızlık kuralını biliyorum ve izinleri yazılı aldım.',
+          ],
+        },
+      },
+    ],
+    sss: [
+      {
+        soru: 'Stajım kabul edilmezse mezun olabilir miyim?',
+        cevap: 'Zorunlu staj mezuniyet şartı olduğu için tamamlanmadan mezun olunamıyor. Kabul edilmeyen günleri ya da stajı yeniden yapman gerekiyor.',
+      },
+      {
+        soru: 'Staj sonucuna itiraz süresi kaç gün?',
+        cevap: 'Okula göre değişiyor. Kırıkkale Üniversitesi ve Konya Teknik Üniversitesi Makine Mühendisliği yönergelerinde sonucun ilanından itibaren 5 iş günü. Kendi yönergenin itiraz maddesine bak.',
+      },
+      {
+        soru: 'Eksik imza yüzünden reddedilen stajı düzeltebilir miyim?',
+        cevap: 'Çoğu yönerge düzeltme için süre tanıyor; örneğin Konya Teknik Makine\'de 15 gün, Marmara Fen\'de bir ay. Süre içinde işyerine imzalatıp yeniden teslim et.',
+      },
+      {
+        soru: 'Mazeretli olarak gitmediğim günler sayılır mı?',
+        cevap: 'Genellikle sayılmıyor ve telafi edilmesi gerekiyor. Telafinin üst sınırı da var; Kırıkkale\'de stajın yüzde 20\'sini geçemiyor.',
+      },
+    ],
+    kaynaklar: [
+      {
+        etiket: 'Yükseköğretimde Uygulamalı Eğitimler Çerçeve Yönetmeliği, m.13',
+        adres: 'https://www.resmigazete.gov.tr/eskiler/2021/06/20210617-2.htm',
+        kurum: 'Resmî Gazete',
+        tur: 'belge',
+        destekledigi: 'Komisyonun stajı başarılı ya da başarısız saydığı ve başarısız öğrencinin yeniden staj yaptığı (m.13/6).',
+      },
+      {
+        etiket: 'KTÜN Makine Mühendisliği Bölümü Staj Yönergesi (2024 güncelleme)',
+        adres: 'https://www.ktun.edu.tr/Dosyalar/1027/files/KT%C3%9CN%20Makina%20M%C3%BChendisli%C4%9Fi%20B%C3%B6l%C3%BCm%C3%BC%20Staj%20Y%C3%B6nergesi%202024%20G%C3%BCncelleme.pdf',
+        kurum: 'Konya Teknik Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Zamanında teslim edilmeyen evrakın değerlendirilmediği, 15 günlük düzeltme süresi, 5 iş günlük itiraz ve bölüm kurulunun 7 günde karar vermesi (m.16-17).',
+      },
+      {
+        etiket: 'Kırıkkale Üniversitesi Staj ve Zorunlu Uygulamalı Eğitim Yönergesi (2022)',
+        adres: 'https://panel.kku.edu.tr/Content/adalet/6-K%C4%B1r%C4%B1kkale%20%C3%9Cniversitesi%20Staj%20ve%20Zorunlu%20Uygulamal%C4%B1%20E%C4%9Fitim%20Y%C3%B6nergesi-2022.pdf',
+        kurum: 'Kırıkkale Üniversitesi',
+        tur: 'belge',
+        destekledigi: '100 puan üzerinden değerlendirme, mülakata gelmeyenin stajının reddi, telafinin yüzde 20 sınırı ve 5 iş günlük itiraz süresi (m.7/7, m.12, m.13).',
+      },
+      {
+        etiket: 'Marmara Üniversitesi Fen Fakültesi Staj Yönergesi (2024)',
+        adres: 'https://marmara.edu.tr/dosya/oidb/Mevzuat/Fen%20Fakultesi%20Staj%20Yonergesi%20(1).pdf',
+        kurum: 'Marmara Üniversitesi',
+        tur: 'belge',
+        destekledigi: '50 puan ve üzerinin yeterli sayılması ve bir aylık düzeltme süresi (m.10).',
+      },
+      {
+        etiket: 'İstanbul Gedik Üniversitesi Mühendislik Fakültesi Staj Yönergesi',
+        adres: 'https://www.gedik.edu.tr/wp-content/uploads/2025/05/muhendislik-fakultesi-staj-yonergesi.pdf',
+        kurum: 'İstanbul Gedik Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Kabul edilen gün sayısının ilan edilmesi, kabul edilmeyen sürelerin tekrarı ve itirazı fakülte yönetim kurulunun karara bağlaması (m.4.4, m.5.1).',
+      },
+    ],
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Staj defteri nasıl doldurulur',
+      yol: '/rehber/staj-defteri-nasil-doldurulur',
+      aciklama: 'Reddi önleyen defter düzeni ve imza takibi.',
+    },
+  }),
+  metinRehberi({
+    slug: 'staj-sunumu',
+    guncelleme: '2026-12-28',
+    baslik: 'Staj sunumu ve staj mülakatı nasıl hazırlanır?',
+    seoBaslik: 'Staj sunumu nasıl hazırlanır? Staj değerlendirme mülakatında sorulan sorular',
+    ozet: 'Staj sonunda bölümün istediği mülakata ya da sunuma nasıl hazırlanırsın: komisyonun baktığı yerler, slayt akışı ve sık sorulan sorular.',
+    konu: 'staj',
+    etiketler: ['staj sunumu', 'staj mülakatı', 'staj değerlendirme', 'staj komisyonu', 'staj defteri'],
+    aciklama: 'Staj sonunda bölümün istediği değerlendirme mülakatına ya da sunuma hazırlık: komisyonun baktığı yerler, slayt akışı, sık sorulan sorular ve defterle tutarlılık.',
+    hizliCevap: 'Birçok bölüm stajı yalnız defterden değil, kısa bir mülakat ya da sunumla da değerlendiriyor. Defterini baştan sona yeniden oku, yaptığın iki üç işi somut örneklerle anlatabilecek hale gel ve yedi sekiz slaytlık bir sunum kur: işyeri, görevin, iki somut iş, derslerle bağı, öğrendiğin ve zorlandığın bir şey. Sorulara defterinde yazandan farklı bir şey söyleme; komisyon ikisini karşılaştırıyor.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Staj bitince iş bitmiş gibi geliyor, ama bazı bölümlerde son adım bir öğretim üyesinin karşısına oturmak. Konya Teknik Üniversitesi Makine Mühendisliği defteri, değerlendirme mülakatını yapacak öğretim elemanına teslim ettiriyor. Gedik Üniversitesi Mekatronik\'te komisyon sözlü sunum isteyebiliyor. Kırıkkale Üniversitesi\'nde mülakata çağrılıp gelmeyen öğrencinin stajı reddediliyor. Bu görüşme genellikle kısa, ama stajın kabul edilip edilmeyeceğini etkileyebiliyor.',
+        ],
+      },
+      {
+        baslik: 'Komisyon neye bakıyor?',
+        liste: [
+          'Defterle tutarlılık: anlattığın işler defterde yazanlarla örtüşüyor mu?',
+          'Bölümle ilgisi: yaptığın iş bölümünün öğrettikleriyle bağlantılı mı?',
+          'Senin payın: ekibin yaptığıyla senin yaptığını ayırabiliyor musun?',
+          'Terimler: kullandığın makineyi, yazılımı, yöntemi ya da mevzuatı doğru adıyla söyleyebiliyor musun?',
+          'Gözlem: işyerinin nasıl çalıştığını, iş güvenliğini, kaliteyi, iş akışını fark etmiş misin?',
+        ],
+      },
+      {
+        baslik: 'Sunumun akışı',
+        paragraflar: [
+          'Sana verilen süreyi önceden sor. Bilmiyorsan on dakikalık hazırlan; kısaltmak, uzatmaktan kolaydır.',
+        ],
+        tablo: {
+          sutunlar: ['Slayt', 'İçerik'],
+          satirlar: [
+            ['1. Başlık', 'Adın, bölümün, işyeri, staj tarihleri ve gün sayısı.'],
+            [
+              '2. İşyeri',
+              'Ne üretiyor ya da hangi hizmeti veriyor, hangi birimlerden oluşuyor, sen hangisindeydin.',
+            ],
+            ['3. Görevin', 'Sorumlun kimdi, senden ne bekleniyordu.'],
+            [
+              '4-5. İki somut iş',
+              'Her biri için durum, senin yaptığın, sonuç. Varsa bir fotoğraf, şema ya da tablo.',
+            ],
+            [
+              '6. Derslerle bağ',
+              'Hangi dersin bilgisi işine yaradı, hangi konuda okulda öğrendiğinden farklı bir uygulama gördün.',
+            ],
+            ['7. Öğrendiğin ve zorlandığın', 'Bir teknik, bir de iş yapma biçimiyle ilgili ders.'],
+            ['8. Kapanış', 'Kısa özet ve sorular.'],
+          ],
+        },
+        uyari: 'İşyerinin fiyatlarını, müşteri adlarını, iç rakamlarını ya da gizli çizimlerini slayta koyma. Bir görsel kullanmak istiyorsan sorumlundan izin al ya da bilgiyi genelleştir.',
+      },
+      {
+        baslik: 'İki somut işi nasıl anlatırsın?',
+        paragraflar: [
+          'Komisyonun en çok dikkat ettiği yer burası. Genel bir cümle stajı küçültür; somut bir örnek ise hem işi hem de senin katkını gösterir. Aynı yapıyı CV\'de de kullanabilirsin; [CV\'de proje nasıl anlatılır](/rehber/cvde-proje-nasil-anlatilir) yazısında örnekleri var.',
+        ],
+        karsilastirma: {
+          kotuBaslik: 'Zayıf',
+          iyiBaslik: 'Güçlü',
+          kotu: [
+            'Genelde ekibe yardım ettim.',
+            'Üretimi gözlemledim.',
+            'Excel\'de bazı tablolar hazırladım.',
+          ],
+          iyi: [
+            'İkinci haftadan itibaren hattaki ölçüm formlarını her gün tabloya aktardım.',
+            'Tolerans dışı ölçümleri işaretleyen bir kural ekledim; kalite sorumlusu bunu haftalık raporda kullandı.',
+            'Bu sırada ölçüm aletlerinin kalibrasyon takvimini öğrendim; defterimin 9. gününde yazdım.',
+          ],
+        },
+      },
+      {
+        baslik: 'Sık sorulan sorular',
+        liste: [
+          'İşyeri ne üretiyor ya da hangi hizmeti veriyor, senin birimin bu zincirin neresinde?',
+          'Sıradan bir günün nasıl geçiyordu?',
+          'Defterinin şu gününde yazdığın işlemi anlatır mısın?',
+          'Hangi makineyi, yazılımı ya da standardı kullandın; neden o seçilmişti?',
+          'İşyerinde iş güvenliği nasıl sağlanıyordu?',
+          'Bir sorun çıktığında ne yapıldı, sen ne gördün?',
+          'Okulda öğrendiğin hangi bilgi işine yaradı?',
+          'Bir daha yapsan neyi farklı yapardın?',
+        ],
+      },
+      {
+        paragraflar: [
+          'Bu sorular için ezber cevap hazırlama. Defterini açıp her soruyu kendi stajına göre bir iki cümleyle yanıtlamayı dene; takıldığın yerler hazırlanman gereken yerlerdir. Genel mülakat hazırlığı için [staj mülakatına hazırlık](/rehber/staj-mulakati) yazısına da bakabilirsin.',
+        ],
+      },
+      {
+        baslik: 'Bilmediğin bir soru gelirse',
+        paragraflar: [
+          'Uydurma. "Bu bölümde ben çalışmadım, gözlemlediğim kadarıyla şöyle yapılıyordu" demek, yanlış bir teknik açıklamadan çok daha iyi karşılanıyor. Soruyu anlamadıysan tekrar sor. Bir terimi hatırlayamıyorsan neyi kastettiğini anlat.',
+          'Komisyon zaman zaman eleştirel sorular sorar: "Bu iş bir mühendislik stajı için yeterli mi?" gibi. Savunmaya geçmek yerine işin hangi kısmının bölümünle ilgili olduğunu göster ve eksik kaldığını düşündüğün yeri dürüstçe söyle.',
+        ],
+      },
+      {
+        baslik: 'İşyerinde staj sonu sunumu',
+        paragraflar: [
+          'Bazı şirketler stajın son haftasında stajyerden ekibe kısa bir sunum istiyor. Akış aynı, ama dinleyici farklı: ekip neyi bildiğini değil, işine ne kattığını duymak ister. Sunumu bitirirken bir öneri ve bir teşekkürle kapat. Bu sunum, referans ve teklif konuşması için de iyi bir zemin; nasıl devam edeceğini [staj sonu: değerlendirme formu, referans ve teklif](/rehber/staj-sonu-referans-teklif-geri-bildirim) yazısında anlattık.',
+        ],
+      },
+      {
+        kontrol: {
+          baslik: 'Görüşmeden önceki gün',
+          maddeler: [
+            'Defterimi baştan sona okudum.',
+            'Anlatacağım iki somut işi seçtim.',
+            'Sunumda gizli bilgi olmadığını kontrol ettim.',
+            'Sık sorulan soruları kendi stajıma göre yanıtladım.',
+            'Mülakat yerini, saatini ve bana verilen süreyi biliyorum.',
+          ],
+        },
+      },
+    ],
+    sss: [
+      {
+        soru: 'Staj sunumu kaç slayt olmalı?',
+        cevap: 'Bölümün bir şablon vermediyse yedi sekiz slayt ve on dakika iyi bir başlangıç. Asıl süre için komisyona ya da staj sorumlusu hocana sor.',
+      },
+      {
+        soru: 'Staj mülakatında ne sorulur?',
+        cevap: 'Genellikle işyerinin ne yaptığı, senin görevin, defterde yazdığın işlerin ayrıntısı, kullandığın araçlar, iş güvenliği ve okulda öğrendiklerinin işe yarayıp yaramadığı.',
+      },
+      {
+        soru: 'Staj mülakatına gitmezsem ne olur?',
+        cevap: 'Bazı yönergelerde çağrıldığı halde mülakata gelmeyen öğrencinin stajı reddediliyor. Gelemeyeceksen önceden yazılı mazeret bildir.',
+      },
+      {
+        soru: 'Sunumda işyerinin fotoğraflarını kullanabilir miyim?',
+        cevap: 'Sorumlundan izin aldıysan ve fotoğrafta gizli bilgi, kişi ya da müşteri bilgisi yoksa kullanabilirsin.',
+      },
+    ],
+    kaynaklar: [
+      {
+        etiket: 'KTÜN Makine Mühendisliği Bölümü Staj Yönergesi (2024 güncelleme)',
+        adres: 'https://www.ktun.edu.tr/Dosyalar/1027/files/KT%C3%9CN%20Makina%20M%C3%BChendisli%C4%9Fi%20B%C3%B6l%C3%BCm%C3%BC%20Staj%20Y%C3%B6nergesi%202024%20G%C3%BCncelleme.pdf',
+        kurum: 'Konya Teknik Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Defterin değerlendirme mülakatını yapacak öğretim elemanına teslim edilmesi ve stajın mülakat sonunda başarılı ya da başarısız sayılması (m.16-17).',
+      },
+      {
+        etiket: 'İstanbul Gedik Üniversitesi Mühendislik Fakültesi Staj Yönergesi',
+        adres: 'https://www.gedik.edu.tr/wp-content/uploads/2025/05/muhendislik-fakultesi-staj-yonergesi.pdf',
+        kurum: 'İstanbul Gedik Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Mekatronik bölümünde komisyonun sözlü sunum isteyebilmesi (EK.6 m.7.1).',
+      },
+      {
+        etiket: 'Kırıkkale Üniversitesi Staj ve Zorunlu Uygulamalı Eğitim Yönergesi (2022)',
+        adres: 'https://panel.kku.edu.tr/Content/adalet/6-K%C4%B1r%C4%B1kkale%20%C3%9Cniversitesi%20Staj%20ve%20Zorunlu%20Uygulamal%C4%B1%20E%C4%9Fitim%20Y%C3%B6nergesi-2022.pdf',
+        kurum: 'Kırıkkale Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Öğrencinin mülakata çağrılabilmesi ve gelmeyenin stajının reddedilmesi (m.12).',
+      },
+    ],
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Stajdan işe geçiş',
+      yol: '/rehber/stajdan-ise-gecis',
+      aciklama: 'Staj bittikten sonra referans ve iş için atılacak adımlar.',
+    },
+  }),
+  metinRehberi({
+    slug: 'staj-yeri-bulamazsam',
+    guncelleme: '2026-12-28',
+    baslik: 'Zorunlu staj için yer bulamazsan ne olur?',
+    seoBaslik: 'Staj yeri bulamıyorum: zorunlu staj yetişmezse mezuniyet uzar mı?',
+    ozet: 'Zorunlu staj için yer bulamadığında mezuniyetine etkisi, okulun yardım edebileceği yerler, sırayla denenecek kanallar ve bu dönem yetişmezse seçeneklerin.',
+    konu: 'staj',
+    etiketler: ['staj yeri', 'zorunlu staj', 'mezuniyet', 'staj komisyonu', 'staj bulma'],
+    aciklama: 'Zorunlu staj için yer bulamıyorsan mezuniyetin nasıl etkilenir, okulun ne zaman yer önerebilir, hangi kanalları sırayla denemelisin ve bu dönem yetişmezse ne yaparsın.',
+    hizliCevap: 'Zorunlu staj mezuniyet şartı; tamamlanmazsa dersler bitse de diploma alınamıyor. Staj yeri bulma sorumluluğu çoğu yönergede öğrenciye ait, ama bazı okullarda staj komisyonu yer önerebiliyor ya da belirleyebiliyor. Önce komisyona yazılı sor, sonra kariyer merkezini, kamu kurumlarını ve ilan açmayan küçük işyerlerini dene. Bu dönem yetişmezse kış, yaz ya da dersler bittikten sonra staj yapma seçeneklerini yönergende ara.',
+    bloklar: [
+      {
+        paragraflar: [
+          'Staj dönemi yaklaştıkça listedeki işyerlerinin çoğundan cevap gelmiyor, gelenler de "bu yıl stajyer almıyoruz" diyor. Bu durumda olan tek öğrenci sen değilsin. Panik yerine sırayla ilerlemek, hem bu dönemi kurtarma şansını artırıyor hem de yetişmezse ne yapacağını önceden bilmeni sağlıyor.',
+        ],
+      },
+      {
+        baslik: 'Mezuniyetine etkisi',
+        paragraflar: [
+          'Zorunlu staj, mezun olmak için başarıyla tamamlanması gereken bir yükümlülük. Marmara Üniversitesi Fen Fakültesi yönergesi zorunlu stajı tam olarak böyle tanımlıyor. Kırıkkale Üniversitesi yönergesi de stajını herhangi bir sebeple tamamlayamayan öğrencinin, mezun olabilmek için eksik stajlarını tamamlaması gerektiğini söylüyor.',
+          'Yani staj yetişmezse dersleri bitirsen bile diploman bekler. Bu durumun burs, kredi ya da öğrenci haklarına etkisi her kurumda farklı; bu konuyu ilgili kurumla ayrıca konuş.',
+        ],
+      },
+      {
+        baslik: 'Okul yer bulur mu?',
+        paragraflar: [
+          'Çoğu yönergede ilk sorumluluk öğrencide. Konya Teknik Üniversitesi Makine Mühendisliği yönergesi "staj yeri bulma sorumluluğu öncelikle öğrenciye aittir" diyor. Ama bu, okulun hiç yardım etmediği anlamına gelmiyor: Marmara Fen yönergesine göre staj yerleri staj komisyonu tarafından da önerilebilir ya da belirlenebilir. Kırıkkale yönergesi ise staj komisyonunun görevleri arasında öğrencilerin staj yerlerine dağılımını yapmayı sayıyor.',
+          'Bu yüzden ilk adımın, komisyona yazılı olarak durumunu anlatmak olsun: kaç yere başvurduğunu, hangi tarihlerde staj yapabileceğini ve kurumlarla bir anlaşmaları olup olmadığını sor. Kimi arayacağını bilmiyorsan [okulun staj birimiyle nasıl çalışılır](/rehber/universite-staj-birimi) yazısına bak.',
+        ],
+      },
+      {
+        baslik: 'Sırayla denenecek kanallar',
+        sirali: [
+          'Bölüm staj komisyonu ve staj sorumlusu hocan: önceki yıllarda öğrenci alan işyerlerinin listesi çoğu zaman onlarda.',
+          'Kariyer merkezi: işyerlerinden gelen staj taleplerini ilk duyan yer. Neler sunduğunu [üniversite kariyer merkezi](/rehber/universite-kariyer-merkezi) yazısında anlattık.',
+          'Kamu kurumları ve belediyeler: birçoğu dilekçeyle staj başvurusu alıyor. İŞKUR\'un yürüttüğü ve ön lisans, lisans ve lisansüstü öğrencilerin başvurabildiği Ulusal Staj Programı\'nın 2027 başvuruları 11 Ocak 2027\'ye kadar uzatıldı; ayrıntılar [Ulusal Staj Programı](/rehber/ulusal-staj-programi) yazısında.',
+          'İlan açmayan küçük ve orta ölçekli işyerleri: büyük şirketlere göre çok daha az başvuru alıyorlar. Nasıl yazacağın [ilan açmayan şirkete nasıl yazılır](/rehber/ilan-acmayan-sirkete-nasil-yazilir) yazısında.',
+          'Hocalar, mezunlar ve aile çevresi: tanıdık bir kişinin yönlendirmesi, aynı e-postanın cevap alma ihtimalini artırıyor.',
+          'Uzaktan staj: bölümün kabul ediyorsa şehir sınırı kalkıyor. Hangi şartlarla kabul edildiğini [uzaktan staj](/rehber/uzaktan-staj-kabul-edilir-mi) yazısında anlattık.',
+        ],
+      },
+      {
+        baslik: 'Neden bulamıyorsun?',
+        paragraflar: [
+          'Aynı yöntemle yirmi yere daha yazmak sonucu değiştirmeyebilir. Önce sorunun nerede olduğuna bak:',
+        ],
+        tablo: {
+          sutunlar: ['Belirti', 'Muhtemel sebep', 'Ne değişmeli'],
+          satirlar: [
+            [
+              'Hiç cevap gelmiyor',
+              'E-posta genel ya da yanlış kişiye gidiyor',
+              'Kişiye özel yaz, ilk cümlede ne istediğini söyle.',
+            ],
+            [
+              '"Stajyer almıyoruz" cevabı',
+              'İşyeri evrak ve sigorta yükünü büyük sanıyor',
+              'Zorunlu stajda sigortanın genellikle okul tarafından yapıldığını anlat.',
+            ],
+            [
+              'Görüşme var, teklif yok',
+              'Mülakatta kendini anlatamıyorsun',
+              'Mülakat hazırlığını gözden geçir.',
+            ],
+            [
+              'Yalnız büyük şirketlere başvurdun',
+              'Rekabet çok yüksek',
+              'Listeye küçük işyerlerini ve kamu kurumlarını ekle.',
+            ],
+          ],
+        },
+        uyari: 'Sana ücret karşılığında staj yeri bulacağını söyleyenlere dikkat et. Gerçek bir staj için para ödenmez; işaretleri [sahte staj ilanları](/rehber/sahte-staj-ilanlari) yazısında anlattık.',
+      },
+      {
+        paragraflar: [
+          'E-postanı [staj başvuru e-postası](/rehber/staj-basvuru-epostasi), mülakat hazırlığını [staj mülakatı](/rehber/staj-mulakati) yazısıyla karşılaştır. İşverene sigorta ve evrak konusunda ne anlatacağını [zorunlu stajda işverenin yükümlülükleri](/rehber/zorunlu-staj-isverenin-yukumlulukleri) yazısında bulabilirsin.',
+        ],
+      },
+      {
+        baslik: 'Bu dönem yetişmezse',
+        liste: [
+          'Yarıyıl tatili: bölümün stajı bölmeye izin veriyorsa bir kısmını kışın yapabilirsin. Ayrıntılar [kış stajı](/rehber/kis-staji) yazısında.',
+          'Bir sonraki yaz: başvuruları erken başlat; büyük şirketlerin yaz programları kış aylarında açılıyor. Takvim için [yaz stajı ne zaman başvurulur](/rehber/yaz-staji-ne-zaman-basvurulur) yazısına bak.',
+          'Dersler bittikten sonra: bazı yönergeler dersi kalmayan öğrencinin dönem içinde staj yapmasına izin veriyor. Kırıkkale yönergesi bunu ders almamak şartıyla ve birim yönetim kurulu kararıyla mümkün kılıyor.',
+          'Mezuniyet takvimin: stajı hangi tarihe kadar tamamlarsan hangi dönem mezun sayılacağını öğrenci işlerine sor. Böylece iş başvurularında doğru tarihi yazarsın.',
+        ],
+      },
+      {
+        kontrol: {
+          baslik: 'Bu hafta yapılacaklar',
+          maddeler: [
+            'Komisyona durumumu yazılı olarak bildirdim.',
+            'Kariyer merkezine başvurdum.',
+            'Kamu kurumları ve Ulusal Staj Programı tarihlerini kontrol ettim.',
+            'Listeme en az on küçük işyeri ekledim.',
+            'Yetişmezse hangi dönem staj yapabileceğimi yönergemden öğrendim.',
+          ],
+        },
+      },
+    ],
+    sss: [
+      {
+        soru: 'Staj yapmadan mezun olunur mu?',
+        cevap: 'Bölümünde zorunlu staj varsa hayır. Zorunlu staj mezuniyet şartı; tamamlanmadan diploma verilmiyor.',
+      },
+      {
+        soru: 'Staj yerimi okul bulur mu?',
+        cevap: 'Çoğu yönergede sorumluluk önce öğrencide, ama bazı okullarda staj komisyonu yer önerebiliyor ya da belirleyebiliyor. Komisyona yazılı sormak en doğru adım.',
+      },
+      {
+        soru: 'Staj yeri bulamazsam mezuniyetim uzar mı?',
+        cevap: 'Staj tamamlanmadıkça mezuniyet gerçekleşmiyor. Kış ya da yaz tatilinde ya da dersler bittikten sonra staj yapma seçeneklerine yönergenden bak.',
+      },
+      {
+        soru: 'Kamu kurumlarında staj nasıl bulunur?',
+        cevap: 'Kurumların çoğu dilekçeyle başvuru alıyor. Ön lisans, lisans ve lisansüstü öğrenciler için Ulusal Staj Programı da bir seçenek; 2027 başvuruları 11 Ocak 2027\'ye kadar uzatıldı.',
+      },
+    ],
+    kaynaklar: [
+      {
+        etiket: 'KTÜN Makine Mühendisliği Bölümü Staj Yönergesi (2024 güncelleme)',
+        adres: 'https://www.ktun.edu.tr/Dosyalar/1027/files/KT%C3%9CN%20Makina%20M%C3%BChendisli%C4%9Fi%20B%C3%B6l%C3%BCm%C3%BC%20Staj%20Y%C3%B6nergesi%202024%20G%C3%BCncelleme.pdf',
+        kurum: 'Konya Teknik Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Staj yeri bulma sorumluluğunun öncelikle öğrenciye ait olduğu (m.12/1).',
+      },
+      {
+        etiket: 'Marmara Üniversitesi Fen Fakültesi Staj Yönergesi (2024)',
+        adres: 'https://marmara.edu.tr/dosya/oidb/Mevzuat/Fen%20Fakultesi%20Staj%20Yonergesi%20(1).pdf',
+        kurum: 'Marmara Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Zorunlu stajın mezuniyet için tamamlanması gerektiği (m.4/l) ve staj yerlerinin komisyon tarafından önerilebileceği ya da belirlenebileceği (m.7/5).',
+      },
+      {
+        etiket: 'Kırıkkale Üniversitesi Staj ve Zorunlu Uygulamalı Eğitim Yönergesi (2022)',
+        adres: 'https://panel.kku.edu.tr/Content/adalet/6-K%C4%B1r%C4%B1kkale%20%C3%9Cniversitesi%20Staj%20ve%20Zorunlu%20Uygulamal%C4%B1%20E%C4%9Fitim%20Y%C3%B6nergesi-2022.pdf',
+        kurum: 'Kırıkkale Üniversitesi',
+        tur: 'belge',
+        destekledigi: 'Komisyonun öğrencileri staj yerlerine dağıtması (m.5/1-b), dersi kalmayanın dönem içinde staj yapabilmesi (m.7/2) ve mezuniyet için eksik stajların tamamlanması (m.7/7).',
+      },
+      {
+        etiket: '2027 Ulusal Staj Programı Başvuruları Uzatıldı (13.12.2026)',
+        adres: 'https://www.iskur.gov.tr/duyurular/2027-ulusal-staj-programi-basvurulari-uzatildi/',
+        kurum: 'Türkiye İş Kurumu',
+        tur: 'belge',
+        destekledigi: 'Ulusal Staj Programı 2027 başvurularının 11 Ocak 2027\'ye uzatıldığı.',
+      },
+    ],
+    inceleyen: 'StajımVar içerik ekibi',
+    sonrakiAdim: {
+      etiket: 'Staj nasıl bulunur',
+      yol: '/rehber/staj-nasil-bulunur',
+      aciklama: 'Staj aramayı beş güne bölen adım adım plan.',
+    },
+  }),
 ];

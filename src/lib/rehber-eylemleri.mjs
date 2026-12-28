@@ -123,6 +123,8 @@ const ESLEME = {
   'stajyerin-gorev-ve-sorumluluklari': ['bolumler'],
   'kotu-gecen-stajda-ne-yapilir': ['kariyerMerkezleri'],
   'stajin-ilk-haftasi': ['kariyerMerkezleri'],
+  'kis-staji': ['ilanlar'],
+  'staj-yeri-bulamazsam': ['ilanlar', 'kariyerMerkezleri'],
   'universite-kariyer-merkezi': ['kariyerMerkezleri', 'ilanlar'],
   'ogrenci-isleri-hangi-islemler': ['kariyerMerkezleri'],
   'yaz-okulu-ve-staj': ['kariyerMerkezleri', 'ilanlar'],
