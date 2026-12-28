@@ -48,19 +48,22 @@ test('küre gerçek <a href>: adres profilYolu, sol tık uygulama içi, değişt
 });
 
 test('kullanıcı adı yoksa küre düz öğe: uydurma adres yok', () => {
-  assert.match(SERIT, /if \(!kullaniciAdi\) \{\s*return \(\s*<li key=\{kisi\.kisiId\}>\s*<div className=\{OGE\}>/);
-  assert.match(SERIT, /const gorunen = kisiler\.filter\(\(k\) => k\.profil !== null\);/);
+  assert.match(SERIT, /if \(!kullaniciAdi\) \{\s*return \(\s*<li key=\{kisi\.kisiId\} className="min-w-0">\s*<div className=\{OGE\}>/);
+  assert.match(SERIT, /kisiler: kisiler\.filter\(\(k\) => k\.profil !== null\),/);
 });
 
 test('odak halkası ve dokunma hedefi', () => {
-  assert.match(SERIT, /const OGE = `flex w-\[clamp\(68px,19vw,78px\)\] shrink-0 flex-col items-center gap-1\.5 rounded-xl \$\{ODAK_HALKASI\}`;/);
-  assert.match(SERIT, /const KURE = 'h-\[clamp\(58px,16vw,64px\)\] w-\[clamp\(58px,16vw,64px\)\]';/);
+  assert.match(SERIT, /const OGE = `flex w-full min-w-0 flex-col items-center gap-1\.5 rounded-xl \$\{ODAK_HALKASI\}`;/);
+  assert.match(SERIT, /const KURE = 'h-14 w-14';/);
+  /* Yana kaydırma yok (28 Aralık 2026): beş eşit yuva. */
+  assert.match(SERIT, /const YUVALAR = 'grid grid-cols-5 /);
+  assert.doesNotMatch(SERIT, /overflow-x|YatayKaydirma/);
 });
 
 test('süzme, Tümü ve küre çevirme kalktı (kullanıcı kararı 24 Eylül 2026: küre profile götürür)', () => {
-  /* Şerit: Tümü küresi, seçim ve dönüş props'u yok. */
-  assert.doesNotMatch(SERIT, /Tümü|Tüm akış|Layers/);
-  assert.doesNotMatch(SERIT, /aria-pressed|secili|onSec|onCevir|donuk|rotateY/);
+  /* Kişi küresi akışı süzmüyor. "Tümü" artık kulüp listesi, seçili olan da kulüp (28 Aralık 2026). */
+  assert.doesNotMatch(SERIT, /Tüm akış|Layers/);
+  assert.doesNotMatch(SERIT, /aria-pressed|onSec|onCevir|donuk|rotateY/);
   /* Ağım: süzgeç, boş cümlesi ve dönüş durumu yok; akış olduğu gibi çiziliyor. */
   assert.doesNotMatch(AGIM, /seciliKisi|gorunenAkis|kureDurumu|kure-donusu|kureDokunusu|donukKure/);
   assert.doesNotMatch(AGIM, /Bu kişinin akışında paylaşımı yok/);
@@ -69,14 +72,14 @@ test('süzme, Tümü ve küre çevirme kalktı (kullanıcı kararı 24 Eylül 20
   assert.match(AGIM, /\{gosterilenAkis\.map\(\(p, sira\) => \(\s*<React\.Fragment key=\{p\.id\}>\s*<AkisKarti/);
   assert.match(
     AGIM,
-    /<BaglantiSeridi\s+kisiler=\{baglantilar\}\s+bekleyenIstek=\{bekleyenIstek\}\s+onBaglantilar=\{\(\) => onNavigate\('\/agim\/baglantilar'\)\}\s+onNavigate=\{onNavigate\}\s*\/>/,
+    /<BaglantiSeridi\s+kisiler=\{baglantilar\}\s+bekleyenIstek=\{bekleyenIstek\}\s+kulupVerisi=\{benim\?\.sirketId \? null : kulupVerisi\}\s+hareketler=\{kulupHareketleri\}\s+secili=\{seciliKulup\}\s+onBaglantilar=\{\(\) => onNavigate\('\/agim\/baglantilar'\)\}\s+onNavigate=\{onNavigate\}\s*\/>/,
   );
 });
 
 test('Bağlantılar küresi aynen: rozet gerçek sayı, sıfırda çizilmiyor', () => {
   assert.match(SERIT, /onClick=\{onBaglantilar\}/);
-  assert.match(SERIT, /\{bekleyenIstek > 0 && \(/);
-  assert.match(SERIT, /\{bekleyenIstek > 9 \? '9\+' : bekleyenIstek\}/);
+  assert.match(SERIT, /<Rozet adet=\{bekleyenIstek\} \/>/);
+  assert.match(SERIT, /adet > 0 \? \([\s\S]*?\{rozetYazisi\(adet\)\}/);
 });
 
 test('kure-donusu.mjs öteki şeritlerde kullanılıyor; ölü kod değil', () => {

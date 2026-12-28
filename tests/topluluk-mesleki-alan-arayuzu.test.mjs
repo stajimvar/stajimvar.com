@@ -15,13 +15,13 @@ const agim = oku('src/components/sosyal/AgimSayfasi.tsx');
 const parca = oku('src/components/sosyal/MeslekiAlanParcalari.tsx');
 const sorgu = oku('src/lib/queries/mesleki-alan.ts');
 
-test('sol menü kalktı (19 Aralık 2026); Alanım, Keşfet ve Bağlantılar başka kartlardan gerçek adresle açılıyor', () => {
+test('Üyeler ve Bağlantılar menüden ve kartlardan gerçek adresle açılıyor', () => {
   /* Kullanıcı işaretli ekranla menüyü kaldırdı; adresler ve görünümler duruyor. */
   assert.doesNotMatch(agim, /\{ ad: 'Akış', yol: '\/agim'/);
-  /* 20 Aralık 2026: Alanım ve Keşfet soldaki Topluluk menüsünden. */
+  /* 28 Aralık 2026: Alanım ve Keşfet tek sayfa, Üyeler; eski adres de çalışıyor. */
   assert.match(oku('src/components/sosyal/ToplulukMenusu.tsx'), /yol: '\/agim\/alanim'/);
   assert.match(agim, /onNavigate\('\/agim\/baglantilar'\)/);
-  assert.match(parca, /href="\/agim\/kesfet"/);
+  assert.match(parca, /href="\/agim\/alanim"/);
   const app = oku('src/App.tsx');
   assert.match(app, /temizYol === '\/agim\/alanim' \? 'alanim' : temizYol === '\/agim\/kesfet' \? 'kesfet' : 'akis'/);
   const ara = oku('functions/_middleware.ts');
@@ -31,9 +31,7 @@ test('sol menü kalktı (19 Aralık 2026); Alanım, Keşfet ve Bağlantılar ba�
 test('ana akış kuralı sunucuda (B-1): istemci ikinci kural yazmıyor', () => {
   /* 20270227010000: akis_paylasimlari — kendin, resmî, takip edilen şirket, aynı mesleki alan. */
   assert.match(oku('src/lib/queries/sosyal.ts'), /db\.rpc\('akis_paylasimlari', \{ p_adet: limit, p_oncesi: secenek\.oncesi \?\? null \}\)/);
-  assert.match(agim, /const akistakiler = akis;/);
-  /* Alanım: yalnız alan öğrencileri ve sen; şirket ve resmî yok (sunucu akışının daraltması). */
-  assert.match(agim, /!p\.resmiMi && !p\.yazar\.sirketId && \(p\.yazarId === kullaniciId \|\| alanUyeSeti\.has\(p\.yazarId\)\)/);
+  assert.match(agim, /const gosterilenAkis = turSuzgeci \? akis\.filter\([^\n]*\) : akis;/);
 });
 
 test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () => {
@@ -73,7 +71,7 @@ test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, p
   assert.match(agim, /<BaglantiSeridi/);
   /* 28 Aralık 2026: tek örnek; haftanın sorusu gizli bir kopyaya yazılmasın. */
   assert.equal((agim.match(/<YaziPaylasimKutusu/g) ?? []).length, 1);
-  assert.match(agim, /\(bolum === 'akis' \|\| !genisEkran\) && !kulupBekleniyor && \(/);
+  assert.match(agim, /bolum === 'akis' && !kulupBekleniyor && \(/);
   assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/);
 });
 
