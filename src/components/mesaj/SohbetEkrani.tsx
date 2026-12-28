@@ -24,6 +24,8 @@ import { sohbeteAbone, yerelDegisiklikBildir } from './mesajDinleme';
 import { MesajYazmaKutusu } from './MesajYazmaKutusu';
 import { MesajEylemMenusu } from './MesajSikayet';
 import { EngelMenusu } from '../sosyal/EngelMenusu';
+import type { PencereKisisi } from '../../lib/mesaj-pencereleri.mjs';
+import { taslakOku, taslakYaz } from '../../lib/mesaj-pencere-deposu';
 
 /**
  * SOHBET EKRANI — /mesajlar/:kullaniciadi
@@ -107,7 +109,17 @@ export const SohbetEkrani: React.FC<{
   onNavigate: (yol: string) => void;
   /** Liste ve rozet tazelensin (gönderim, kabul, silme, okundu). */
   onDegisti: () => void;
-}> = ({ benId, kullaniciAdi, onNavigate, onDegisti }) => {
+  /**
+   * Sağ alttaki küçük pencere (`MesajPencereleri`). Verilmezse tam sayfa.
+   * Kurallar aynı; değişen yalnız başlık (küçült, kapat) ve odak.
+   */
+  pencere?: {
+    dugmeler: React.ReactNode;
+    odakIste: boolean;
+    onKisi: (kisi: PencereKisisi) => void;
+    onOdaklandi: () => void;
+  };
+}> = ({ benId, kullaniciAdi, onNavigate, onDegisti, pencere }) => {
   const [asama, setAsama] = React.useState<Asama>('yukleniyor');
   const [karsi, setKarsi] = React.useState<Karsi | null>(null);
   const [sohbetId, setSohbetId] = React.useState<string | null>(null);
@@ -217,6 +229,12 @@ export const SohbetEkrani: React.FC<{
       iptal = true;
     };
   }, [kullaniciAdi, benId, deneme]);
+
+  /* Küçültülen pencere adı, fotoğrafı ve sohbeti buradan biliyor. */
+  const onKisiRef = React.useRef(pencere?.onKisi);
+  React.useEffect(() => {
+    if (karsi) onKisiRef.current?.({ ad: karsi.ad, avatarYolu: karsi.avatarYolu, logoAdresi: karsi.logoAdresi, sohbetId });
+  }, [karsi, sohbetId]);
 
   /* ------------------------------------------------ kaydırma */
   React.useLayoutEffect(() => {
@@ -377,7 +395,7 @@ export const SohbetEkrani: React.FC<{
   /* ------------------------------------------------ çizim */
   /* Alıcısı olduğum istekten dönüş istekler kutusuna; ötekiler sohbetlere. */
   const donusYolu = kutuYolu(ozet?.durum === 'istek' && !ozet.benBaslattim ? 'istekler' : 'gelen');
-  const geriSatiri = (
+  const geriSatiri = pencere ? null : (
     /* Dar ekranda listeye dönüş; geniş ekranda liste zaten solda. */
     <a
       href={donusYolu}
@@ -403,7 +421,15 @@ export const SohbetEkrani: React.FC<{
     };
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <div className="flex items-center gap-2 border-b border-gray-200 px-2 py-2">{geriSatiri}</div>
+        <div className="flex items-center gap-2 border-b border-gray-200 px-2 py-2">
+          {geriSatiri}
+          {pencere && (
+            <>
+              <span className="min-w-0 flex-1 truncate pl-1 text-sm font-extrabold text-gray-900">@{kullaniciAdi}</span>
+              <div className="flex shrink-0">{pencere.dugmeler}</div>
+            </>
+          )}
+        </div>
         {asama === 'yukleniyor' ? (
           <div aria-busy="true" className="flex-1 space-y-3 p-4">
             <span aria-hidden className="block h-10 w-2/3 animate-pulse rounded-2xl bg-gray-100" />
@@ -438,7 +464,7 @@ export const SohbetEkrani: React.FC<{
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* ------------------------------------------ başlık */}
-      <header className="flex items-center gap-2 border-b border-gray-200 px-2 py-2 lg:px-4">
+      <header className={`flex items-center gap-2 border-b border-gray-200 px-2 py-2 ${pencere ? '' : 'lg:px-4'}`}>
         {geriSatiri}
         <a
           href={profilAdresi}
@@ -447,13 +473,13 @@ export const SohbetEkrani: React.FC<{
             olay.preventDefault();
             onNavigate(profilAdresi);
           }}
-          className={`flex min-h-11 min-w-0 items-center gap-3 rounded-xl pr-2 hover:bg-gray-50 ${ODAK_HALKASI}`}
+          className={`flex min-h-11 min-w-0 items-center ${pencere ? 'gap-2 pl-1' : 'gap-3'} rounded-xl pr-2 hover:bg-gray-50 ${ODAK_HALKASI}`}
         >
           <ProfilFotografi
             ad={karsi.ad}
             yol={karsi.avatarYolu}
             yedekAdres={karsi.logoAdresi}
-            className="h-10 w-10 shrink-0 rounded-full text-sm"
+            className={`${pencere ? 'h-9 w-9' : 'h-10 w-10'} shrink-0 rounded-full text-sm`}
           />
           <span className="min-w-0">
             <span className="flex min-w-0 items-center gap-1">
@@ -468,7 +494,7 @@ export const SohbetEkrani: React.FC<{
           iki taraf için de kapanıyor (`sohbet_uyesi_mi`) ve listeden
           düşüyor (`sohbetlerim`); ekran mesaj kutusuna dönüyor.
         */}
-        <div className="ml-auto">
+        <div className="ml-auto flex shrink-0">
           <EngelMenusu
             benId={benId}
             hedefId={karsi.id}
@@ -479,6 +505,7 @@ export const SohbetEkrani: React.FC<{
               onNavigate(kutuYolu('gelen'));
             }}
           />
+          {pencere?.dugmeler}
         </div>
       </header>
 
@@ -668,7 +695,13 @@ export const SohbetEkrani: React.FC<{
         )}
       </div>
 
-      <MesajYazmaKutusu onGonder={gonder} kapali={kutuKapali} />
+      <MesajYazmaKutusu
+        onGonder={gonder}
+        kapali={kutuKapali}
+        taslak={pencere && { ilk: taslakOku(kullaniciAdi), yaz: (metin) => taslakYaz(kullaniciAdi, metin) }}
+        odakIste={pencere?.odakIste}
+        onOdaklandi={pencere?.onOdaklandi}
+      />
     </div>
   );
 };

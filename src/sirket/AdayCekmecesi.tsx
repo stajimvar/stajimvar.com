@@ -3,6 +3,7 @@ import { DegerlendirmeFormu } from './DegerlendirmeFormu';
 import { AdayFotografi, useAdayFotoAdresi } from './AdayFotografi';
 import type { DegerlendirmeOlcutu } from '../lib/sirket-veri';
 import { createPortal } from 'react-dom';
+import { mesajPenceresiAc } from '../lib/mesaj-pencere-deposu';
 import { MessageCircle,
   CalendarDays,
   CheckCircle2,
@@ -750,6 +751,13 @@ saltOkunur ? (
                     {iletisim.kullaniciAdi && (
                       <a
                         href={`/mesajlar/${encodeURIComponent(iletisim.kullaniciAdi)}`}
+                        onClick={(olay) => {
+                          if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+                          /* Geniş ekranda mesaj penceresi; çekmece onu örttüğü için kapanıyor. */
+                          if (!mesajPenceresiAc(`/mesajlar/${encodeURIComponent(iletisim.kullaniciAdi as string)}`)) return;
+                          olay.preventDefault();
+                          onKapat();
+                        }}
                         aria-label={`${kart.gizli ? 'Adaya' : (iletisim.ad ?? 'Adaya')} StajımVar'da mesaj gönder`}
                         className={BIRINCIL_DUGME}
                         style={birincilStil}

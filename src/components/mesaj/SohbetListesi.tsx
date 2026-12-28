@@ -38,7 +38,7 @@ export function sohbetYolu(kullaniciAdi: string | null): string | null {
   return kullaniciAdi ? `/mesajlar/${encodeURIComponent(kullaniciAdi)}` : null;
 }
 
-const SohbetSatiri: React.FC<{
+export const SohbetSatiri: React.FC<{
   sohbet: SohbetOzeti;
   secili: boolean;
   onNavigate: (yol: string) => void;
@@ -107,16 +107,11 @@ const SohbetSatiri: React.FC<{
   );
 };
 
-export const SohbetListesi: React.FC<{
-  kutu: SohbetKutusu;
-  /** Açık sohbetin karşı kullanıcı adı (geniş ekranda satırı vurgular). */
-  seciliKullaniciAdi: string | null;
-  /** "İstekler (n)" sekmesindeki sayı; alınamadıysa null ve sayı yazılmıyor. */
-  bekleyenIstek: number | null;
-  /** Sohbet ekranında bir şey değişince (gönderim, kabul, silme) artıyor. */
-  tazele: number;
-  onNavigate: (yol: string) => void;
-}> = ({ kutu, seciliKullaniciAdi, bekleyenIstek, tazele, onNavigate }) => {
+/**
+ * Bir kutunun sohbetleri; gelen kutusu değişince yeniden okunuyor. Sayfadaki
+ * liste ile üst çubuk paneli (`MesajPaneli`) aynı okumayı kullanıyor.
+ */
+export function useSohbetler(kutu: SohbetKutusu, tazele = 0) {
   const [sohbetler, setSohbetler] = React.useState<SohbetOzeti[]>([]);
   const [durum, setDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const [deneme, setDeneme] = React.useState(0);
@@ -150,6 +145,21 @@ export const SohbetListesi: React.FC<{
       iptal = true;
     };
   }, [kutu, deneme, olay, tazele]);
+
+  return { sohbetler, durum, yenidenDene: () => setDeneme((n) => n + 1) };
+}
+
+export const SohbetListesi: React.FC<{
+  kutu: SohbetKutusu;
+  /** Açık sohbetin karşı kullanıcı adı (geniş ekranda satırı vurgular). */
+  seciliKullaniciAdi: string | null;
+  /** "İstekler (n)" sekmesindeki sayı; alınamadıysa null ve sayı yazılmıyor. */
+  bekleyenIstek: number | null;
+  /** Sohbet ekranında bir şey değişince (gönderim, kabul, silme) artıyor. */
+  tazele: number;
+  onNavigate: (yol: string) => void;
+}> = ({ kutu, seciliKullaniciAdi, bekleyenIstek, tazele, onNavigate }) => {
+  const { sohbetler, durum, yenidenDene } = useSohbetler(kutu, tazele);
 
   const sekmeler: { id: SohbetKutusu; etiket: string; yol: string }[] = [
     { id: 'gelen', etiket: 'Sohbetler', yol: kutuYolu('gelen') },
@@ -203,7 +213,7 @@ export const SohbetListesi: React.FC<{
             <p className="text-sm text-gray-600">Sunucudan cevap gelmedi. Mesajlarında bir değişiklik olmadı.</p>
             <button
               type="button"
-              onClick={() => setDeneme((n) => n + 1)}
+              onClick={yenidenDene}
               className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border border-gray-300 px-4 text-sm font-bold text-gray-900 hover:bg-gray-50 ${ODAK_HALKASI}`}
             >
               Yeniden dene

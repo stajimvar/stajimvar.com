@@ -62,6 +62,8 @@ import { basvuruKarari, basvuruyaAcikMi } from './lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from './lib/kontrol-nabzi.mjs';
 import { OgrenciProfiliOlustur } from './components/OgrenciProfiliOlustur';
 import { temelBilgilerEksik } from './lib/ogrenci-temel-bilgileri.mjs';
+import { MesajPenceresiKatmani } from './components/mesaj/MesajPenceresiKatmani';
+import { mesajPenceresiAc, useMesajPenceresiBaglami } from './lib/mesaj-pencere-deposu';
 import { CerezBandi, onRenderCerezBandiniKaldir } from './components/CerezBandi';
 /*
   Yalnız TİP: `import type` derlemede siliniyor, yani bu satır
@@ -641,11 +643,15 @@ export default function App() {
   const [kurulum, setKurulum] = useState<{ no: number; oturum: AuthResult | null }>({ no: 0, oturum: null });
   /* Anahtar kimlik değil sayaç: araya çıkış girip aynı hesaba dönülünce kimlik değişmemiş görünürdü. */
   return (
-    <Uygulama
-      key={kurulum.no}
-      ilkOturum={kurulum.oturum}
-      onHesapDegisti={(oturum) => setKurulum((k) => ({ no: k.no + 1, oturum }))}
-    />
+    <>
+      <Uygulama
+        key={kurulum.no}
+        ilkOturum={kurulum.oturum}
+        onHesapDegisti={(oturum) => setKurulum((k) => ({ no: k.no + 1, oturum }))}
+      />
+      {/* Kabuğun kardeşi: adres değişince sohbet pencereleri sökülmesin. */}
+      <MesajPenceresiKatmani />
+    </>
   );
 }
 
@@ -709,6 +715,13 @@ function Uygulama({
     (yukarıda, replaceState ile).
   */
   const navigate = (to: string, secenek?: { degistir?: boolean }) => {
+    /*
+      GENİŞ EKRANDA SOHBET PENCEREDE (28 Aralık 2026): profildeki, aday
+      listesindeki ve bildirimdeki "Mesaj" hep `/mesajlar/<ad>` adresine
+      geliyor; karar tek yerde. Sayfa değişmediği için kaydedilmemiş
+      değişiklik de sorulmuyor.
+    */
+    if (!secenek?.degistir && mesajPenceresiAc(to)) return;
     /*
       KAYDEDİLMEMİŞ DEĞİŞİKLİK (6 Ekim 2026): "Profilini düzenle" ekranında
       yazılmış ama kaydedilmemiş bilgi varsa geçişten önce soruluyor;
@@ -1051,6 +1064,7 @@ function Uygulama({
     sayfaBildir(path, session?.userId ?? null);
   }, [path, session?.userId]);
 
+  useMesajPenceresiBaglami(session?.userId ?? null, path, navigate);
   React.useEffect(() => cikisiDinle(() => window.location.pathname), []);
 
   const bildirim = useBildirimler(session?.userId ?? null);
