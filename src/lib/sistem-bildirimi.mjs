@@ -28,7 +28,8 @@ export const SISTEM_TURLERI = new Set([
   'basvuru_bekliyor',
 ]);
 
-export const STAJIMVAR_LOGOSU = '/logo.png';
+/* Yazılı logo (29 Aralık 2026, kullanıcı isteği): eski amblem `/logo.png` yalnız e-postalarda. */
+export const STAJIMVAR_LOGOSU = '/icon-yazi-192.png';
 
 /**
  * Görseli olayı yapan KİŞİNİN fotoğrafı olan türler (bağlantı, takip,

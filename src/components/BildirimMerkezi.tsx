@@ -25,6 +25,7 @@ import { SOSYAL_PAYLASIM_KOVASI } from '../lib/queries/sosyal';
 import { ProfilFotografi } from './sosyal/ProfilFotografi';
 import { useGorselAdresleri } from './sosyal/useGorselAdresleri';
 import { ODAK_HALKASI } from '../lib/renk-token';
+import { STAJIMVAR_LOGOSU } from '../lib/sistem-bildirimi.mjs';
 
 /**
  * BİLDİRİM MERKEZİ — İKİ DÜNYA, TEK SİSTEM
@@ -142,6 +143,10 @@ function BildirimIkonu({
           ekranda 10 ile 8·√2 ≈ 11,3. Telefonda iç boşluk önce 8 px'ti ve
           kare logo ile rozet arasında 0,4 px kalıyordu (ölçüldü); alt piksel
           yuvarlamasına pay bırakmak için 9 px.
+
+          StajımVar'ın yazılı logosunda iç boşluk yok: dosyanın kendi boşluğu
+          var, ikisi üst üste gelince yazı okunmuyordu. Hafif büyütme kenardaki
+          o boşluğu kesiyor; yazı kabın ortasında, rozet ona değmiyor.
         */}
         <span className="flex h-full min-w-14 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-white sm:min-w-11">
           <img
@@ -150,7 +155,7 @@ function BildirimIkonu({
             loading="lazy"
             decoding="async"
             onError={() => setBozukAdres(gorsel)}
-            className="block h-full w-auto max-w-[86px] object-contain p-[9px] sm:p-[7px]"
+            className={`block h-full w-auto max-w-[86px] object-contain ${gorsel === STAJIMVAR_LOGOSU ? 'scale-[1.12]' : 'p-[9px] sm:p-[7px]'}`}
           />
         </span>
         <span
