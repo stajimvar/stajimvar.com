@@ -75,7 +75,7 @@ describe('sayaçlar', () => {
 describe('kendi paylaşımlarım', () => {
   function istemci(yanit: unknown) {
     const z: Record<string, jest.Mock> = {};
-    for (const ad of ['select', 'eq', 'is']) z[ad] = jest.fn(() => z);
+    for (const ad of ['select', 'eq', 'neq', 'is']) z[ad] = jest.fn(() => z);
     z.order = jest.fn(() => Promise.resolve(yanit));
     return { z, from: jest.fn(() => z) };
   }
@@ -96,6 +96,8 @@ describe('kendi paylaşımlarım', () => {
     expect(i.z.select).toHaveBeenCalledWith(PAYLASIM_ALANLARI);
     expect(i.z.eq).toHaveBeenCalledWith('author_id', 'u1');
     expect(i.z.eq).toHaveBeenCalledWith('durum', 'hazir');
+    /* Kulüpte yazılan profilde görünmez; RLS o satırı yazara verdiği için süzgeç burada. */
+    expect(i.z.neq).toHaveBeenCalledWith('kitle', 'kulup');
     expect(i.z.is).toHaveBeenCalledWith('archived_at', null);
     expect(i.z.order).toHaveBeenCalledWith('created_at', { ascending: false });
     expect(liste.map((p) => [p.id, p.gorselSayisi, p.kapakYolu])).toEqual([

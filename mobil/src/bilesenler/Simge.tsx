@@ -18,6 +18,7 @@ const MCI = {
   onayli: 'check-decagram',
   suzgec: 'tune-variant',
   takvimSaat: 'calendar-clock-outline',
+  tac: 'crown-outline',
 } as const;
 const ION = {
   ucak: 'airplane-outline',

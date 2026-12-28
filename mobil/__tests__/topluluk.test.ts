@@ -13,11 +13,22 @@ import {
   kaydedilenleriGetir,
   kaydet,
   kaydiKaldir,
+  kulubeKatilabilirMi,
+  kulubuEskit,
+  kulupAkisiGetir,
+  kulupEskiMi,
+  KULUP_SAYFA_BOYU,
+  kulupteYazabilirMi,
+  kulupUyeleriGetir,
+  kurucuDurumumuGetir,
   KOVA_SINIRI,
   kullaniciyiEngelle,
   olusturmaAnahtari,
   paylasabilirMi,
+  paylasimiAlanaAc,
+  paylasimiArsivle,
   paylasimiGetir,
+  paylasimSatiriCevir,
   paylasimiSikayetEt,
   paylasimOlustur,
   secimSorunu,
@@ -276,7 +287,7 @@ describe('paylaşım oluşturma', () => {
       {
         istemciAnahtari: 'k',
         aciklama: '  Merhaba  ',
-        kitle: 'baglantilarim',
+        kitle: 'profil',
         dosyalar: [gorsel({ uri: 'file:///Ev Adresim.jpg' }), gorsel({ mimeType: 'image/png', uri: 'file:///b.png' })],
         ilerleme: (a, b) => ilerleme.push(`${a}/${b}`),
       },
@@ -285,7 +296,7 @@ describe('paylaşım oluşturma', () => {
     );
     expect(id).toBe(P1);
     expect(olaylar).toEqual(['rpc:sosyal_paylasim_baslat', 'upload', 'upload', 'rpc:sosyal_paylasim_tamamla']);
-    expect(rpc).toHaveBeenCalledWith('sosyal_paylasim_baslat', { p_istemci_anahtari: 'k', p_aciklama: 'Merhaba', p_kitle: 'baglantilarim' });
+    expect(rpc).toHaveBeenCalledWith('sosyal_paylasim_baslat', { p_istemci_anahtari: 'k', p_aciklama: 'Merhaba', p_kitle: 'profil' });
     expect(new Set(kovalar)).toEqual(new Set(['sosyal-paylasim']));
     const yollar = depo.upload.mock.calls.map((c) => c[0] as string);
     expect(yollar[0]).toMatch(new RegExp(`^${BEN}/${P1}/[a-z0-9]+-\\d+-[a-z0-9]+\\.jpg$`));
@@ -308,7 +319,7 @@ describe('paylaşım oluşturma', () => {
     const upload = jest.fn((_yol: string, ..._geri: unknown[]) => Promise.resolve(++n === 2 ? { data: null, error: { message: 'boom' } } : { data: {}, error: null }));
     const { istemci, rpc, depo, olaylar } = sahte({ rpc: (ad) => (ad === 'sosyal_paylasim_baslat' ? TASLAK : { data: null, error: null }), depo: { upload } });
     await expect(
-      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'baglantilarim', dosyalar: [gorsel(), gorsel()] }, istemci, oku),
+      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'profil', dosyalar: [gorsel(), gorsel()] }, istemci, oku),
     ).rejects.toThrow('Fotoğraf yüklenemedi (2/2)');
     expect(olaylar).toEqual(['rpc:sosyal_paylasim_baslat', 'upload', 'upload', 'remove', 'rpc:sosyal_paylasim_iptal']);
     expect(depo.remove.mock.calls[0][0]).toEqual([upload.mock.calls[0][0]]);
@@ -321,24 +332,24 @@ describe('paylaşım oluşturma', () => {
       rpc: (ad) => (ad === 'sosyal_paylasim_baslat' ? TASLAK : ad === 'sosyal_paylasim_tamamla' ? { data: null, error: { message: 'gecersiz-dosya-yolu' } } : { data: null, error: null }),
     });
     await expect(
-      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'baglantilarim', dosyalar: [gorsel()] }, istemci, oku),
+      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'profil', dosyalar: [gorsel()] }, istemci, oku),
     ).rejects.toThrow('Yüklenen dosya bu paylaşıma ait değil; paylaşım tamamlanmadı.');
     expect(olaylar.slice(-2)).toEqual(['remove', 'rpc:sosyal_paylasim_iptal']);
   });
 
-  test('baslat reddi: kod details\'ten okunur (topluluk-uyeligi-yok), hiçbir şey yüklenmez', async () => {
+  test('baslat reddi: kod details\'ten okunur (kulup-uyeligi-yok), hiçbir şey yüklenmez', async () => {
     const { istemci, olaylar } = sahte({
-      rpc: () => ({ data: null, error: { code: '42501', message: 'Alan topluluğuna katılmadan bu kitleyle paylaşamazsın.', details: 'topluluk-uyeligi-yok' } }),
+      rpc: () => ({ data: null, error: { code: '42501', message: 'Kulüp üyesi değilsin.', details: 'kulup-uyeligi-yok' } }),
     });
-    const s = paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'alan-toplulugum', dosyalar: [gorsel()] }, istemci, oku);
-    await expect(s).rejects.toMatchObject({ kod: 'topluluk-uyeligi-yok' });
-    expect(olaylar).toEqual(['rpc:sosyal_paylasim_baslat']);
+    const s = paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'profil', kulupId: 's1', dosyalar: [gorsel()] }, istemci, oku);
+    await expect(s).rejects.toMatchObject({ kod: 'kulup-uyeligi-yok', message: 'Bu kulübün üyesi görünmüyorsun. Katılmadan kulüpte paylaşamazsın.' });
+    expect(olaylar).toEqual(['rpc:sosyal_kulup_paylasimi_baslat']);
   });
 
   test('sosyal profili eksik: sunucu kodu cümleye çevrilir', async () => {
     const { istemci } = sahte({ rpc: () => ({ data: null, error: { code: 'P0001', message: 'sosyal-profil-eksik' } }) });
     await expect(
-      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'baglantilarim', dosyalar: [gorsel()] }, istemci, oku),
+      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'profil', dosyalar: [gorsel()] }, istemci, oku),
     ).rejects.toMatchObject({ kod: 'sosyal-profil-eksik', message: 'Paylaşım açmak için kullanıcı adı olan bir sosyal profilin olması gerekiyor.' });
   });
 
@@ -350,7 +361,7 @@ describe('paylaşım oluşturma', () => {
     ['tür bilinmiyor', [gorsel({ mimeType: null })], /JPEG, PNG ya da WebP/],
   ])('%s: sunucuya hiç gidilmeden reddedilir', async (_ad, dosyalar, cumle) => {
     const { istemci, rpc, depo } = sahte();
-    await expect(paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'baglantilarim', dosyalar }, istemci, oku)).rejects.toThrow(cumle);
+    await expect(paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'profil', dosyalar }, istemci, oku)).rejects.toThrow(cumle);
     expect(rpc).not.toHaveBeenCalled();
     expect(depo.upload).not.toHaveBeenCalled();
   });
@@ -360,7 +371,7 @@ describe('paylaşım oluşturma', () => {
     expect(secimSorunu(Array.from({ length: 10 }, () => gorsel()))).toBeNull();
     const { istemci, depo, olaylar } = sahte({ rpc: (ad) => (ad === 'sosyal_paylasim_baslat' ? TASLAK : { data: null, error: null }) });
     await expect(
-      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'baglantilarim', dosyalar: [gorsel({ boyut: null })] }, istemci, async () => kucukJpeg(KOVA_SINIRI)),
+      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'profil', dosyalar: [gorsel({ boyut: null })] }, istemci, async () => kucukJpeg(KOVA_SINIRI)),
     ).rejects.toThrow(/5 MB/);
     expect(depo.upload).not.toHaveBeenCalled();
     expect(olaylar).toEqual(['rpc:sosyal_paylasim_baslat', 'rpc:sosyal_paylasim_iptal']);
@@ -369,7 +380,7 @@ describe('paylaşım oluşturma', () => {
   test('işlenemeyen dosya (bozuk JPEG) yüklenmez; taslak iptal edilir', async () => {
     const { istemci, depo, olaylar } = sahte({ rpc: (ad) => (ad === 'sosyal_paylasim_baslat' ? TASLAK : { data: null, error: null }) });
     await expect(
-      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'baglantilarim', dosyalar: [gorsel()] }, istemci, async () => new ArrayBuffer(10)),
+      paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'profil', dosyalar: [gorsel()] }, istemci, async () => new ArrayBuffer(10)),
     ).rejects.toMatchObject({ kod: 'isleme', message: 'Bu fotoğraf işlenemedi, başka bir fotoğraf seç.' });
     expect(depo.upload).not.toHaveBeenCalled();
     expect(olaylar).toEqual(['rpc:sosyal_paylasim_baslat', 'rpc:sosyal_paylasim_iptal']);
@@ -457,9 +468,9 @@ describe('alan grupları', () => {
     expect(rpc).toHaveBeenNthCalledWith(1, 'sosyal_topluluga_katil', { p_sector_id: 's1' });
     expect(rpc).toHaveBeenNthCalledWith(2, 'sosyal_topluluktan_ayril', { p_sector_id: 's1' });
     const { istemci: red } = sahte({ rpc: () => ({ data: null, error: { code: 'P0001', message: 'x', details: 'bolum-alani-tanimsiz' } }) });
-    await expect(toplulugaKatil('s1', red)).rejects.toMatchObject({ kod: 'bolum-alani-tanimsiz', message: 'Bölümün için grup henüz tanımlı değil.' });
+    await expect(toplulugaKatil('s1', red)).rejects.toMatchObject({ kod: 'bolum-alani-tanimsiz', message: 'Kulübe şu an katılamadın. Daha sonra yeniden dene.' });
     const { istemci: uygunDegil } = sahte({ rpc: () => ({ data: null, error: { code: '42501', message: 'x', details: 'topluluk-uygun-degil' } }) });
-    await expect(toplulugaKatil('s2', uygunDegil)).rejects.toThrow('Bu grup senin bölümüne açık değil.');
+    await expect(toplulugaKatil('s2', uygunDegil)).rejects.toThrow('Kulüplere yalnız öğrenci profiliyle katılabilirsin. Profilin yoksa önce onu oluştur.');
   });
 });
 
@@ -554,8 +565,8 @@ describe('yazı paylaşımı', () => {
 
   test('baslat → tür → tamamla, medya boş; tür kendi taslağına yazılıyor', async () => {
     const { istemci, rpc, zincirler, olaylar } = sahte({ rpc: baslat, tablo: () => ({ data: [{ id: P1 }], error: null }) });
-    expect(await yaziPaylas({ istemciAnahtari: 'k', metin: '  Selam ', kitle: 'baglantilarim', tur: 'soru' }, istemci)).toBe(P1);
-    expect(rpc).toHaveBeenCalledWith('sosyal_paylasim_baslat', { p_istemci_anahtari: 'k', p_aciklama: 'Selam', p_kitle: 'baglantilarim' });
+    expect(await yaziPaylas({ istemciAnahtari: 'k', metin: '  Selam ', kitle: 'profil', tur: 'soru' }, istemci)).toBe(P1);
+    expect(rpc).toHaveBeenCalledWith('sosyal_paylasim_baslat', { p_istemci_anahtari: 'k', p_aciklama: 'Selam', p_kitle: 'profil' });
     expect(zincirler[0].tablo).toBe('posts');
     expect(zincirler[0].update).toHaveBeenCalledWith({ tur: 'soru' });
     expect(zincirler[0].eq).toHaveBeenCalledWith('id', P1);
@@ -569,13 +580,13 @@ describe('yazı paylaşımı', () => {
     ['siktir git', 'paylasim-uygunsuz'],
   ])('kural dışı metin istek atılmadan durur: %#', async (metin, kod) => {
     const { istemci, rpc } = sahte();
-    await expect(yaziPaylas({ istemciAnahtari: 'k', metin, kitle: 'baglantilarim' }, istemci)).rejects.toMatchObject({ kod });
+    await expect(yaziPaylas({ istemciAnahtari: 'k', metin, kitle: 'profil' }, istemci)).rejects.toMatchObject({ kod });
     expect(rpc).not.toHaveBeenCalled();
   });
 
   test('tür yazılamazsa (sıfır satır) paylaşım tamamlanmaz, taslak iptal edilir', async () => {
     const { istemci, olaylar } = sahte({ rpc: baslat, tablo: () => ({ data: [], error: null }) });
-    await expect(yaziPaylas({ istemciAnahtari: 'k', metin: 'Selam', kitle: 'baglantilarim', tur: 'proje' }, istemci)).rejects.toBeInstanceOf(SosyalHata);
+    await expect(yaziPaylas({ istemciAnahtari: 'k', metin: 'Selam', kitle: 'profil', tur: 'proje' }, istemci)).rejects.toBeInstanceOf(SosyalHata);
     expect(olaylar).toEqual(['rpc:sosyal_paylasim_baslat', 'rpc:sosyal_paylasim_iptal']);
   });
 });
@@ -610,5 +621,100 @@ describe('kişi önerileri', () => {
     expect(tamam.zincirler[0].insert).toHaveBeenCalledWith({ requester_id: BEN, addressee_id: YAZAR });
     const red = sahte({ tablo: () => ({ error: { code: '23505' } }) });
     await expect(baglantiKur(BEN, YAZAR, red.istemci)).rejects.toThrow('Bu kişiyle zaten bir bağlantı kaydın var.');
+  });
+});
+
+/* ---------------------------------- kulüp ve kitle kararı (28 Aralık 2026) */
+
+describe('kitle: okunan değerler', () => {
+  test('bilinen kitleler olduğu gibi, tanınmayan "bilinmiyor"; kulüp kimliği taşınıyor', () => {
+    for (const kitle of ['profil', 'kulup', 'baglantilarim', 'alan-toplulugum', 'resmi', 'sirket']) expect(paylasimSatiriCevir(postSatiri(P1, { kitle })).kitle).toBe(kitle);
+    for (const kitle of ['yeni-bir-kitle', null, undefined]) expect(paylasimSatiriCevir(postSatiri(P1, { kitle })).kitle).toBe('bilinmiyor');
+    expect(paylasimSatiriCevir(postSatiri(P1, { kitle: 'kulup', kulup_id: 's1' })).kulupId).toBe('s1');
+    expect(paylasimSatiriCevir(postSatiri(P1)).kulupId).toBeNull();
+  });
+
+  test('alana aç: yalnız eski bağlantı paylaşımı profil oluyor; sıfır satır başarı sayılmaz', async () => {
+    const { istemci, zincirler } = sahte({ tablo: () => ({ data: [{ id: P1 }], error: null }) });
+    await paylasimiAlanaAc(P1, istemci);
+    expect(zincirler[0].tablo).toBe('posts');
+    expect(zincirler[0].update).toHaveBeenCalledWith({ kitle: 'profil' });
+    expect(zincirler[0].eq.mock.calls).toEqual([['id', P1], ['kitle', 'baglantilarim']]);
+    for (const sonuc of [{ data: [], error: null }, { data: null, error: { message: 'x' } }]) {
+      await expect(paylasimiAlanaAc(P1, sahte({ tablo: () => sonuc }).istemci)).rejects.toThrow(/hâlâ yalnız bağlantılarına açık/);
+    }
+  });
+});
+
+test('kulüpten kaldır: yalnız o satır arşivleniyor; sıfır satır ve hata başarı sayılmaz', async () => {
+  const { istemci, zincirler } = sahte({ tablo: () => ({ data: [{ id: P1 }], error: null }) });
+  await paylasimiArsivle(P1, istemci);
+  expect(zincirler[0].tablo).toBe('posts');
+  expect(zincirler[0].update).toHaveBeenCalledWith({ archived_at: expect.any(String) });
+  expect(zincirler[0].eq.mock.calls).toEqual([['id', P1]]);
+  expect(zincirler[0].is).toHaveBeenCalledWith('archived_at', null);
+  await expect(paylasimiArsivle(P1, sahte({ tablo: () => ({ data: [], error: null }) }).istemci)).rejects.toMatchObject({ kod: 'satir-yok', message: 'Paylaşım kaldırılamadı; kulüpte duruyor.' });
+  await expect(paylasimiArsivle(P1, sahte({ tablo: () => ({ data: null, error: { message: 'x' } }) }).istemci)).rejects.toBeInstanceOf(SosyalHata);
+});
+
+describe('kulüpte paylaşım ve okuma', () => {
+  const kulupBaslat = (ad: string) => (ad === 'sosyal_kulup_paylasimi_baslat' ? TASLAK : { data: null, error: null });
+
+  test('yazı ve fotoğraf kulüp ucundan; kitle gönderilmiyor, profil ucu çağrılmıyor', async () => {
+    const y = sahte({ rpc: kulupBaslat });
+    await yaziPaylas({ istemciAnahtari: 'k', metin: ' Selam ', kitle: 'profil', kulupId: 's1' }, y.istemci);
+    expect(y.rpc).toHaveBeenCalledWith('sosyal_kulup_paylasimi_baslat', { p_istemci_anahtari: 'k', p_kulup: 's1', p_aciklama: 'Selam' });
+    expect(y.olaylar).toEqual(['rpc:sosyal_kulup_paylasimi_baslat', 'rpc:sosyal_paylasim_tamamla']);
+    const f = sahte({ rpc: kulupBaslat });
+    await paylasimOlustur({ istemciAnahtari: 'k', aciklama: '', kitle: 'profil', kulupId: 's1', dosyalar: [gorsel()] }, f.istemci, oku);
+    expect(f.rpc).toHaveBeenCalledWith('sosyal_kulup_paylasimi_baslat', { p_istemci_anahtari: 'k', p_kulup: 's1', p_aciklama: null });
+    expect(f.olaylar).toEqual(['rpc:sosyal_kulup_paylasimi_baslat', 'upload', 'rpc:sosyal_paylasim_tamamla']);
+  });
+
+  test('akış: yalnız bu kulüp, arşiv ve kaldırılan dışarıda; imleç ham satırdan ve yalnız dolu sayfada', async () => {
+    const satirlar = Array.from({ length: KULUP_SAYFA_BOYU }, (_, i) => postSatiri(`p${i}`, { kitle: 'kulup', kulup_id: 's1', created_at: `t${i}`, author_id: i === KULUP_SAYFA_BOYU - 1 ? 'profilsiz' : YAZAR }));
+    const tablo = (n: number) => (ad: string) => (ad === 'posts' ? { data: satirlar.slice(0, n), error: null } : { data: [profilSatiri], error: null });
+    const { istemci, zincirler } = sahte({ tablo: tablo(KULUP_SAYFA_BOYU) });
+    const sayfa = await kulupAkisiGetir('s1', { oncesi: 'once' }, istemci);
+    const z = zincirler[0];
+    expect(z.eq.mock.calls).toEqual([['kitle', 'kulup'], ['kulup_id', 's1'], ['durum', 'hazir']]);
+    expect(z.is.mock.calls).toEqual([['archived_at', null], ['yonetici_kaldirdi_at', null]]);
+    expect(z.lt).toHaveBeenCalledWith('created_at', 'once');
+    expect(sayfa.paylasimlar).toHaveLength(KULUP_SAYFA_BOYU - 1);
+    expect(sayfa.imlec).toBe(`t${KULUP_SAYFA_BOYU - 1}`);
+    const kisa = sahte({ tablo: tablo(3) });
+    expect((await kulupAkisiGetir('s1', {}, kisa.istemci)).imlec).toBeNull();
+    expect(kisa.zincirler[0].lt).not.toHaveBeenCalled();
+    await expect(kulupAkisiGetir('s1', {}, sahte({ tablo: () => ({ data: null, error: { message: 'x' } }) }).istemci)).rejects.toBeInstanceOf(SosyalHata);
+  });
+
+  test('üyeler: katılma sırası, profili okunamayan çizilmez, kurucu bayrağı; hata boş liste değil', async () => {
+    const tablo = (ad: string) =>
+      ad === 'community_members'
+        ? { data: [{ profile_id: 'a' }, { profile_id: 'gizli' }, { profile_id: 'b' }], error: null }
+        : ad === 'kurucu_uyeler'
+          ? { data: [{ profile_id: 'b' }], error: null }
+          : { data: [{ profile_id: 'b', username: 'bb', gorunen_ad: 'B', bolum_etiketi: 'Hukuk' }, { profile_id: 'a', username: 'aa' }], error: null };
+    const l = await kulupUyeleriGetir('s1', sahte({ tablo }).istemci);
+    expect(l.map((u) => [u.kullaniciAdi, u.bolumEtiketi, u.kurucuMu])).toEqual([['aa', null, false], ['bb', 'Hukuk', true]]);
+    await expect(kulupUyeleriGetir('s1', sahte({ tablo: () => ({ data: null, error: { message: 'x' } }) }).istemci)).rejects.toThrow(/Üyeler alınamadı/);
+  });
+
+  test('kurucu durumu: kontenjan ayrı okunuyor', async () => {
+    const m = await kurucuDurumumuGetir(sahte({ rpc: () => ({ data: [{ sector_id: 's1', kurucu_miyim: true, kontenjan_acik: false }], error: null }) }).istemci);
+    expect(m.get('s1')).toEqual({ kurucuMuyum: true, kontenjanAcik: false });
+  });
+
+  test('kapılar: kulüpte yazmak alan istemiyor; şirket ve resmî hesap katılamıyor, okunmamış profilde düğme yok', () => {
+    const p = { kullaniciAdi: 'a', gorunenAd: null, avatarYolu: null, bolumId: null, sektorId: null, yayindaMi: true, sirketId: null, resmiMi: false };
+    expect(kulupteYazabilirMi(p)).toBe(true);
+    for (const ek of [{ yayindaMi: false }, { kullaniciAdi: null }, { sirketId: 'c' }]) expect(kulupteYazabilirMi({ ...p, ...ek })).toBe(false);
+    expect([kulubeKatilabilirMi('student', p), kulubeKatilabilirMi('student', null), kulubeKatilabilirMi(null, p)]).toEqual([true, true, true]);
+    expect([kulubeKatilabilirMi('company', p), kulubeKatilabilirMi('student', undefined), kulubeKatilabilirMi('student', { ...p, resmiMi: true }), kulubeKatilabilirMi('student', { ...p, sirketId: 'c' })]).toEqual([false, false, false, false]);
+  });
+
+  test('tazeleme işareti yalnız kendi kulübünde ve bir kez', () => {
+    kulubuEskit('s1');
+    expect([kulupEskiMi('s2'), kulupEskiMi('s1'), kulupEskiMi('s1')]).toEqual([false, true, false]);
   });
 });

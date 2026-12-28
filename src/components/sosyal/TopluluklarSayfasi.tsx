@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronRight, Crown, Search, Users } from 'lucide-react';
 import { KULUP_IKONLARI } from './SektorKulupleri';
 import { KULUP_GORSELI_OLANLAR, KULUP_KATEGORILERI, kulupAramaEslesir, kulupKategorisi, kulupBolumleri } from '../../lib/kulup-kategorileri.mjs';
+import { kulupSekmeBasligi } from '../../lib/sekme-basligi.mjs';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { KulupSayfasi } from './KulupSayfasi';
@@ -178,6 +179,20 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
     Profili olmayan ya da okunamayan öğrenci katılabiliyor; kararı sunucu veriyor.
   */
   const katilabilirMi = !sirketHesabi && benim !== undefined && !benim?.resmiMi && !benim?.sirketId;
+
+  /*
+    Sekmede kulübün adı. App bu adreslerde genel "Kulüpler" başlığını yazıyor;
+    ad liste okununca geliyor. Kulüpten listeye dönünce genel başlık geri
+    konuyor: App'in etkisi iki adreste de aynı metni verdiği için yeniden çalışmıyor.
+  */
+  const kulupAdi = kullaniciId && slug !== null ? liste.find((satir) => satir.slug === slug)?.ad : undefined;
+  React.useEffect(() => {
+    if (!kulupAdi) return;
+    document.title = kulupSekmeBasligi(kulupAdi);
+    return () => {
+      document.title = kulupSekmeBasligi(null);
+    };
+  }, [kulupAdi]);
 
   /* Kural onayı bekleyen kulüp; boşsa pencere kapalı. */
   const [katilinacak, setKatilinacak] = React.useState<AlanToplulugu | null>(null);

@@ -103,7 +103,7 @@ test('web adresleri: karşılığı olan ekran, olmayan stajimvar.com; panodaki 
   expect(uygulamaHedefi('/staj-ilanlari')).toEqual({ tur: 'ilanlar' });
   expect(uygulamaHedefi('/agim')).toEqual({ tur: 'sekme', yol: '/topluluk' });
   expect(uygulamaHedefi('/topluluklar')).toEqual({ tur: 'yigin', yol: '/topluluklar' });
-  expect(uygulamaHedefi('/topluluklar/saglik-ilac')).toEqual({ tur: 'web', adres: 'https://stajimvar.com/topluluklar/saglik-ilac' });
+  expect(uygulamaHedefi('/topluluklar/saglik-ilac')).toEqual({ tur: 'yigin', yol: '/kulup/saglik-ilac' });
   expect(uygulamaHedefi('/rehber')).toEqual({ tur: 'sekme', yol: '/rehber' });
   expect(uygulamaHedefi('/rehber/staj-mulakati')).toEqual({ tur: 'yigin', yol: '/rehber/staj-mulakati' });
   expect(uygulamaHedefi('/firsatlar?kategori=yarismalar')).toEqual({ tur: 'yigin', yol: '/firsatlar?kategori=yarismalar' });

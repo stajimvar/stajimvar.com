@@ -74,7 +74,6 @@ export function KisiHakkinda({ sehir, kulupler }: { sehir: string | null; kulupl
               key={k.sektorId}
               accessibilityRole="link"
               accessibilityLabel={`${k.ad}, ${k.kurucuMu ? 'Kurucu' : 'Üye'}`}
-              accessibilityHint="stajimvar.com'da açılır"
               onPress={() => webAdresineGit(`/topluluklar/${k.slug}`)}
               style={({ pressed }) => [s.kulup, pressed && s.basili]}
             >

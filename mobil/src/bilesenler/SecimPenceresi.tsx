@@ -6,7 +6,7 @@ import { Simge } from './Simge';
 
 /*
   TEK SEÇİMLİ ALT PENCERE — webde telefonun kendi seçim kutusunun (`select`)
-  açıldığı yerler: paylaşım türü ve kitlesi. İlanlardaki sıralama
+  açıldığı yerler: paylaşım türü, kulüp kategorisi. İlanlardaki sıralama
   penceresiyle aynı ölçü. Kapalı seçenek gizlenmiyor, sebebi altında
   yazıyor: gizlenseydi kullanıcı neden yalnız bir seçenek gördüğünü bilmezdi.
 */
