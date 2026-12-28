@@ -7,6 +7,7 @@ import { profilBolumu } from '../lib/rehber-arama.mjs';
 import { ODAK_HALKASI } from '../lib/renk-token';
 import { asamalaraAyir, asamayiSakla, kayitliAsama } from '../lib/staj-asamalari.mjs';
 import type { StudentProfile } from '../types';
+import { MaviAlan } from './RehberMasaustu';
 import { icTiklama, RehberYolKarti, YolculukIzgarasi } from './RehberYolculugu';
 
 /*
@@ -58,13 +59,25 @@ function kisayolBul(asama: AsamaId, ogrenci: StudentProfile | null, sirketHesabi
   };
 }
 
+/** Numara sıra zorunluluğu değil: yalnız seçili adım dolu, öncekiler "bitti" gibi boyanmıyor. */
+const AdimBilgisi: React.FC<{ rehberler: Rehber[] }> = ({ rehberler }) => {
+  const okunan = useOkunanSayisi(rehberler.map((r) => r.slug));
+  return (
+    <span className="block text-[13px] leading-[18px] tabular-nums text-gray-700">
+      {okunan > 0 ? `${okunan}/${rehberler.length} okundu` : `${rehberler.length} rehber`}
+    </span>
+  );
+};
+
 export const StajAsamalari: React.FC<{
   rehberler: Rehber[];
   onNavigate: (yol: string) => void;
   ogrenci: StudentProfile | null;
   sirketHesabi: boolean;
+  /** Bilgisayar düzeni: mavi alanda numaralı adımlar. */
+  genis: boolean;
   kartOzellikleri: (r: Rehber) => React.ComponentProps<typeof RehberYolKarti>;
-}> = ({ rehberler, onNavigate, ogrenci, sirketHesabi, kartOzellikleri }) => {
+}> = ({ rehberler, onNavigate, ogrenci, sirketHesabi, genis, kartOzellikleri }) => {
   const asamalar = React.useMemo(() => asamalaraAyir(rehberler), [rehberler]);
   const [secili, setSecili] = React.useState<AsamaId>(() => kayitliAsama(depo));
   const dugmeler = React.useRef<(HTMLButtonElement | null)[]>([]);
@@ -92,18 +105,74 @@ export const StajAsamalari: React.FC<{
   const okunan = useOkunanSayisi(aktif.rehberler.map((r) => r.slug));
   const kisayol = kisayolBul(secili, ogrenci, sirketHesabi);
 
+  const sekmeOzellikleri = (id: AsamaId, i: number) => ({
+    ref: (el: HTMLButtonElement | null) => {
+      dugmeler.current[i] = el;
+    },
+    type: 'button' as const,
+    role: 'tab',
+    id: `staj-asama-${id}`,
+    'aria-selected': id === aktif.id,
+    'aria-controls': `staj-asama-${id}-liste`,
+    tabIndex: id === aktif.id ? 0 : -1,
+    onClick: () => sec(id),
+    onKeyDown: (e: React.KeyboardEvent) => tus(e, i),
+  });
+
   return (
     <section aria-labelledby="staj-asamasi" className="space-y-3 lg:space-y-4">
-      {/* Geniş ekranda başlık, seçici, ilerleme ve kısayol tek blok; telefonda çerçevesiz. */}
-      <div className="space-y-3 lg:space-y-4 lg:rounded-2xl lg:border lg:border-gray-200 lg:bg-white lg:p-4">
-        <div className="space-y-3 lg:flex lg:items-center lg:gap-6 lg:space-y-0">
-          <h2 id="staj-asamasi" className="text-lg font-extrabold text-gray-900 lg:shrink-0 lg:text-xl">
+      {genis ? (
+        <MaviAlan
+          baslikId="staj-asamasi"
+          baslik="Stajın neresindesin?"
+          alt="Seç, sana gereken rehberler sırayla gelsin."
+          kisayol={kisayol}
+          onNavigate={onNavigate}
+        >
+          <div role="tablist" aria-labelledby="staj-asamasi" className="mt-3 flex">
+            {asamalar.map((a, i) => {
+              const acik = a.id === aktif.id;
+              return (
+                <button
+                  key={a.id}
+                  {...sekmeOzellikleri(a.id, i)}
+                  className={`group min-w-0 flex-1 cursor-pointer rounded-xl text-left ${ODAK_HALKASI}`}
+                >
+                  <span aria-hidden className="flex items-center">
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold transition-colors ${
+                        acik
+                          ? 'border-blue-700 bg-blue-700 text-white'
+                          : 'border-blue-200 bg-white text-blue-700 group-hover:border-blue-700'
+                      }`}
+                    >
+                      {i + 1}
+                    </span>
+                    {i < asamalar.length - 1 && <span className="h-0.5 flex-1 bg-blue-200" />}
+                  </span>
+                  <span
+                    className={`mt-1.5 block text-[15px] leading-5 ${
+                      acik ? 'font-extrabold text-blue-700' : 'font-semibold text-gray-900 group-hover:text-blue-700'
+                    }`}
+                  >
+                    {a.ad}
+                  </span>
+                  <AdimBilgisi rehberler={a.rehberler} />
+                </button>
+              );
+            })}
+          </div>
+        </MaviAlan>
+      ) : (
+      <div className="space-y-3">
+        <div className="space-y-3">
+          <h2 id="staj-asamasi" className="text-lg font-extrabold text-gray-900">
             Stajın neresindesin?
           </h2>
           <div
             role="tablist"
             aria-labelledby="staj-asamasi"
-            className="flex gap-0.5 rounded-2xl bg-slate-200/70 p-1 sm:gap-1 lg:min-w-0 lg:flex-1"
+            className="flex gap-0.5 rounded-2xl bg-slate-200/70 p-1 sm:gap-1"
           >
             {asamalar.map((a, i) => {
               const Simge = SIMGELER[a.id];
@@ -112,27 +181,13 @@ export const StajAsamalari: React.FC<{
               return (
                 <button
                   key={a.id}
-                  ref={(el) => {
-                    dugmeler.current[i] = el;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`staj-asama-${a.id}`}
-                  aria-selected={acik}
-                  aria-controls={`staj-asama-${a.id}-liste`}
-                  tabIndex={acik ? 0 : -1}
-                  onClick={() => sec(a.id)}
-                  onKeyDown={(e) => tus(e, i)}
-                  className={`flex min-h-13 flex-auto cursor-pointer flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl text-[13px] font-bold leading-[18px] transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm xl:flex-1 ${ODAK_HALKASI} ${
+                  {...sekmeOzellikleri(a.id, i)}
+                  className={`flex min-h-13 flex-auto cursor-pointer flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl text-[13px] font-bold leading-[18px] transition-colors sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm ${ODAK_HALKASI} ${
                     acik ? 'bg-blue-700 text-white' : 'text-gray-700 hover:bg-white/70'
                   }`}
                 >
                   <Simge aria-hidden className="h-4.5 w-4.5 shrink-0" />
                   <span>{a.ad}</span>
-                  {/* Dar sekmede sayı sığmıyor; telefonda aynı sayı hemen alttaki satırda. */}
-                  <span className={`hidden font-semibold tabular-nums lg:inline ${acik ? 'text-blue-100' : 'text-gray-600'}`}>
-                    {a.rehberler.length} rehber
-                  </span>
                 </button>
               );
             })}
@@ -158,7 +213,7 @@ export const StajAsamalari: React.FC<{
               href={kisayol.yol}
               onClick={icTiklama(onNavigate, kisayol.yol)}
               data-testid="staj-asama-kisayolu"
-              className={`flex min-h-14 items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2 transition-colors hover:border-blue-300 sm:w-1/2 lg:w-[400px] ${ODAK_HALKASI}`}
+              className={`flex min-h-14 items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-2 transition-colors hover:border-blue-300 sm:w-1/2 ${ODAK_HALKASI}`}
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-bold leading-5 text-gray-900">{kisayol.baslik}</span>
@@ -169,6 +224,7 @@ export const StajAsamalari: React.FC<{
           )}
         </div>
       </div>
+      )}
 
       {asamalar.map((a) => (
         <div

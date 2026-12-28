@@ -58,29 +58,23 @@ export const YolculukBasligi: React.FC<{
 );
 
 /*
-  Kart ızgarası: telefonda tek, tablette iki, masaüstünde üç sütun.
-
-  SON SATIR DOLU: üçe bölünmeyen listede artan kartlar ikişer geniş kart
-  oluyor (10 = 3+3+2+2, 7 = 3+2+2, 2 = 2), sağda boş sütun kalmıyor. Altı
-  kolonluk ızgara bunun için. Tablette de tek kalan kart iki sütuna yayılıyor.
+  Kart ızgarası: telefonda tek, tablet ve bilgisayarda iki sütun. Tek kalan
+  son kart iki sütuna yayılıyor, yanında boşluk kalmıyor.
 */
-const genisKartSayisi = (adet: number) => (adet % 3 === 0 ? 0 : adet % 3 === 2 ? 2 : Math.min(adet, 4));
-
 export const YolculukIzgarasi: React.FC<{
   children: React.ReactNode;
   /** Telefonda yalnız ilk bu kadarı görünüyor; gerisi HTML'de ama gizli. */
   telefondaIlk?: number;
 }> = ({ children, telefondaIlk }) => {
   const kartlar = React.Children.toArray(children);
-  const genis = genisKartSayisi(kartlar.length);
   return (
-    <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-6">
+    <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
       {kartlar.map((kart, i) => (
         <li
           key={React.isValidElement(kart) ? kart.key : i}
           className={`min-w-0 ${telefondaIlk && i >= telefondaIlk ? 'max-sm:hidden' : ''} ${
             i === kartlar.length - 1 && i % 2 === 0 ? 'sm:col-span-2' : ''
-          } ${i >= kartlar.length - genis ? 'lg:col-span-3' : 'lg:col-span-2'}`}
+          }`}
         >
           {kart}
         </li>

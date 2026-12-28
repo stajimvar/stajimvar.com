@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bookmark, ChevronRight, Clock } from 'lucide-react';
+import { BookOpen, Bookmark, ChevronRight, Clock } from 'lucide-react';
 import { konuEtiketi, rehberOkumaDakika, type Rehber } from '../data/rehberler';
 import { tarihMetni } from '../lib/tarih.mjs';
 import { YUZEY } from '../ui/tokens';
@@ -36,6 +36,13 @@ import { REHBER_KART_BOYUTLARI, REHBER_SATIR_BOYUTLARI, rehberKapagi, rehberKapa
   vermiyordu ve `guncelleme` saatsiz bir gün ('2026-09-06'); UTC'nin
   batısındaki okuyucuda bir gün geri kayıyordu.
 */
+
+/** Fotoğrafı olmayan rehber: düz gri kutu "yüklenmedi" gibi okunuyordu. */
+const KapakYedegi: React.FC = () => (
+  <span aria-hidden className="flex h-full w-full items-center justify-center bg-blue-50 text-blue-600">
+    <BookOpen className="h-7 w-7" strokeWidth={1.75} />
+  </span>
+);
 
 export interface KartProps {
   rehber: Rehber;
@@ -93,7 +100,7 @@ export const RehberKarti: React.FC<KartProps> = ({
         görsel inerken ızgara zıplamıyor.
       */}
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-gray-100 sm:aspect-auto sm:h-36">
-        {rehberKapagiVarMi(rehber.slug) && (
+        {!rehberKapagiVarMi(rehber.slug) ? <KapakYedegi /> : (
         <picture>
           <source
             srcSet={`${rehberKapagiKucuk(rehber.slug)} 640w, ${rehberKapagi(rehber.slug, 'avif')} 720w`}
@@ -288,7 +295,7 @@ export const RehberKapagi: React.FC<{ slug: string; oncelikli?: boolean; boyutla
   slug,
   oncelikli = false,
   boyutlar,
-}) => !rehberKapagiVarMi(slug) ? null : (
+}) => !rehberKapagiVarMi(slug) ? <KapakYedegi /> : (
   <picture>
     <source
       srcSet={boyutlar ? `${rehberKapagiKucuk(slug)} 640w, ${rehberKapagi(slug, 'avif')} 720w` : rehberKapagi(slug, 'avif')}
