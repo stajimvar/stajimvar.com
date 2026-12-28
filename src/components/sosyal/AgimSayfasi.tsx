@@ -696,12 +696,14 @@ const AgimIcerigi: React.FC<Props> = ({
     sonunda. Yalnız bir yerleşim çiziliyor: kanca geniş ekranı
     biliyor, gizli kopya kendi isteğini atmıyor.
   */
+  /* Alan belliyse (ya da okunuyorsa) kart değil tek satır; boşluğu da küçük. */
+  const alanSatiri = alanVerisi.durum === 'yukleniyor' || Boolean(alanVerisi.alan);
   /*
     ALAN BELLİ OLMADAN KART YERİ AÇILMIYOR (28 Aralık 2026, kullanıcı
     şikâyeti): iskelet geniş ekranda paylaşım kutusunu 176 piksel aşağı
     itiyor, alanı olan üyede kart hiç gelmediği için sayfa yukarı
-    zıplıyordu (ölçüldü). Telefonda Üyeler'de kart gerçekten
-    çiziliyor; yalnız orada yeri tutuluyor.
+    zıplıyordu (ölçüldü). Telefonda Üyeler'de alan satırı
+    gerçekten çiziliyor; yalnız orada yeri tutuluyor.
   */
   const alanKartiVar =
     !kulupte && (alanVerisi.durum === 'yukleniyor' ? !genisEkran && bolum !== 'akis' : bolum !== 'akis' || !alanVerisi.alan);
@@ -856,6 +858,28 @@ const AgimIcerigi: React.FC<Props> = ({
       </div>
     );
 
+  /*
+    19 Aralık 2026: bağlantı şeridi geniş ekranda kalktı (kullanıcı işareti); telefonda duruyor.
+    Kulüpler de şeritte: ikisi ve profil (şirket mi) okunana kadar iskelet, yuvalar yer değiştirmiyor.
+    Akışta en üstte, Üyeler'de üyelerin altında: orada önce kişiler görünmeli (kullanıcı isteği).
+  */
+  const baglantiSeridi =
+    (baglantilar.length === 0 && haric === null) ||
+    profilDurumu === 'yukleniyor' ||
+    (!benim?.sirketId && kulupVerisi.durum === 'yukleniyor') ? (
+      <BaglantiSeridiIskeleti />
+    ) : (
+      <BaglantiSeridi
+        kisiler={baglantilar}
+        bekleyenIstek={bekleyenIstek}
+        kulupVerisi={benim?.sirketId ? null : kulupVerisi}
+        hareketler={kulupHareketleri}
+        secili={seciliKulup}
+        onBaglantilar={() => onNavigate('/agim/baglantilar')}
+        onNavigate={onNavigate}
+      />
+    );
+
   /* ------------------------------------------------------------- düzen */
 
   return (
@@ -899,14 +923,14 @@ const AgimIcerigi: React.FC<Props> = ({
           {/*
             19 Aralık 2026: geniş ekranda alan kartı kalktı (bilgisi sağdaki
             profil kartında). Alan henüz yoksa tamamlama kartı yine görünüyor;
-            telefonda kart Üyeler'de duruyor.
+            telefonda Üyeler'de tek satır.
 
             22 Aralık 2026 (kullanıcı isteği): telefonda akışın başından kalktı,
             iskeleti de. Yalnız alanı olmayana tamamlama kartı (ya da hata cümlesi)
             çıkıyor.
           */}
           {alanKartiVar && (
-            <div className={`px-4 py-3 max-lg:empty:hidden sm:px-0 sm:py-0 sm:mb-4 ${alanVerisi.alan ? 'lg:hidden' : ''}`}>
+            <div className={`${alanSatiri ? 'px-4 pt-1' : 'px-4 py-3 max-lg:empty:hidden sm:py-0 sm:mb-4'} sm:px-0 ${alanVerisi.alan ? 'lg:hidden' : ''}`}>
               <MeslekiAlanKarti
                 veri={alanVerisi}
                 bolumVar={Boolean(benim?.bolumId)}
@@ -918,27 +942,7 @@ const AgimIcerigi: React.FC<Props> = ({
               />
             </div>
           )}
-          {/*
-            19 Aralık 2026: bağlantı şeridi geniş ekranda kalktı (kullanıcı işareti); telefonda duruyor.
-            Kulüpler de şeritte: ikisi ve profil (şirket mi) okunana kadar iskelet, yuvalar yer değiştirmiyor.
-          */}
-          <div className="px-4 sm:mb-4 sm:px-0 lg:hidden">
-            {(baglantilar.length === 0 && haric === null) ||
-            profilDurumu === 'yukleniyor' ||
-            (!benim?.sirketId && kulupVerisi.durum === 'yukleniyor') ? (
-              <BaglantiSeridiIskeleti />
-            ) : (
-              <BaglantiSeridi
-                kisiler={baglantilar}
-                bekleyenIstek={bekleyenIstek}
-                kulupVerisi={benim?.sirketId ? null : kulupVerisi}
-                hareketler={kulupHareketleri}
-                secili={seciliKulup}
-                onBaglantilar={() => onNavigate('/agim/baglantilar')}
-                onNavigate={onNavigate}
-              />
-            )}
-          </div>
+          {bolum === 'akis' && <div className="px-4 sm:mb-4 sm:px-0 lg:hidden">{baglantiSeridi}</div>}
           {seciliKulup && <KulupAkisBasligi kulup={seciliKulup} onNavigate={onNavigate} />}
           {/*
             PAYLAŞIM KUTUSU TEK ÖRNEK: günün sorusu bu kutuyu açıyor; telefon
@@ -1000,10 +1004,12 @@ const AgimIcerigi: React.FC<Props> = ({
               paylaşımları" kalktı: ana akışın süzülmüş kopyasıydı, akışta
               olmayan hiçbir paylaşım göstermiyordu.
             */
-            <div className="min-h-dvh space-y-6 pb-6 max-lg:pt-3">
-              <div className="px-4 sm:px-0">
+            /* `key`: iskelet yerinde kayıp içeriğe dönüşmüyor, içerik kendi yerinde açılıyor (alanı olmayanda kart satırdan uzun). */
+            <div key={uyelerOkunuyor ? 'iskelet' : 'icerik'} className="min-h-dvh space-y-6 pb-6 max-lg:pt-1">
+              <div className="px-4 empty:hidden sm:px-0">
                 <AlanimUyeleri veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />
               </div>
+              {!uyelerOkunuyor && <div className="px-4 sm:px-0 lg:hidden">{baglantiSeridi}</div>}
               {!uyelerOkunuyor && <IliskiliAlanlarKesfi veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
             </div>
           ) : (

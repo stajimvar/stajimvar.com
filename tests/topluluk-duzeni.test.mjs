@@ -100,7 +100,8 @@ test('kaydet belirgin; süzgeç ile ilk paylaşım arası açıldı', () => {
 });
 
 test('geniş ekranda bağlantı şeridi ve Bağlantılar düğmesi yok; öneri kartı boşken de çiziliyor', () => {
-  assert.match(AGIM, /<div className="px-4 sm:mb-4 sm:px-0 lg:hidden">\s*\{\(baglantilar\.length === 0 && haric === null\) \|\|[\s\S]{0,140}? \? \(\s*<BaglantiSeridiIskeleti \/>\s*\) : \(\s*<BaglantiSeridi\s/);
+  assert.match(AGIM, /<div className="px-4 sm:mb-4 sm:px-0 lg:hidden">\{baglantiSeridi\}<\/div>/);
+  assert.match(AGIM, /const baglantiSeridi =\s*\(baglantilar\.length === 0 && haric === null\) \|\|[\s\S]{0,140}? \? \(\s*<BaglantiSeridiIskeleti \/>\s*\) : \(\s*<BaglantiSeridi\s/);
   assert.doesNotMatch(AGIM, /Bağlantılar · \$\{bekleyenIstek\} istek/);
   const PARCA = readFileSync(new URL('../src/components/sosyal/MeslekiAlanParcalari.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(PARCA, /if \(kisiler\.length === 0\) return null;/);

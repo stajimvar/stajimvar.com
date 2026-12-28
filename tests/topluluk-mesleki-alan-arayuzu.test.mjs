@@ -41,8 +41,6 @@ test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () =
   }
   assert.doesNotMatch(kod, /from\('sectors'\)|department_sectors|sector_id/);
   assert.doesNotMatch(kod, /\.(insert|update|upsert|delete)\(/);
-  /* Paylaşım sayısını sunucu sayıyor. */
-  assert.match(kod, /count: 'exact', head: true/);
 });
 
 test('öneriler yalnız istek atılabilen, adı dolu kişiler', () => {
@@ -53,8 +51,8 @@ test('öneriler yalnız istek atılabilen, adı dolu kişiler', () => {
 
 test('sahte sayı yok: sayılar veriden, alınamayınca açıkça yazıyor', () => {
   const kod = yorumsuz(parca);
-  assert.match(kod, /veri\.uyeler\.get\(veri\.alan\.id\)\?\.length \?\? 0/);
-  assert.match(kod, /paylaşım sayısı alınamadı/);
+  /* Sayılı kart kalktı (28 Aralık 2026): üye sayısı listenin kendisinden. */
+  assert.match(kod, /const uyeler = [^;]*veri\.uyeler\.get\(veri\.alan\.id\)/);
   assert.match(kod, /Mesleki alan bilgin şu anda alınamadı/);
   assert.doesNotMatch(kod, /yakında|Yakında|örnek|Lorem|Math\.random/);
 });
