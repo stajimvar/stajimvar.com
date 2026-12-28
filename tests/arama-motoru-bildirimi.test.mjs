@@ -84,8 +84,19 @@ test('kapanış türü: 404/410 kaldırma, açılan sayfa güncelleme', () => {
   assert.equal(kapanisTuru(410), 'URL_DELETED');
   assert.equal(kapanisTuru(404), 'URL_DELETED');
   assert.equal(kapanisTuru(200), 'URL_UPDATED');
-  assert.equal(kapanisTuru(301), 'URL_UPDATED');
   assert.equal(kapanisTuru(null), 'URL_UPDATED');
+});
+
+test('kapanış türü: başka sayfaya 301 kaldırma, aynı ilanın yeni adresine 301 güncelleme', () => {
+  const eski = 'https://stajimvar.com/ilan/pazarlama-stajyeri-b96176ca';
+  /* Kapanan ilan ilgili sayfaya yönleniyor (#682): ilan artık yok. */
+  assert.equal(kapanisTuru(301, '/istanbul-staj-ilanlari', eski), 'URL_DELETED');
+  assert.equal(kapanisTuru(301, 'https://stajimvar.com/sirket/lalamove', eski), 'URL_DELETED');
+  assert.equal(kapanisTuru(301, '/ilan/baska-ilan-12345678', eski), 'URL_DELETED');
+  assert.equal(kapanisTuru(301, null, eski), 'URL_DELETED');
+  /* Başlık değişti, ilan açık: aynı kimlik önekiyle yeni adres. */
+  assert.equal(kapanisTuru(301, '/ilan/pazarlama-stajyeri-istanbul-b96176ca', eski), 'URL_UPDATED');
+  assert.equal(kapanisTuru(308, 'https://stajimvar.com/ilan/yeni-baslik-b96176ca', eski), 'URL_UPDATED');
 });
 
 test('iş akışı günde birkaç kez çalışıyor; kota son 24 saate göre', () => {

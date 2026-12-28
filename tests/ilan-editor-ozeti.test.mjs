@@ -130,7 +130,7 @@ test('reklam kuralı: özet var + ince değil + süresi geçmemiş', () => {
 test('özet ilan sorgusuna gömülmüyor, ayrı ve zorunsuz okunuyor (kenar + ön render + istemci)', () => {
   assert.doesNotMatch(ILAN_SECIMI, /ilan_ozetleri/, 'gömülü okuma tablo yokken ilan sorgusunu 400 yapıyordu');
   assert.match(ILAN_SECIMI, /source_url/);
-  assert.equal(OZET_SECIMI, 'listing_id,ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber');
+  assert.equal(OZET_SECIMI, 'listing_id,ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber,yazildi_at');
   const kenar = oku('src/lib/seo/kenar-ilan.mjs');
   assert.match(kenar, /async function ozetGetir[\s\S]*?catch \{\s*return \[\];/);
   const onRender = oku('scripts/onrender.mjs');
@@ -246,4 +246,12 @@ test('göç: kısıtlar — kısa özet, bilinmeyen ücret değeri reddediliyor'
       if (r.affectedRows === 0) throw new Error('satır yok');
     }),
   );
+});
+
+test('ilanIcerikTarihi: ilan metni ya da özet, hangisi yeniyse', async () => {
+  const { ilanIcerikTarihi } = await import('../src/lib/seo/ilan-sayfasi.mjs');
+  assert.equal(ilanIcerikTarihi({ content_updated_at: '2026-10-08T10:00:00Z' }), '2026-10-08');
+  assert.equal(ilanIcerikTarihi({ content_updated_at: '2026-10-08T10:00:00Z', ilan_ozetleri: { yazildi_at: '2026-12-22T01:00:00Z' } }), '2026-12-22');
+  assert.equal(ilanIcerikTarihi({ content_updated_at: '2026-12-25T10:00:00Z' }, '2026-12-22T01:00:00Z'), '2026-12-25');
+  assert.equal(ilanIcerikTarihi({}, null), null);
 });

@@ -63,7 +63,28 @@ export const ILAN_SECIMI =
   özetsiz ve reklamsız çiziliyor. Satır politikası yalnız GEÇERLİ özeti
   döndürüyor; şirket metni değişen ilanın özeti gelmiyor.
 */
-export const OZET_SECIMI = 'listing_id,ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber';
+export const OZET_SECIMI = 'listing_id,ozet,bolumler,ucret,zorunlu_staj,son_basvuru,rehber,yazildi_at';
+
+/*
+  İÇERİK TARİHİ = ŞİRKET METNİ YA DA STAJIMVAR ÖZETİ, HANGİSİ YENİYSE (28 Aralık 2026)
+
+  Site haritasının `lastmod`u yalnız `content_updated_at`tan geliyordu.
+  21–26 Aralık'ta 386 açık ilana StajımVar özeti eklendi (ayrı tablo,
+  ilan satırı değişmedi): sayfanın görünür metni değişti ama `lastmod`
+  aynı kaldı, Indexing API bildirimi de (scripts/arama-motoru-bildirimi,
+  `lastmod` ilerleyince URL_UPDATED) hiç gitmedi. Google yeni metni
+  görmedi. Artık özetin yazıldığı gün de sayılıyor. Geçersiz özet
+  ziyaretçiye açık değil (satır politikası), sayılmıyor.
+*/
+export function ilanIcerikTarihi(ilan, ozetYazildi = ilan?.ilan_ozetleri?.yazildi_at) {
+  const gun = (x) => {
+    const t = String(x || '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : '';
+  };
+  const ilanGunu = gun(ilan?.content_updated_at || ilan?.updated_at || ilan?.posted_at || ilan?.created_at);
+  const ozetGunu = gun(ozetYazildi);
+  return (ozetGunu > ilanGunu ? ozetGunu : ilanGunu) || null;
+}
 
 /** Özet satırlarını ilanlara `ilan_ozetleri` olarak bağlar (yerinde). */
 export function ozetleriBagla(ilanlar, ozetler) {

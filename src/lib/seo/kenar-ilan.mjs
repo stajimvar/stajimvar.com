@@ -39,7 +39,7 @@
  * Bilinmeyen adresler ana sayfaya YÖNLENDİRİLMİYOR.
  */
 import { ilanAdresiniCoz, ilanYolu, kacir } from './metin.mjs';
-import { ILAN_SECIMI, OZET_SECIMI, ozetleriBagla, BENZER_SECIMI, benzerIlanlariSec, ilanSayfasi, sonBasvuruDurumu, ilanInceMi } from './ilan-sayfasi.mjs';
+import { ILAN_SECIMI, OZET_SECIMI, ozetleriBagla, BENZER_SECIMI, benzerIlanlariSec, ilanSayfasi, sonBasvuruDurumu, ilanInceMi, ilanIcerikTarihi } from './ilan-sayfasi.mjs';
 import { sayfaHtml } from './sayfa-html.mjs';
 import { zorunluVeriGetir } from './veri-kaynagi.mjs';
 import { ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
@@ -231,7 +231,8 @@ export function kapananIlanHedefiSec(satir, { sirketSayfasiVar = false } = {}) {
  * İLAN SİTE HARİTASI — CANLI
  *
  * Yalnız yayındaki ve son başvurusu geçmemiş ilanlar; `lastmod` ilanın
- * içeriğinin son değiştiği gün (`content_updated_at`; yoksa `updated_at`).
+ * içeriğinin son değiştiği gün (`content_updated_at`; yoksa `updated_at`;
+ * StajımVar özeti daha yeniyse onun yazıldığı gün — ilanIcerikTarihi).
  * `updated_at` her gün kaynak kontrolüyle ilerliyor, 16 Aralık 2026'da 431
  * ilanın 418'inde bugündü: Google güvenilmeyen `lastmod`u yok sayıyor. Okuma başarısızsa `null` döner ve çağıran
  * derlemedeki yedek dosyayı sunar — boş bir harita ASLA sunulmuyor
@@ -252,11 +253,30 @@ export async function ilanHaritasiUret({ ayar, getir, site = 'https://stajimvar.
   } catch {
     return null;
   }
+  /*
+    Özet tarihleri zorunsuz ve ilan okumasından SONRA (28 Aralık 2026):
+    okunamazsa harita eskisi gibi yalnız ilan tarihiyle çıkıyor.
+  */
+  const ozetTarihi = new Map();
+  try {
+    const ozetler = await zorunluVeriGetir({
+      kaynak: 'ilan-ozeti tarihleri',
+      taban: ayar.taban,
+      anahtar: ayar.anahtar,
+      yol: '/rest/v1/ilan_ozetleri?select=listing_id,yazildi_at',
+      zamanAsimiMs: 3000,
+      deneme: 1,
+      getir,
+    });
+    for (const o of Array.isArray(ozetler) ? ozetler : []) if (o?.listing_id) ozetTarihi.set(o.listing_id, o.yazildi_at);
+  } catch {
+    /* özetsiz tarih */
+  }
   const satir = satirlar
     /* İnce ilan (lib/seo/ilan-sayfasi → ilanInceMi) noindex; haritaya da girmiyor. */
     .filter((i) => !sonBasvuruDurumu(i, simdi).suresiGecti && !ilanInceMi(i))
     .map((i) => {
-      const lastmod = String(i.content_updated_at || i.updated_at || '').slice(0, 10);
+      const lastmod = ilanIcerikTarihi({ content_updated_at: i.content_updated_at, updated_at: i.updated_at }, ozetTarihi.get(i.id)) || '';
       return `  <url><loc>${kacir(site + ilanYolu(i))}</loc>${/^\d{4}-\d{2}-\d{2}$/.test(lastmod) ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`;
     })
     .sort()
