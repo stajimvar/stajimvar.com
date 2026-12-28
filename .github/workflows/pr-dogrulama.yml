@@ -153,6 +153,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/ilgi-kulupleri.test.sql "$local_db_url"
           psql -v ON_ERROR_STOP=1 -f supabase/tests/paylasimlar-sirkete-acik.test.sql "$local_db_url"
           psql -v ON_ERROR_STOP=1 -f supabase/tests/kulup-hareket-sayaci.test.sql "$local_db_url"
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/ortak-kulup-tanisma.test.sql "$local_db_url"
       - name: Tek kullanımlık kapları temizle
         if: always()
         run: supabase stop --no-backup

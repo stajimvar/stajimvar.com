@@ -107,7 +107,7 @@ select m.bekle((select char_length(title) <= 60 + char_length(' sana mesaj gönd
                   from mb where recipient_id = 'cc000002-0000-4000-8000-000000000002' and read_at is null), 'ad 60 karakterle sınırlı, kontrol karakteri yok');
 
 -- 8) mesaj_gonder değişmedi, tetikleyici işlevleri kullanıcıya kapalı
-select m.bekle(md5(pg_get_functiondef('public.mesaj_gonder(uuid,text)'::regprocedure)) = 'b6576b2d2afaeaf689720ae1b9db085e', 'mesaj_gonder tanımı değişmedi');
+select m.bekle(md5(pg_get_functiondef('public.mesaj_gonder(uuid,text)'::regprocedure)) = '2ffb9f02c236acbc105586f814e00d6a', 'mesaj_gonder tanımı beklenen sürüm (20270418010000)');
 select m.bekle(not has_function_privilege('authenticated', 'public.mesaj_bildirimi_yaz()', 'execute')
            and not has_function_privilege('anon', 'public.mesaj_bildirimi_okundu()', 'execute'), 'tetikleyici işlevleri kullanıcıya kapalı');
 
