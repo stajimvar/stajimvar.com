@@ -311,12 +311,14 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
     { metin: calismaMetni, Ikon: Briefcase, sinif: 'shrink-0' },
     { metin: tipEtiketi, Ikon: Layers, sinif: 'min-w-0' },
   ].filter((b) => b.metin);
-  /* Telefon hapındaki tarih İstanbul gününden; yıl yalnız bu yıl değilse (sonBasvuruDurumu). */
-  const telefonTarihi = sade ? sonBasvuruDurumu(listing.applicationDeadline)?.metin : null;
-  const telefonHaplari = [
-    ...sadeBilgiler,
-    { metin: telefonTarihi ? `Son başvuru: ${telefonTarihi}` : null, Ikon: Calendar },
-  ].filter((b) => b.metin);
+  /*
+    TELEFON HAPLARI, masaüstü kartıyla aynı kural (IlanYanAyrinti ·
+    KompaktIlanKarti): düz "Staj" yazılmıyor, listenin çoğu o ve ayırt
+    etmiyor; son başvuru yaklaşınca kalan gün, uzaksa tarih (yıl yalnız bu
+    yıl değilse, lib/ilan-kart-etiketleri).
+  */
+  const telefonHaplari = sadeBilgiler.filter((b) => b.Ikon !== Layers || listing.ilanTipi !== 'staj');
+  const telefonSonu = sade ? sonBasvuruDurumu(listing.applicationDeadline) : null;
   const kayitMetni = girisGerekli
     ? 'Kaydetmek için giriş yap'
     : kayitli
@@ -389,7 +391,7 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
             TELEFON (25 Aralık 2026 tasarımı): gri bilgi hapları, uzunu alta
             geçiyor. Düğme yok; kartın tamamı başlıktaki bağlantı.
           */}
-          {sade && (telefonHaplari.length > 0 || durum) && (
+          {sade && (telefonHaplari.length > 0 || telefonSonu || durum) && (
             <ul aria-label="Kısa bilgiler" data-telefon-haplari className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs leading-4 text-slate-700 sm:hidden">
               {telefonHaplari.map(({ metin, Ikon }, i) => (
                 <li key={i} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg bg-gray-100 px-2 py-1">
@@ -397,6 +399,18 @@ export const InternshipCard: React.FC<InternshipCardProps> = ({
                   <span className="min-w-0 break-words">{metin}</span>
                 </li>
               ))}
+              {telefonSonu &&
+                (telefonSonu.kalanMetni ? (
+                  <li className={`inline-flex items-center rounded-lg px-2 py-1 font-semibold ${telefonSonu.yakin ? 'bg-rose-50 text-rose-700' : 'bg-blue-100 text-blue-800'}`}>
+                    {!telefonSonu.bugun && <span className="sr-only">Son başvuru {telefonSonu.metin} </span>}
+                    {telefonSonu.kalanMetni}
+                  </li>
+                ) : (
+                  <li className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1">
+                    <Calendar aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                    Son gün: {telefonSonu.metin}
+                  </li>
+                ))}
               {durum && (
                 <li className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold ${durum.sinif}`}>{durumHapi}</li>
               )}
