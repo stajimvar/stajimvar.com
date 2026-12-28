@@ -17,6 +17,7 @@ import {
   Lightbulb,
   HelpCircle,
 } from 'lucide-react';
+import { useSonunaGelinceOkundu } from '../lib/okunan-rehberler';
 import { IcindekilerMobil, IcindekilerYan, OkumaCubugu, REHBER_GOVDE_STILI, useRehberBasliklari } from './RehberOkuma';
 import { RehberdeIlanlar } from './RehberdeIlanlar';
 import { SayfaKabugu } from './SayfaKabugu';
@@ -629,6 +630,9 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onBack, onNavigate }
     gecmiseYaz(rehber.slug);
     void rehberOkunduBildir(rehber.slug);
   }, [rehber]);
+
+  /* "Okudun" ayrı kayıt: yazıyı açmak yetmiyor, gövdenin sonuna gelinmeli. */
+  useSonunaGelinceOkundu(icerikRef, rehber?.slug);
 
   if (!rehber) {
     return (
