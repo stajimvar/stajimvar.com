@@ -27,6 +27,7 @@
 
 import { yalnizSektorler } from '../kulup-kategorileri.mjs';
 import { UYGUNSUZ_GORSEL_MESAJI, gorselUygunsuzMu } from '../gorsel-suzgeci';
+import { ogrenciKimligiGorunurMu } from '../sosyal-profil-kimligi.mjs';
 import { vitrinHataCumlesi } from '../profil-vitrini.mjs';
 import { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../uygunsuz-ad.mjs';
 import { supabase } from '../supabase';
@@ -3116,7 +3117,9 @@ export interface KulupUyesi {
   kullaniciAdi: string | null;
   gorunenAd: string | null;
   avatarYolu: string | null;
+  /** Resmî hesapta hep null: öğrenci kimliği orada çizilmiyor (profildeki kural). */
   bolumEtiketi: string | null;
+  resmiMi: boolean;
   kurucuMu: boolean;
 }
 
@@ -3139,7 +3142,7 @@ export async function kulupUyeleriGetir(sektorId: string): Promise<KulupUyesi[]>
   const [{ data: profiller, error: pHata }, { data: kurucular }] = await Promise.all([
     db
       .from('social_profiles')
-      .select('profile_id, username, gorunen_ad, avatar_path, bolum_etiketi, yayinda_mi')
+      .select('profile_id, username, gorunen_ad, avatar_path, bolum_etiketi, yayinda_mi, resmi_mi')
       .in('profile_id', idler),
     db.from('kurucu_uyeler').select('profile_id').eq('sector_id', sektorId),
   ]);
@@ -3155,7 +3158,8 @@ export async function kulupUyeleriGetir(sektorId: string): Promise<KulupUyesi[]>
         kullaniciAdi: p.username ?? null,
         gorunenAd: p.gorunen_ad ?? null,
         avatarYolu: p.avatar_path ?? null,
-        bolumEtiketi: p.bolum_etiketi ?? null,
+        bolumEtiketi: ogrenciKimligiGorunurMu(p.resmi_mi) ? (p.bolum_etiketi ?? null) : null,
+        resmiMi: p.resmi_mi === true,
         kurucuMu: kurucuSeti.has(id),
       };
     })

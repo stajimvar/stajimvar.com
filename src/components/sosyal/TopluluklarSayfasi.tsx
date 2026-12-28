@@ -175,10 +175,11 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   }, [kullaniciId, deneme]);
 
   /*
-    Profil okunana kadar düğme yok: resmî hesapta görünüp kaybolurdu.
+    Profil okunana kadar düğme yok: şirket sayfasında görünüp kaybolurdu.
+    Resmî hesap her kulübe girebiliyor (28 Aralık 2026, kullanıcı kararı).
     Profili olmayan ya da okunamayan öğrenci katılabiliyor; kararı sunucu veriyor.
   */
-  const katilabilirMi = !sirketHesabi && benim !== undefined && !benim?.resmiMi && !benim?.sirketId;
+  const katilabilirMi = !sirketHesabi && benim !== undefined && !benim?.sirketId;
 
   /*
     Sekmede kulübün adı. App bu adreslerde genel "Kulüpler" başlığını yazıyor;
@@ -325,7 +326,7 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
     TÜM KULÜPLER (19 Aralık 2026, kullanıcı tasarımı): afiş, kategori
     süzgeci, arama ve kart ızgarası. Kurallar değişmedi:
       · ÜYE SAYISI YOK (kullanıcı kararı; sunucu da yalnız üyeye veriyor).
-      · "Katıl" her kulüpte (şirket ve resmî hesap hariç: "İncele").
+      · "Katıl" her kulüpte (şirket hariç: "İncele").
       · Sıra: üye olunanlar, sana uygun olan, sonra katalog sırası.
       · Kart gövdesi kulüp sayfasına giden gerçek `<a href>`; düğme kardeşi.
     Kart fotoğrafı yok (24 kulübün görseli yok): ikonlu renkli şerit.

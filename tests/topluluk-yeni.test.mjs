@@ -1,37 +1,83 @@
 /**
- * TOPLULUK (28 Aralık 2026, kullanıcı tasarımı): haftanın sorusu, sade kutu,
+ * TOPLULUK (28 Aralık 2026, kullanıcı tasarımı): günün sorusu, sade kutu,
  * yazılı eylemler, kısaltılmış fotoğraf, kırpılmamış kulüp görselleri;
  * bildirim şeridi açık sohbeti örtmüyor.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { HAFTANIN_SORULARI, haftaNumarasi, haftaninSorusu, soruyuKutuyaYaz } from '../src/lib/haftanin-sorusu.mjs';
+import { GUNUN_SORULARI, RESMI_HESAP_ADI, gunNumarasi, gununSorusu, cevapSiniri, soruylaBirlestir, sorudanAyir } from '../src/lib/gunun-sorusu.mjs';
 
 const oku = (y) => readFileSync(new URL(`../${y}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const S = 'src/components/sosyal/';
 const KART = oku(`${S}AkisKarti.tsx`);
 
-test('hafta Türkiye saatiyle pazartesi dönüyor; soru hafta boyunca aynı', () => {
-  /* 28 Aralık 2026 pazartesi; gece yarısı TR = 21:00 UTC. */
-  const once = new Date('2026-12-27T20:59:59Z');
-  const sonra = new Date('2026-12-27T21:00:00Z');
-  const pazar = new Date('2027-01-03T20:59:59Z');
-  assert.equal(haftaNumarasi(sonra), haftaNumarasi(once) + 1);
-  assert.equal(haftaninSorusu(sonra), HAFTANIN_SORULARI[0]);
-  assert.equal(haftaninSorusu(sonra), haftaninSorusu(pazar));
-  assert.notEqual(haftaninSorusu(once), haftaninSorusu(sonra));
+test('soru Türkiye saatiyle gece yarısı dönüyor, gün boyunca aynı, liste bitince baştan', () => {
+  /* Gece yarısı TR = 21:00 UTC. */
+  const ilk = new Date('2026-12-27T21:00:00Z');
+  const gun = (n, ms = 0) => new Date(ilk.getTime() + n * 86400000 + ms);
+  assert.equal(gunNumarasi(ilk), gunNumarasi(gun(0, -1)) + 1);
+  GUNUN_SORULARI.forEach((s, n) => {
+    assert.equal(gununSorusu(gun(n)), s);
+    assert.equal(gununSorusu(gun(n + 1, -1)), s);
+  });
+  assert.equal(gununSorusu(gun(60)), GUNUN_SORULARI[0]);
+  assert.equal(gununSorusu(gun(-1)), GUNUN_SORULARI[59]);
 });
 
-test('sorular benzersiz, soru işaretiyle bitiyor, cevaba yer kalıyor', () => {
-  assert.equal(new Set(HAFTANIN_SORULARI).size, HAFTANIN_SORULARI.length);
-  for (const s of HAFTANIN_SORULARI) assert.ok(s.endsWith('?') && s.length <= 80, s);
+test('60 benzersiz soru, noktalamayla bitiyor, cevaba yer kalıyor', () => {
+  assert.equal(GUNUN_SORULARI.length, 60);
+  assert.equal(new Set(GUNUN_SORULARI).size, 60);
+  for (const s of GUNUN_SORULARI) assert.ok(/[?.]$/.test(s) && s === s.trim() && s.length <= 80, s);
 });
 
-test('soru kutuya yazılırken yarım kalmış yazı silinmiyor, soru iki kez eklenmiyor', () => {
-  assert.equal(soruyuKutuyaYaz('A?'), 'A?\n');
-  assert.equal(soruyuKutuyaYaz('A?', 'yarım'), 'A?\nyarım');
-  assert.equal(soruyuKutuyaYaz('A?', 'A?\ncevap'), 'A?\ncevap');
+test('günün sorusu akışın başında, yalnız Tümü’nde; sayı ve beğeni uydurulmuyor, ad resmî profile gidiyor', () => {
+  const agim = oku(`${S}AgimSayfasi.tsx`);
+  assert.match(agim, /const soruKarti = bolum === 'akis' && !turSuzgeci && \(/);
+  assert.match(agim, /\{soruKarti\}\s*\{akisGovdesi\}/);
+  assert.equal(agim.split('{soruKarti}').length, 2);
+  const kart = oku(`${S}GununSorusu.tsx`).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(kart, /Günün sorusu · Bugün/);
+  assert.doesNotMatch(kart, /beğeni|yorum|Beğen|Gönder/i);
+  assert.equal(RESMI_HESAP_ADI, 'stajimvar');
+  assert.match(oku(`${S}SoruAlintisi.tsx`), /href: profilYolu\(RESMI_HESAP_ADI\)/);
+});
+
+test('cevap: birleştirilen metin aynı iki parçaya ayrılıyor, sınır soruyla birlikte 280', () => {
+  for (const soru of GUNUN_SORULARI) {
+    assert.deepEqual(sorudanAyir(soruylaBirlestir(soru, '\n ilk satır\nikinci ')), { soru, cevap: 'ilk satır\nikinci' });
+    const sinir = cevapSiniri(soru, 280);
+    assert.ok(sinir >= 199);
+    assert.equal(soruylaBirlestir(soru, 'a'.repeat(sinir)).length, 280);
+  }
+  /* Alıntı yoksa metin de sınır da eskisi gibi. */
+  assert.equal(soruylaBirlestir(null, ' düz yazı '), ' düz yazı ');
+  assert.equal(cevapSiniri(null, 280), 280);
+});
+
+test('eşleşmeyen metin olduğu gibi kalıyor', () => {
+  const s = GUNUN_SORULARI[0];
+  for (const m of [null, undefined, '', 'düz yazı', s, `${s}\n`, `${s}\n  \n`, ` ${s}\ncevap`, `${s} \ncevap`, `giriş\n${s}\ncevap`, `${s} cevap`, 'Başka soru?\ncevap']) {
+    assert.equal(sorudanAyir(m), null, JSON.stringify(m));
+  }
+});
+
+test('kutu: soru metne yazılmıyor, kart kaldırılabiliyor, gönderirken ekleniyor', () => {
+  const k = oku(`${S}YaziPaylasimKutusu.tsx`);
+  assert.match(k, /setAlinti\(soruIstegi\.soru\);/);
+  assert.doesNotMatch(k, /setMetin\([^)]*soru/);
+  assert.match(k, /metin: soruylaBirlestir\(alinti, metin\)/);
+  assert.match(k, /const uzunluk = metin\.trim\(\)\.length;/);
+  assert.match(k, /const asti = metin\.length > sinir;/);
+  assert.match(oku(`${S}SoruAlintisi.tsx`), /aria-label="Soruyu kaldır"\s+className=\{`[^`]*h-11 w-11/);
+});
+
+test('paylaşım metninin çizildiği her yerde aynı alıntı kartı', () => {
+  for (const y of [`${S}AkisKarti`, `${S}PaylasimAciklamasi`, `${S}PaylasimGovdesi`, `${S}PaylasimIzgarasi`, 'src/sirket/AdayPaylasimlari']) {
+    const k = oku(`${y}.tsx`);
+    assert.match(k, /sorudanAyir\(/, y);
+    assert.match(k, /<SoruAlintisi soru=\{yanit\.soru\}/, y);
+  }
 });
 
 test('yazılı eylemler yalnız Topluluk akışında; sayı yoksa sayı yazılmıyor', () => {

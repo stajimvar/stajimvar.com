@@ -1,5 +1,7 @@
 import React from 'react';
 import { ODAK_HALKASI } from '../../lib/renk-token';
+import { sorudanAyir } from '../../lib/gunun-sorusu.mjs';
+import { SoruAlintisi } from './SoruAlintisi';
 
 /*
   PAYLAŞIM AÇIKLAMASI — KISA ÖNİZLEME, "DAHA FAZLA" İLE AÇILIYOR
@@ -30,11 +32,25 @@ interface Props {
   metin: string;
   yazar?: string;
   onYazarAc?: () => void;
+  /** Alıntı kartındaki StajımVar adı için. */
+  onProfilAc?: (kullaniciAdi: string) => void;
   kisaltilsin?: boolean;
   className?: string;
 }
 
-export const PaylasimAciklamasi: React.FC<Props> = ({
+/** Günün sorusuna cevapsa cevap üstte, soru altında alıntı kartında. */
+export const PaylasimAciklamasi: React.FC<Props> = ({ onProfilAc, ...props }) => {
+  const yanit = sorudanAyir(props.metin);
+  if (!yanit) return <Aciklama {...props} />;
+  return (
+    <>
+      <Aciklama {...props} metin={yanit.cevap} />
+      <SoruAlintisi soru={yanit.soru} onProfilAc={onProfilAc} />
+    </>
+  );
+};
+
+const Aciklama: React.FC<Props> = ({
   metin,
   yazar,
   onYazarAc,

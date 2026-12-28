@@ -28,7 +28,7 @@ import {
 
   · ÜYE SAYISI YOK (kullanıcı kararı); sunucudan gelse de çizilmiyor.
   · "Kulübe Katıl" her kulüpte (28 Aralık 2026): bölüm şartı yok, birden
-    çok kulübe katılınabiliyor. Şirket ve resmî hesapta düğme yerine
+    çok kulübe katılınabiliyor. Şirket hesabında düğme yerine
     "Kulübü Keşfet". Katılma kural onayından geçiyor (useKulubeKatil).
   · İki bölüm: İlgi kulüpleri ve Sektör kulüpleri; arama ve kategori
     ikisinde de. Ayrım slug önekinden (kulupBolumleri): `sectors.tur`

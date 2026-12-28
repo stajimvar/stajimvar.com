@@ -19,14 +19,14 @@ test('sunucu: boş medya yalnız 1..280 karakter metinle yayına çıkıyor', ()
 test('istemci: yaziPaylas aynı üç adımlı yolu boş medyayla kullanıyor', () => {
   assert.match(SORGU, /export const YAZI_EN_FAZLA = 280;/);
   assert.match(SORGU, /db\.rpc\('sosyal_paylasim_tamamla', \{ p_post_id: postId, p_medya: \[\] \}\)/);
-  assert.match(KUTU, /\{metin\.length\}\/\{YAZI_EN_FAZLA\}/);
+  assert.match(KUTU, /\{metin\.length\}\/\{sinir\}/);
   assert.match(KUTU, /etiket=\{siki \? undefined : 'Fotoğraf'\}/);
 });
 
 test('akış, profil ızgarası ve paylaşım ayrıntısı metni gösteriyor', () => {
   assert.match(oku('src/components/sosyal/AkisKarti.tsx'), /paylasim\.aciklama && paylasim\.gorselSayisi === 0 &&/);
   assert.match(oku('src/components/sosyal/PaylasimIzgarasi.tsx'), /!paylasim\.kapakYolu && paylasim\.aciklama &&/);
-  assert.match(oku('src/components/sosyal/PaylasimGovdesi.tsx'), /\{paylasim\.aciklama \?\? 'Bu paylaşımda görsel yok\.'\}/);
+  assert.match(oku('src/components/sosyal/PaylasimGovdesi.tsx'), /\{yanit\?\.cevap \?\? paylasim\.aciklama \?\? 'Bu paylaşımda görsel yok\.'\}/);
   for (const p of ['src/components/sosyal/AgimSayfasi.tsx', 'src/components/sosyal/KulupSayfasi.tsx']) {
     assert.match(oku(p), /<YaziPaylasimKutusu/);
   }

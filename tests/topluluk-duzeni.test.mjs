@@ -53,13 +53,13 @@ test('kurucu kutusu yalnız gerçek durumda: rozet ya da açık kontenjan daveti
   assert.match(TOPLULUK, /kontenjanAcik=\{kd \? kd\.kontenjanAcik : null\}/);
 });
 
-test('Topluluk düzeni (28 Aralık 2026): solda menü ve senin kulübün, sağda haftanın sorusu ve kişiler; ikisi de yapışkan', () => {
+test('Topluluk düzeni (28 Aralık 2026): solda menü ve senin kulübün, sağda kişiler; ikisi de yapışkan', () => {
   const sol = AGIM.slice(AGIM.indexOf('<aside aria-label="Topluluk menüsü"'), AGIM.indexOf('<main'));
   assert.match(sol, /className="sticky /);
   assert.ok(sol.indexOf('<ToplulukMenusu') > 0 && sol.indexOf('<SeninKulubun') > sol.indexOf('<ToplulukMenusu'));
-  const sag = AGIM.slice(AGIM.indexOf('<aside aria-label="Haftanın sorusu'));
+  const sag = AGIM.slice(AGIM.indexOf('<aside aria-label="Kişi önerileri'));
   assert.match(sag, /className="sticky /);
-  assert.ok(sag.includes("{bolum === 'akis' && soruKarti}") && sag.indexOf('<TaniyorOlabilecegin') > sag.indexOf('soruKarti'));
+  assert.ok(sag.includes('<TaniyorOlabilecegin') && !sag.includes('soruKarti'));
   /* Sağdan kalkanlar: yeni ilanlar, rehberler, sarı kurucu kutusu. */
   assert.doesNotMatch(AGIM, /AgimYanSutun|<SektorKulupleri|"agim-takip"/);
   const menu = oku('src/components/sosyal/ToplulukMenusu.tsx').replace(/\/\*[\s\S]*?\*\//g, '');

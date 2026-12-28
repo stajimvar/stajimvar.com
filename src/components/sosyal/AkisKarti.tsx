@@ -16,6 +16,9 @@ import { useGorselAdresleri } from './useGorselAdresleri';
 import { ProfilFotografi } from './ProfilFotografi';
 import { ResmiTik } from './ResmiTik';
 import { PaylasimAciklamasi } from './PaylasimAciklamasi';
+import { SoruAlintisi } from './SoruAlintisi';
+import { sorudanAyir } from '../../lib/gunun-sorusu.mjs';
+import { ogrenciKimligiGorunurMu } from '../../lib/sosyal-profil-kimligi.mjs';
 import { gecenSure } from '../../lib/gecen-sure.mjs';
 import { YorumBolumu } from './YorumBolumu';
 import { KisalanGorsel, gorselKisaltilirMi } from './KisalanGorsel';
@@ -157,9 +160,14 @@ export const AkisKarti: React.FC<Props> = ({
   /* 20 Aralık 2026 (kullanıcı tasarımı): ad altında kulüp (sektör) · geçen süre. */
   /* Kulüpte sektör adı her kartta aynı olurdu; orada bölüm yazıyor. */
   const kulupte = paylasim.kitle === 'kulup';
-  const altSatir = [kulupte ? paylasim.yazar.bolumAdi : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), gecenSure(paylasim.olusturmaAni)]
+  /* Resmî hesabın bölümü yazılmıyor (profildeki kural); satırda yalnız zaman kalıyor. */
+  const altSatir = [kulupte ? (ogrenciKimligiGorunurMu(paylasim.yazar.resmiMi) ? paylasim.yazar.bolumAdi : null) : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), gecenSure(paylasim.olusturmaAni)]
     .filter(Boolean)
     .join(' · ');
+
+  /* Günün sorusuna cevapsa: cevap üstte, soru alıntı kartında. */
+  const yanit = sorudanAyir(paylasim.aciklama);
+  const govde = yanit?.cevap ?? paylasim.aciklama ?? '';
 
   const profilAc = () => {
     if (paylasim.yazar.kullaniciAdi) onProfilAc(paylasim.yazar.kullaniciAdi);
@@ -350,9 +358,10 @@ export const AkisKarti: React.FC<Props> = ({
             </span>
           )}
           {paylasim.aciklama && paylasim.gorselSayisi === 0 && (
-            <p className={`whitespace-pre-line break-words text-gray-900 ${yazili && paylasim.aciklama.length <= KISA_YAZI ? 'text-[19px] leading-snug' : `text-[17px] leading-relaxed${tk('max-lg:text-base max-lg:leading-normal')}`}`}>{paylasim.aciklama}</p>
+            <p className={`whitespace-pre-line break-words text-gray-900 ${yazili && govde.length <= KISA_YAZI ? 'text-[19px] leading-snug' : `text-[17px] leading-relaxed${tk('max-lg:text-base max-lg:leading-normal')}`}`}>{govde}</p>
           )}
-          {paylasim.aciklama && paylasim.gorselSayisi > 0 && <PaylasimAciklamasi metin={paylasim.aciklama} />}
+          {yanit && paylasim.gorselSayisi === 0 && <SoruAlintisi soru={yanit.soru} onProfilAc={onProfilAc} />}
+          {paylasim.aciklama && paylasim.gorselSayisi > 0 && <PaylasimAciklamasi metin={paylasim.aciklama} onProfilAc={onProfilAc} />}
         </div>
       )}
       {paylasim.gorselSayisi > 0 && (

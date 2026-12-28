@@ -12,6 +12,8 @@ import {
 } from './renk';
 import { SOSYAL_PAYLASIM_KOVASI } from '../lib/queries/sosyal';
 import { useGorselAdresleri } from '../components/sosyal/useGorselAdresleri';
+import { SoruAlintisi } from '../components/sosyal/SoruAlintisi';
+import { sorudanAyir } from '../lib/gunun-sorusu.mjs';
 import { tarihMetni } from '../lib/tarih.mjs';
 import type { AdayPaylasimi } from '../lib/sirket-veri';
 
@@ -169,6 +171,7 @@ const Goruntuleyici: React.FC<{
 
   if (!gorsel) return null;
 
+  const yanit = sorudanAyir(gorsel.aciklama);
   const tarih = tarihMetni(gorsel.tarih);
   const sayac = `Görsel ${sira + 1} / ${gorseller.length}`;
 
@@ -222,9 +225,10 @@ const Goruntuleyici: React.FC<{
         </div>
 
         <div className="mx-auto w-full max-w-3xl space-y-2">
+          {yanit && <SoruAlintisi soru={yanit.soru} dar />}
           {(gorsel.aciklama || tarih) && (
             <p className="max-h-24 overflow-y-auto break-words text-sm leading-relaxed text-white/90">
-              {gorsel.aciklama}
+              {yanit?.cevap ?? gorsel.aciklama}
               {gorsel.aciklama && tarih ? ' · ' : ''}
               {tarih && <span className="text-white/70">{tarih}</span>}
             </p>
@@ -423,6 +427,7 @@ export const AdayPaylasimlari: React.FC<{
             const medya = Array.isArray(p.medya) ? p.medya.filter((m) => m && m.yol) : [];
             const kapak = medya[0];
             const adres = kapakAdresi(kapak?.yol);
+            const yanit = sorudanAyir(p.aciklama);
             const tarih = tarihMetni(p.tarih);
             const ilkSira = gorseller.findIndex((g) => g.paylasimId === p.id);
             const icerik = (
@@ -440,9 +445,10 @@ export const AdayPaylasimlari: React.FC<{
                 </span>
                 {p.aciklama && (
                   <span className="line-clamp-3 block break-words text-left text-[13px] leading-snug text-gray-900">
-                    {p.aciklama}
+                    {yanit?.cevap ?? p.aciklama}
                   </span>
                 )}
+                {yanit && <SoruAlintisi soru={yanit.soru} dar />}
                 <span className="block text-left text-[11px] text-gray-600">
                   {[tarih, medya.length > 1 ? `${medya.length} görsel` : null].filter(Boolean).join(' · ')}
                 </span>

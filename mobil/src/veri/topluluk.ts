@@ -644,13 +644,13 @@ export function kulupteYazabilirMi(p: Partial<KendiSosyalProfilim> | null): bool
 }
 
 /**
- * Kulübe katılma düğmesi çizilir mi (web'in katilabilirMi'si): şirket ve
- * resmî hesapta hayır. `undefined` (profil daha okunmadı) da hayır: düğme
+ * Kulübe katılma düğmesi çizilir mi (web'in katilabilirMi'si): şirkette
+ * hayır, resmî hesapta evet (28 Aralık 2026, kullanıcı kararı). `undefined` (profil daha okunmadı) da hayır: düğme
  * görünüp kaybolurdu. Profili olmayan ya da okunamayan (null) öğrencide
  * evet; kararı sunucu veriyor ve reddi cümleyle dönüyor.
  */
 export function kulubeKatilabilirMi(rol: string | null, p: KendiSosyalProfilim | null | undefined): boolean {
-  return rol !== 'company' && p !== undefined && !p?.resmiMi && !p?.sirketId;
+  return rol !== 'company' && p !== undefined && !p?.sirketId;
 }
 
 /* ------------------------------------------------------ paylaşım oluştur */
@@ -1115,7 +1115,9 @@ export interface KulupUyesi {
   kullaniciAdi: string;
   gorunenAd: string | null;
   avatarYolu: string | null;
+  /** Resmî hesapta hep null: öğrenci kimliği orada çizilmiyor (web). */
   bolumEtiketi: string | null;
+  resmiMi: boolean;
   kurucuMu: boolean;
 }
 
@@ -1135,7 +1137,7 @@ export async function kulupUyeleriGetir(kulupId: string, istemci: SupabaseClient
   const idler = ((uyeler ?? []) as any[]).map((u) => String(u.profile_id));
   if (!idler.length) return [];
   const [{ data: profiller, error: profilHatasi }, { data: kurucular }] = await Promise.all([
-    istemci.from('social_profiles').select('profile_id, username, gorunen_ad, avatar_path, bolum_etiketi').in('profile_id', idler),
+    istemci.from('social_profiles').select('profile_id, username, gorunen_ad, avatar_path, bolum_etiketi, resmi_mi').in('profile_id', idler),
     istemci.from('kurucu_uyeler').select('profile_id').eq('sector_id', kulupId),
   ]);
   if (profilHatasi) throw genelHata('Üyeler alınamadı', profilHatasi);
@@ -1145,7 +1147,7 @@ export async function kulupUyeleriGetir(kulupId: string, istemci: SupabaseClient
     const p = harita.get(id);
     /* Profili okunamayan üye satırı çizilmiyor: ad uydurulmaz (web). */
     if (!p?.username) return [];
-    return [{ profilId: id, kullaniciAdi: p.username, gorunenAd: p.gorunen_ad ?? null, avatarYolu: p.avatar_path ?? null, bolumEtiketi: p.bolum_etiketi ?? null, kurucuMu: kurucuSeti.has(id) }];
+    return [{ profilId: id, kullaniciAdi: p.username, gorunenAd: p.gorunen_ad ?? null, avatarYolu: p.avatar_path ?? null, bolumEtiketi: p.resmi_mi === true ? null : (p.bolum_etiketi ?? null), resmiMi: p.resmi_mi === true, kurucuMu: kurucuSeti.has(id) }];
   });
 }
 
