@@ -665,14 +665,14 @@ export const SohbetEkrani: React.FC<{
                         zeminde ~4.4:1, blue-100 mavi-600 zeminde eşiğin altında
                         (hesaplandı); gray-600 ~6.9:1, beyaz ~5.2:1.
                       */}
-                      <p className={`mt-0.5 text-right text-[11px] ${benim ? 'text-white' : 'text-gray-600'}`}>
+                      <p className={`mt-0.5 text-right text-[13px] ${benim ? 'text-white' : 'text-gray-600'}`}>
                         <time dateTime={m.olusturmaAni}>{saatMetni(m.olusturmaAni)}</time>
                       </p>
                     </div>
                     {!benim && <MesajEylemMenusu kullaniciId={benId} mesajId={m.id} />}
                   </div>
                   {goruldu && sonKendi?.id === m.id && (
-                    <p className="mt-0.5 pr-1 text-right text-[11px] font-semibold text-gray-500">Görüldü</p>
+                    <p className="mt-0.5 pr-1 text-right text-[13px] font-semibold text-gray-500">Görüldü</p>
                   )}
                 </li>
               );

@@ -80,13 +80,14 @@ test('Alanım ve Keşfet telefonda Bağlantılar sayfasının başında; üst ç
   assert.match(AGIM, /onNavigate\('\/agim\/baglantilar'\)\}\s*aria-label="Bildirimler"/);
 });
 
-test('sıkı paylaşım kutusu Topluluk ve kendi profilinde, yalnız telefonda; metin varken kimin göreceği hep yazıyor', () => {
+test('sıkı paylaşım kutusu kendi profilinde, yalnız telefonda; Topluluk akışında sade kutu; metin varken kimin göreceği hep yazıyor', () => {
   const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
   assert.match(kutu, /const secimlerGorunur = !siki \|\| acildi \|\| metin\.length > 0;/);
   assert.match(kutu, /onFocus=\{\(\) => setAcildi\(true\)\}/);
   assert.match(kutu, /\{secimlerGorunur && \(\s*<div className="flex items-center gap-1\.5">\s*\{secimler\}\s*\{paylasDugmesi\}/);
   assert.match(kutu, /\{secimlerGorunur && gorunurluk\}/);
-  assert.equal(AGIM.match(/^\s+siki$/gm)?.length, 1);
+  assert.equal(AGIM.match(/^\s+sade$/gm)?.length, 1);
+  assert.match(kutu, /\{acik \? \(\s*<>\s*\{gorunurluk\}/);
   /* 23 Aralık 2026: profil aynı kutuyu kullanıyor, tek örnek; kulüp sayfası eski hâlinde. */
   const profil = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
   assert.match(profil, /siki=\{!genisEkran\}/);

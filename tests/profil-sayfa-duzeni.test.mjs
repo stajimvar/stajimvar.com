@@ -100,8 +100,8 @@ test('/profil/:ad ve şirket sayfası aynı kapta; yan sütun BAKAN için, oturu
 
 test('Ağım değişmedi: kendi yan sütununu kendi iskeletinde çiziyor', () => {
   assert.doesNotMatch(agim, /ProfilSayfaDuzeni/);
-  /* Faz C: eski alan önerisi kapalı (sektorId null), öneriler mesleki alandan. */
-  assert.match(agim, /<AgimYanSutun kullaniciId=\{kullaniciId\} sektorId=\{null\} onNavigate=\{onNavigate\} \/>/);
+  /* 28 Aralık 2026: ilan ve rehber sütunu Topluluk'tan kalktı, yalnız profilde. */
+  assert.doesNotMatch(agim, /AgimYanSutun/);
   /* 19 Aralık 2026: iki öneri kartı tek "Tanıyor olabileceğin kişiler" kartında (Keşfet'e gider). */
   assert.match(agim, /<TaniyorOlabilecegin veri=\{alanVerisi\} benId=\{kullaniciId\} onNavigate=\{onNavigate\} \/>/);
 });

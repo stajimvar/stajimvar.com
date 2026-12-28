@@ -10,9 +10,9 @@ test('Topluluk: telefonda ikinci paylaşımdan sonra tanışabileceğin kişiler
   assert.match(agim, /const mobilOneriler = !genisEkran && bolum === 'akis' \? \(\s*<OneriSeridi/);
   assert.match(agim, /\{sira === Math\.min\(1, gosterilenAkis\.length - 1\) && mobilOneriler\}/);
   /* Kulüpler şeritle yığılmıyor: beşinciden sonra ya da akış kısaysa sayfanın sonunda. */
-  assert.match(agim, /const kulupSirasi = 4;/);
-  assert.match(agim, /\{sira === kulupSirasi && mobilKulupler\}/);
-  assert.match(agim, /bolum !== 'kesfet' && !kuluplerAkista && mobilKulupler && <div className="pt-3">\{mobilKulupler\}<\/div>\}/);
+  assert.match(agim, /const kulupSirasi = genisEkran \? 0 : 4;/);
+  assert.match(agim, /\{sira === kulupSirasi && kulupSatiri\}/);
+  assert.match(agim, /bolum !== 'kesfet' && !kuluplerAkista && kulupSatiri && <div className="pt-3">\{kulupSatiri\}<\/div>\}/);
 });
 
 test('Profiller: geniş ekran altında "Hakkında" sekmesi sağ sütun kartlarını gösteriyor', () => {

@@ -71,7 +71,9 @@ test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, p
   assert.match(agim, /<MesajKutusuDugmesi onNavigate=\{onNavigate\}/);
   assert.match(agim, /useTakipListesi\(takipEttiklerimiGetir/);
   assert.match(agim, /<BaglantiSeridi/);
-  assert.ok((agim.match(/<YaziPaylasimKutusu/g) ?? []).length >= 2, 'geniş ve telefon girişleri');
+  /* 28 Aralık 2026: tek örnek; haftanın sorusu gizli bir kopyaya yazılmasın. */
+  assert.equal((agim.match(/<YaziPaylasimKutusu/g) ?? []).length, 1);
+  assert.match(agim, /\(bolum === 'akis' \|\| !genisEkran\) && \(/);
   assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/);
 });
 

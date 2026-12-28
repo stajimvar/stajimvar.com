@@ -580,11 +580,13 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
  *
  *   · AD: "Tanıyor olabileceğin" değil — bu kişileri tanıdığın bilinmiyor,
  *     liste alana göre. "Tanışabileceğin" bunu dürüstçe söylüyor.
- *   · Her satırda "Bağlantı kur" düğmesi (baglantiKur); gönderilince satır
+ *   · 28 Aralık 2026 (kullanıcı tasarımı): dört kişi, düğme "Bağlan". Sütun
+ *     yapışkan ve üstünde haftanın sorusu var; kısa ekranda alta taşmasın.
+ *   · Her satırda bağlantı düğmesi (baglantiKur); gönderilince satır
  *     "İstek gönderildi" olur. Sunucu reddederse cümlesi satırda.
  *   · Boşken de çiziliyor: Keşfet'in tek kapısı; uydurma kişi yok.
  */
-export const TANIYOR_OLABILECEGIN_SINIRI = 5;
+export const TANIYOR_OLABILECEGIN_SINIRI = 4;
 const PROFILDE_ONERI_SINIRI = 3;
 
 type OneriKisisi = AlanUyesi & { altSatir: string };
@@ -630,14 +632,14 @@ const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol
     <li className="py-1.5">
       <div className="flex items-center gap-3">
         <a href={yol} onClick={gitme(onNavigate, yol)} className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl ${ODAK_HALKASI}`}>
-          <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-10 w-10 shrink-0 rounded-full text-sm" />
+          <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-11 w-11 shrink-0 rounded-full text-sm" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold text-gray-900">{ad}</span>
-            <span className="block truncate text-xs text-gray-600">{kisi.altSatir}</span>
+            <span className="block truncate text-[13px] text-gray-600">{kisi.altSatir}</span>
           </span>
         </a>
         {durum === 'gonderildi' ? (
-          <span className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-gray-100 px-3 text-xs font-bold text-gray-600">
+          <span className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-gray-100 px-3 text-[13px] font-bold text-gray-600">
             <Clock aria-hidden className="h-3.5 w-3.5" /> İstek gönderildi
           </span>
         ) : (
@@ -646,14 +648,14 @@ const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol
             onClick={() => void gonder()}
             disabled={durum === 'gonderiliyor'}
             aria-label={`${ad} ile bağlantı kur`}
-            className={`inline-flex ${profilde ? 'min-h-11' : 'min-h-9'} shrink-0 cursor-pointer items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
+            className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full border bg-blue-50 ${profilde ? 'border-blue-200 px-3 text-xs' : 'border-blue-50 px-4 text-sm'} font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
           >
-            <UserPlus aria-hidden className="h-3.5 w-3.5" />
-            {durum === 'gonderiliyor' ? 'Gönderiliyor…' : profilde ? 'Bağlan' : 'Bağlantı kur'}
+            {profilde && <UserPlus aria-hidden className="h-3.5 w-3.5" />}
+            {durum === 'gonderiliyor' ? 'Gönderiliyor…' : 'Bağlan'}
           </button>
         )}
       </div>
-      {hataMetni && <p role="alert" className="mt-1 pl-[52px] text-xs text-rose-700">{hataMetni}</p>}
+      {hataMetni && <p role="alert" className="mt-1 pl-14 text-[13px] text-rose-700">{hataMetni}</p>}
     </li>
   );
 };
@@ -677,23 +679,23 @@ export const TaniyorOlabilecegin: React.FC<{
       className={profilde ? 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm' : 'rounded-2xl border border-gray-200 bg-white p-4'}
       aria-labelledby="tanisabilecegin"
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className={`flex justify-between gap-2 ${profilde ? 'items-start' : 'items-center'}`}>
         <div className="min-w-0">
-          <h2 id="tanisabilecegin" className={`${profilde ? 'text-lg' : 'text-sm'} font-extrabold text-gray-900`}>
+          <h2 id="tanisabilecegin" className={`${profilde ? 'text-lg' : 'text-[17px]'} font-extrabold text-gray-900`}>
             {profilde ? 'Tanıyor olabileceğin kişiler' : 'Tanışabileceğin kişiler'}
           </h2>
-          <p className="mt-0.5 text-xs text-gray-500">Alanından ve ilişkili alanlardan</p>
+          {profilde && <p className="mt-0.5 text-xs text-gray-500">Alanından ve ilişkili alanlardan</p>}
         </div>
         <a
           href="/agim/kesfet"
           onClick={gitme(onNavigate, '/agim/kesfet')}
-          className={`inline-flex ${profilde ? 'min-h-11' : 'min-h-9'} shrink-0 items-center text-xs font-bold text-blue-700 hover:text-blue-800`}
+          className={`inline-flex min-h-11 shrink-0 items-center ${profilde ? 'text-xs' : 'text-sm'} font-bold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}
         >
-          Tümünü gör
+          {profilde ? 'Tümünü gör' : 'Tümü'}
         </a>
       </div>
       {kisiler.length > 0 ? (
-        <ul className="mt-2 divide-y divide-gray-100">
+        <ul className={profilde ? 'mt-2 divide-y divide-gray-100' : 'mt-1'}>
           {kisiler.map((k) => (
             <OneriSatiri key={k.profilId} kisi={k} benId={benId} onNavigate={onNavigate} profilde={profilde} />
           ))}
@@ -702,7 +704,7 @@ export const TaniyorOlabilecegin: React.FC<{
         /* Sorgu sürerken "kimse yok" denmiyor. */
         <div aria-busy="true" className="mt-2 h-40 animate-pulse rounded-xl bg-gray-100" />
       ) : (
-        <p className="mt-2 text-xs leading-relaxed text-gray-600">
+        <p className="mt-2 text-sm leading-relaxed text-gray-600">
           Şu an bağlantı isteği gönderebileceğin yeni kişi yok. İlişkili alanlara Keşfet’ten bakabilirsin.
         </p>
       )}
@@ -729,7 +731,7 @@ const OneriKarti: React.FC<{
       <a href={yol} onClick={gitme(onNavigate, yol)} className={`flex w-full min-w-0 flex-col items-center rounded-xl ${ODAK_HALKASI}`}>
         <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-28 w-28 shrink-0 rounded-full text-3xl" />
         <span className="mt-3 block h-5 w-full truncate text-sm font-bold leading-5 text-gray-900">{ad}</span>
-        <span className="block h-4 w-full truncate text-xs leading-4 text-gray-600">{kisi.altSatir}</span>
+        <span className="block h-4 w-full truncate text-[13px] leading-4 text-gray-600">{kisi.altSatir}</span>
       </a>
       {durum === 'gonderildi' ? (
         <span className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gray-100 text-sm font-bold text-gray-600">
