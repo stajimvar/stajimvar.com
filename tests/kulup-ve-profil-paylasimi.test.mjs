@@ -51,9 +51,8 @@ test('kulüp akışı yalnız kulüp paylaşımı; arşivlenen ve kaldırılan y
   assert.match(k, /\.lt\('created_at', secenek\.oncesi\)/);
 });
 
-test('profil listesi ve alan sayısı kulüp paylaşımını almıyor', () => {
+test('profil listesi kulüp paylaşımını almıyor', () => {
   assert.match(islev('paylasimlariGetir'), /\.neq\('kitle', 'kulup'\)/);
-  assert.match(oku('src/lib/queries/mesleki-alan.ts'), /alanPaylasimSayilari[\s\S]*?\.neq\('kitle', 'kulup'\)/);
 });
 
 test('tanınmayan kitle başka bir kitle sanılmıyor', () => {

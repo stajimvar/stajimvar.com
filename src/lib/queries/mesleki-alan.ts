@@ -144,27 +144,6 @@ export async function alanUyeleri(alanIdleri: string[]): Promise<Map<string, Ala
 }
 
 /**
- * Alan üyelerinin GÖREBİLDİĞİN yayındaki paylaşım sayısı: toplam ve son 30 gün.
- * Sayıyı sunucu veriyor (`count: exact`, RLS'ten geçerek); istemci saymıyor.
- */
-export async function alanPaylasimSayilari(uyeIdleri: string[]): Promise<{ toplam: number; son30: number }> {
-  if (uyeIdleri.length === 0) return { toplam: 0, son30: 0 };
-  const sorgu = () =>
-    db
-      .from('posts')
-      .select('id', { count: 'exact', head: true })
-      .in('author_id', uyeIdleri)
-      .eq('durum', 'hazir')
-      /* Ortak kulüpteki yazılar alan sayısına girmiyor: alan ekranında görünmüyorlar. */
-      .neq('kitle', 'kulup')
-      .is('archived_at', null);
-  const otuzGunOnce = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const [t, s] = await Promise.all([sorgu(), sorgu().gte('created_at', otuzGunOnce)]);
-  if (t.error || s.error) throw new Error('Paylaşım sayısı alınamadı');
-  return { toplam: t.count ?? 0, son30: s.count ?? 0 };
-}
-
-/**
  * Bağlantı önerileri: hariç tutulanlar (kendin, bağlantıların, bekleyen
  * isteklerin) çıkarılıyor, kalanlar sunucunun bağlantı kuralına
  * soruluyor ve yalnız istek atılabilenler dönüyor. En çok `adet` kişi.

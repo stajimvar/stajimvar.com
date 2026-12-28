@@ -82,7 +82,20 @@ test('Üyeler tek sayfa: /agim/kesfet de onu açıyor; paylaşım kutusu, akış
   assert.match(AGIM, /\{bolum === 'akis' && !kulupBekleniyor && \(/);
   assert.match(AGIM, /bolum === 'akis' && takipBlogu/);
   assert.doesNotMatch(AGIM, /Alanının paylaşımları/);
+  /* Bağlantı şeridi akışta başta, Üyeler'de kendi alanının üyelerinden sonra. */
+  assert.match(AGIM, /\{bolum === 'akis' && <div [^>]*>\{baglantiSeridi\}<\/div>\}/);
+  assert.match(AGIM, /<AlanimUyeleri [^>]*\/>\s*<\/div>\s*\{!uyelerOkunuyor && <div [^>]*>\{baglantiSeridi\}<\/div>\}\s*\{!uyelerOkunuyor && <IliskiliAlanlarKesfi /);
   for (const y of ['AgimSayfasi', 'BaglantiSeridi', 'BaglantilarSayfasi', 'MeslekiAlanParcalari', 'ToplulukMenusu']) {
     assert.doesNotMatch(oku(`${S}${y}.tsx`), /agim\/kesfet/, y);
   }
+});
+
+test('alan bilgisi tek satır: ad kesilmiyor, iskelet aynı boyda, seçilen alan değiştirilebiliyor', () => {
+  const p = oku(`${S}MeslekiAlanParcalari.tsx`);
+  const satir = p.slice(p.indexOf('<div data-mesleki-alan-satiri>'), p.indexOf('const ListeIskeleti'));
+  assert.match(satir, /Mesleki alanın: <span [^>]*>\{veri\.alan\.ad\}<\/span>/);
+  assert.doesNotMatch(satir, /truncate|line-clamp/);
+  assert.match(satir, /flex min-h-11 items-center/);
+  assert.match(p, /<div aria-busy="true" className="flex h-11 items-center">/);
+  assert.match(satir, /aria-label="Alanımı değiştir"/);
 });

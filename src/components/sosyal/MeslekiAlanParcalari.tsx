@@ -1,9 +1,8 @@
 import React from 'react';
-import { ChevronDown, Clock, Compass, FileText, Link2, UserCheck, UserPlus, Users } from 'lucide-react';
+import { ChevronDown, Clock, Compass, UserCheck, UserPlus } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import {
-  alanPaylasimSayilari,
   alanUyeleri,
   iliskiliAlanlar,
   profilinMeslekiAlani,
@@ -30,8 +29,7 @@ import {
  * MESLEKİ ALAN PARÇALARI — Topluluk'un 45 alanlı görünümü (Faz C, 8 Aralık 2026)
  *
  * Her sayı veritabanından: üye = yayındaki öğrenci profili (görebildiğin
- * kadarı), paylaşım = görebildiğin yayındaki paylaşım (sunucu sayıyor),
- * ilişkili alan = 84 ilişkiden bu alana düşenler. Veri gelmezse sayı
+ * kadarı), ilişkili alan = 84 ilişkiden bu alana düşenler. Veri gelmezse sayı
  * yerine "alınamadı" yazıyor; tahmin ya da örnek sayı yok.
  */
 
@@ -44,9 +42,6 @@ export interface MeslekiAlanVerisi {
   kaynak: AlanKaynagi | null;
   iliskiler: IliskiliAlan[];
   uyeler: Map<string, AlanUyesi[]>;
-  paylasim: { toplam: number; son30: number } | null;
-  /** Sayı ayrı geliyor: "henüz okunmadı" ile "alınamadı" farklı. */
-  paylasimDurumu: AlanDurumu;
   /** İlişkili alanlar ve üyeleri okundu mu (kart onları beklemiyor). */
   iliskiHazir: boolean;
   oneriAyni: AlanUyesi[];
@@ -61,8 +56,6 @@ const BOS: MeslekiAlanVerisi = {
   kaynak: null,
   iliskiler: [],
   uyeler: new Map(),
-  paylasim: null,
-  paylasimDurumu: 'yukleniyor',
   iliskiHazir: false,
   oneriAyni: [],
   oneriIliskili: [],
@@ -123,11 +116,7 @@ export function useMeslekiAlan(
         }
         /* İki kol birbirini beklemiyor: kendi alanın (kart) ve ilişkili alanlar (Üyeler, öneri). */
         const kendiAlani = alanUyeleri([alan.id]).then((kendi) => {
-          const benimkiler = kendi.get(alan.id) ?? [];
           yaz({ durum: 'hazir', alan, kaynak: bulunan?.kaynak ?? null, uyeler: kendi });
-          void alanPaylasimSayilari(benimkiler.map((u) => u.profilId))
-            .then((paylasim) => yaz({ paylasim, paylasimDurumu: 'hazir' }))
-            .catch(() => yaz({ paylasimDurumu: 'hata' }));
           return kendi;
         });
         const iliskili = iliskiliAlanlar(alan.id).then(async (iliskiler) => ({
@@ -203,20 +192,12 @@ function gitme(onNavigate: (yol: string) => void, yol: string) {
 
 const sayiBicimi = new Intl.NumberFormat('tr-TR');
 
-const Istatistik: React.FC<{ ikon: React.ReactNode; deger: string; etiket: string }> = ({ ikon, deger, etiket }) => (
-  <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-white/70 px-3 py-2.5 ring-1 ring-blue-100">
-    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600/10 text-blue-700">
-      {ikon}
-    </span>
-    <span className="min-w-0">
-      <span className="block text-base font-extrabold leading-5 text-slate-900">{deger}</span>
-      <span className="block truncate text-[13px] font-semibold text-slate-600">{etiket}</span>
-    </span>
-  </div>
-);
-
 /**
- * Orta sütunun başı: kullanıcının mesleki alanı ve gerçek sayılar.
+ * Üyeler sayfasının telefondaki başı: kullanıcının mesleki alanı, tek satır.
+ *
+ * Sayılı kart kalktı (28 Aralık 2026, kullanıcı isteği): 390 pikselde ilk üye
+ * 677. piksele iniyordu. Üye sayısı hemen alttaki listenin başlığında, ilişkili
+ * alan sayısı ikinci bölümde yazıyor. Alanı olmayanda tamamlama kartı duruyor.
  */
 export const MeslekiAlanKarti: React.FC<{
   veri: MeslekiAlanVerisi;
@@ -229,8 +210,12 @@ export const MeslekiAlanKarti: React.FC<{
 }> = ({ veri, bolumVar, onNavigate, kullaniciId = null, bolumId = null, onAlanDegisti }) => {
   const [degistiriliyor, setDegistiriliyor] = React.useState(false);
   if (veri.durum === 'yukleniyor') {
-    /* Yalnız telefon ve tablette çiziliyor (Üyeler); boy oradaki kartın boyu. */
-    return <div aria-busy="true" className="h-[375px] animate-pulse rounded-2xl bg-blue-50/70 sm:h-[202px]" />;
+    /* Yalnız telefon ve tablette çiziliyor (Üyeler); boy satırın boyu, iki satıra saran adda da aynı. */
+    return (
+      <div aria-busy="true" className="flex h-11 items-center">
+        <span className="h-4 w-56 animate-pulse rounded bg-gray-200" />
+      </div>
+    );
   }
   if (veri.durum === 'hata') {
     return (
@@ -264,66 +249,40 @@ export const MeslekiAlanKarti: React.FC<{
       </section>
     );
   }
-  const uyeSayisi = veri.uyeler.get(veri.alan.id)?.length ?? 0;
+  const degistirebilir = veri.kaynak === 'secim' && Boolean(onAlanDegisti);
   return (
-    <section
-      aria-labelledby="mesleki-alan-baslik"
-      className="overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-blue-50/60 p-4 sm:p-5"
-    >
-      <p className="text-[13px] font-bold uppercase tracking-wider text-blue-700">Mesleki alanın</p>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 id="mesleki-alan-baslik" className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-          {veri.alan.ad}
-        </h2>
-        <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[13px] font-bold text-white">
-          {veri.alan.ustKategoriAdi}
-        </span>
+    <div data-mesleki-alan-satiri>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <p className="min-w-0 break-words text-sm leading-5 text-slate-700">
+          Mesleki alanın: <span className="font-bold text-slate-900">{veri.alan.ad}</span>
+        </p>
+        {degistirebilir && !degistiriliyor && (
+          <button
+            type="button"
+            onClick={() => setDegistiriliyor(true)}
+            aria-label="Alanımı değiştir"
+            className={`inline-flex min-h-11 shrink-0 cursor-pointer max-sm:-mr-2 items-center rounded-xl px-2 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}
+          >
+            Değiştir
+          </button>
+        )}
       </div>
-      {veri.alan.kapsam && <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{veri.alan.kapsam}</p>}
-      {veri.kaynak === 'secim' && (
-        <div className="mt-2 space-y-2">
+      {degistirebilir && degistiriliyor && (
+        <div className="mb-2 space-y-2 rounded-2xl border border-gray-200 bg-white p-3">
           <p className="text-[13px] text-slate-600">
             Bölümün ortak bir program; bu alanı sen seçtin. Değişiklik 30 günde bir yapılabilir.
-            {!degistiriliyor && onAlanDegisti && (
-              <button
-                type="button"
-                onClick={() => setDegistiriliyor(true)}
-                className={`ml-2 cursor-pointer rounded font-bold text-blue-700 underline-offset-2 hover:underline ${ODAK_HALKASI}`}
-              >
-                Alanımı değiştir
-              </button>
-            )}
           </p>
-          {degistiriliyor && onAlanDegisti && (
-            <div className="rounded-xl bg-white p-3 ring-1 ring-blue-100">
-              <MeslekiAlanSecici
-                mevcutSlug={veri.alan.slug}
-                onKaydedildi={() => {
-                  setDegistiriliyor(false);
-                  onAlanDegisti();
-                }}
-                onVazgec={() => setDegistiriliyor(false)}
-              />
-            </div>
-          )}
+          <MeslekiAlanSecici
+            mevcutSlug={veri.alan.slug}
+            onKaydedildi={() => {
+              setDegistiriliyor(false);
+              onAlanDegisti?.();
+            }}
+            onVazgec={() => setDegistiriliyor(false)}
+          />
         </div>
       )}
-      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <Istatistik ikon={<Users className="h-4 w-4" />} deger={sayiBicimi.format(uyeSayisi)} etiket="öğrenci (yayında profil)" />
-        <Istatistik
-          ikon={<FileText className="h-4 w-4" />}
-          deger={veri.paylasim ? sayiBicimi.format(veri.paylasim.toplam) : veri.paylasimDurumu === 'yukleniyor' ? '…' : '—'}
-          etiket={
-            veri.paylasim
-              ? `paylaşım · son 30 gün ${sayiBicimi.format(veri.paylasim.son30)}`
-              : veri.paylasimDurumu === 'yukleniyor'
-                ? 'paylaşım'
-                : 'paylaşım sayısı alınamadı'
-          }
-        />
-        <Istatistik ikon={<Link2 className="h-4 w-4" />} deger={veri.iliskiHazir ? sayiBicimi.format(veri.iliskiler.length) : '…'} etiket="ilişkili alan" />
-      </div>
-    </section>
+    </div>
   );
 };
 

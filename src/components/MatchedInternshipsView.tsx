@@ -4152,10 +4152,11 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           <>
           {/*
             /staj-ilanlari MASAÜSTÜ ÜST BÖLÜMÜ (22 Aralık 2026 tasarımı):
-            TEK SATIR — bölge hapları, girişli öğrenciye "Sana Uygun", en sağda sıralama
-            (sığmazsa alta sarıyor; 1280 px ve üstünde sayıyla birlikte kendi satırında). Altındaki sayaç satırı
-            kalktı (kullanıcı isteği): sayı hapta ve sağ sütunda zaten yazıyor,
-            burada yalnız ekran okuyucuya kalıyor. Eklenme tarihi ve arama sol
+            EN ÇOK İKİ SATIR — bölge hapları; "Sana Uygun", aramayı kaydet ve
+            sıralama tek grup: hapların yanına sığmıyorsa birlikte alta iniyor.
+            Sıralama kendi satırındayken üstte boş bir satır görünüyordu
+            (28 Aralık 2026, kullanıcı işareti). Görünen sayaç, sayıyı seçili
+            hap yazmıyorsa aynı satırda; ekran okuyucuda hep var. Eklenme tarihi ve arama sol
             panelde. Telefonda şerit (aşağıda) olduğu gibi.
           */}
           {/* `!mb-0`: gizli şeridin ritim boşluğu da eklenince ilk kart 26 piksel aşağıda kalıyordu (ölçüldü). */}
@@ -4191,6 +4192,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   );
                 })}
               </ul>
+              <div className="flex min-w-0 grow flex-wrap items-center justify-end gap-1">
               {uygunHapiVar && (
                 /* Bölge listesinin dışında: bölge seçmiyor, seçili bölgeyi süzüyor. */
                 <button
@@ -4199,7 +4201,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   aria-label="Sana Uygun İlanlar"
                   title="Sana Uygun İlanlar: profilindeki bölüme ya da şehre uyanlar"
                   onClick={() => setUygunSecili((o) => !o)}
-                  className={`inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                  className={`mr-auto inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                     uygunAcik ? 'bg-slate-900 text-white' : 'border border-gray-200 bg-white text-slate-900 shadow-xs hover:bg-gray-50'
                   }`}
                 >
@@ -4207,10 +4209,9 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   Sana Uygun
                 </button>
               )}
-              {/* 430 px'lik sütunda bölge hapları satırı dolduruyor: sayı ve sıralama kendi satırında. */}
-              <div className={yanAyrinti || kaydetSatiriVar ? 'mt-1 flex w-full flex-wrap items-center justify-end gap-1.5' : 'ml-auto flex shrink-0 items-center gap-1.5'}>
-              {yanAyrinti && sonucSayisi !== null && (
-                <p aria-hidden className="mr-auto pl-1 text-sm font-semibold text-slate-700 tabular-nums">
+              {/* Süzgeç ya da şirket seçiliyken haplar sayı yazmıyor; sonuç sayısı yalnız o zaman burada. Profil yetersizken ölçülemiyor, "0 ilan" denmiyor. */}
+              {(bolgeSayi[seciliBolge as IlanBolgesi] ?? null) === null && sonucSayisi !== null && !(uygunAcik && !uygunluk) && (
+                <p aria-hidden className="px-1 text-[13px] font-semibold text-slate-700 tabular-nums">
                   {sonucSayisi.toLocaleString('tr-TR')} ilan
                 </p>
               )}
