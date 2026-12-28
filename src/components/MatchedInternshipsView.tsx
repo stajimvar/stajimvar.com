@@ -38,7 +38,6 @@ import {
   BarChart3,
   LayoutGrid,
   Bookmark,
-  Target,
 } from 'lucide-react';
 import { InternshipListing, StudentProfile, MatchBreakdown, ApplicationRecord } from '../types';
 import { calculateInternshipMatch } from '../utils/matchingEngine';
@@ -4152,11 +4151,11 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
           <>
           {/*
             /staj-ilanlari MASAÜSTÜ ÜST BÖLÜMÜ (22 Aralık 2026 tasarımı):
-            EN ÇOK İKİ SATIR — bölge hapları; "Sana Uygun", aramayı kaydet ve
-            sıralama tek grup: hapların yanına sığmıyorsa birlikte alta iniyor.
-            Sıralama kendi satırındayken üstte boş bir satır görünüyordu
-            (28 Aralık 2026, kullanıcı işareti). Görünen sayaç, sayıyı seçili
-            hap yazmıyorsa aynı satırda; ekran okuyucuda hep var. Eklenme tarihi ve arama sol
+            TEK SATIR (28 Aralık 2026, kullanıcı isteği) — bölge hapları, "Sana
+            Uygun" ve sıralama 430 piksellik sütuna sığsın diye haplarda simge yok,
+            sıralama yalnız simge. Sayılar uzarsa son ikisi birlikte alta sarıyor.
+            Süzgeç seçiliyken sonuç sayısı ve aramayı kaydet ikinci satırda;
+            sayı ekran okuyucuda hep var. Eklenme tarihi ve arama sol
             panelde. Telefonda şerit (aşağıda) olduğu gibi.
           */}
           {/* `!mb-0`: gizli şeridin ritim boşluğu da eklenince ilk kart 26 piksel aşağıda kalıyordu (ölçüldü). */}
@@ -4175,12 +4174,10 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                         aria-pressed={aktif}
                         aria-label={sayi === null ? ad : `${ad}, ${sayi} ilan`}
                         onClick={() => bolgeSec(b.id)}
-                        className={`inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                        className={`inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                           aktif ? 'bg-slate-900 text-white' : 'border border-gray-200 bg-white text-slate-900 shadow-xs hover:bg-gray-50'
                         }`}
                       >
-                        {b.id === 'turkiye' && <span className="[&>svg]:h-4 [&>svg]:w-4"><TurkiyeBayragi /></span>}
-                        {b.id === 'yurtdisi' && <Globe aria-hidden className="h-4 w-4" />}
                         {ad}
                         {sayi !== null && (
                           <span aria-hidden className="text-xs tabular-nums">
@@ -4201,15 +4198,45 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   aria-label="Sana Uygun İlanlar"
                   title="Sana Uygun İlanlar: profilindeki bölüme ya da şehre uyanlar"
                   onClick={() => setUygunSecili((o) => !o)}
-                  className={`mr-auto inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                  className={`mr-auto inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                     uygunAcik ? 'bg-slate-900 text-white' : 'border border-gray-200 bg-white text-slate-900 shadow-xs hover:bg-gray-50'
                   }`}
                 >
-                  <Target aria-hidden className={`h-4 w-4 shrink-0 ${uygunAcik ? '' : 'text-blue-600'}`} />
                   Sana Uygun
                 </button>
               )}
-              {/* Süzgeç ya da şirket seçiliyken haplar sayı yazmıyor; sonuç sayısı yalnız o zaman burada. Profil yetersizken ölçülemiyor, "0 ilan" denmiyor. */}
+              {/*
+                YALNIZ SİMGE: seçili sıralamanın yazısı satırı ikiye bölüyordu. Hangi
+                sıralamanın seçili olduğu `title`da ve etikette; varsayılan dışındaki
+                mavi. Üstteki `select` saydam ama gerçek (klavye, ekran okuyucu ve
+                sistem listesi aynı).
+              */}
+              <div
+                className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border shadow-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 ${
+                  sortBy === VARSAYILAN_SIRALAMA ? 'border-gray-200 bg-white text-slate-800' : 'border-blue-600 bg-blue-50 text-blue-700'
+                }`}
+              >
+                <label htmlFor="ilan-siralama-genis" className="sr-only">
+                  {`Sırala: ${SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.kisa}`}
+                </label>
+                <ArrowUpDown aria-hidden className="h-4 w-4" />
+                <select
+                  id="ilan-siralama-genis"
+                  value={sortBy}
+                  onChange={(e) => siralamaDegistir(e.target.value)}
+                  title={`Sırala: ${SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.kisa}`}
+                  className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                >
+                  {SIRALAMA_SECENEKLERI.map((x) => (
+                    <option key={x.deger} value={x.deger} className="text-slate-900">
+                      {x.etiket}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              </div>
+              <div className="flex w-full flex-wrap items-center justify-end gap-1 empty:hidden">
+              {/* Süzgeç ya da şirket seçiliyken haplar sayı yazmıyor; sonuç sayısı yalnız o zaman bu satırda. Profil yetersizken ölçülemiyor, "0 ilan" denmiyor. */}
               {(bolgeSayi[seciliBolge as IlanBolgesi] ?? null) === null && sonucSayisi !== null && !(uygunAcik && !uygunluk) && (
                 <p aria-hidden className="px-1 text-[13px] font-semibold text-slate-700 tabular-nums">
                   {sonucSayisi.toLocaleString('tr-TR')} ilan
@@ -4226,32 +4253,6 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   onNavigate={onNavigate}
                 />
               )}
-              {/*
-                Genişliği SEÇİLİ seçeneğin yazısı belirliyor: çıplak `select`
-                en uzun seçenek kadar yer kaplıyor ve satırı ikiye bölüyordu.
-                Görünen yazı `span` ve kısa ad; tam ad listede ve `title`da; üstündeki `select` saydam ama gerçek
-                (klavye, ekran okuyucu ve sistem listesi aynı).
-              */}
-              <div className="relative inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-2xl border border-gray-200 bg-white px-2.5 text-[13px] font-semibold text-slate-900 shadow-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600">
-                <label htmlFor="ilan-siralama-genis" className="sr-only">
-                  İlanları sırala
-                </label>
-                <ArrowUpDown aria-hidden className="h-4 w-4 shrink-0 text-slate-800" />
-                <span aria-hidden>{SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.kisa}</span>
-                <select
-                  id="ilan-siralama-genis"
-                  value={sortBy}
-                  onChange={(e) => siralamaDegistir(e.target.value)}
-                  title={SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.etiket}
-                  className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
-                >
-                  {SIRALAMA_SECENEKLERI.map((x) => (
-                    <option key={x.deger} value={x.deger} className="text-slate-900">
-                      {x.etiket}
-                    </option>
-                  ))}
-                </select>
-              </div>
               </div>
             </div>
           </div>
