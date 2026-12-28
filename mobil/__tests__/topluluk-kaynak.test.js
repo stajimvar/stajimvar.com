@@ -222,7 +222,7 @@ test('kulüpler: üye sayısı yok, kurallar web ile aynı, katıl/ayrıl duruyo
   expect(k).toMatch(/toplulugaKatil\(t\.sektorId\)/);
   const web = readFileSync(join(__dirname, '..', '..', 'src/components/sosyal/TopluluklarSayfasi.tsx'), 'utf8');
   const kurallar = [...k.slice(k.indexOf('const KURALLAR'), k.indexOf('];', k.indexOf('const KURALLAR'))).matchAll(/'([^']+)'/g)].map((m) => m[1]);
-  expect(kurallar).toHaveLength(5);
+  expect(kurallar).toHaveLength(6);
   for (const x of kurallar) expect(web).toContain(x);
 });
 

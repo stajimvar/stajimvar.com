@@ -49,11 +49,12 @@ const FAYDALAR: { simge: SimgeAdi; metin: string }[] = [
 
 /* Web TopluluklarSayfasi'ndaki kurallar: yalnız gerçekten uygulananlar. */
 const KURALLAR = [
-  'Bölümünün alanına açık kulübe katılabilirsin; diğer kulüpleri inceleyebilirsin.',
+  'Hangi bölümde okursan oku istediğin kulübe katılabilirsin; birden çok kulübe de.',
   'Üyelik profil görünürlüğünden ayrı: katılmak ya da ayrılmak profilini değiştirmez.',
-  'Kulüp üyesiyken paylaşırken kitle olarak “Alan grubum”u seçebilirsin; o paylaşımı aynı alandaki kulüp üyeleri görür.',
-  'Her kulübe katılan ilk 50 öğrenci kalıcı “Kurucu Üye” rozeti alır.',
-  'Saygılı ol: rahatsız eden paylaşımı şikâyet edebilir, kişiyi engelleyebilirsin; şikâyetleri StajımVar inceler.',
+  'Kulüpte yazdığını yalnız o kulübün üyeleri görür; profilinde ve ana akışta çıkmaz.',
+  'Profil paylaşımın kulüpte görünmez.',
+  'Kendi alanının kulübüne katılan ilk 50 öğrenci kalıcı “Kurucu Üye” rozeti alır.',
+  'Saygılı ol: rahatsız eden kulüp paylaşımını şikâyet edebilir, kişiyi engelleyebilirsin; şikâyetleri StajımVar inceler.',
 ];
 
 export default function KuluplerEkrani() {
