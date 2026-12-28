@@ -35,9 +35,9 @@ export const ToplulukMenusu: React.FC<{
   return (
     <nav
       aria-label="Topluluk"
-      className={kisa ? 'border-b border-gray-200 bg-white px-1.5 py-1' : 'rounded-2xl border border-gray-200 bg-white p-3 shadow-sm'}
+      className={kisa ? 'border-b border-gray-200 bg-white px-1.5 py-1' : 'rounded-2xl border border-gray-200 bg-white p-2 shadow-sm'}
     >
-      <ul className={kisa ? 'grid grid-cols-5' : 'space-y-0.5'}>
+      <ul className={kisa ? 'grid grid-cols-5' : ''}>
         {ogeler.map((o) => {
           const Ikon = o.ikon;
           return (
@@ -47,7 +47,7 @@ export const ToplulukMenusu: React.FC<{
                 onClick={git(o.yol)}
                 aria-current={o.secili ? 'page' : undefined}
                 className={`flex items-center rounded-xl ${RENK_GECISI} ${ODAK_HALKASI} ${
-                  kisa ? 'min-h-13 flex-col justify-center gap-0.5 text-[13px]' : 'min-h-12 gap-3 px-3 text-[15px]'
+                  kisa ? 'min-h-13 flex-col justify-center gap-0.5 text-[13px]' : 'min-h-10 gap-3 px-3 text-[15px]'
                 } ${o.secili ? 'bg-blue-50 font-bold text-blue-700' : 'font-semibold text-gray-800 hover:bg-gray-50'}`}
               >
                 <Ikon aria-hidden className="h-5 w-5 shrink-0" />

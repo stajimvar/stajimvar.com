@@ -5,7 +5,6 @@ import { useSirketIzni } from '../../lib/useSirketIzni';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   EN_FAZLA_FOTOGRAF,
-  PAYLASIM_TURLERI,
   SosyalHata,
   paylasimOlustur,
   type PaylasimTuru,
@@ -207,13 +206,13 @@ interface OlusturProps {
    * ŞİRKET SAYFASI: KİTLE SABİT
    *
    * `paylasim_kitlesi_kilidi` şirket sayfasına yalnız 'sirket' kitlesini
-   * veriyor. Verildiğinde öğrenci paylaşımına özgü satırlar (tür, kimin
+   * veriyor. Verildiğinde öğrenci paylaşımına özgü satır (kimin
    * göreceği) DOM'a hiç girmiyor.
    */
   sabitKitle?: SirketKitlesi;
   /** Kulüp sayfasından açıldıysa: paylaşım bu kulübe gidiyor, profile değil. */
   kulupId?: string;
-  /** Önceden seçili tür ("Soru Sor" gibi kısayoldan gelince); kullanıcı değiştirebilir. */
+  /** "Soru sor" / "Deneyim yaz" kısayolunun türü; ekranda seçici yok (28 Aralık 2026). */
   baslangicTuru?: PaylasimTuru | null;
 }
 
@@ -229,8 +228,6 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
   const [secilenler, setSecilenler] = React.useState<HazirGorsel[]>([]);
   const sirketIzni = useSirketIzni();
   const [aciklama, setAciklama] = React.useState('');
-  /* Tür isteğe bağlı (20270320010000); seçilmezse paylaşım türsüz kalır. */
-  const [tur, setTur] = React.useState<PaylasimTuru | null>(baslangicTuru);
   const [hazirlaniyor, setHazirlaniyor] = React.useState(false);
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
   const [ilerleme, setIlerleme] = React.useState<{ yuklenen: number; toplam: number } | null>(null);
@@ -411,8 +408,8 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
       await paylasimOlustur({
         istemciAnahtari: anahtarRef.current as string,
         aciklama,
-        /* Şirket sayfasında tür seçici yok; tür öğrenci topluluğunun süzgeci. */
-        tur: sabitKitle ? null : tur,
+        /* Tür öğrenci topluluğunun süzgeci; şirket paylaşımında yok. */
+        tur: sabitKitle ? null : baslangicTuru,
         kitle: sabitKitle ?? 'profil',
         kulupId,
         dosyalar: secilenler.map((gorsel) => ({
@@ -581,41 +578,6 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
             enFazla={ACIKLAMA_SINIRI}
           />
         </div>
-
-        {/*
-          PAYLAŞIM TÜRÜ (19 Aralık 2026): isteğe bağlı etiket. Topluluk
-          akışındaki Deneyimler / Sorular / Projeler / Etkinlikler süzgeci
-          bunu okuyor. Fotoğraf yine zorunlu (kullanıcı kararı).
-        */}
-        {!sabitKitle && (
-          <fieldset className={`${KART} space-y-2`}>
-            <legend className="text-sm font-bold text-gray-900">
-              Paylaşım türü <span className="font-normal text-gray-500">(isteğe bağlı)</span>
-            </legend>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Paylaşım türü">
-              {PAYLASIM_TURLERI.map((t) => {
-                const secili = tur === t.deger;
-                return (
-                  <button
-                    key={t.deger}
-                    type="button"
-                    role="radio"
-                    aria-checked={secili}
-                    disabled={kilitli}
-                    onClick={() => setTur(secili ? null : t.deger)}
-                    className={`min-h-10 cursor-pointer rounded-full border px-4 text-sm font-semibold ${RENK_GECISI} ${ODAK_HALKASI} ${
-                      secili
-                        ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
-                        : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300'
-                    }`}
-                  >
-                    {t.etiket}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-        )}
 
         {/* Şirket sayfasında çizilmiyor: kendi kitlesi var, öğrenci cümlesi orada yanlış olurdu. */}
         {!sabitKitle && (

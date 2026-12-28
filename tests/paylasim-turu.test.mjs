@@ -37,15 +37,18 @@ test('tür taslağa yayından önce yazılıyor; hata taslağı kapatıyor', () 
   assert.match(govde, /await paylasimTemizle\(yuklenenler, postId\);/);
 });
 
-test('paylaşım ekranı: tür isteğe bağlı, şirket sayfasında yok; fotoğraf yine zorunlu', () => {
-  assert.match(OLUSTUR, /tur: sabitKitle \? null : tur,/);
-  assert.match(OLUSTUR, /Paylaşım türü <span className="font-normal text-gray-500">\(isteğe bağlı\)<\/span>/);
+test('paylaşım ekranı: tür seçici yok, kısayoldan geliyor, şirket sayfasında yok; fotoğraf yine zorunlu', () => {
+  assert.match(OLUSTUR, /tur: sabitKitle \? null : baslangicTuru,/);
+  assert.doesNotMatch(OLUSTUR, /PAYLASIM_TURLERI|Paylaşım türü|role="radiogroup"/);
   assert.match(OLUSTUR, /Paylaşım için en az bir fotoğraf seçmen gerekiyor\./);
 });
 
 test('akış süzgeci ve kart etiketi', () => {
   assert.match(AGIM, /const gosterilenAkis = turSuzgeci \? tabanAkis\.filter\(\(p\) => p\.tur === turSuzgeci\) : tabanAkis;/);
-  assert.match(AGIM, /\[\{ deger: null, cogul: 'Tümü' \}, \.\.\.PAYLASIM_TURLERI\]/);
+  const sekmeler = AGIM.slice(AGIM.indexOf('const TUR_SEKMELERI'), AGIM.indexOf('];', AGIM.indexOf('const TUR_SEKMELERI')));
+  assert.deepEqual([...sekmeler.matchAll(/etiket: '([^']+)'/g)].map((m) => m[1]), ['Tümü', 'Deneyimler', 'Soru & Cevap']);
+  /* Eski proje/etkinlik paylaşımlarının etiketi kartta kalıyor. */
+  assert.match(KART, /PAYLASIM_TURLERI\.find\(\(t\) => t\.deger === paylasim\.tur\)\?\.etiket/);
   /* Seçili sekme altı çizili mavi (28 Aralık 2026, ince sekmeler). */
   assert.match(AGIM, /'border-blue-600 font-bold text-blue-700'/);
   assert.match(AGIM, /aria-pressed=\{secili\}/);

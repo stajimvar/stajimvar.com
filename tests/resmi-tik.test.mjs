@@ -1,3 +1,4 @@
+import { hesapAdi } from '../src/lib/sosyal-profil-kimligi.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -22,6 +23,8 @@ const YUZEYLER = [
   'src/components/sosyal/AkisKarti.tsx',
   'src/components/sosyal/KullaniciArama.tsx',
   'src/components/sosyal/BaglantilarSayfasi.tsx',
+  'src/components/sosyal/YorumBolumu.tsx',
+  'src/components/sosyal/KulupSayfasi.tsx',
 ];
 
 test('tek bileşen, her yerde yeniden kullanılıyor', () => {
@@ -157,4 +160,17 @@ test('arama sonucu da tik taşıyor: gösterge her ekranda aynı', () => {
   assert.match(goc, /sp\.sehir, sp\.resmi_mi/);
   assert.match(goc, /grant execute on function public\.sosyal_kullanici_ara\(text\) to authenticated;/);
   assert.doesNotMatch(goc, /to anon/);
+});
+
+test('adı boş resmî hesap her yerde "StajımVar"; öğrencide ve taklit adda değil', () => {
+  assert.equal(hesapAdi(null, true), 'StajımVar');
+  assert.equal(hesapAdi('  ', true), 'StajımVar');
+  assert.equal(hesapAdi('StajımVar Ekibi', true), 'StajımVar Ekibi');
+  assert.equal(hesapAdi(null, false), null);
+  assert.equal(hesapAdi('Ayşe', false), 'Ayşe');
+  const sorgu = oku('src/lib/queries/sosyal.ts');
+  /* Bayrağı okuyan her eşleme ortak adı kullanıyor: akış, kulüp akışı, üyeler, arama, bağlantılar. */
+  assert.equal(sorgu.match(/gorunenAd: hesapAdi\(/g).length, 8);
+  /* Yorumda işaret addan değil tablodaki bayraktan. */
+  assert.match(sorgu, /if \(p\?\.resmi_mi === true\) resmiYazar = String\(aday\);/);
 });

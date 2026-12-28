@@ -4,7 +4,6 @@ import { SIRKETE_ACIK_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
 import { useSirketIzni } from '../../lib/useSirketIzni';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
-  PAYLASIM_TURLERI,
   SosyalHata,
   YAZI_EN_FAZLA,
   yaziPaylas,
@@ -22,10 +21,14 @@ export interface YaziTaslagi {
   anahtar?: string;
 }
 
-/** Kapalı kutunun altındaki kısayollar; kutuyu türü seçilmiş açıyor. */
+/**
+ * Kapalı kutunun altındaki kısayollar. Türü bunlar veriyor, ekranda seçici
+ * yok (28 Aralık 2026): kullanıcı "Tür: Genel" kutusunun ne işe yaradığını
+ * anlamadı.
+ */
 const KISAYOLLAR = [
-  { tur: 'soru', etiket: 'Soru sor', ikon: CircleHelp, renk: 'text-orange-600', yerTutucu: 'Ne sormak istersin?' },
-  { tur: 'deneyim', etiket: 'Deneyim yaz', ikon: PenLine, renk: 'text-violet-600', yerTutucu: 'Nasıl bir deneyim yaşadın?' },
+  { tur: 'soru', etiket: 'Soru sor', ikon: CircleHelp, renk: 'text-orange-600', yerTutucu: 'Sorunu yaz…' },
+  { tur: 'deneyim', etiket: 'Deneyim yaz', ikon: PenLine, renk: 'text-violet-600', yerTutucu: 'Deneyimini yaz…' },
 ] as const;
 
 const KISAYOL = `inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:px-3 ${RENK_GECISI} ${ODAK_HALKASI}`;
@@ -53,21 +56,19 @@ export const YaziPaylasimKutusu: React.FC<{
   /**
    * Topluluk akışının ve kendi profilinin telefon görünümü (22-23 Aralık
    * 2026, kullanıcı isteği): kapalıyken TEK satır (avatar, metin kutusu,
-   * fotoğraf simgesi). Tür, kimin göreceği ve Paylaş kutuya dokununca altta tek
-   * satırda açılıyor.
+   * fotoğraf simgesi). Kimin göreceği, fotoğraf ve Paylaş kutuya dokununca
+   * altta açılıyor.
    */
   siki?: boolean;
   /**
    * Yalnız `siki`de. Avatar kutunun içinde, çünkü açılan satır onun ALTINDAN
-   * başlamak zorunda: yanında kalsaydı 360 piksellik ekranda iki seçim ve
-   * Paylaş'a yalnız 276 piksel kalırdı.
+   * başlıyor ve satırın tamamını kullanıyor.
    */
   avatar?: React.ReactNode;
   /**
    * Topluluk akışı (28 Aralık 2026, kullanıcı tasarımı): kapalıyken avatar, tek
-   * satır metin kutusu ve üç yazılı kısayol. Tür, kimin göreceği ve Paylaş
-   * kutu açılınca geliyor; kısayollar o sırada kalkıyor, çünkü tür seçicisiyle
-   * aynı işi yapıyorlar.
+   * satır metin kutusu ve üç yazılı kısayol. Kimin göreceği ve Paylaş kutu
+   * açılınca kısayolların yerine geliyor.
    */
   sade?: boolean;
   /** Yalnız `sade`de: günün sorusu kutuyu bu soruyu alıntılayarak açıyor. `no` her basışta değişiyor. */
@@ -82,8 +83,8 @@ export const YaziPaylasimKutusu: React.FC<{
   const [metin, setMetin] = React.useState(taslak?.metin ?? '');
   /* Alıntılanan soru kutuya YAZILMIYOR: altında kart olarak duruyor, gönderirken ekleniyor. */
   const [alinti, setAlinti] = React.useState<string | null>(taslak?.alinti ?? null);
-  /* 20 Aralık 2026: tür etiketi yazı paylaşımında da seçilebiliyor (Etkinlik, Soru …). */
-  const [tur, setTur] = React.useState<PaylasimTuru | ''>(taslak?.tur ?? '');
+  /* Kısayoldan geliyor. Boş taslakta tür taşınmıyor: kutu kapalı açılıyor, düz tıklama türsüz. */
+  const [tur, setTur] = React.useState<PaylasimTuru | ''>(taslak?.metin ? (taslak.tur ?? '') : '');
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
   const [hata, setHata] = React.useState<string | null>(null);
   /*
@@ -128,6 +129,7 @@ export const YaziPaylasimKutusu: React.FC<{
       return;
     }
     setAlinti(soruIstegi.soru);
+    setTur('');
     setAcildi(true);
     /* İmleç yarım kalmış yazının sonuna; kutu bir sonraki karede açılmış oluyor. */
     requestAnimationFrame(() => {
@@ -138,6 +140,28 @@ export const YaziPaylasimKutusu: React.FC<{
       kutu.scrollIntoView({ block: 'center' });
     });
   }, [soruIstegi, hazirMi, paylasabilirMi, onOnKosulEksik]);
+
+  /*
+    BOŞ KUTU DIŞARI TIKLANINCA KAPANIYOR: kapanmasaydı "Soru sor"dan vazgeçip
+    sonra yazan kişinin yazısı, ekranda hiçbir iz olmadan soru sayılırdı.
+    `click` dinleniyor, `blur` değil: blur'da kapanan kutu alttaki düğmeyi
+    parmağın altından kaydırır, dokunuş boşa giderdi. `composedPath`, çünkü
+    basılan kısayol o sırada DOM'dan kalkmış oluyor.
+  */
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const bosAcik = sade && acildi && metin.length === 0 && alinti === null;
+  const kapat = () => {
+    setTur('');
+    setAcildi(false);
+  };
+  React.useEffect(() => {
+    if (!bosAcik) return;
+    const disTik = (olay: MouseEvent) => {
+      if (formRef.current && !olay.composedPath().includes(formRef.current)) kapat();
+    };
+    document.addEventListener('click', disTik);
+    return () => document.removeEventListener('click', disTik);
+  }, [bosAcik]);
 
   const uzunluk = metin.trim().length;
   /* Sunucudaki 280 sınırı soruyu da sayıyor; sayaç cevaba kalan yeri gösteriyor. */
@@ -172,25 +196,8 @@ export const YaziPaylasimKutusu: React.FC<{
     }
   };
 
-  const secimler = (
-    <>
-        <label className="sr-only" htmlFor={`${kimlik}-tur`}>Paylaşım türü</label>
-        <select
-          id={`${kimlik}-tur`}
-          value={tur}
-          onChange={(e) => setTur(e.target.value as PaylasimTuru | '')}
-          className={`${siki ? 'min-h-11 min-w-0 flex-1 px-1.5' : 'min-h-11 px-2'} cursor-pointer rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 ${ODAK_HALKASI}`}
-        >
-          <option value="">Tür: Genel</option>
-          {PAYLASIM_TURLERI.map((t) => (
-            <option key={t.deger} value={t.deger}>{t.etiket}</option>
-          ))}
-        </select>
-    </>
-  );
-
   const gorunurluk = (
-    <p className={`flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-gray-600 ${siki ? '' : 'flex-1 basis-48'}`}>
+    <p className="flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-gray-600">
       {kulupId ? <Lock aria-hidden className="mt-px h-4 w-4 shrink-0" /> : <Users aria-hidden className="mt-px h-4 w-4 shrink-0" />}
       {!kulupId && sirketIzni === true ? SIRKETE_ACIK_GORUNURLUK_NOTU : kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}
     </p>
@@ -202,8 +209,12 @@ export const YaziPaylasimKutusu: React.FC<{
       paylasabilirMi={paylasabilirMi}
       onOnKosulEksik={onOnKosulEksik}
       kulupId={kulupId}
-      varsayilanTur={sade ? tur || null : null}
-      onTamamlandi={onTamamlandi}
+      varsayilanTur={tur || null}
+      onTamamlandi={() => {
+        setTur('');
+        if (!metin) setAcildi(false);
+        onTamamlandi();
+      }}
       ikon={ImageIcon}
       dugmeSinifi={sade ? KISAYOL : `inline-flex cursor-pointer items-center rounded-xl text-sm font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 ${
         siki ? 'h-11 w-11 shrink-0 justify-center' : 'min-h-11 gap-1.5 px-3'
@@ -230,6 +241,18 @@ export const YaziPaylasimKutusu: React.FC<{
     </button>
   );
 
+  /* Fotoğraf solda, sayaç ve Paylaş sağda; üç yerleşimde de aynı satır. */
+  const altSatir = (
+    <div className={`flex items-center justify-between gap-3 ${sade ? 'pb-2' : ''}`}>
+      {/* Eksi boşluk: düğmenin iç boşluğu simgeyi üstteki satırdan içeride gösteriyordu. */}
+      <span className={sade ? '-ml-2 sm:-ml-3' : siki ? '-ml-2.5' : '-ml-3'}>{fotograf}</span>
+      <span className="flex items-center gap-3">
+        {sayac}
+        {paylasDugmesi}
+      </span>
+    </div>
+  );
+
   const acik = acildi || metin.length > 0 || alinti !== null;
   const metinKutusu = (
     <textarea
@@ -247,7 +270,14 @@ export const YaziPaylasimKutusu: React.FC<{
   );
 
   return (
-    <form onSubmit={gonder} className="min-w-0 flex-1 space-y-2">
+    <form
+      ref={formRef}
+      onSubmit={gonder}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && bosAcik) kapat();
+      }}
+      className="min-w-0 flex-1 space-y-2"
+    >
       <label htmlFor={metinKimligi} className="sr-only">Yazı paylaş</label>
       {sade ? (
         <>
@@ -268,14 +298,7 @@ export const YaziPaylasimKutusu: React.FC<{
                 />
               )}
               {gorunurluk}
-              <div className="flex flex-wrap items-center gap-2">
-                {fotograf}
-                {secimler}
-                <span className="ml-auto flex items-center gap-3">
-                  {sayac}
-                  {paylasDugmesi}
-                </span>
-              </div>
+              {altSatir}
             </>
           ) : (
             <div className="flex justify-between border-t border-gray-100 pt-1 sm:justify-around">
@@ -294,30 +317,16 @@ export const YaziPaylasimKutusu: React.FC<{
           <div className="flex items-start gap-2.5">
             {avatar}
             <div className="min-w-0 flex-1">{metinKutusu}</div>
-            {fotograf}
+            {!secimlerGorunur && fotograf}
           </div>
-          {secimlerGorunur && (
-            <div className="flex items-center gap-1.5">
-              {secimler}
-              {paylasDugmesi}
-            </div>
-          )}
           {secimlerGorunur && gorunurluk}
-          {/* Sayaç kendi satırında: seçimlerin satırına girseydi 360 pikselde "Tür" kırpılırdı. */}
-          {sayac && <p className="text-right leading-none">{sayac}</p>}
+          {secimlerGorunur && altSatir}
         </>
       ) : (
         <>
           {metinKutusu}
-          <div className="flex flex-wrap items-center gap-2">
-            {fotograf}
-            {secimler}
-            {gorunurluk}
-            <span className="ml-auto flex items-center gap-3">
-              {sayac}
-              {paylasDugmesi}
-            </span>
-          </div>
+          {gorunurluk}
+          {altSatir}
         </>
       )}
       {hata && (

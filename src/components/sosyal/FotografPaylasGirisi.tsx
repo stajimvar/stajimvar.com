@@ -79,7 +79,7 @@ interface GirisProps {
   sabitKitle?: SirketKitlesi;
   /** Kulüp sayfası: fotoğraflı paylaşım da kulübe gidiyor. */
   kulupId?: string;
-  /** Besteci bu türle açılıyor (Deneyim / Soru / Proje kısayolları). */
+  /** Besteci bu türle açılıyor (Deneyim / Soru kısayolları). */
   varsayilanTur?: PaylasimTuru | null;
   /** Varsayılan fotoğraf simgesi yerine başka simge (kısayol düğmeleri). */
   ikon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;

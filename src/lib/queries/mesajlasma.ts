@@ -15,6 +15,7 @@
  * süzgeç YAZILMIYOR — üye olmadığın sohbetin olayı zaten gelmiyor.
  */
 
+import { hesapAdi } from '../sosyal-profil-kimligi.mjs';
 import { supabase } from '../supabase';
 import { SosyalHata } from './sosyal';
 import { uygunsuzMetinMi } from '../uygunsuz-ad.mjs';
@@ -88,7 +89,7 @@ function sohbetCevir(s: any): SohbetOzeti {
     sohbetId: s.sohbet_id,
     karsiId: s.karsi_id,
     karsiKullaniciAdi: s.karsi_kullanici_adi ?? null,
-    karsiGorunenAd: s.karsi_gorunen_ad ?? null,
+    karsiGorunenAd: hesapAdi(s.karsi_gorunen_ad, s.karsi_resmi_mi),
     karsiAvatarYolu: s.karsi_avatar_path ?? null,
     karsiLogoAdresi: s.karsi_logo_url ?? null,
     karsiResmiMi: s.karsi_resmi_mi === true,

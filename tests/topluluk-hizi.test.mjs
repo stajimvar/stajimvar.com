@@ -84,7 +84,7 @@ test('sıkı paylaşım kutusu kendi profilinde, yalnız telefonda; Topluluk ak�
   const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
   assert.match(kutu, /const secimlerGorunur = !siki \|\| acildi \|\| metin\.length > 0;/);
   assert.match(kutu, /onFocus=\{\(\) => setAcildi\(true\)\}/);
-  assert.match(kutu, /\{secimlerGorunur && \(\s*<div className="flex items-center gap-1\.5">\s*\{secimler\}\s*\{paylasDugmesi\}/);
+  assert.match(kutu, /\{!secimlerGorunur && fotograf\}[\s\S]*?\{secimlerGorunur && altSatir\}/);
   assert.match(kutu, /\{secimlerGorunur && gorunurluk\}/);
   assert.equal(AGIM.match(/^\s+sade$/gm)?.length, 1);
   assert.match(kutu, /\{acik \? \(\s*<>\s*\{alinti && \([\s\S]*?\/>\s*\)\}\s*\{gorunurluk\}/);

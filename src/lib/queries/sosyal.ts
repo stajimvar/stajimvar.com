@@ -27,7 +27,8 @@
 
 import { yalnizSektorler } from '../kulup-kategorileri.mjs';
 import { UYGUNSUZ_GORSEL_MESAJI, gorselUygunsuzMu } from '../gorsel-suzgeci';
-import { ogrenciKimligiGorunurMu } from '../sosyal-profil-kimligi.mjs';
+import { RESMI_HESAP_ADI } from '../gunun-sorusu.mjs';
+import { hesapAdi, ogrenciKimligiGorunurMu } from '../sosyal-profil-kimligi.mjs';
 import { vitrinHataCumlesi } from '../profil-vitrini.mjs';
 import { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../uygunsuz-ad.mjs';
 import { supabase } from '../supabase';
@@ -310,7 +311,7 @@ function profileCevir(satir: any): SosyalProfil {
     sektorAdi: satir.sectors?.ad ?? null,
     bolumAdi: satir.departments?.ad ?? null,
     bolumId: satir.department_id ?? null,
-    gorunenAd: satir.gorunen_ad ?? null,
+    gorunenAd: hesapAdi(satir.gorunen_ad, satir.resmi_mi),
     biyografi: satir.biyografi ?? null,
     bolumEtiketi: satir.bolum_etiketi ?? null,
     sinifEtiketi: satir.sinif_etiketi ?? null,
@@ -2394,7 +2395,7 @@ export async function baglantilarimiGetir(kullaniciId: string): Promise<Baglanti
     for (const satir of profilVeri ?? []) {
       profiller.set(satir.profile_id, {
         kullaniciAdi: satir.username ?? null,
-        gorunenAd: satir.gorunen_ad ?? null,
+        gorunenAd: hesapAdi(satir.gorunen_ad, satir.resmi_mi),
         sektorAdi: satir.sectors?.ad ?? null,
         avatarYolu: satir.avatar_path ?? null,
         resmiMi: satir.resmi_mi === true,
@@ -2684,7 +2685,7 @@ export async function sosyalKullaniciAra(sorgu: string): Promise<SosyalAramaSonu
 
   return (data ?? []).map((satir: any) => ({
     kullaniciAdi: String(satir.username),
-    gorunenAd: satir.gorunen_ad ?? null,
+    gorunenAd: hesapAdi(satir.gorunen_ad, satir.resmi_mi),
     avatarYolu: satir.avatar_path ?? null,
     bolumEtiketi: satir.bolum_etiketi ?? null,
     sehir: satir.sehir ?? null,
@@ -2739,7 +2740,7 @@ export async function alanindakiKisiler(
 
   return (data ?? []).map((satir: any) => ({
     kullaniciAdi: String(satir.username),
-    gorunenAd: satir.gorunen_ad ?? null,
+    gorunenAd: hesapAdi(satir.gorunen_ad, satir.resmi_mi),
     avatarYolu: satir.avatar_path ?? null,
     bolumEtiketi: satir.bolum_etiketi ?? null,
     sehir: satir.sehir ?? null,
@@ -3087,7 +3088,7 @@ async function satirlariYazarlaEsle(satirlar: any[]): Promise<AkisPaylasimi[]> {
   for (const p of profiller ?? []) {
     profilHaritasi.set(String((p as any).profile_id), {
       kullaniciAdi: (p as any).username ?? null,
-      gorunenAd: (p as any).gorunen_ad ?? null,
+      gorunenAd: hesapAdi((p as any).gorunen_ad, (p as any).resmi_mi),
       sektorAdi: (p as any).sectors?.ad ?? null,
       bolumAdi: (p as any).departments?.ad ?? null,
       avatarYolu: (p as any).avatar_path ?? null,
@@ -3156,7 +3157,7 @@ export async function kulupUyeleriGetir(sektorId: string): Promise<KulupUyesi[]>
       return {
         profilId: id,
         kullaniciAdi: p.username ?? null,
-        gorunenAd: p.gorunen_ad ?? null,
+        gorunenAd: hesapAdi(p.gorunen_ad, p.resmi_mi),
         avatarYolu: p.avatar_path ?? null,
         bolumEtiketi: ogrenciKimligiGorunurMu(p.resmi_mi) ? (p.bolum_etiketi ?? null) : null,
         resmiMi: p.resmi_mi === true,
@@ -3285,7 +3286,7 @@ export async function paylasimiGetir(postId: string): Promise<AkisPaylasimi | nu
     resmiMi: satir.kitle === 'resmi',
     yazar: {
       kullaniciAdi: p.username ?? null,
-      gorunenAd: p.gorunen_ad ?? null,
+      gorunenAd: hesapAdi(p.gorunen_ad, p.resmi_mi),
       sektorAdi: p.sectors?.ad ?? null,
       bolumAdi: p.departments?.ad ?? null,
       avatarYolu: p.avatar_path ?? null,
@@ -3358,11 +3359,11 @@ export async function bildirimKisileriniGetir(
   if (temiz.length === 0) return sonuc;
   const { data, error } = await db
     .from('social_profiles')
-    .select('profile_id, username, gorunen_ad, avatar_path')
+    .select('profile_id, username, gorunen_ad, avatar_path, resmi_mi')
     .in('profile_id', temiz);
   if (error) hata('Bildirim kişileri alınamadı', error);
   for (const satir of (data ?? []) as any[]) {
-    const ad = satir.gorunen_ad || (satir.username ? `@${satir.username}` : null);
+    const ad = hesapAdi(satir.gorunen_ad, satir.resmi_mi) || (satir.username ? `@${satir.username}` : null);
     if (!ad) continue;
     sonuc.set(satir.profile_id, { ad, avatarYolu: satir.avatar_path ?? null });
   }
@@ -3386,6 +3387,7 @@ export interface PaylasimYorumu {
   kullaniciAdi: string | null;
   gorunenAd: string | null;
   avatarYolu: string | null;
+  resmiMi: boolean;
   begeniAdedi: number;
   begendim: boolean;
   silebilir: boolean;
@@ -3407,15 +3409,28 @@ function yorumHatasi(baglam: string, error: { code?: string; message?: string } 
 export async function paylasimYorumlariGetir(postId: string): Promise<PaylasimYorumu[]> {
   const { data, error } = await db.rpc('paylasim_yorumlari', { p_post: postId });
   if (error) throw yorumHatasi('Yorumlar alınamadı', error);
-  return ((data ?? []) as any[]).map((r) => ({
+  const satirlar = (data ?? []) as any[];
+  /*
+    RPC resmî bayrağını döndürmüyor. Ad yalnız SORMAYA değer mi diye bakılıyor
+    (her yorum açılışına bir istek eklenmesin); işareti tablodaki bayrak
+    veriyor. Okunamazsa işaret yok.
+  */
+  const aday = satirlar.find((r) => r.kullanici_adi === RESMI_HESAP_ADI)?.author_id;
+  let resmiYazar: string | null = null;
+  if (aday) {
+    const { data: p } = await db.from('social_profiles').select('resmi_mi').eq('profile_id', aday).maybeSingle();
+    if (p?.resmi_mi === true) resmiYazar = String(aday);
+  }
+  return satirlar.map((r) => ({
     id: String(r.id),
     ustId: r.parent_id ? String(r.parent_id) : null,
     yazarId: String(r.author_id),
     metin: String(r.metin ?? ''),
     olusturmaAni: String(r.created_at),
     kullaniciAdi: r.kullanici_adi ?? null,
-    gorunenAd: r.gorunen_ad ?? null,
+    gorunenAd: hesapAdi(r.gorunen_ad, String(r.author_id) === resmiYazar),
     avatarYolu: r.avatar_path ?? null,
+    resmiMi: String(r.author_id) === resmiYazar,
     begeniAdedi: Number(r.begeni_adedi ?? 0),
     begendim: r.begendim === true,
     silebilir: r.silebilir === true,

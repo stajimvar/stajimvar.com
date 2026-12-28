@@ -50,3 +50,11 @@ test('Kulüplerim: altı satır, taç sözle de anlatılıyor, şirkette yok; te
   /* Keşfet yalnız üye olunmayanları öneriyor. */
   assert.match(parca, /veri\.kulupler\.filter\(\(k\) => !k\.uyeMiyim\)\.slice\(0, KESFET_ADEDI\)/);
 });
+
+test('sol sütunda iç kaydırma yok; ekrandan uzunsa alt kenarı yapışıyor', () => {
+  const sol = agim.slice(agim.indexOf('style={{ top: solUst }}') - 80, agim.indexOf('<main'));
+  assert.ok(sol.includes('ref={setSolSutun}'));
+  assert.doesNotMatch(agim.slice(agim.indexOf('<aside')), /overflow-y-auto|max-h-\[/);
+  assert.match(oku('src/components/sosyal/useYapiskanUst.ts'), /min\(\$\{UST\}px, calc\(100dvh - \$\{boy \+ ALT_BOSLUK\}px\)\)/);
+  assert.match(parca, /title=\{kulup\.ad\}/);
+});
