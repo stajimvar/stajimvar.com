@@ -33,7 +33,7 @@ test('arayüz: kartta yorum düğmesi ve sayısı, bölümde kalp, Yanıtla, Sil
   assert.match(BOLUM, />\s*Yanıtla\s*</);
   assert.match(BOLUM, /\{y\.silebilir && \(/);
   assert.match(oku('src/components/sosyal/PaylasimSayfasi.tsx'), /yorumlarAcikBaslar/);
-  for (const p of ['src/components/sosyal/AgimSayfasi.tsx', 'src/components/sosyal/KulupSayfasi.tsx']) {
+  for (const p of ['src/components/sosyal/AgimSayfasi.tsx', 'src/components/sosyal/KulupAkisi.tsx']) {
     assert.match(oku(p), /yorumSayilariGetir\(idler\)/);
   }
 });

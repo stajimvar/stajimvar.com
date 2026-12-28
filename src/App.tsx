@@ -670,9 +670,14 @@ function Uygulama({
   const [path, setPath] = React.useState<string>(
     typeof window === 'undefined' ? '/' : window.location.pathname
   );
+  /* Aynı sayfada yalnız sorgusu değişen adres (/agim?kulup=…) de çizimi yenilesin. */
+  const [sorgu, setSorgu] = React.useState<string>(() => (typeof window === 'undefined' ? '' : window.location.search));
 
   React.useEffect(() => {
-    const onPop = () => setPath(window.location.pathname);
+    const onPop = () => {
+      setPath(window.location.pathname);
+      setSorgu(window.location.search);
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -747,6 +752,7 @@ function Uygulama({
       sayfalar sorguyu zaten window.location.search üzerinden okuyor.
     */
     setPath(to.split('?')[0].split('#')[0] || '/');
+    setSorgu(window.location.search);
     window.scrollTo(0, 0);
   };
 
@@ -4264,6 +4270,7 @@ function Uygulama({
     return icerikSayfasi(
       <AgimSayfasi
         bolum={temizYol === '/agim/alanim' ? 'alanim' : temizYol === '/agim/kesfet' ? 'kesfet' : 'akis'}
+        kulupSlug={new URLSearchParams(sorgu).get('kulup')}
         kullaniciId={session?.userId ?? null}
         oturumHazir={sessionReady}
         onNavigate={navigate}

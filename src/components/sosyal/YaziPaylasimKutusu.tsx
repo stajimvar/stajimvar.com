@@ -15,6 +15,13 @@ import { SoruAlintisi } from './SoruAlintisi';
 import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
 import { cevapSiniri, soruylaBirlestir } from '../../lib/gunun-sorusu.mjs';
 
+export interface YaziTaslagi {
+  metin?: string;
+  alinti?: string | null;
+  tur?: PaylasimTuru | '';
+  anahtar?: string;
+}
+
 /** Kapalı kutunun altındaki kısayollar; kutuyu türü seçilmiş açıyor. */
 const KISAYOLLAR = [
   { tur: 'soru', etiket: 'Soru sor', ikon: CircleHelp, renk: 'text-orange-600', yerTutucu: 'Ne sormak istersin?' },
@@ -65,13 +72,18 @@ export const YaziPaylasimKutusu: React.FC<{
   sade?: boolean;
   /** Yalnız `sade`de: günün sorusu kutuyu bu soruyu alıntılayarak açıyor. `no` her basışta değişiyor. */
   soruIstegi?: { soru: string; no: number } | null;
-}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar, sade = false, soruIstegi = null }) => {
+  /**
+   * Yarım yazının saklandığı yer. Topluluk'ta kulüp değişince kutu yeniden
+   * kuruluyor (yazı yanlış kulübe gitmesin); geri dönünce yazı yerinde olsun.
+   */
+  taslak?: YaziTaslagi;
+}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar, sade = false, soruIstegi = null, taslak }) => {
   const sirketIzni = useSirketIzni();
-  const [metin, setMetin] = React.useState('');
+  const [metin, setMetin] = React.useState(taslak?.metin ?? '');
   /* Alıntılanan soru kutuya YAZILMIYOR: altında kart olarak duruyor, gönderirken ekleniyor. */
-  const [alinti, setAlinti] = React.useState<string | null>(null);
+  const [alinti, setAlinti] = React.useState<string | null>(taslak?.alinti ?? null);
   /* 20 Aralık 2026: tür etiketi yazı paylaşımında da seçilebiliyor (Etkinlik, Soru …). */
-  const [tur, setTur] = React.useState<PaylasimTuru | ''>('');
+  const [tur, setTur] = React.useState<PaylasimTuru | ''>(taslak?.tur ?? '');
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
   const [hata, setHata] = React.useState<string | null>(null);
   /*
@@ -83,7 +95,10 @@ export const YaziPaylasimKutusu: React.FC<{
   const [acildi, setAcildi] = React.useState(false);
   const secimlerGorunur = !siki || acildi || metin.length > 0;
   /* Bir deneme = bir anahtar: çift tıklama iki paylaşım bırakmasın. */
-  const anahtar = React.useRef<string>(crypto.randomUUID());
+  const anahtar = React.useRef<string>(taslak?.anahtar ?? crypto.randomUUID());
+  React.useEffect(() => {
+    if (taslak) Object.assign(taslak, { metin, alinti, tur, anahtar: anahtar.current });
+  }, [taslak, metin, alinti, tur]);
   /* Kilit `ref`te: aynı karede gelen ikinci gönderim durumu beklemeden durmalı. */
   const kilit = React.useRef(false);
   const kimlik = React.useId();
@@ -103,7 +118,8 @@ export const YaziPaylasimKutusu: React.FC<{
     setAcildi(true);
     metinRef.current?.focus();
   };
-  const sonIstek = React.useRef(0);
+  /* Kurulurken duran istek eski: kulüpten dönünce soru kendiliğinden açılmasın. */
+  const sonIstek = React.useRef(soruIstegi?.no ?? 0);
   React.useEffect(() => {
     if (!soruIstegi || soruIstegi.no === sonIstek.current || !hazirMi) return;
     sonIstek.current = soruIstegi.no;
@@ -141,6 +157,8 @@ export const YaziPaylasimKutusu: React.FC<{
     try {
       await yaziPaylas({ istemciAnahtari: anahtar.current, metin: soruylaBirlestir(alinti, metin), kitle: 'profil', kulupId, tur: tur || null });
       anahtar.current = crypto.randomUUID();
+      /* Kutu bu arada kapandıysa effect çalışmıyor; gönderilmiş yazı taslakta kalmasın. */
+      if (taslak) Object.assign(taslak, { metin: '', alinti: null, tur: '', anahtar: anahtar.current });
       setMetin('');
       setAlinti(null);
       setTur('');

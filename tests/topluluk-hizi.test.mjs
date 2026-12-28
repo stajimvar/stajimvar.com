@@ -62,7 +62,7 @@ test('kırılım kancası oturum kapısının üstünde: /agim doğrudan açıl�
 });
 
 test('telefonda akışın başında alan kartı ve iskeleti yok; alanı olmayana tamamlama kartı kalıyor', () => {
-  assert.match(AGIM, /const alanKartiVar = bolum !== 'akis' \|\| !alanVerisi\.alan;/);
+  assert.match(AGIM, /const alanKartiVar = !kulupte && \(bolum !== 'akis' \|\| !alanVerisi\.alan\);/);
   assert.match(AGIM, /\{alanKartiVar && \(/);
   assert.match(AGIM, /bolum === 'akis' && alanVerisi\.durum === 'yukleniyor' \? 'max-lg:hidden' : ''/);
   assert.match(PARCA, /if \(!veri\.alan && kullaniciId && onAlanDegisti\) \{[\s\S]*?<AlanTamamlamaKarti/);

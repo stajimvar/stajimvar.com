@@ -53,10 +53,10 @@ test('kurucu kutusu yalnız gerçek durumda: rozet ya da açık kontenjan daveti
   assert.match(TOPLULUK, /kontenjanAcik=\{kd \? kd\.kontenjanAcik : null\}/);
 });
 
-test('Topluluk düzeni (28 Aralık 2026): solda menü ve senin kulübün, sağda kişiler; ikisi de yapışkan', () => {
+test('Topluluk düzeni (28 Aralık 2026): solda menü ve kulüplerim, sağda kişiler; ikisi de yapışkan', () => {
   const sol = AGIM.slice(AGIM.indexOf('<aside aria-label="Topluluk menüsü"'), AGIM.indexOf('<main'));
   assert.match(sol, /className="sticky /);
-  assert.ok(sol.indexOf('<ToplulukMenusu') > 0 && sol.indexOf('<SeninKulubun') > sol.indexOf('<ToplulukMenusu'));
+  assert.ok(sol.indexOf('<ToplulukMenusu') > 0 && sol.indexOf('<Kuluplerim') > sol.indexOf('<ToplulukMenusu'));
   const sag = AGIM.slice(AGIM.indexOf('<aside aria-label="Kişi önerileri'));
   assert.match(sag, /className="sticky /);
   assert.ok(sag.includes('<TaniyorOlabilecegin') && !sag.includes('soruKarti'));
@@ -79,7 +79,7 @@ test('paylaşım kutusunda tür seçimi; fotoğraflı besteci türü taşıyor',
   const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
   assert.match(kutu, /<option value="">Tür: Genel<\/option>/);
   assert.match(kutu, /tur: tur \|\| null/);
-  assert.match(AGIM, /yerTutucu="Ne paylaşmak istersin\?"/);
+  assert.match(AGIM, /yerTutucu=\{seciliKulup \? 'Kulübe bir şey yaz…' : 'Ne paylaşmak istersin\?'\}/);
   assert.match(kutu, /varsayilanTur=\{sade \? tur \|\| null : null\}/);
   assert.match(GIRIS, /baslangicTuru=\{varsayilanTur\}/);
   assert.match(OLUSTUR, /React\.useState<PaylasimTuru \| null>\(baslangicTuru\)/);
