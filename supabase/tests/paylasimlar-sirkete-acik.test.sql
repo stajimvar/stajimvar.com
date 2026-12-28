@@ -109,8 +109,8 @@ select psi.kimlik('b4f00002-0000-4000-8000-000000000002');
 select psi.ok((select count(*) from public.paylasim_sirket_izinleri) = 0, 'sirket izin kaydini okuyamiyor');
 select psi.ok((public.basvuru_aday_paylasimlari('b4e00000-0000-4000-8000-000000000002') ->> 'izin')::boolean,
               'aday panelinde paylasimlar acik');
-select psi.reddeder($q$insert into public.post_comments (post_id, author_id, metin) values
-  ('b4a00000-0000-4000-8000-000000000001', 'b4f00002-0000-4000-8000-000000000002', 'x')$q$,
+select psi.reddeder($q$insert into public.post_comments (post_id, metin) values
+  ('b4a00000-0000-4000-8000-000000000001', 'x')$q$,
   'new row violates row-level security policy for table "post_comments"', 'sirket yorum yazamiyor');
 
 select set_config('role', 'postgres', true);
