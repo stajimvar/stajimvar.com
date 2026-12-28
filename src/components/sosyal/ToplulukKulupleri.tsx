@@ -8,6 +8,7 @@ import {
   sosyalTopluluklariGetir,
   type AlanToplulugu,
 } from '../../lib/queries/sosyal';
+import { hareketCumlesi, rozetYazisi, toplamHareket } from '../../lib/kulup-hareketleri.mjs';
 import { kulupSirala } from '../../lib/kulup-siralama.mjs';
 import { KULUP_GORSELI_OLANLAR, ilgiKulubuMu } from '../../lib/kulup-kategorileri.mjs';
 import { KulupKaresi } from './KulupAkisi';
@@ -87,11 +88,23 @@ export function uyeOlunanKulupler(kulupler: AlanToplulugu[]): AlanToplulugu[] {
 
 export const kulupAkisYolu = (slug: string) => `/agim?kulup=${encodeURIComponent(slug)}`;
 
+/** Yeni hareket sayısı; 0'da hiçbir şey. Anlamı satırın `hareketliAd`ında. */
+const HareketRozeti: React.FC<{ adet: number }> = ({ adet }) =>
+  adet > 0 ? (
+    <span aria-hidden className="grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-full bg-blue-600 px-1.5 text-[13px] font-bold leading-none tabular-nums text-white">
+      {rozetYazisi(adet)}
+    </span>
+  ) : null;
+
+/** Ekran okuyucuya tek cümle; rozet yokken görünen yazı yetiyor. */
+const hareketliAd = (ad: string, adet: number, once = '') => (adet > 0 ? `${ad}, ${once}${hareketCumlesi(adet)}` : undefined);
+
 /* Tek satır: küçük kare, ad, kurucuya taç. Sütunda ve telefondaki listede aynı. */
-const KulupSatiri: React.FC<{ kulup: AlanToplulugu; kurucu: boolean; secili: boolean; onSec: (olay: React.MouseEvent<HTMLAnchorElement>) => void }> = ({
+const KulupSatiri: React.FC<{ kulup: AlanToplulugu; kurucu: boolean; secili: boolean; adet: number; onSec: (olay: React.MouseEvent<HTMLAnchorElement>) => void }> = ({
   kulup,
   kurucu,
   secili,
+  adet,
   onSec,
 }) => (
   <a
@@ -99,8 +112,9 @@ const KulupSatiri: React.FC<{ kulup: AlanToplulugu; kurucu: boolean; secili: boo
     onClick={onSec}
     aria-current={secili ? 'true' : undefined}
     title={kulup.ad}
+    aria-label={adet > 0 && kurucu ? `${hareketliAd(kulup.ad, adet)}, Kurucu Üye` : hareketliAd(kulup.ad, adet)}
     className={`flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1 text-sm leading-tight ${RENK_GECISI} ${ODAK_HALKASI} ${
-      secili ? 'bg-blue-50 font-bold text-blue-700' : 'font-semibold text-gray-800 hover:bg-gray-50'
+      secili ? 'bg-blue-50 font-bold text-blue-700' : `${adet > 0 ? 'font-bold text-gray-950' : 'font-medium text-gray-800'} hover:bg-gray-50`
     }`}
   >
     <KulupKaresi slug={kulup.slug} />
@@ -111,6 +125,7 @@ const KulupSatiri: React.FC<{ kulup: AlanToplulugu; kurucu: boolean; secili: boo
         <span className="sr-only">Kurucu Üye</span>
       </span>
     )}
+    <HareketRozeti adet={adet} />
   </a>
 );
 
@@ -119,7 +134,7 @@ const ILK_KULUP_ADEDI = 6;
 const KULUPLER_BAGLANTISI = `flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`;
 
 /** Sol sütunda "Kulüplerim": satır, sayfadan çıkmadan o kulübün paylaşımlarını açıyor. */
-export const Kuluplerim: React.FC<{ veri: KulupVerisi; seciliSlug: string | null; onNavigate: (yol: string) => void }> = ({ veri, seciliSlug, onNavigate }) => {
+export const Kuluplerim: React.FC<{ veri: KulupVerisi; hareketler: ReadonlyMap<string, number>; seciliSlug: string | null; onNavigate: (yol: string) => void }> = ({ veri, hareketler, seciliSlug, onNavigate }) => {
   const [hepsi, setHepsi] = React.useState(false);
   /* Liste alınamadıysa "kulübün yok" denmiyor; menüdeki Kulüpler bağlantısı yerinde. */
   if (veri.durum === 'hata') return null;
@@ -129,6 +144,7 @@ export const Kuluplerim: React.FC<{ veri: KulupVerisi; seciliSlug: string | null
   const kulupler = uyeOlunanKulupler(veri.kulupler);
   /* Seçili kulüp gizli kalan satırlardaysa liste açık: hangi kulüpte olduğun görünmeli. */
   const acik = hepsi || kulupler.length <= ILK_KULUP_ADEDI || kulupler.findIndex((k) => k.slug === seciliSlug) >= ILK_KULUP_ADEDI;
+  const gizliAdet = acik ? 0 : toplamHareket(kulupler.slice(ILK_KULUP_ADEDI), hareketler);
   return (
     <section aria-labelledby="kuluplerim" className="rounded-2xl border border-gray-200 bg-white p-2 shadow-sm">
       <h2 id="kuluplerim" className="px-2 pb-0.5 pt-1 text-[15px] font-bold text-gray-900">Kulüplerim</h2>
@@ -140,6 +156,7 @@ export const Kuluplerim: React.FC<{ veri: KulupVerisi; seciliSlug: string | null
                 kulup={k}
                 kurucu={veri.kurucuOlunanlar.has(k.sektorId)}
                 secili={k.slug === seciliSlug}
+                adet={hareketler.get(k.sektorId) ?? 0}
                 onSec={git(onNavigate, kulupAkisYolu(k.slug))}
               />
             </li>
@@ -147,8 +164,9 @@ export const Kuluplerim: React.FC<{ veri: KulupVerisi; seciliSlug: string | null
         </ul>
       )}
       {!acik && (
-        <button type="button" onClick={() => setHepsi(true)} className={`${KULUPLER_BAGLANTISI} w-full cursor-pointer`}>
+        <button type="button" onClick={() => setHepsi(true)} aria-label={hareketliAd('Tümünü göster', gizliAdet)} className={`${KULUPLER_BAGLANTISI} w-full cursor-pointer justify-between gap-2`}>
           Tümünü göster
+          <HareketRozeti adet={gizliAdet} />
         </button>
       )}
       <a href="/topluluklar" onClick={git(onNavigate, '/topluluklar')} className={KULUPLER_BAGLANTISI}>
@@ -162,12 +180,13 @@ export const Kuluplerim: React.FC<{ veri: KulupVerisi; seciliSlug: string | null
  * Telefonda aynı seçim tek düğmede (28 Aralık 2026): yana kayan şerit
  * istenmiyor, sayfanın başında zaten menü ve bağlantı küreleri var.
  */
-export const KulupSecici: React.FC<{ veri: KulupVerisi; secili: AlanToplulugu | null; onNavigate: (yol: string) => void }> = ({ veri, secili, onNavigate }) => {
+export const KulupSecici: React.FC<{ veri: KulupVerisi; hareketler: ReadonlyMap<string, number>; secili: AlanToplulugu | null; onNavigate: (yol: string) => void }> = ({ veri, hareketler, secili, onNavigate }) => {
   const [acik, setAcik] = React.useState(false);
   const kapat = React.useCallback(() => setAcik(false), []);
   const kutuRef = useModalErisim<HTMLDivElement>(acik, kapat);
   const kulupler = uyeOlunanKulupler(veri.kulupler);
   if (kulupler.length === 0) return null;
+  const toplam = toplamHareket(kulupler, hareketler);
   const sec = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => {
     git(onNavigate, yol)(olay);
     if (olay.defaultPrevented) setAcik(false);
@@ -179,10 +198,12 @@ export const KulupSecici: React.FC<{ veri: KulupVerisi; secili: AlanToplulugu | 
         onClick={() => setAcik(true)}
         aria-haspopup="dialog"
         aria-expanded={acik}
+        aria-label={hareketliAd(secili ? secili.ad : 'Akış', toplam, 'kulüplerinde ')}
         className={`flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-xl px-2 text-[15px] font-bold text-gray-900 ${ODAK_HALKASI}`}
       >
         {secili ? <KulupKaresi slug={secili.slug} /> : <Home aria-hidden className="h-5 w-5 shrink-0" />}
         <span className="truncate">{secili ? secili.ad : 'Akış'}</span>
+        <HareketRozeti adet={toplam} />
         <ChevronDown aria-hidden className="h-5 w-5 shrink-0 text-gray-500" />
       </button>
       {secili && (
@@ -223,7 +244,7 @@ export const KulupSecici: React.FC<{ veri: KulupVerisi; secili: AlanToplulugu | 
                     onClick={sec('/agim')}
                     aria-current={secili ? undefined : 'true'}
                     className={`flex min-h-12 items-center gap-2.5 rounded-xl px-2 text-sm ${ODAK_HALKASI} ${
-                      secili ? 'font-semibold text-gray-800' : 'bg-blue-50 font-bold text-blue-700'
+                      secili ? 'font-medium text-gray-800' : 'bg-blue-50 font-bold text-blue-700'
                     }`}
                   >
                     <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gray-100 text-gray-700">
@@ -238,6 +259,7 @@ export const KulupSecici: React.FC<{ veri: KulupVerisi; secili: AlanToplulugu | 
                       kulup={k}
                       kurucu={veri.kurucuOlunanlar.has(k.sektorId)}
                       secili={k.sektorId === secili?.sektorId}
+                      adet={hareketler.get(k.sektorId) ?? 0}
                       onSec={sec(kulupAkisYolu(k.slug))}
                     />
                   </li>

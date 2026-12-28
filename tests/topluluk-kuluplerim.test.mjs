@@ -45,7 +45,7 @@ test('Kulüplerim: altı satır, taç sözle de anlatılıyor, şirkette yok; te
   assert.match(parca, /'Tüm kulüpler' : 'Bir kulübe katıl'/);
   assert.match(agim, /!benim\?\.sirketId && <Kuluplerim/);
   assert.match(agim, /!genisEkran && bolum === 'akis' && !benim\?\.sirketId && <KulupSecici/);
-  assert.match(parca, /if \(kulupler\.length === 0\) return null;\s*const sec/);
+  assert.match(parca, /if \(kulupler\.length === 0\) return null;\s*const toplam = [^\n]*\s*const sec/);
   assert.doesNotMatch(parca, /overflow-x-auto/);
   /* Keşfet yalnız üye olunmayanları öneriyor. */
   assert.match(parca, /veri\.kulupler\.filter\(\(k\) => !k\.uyeMiyim\)\.slice\(0, KESFET_ADEDI\)/);
