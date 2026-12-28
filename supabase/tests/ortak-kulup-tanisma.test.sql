@@ -158,7 +158,9 @@ select okt.ok((public.mesaj_gonder(pg_temp.kisi(1), 'selam')).id is not null, 'k
 select okt.yonetici();
 insert into public.community_members (sector_id, profile_id)
 select id, pg_temp.kisi(4) from public.sectors where slug = 'kulup-sinema' on conflict do nothing;
+set local session_replication_role = replica;
 update public.social_profiles set resmi_mi = true, sector_id = null, department_id = null where profile_id = pg_temp.kisi(4);
+set local session_replication_role = origin;
 select okt.kimlik(pg_temp.kisi(1));
 select okt.ok(public.baglanti_engeli(pg_temp.kisi(4)) <> 'yok', 'resmi hesapla ortak kulup tanisiklik degil');
 select okt.ok(public.mesaj_istegi_acik_mi(pg_temp.kisi(4)), 'resmi hesaba yazilabiliyor');
