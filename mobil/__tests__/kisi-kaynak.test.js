@@ -61,7 +61,7 @@ test('paylaşım kartı: yazar dokunuşu kendi profilinde /profil sekmesine, ba�
   expect(KART).toMatch(/const hedef = yazarHedefi\(benimMi, paylasim\.yazar\.kullaniciAdi\);/);
   expect(KART).toMatch(/hedef\.tur === 'kendi' \? router\.navigate\('\/profil'\) : router\.push\(\{ pathname: '\/kisi\/\[kullaniciAdi\]', params: \{ kullaniciAdi: hedef\.kullaniciAdi \} \}\)/);
   /* Baş harf ve ad aynı bağlantının içinde; ⋯ menüsü dışarıda (iç içe dokunuş yok). */
-  const bag = KART.slice(KART.indexOf('style={({ pressed }) => [s.yazar'), KART.indexOf('{!benimMi ? ('));
+  const bag = KART.slice(KART.indexOf('style={({ pressed }) => [s.yazar'), KART.indexOf('{!benimMi || kulupte ? ('));
   expect(bag).toMatch(/<KarsiGorseli/);
   expect(bag).toMatch(/\{ad\}/);
   expect(bag).not.toMatch(/Paylaşım seçenekleri/);

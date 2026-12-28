@@ -337,7 +337,7 @@ export function PaylasimKarti({
   begeni: BegeniDurumu | undefined;
   kayitli: boolean;
   hata: string | undefined;
-  /** Kendi paylaşımında ⋯ (şikâyet/engel) DOM'a hiç girmez. */
+  /** Kendi paylaşımında ⋯ çizilmez; yalnız kendi kulüp gönderinde var ("Kulüpten kaldır"). */
   benimMi: boolean;
   ayrinti?: boolean;
   onBegen: () => void;
@@ -442,7 +442,7 @@ export function PaylasimKarti({
             ) : null}
           </View>
         </Pressable>
-        {!benimMi ? (
+        {!benimMi || kulupte ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Paylaşım seçenekleri" onPress={onMenu} hitSlop={4} style={({ pressed }) => [s.ikonDugme, pressed && s.basili]}>
             <Ionicons name="ellipsis-horizontal" size={22} color={renk.ikincil} />
           </Pressable>

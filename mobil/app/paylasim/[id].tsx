@@ -11,7 +11,7 @@ import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
 import type { KatalogHataTuru } from '../../src/veri/katalog';
-import { akisiEskit, ekranHataTuru, paylasimiGetir, topluluklariGetir, type AkisPaylasimi } from '../../src/veri/topluluk';
+import { akisiEskit, ekranHataTuru, kulubuEskit, paylasimiGetir, topluluklariGetir, type AkisPaylasimi } from '../../src/veri/topluluk';
 import { yorumSirasi, type PaylasimYorumu } from '../../src/veri/yorum';
 
 /*
@@ -92,6 +92,12 @@ export default function PaylasimAyrintisi() {
     kullaniciId,
     onEngellendi: () => router.back(),
     onSikayetEdildi: () => setSikayetEdildi(true),
+    /* Kaldırılan gönderi bu ekranda kalmasın; kulüp dönüşte baştan okunur. */
+    onKaldirildi: (p) => {
+      if (p.kulupId) kulubuEskit(p.kulupId);
+      if (router.canGoBack()) router.back();
+      else router.replace('/topluluklar');
+    },
     /* Kalıcı adreste paylaşım kalır (web: sessizlik akışı süzer, bağlantıyı kapatmaz); akış dönüşte yeniden okunur. */
     onSessizeAlindi: () => {
       setSessizeAlindi(true);

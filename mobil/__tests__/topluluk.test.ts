@@ -26,6 +26,7 @@ import {
   olusturmaAnahtari,
   paylasabilirMi,
   paylasimiAlanaAc,
+  paylasimiArsivle,
   paylasimiGetir,
   paylasimSatiriCevir,
   paylasimiSikayetEt,
@@ -643,6 +644,17 @@ describe('kitle: okunan değerler', () => {
       await expect(paylasimiAlanaAc(P1, sahte({ tablo: () => sonuc }).istemci)).rejects.toThrow(/hâlâ yalnız bağlantılarına açık/);
     }
   });
+});
+
+test('kulüpten kaldır: yalnız o satır arşivleniyor; sıfır satır ve hata başarı sayılmaz', async () => {
+  const { istemci, zincirler } = sahte({ tablo: () => ({ data: [{ id: P1 }], error: null }) });
+  await paylasimiArsivle(P1, istemci);
+  expect(zincirler[0].tablo).toBe('posts');
+  expect(zincirler[0].update).toHaveBeenCalledWith({ archived_at: expect.any(String) });
+  expect(zincirler[0].eq.mock.calls).toEqual([['id', P1]]);
+  expect(zincirler[0].is).toHaveBeenCalledWith('archived_at', null);
+  await expect(paylasimiArsivle(P1, sahte({ tablo: () => ({ data: [], error: null }) }).istemci)).rejects.toMatchObject({ kod: 'satir-yok', message: 'Paylaşım kaldırılamadı; kulüpte duruyor.' });
+  await expect(paylasimiArsivle(P1, sahte({ tablo: () => ({ data: null, error: { message: 'x' } }) }).istemci)).rejects.toBeInstanceOf(SosyalHata);
 });
 
 describe('kulüpte paylaşım ve okuma', () => {

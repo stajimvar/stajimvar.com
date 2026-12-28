@@ -419,6 +419,7 @@ function UyeIcerigi({
       setUyeler((l) => l?.filter((u) => u.profilId !== yazarId) ?? null);
     },
     onSikayetEdildi: (id) => setGizliler((g) => new Set(g).add(id)),
+    onKaldirildi: (p) => setListe((l) => l?.filter((x) => x.id !== p.id) ?? null),
   });
 
   const satirlar = useMemo<Satir[]>(() => {

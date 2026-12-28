@@ -14,10 +14,10 @@
  *
  * YAZMA YOLLARI web'in kullandıklarıyla sınırlı: `posts` yalnız RPC'den
  * (sosyal_paylasim_baslat, sosyal_kulup_paylasimi_baslat, _tamamla,
- * _iptal); iki istisna var, ikisi de kendi satırına: kendi
+ * _iptal); üç istisna var, üçü de kendi satırına: kendi
  * taslağının tür etiketi (`tur` sütununa verilen güncelleme izni,
  * 20270320010000 — web de böyle yazıyor) ve eski "bağlantılarım"
- * paylaşımını sahibinin açması (paylasimiAlanaAc). Beğeni/kayıt kendi
+ * paylaşımını sahibinin açması (paylasimiAlanaAc), kulüpten kaldırma (paylasimiArsivle). Beğeni/kayıt kendi
  * satırına insert/delete, engel `blocks`, şikâyet `reports` insert.
  *
  * YORUMLAR ayrı dosyada (yorum.ts), bağlantı düğmesi baglanti.ts'te.
@@ -993,6 +993,22 @@ export async function paylasimiAlanaAc(postId: string, istemci: SupabaseClient =
   if (error || !(data as unknown[] | null)?.length) {
     throw new SosyalHata('Paylaşım açılamadı; hâlâ yalnız bağlantılarına açık. Yeniden deneyebilirsin.', 'satir-yok');
   }
+}
+
+/**
+ * "Kulüpten kaldır" (web paylasimiArsivle, aynı sorgu): kendi kulüp
+ * gönderisi arşivleniyor, satır silinmiyor. Yazarlığı `posts` politikası
+ * denetliyor. Sıfır satır sessiz başarı değil.
+ */
+export async function paylasimiArsivle(postId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { data, error } = await istemci
+    .from('posts')
+    .update({ archived_at: new Date().toISOString() })
+    .eq('id', postId)
+    .is('archived_at', null)
+    .select('id');
+  if (error) throw genelHata('Paylaşım kaldırılamadı', error);
+  if (!(data as unknown[] | null)?.length) throw new SosyalHata('Paylaşım kaldırılamadı; kulüpte duruyor.', 'satir-yok');
 }
 
 /* ------------------------------------------------------------ kulüpler */

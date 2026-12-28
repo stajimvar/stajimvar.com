@@ -68,11 +68,12 @@ test('tür listesi web ile aynı', () => {
 });
 
 /*
-  İki istisna, ikisi de web'in yolu: kendi taslağının tür etiketi (sütun izni
-  20270320010000) ve eski "bağlantılarım" paylaşımını sahibinin açması.
+  Üç istisna, üçü de web'in yolu: kendi taslağının tür etiketi (sütun izni
+  20270320010000) ve eski "bağlantılarım" paylaşımını sahibinin açması,
+  kendi kulüp gönderisini kaldırma (arşivleme).
 */
-const IZINLI_YAZMALAR = [/update\(\{ tur \}\)\.eq\('id', postId\)/, /\.update\(\{ kitle: 'profil' \}\)\s*\.eq\('id', postId\)\s*\.eq\('kitle', 'baglantilarim'\)/];
-test('posts / post_media tablosuna istemciden yazma yok (iki izinli güncelleme dışında); paylaşım yalnız RPC ile', () => {
+const IZINLI_YAZMALAR = [/update\(\{ tur \}\)\.eq\('id', postId\)/, /\.update\(\{ kitle: 'profil' \}\)\s*\.eq\('id', postId\)\s*\.eq\('kitle', 'baglantilarim'\)/, /\.update\(\{ archived_at: new Date\(\)\.toISOString\(\) \}\)\s*\.eq\('id', postId\)\s*\.is\('archived_at', null\)/];
+test('posts / post_media tablosuna istemciden yazma yok (üç izinli güncelleme dışında); paylaşım yalnız RPC ile', () => {
   for (const yol of DOSYALAR) {
     const k = kod(yol);
     for (const m of k.matchAll(/\.from\(\s*['"]([a-z_]+)['"]\s*\)([\s\S]{0,300})/g)) {
@@ -195,7 +196,7 @@ test('Topluluk: hızlı paylaşım, tür süzgeci, kulüpler yolu; ⋯ yalnız b
   const t = kod('app/(sekmeler)/topluluk.tsx');
   expect(t.indexOf('<YaziPaylasimKutusu')).toBeLessThan(t.indexOf('<TurSuzgeci secili'));
   expect(t).toMatch(/router\.push\('\/topluluklar'\)/);
-  expect(kod('src/bilesenler/PaylasimKarti.tsx')).toMatch(/\{!benimMi \? \(/);
+  expect(kod('src/bilesenler/PaylasimKarti.tsx')).toMatch(/\{!benimMi \|\| kulupte \? \(/);
   expect(kod('app/(sekmeler)/topluluk.tsx')).toMatch(/benimMi=\{item\.yazarId === kullaniciId\}/);
 });
 
@@ -288,6 +289,19 @@ test('sectors.tur hiçbir sorguda geçmiyor', () => {
     readdirSync(join(__dirname, '..', d), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? gez(`${d}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${d}/${x.name}`] : []));
   const bozuk = [...gez('app'), ...gez('src')].filter((y) => /sectors(![a-z_]+)?\s*\([^)]*\btur\b|sectors\.tur|from\('sectors'\)[\s\S]{0,120}\btur\b/.test(kod(y)));
   expect(bozuk).toEqual([]);
+});
+
+test('"Kulüpten kaldır" yalnız kendi kulüp gönderinde ve onaylı; metin web ile aynı', () => {
+  const k = kod('src/bilesenler/PaylasimEylemleri.tsx');
+  expect(k).toMatch(/\{benimMi && menu\?\.kitle === 'kulup' \? \(/);
+  expect(k).toMatch(/menu && !benimMi \? paylasimMenusu\(menu\) : \[\]/);
+  expect(k.match(/paylasimiArsivle\(/g)).toHaveLength(1);
+  expect(k.indexOf("Alert.alert('Paylaşımı kulüpten kaldır?'")).toBeLessThan(k.indexOf('paylasimiArsivle('));
+  const web = readFileSync(join(__dirname, '..', '..', 'src/components/sosyal/KulupPaylasimMenusu.tsx'), 'utf8');
+  for (const x of ['Kulüpten kaldır', 'Paylaşımı kulüpten kaldır?', 'Kulüpte kimse göremez ve geri getiremezsin.', 'Paylaşım kaldırılamadı. Yeniden deneyebilirsin.']) {
+    expect(web).toContain(x);
+    expect(k).toContain(x);
+  }
 });
 
 test('"Alanındakilere de aç" yalnız sahibinde ve eski bağlantı paylaşımında', () => {
