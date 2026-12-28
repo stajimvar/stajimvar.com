@@ -1,5 +1,5 @@
 import React from 'react';
-import { ImagePlus } from 'lucide-react';
+import { ImagePlus, RotateCw } from 'lucide-react';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { SosyalHata, profilFotografiYukle } from '../../lib/queries/sosyal';
 import { profilFotografi } from '../../lib/profil-fotografi';
@@ -118,6 +118,20 @@ export interface Kirpma {
   x: number;
   y: number;
   yakinlik: number;
+  /** Saat yönünde derece. `x` ve `y` DÖNDÜRÜLMÜŞ görüntüde. */
+  aci?: Aci;
+}
+
+export type Aci = 0 | 90 | 180 | 270;
+
+export const sonrakiAci = (aci: Aci): Aci => ((aci + 90) % 360) as Aci;
+
+/** Döndürülmüş görüntüdeki noktanın (0–1) özgün dosyadaki yeri. */
+function ozgunNokta(x: number, y: number, aci: Aci): [number, number] {
+  if (aci === 90) return [y, 1 - x];
+  if (aci === 180) return [1 - x, 1 - y];
+  if (aci === 270) return [1 - y, x];
+  return [x, y];
 }
 
 export async function kareyeCevir(dosya: File, kirpma?: Kirpma): Promise<HazirKare> {
@@ -137,8 +151,10 @@ export async function kareyeCevir(dosya: File, kirpma?: Kirpma): Promise<HazirKa
     const kaynakKenar = Math.round(enKisa / yakinlik);
     /* Kaynak kareden küçükse BÜYÜTÜLMÜYOR: bulanık piksel üretmiyoruz. */
     const kenar = Math.min(KENAR, kaynakKenar);
-    const merkezX = (kirpma?.x ?? 0.5) * gorsel.naturalWidth;
-    const merkezY = (kirpma?.y ?? 0.5) * gorsel.naturalHeight;
+    const aci = kirpma?.aci ?? 0;
+    const [ozgunX, ozgunY] = ozgunNokta(kirpma?.x ?? 0.5, kirpma?.y ?? 0.5, aci);
+    const merkezX = ozgunX * gorsel.naturalWidth;
+    const merkezY = ozgunY * gorsel.naturalHeight;
     const kaynakX = Math.round(Math.min(Math.max(merkezX - kaynakKenar / 2, 0), gorsel.naturalWidth - kaynakKenar));
     const kaynakY = Math.round(Math.min(Math.max(merkezY - kaynakKenar / 2, 0), gorsel.naturalHeight - kaynakKenar));
 
@@ -147,6 +163,12 @@ export async function kareyeCevir(dosya: File, kirpma?: Kirpma): Promise<HazirKa
     tuval.height = kenar;
     const kalem = tuval.getContext('2d');
     if (!kalem) throw new Error('tuval-yok');
+    /* Kare aynı kare; yalnız tuval ortasından dönüyor. Kaynak hep özgün dosya: art arda dönüş kaliteyi düşürmüyor. */
+    if (aci !== 0) {
+      kalem.translate(kenar / 2, kenar / 2);
+      kalem.rotate((aci * Math.PI) / 180);
+      kalem.translate(-kenar / 2, -kenar / 2);
+    }
     kalem.drawImage(gorsel, kaynakX, kaynakY, kaynakKenar, kaynakKenar, 0, 0, kenar, kenar);
 
     /*
@@ -239,14 +261,47 @@ export const ProfilFotografiYukleme: React.FC<YuklemeProps> = ({
   /* Önizleme adresi bileşen kalkarken bırakılıyor; seçim değişince de. */
   const secilenRef = React.useRef<HazirKare | null>(null);
   secilenRef.current = secilen;
+  /* Özgün dosya ve açı; düğmeye hızlı basışta açı buradan ilerliyor. */
+  const kaynak = React.useRef<{ dosya: File; aci: Aci } | null>(null);
+  const istek = React.useRef(0);
   React.useEffect(
     () => () => {
+      istek.current += 1;
       if (secilenRef.current) URL.revokeObjectURL(secilenRef.current.onizleme);
     },
     [],
   );
 
   const kilitli = hazirlaniyor || gonderiliyor;
+
+  /** Yalnız son istek ekrana geliyor; geç kalanın adresi hemen bırakılıyor. */
+  const hazirla = async (yeni: { dosya: File; aci: Aci }) => {
+    const sira = ++istek.current;
+    setGonderimHatasi(null);
+    setUyari(null);
+    setHazirlaniyor(true);
+    try {
+      const hazir = await kareyeCevir(yeni.dosya, { x: 0.5, y: 0.5, yakinlik: 1, aci: yeni.aci });
+      if (sira !== istek.current) {
+        URL.revokeObjectURL(hazir.onizleme);
+        return;
+      }
+      /* Önceki önizlemenin adresi bırakılıyor: ekranda artık görünmeyecek. */
+      if (secilenRef.current) URL.revokeObjectURL(secilenRef.current.onizleme);
+      kaynak.current = yeni;
+      setSecilen(hazir);
+    } catch {
+      if (sira === istek.current) setUyari('Fotoğraf açılamadı ve eklenmedi. Başka bir dosya seçebilirsin.');
+    } finally {
+      if (sira === istek.current) setHazirlaniyor(false);
+    }
+  };
+
+  const dondur = () => {
+    if (!kaynak.current || gonderiliyor) return;
+    kaynak.current = { ...kaynak.current, aci: sonrakiAci(kaynak.current.aci) };
+    void hazirla(kaynak.current);
+  };
 
   const dosyaSecildi = async (olay: React.ChangeEvent<HTMLInputElement>) => {
     const dosya = olay.target.files?.[0] ?? null;
@@ -262,18 +317,7 @@ export const ProfilFotografiYukleme: React.FC<YuklemeProps> = ({
       return;
     }
 
-    setUyari(null);
-    setHazirlaniyor(true);
-    try {
-      const hazir = await kareyeCevir(dosya);
-      /* Önceki seçimin adresi bırakılıyor: ekranda artık görünmeyecek. */
-      if (secilenRef.current) URL.revokeObjectURL(secilenRef.current.onizleme);
-      setSecilen(hazir);
-    } catch {
-      setUyari('Fotoğraf açılamadı ve eklenmedi. Başka bir dosya seçebilirsin.');
-    } finally {
-      setHazirlaniyor(false);
-    }
+    await hazirla({ dosya, aci: 0 });
   };
 
   const gonder = async (olay: React.FormEvent) => {
@@ -378,6 +422,12 @@ export const ProfilFotografiYukleme: React.FC<YuklemeProps> = ({
                 className="sr-only"
               />
             </label>
+            {/* Hazırlanırken de basılabiliyor: art arda basışta son açı kazanıyor. */}
+            {secilen && (
+              <button type="button" onClick={dondur} disabled={gonderiliyor} aria-label="Fotoğrafı saat yönünde döndür" className={IKINCIL}>
+                <RotateCw aria-hidden className="h-4 w-4" /> Döndür
+              </button>
+            )}
           </div>
 
           {/*
