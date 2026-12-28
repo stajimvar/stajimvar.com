@@ -1,5 +1,7 @@
 import React from 'react';
-import { ChevronRight, Crown, Users } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, ChevronDown, ChevronRight, Crown, Home, Users, X } from 'lucide-react';
+import { useModalErisim } from '../../lib/modal-erisim';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   kurucuDurumumuGetir,
@@ -8,15 +10,16 @@ import {
 } from '../../lib/queries/sosyal';
 import { kulupSirala } from '../../lib/kulup-siralama.mjs';
 import { KULUP_GORSELI_OLANLAR, ilgiKulubuMu } from '../../lib/kulup-kategorileri.mjs';
+import { KulupKaresi } from './KulupAkisi';
 import { KULUP_IKONLARI } from './SektorKulupleri';
 
 /**
- * TOPLULUK'UN İKİ KULÜP PARÇASI (28 Aralık 2026, kullanıcı tasarımı):
- * solda "Senin kulübün", akışın içinde "Kulüpleri keşfet".
+ * TOPLULUK'UN KULÜP PARÇALARI (28 Aralık 2026, kullanıcı isteği): solda
+ * "Kulüplerim" (telefonda tek düğme), akışın içinde "Kulüpleri keşfet".
  *
- * İkisi aynı listeden besleniyor; liste sayfada bir kez okunuyor. Üye sayısı
- * yazılmıyor (kullanıcı kararı) ve kulüp gönderisi akışa girmiyor: kulüp
- * yalnız üyelerine açık. Katılma burada değil, kuralların onaylandığı
+ * Hepsi aynı listeden besleniyor; liste sayfada bir kez okunuyor. Üye sayısı
+ * yazılmıyor (kullanıcı kararı) ve kulüp gönderisi akışa karışmıyor: kulüp
+ * seçilince orta sütun yalnız onunkini gösteriyor. Katılma burada değil, kuralların onaylandığı
  * kulüp sayfasında.
  */
 export interface KulupVerisi {
@@ -75,50 +78,191 @@ const KulupGorseli: React.FC<{ kulup: AlanToplulugu }> = ({ kulup }) => {
   );
 };
 
-const MAVI_DUGME = `flex min-h-11 w-full items-center justify-center rounded-full bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 ${RENK_GECISI} ${ODAK_HALKASI}`;
+/** Üye olduğun kulüpler: kendi alanının kulübü başta, gerisi katalog sırasında. */
+export function uyeOlunanKulupler(kulupler: AlanToplulugu[]): AlanToplulugu[] {
+  const alaninMi = (k: AlanToplulugu) => k.uygunMu && !ilgiKulubuMu(k.slug);
+  const uye = kulupler.filter((k) => k.uyeMiyim);
+  return [...uye.filter(alaninMi), ...uye.filter((k) => !alaninMi(k))];
+}
 
-export const SeninKulubun: React.FC<{ veri: KulupVerisi; onNavigate: (yol: string) => void }> = ({ veri, onNavigate }) => {
+export const kulupAkisYolu = (slug: string) => `/agim?kulup=${encodeURIComponent(slug)}`;
+
+/* Tek satır: küçük kare, ad, kurucuya taç. Sütunda ve telefondaki listede aynı. */
+const KulupSatiri: React.FC<{ kulup: AlanToplulugu; kurucu: boolean; secili: boolean; onSec: (olay: React.MouseEvent<HTMLAnchorElement>) => void }> = ({
+  kulup,
+  kurucu,
+  secili,
+  onSec,
+}) => (
+  <a
+    href={kulupAkisYolu(kulup.slug)}
+    onClick={onSec}
+    aria-current={secili ? 'true' : undefined}
+    className={`flex min-h-12 items-center gap-2.5 rounded-xl px-2 py-1 text-sm leading-tight ${RENK_GECISI} ${ODAK_HALKASI} ${
+      secili ? 'bg-blue-50 font-bold text-blue-700' : 'font-semibold text-gray-800 hover:bg-gray-50'
+    }`}
+  >
+    <KulupKaresi slug={kulup.slug} />
+    <span className="line-clamp-2 min-w-0 flex-1 break-words">{kulup.ad}</span>
+    {kurucu && (
+      <span className="shrink-0 text-amber-700" title="Kurucu Üye">
+        <Crown aria-hidden className="h-4 w-4" />
+        <span className="sr-only">Kurucu Üye</span>
+      </span>
+    )}
+  </a>
+);
+
+/** Kart açıkken menüyle birlikte 900 piksellik ekrana sığan satır sayısı. */
+const ILK_KULUP_ADEDI = 6;
+const KULUPLER_BAGLANTISI = `flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`;
+
+/** Sol sütunda "Kulüplerim": satır, sayfadan çıkmadan o kulübün paylaşımlarını açıyor. */
+export const Kuluplerim: React.FC<{ veri: KulupVerisi; seciliSlug: string | null; onNavigate: (yol: string) => void }> = ({ veri, seciliSlug, onNavigate }) => {
+  const [hepsi, setHepsi] = React.useState(false);
   /* Liste alınamadıysa "kulübün yok" denmiyor; menüdeki Kulüpler bağlantısı yerinde. */
   if (veri.durum === 'hata') return null;
   if (veri.durum === 'yukleniyor') {
-    return <div aria-hidden className="h-64 animate-pulse rounded-2xl bg-gray-100" />;
+    return <div aria-hidden className="h-48 animate-pulse rounded-2xl bg-gray-100" />;
   }
-  /* Birden çok kulüpte üyeyse önce alan kulübü: ilgi kulüpleri herkese açık, "senin" olan alanınki. */
-  const uyeOlunan = veri.kulupler.filter((k) => k.uyeMiyim);
-  const kulup = uyeOlunan.find((k) => !ilgiKulubuMu(k.slug)) ?? uyeOlunan[0];
-  if (!kulup) {
-    return (
-      <section aria-labelledby="senin-kulubun" className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-        <h2 id="senin-kulubun" className="text-[15px] font-bold text-gray-900">Senin kulübün</h2>
-        <p className="mb-3 mt-1 text-sm leading-relaxed text-gray-600">Henüz bir kulübe üye değilsin.</p>
-        <a href="/topluluklar" onClick={git(onNavigate, '/topluluklar')} className={MAVI_DUGME}>
-          Kulüpleri keşfet
-        </a>
-      </section>
-    );
-  }
-  const yol = `/topluluklar/${kulup.slug}`;
+  const kulupler = uyeOlunanKulupler(veri.kulupler);
+  /* Seçili kulüp gizli kalan satırlardaysa liste açık: hangi kulüpte olduğun görünmeli. */
+  const acik = hepsi || kulupler.length <= ILK_KULUP_ADEDI || kulupler.findIndex((k) => k.slug === seciliSlug) >= ILK_KULUP_ADEDI;
   return (
-    <section aria-labelledby="senin-kulubun" className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-      <KulupGorseli kulup={kulup} />
-      <div className="p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="senin-kulubun" className="text-[15px] font-bold text-gray-900">
-            Senin kulübün<span className="sr-only">: {kulup.ad}</span>
-          </h2>
-          {veri.kurucuOlunanlar.has(kulup.sektorId) && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[13px] font-bold text-amber-800">
-              <Crown aria-hidden className="h-3.5 w-3.5" /> Kurucu Üye
-            </span>
-          )}
-        </div>
-        <a href={yol} onClick={git(onNavigate, yol)} className={MAVI_DUGME}>
-          Kulübe gir
-        </a>
-      </div>
+    <section aria-labelledby="kuluplerim" className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
+      <h2 id="kuluplerim" className="px-2 pb-1 pt-1 text-[15px] font-bold text-gray-900">Kulüplerim</h2>
+      {kulupler.length > 0 && (
+        <ul className="space-y-0.5">
+          {(acik ? kulupler : kulupler.slice(0, ILK_KULUP_ADEDI)).map((k) => (
+            <li key={k.sektorId}>
+              <KulupSatiri
+                kulup={k}
+                kurucu={veri.kurucuOlunanlar.has(k.sektorId)}
+                secili={k.slug === seciliSlug}
+                onSec={git(onNavigate, kulupAkisYolu(k.slug))}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {!acik && (
+        <button type="button" onClick={() => setHepsi(true)} className={`${KULUPLER_BAGLANTISI} w-full cursor-pointer`}>
+          Tümünü göster
+        </button>
+      )}
+      <a href="/topluluklar" onClick={git(onNavigate, '/topluluklar')} className={KULUPLER_BAGLANTISI}>
+        {kulupler.length > 0 ? 'Tüm kulüpler' : 'Bir kulübe katıl'}
+      </a>
     </section>
   );
 };
+
+/**
+ * Telefonda aynı seçim tek düğmede (28 Aralık 2026): yana kayan şerit
+ * istenmiyor, sayfanın başında zaten menü ve bağlantı küreleri var.
+ */
+export const KulupSecici: React.FC<{ veri: KulupVerisi; secili: AlanToplulugu | null; onNavigate: (yol: string) => void }> = ({ veri, secili, onNavigate }) => {
+  const [acik, setAcik] = React.useState(false);
+  const kapat = React.useCallback(() => setAcik(false), []);
+  const kutuRef = useModalErisim<HTMLDivElement>(acik, kapat);
+  const kulupler = uyeOlunanKulupler(veri.kulupler);
+  if (kulupler.length === 0) return null;
+  const sec = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => {
+    git(onNavigate, yol)(olay);
+    if (olay.defaultPrevented) setAcik(false);
+  };
+  return (
+    <div className="flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-2">
+      <button
+        type="button"
+        onClick={() => setAcik(true)}
+        aria-haspopup="dialog"
+        aria-expanded={acik}
+        className={`flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-xl px-2 text-[15px] font-bold text-gray-900 ${ODAK_HALKASI}`}
+      >
+        {secili ? <KulupKaresi slug={secili.slug} /> : <Home aria-hidden className="h-5 w-5 shrink-0" />}
+        <span className="truncate">{secili ? secili.ad : 'Akış'}</span>
+        <ChevronDown aria-hidden className="h-5 w-5 shrink-0 text-gray-500" />
+      </button>
+      {secili && (
+        <a
+          href={`/topluluklar/${secili.slug}`}
+          onClick={git(onNavigate, `/topluluklar/${secili.slug}`)}
+          className={`${KULUPLER_BAGLANTISI} shrink-0`}
+        >
+          Kulübü aç
+        </a>
+      )}
+      {acik &&
+        createPortal(
+          <div className="fixed inset-0 z-[120] flex items-end bg-slate-950/45" onClick={(olay) => olay.target === olay.currentTarget && kapat()}>
+            <div
+              ref={kutuRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="kulup-secici-baslik"
+              tabIndex={-1}
+              className="flex max-h-[80dvh] w-full flex-col rounded-t-2xl bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            >
+              <div className="flex shrink-0 items-center justify-between py-1.5 pl-5 pr-2">
+                <h2 id="kulup-secici-baslik" className="text-base font-bold text-gray-900">Hangi paylaşımlar?</h2>
+                <button
+                  type="button"
+                  onClick={kapat}
+                  aria-label="Kapat"
+                  className={`grid h-11 w-11 cursor-pointer place-items-center rounded-full text-gray-700 hover:bg-gray-100 ${ODAK_HALKASI}`}
+                >
+                  <X aria-hidden className="h-5 w-5" />
+                </button>
+              </div>
+              <ul className="space-y-0.5 overflow-y-auto overscroll-contain px-3">
+                <li>
+                  <a
+                    href="/agim"
+                    onClick={sec('/agim')}
+                    aria-current={secili ? undefined : 'true'}
+                    className={`flex min-h-12 items-center gap-2.5 rounded-xl px-2 text-sm ${ODAK_HALKASI} ${
+                      secili ? 'font-semibold text-gray-800' : 'bg-blue-50 font-bold text-blue-700'
+                    }`}
+                  >
+                    <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gray-100 text-gray-700">
+                      <Home className="h-5 w-5" />
+                    </span>
+                    Akış
+                  </a>
+                </li>
+                {kulupler.map((k) => (
+                  <li key={k.sektorId}>
+                    <KulupSatiri
+                      kulup={k}
+                      kurucu={veri.kurucuOlunanlar.has(k.sektorId)}
+                      secili={k.sektorId === secili?.sektorId}
+                      onSec={sec(kulupAkisYolu(k.slug))}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+};
+
+/** Geniş ekranda kulübe geçince ortadaki ince başlık. */
+export const KulupAkisBasligi: React.FC<{ kulup: AlanToplulugu; onNavigate: (yol: string) => void }> = ({ kulup, onNavigate }) => (
+  <div className="mb-3 flex items-center gap-2.5 rounded-2xl border border-gray-200 bg-white py-1.5 pl-3 pr-2 shadow-sm">
+    <KulupKaresi slug={kulup.slug} />
+    <h2 className="line-clamp-2 min-w-0 flex-1 text-[15px] font-bold leading-tight text-gray-900">{kulup.ad}</h2>
+    <a href={`/topluluklar/${kulup.slug}`} onClick={git(onNavigate, `/topluluklar/${kulup.slug}`)} className={`${KULUPLER_BAGLANTISI} shrink-0`}>
+      Kulübü aç
+    </a>
+    <a href="/agim" onClick={git(onNavigate, '/agim')} className={`${KULUPLER_BAGLANTISI} shrink-0 gap-1`}>
+      <ArrowLeft aria-hidden className="h-4 w-4" /> Akışa dön
+    </a>
+  </div>
+);
 
 const KESFET_ADEDI = 3;
 

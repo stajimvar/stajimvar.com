@@ -980,7 +980,7 @@ test('fotoğraf simgesi telefonun seçicisini doğrudan açıyor', () => {
   const akis = oku('src/components/sosyal/AgimSayfasi.tsx');
   assert.match(akis, /const paylasabilirMi = Boolean\(benim\?\.yayindaMi && benim\?\.sektorId\);/);
   /* Paylaşım bitince akış sunucudan yeniden okunuyor, elle satır eklenmiyor. */
-  assert.match(akis, /onTamamlandi=\{\(\) => setTazeleme\(\(n\) => n \+ 1\)\}/);
+  assert.match(akis, /onTamamlandi=\{\(\) => \(seciliKulup \? setKulupTazeleme : setTazeleme\)\(\(n\) => n \+ 1\)\}/);
   assert.match(akis, /\}, \[kullaniciId, oturumHazir, tazeleme\]\);/);
 });
 

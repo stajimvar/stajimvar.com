@@ -73,7 +73,7 @@ test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, p
   assert.match(agim, /<BaglantiSeridi/);
   /* 28 Aralık 2026: tek örnek; haftanın sorusu gizli bir kopyaya yazılmasın. */
   assert.equal((agim.match(/<YaziPaylasimKutusu/g) ?? []).length, 1);
-  assert.match(agim, /\(bolum === 'akis' \|\| !genisEkran\) && \(/);
+  assert.match(agim, /\(bolum === 'akis' \|\| !genisEkran\) && !kulupBekleniyor && \(/);
   assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/);
 });
 

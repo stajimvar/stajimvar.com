@@ -2,21 +2,15 @@ import React from 'react';
 import { ArrowLeft, ChevronRight, CircleHelp, Crown, Lock, MessageCircle, Users } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
-  begeniDurumuGetir,
-  kaydetmeDurumuGetir,
-  kulupAkisiGetir,
   kulupUyeleriGetir,
-  yorumSayilariGetir,
-  type AkisPaylasimi,
   type AlanToplulugu,
-  type BegeniDurumu,
   type KulupUyesi,
   type SosyalProfil,
 } from '../../lib/queries/sosyal';
 import { KULUP_GORSELI_OLANLAR, kulupAciklamasi, ilgiKulubuMu } from '../../lib/kulup-kategorileri.mjs';
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import { KULUP_IKONLARI } from './SektorKulupleri';
-import { AkisKarti } from './AkisKarti';
+import { KulupFotografi, KulupKartlari, useKulupAkisi } from './KulupAkisi';
 import { KulupKurallari } from './KulupKatilPenceresi';
 import { KulupPaylasimMenusu } from './KulupPaylasimMenusu';
 import { HAP, HAP_BIRINCIL } from './ProfilKimlikKalibi';
@@ -46,73 +40,6 @@ import type { InternshipListing } from '../../types';
 
 const KART = 'rounded-2xl border border-gray-200 bg-white shadow-sm';
 const BOS = `${KART} p-6 text-center text-[15px] text-gray-600`;
-
-/*
-  KULÜP GÖRSELİNİN YAZISIZ KISMI
-
-  `kart-<slug>` görsellerinin SOLUNDA ikon, ALT YARISINDA kulüp adı gömülü;
-  ad en uzun kulüpte görselin sağ kenarına kadar geliyor. 24 görselin
-  hepsinde yazısız kalan ortak bölge sağ üst şerit (yatayda %35'ten sonra,
-  dikeyde %43'e kadar). Kapak ve küçük kare yalnız o şeridi gösteriyor.
-  Kutuların en-boy oranı sabit: oran değişirse yazı kadraja girer.
-*/
-const KulupFotografi: React.FC<{ slug: string; tur: 'kapak' | 'kare' }> = ({ slug, tur }) => (
-  <picture aria-hidden>
-    <source type="image/avif" srcSet={`/kulup-gorselleri/kart-${slug}.avif`} />
-    <img
-      src={`/kulup-gorselleri/kart-${slug}.webp`}
-      alt=""
-      className={
-        tur === 'kapak'
-          ? 'absolute -right-[4%] -top-[6%] h-auto w-[160%] max-w-none'
-          : 'absolute -left-[307%] -top-[6%] h-auto w-[459%] max-w-none'
-      }
-    />
-  </picture>
-);
-
-/** Kulüp paylaşımları, sayfa sayfa. Kulüp ya da üyelik değişince baştan. */
-function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: boolean, tazele: number) {
-  const [liste, setListe] = React.useState<AkisPaylasimi[] | null>(null);
-  const [imlec, setImlec] = React.useState<string | null>(null);
-  const [durum, setDurum] = React.useState<'bosta' | 'okuyor' | 'hata'>('bosta');
-  /* Geç dönen eski istek yeni listenin üstüne yazmasın. */
-  const istek = React.useRef(0);
-
-  const oku = React.useCallback(
-    async (oncesi?: string) => {
-      const sira = ++istek.current;
-      setDurum('okuyor');
-      try {
-        const sayfa = await kulupAkisiGetir(kulupId, { oncesi, yalnizMedya });
-        if (sira !== istek.current) return;
-        setListe((onceki) => (oncesi ? [...(onceki ?? []), ...sayfa.paylasimlar] : sayfa.paylasimlar));
-        setImlec(sayfa.sonrakiOncesi);
-        setDurum('bosta');
-      } catch {
-        if (sira === istek.current) setDurum('hata');
-      }
-    },
-    [kulupId, yalnizMedya],
-  );
-
-  React.useEffect(() => {
-    if (!etkin) return;
-    void oku();
-    return () => {
-      istek.current += 1;
-    };
-  }, [etkin, oku, tazele]);
-
-  return {
-    liste,
-    durum,
-    devamVar: imlec !== null,
-    dahaFazla: () => void oku(imlec ?? undefined),
-    yenidenDene: () => void oku(liste ? (imlec ?? undefined) : undefined),
-    kaldir: (id: string) => setListe((onceki) => onceki?.filter((p) => p.id !== id) ?? null),
-  };
-}
 
 type Sekme = 'akis' | 'medya' | 'uyeler' | 'hakkinda';
 
@@ -150,22 +77,6 @@ export const KulupSayfasi: React.FC<{
   /* Medya kendi sorgusuyla: akışın ilk sayfasında fotoğraf olmayabilir. */
   const [medyaAcildi, setMedyaAcildi] = React.useState(false);
   const medya = useKulupAkisi(topluluk.sektorId, uye && medyaAcildi, true, tazele);
-
-  const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
-  const [kayitlilar, setKayitlilar] = React.useState<Set<string> | null>(null);
-  const [yorumSayilari, setYorumSayilari] = React.useState<Map<string, number>>(new Map());
-  const kimlikler = (akis.liste ?? []).map((p) => p.id).join(',');
-  React.useEffect(() => {
-    if (!kimlikler) return;
-    const idler = kimlikler.split(',');
-    let iptal = false;
-    begeniDurumuGetir(idler).then((b) => !iptal && setBegeniler(b)).catch(() => undefined);
-    kaydetmeDurumuGetir(idler).then((k) => !iptal && setKayitlilar(k)).catch(() => undefined);
-    yorumSayilariGetir(idler).then((y) => !iptal && setYorumSayilari(y)).catch(() => undefined);
-    return () => {
-      iptal = true;
-    };
-  }, [kimlikler]);
 
   /* Üye listesi yalnız sekmesi açılınca isteniyor. */
   const [uyeler, setUyeler] = React.useState<KulupUyesi[] | null>(null);
@@ -314,40 +225,17 @@ export const KulupSayfasi: React.FC<{
       ) : akis.liste.length === 0 && !akis.devamVar && akis.durum !== 'hata' ? (
         <p className={BOS}>Kulüpte henüz paylaşım yok. İlk paylaşımı sen yap.</p>
       ) : (
-        <div className="space-y-4 max-sm:-mx-4">
-          {akis.liste.map((p) => (
-            <AkisKarti
-              key={p.id}
-              paylasim={p}
-              begeni={begeniler.get(p.id)}
-              kayitliMi={kayitlilar?.has(p.id) ?? false}
-              kayitBilinmiyor={kayitlilar === null}
-              yedekAvatarAdresi={p.yazarId === kullaniciId ? ogrenciAvatarAdresi : null}
-              yorumAdedi={yorumSayilari.get(p.id) ?? 0}
-              onProfilAc={(ad) => onNavigate(profilYolu(ad))}
-              onBegeniDegisti={(id, yeni) => setBegeniler((o) => new Map(o).set(id, yeni))}
-              onKayitDegisti={(id, k) =>
-                setKayitlilar((o) => {
-                  const y = new Set(o ?? []);
-                  if (k) y.add(id);
-                  else y.delete(id);
-                  return y;
-                })
-              }
-              menu={
-                <KulupPaylasimMenusu
-                  postId={p.id}
-                  kullaniciId={kullaniciId}
-                  benimMi={p.yazarId === kullaniciId}
-                  onKaldirildi={(id) => {
-                    akis.kaldir(id);
-                    medya.kaldir(id);
-                  }}
-                />
-              }
-            />
-          ))}
-        </div>
+        <KulupKartlari
+          className="max-sm:-mx-4"
+          liste={akis.liste}
+          kullaniciId={kullaniciId}
+          ogrenciAvatarAdresi={ogrenciAvatarAdresi}
+          onNavigate={onNavigate}
+          onKaldirildi={(id) => {
+            akis.kaldir(id);
+            medya.kaldir(id);
+          }}
+        />
       )}
       {devamDugmesi(akis)}
     </>

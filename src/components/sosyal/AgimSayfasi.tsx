@@ -21,13 +21,14 @@ import {
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
 import { GununSorusu } from './GununSorusu';
-import { KulupleriKesfet, SeninKulubun, useToplulukKulupleri } from './ToplulukKulupleri';
+import { KulupAkisBasligi, KulupSecici, KulupleriKesfet, Kuluplerim, useToplulukKulupleri } from './ToplulukKulupleri';
+import { KulupAkisPaneli } from './KulupAkisi';
 import { ToplulukMenusu } from './ToplulukMenusu';
 import { MesajKutusuDugmesi } from '../mesaj/MesajKutusuDugmesi';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { gununSorusu } from '../../lib/gunun-sorusu.mjs';
 import { BaglantiSeridi, BaglantiSeridiIskeleti } from './BaglantiSeridi';
-import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
+import { YaziPaylasimKutusu, type YaziTaslagi } from './YaziPaylasimKutusu';
 import { ProfilFotografi } from './ProfilFotografi';
 import { KisiListesi, KullaniciAramaSonuclari } from './KullaniciArama';
 import { TakipListesi, useTakipListesi } from './TakipListesi';
@@ -69,7 +70,7 @@ import {
  *
  * GENİŞ EKRAN DÜZENİ (28 Aralık 2026, kullanıcı tasarımı)
  * -------------------------------------------------------
- * Solda menü ve "Senin kulübün", ortada kutu, sekmeler ve akış, sağda
+ * Solda menü ve "Kulüplerim", ortada kutu, sekmeler ve akış, sağda
  * tanışabileceğin kişiler; günün sorusu akışın başında. Yan sütunlar yapışkan.
  */
 
@@ -100,6 +101,8 @@ interface Props {
    * /agim/alanim, /agim/kesfet. Üçü aynı kabukta; sol menü ve sağ sütun ortak.
    */
   bolum?: 'akis' | 'alanim' | 'kesfet';
+  /** `/agim?kulup=<slug>`: orta sütun o kulübün paylaşımlarını gösteriyor (28 Aralık 2026). */
+  kulupSlug?: string | null;
 }
 
 type Durum = 'yukleniyor' | 'hazir' | 'hata';
@@ -123,6 +126,7 @@ export const AgimSayfasi: React.FC<Props> = ({
   onPaylasimOlustur,
   ogrenciAvatarAdresi = null,
   bolum = 'akis',
+  kulupSlug = null,
 }) => {
   const [durum, setDurum] = React.useState<Durum>('yukleniyor');
   const [akis, setAkis] = React.useState<AkisPaylasimi[]>([]);
@@ -196,6 +200,13 @@ export const AgimSayfasi: React.FC<Props> = ({
   /* Liste yalnız telefonda çiziliyor; geniş ekran boşuna istek atmıyor. */
   const takipEttiklerim = useTakipListesi(takipEttiklerimiGetir, Boolean(oturumHazir && kullaniciId && !genisEkran));
   const kulupVerisi = useToplulukKulupleri(Boolean(oturumHazir && kullaniciId));
+  const [kulupTazeleme, setKulupTazeleme] = React.useState(0);
+  /* Yarım yazı her yer için ayrı (akış ve her kulüp); sayfadan çıkınca gidiyor. */
+  const taslaklar = React.useRef(new Map<string, YaziTaslagi>());
+  const taslak = (yer: string) => {
+    if (!taslaklar.current.has(yer)) taslaklar.current.set(yer, {});
+    return taslaklar.current.get(yer);
+  };
   /* Günün sorusu kutuyu açıyor; `no` aynı soruya ikinci basışı da ayırt ediyor. */
   const [soruIstegi, setSoruIstegi] = React.useState<{ soru: string; no: number } | null>(null);
 
@@ -360,6 +371,16 @@ export const AgimSayfasi: React.FC<Props> = ({
       </div>
     );
   }
+
+  /*
+    KULÜP GÖRÜNÜMÜ yalnız üye olunan kulüpte; üye olunmayan ya da bilinmeyen
+    adreste normal akış. Liste gelene kadar ikisi de çizilmiyor: yenilemede
+    önce akış görünüp sonra kulübe dönmesin.
+  */
+  const istenenSlug = bolum === 'akis' ? kulupSlug : null;
+  const kulupBekleniyor = Boolean(istenenSlug) && kulupVerisi.durum === 'yukleniyor';
+  const seciliKulup = kulupVerisi.kulupler.find((k) => k.uyeMiyim && k.slug === istenenSlug) ?? null;
+  const kulupte = kulupBekleniyor || seciliKulup !== null;
 
   const benimAd = benim?.gorunenAd ?? (benim?.kullaniciAdi ? `@${benim.kullaniciAdi}` : 'Sen');
 
@@ -631,7 +652,7 @@ export const AgimSayfasi: React.FC<Props> = ({
     biliyor, gizli kopya kendi isteğini atmıyor.
   */
   /* Akışta telefonda alan kartı yok; yüklenirken geniş ekranın iskeleti duruyor. */
-  const alanKartiVar = bolum !== 'akis' || !alanVerisi.alan;
+  const alanKartiVar = !kulupte && (bolum !== 'akis' || !alanVerisi.alan);
   const mobilOneriler = !genisEkran && bolum === 'akis' ? (
     <OneriSeridi
       veri={alanVerisi}
@@ -683,6 +704,15 @@ export const AgimSayfasi: React.FC<Props> = ({
       </h2>
       {takipListesi}
     </section>
+  );
+
+  const kucukAvatarim = (
+    <ProfilFotografi
+      ad={benimAd}
+      yol={benim?.avatarYolu ?? null}
+      yedekAdres={ogrenciAvatarAdresi}
+      className="h-9 w-9 shrink-0 rounded-full text-sm"
+    />
   );
 
   const akisGovdesi =
@@ -758,14 +788,7 @@ export const AgimSayfasi: React.FC<Props> = ({
             yorumAdedi={yorumSayilari.get(p.id) ?? 0}
             telefonKarti
             yazili
-            benimAvatarim={
-              <ProfilFotografi
-                ad={benimAd}
-                yol={benim?.avatarYolu ?? null}
-                yedekAdres={ogrenciAvatarAdresi}
-                className="h-9 w-9 shrink-0 rounded-full text-sm"
-              />
-            }
+            benimAvatarim={kucukAvatarim}
           />
           {sira === Math.min(1, gosterilenAkis.length - 1) && mobilOneriler}
           {sira === kulupSirasi && kulupSatiri}
@@ -800,14 +823,14 @@ export const AgimSayfasi: React.FC<Props> = ({
           daralıyor; eski 260 + 320'de orta sütuna 332 piksel kalıyordu.
         */}
         {genisEkran && (
-          <aside aria-label="Topluluk menüsü" className="sticky top-[88px] w-[220px] shrink-0 space-y-4 xl:w-[260px]">
-            <ToplulukMenusu bolum={bolum} onNavigate={onNavigate} />
-            {!benim?.sirketId && <SeninKulubun veri={kulupVerisi} onNavigate={onNavigate} />}
+          <aside aria-label="Topluluk menüsü" className="sticky top-[88px] -mx-1 max-h-[calc(100dvh-88px)] w-[228px] shrink-0 space-y-4 overflow-y-auto px-1 pb-4 [scrollbar-width:thin] xl:w-[268px]">
+            <ToplulukMenusu bolum={kulupte ? 'kulup' : bolum} onNavigate={onNavigate} />
+            {!benim?.sirketId && <Kuluplerim veri={kulupVerisi} seciliSlug={seciliKulup?.slug ?? null} onNavigate={onNavigate} />}
           </aside>
         )}
 
         <main className="min-w-0 flex-1">
-          {!genisEkran && <ToplulukMenusu bolum={bolum} onNavigate={onNavigate} kisa />}
+          {!genisEkran && <ToplulukMenusu bolum={kulupte ? 'kulup' : bolum} onNavigate={onNavigate} kisa />}
           {/*
             MESLEKİ ALAN KARTI (Faz C, 8 Aralık 2026) — "Topluluğunu burada
             büyüt" karşılama şeridinin yerini aldı. Kullanıcının alanı ve
@@ -849,21 +872,28 @@ export const AgimSayfasi: React.FC<Props> = ({
               />
             )}
           </div>
+          {!genisEkran && bolum === 'akis' && !benim?.sirketId && <KulupSecici veri={kulupVerisi} secili={seciliKulup} onNavigate={onNavigate} />}
+          {genisEkran && seciliKulup && <KulupAkisBasligi kulup={seciliKulup} onNavigate={onNavigate} />}
           {/*
             PAYLAŞIM KUTUSU TEK ÖRNEK: günün sorusu bu kutuyu açıyor; telefon
             ve geniş ekran için iki kopya olsaydı soru gizli olana da yazılırdı.
             Üyeler ve Keşfet'te geniş ekranda yok (oralar liste), telefonda
             eskiden beri var.
           */}
-          {(bolum === 'akis' || !genisEkran) && (
+          {(bolum === 'akis' || !genisEkran) && !kulupBekleniyor && (
             <div className="flex border-b border-gray-200 bg-white px-4 pb-1 pt-3 lg:mb-3 lg:rounded-2xl lg:border lg:pt-4 lg:shadow-sm">
               <YaziPaylasimKutusu
-                hazirMi={profilDurumu === 'hazir'}
-                paylasabilirMi={paylasabilirMi}
+                /* Kulüp değişince kutu yeni: yarım yazı yanlış yere gitmesin. */
+                key={seciliKulup?.sektorId ?? 'akis'}
+                taslak={taslak(seciliKulup?.sektorId ?? 'akis')}
+                kulupId={seciliKulup?.sektorId}
+                hazirMi={seciliKulup ? profilDurumu !== 'yukleniyor' : profilDurumu === 'hazir'}
+                /* Kulüpte alan şartı yok (TopluluklarSayfasi ile aynı koşul); okunamayan profilde kararı sunucu veriyor. */
+                paylasabilirMi={seciliKulup ? profilDurumu === 'hata' || Boolean(benim?.yayindaMi && benim?.kullaniciAdi) : paylasabilirMi}
                 onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
                 /* Paylaşım bitince akış sunucudan yeniden okunuyor. */
-                onTamamlandi={() => setTazeleme((n) => n + 1)}
-                yerTutucu="Ne paylaşmak istersin?"
+                onTamamlandi={() => (seciliKulup ? setKulupTazeleme : setTazeleme)((n) => n + 1)}
+                yerTutucu={seciliKulup ? 'Kulübe bir şey yaz…' : 'Ne paylaşmak istersin?'}
                 sade
                 soruIstegi={soruIstegi}
                 avatar={
@@ -877,7 +907,21 @@ export const AgimSayfasi: React.FC<Props> = ({
               />
             </div>
           )}
-          {bolum === 'kesfet' ? (
+          {seciliKulup ? (
+            <div className="max-lg:bg-gray-50 max-lg:pt-3">
+              <KulupAkisPaneli
+                key={seciliKulup.sektorId}
+                kulup={seciliKulup}
+                kullaniciId={kullaniciId}
+                ogrenciAvatarAdresi={ogrenciAvatarAdresi}
+                tazele={kulupTazeleme}
+                onNavigate={onNavigate}
+                benimAvatarim={kucukAvatarim}
+              />
+            </div>
+          ) : kulupBekleniyor ? (
+            <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-gray-100 max-lg:mx-2.5 max-lg:mt-3" />
+          ) : bolum === 'kesfet' ? (
             <div className="pb-6">
               {kullaniciId && <IliskiliAlanlarKesfi veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
             </div>
@@ -933,8 +977,8 @@ export const AgimSayfasi: React.FC<Props> = ({
               </div>
             </>
           )}
-          {takipBlogu}
-          {bolum !== 'kesfet' && !kuluplerAkista && kulupSatiri && <div className="pt-3">{kulupSatiri}</div>}
+          {!kulupte && takipBlogu}
+          {!kulupte && bolum !== 'kesfet' && !kuluplerAkista && kulupSatiri && <div className="pt-3">{kulupSatiri}</div>}
         </main>
 
         {/*
