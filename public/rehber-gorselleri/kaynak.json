@@ -139,6 +139,11 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "kis-staji": {
+    "kaynak": "openai-imagegen:exec-104a7805-9147-47ae-bd5f-e92a17320f8c.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "kotu-gecen-stajda-ne-yapilir": {
     "kaynak": "openai-imagegen:exec-29d9558d-b6ae-4e65-b261-15956efe2a6d.png",
     "lisans": "generated",
@@ -259,6 +264,11 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "staj-kabul-edilmezse": {
+    "kaynak": "openai-imagegen:exec-adcb1102-284a-4fef-b3d5-b9017529e630.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "staj-kabul-yazisi": {
     "kaynak": "higgsfield:nano_banana_3:523e65b4-c4fe-40ee-8012-17a3868ecef9#4",
     "lisans": "generated",
@@ -294,6 +304,11 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "staj-sunumu": {
+    "kaynak": "openai-imagegen:exec-0de517af-2494-4b1c-9230-3d84991ff80b.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "staj-teklifi-kabul-ve-ret": {
     "kaynak": "higgsfield:nano_banana_3:d351ac2e-6073-4b01-b3ff-80b5d75f2314#3",
     "lisans": "generated",
@@ -301,6 +316,11 @@
   },
   "staj-ucreti-nasil-hesaplanir": {
     "kaynak": "openai-imagegen:exec-6405dd3c-9949-4575-b361-47ad8a88b8ce.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "staj-yeri-bulamazsam": {
+    "kaynak": "openai-imagegen:exec-2f855a36-b655-4ad2-b602-cb65008a1041.png",
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
