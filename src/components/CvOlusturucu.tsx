@@ -839,12 +839,13 @@ const FotografAdimi: React.FC<{
               }}
             >
               {/* Görsel kendi ortasından dönüyor; ortası, döndürülmüş görüntünün ortasında. */}
-              <img
-                src={kaynak.adres}
-                alt=""
-                draggable={false}
-                className="pointer-events-none absolute max-w-none"
+              <div
+                aria-hidden
+                className="pointer-events-none absolute"
                 style={{
+                  backgroundImage: `url(${kaynak.adres})`,
+                  backgroundSize: '100% 100%',
+                  backgroundRepeat: 'no-repeat',
                   width: kaynak.en * olcek,
                   height: kaynak.boy * olcek,
                   left: CERCEVE / 2 + (0.5 - kirpma.x) * en * olcek - (kaynak.en * olcek) / 2,
