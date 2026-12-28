@@ -13,6 +13,7 @@ import {
   type SosyalSayaclar,
 } from '../../lib/queries/sosyal';
 import { profilinMeslekiAlani } from '../../lib/queries/mesleki-alan';
+import { useSirketIzni } from '../../lib/useSirketIzni';
 import { disaridanGorunenler } from '../../lib/disaridan-gorunum.mjs';
 import { ProfilHakkinda } from './ProfilYanParcalari';
 import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
@@ -37,7 +38,7 @@ import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
  * Üçü de ekrandaki notta yazılı; önizleme eksiğini saklamıyor.
  */
 
-type Bakis = 'alan' | 'diger';
+type Bakis = 'alan' | 'diger' | 'sirket';
 
 interface Veri {
   profil: SosyalProfil;
@@ -54,13 +55,16 @@ export const DisaridanProfil: React.FC<{
   kullaniciId: string;
   onKapat: () => void;
   onNavigate: (yol: string) => void;
+  /** Şirket izni kapalıyken notun gönderdiği yer. */
+  onAyarlar: () => void;
   /** Profil menüsü; yalnız üç sütunlu genişlikte çiziliyor. */
   solSutun?: React.ReactNode;
-}> = ({ kullaniciId, onKapat, onNavigate, solSutun }) => {
+}> = ({ kullaniciId, onKapat, onNavigate, onAyarlar, solSutun }) => {
   const [veri, setVeri] = React.useState<Veri | null>(null);
   const [durum, setDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const [deneme, setDeneme] = React.useState(0);
   const [bakis, setBakis] = React.useState<Bakis>('alan');
+  const sirketIzni = useSirketIzni();
 
   React.useEffect(() => {
     let iptal = false;
@@ -85,10 +89,16 @@ export const DisaridanProfil: React.FC<{
   }, [kullaniciId, deneme]);
 
   /* Mesleki alanı olmayanın alan paylaşımını kimse göremiyor; o bakış sunulmuyor. */
-  const secilen: Bakis = veri?.alanVar ? bakis : 'diger';
+  const secilen: Bakis = bakis === 'alan' && !veri?.alanVar ? 'diger' : bakis;
+  const bakislar: { id: Bakis; etiket: string }[] = [
+    ...(veri?.alanVar ? [{ id: 'alan' as const, etiket: 'Alanındaki bir üye' }] : []),
+    { id: 'diger', etiket: 'Başka alandan bir üye' },
+    /* Şirket ve resmî hesap başvuru yapmıyor. */
+    ...(veri && !veri.profil.resmiMi && !veri.profil.sirketId ? [{ id: 'sirket' as const, etiket: 'Başvurduğum şirket' }] : []),
+  ];
   const gorunenler = React.useMemo(
-    () => (veri?.paylasimlar ? disaridanGorunenler(veri.paylasimlar, secilen, { resmiMi: veri.profil.resmiMi }) : []),
-    [veri, secilen],
+    () => (veri?.paylasimlar ? disaridanGorunenler(veri.paylasimlar, secilen, { resmiMi: veri.profil.resmiMi, sirketeAcik: sirketIzni === true }) : []),
+    [veri, secilen, sirketIzni],
   );
   const gizliMi = Boolean(veri && !veri.profil.yayindaMi);
 
@@ -100,7 +110,7 @@ export const DisaridanProfil: React.FC<{
     alan paylaşımları da gizli: yalnız ilkini saymak eksiği saklamak olurdu.
   */
   const sayi = (kitle: string) => veri?.paylasimlar?.filter((p) => !p.arsivAni && p.kitle === kitle).length ?? 0;
-  const baglantiya = sayi('baglantilarim');
+  const baglantiya = secilen === 'sirket' ? 0 : sayi('baglantilarim');
   const alana = secilen === 'diger' ? sayi('alan-toplulugum') : 0;
   const profile = secilen === 'diger' ? sayi('profil') : 0;
   const gizliler = [
@@ -128,18 +138,13 @@ export const DisaridanProfil: React.FC<{
             <h2 className="text-[15px] font-bold text-gray-900">
               {gizliMi
                 ? 'Profilin gizli: başkaları aşağıdaki cümleyi görür.'
-                : veri?.alanVar
+                : bakislar.length > 1
                   ? 'Profilini böyle görüyor:'
                   : 'Bağlantın olmayan bir üye profilini böyle görüyor.'}
             </h2>
-            {!gizliMi && veri?.alanVar && (
+            {!gizliMi && bakislar.length > 1 && (
               <div role="group" aria-label="Kimin gözünden" className="flex flex-wrap gap-2">
-                {(
-                  [
-                    { id: 'alan', etiket: 'Alanındaki bir üye' },
-                    { id: 'diger', etiket: 'Başka alandan bir üye' },
-                  ] as const
-                ).map((b) => (
+                {bakislar.map((b) => (
                   <button
                     key={b.id}
                     type="button"
@@ -157,6 +162,26 @@ export const DisaridanProfil: React.FC<{
               </div>
             )}
           </div>
+          {!gizliMi && secilen === 'sirket' && sirketIzni !== undefined && (
+            <div className="mt-2 text-sm leading-relaxed text-blue-900">
+              {sirketIzni === true ? (
+                <p>Site üzerinden başvurduğun ve kaydettiğin doğrulanmış şirketler paylaşımlarını görür, beğenemez ve yorum yapamaz.</p>
+              ) : sirketIzni === null ? (
+                <p>Şirket ayarın şu an alınamadı; bu yüzden paylaşım gösterilmiyor.</p>
+              ) : (
+                <>
+                  <p>Paylaşımların şirketlere kapalı. Yalnız başvururken ayrıca izin verdiğin şirket görür.</p>
+                  <button
+                    type="button"
+                    onClick={onAyarlar}
+                    className={`inline-flex min-h-11 cursor-pointer items-center rounded font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}
+                  >
+                    Ayarlar'dan aç
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           {!gizliMi && gizliler.length > 0 && (
             <p className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-blue-900">
               <Lock aria-hidden className="mt-1 h-4 w-4 shrink-0" />
@@ -171,7 +196,9 @@ export const DisaridanProfil: React.FC<{
                 Burada çizilmeyenler
               </summary>
               <p className="pb-3">
-                Bakan kişi bağlantın değil sayılır. Mesaj, bağlantı ve paylaş düğmelerini o görür, burada çizilmez.
+                {secilen === 'sirket'
+                  ? 'Paylaşımların şirketin ekranında başka bir düzenle görünebilir.'
+                  : 'Bakan kişi bağlantın değil sayılır. Mesaj, bağlantı ve paylaş düğmelerini o görür, burada çizilmez.'}{' '}
                 Kulüplerini yalnız aynı kulübün üyeleri görür; kulüpte yazdıkların profilinde hiç çıkmaz. Giriş yapmayanlar profilini göremez.
               </p>
             </details>

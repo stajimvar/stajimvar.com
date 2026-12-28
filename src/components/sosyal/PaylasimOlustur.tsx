@@ -1,5 +1,7 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, ImagePlus, Lock, Trash2, Users } from 'lucide-react';
+import { SIRKETE_ACIK_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
+import { useSirketIzni } from '../../lib/useSirketIzni';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   EN_FAZLA_FOTOGRAF,
@@ -225,6 +227,7 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
   baslangicTuru = null,
 }) => {
   const [secilenler, setSecilenler] = React.useState<HazirGorsel[]>([]);
+  const sirketIzni = useSirketIzni();
   const [aciklama, setAciklama] = React.useState('');
   /* Tür isteğe bağlı (20270320010000); seçilmezse paylaşım türsüz kalır. */
   const [tur, setTur] = React.useState<PaylasimTuru | null>(baslangicTuru);
@@ -618,7 +621,7 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
         {!sabitKitle && (
           <p className="flex items-start gap-2 text-[13px] leading-relaxed text-gray-600">
             {kulupId ? <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" /> : <Users aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
-            {kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}
+            {!kulupId && sirketIzni === true ? SIRKETE_ACIK_GORUNURLUK_NOTU : kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}
           </p>
         )}
 

@@ -1,5 +1,7 @@
 import React from 'react';
 import { CircleHelp, Image as ImageIcon, Lock, PenLine, Users } from 'lucide-react';
+import { SIRKETE_ACIK_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
+import { useSirketIzni } from '../../lib/useSirketIzni';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   PAYLASIM_TURLERI,
@@ -64,6 +66,7 @@ export const YaziPaylasimKutusu: React.FC<{
   /** Yalnız `sade`de: günün sorusu kutuyu bu soruyu alıntılayarak açıyor. `no` her basışta değişiyor. */
   soruIstegi?: { soru: string; no: number } | null;
 }> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar, sade = false, soruIstegi = null }) => {
+  const sirketIzni = useSirketIzni();
   const [metin, setMetin] = React.useState('');
   /* Alıntılanan soru kutuya YAZILMIYOR: altında kart olarak duruyor, gönderirken ekleniyor. */
   const [alinti, setAlinti] = React.useState<string | null>(null);
@@ -171,7 +174,7 @@ export const YaziPaylasimKutusu: React.FC<{
   const gorunurluk = (
     <p className={`flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-gray-600 ${siki ? '' : 'flex-1 basis-48'}`}>
       {kulupId ? <Lock aria-hidden className="mt-px h-4 w-4 shrink-0" /> : <Users aria-hidden className="mt-px h-4 w-4 shrink-0" />}
-      {kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}
+      {!kulupId && sirketIzni === true ? SIRKETE_ACIK_GORUNURLUK_NOTU : kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}
     </p>
   );
 

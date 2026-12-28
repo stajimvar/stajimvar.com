@@ -13,4 +13,6 @@ export const KULUP_KURALLARI = [
 ];
 
 export const PROFIL_GORUNURLUK_NOTU = 'Alanındakiler ve bağlantıların görür.';
+/** Ayarlar'daki şirket izni açıkken (useSirketIzni). */
+export const SIRKETE_ACIK_GORUNURLUK_NOTU = 'Alanındakiler, bağlantıların, başvurduğun ve kaydettiğin şirketler görür.';
 export const KULUP_GORUNURLUK_NOTU = 'Yalnız bu kulübün üyeleri görür, profilinde çıkmaz.';

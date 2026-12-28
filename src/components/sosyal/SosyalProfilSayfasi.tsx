@@ -323,6 +323,8 @@ export interface PortfolyoSatiri {
   kapakFotografiYolu: string | null;
   /** `social_profiles.created_at` (ISO); null ise katılma satırı yok. */
   katilmaAni: string | null;
+  /** Resmî ya da şirket hesabı değil; şirket izni ayarı yalnız öğrencide. */
+  ogrenciMi: boolean;
   /** Profilde görünen yetenekler; `null` okunamadı. */
   yetenekler: string[] | null;
   /** Yazma iyimser; hata olursa seçim geri alınıp fırlatılıyor. */
@@ -1251,6 +1253,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       biyografi: profil?.biyografi ?? null,
       kapakFotografiYolu: profil?.kapakFotografiYolu ?? null,
       katilmaAni: profil?.katilmaAni ?? null,
+      ogrenciMi: Boolean(profil && !profil.resmiMi && !profil.sirketId),
       yetenekler: gosterilenVitrin?.yetenekler ?? null,
       onYeteneklerKaydet: sabitEylemler.yetenekleriKaydet,
       sayaclar,
@@ -1279,6 +1282,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     profil?.biyografi,
     profil?.kapakFotografiYolu,
     profil?.katilmaAni,
+    profil?.resmiMi,
+    profil?.sirketId,
     gosterilenVitrin?.yetenekler,
     sayaclar,
     sayacDurumu,
