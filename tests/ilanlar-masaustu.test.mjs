@@ -221,9 +221,15 @@ test('tek görünüm liste: ızgara ve geçiş düğmesi yok, eski seçim yok sa
   assert.match(gorunum, /removeItem\('stajimvar:ilan-gorunumu'\)/);
   /* Görünen sayı yalnız seçili hap onu yazmıyorken (süzgeç ya da şirket seçili). */
   assert.match(gorunum, /\{\(bolgeSayi\[seciliBolge as IlanBolgesi\] \?\? null\) === null && sonucSayisi !== null && !\(uygunAcik && !uygunluk\) && \(/);
-  /* "Sana Uygun", kaydet ve sıralama tek grup: sıralama boş görünen kendi satırına inmiyor. */
+  /* "Sana Uygun" ve sıralama tek grup; sayı ile kaydet alttaki satırda, boşsa satır yok. */
   assert.match(gorunum, /<div className="flex min-w-0 grow flex-wrap items-center justify-end gap-1">\s*\{uygunHapiVar && \(/);
-  assert.doesNotMatch(gorunum, /'mt-1 flex w-full flex-wrap items-center justify-end/);
+  assert.match(gorunum, /<div className="flex w-full flex-wrap items-center justify-end gap-1 empty:hidden">/);
+  /* Tek satıra sığsın: haplarda simge yok, sıralama 44x44 simge; seçili sıralama adında ve renginde. */
+  const satir = gorunum.slice(gorunum.indexOf('MASAÜSTÜ ÜST BÖLÜMÜ'), gorunum.indexOf('Kaydırma hedefi şeridi'));
+  assert.doesNotMatch(satir, /TurkiyeBayragi|<Globe|<Target/);
+  assert.match(satir, /inline-flex h-11 w-11 shrink-0/);
+  assert.equal(satir.split('`Sırala: ${SIRALAMA_SECENEKLERI.find((x) => x.deger === sortBy)?.kisa}`').length, 3);
+  assert.match(satir, /sortBy === VARSAYILAN_SIRALAMA \? '[^']+' : 'border-blue-600 bg-blue-50 text-blue-700'/);
 });
 
 test('yatay kart: yeni öğeler yalnız lg ve üstünde, rozet ve eklenme yalnız veride varsa', () => {
