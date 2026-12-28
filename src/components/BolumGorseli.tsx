@@ -182,7 +182,7 @@ export const BolumKapagi: React.FC<{ bolum: Bolum; grupAdi: string }> = ({ bolum
           <Ikon className="w-7 h-7 text-white" strokeWidth={2} />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-white/70">Bölüm grubu</p>
+          <p className="text-[13px] font-bold uppercase tracking-wide text-white/70">Bölüm grubu</p>
           <p className="text-lg sm:text-xl font-extrabold text-white leading-snug">{grupAdi}</p>
         </div>
       </div>

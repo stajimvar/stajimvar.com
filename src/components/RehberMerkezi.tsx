@@ -86,7 +86,7 @@ const Bolum: React.FC<{
       <h2 className="text-lg font-bold text-gray-900">{baslik}</h2>
       {sag}
     </div>
-    {aciklama && <p className="-mt-1 text-xs leading-relaxed text-gray-600">{aciklama}</p>}
+    {aciklama && <p className="-mt-1 text-[13px] leading-relaxed text-gray-600">{aciklama}</p>}
     {children}
   </section>
 );
@@ -586,7 +586,7 @@ export const RehberMerkezi: React.FC<{
         </div>
 
         {veriDurumu === 'hata' && (
-          <p className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          <p className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[13px] leading-[18px] text-amber-900">
             Kaydettiklerin yüklenemedi. Rehberler açılıyor.
             <button
               type="button"
@@ -681,12 +681,12 @@ export const RehberMerkezi: React.FC<{
             ].map((kutu) => (
               <div key={kutu.etiket} className="min-w-0 text-center">
                 <p className="text-2xl font-black leading-none tabular-nums text-gray-900">{kutu.deger}</p>
-                <p className="mt-1 truncate text-[11px] font-semibold text-gray-500">{kutu.etiket}</p>
+                <p className="mt-1 truncate text-[13px] font-semibold text-gray-500">{kutu.etiket}</p>
               </div>
             ))}
           </div>
           <div className="space-y-2 sm:col-span-2">
-            <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-700">
+            <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[13px] font-bold uppercase tracking-widest text-emerald-700">
               Rehberler nasıl yazılıyor
             </span>
             <p className="text-sm leading-relaxed text-gray-600">

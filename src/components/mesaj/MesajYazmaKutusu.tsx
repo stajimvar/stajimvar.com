@@ -142,7 +142,7 @@ export const MesajYazmaKutusu: React.FC<{
         </button>
       </div>
       {kalan !== null && (
-        <p aria-live="polite" className={`mt-1 px-1 text-right text-xs ${kalan < 50 ? 'font-bold text-rose-700' : 'text-gray-500'}`}>
+        <p aria-live="polite" className={`mt-1 px-1 text-right text-[13px] leading-[18px] ${kalan < 50 ? 'font-bold text-rose-700' : 'text-gray-500'}`}>
           {kalan} karakter kaldı
         </p>
       )}

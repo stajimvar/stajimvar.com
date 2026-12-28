@@ -90,3 +90,28 @@ export function universiteLogosu(okul) {
   const kod = universiteKodu(okul || '');
   return kod && ROZET_LOGOLARI.includes(kod) ? `/universite-logolari/${kod}.png` : null;
 }
+
+/**
+ * Kariyer merkezi ve üniversite staj sayfalarının logosu (36–40 piksel).
+ *
+ * Sayfalar adresi okulun adından üretip her okul için istiyordu; dosyası
+ * olmayanlar 404 alıp `onError` ile gizleniyordu. Rozette küçük kaldığı için
+ * dışarıda bırakılan iki logo burada okunuyor, o yüzden ayrıca ekleniyor.
+ * tests/universite-logosu bu kümenin klasörle birebir olduğunu denetliyor.
+ */
+export const SAYFA_LOGOLARI = new Set([
+  ...ROZET_LOGOLARI,
+  'mugla-sitki-kocman-universitesi',
+  'sabanci-universitesi',
+]);
+
+/**
+ * Sayfadaki logo adresi; dosyası yoksa null (kutu hiç çizilmiyor).
+ *
+ * @param {string | null | undefined} okul
+ * @returns {string | null}
+ */
+export function universiteSayfaLogosu(okul) {
+  const kod = universiteKodu(okul || '');
+  return SAYFA_LOGOLARI.has(kod) ? `/universite-logolari/${kod}.png` : null;
+}

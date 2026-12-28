@@ -116,7 +116,7 @@ export const RehberKarti: React.FC<KartProps> = ({
           />
         </picture>
         )}
-        <span className="absolute left-2 top-2 rounded-full bg-white/95 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-gray-700 shadow-xs sm:left-2.5 sm:top-2.5 sm:px-2 sm:text-[10px]">
+        <span className="absolute left-2 top-2 rounded-full bg-white/95 px-1.5 py-0.5 text-[13px] font-bold uppercase tracking-wide text-gray-700 shadow-xs sm:left-2.5 sm:top-2.5 sm:px-2">
           {konuEtiketi(rehber.konu)}
         </span>
       </div>
@@ -125,7 +125,7 @@ export const RehberKarti: React.FC<KartProps> = ({
         <h3 className="text-[13px] font-bold leading-snug text-gray-900 line-clamp-2 sm:text-base">
           {rehber.baslik}
         </h3>
-        <p className="hidden text-xs leading-relaxed text-gray-600 line-clamp-2 sm:block">{rehber.ozet}</p>
+        <p className="hidden text-[13px] leading-relaxed text-gray-600 line-clamp-2 sm:block">{rehber.ozet}</p>
 
         {/*
           "REHBERİ AÇ" SATIRI KALKTI
@@ -141,7 +141,7 @@ export const RehberKarti: React.FC<KartProps> = ({
           süresiyle aynı satıra sığmıyor ve alta inip bir satır daha
           açıyordu.
         */}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1 text-[11px] text-gray-600">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1 text-[13px] text-gray-600">
           <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3 shrink-0" />
@@ -361,7 +361,7 @@ export const OneCikanRehberKarti: React.FC<KartProps> = ({
       {/* 16:9 kapak; 18/24 başlık, 14/20 özet, süre ve kaydet aynı satırda, altında 16 px (25 Eylül 2026). */}
       <div className="relative aspect-video w-full overflow-hidden bg-gray-100">
         <RehberKapagi slug={rehber.slug} oncelikli />
-        <span className="absolute left-2.5 top-2.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-800 shadow-sm">
+        <span className="absolute left-2.5 top-2.5 rounded-full bg-white px-2.5 py-0.5 text-[13px] font-bold uppercase tracking-wide text-slate-800 shadow-sm">
           {konuEtiketi(rehber.konu)}
         </span>
       </div>
@@ -422,7 +422,7 @@ export const RehberSatiri: React.FC<KartProps> = ({
           </a>
         </h3>
         <p className="mt-0.5 line-clamp-2 text-sm leading-5 text-slate-600">{rehber.ozet}</p>
-        <span className="mt-1 inline-flex items-center gap-1.5 text-xs leading-4 text-slate-600">
+        <span className="mt-1 inline-flex items-center gap-1.5 text-[13px] leading-4 text-slate-600">
           <Clock aria-hidden className="h-4 w-4" />
           {rehberOkumaDakika(rehber)} dk
         </span>

@@ -20,7 +20,7 @@ import type { Rehber } from '../data/rehberler';
 const Baslik: React.FC<{ metin: string; adet: number }> = ({ metin, adet }) => (
   <div className="flex items-baseline gap-2.5">
     <h3 className="text-sm font-bold text-gray-900">{metin}</h3>
-    <span className="text-xs text-gray-600">{adet}</span>
+    <span className="text-[13px] leading-[18px] text-gray-600">{adet}</span>
   </div>
 );
 
@@ -40,7 +40,7 @@ const Satir: React.FC<{
     </span>
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-bold text-gray-900">{baslik}</span>
-      {altMetin && <span className="block truncate text-xs text-gray-600">{altMetin}</span>}
+      {altMetin && <span className="block truncate text-[13px] leading-[18px] text-gray-600">{altMetin}</span>}
     </span>
     <ArrowUpRight className="h-4 w-4 shrink-0 text-gray-500" />
   </button>

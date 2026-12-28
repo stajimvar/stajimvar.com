@@ -122,7 +122,7 @@ const SecimKutusu: React.FC<{
       </select>
       <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-700" />
     </div>
-    {not && <p id={`${id}-not`} className="mt-2 text-xs leading-5 text-gray-600">{not}</p>}
+    {not && <p id={`${id}-not`} className="mt-2 text-[13px] leading-5 text-gray-600">{not}</p>}
   </div>
 );
 

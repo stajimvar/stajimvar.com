@@ -46,7 +46,7 @@ const Rozet: React.FC<{ durum: string; kucuk?: boolean }> = ({ durum, kucuk = fa
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-lg border font-bold ${d.sinif} ${
-        kucuk ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-1 text-xs'
+        kucuk ? 'px-1.5 py-0.5 text-[13px]' : 'px-2 py-1 text-[13px] leading-[18px]'
       }`}
     >
       <span aria-hidden="true">{d.isaret}</span>
@@ -63,7 +63,7 @@ const Rozet: React.FC<{ durum: string; kucuk?: boolean }> = ({ durum, kucuk = fa
  * duruyor, okuyucu tazeliği kendisi ölçüyor.
  */
 const Kaynak: React.FC<{ cift: any }> = ({ cift }) => (
-  <p className="text-xs leading-relaxed text-gray-500">
+  <p className="text-[13px] leading-relaxed text-gray-500">
     Kaynak:{' '}
     <a
       href={cift.kaynakUrl}
@@ -86,7 +86,7 @@ const Secici: React.FC<{
   id: string;
 }> = ({ etiket, deger, onDegis, id }) => (
   <div className="min-w-0 flex-1">
-    <label htmlFor={id} className="block text-xs font-bold text-gray-700">
+    <label htmlFor={id} className="block text-[13px] leading-[18px] font-bold text-gray-700">
       {etiket}
     </label>
     <select
@@ -132,7 +132,7 @@ const SonucKarti: React.FC<{ aldigim: string; basvuracagim: string }> = ({
 
   return (
     <div className={`rounded-xl border p-4 ${d.sinif}`} aria-live="polite">
-      <p className="text-xs font-semibold opacity-80">
+      <p className="text-[13px] leading-[18px] font-semibold opacity-80">
         {a?.ad} alıyorsun, {b?.ad} için başvuracaksın
       </p>
       <p className="mt-1.5 flex items-center gap-2 text-lg font-extrabold">
@@ -171,15 +171,16 @@ const TamMatris: React.FC<{
       <thead>
         <tr>
           <th scope="col" className="w-[104px] p-1 text-left align-bottom">
-            <span className="text-[10px] font-bold leading-tight text-gray-500">
+            <span className="text-[13px] font-bold leading-tight text-gray-500">
               Aldığım ↓ / Başvuracağım →
             </span>
           </th>
+          {/* Sütun başlığı 1280 altında 11 px: 1024'te sütun 55 px, 13 px "Üniversite" sığmayıp yandakine değiyor. */}
           {KURUMLAR.map((k: any) => (
             <th
               key={k.id}
               scope="col"
-              className="p-1 align-bottom text-[10px] font-bold leading-tight text-gray-700"
+              className="p-1 align-bottom text-[11px] font-bold leading-tight text-gray-700 xl:text-[13px]"
             >
               {k.kisaAd}
             </th>
@@ -191,7 +192,7 @@ const TamMatris: React.FC<{
           <tr key={satir.id}>
             <th
               scope="row"
-              className="p-1 text-left text-[10px] font-bold leading-tight text-gray-700"
+              className="p-1 text-left text-[13px] font-bold leading-tight text-gray-700"
             >
               {satir.kisaAd}
             </th>
@@ -200,7 +201,7 @@ const TamMatris: React.FC<{
               if (!cift) {
                 return (
                   <td key={sutun.id} className="p-0.5">
-                    <div className="rounded-lg bg-gray-50 py-2 text-[10px] text-gray-300">—</div>
+                    <div className="rounded-lg bg-gray-50 py-2 text-[13px] text-gray-300">—</div>
                   </td>
                 );
               }
@@ -212,14 +213,14 @@ const TamMatris: React.FC<{
                     type="button"
                     onClick={() => onSec(satir.id, sutun.id)}
                     aria-pressed={secili}
-                    className={`w-full cursor-pointer rounded-lg border px-1 py-1.5 leading-tight transition ${d.sinif} ${
+                    className={`w-full cursor-pointer rounded-lg border py-1.5 leading-tight xl:px-1 transition ${d.sinif} ${
                       secili ? 'ring-2 ring-blue-500 ring-offset-1' : 'hover:brightness-95'
                     }`}
                   >
-                    <span className="block text-xs font-bold" aria-hidden="true">
+                    <span className="block text-[13px] leading-[18px] font-bold" aria-hidden="true">
                       {d.isaret}
                     </span>
-                    <span className="block text-[10px] font-semibold">{d.etiket}</span>
+                    <span className="block text-[13px] font-semibold">{d.etiket}</span>
                   </button>
                 </td>
               );
@@ -228,7 +229,7 @@ const TamMatris: React.FC<{
         ))}
       </tbody>
     </table>
-    <p className="mt-2 text-xs text-gray-500">
+    <p className="mt-2 text-[13px] leading-[18px] text-gray-500">
       Bir kutuya tıkla, gerekçesi ve kaynağı yukarıdaki kartta açılsın.
     </p>
   </div>
@@ -269,14 +270,14 @@ const CiftListesi: React.FC = () => (
 
 const Gosterge: React.FC = () => (
   <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
-    <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Dört durum</p>
+    <p className="text-[13px] leading-[18px] font-bold uppercase tracking-wide text-gray-500">Dört durum</p>
     <ul className="mt-2 space-y-1.5">
       {Object.entries(DURUMLAR).map(([id, d]: [string, any]) => (
         <li key={id} className="flex items-start gap-2">
           <span className="shrink-0">
             <Rozet durum={id} kucuk />
           </span>
-          <span className="text-xs leading-relaxed text-gray-600">{d.aciklama}</span>
+          <span className="text-[13px] leading-relaxed text-gray-600">{d.aciklama}</span>
         </li>
       ))}
     </ul>

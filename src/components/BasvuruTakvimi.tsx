@@ -44,7 +44,7 @@ const Kart: React.FC<{ kayit: TakvimKaydi; bugun: string; onNavigate?: (p: strin
         <h3 className="min-w-0 break-words text-base font-extrabold text-gray-900">
           {kayit.isveren}: {kayit.program}
         </h3>
-        <p className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold ${DURUM_RENGI[durum]}`}>
+        <p className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[13px] leading-[18px] font-bold ${DURUM_RENGI[durum]}`}>
           {durumEtiketi}
         </p>
       </div>

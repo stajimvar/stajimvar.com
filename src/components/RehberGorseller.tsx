@@ -85,7 +85,7 @@ export const Karsilastirma: React.FC<{
 }> = ({ kotuBaslik = 'Böyle olmasın', iyiBaslik = 'Böyle olsun', kotu, iyi }) => (
   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
     <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4 space-y-2">
-      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700">
+      <p className="flex items-center gap-1.5 text-[13px] leading-[18px] font-bold uppercase tracking-wider text-rose-700">
         <X className="w-3.5 h-3.5" />
         {kotuBaslik}
       </p>
@@ -98,7 +98,7 @@ export const Karsilastirma: React.FC<{
       </ul>
     </div>
     <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2">
-      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+      <p className="flex items-center gap-1.5 text-[13px] leading-[18px] font-bold uppercase tracking-wider text-emerald-700">
         <Check className="w-3.5 h-3.5" />
         {iyiBaslik}
       </p>
@@ -167,7 +167,7 @@ export const SorumlulukTablosu: React.FC<{
             className="flex items-start gap-3 px-4 py-3.5 border-b border-gray-100 last:border-b-0"
           >
             <span
-              className={`inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-lg border text-xs font-bold ${renk}`}
+              className={`inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-lg border text-[13px] leading-[18px] font-bold ${renk}`}
             >
               <Ikon className="w-3.5 h-3.5" />
               {ad}
@@ -175,7 +175,7 @@ export const SorumlulukTablosu: React.FC<{
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-gray-900">{s.is}</span>
               {s.not && (
-                <span className="block text-xs text-gray-500 mt-0.5 leading-relaxed">
+                <span className="block text-[13px] text-gray-500 mt-0.5 leading-relaxed">
                   {s.not}
                 </span>
               )}
@@ -236,7 +236,7 @@ export const KarsilastirmaTablosu: React.FC<{
                   'block sm:table-cell px-4 py-1 sm:py-3 leading-relaxed ' +
                   (i === 0
                     ? 'text-sm font-bold sm:font-semibold text-gray-900'
-                    : 'text-xs sm:text-sm text-gray-600 ' +
+                    : 'text-[13px] sm:text-sm text-gray-600 ' +
                       // dar ekranda sütun adı hücrenin başına etiket olarak geliyor
                       "before:content-[attr(data-etiket)] before:mr-1.5 before:font-semibold before:text-gray-500 sm:before:content-['']" +
                       ' sm:before:mr-0')
@@ -461,7 +461,7 @@ export const RenkliKart: React.FC<{
       <span className="block font-bold text-gray-900">{baslik}</span>
       <span className="block text-sm text-gray-600 leading-snug">{ozet}</span>
     </span>
-    <span className="relative mt-auto pt-1 flex items-center gap-1.5 text-xs font-bold text-gray-700">
+    <span className="relative mt-auto pt-1 flex items-center gap-1.5 text-[13px] leading-[18px] font-bold text-gray-700">
       {rozet}
       <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
     </span>
@@ -500,13 +500,13 @@ export const RehberOrnek: React.FC<{
   return (
     <figure className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-4 py-2.5">
-        <span className="text-xs font-bold uppercase tracking-wider text-gray-600">
+        <span className="text-[13px] leading-[18px] font-bold uppercase tracking-wider text-gray-600">
           {baslik ?? 'Örnek'}
         </span>
         <button
           type="button"
           onClick={kopyala}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-100"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-[13px] leading-[18px] font-bold text-gray-700 transition-colors hover:bg-gray-100"
         >
           {kopyalandi ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : null}
           {kopyalandi ? 'Kopyalandı' : 'Kopyala'}
@@ -516,7 +516,7 @@ export const RehberOrnek: React.FC<{
         {metin}
       </pre>
       {aciklama && (
-        <figcaption className="border-t border-gray-100 px-4 py-2.5 text-xs leading-relaxed text-gray-500">
+        <figcaption className="border-t border-gray-100 px-4 py-2.5 text-[13px] leading-relaxed text-gray-500">
           {aciklama}
         </figcaption>
       )}
@@ -548,7 +548,7 @@ export const EpostaOrnegi: React.FC<{
         ['Konu', konu],
       ].map(([etiket, deger]) => (
         <div key={etiket} className="flex gap-3 px-4 py-2.5">
-          <dt className="w-14 shrink-0 text-xs font-bold uppercase tracking-wider text-gray-500 pt-0.5">
+          <dt className="w-14 shrink-0 text-[13px] leading-[18px] font-bold uppercase tracking-wider text-gray-500 pt-0.5">
             {etiket}
           </dt>
           <dd className="min-w-0 break-words font-semibold text-gray-900">{deger}</dd>
@@ -561,13 +561,13 @@ export const EpostaOrnegi: React.FC<{
       </pre>
     </div>
     {ek && (
-      <p className="flex items-center gap-2 border-t border-gray-100 bg-gray-50 px-4 py-2.5 text-xs font-semibold text-gray-600">
+      <p className="flex items-center gap-2 border-t border-gray-100 bg-gray-50 px-4 py-2.5 text-[13px] leading-[18px] font-semibold text-gray-600">
         <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
         Ek: {ek}
       </p>
     )}
     {aciklama && (
-      <figcaption className="border-t border-gray-100 px-4 py-2.5 text-xs leading-relaxed text-gray-500">
+      <figcaption className="border-t border-gray-100 px-4 py-2.5 text-[13px] leading-relaxed text-gray-500">
         {aciklama}
       </figcaption>
     )}
@@ -598,14 +598,14 @@ export const CvIskeleti: React.FC<{
           key={b.ad}
           className="flex gap-3 border-b border-gray-100 px-4 py-3.5 last:border-b-0 sm:gap-4"
         >
-          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-blue-50 text-xs font-black text-blue-700">
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-blue-50 text-[13px] font-black text-blue-700">
             {i + 1}
           </span>
           <div className="min-w-0">
             <p className="font-bold text-gray-900">{b.ad}</p>
             <p className="mt-0.5 text-sm leading-relaxed text-gray-600">{b.ne}</p>
             {b.ornek && (
-              <p className="mt-1.5 rounded-lg bg-gray-50 px-3 py-2 font-mono text-[12.5px] leading-relaxed text-gray-700">
+              <p className="mt-1.5 rounded-lg bg-gray-50 px-3 py-2 font-mono text-[13px] leading-relaxed text-gray-700">
                 {b.ornek}
               </p>
             )}
@@ -614,7 +614,7 @@ export const CvIskeleti: React.FC<{
       ))}
     </ol>
     {aciklama && (
-      <figcaption className="text-xs leading-relaxed text-gray-500">{aciklama}</figcaption>
+      <figcaption className="text-[13px] leading-relaxed text-gray-500">{aciklama}</figcaption>
     )}
   </figure>
 );
@@ -676,7 +676,7 @@ export const RehberFigur: React.FC<{
       className="w-full max-w-[460px] mx-auto h-auto rounded-2xl border border-gray-200 bg-white"
     />
     {aciklama && (
-      <figcaption className="text-xs leading-relaxed text-gray-500">{aciklama}</figcaption>
+      <figcaption className="text-[13px] leading-relaxed text-gray-500">{aciklama}</figcaption>
     )}
   </figure>
 );

@@ -51,7 +51,7 @@ export const SadeFotograf: React.FC<{ dosya: string; alt: string }> = ({ dosya, 
         className="aspect-video h-auto w-full object-cover"
       />
     </picture>
-    <figcaption className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+    <figcaption className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-0.5 text-[13px] leading-[18px] font-semibold text-gray-700">
       Temsili görsel
     </figcaption>
   </figure>
@@ -125,7 +125,7 @@ export const OgrenciBolumGorseli: React.FC<{
           className="aspect-video h-auto w-full object-cover"
         />
       </picture>
-      <span className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+      <span className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-0.5 text-[13px] leading-[18px] font-semibold text-gray-700">
         Temsili görsel
       </span>
     </div>
@@ -233,7 +233,7 @@ export const IslemAkisi: React.FC<{
           )}
           <span
             aria-hidden
-            className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white"
+            className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[13px] font-bold text-white"
           >
             {i + 1}
           </span>
