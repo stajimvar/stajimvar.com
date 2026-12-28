@@ -51,6 +51,19 @@ export function ilgiKulubuMu(slug) {
   return String(slug ?? '').startsWith('kulup-');
 }
 
+/**
+ * `sectors` okumasından ilgi kulüplerini eler (yönetici RLS dışından onları
+ * da görüyor). Süzgeç SORGUDA DEĞİL: misafirin (anon) `sectors.tur` sütununa
+ * izni yok ve sütunun adı geçince sorgunun tamamı 401 dönüyordu.
+ *
+ * @template {{ slug: string }} T
+ * @param {T[] | null | undefined} satirlar
+ * @returns {T[]}
+ */
+export function yalnizSektorler(satirlar) {
+  return (satirlar ?? []).filter((s) => !ilgiKulubuMu(s.slug));
+}
+
 /** Kulüpler sayfasının iki bölümü; içi boş kalan bölüm hiç dönmüyor. */
 export function kulupBolumleri(liste) {
   return [

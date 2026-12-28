@@ -1,3 +1,4 @@
+import { yalnizSektorler } from '../lib/kulup-kategorileri.mjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -78,17 +79,15 @@ async function veriGetir(): Promise<Veri> {
     /* `sectors` üretilmiş tiplerde yok; queries/index.ts ile aynı köprü. */
     (supabase as unknown as { from: (tablo: string) => any })
       .from('sectors')
-      .select('id,ad')
+      .select('id,ad,slug')
       .eq('aktif', true)
-      /* İlgi kulüpleri aynı tabloda, ilan alanı değil (20270414010000). */
-      .eq('tur', 'sektor')
       .order('sira', { ascending: true }),
   ]);
   if (ilan.error) throw ilan.error;
   return {
     ilanlar: sehirIlanlari((ilan.data ?? []) as unknown[], listeSecicisi(SLUG)) as YazIlani[],
     /* Alan adları gelmezse liste yine açılıyor; yalnız o süzgeç çizilmiyor. */
-    alanlar: alan.error ? [] : ((alan.data ?? []) as Alan[]),
+    alanlar: alan.error ? [] : yalnizSektorler<Alan & { slug: string }>(alan.data),
   };
 }
 

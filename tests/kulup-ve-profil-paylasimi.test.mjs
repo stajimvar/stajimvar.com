@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { ilgiKulubuMu, kulupBolumleri, kulupKategorisi } from '../src/lib/kulup-kategorileri.mjs';
+import { ilgiKulubuMu, kulupBolumleri, kulupKategorisi, yalnizSektorler } from '../src/lib/kulup-kategorileri.mjs';
 import { KULUP_KURALLARI, KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../src/lib/kulup-kurallari.mjs';
 
 const oku = (p) =>
@@ -112,8 +112,25 @@ test('ilgi kulüpleri: ayrı bölüm ve kategori, ilan kutusu yok, meslek alanı
   assert.equal(ilgiKulubuMu('hukuk-adalet'), false);
   const oku2 = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
   assert.match(oku2('src/components/sosyal/KulupSayfasi.tsx'), /if \(ilgi\) return;\s*fetchSektorIlanlari/);
+  assert.deepEqual(yalnizSektorler(liste).map((s) => s.slug), ['hukuk-adalet']);
+  assert.deepEqual(yalnizSektorler(null), []);
   for (const p of ['src/lib/queries/sosyal.ts', 'src/lib/queries/index.ts', 'src/components/YazStajiIlanlari.tsx']) {
-    const k = oku2(p);
-    assert.equal((k.match(/\.from\('sectors'\)/g) ?? []).length, (k.match(/\.eq\('tur', 'sektor'\)/g) ?? []).length, p);
+    assert.match(oku2(p), /yalnizSektorler</, p);
   }
+});
+
+test('sectors.tur hiçbir sorguda geçmiyor: misafirin izni yok, sorgu 401 dönüyor', () => {
+  const kok = new URL('../src/', import.meta.url);
+  let bulunan = 0;
+  for (const d of readdirSync(kok, { recursive: true }).map(String)) {
+    if (!/\.(tsx?|mjs)$/.test(d)) continue;
+    const kod = readFileSync(new URL(d.replaceAll('\\', '/'), kok), 'utf8');
+    for (const parca of kod.split(".from('sectors')").slice(1)) {
+      bulunan += 1;
+      const sorgu = parca.slice(0, parca.indexOf(';')).replace(/\/\*[\s\S]*?\*\//g, '');
+      assert.doesNotMatch(sorgu, /\btur\b|select\('\*'/, d);
+    }
+    assert.doesNotMatch(kod, /sectors(![a-z_]+)?\s*\([^)]*\btur\b/, d);
+  }
+  assert.ok(bulunan >= 3);
 });

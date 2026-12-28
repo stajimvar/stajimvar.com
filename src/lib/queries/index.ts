@@ -5,6 +5,7 @@
  * Her fonksiyon hata durumunda throw eder — çağıran taraf try/catch ile karşılar.
  */
 
+import { yalnizSektorler } from '../kulup-kategorileri.mjs';
 import { gorselSuzgecindenGecir } from '../gorsel-suzgeci';
 import { supabase } from '../supabase';
 import type { TablesUpdate } from '../database.types';
@@ -157,15 +158,13 @@ export async function fetchBolumIlanVerisi(): Promise<{
       .from('sectors')
       .select('id, slug, ad')
       .eq('aktif', true)
-      /* İlgi kulüpleri aynı tabloda, ilan alanı değil (20270414010000). */
-      .eq('tur', 'sektor')
       .order('sira', { ascending: true }),
   ]);
   if (ilan.error) fail('İlanlar yüklenemedi', ilan.error);
   if (sektor.error) fail('Alanlar yüklenemedi', sektor.error);
   return {
     ilanlar: (ilan.data ?? []) as unknown as BolumIlanSatiri[],
-    sektorler: (sektor.data ?? []) as { id: string; slug: string; ad: string }[],
+    sektorler: yalnizSektorler<{ id: string; slug: string; ad: string }>(sektor.data),
   };
 }
 

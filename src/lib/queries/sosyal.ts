@@ -25,6 +25,7 @@
  * çevriliyor. Şema uygulandığında yapılacak tek iş bu daraltmayı silmek.
  */
 
+import { yalnizSektorler } from '../kulup-kategorileri.mjs';
 import { UYGUNSUZ_GORSEL_MESAJI, gorselUygunsuzMu } from '../gorsel-suzgeci';
 import { vitrinHataCumlesi } from '../profil-vitrini.mjs';
 import { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../uygunsuz-ad.mjs';
@@ -144,12 +145,10 @@ export async function sektorleriGetir(): Promise<SosyalSektor[]> {
     .from('sectors')
     .select('id, slug, ad, sira')
     .eq('aktif', true)
-    /* İlgi kulüpleri aynı tabloda; yönetici RLS dışından onları da görüyor. */
-    .eq('tur', 'sektor')
     .order('sira', { ascending: true });
 
   if (error) hata('Alan listesi alınamadı', error);
-  return (data ?? []).map((satir: any) => ({
+  return yalnizSektorler<any>(data).map((satir: any) => ({
     id: satir.id,
     slug: satir.slug,
     ad: satir.ad,
