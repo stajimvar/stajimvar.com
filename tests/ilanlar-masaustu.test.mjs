@@ -123,7 +123,7 @@ test('bölge sayıları: ülke dağılımından; Tümü yalnız kendi görünüm
 });
 
 test('masaüstü üst bölümü yalnız lg ve üstünde; telefonda şerit olduğu gibi', () => {
-  assert.match(gorunum, /<div className="hidden lg:!mb-0 lg:block">\s*<p className="sr-only">\{\(sonucSayisi \?\? gosterilecekToplam\)\.toLocaleString\('tr-TR'\)\} ilan listeleniyor<\/p>\s*<div className="flex flex-wrap items-center gap-1">\s*<ul aria-label="Bölge"/);
+  assert.match(gorunum, /<div className="hidden lg:!mb-0 lg:block">\s*<p className="sr-only">\{sonucSayisi === null \? \(okumaHatasi \? 'İlan sayısı bilinmiyor' : 'İlan sayısı yükleniyor…'\) : `\$\{sonucSayisi\.toLocaleString\('tr-TR'\)\} ilan listeleniyor`\}<\/p>\s*<div className="flex flex-wrap items-center gap-1">\s*<ul aria-label="Bölge"/);
   assert.match(gorunum, /id="ilan-arama-genis"/);
   assert.match(gorunum, /id="ilan-siralama-genis"/);
   assert.equal(gorunum.split('ilan listeleniyor').length, 2, 'sayaç yalnız ekran okuyucuda');

@@ -59,7 +59,7 @@ test('telefon üstü yatay kaymıyor ve yalnız sm altında', () => {
 });
 
 test('sayı kesin toplamdan; varsayılan sıranın adı uygulanan sırayı söylüyor', () => {
-  assert.match(LISTE, /sayi=\{uygunAcik && !uygunluk \? undefined : sonucSayisi\}/);
+  assert.match(LISTE, /sayi=\{\(uygunAcik && !uygunluk\) \|\| \(sonucBekleniyor && okumaHatasi\) \? undefined : sonucSayisi\}/);
   assert.match(LISTE, /varsayilanAdi=\{uygunAcik \? 'Sana uygun' : acikBolumler\.length > 0 \? 'Bölüme uygun' : 'En yeni'\}/);
 });
 
