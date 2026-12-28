@@ -228,10 +228,10 @@ test('öğrenciye şirket yetkilisi kuralı DEĞİŞMEDİ', () => {
 /* ---------------------------------------------------- 6. telefon */
 
 test('Türkiye numarası okunur yazılıyor', () => {
-  assert.equal(telefonYaz('+905323311338'), '+90 532 331 13 38');
-  assert.equal(telefonYaz('05323311338'), '+90 532 331 13 38');
-  assert.equal(telefonYaz('5323311338'), '+90 532 331 13 38');
-  assert.equal(telefonYaz(' 0532 331 13 38'), '+90 532 331 13 38');
+  assert.equal(telefonYaz('+905550000000'), '+90 555 000 00 00');
+  assert.equal(telefonYaz('05550000000'), '+90 555 000 00 00');
+  assert.equal(telefonYaz('5550000000'), '+90 555 000 00 00');
+  assert.equal(telefonYaz(' 0555 000 00 00'), '+90 555 000 00 00');
 });
 
 test('tanınmayan biçim TR kalıbına zorlanmıyor', () => {
@@ -243,8 +243,8 @@ test('tanınmayan biçim TR kalıbına zorlanmıyor', () => {
 });
 
 test('arama bağlantısı ham rakamları kullanıyor', () => {
-  assert.equal(telefonBaglantisi('+90 532 331 13 38'), '+905323311338');
-  assert.equal(telefonBaglantisi('0532 331 13 38'), '05323311338');
+  assert.equal(telefonBaglantisi('+90 555 000 00 00'), '+905550000000');
+  assert.equal(telefonBaglantisi('0555 000 00 00'), '05550000000');
   assert.equal(telefonBaglantisi(''), '');
   assert.equal(telefonBaglantisi('abc'), '');
 });
