@@ -1,3 +1,4 @@
+import { sekmeBasligi } from './lib/sekme-basligi.mjs';
 import React, { useState, useRef, Suspense } from 'react';
 import { cvVarMi, karsilamaGosterilsinMi, karsilamaIsaretle } from './lib/cv-hazirlik.mjs';
 import { bildirimIcerigi } from './lib/bildirim-icerigi.mjs';
@@ -715,7 +716,17 @@ function Uygulama({
     */
     if (!secenek?.degistir && !ayrilmaOnayi()) return;
     if (secenek?.degistir) window.history.replaceState({}, '', to);
-    else window.history.pushState({}, '', to);
+    else {
+      /*
+        "İlanlara dön" için: ilan listesinden kaç adım uzaktayız. Yeni bir
+        liste açmak yerine geçmişteki listeye dönülüyor; süzgeçler o
+        kayıtta duruyor (lib/suzgec-donusu).
+      */
+      const onceki = window.history.state?.listeAdimi ?? 0;
+      const listede = /^\/(staj-ilanlari\/?)?$/.test(window.location.pathname);
+      const listeAdimi = !to.startsWith('/ilan/') ? 0 : listede ? 1 : onceki > 0 ? onceki + 1 : 0;
+      window.history.pushState(listeAdimi > 0 ? { listeAdimi } : {}, '', to);
+    }
     /*
       Adres çubuğuna tamamı yazılıyor ama rota durumuna YALNIZCA yol
       konuyor. Sorgu dizesi de duruma girseydi "/firsatlar?q=yazılım"
@@ -763,9 +774,21 @@ function Uygulama({
   React.useEffect(() => {
     const yeniAdres = aramaAdresi(window.location.pathname, window.location.search, aramaTerimi);
     if (yeniAdres !== window.location.pathname + window.location.search) {
-      window.history.replaceState({}, '', yeniAdres);
+      /* Durum korunuyor: ilan listesinin süzgeçleri bu kayıtta. */
+      window.history.replaceState(window.history.state, '', yeniAdres);
     }
   }, [aramaTerimi]);
+
+  /* Kendi başlığı olmayan ekranlar: önceki sayfanın sekme başlığı kalıyordu. */
+  const ekranBasligi = sekmeBasligi(path);
+  React.useEffect(() => {
+    if (!ekranBasligi) return;
+    const eskiBaslik = document.title;
+    document.title = ekranBasligi;
+    return () => {
+      document.title = eskiBaslik;
+    };
+  }, [ekranBasligi]);
 
   const goHome = () => navigate('/');
 
@@ -3952,7 +3975,11 @@ function Uygulama({
           <ListingPage
             gomulu
             idPrefix={onek}
-            onBack={goHome}
+            onBack={() => {
+              const adim = window.history.state?.listeAdimi ?? 0;
+              if (adim > 0) window.history.go(-adim);
+              else goHome();
+            }}
             onNavigate={navigate}
             onApply={(ilan) => handleApplyToJob(ilan, 0)}
             onTrack={handleTrackApplication}
@@ -4054,7 +4081,7 @@ function Uygulama({
               "CV oluşturmak için" yazsaydı, `/cv` adresine gelen kişiye
               profilini de göremeyeceğini söylemezdi.
             */}
-            <p className="font-bold text-gray-900">Profilin için giriş yapın</p>
+            <h1 className="font-bold text-gray-900">Profilin için giriş yapın</h1>
             <p className="text-sm text-gray-600">
               Profil ve CV, hesabındaki bilgilerden oluşturuluyor.
             </p>

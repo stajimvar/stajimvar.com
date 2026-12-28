@@ -108,7 +108,8 @@ export const RehberdeIlanlar: React.FC<{
 
       <ul className="grid gap-2 sm:grid-cols-2">
         {ilanlar.map((ilan) => (
-          <li key={ilan.id}>
+          /* `min-w-0`: ızgara hücresi en az içeriği kadar geniş; tek satırlık uzun ilan adı 375'te sayfayı yana kaydırıyordu. */
+          <li key={ilan.id} className="min-w-0">
             <a
               href={`/ilan/${listingSlug(ilan)}`}
               onClick={(e) => {
@@ -116,14 +117,14 @@ export const RehberdeIlanlar: React.FC<{
                 e.preventDefault();
                 onNavigate(`/ilan/${listingSlug(ilan)}`);
               }}
-              className="flex h-full items-center gap-3 rounded-2xl border border-gray-200 bg-white p-3 transition-colors hover:border-blue-500"
+              className="flex h-full min-w-0 items-center gap-3 rounded-2xl border border-gray-200 bg-white p-3 transition-colors hover:border-blue-500"
             >
               <ListingLogo name={ilan.companyName} logoUrl={ilan.companyLogo} />
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-gray-900">
                   {ilan.title}
                 </span>
-                <span className="block truncate text-xs text-gray-500">
+                <span className="block truncate text-[13px] text-gray-600">
                   {ilan.companyName}
                   {ilan.city ? ` · ${konumEtiketi(ilan.city)}` : ''}
                 </span>

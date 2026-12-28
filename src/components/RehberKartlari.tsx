@@ -3,7 +3,7 @@ import { Bookmark, ChevronRight, Clock } from 'lucide-react';
 import { konuEtiketi, rehberOkumaDakika, type Rehber } from '../data/rehberler';
 import { tarihMetni } from '../lib/tarih.mjs';
 import { YUZEY } from '../ui/tokens';
-import { REHBER_KART_BOYUTLARI, REHBER_SATIR_BOYUTLARI, rehberKapagi, rehberKapagiKucuk } from '../lib/lcp-gorselleri.mjs';
+import { REHBER_KART_BOYUTLARI, REHBER_SATIR_BOYUTLARI, rehberKapagi, rehberKapagiKucuk, rehberKapagiVarMi } from '../lib/lcp-gorselleri.mjs';
 
 /**
  * Rehber kartı ve iskeleti.
@@ -93,6 +93,7 @@ export const RehberKarti: React.FC<KartProps> = ({
         görsel inerken ızgara zıplamıyor.
       */}
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-gray-100 sm:aspect-auto sm:h-36">
+        {rehberKapagiVarMi(rehber.slug) && (
         <picture>
           <source
             srcSet={`${rehberKapagiKucuk(rehber.slug)} 640w, ${rehberKapagi(rehber.slug, 'avif')} 720w`}
@@ -114,6 +115,7 @@ export const RehberKarti: React.FC<KartProps> = ({
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </picture>
+        )}
         <span className="absolute left-2 top-2 rounded-full bg-white/95 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-gray-700 shadow-xs sm:left-2.5 sm:top-2.5 sm:px-2 sm:text-[10px]">
           {konuEtiketi(rehber.konu)}
         </span>
@@ -286,7 +288,7 @@ export const RehberKapagi: React.FC<{ slug: string; oncelikli?: boolean; boyutla
   slug,
   oncelikli = false,
   boyutlar,
-}) => (
+}) => !rehberKapagiVarMi(slug) ? null : (
   <picture>
     <source
       srcSet={boyutlar ? `${rehberKapagiKucuk(slug)} 640w, ${rehberKapagi(slug, 'avif')} 720w` : rehberKapagi(slug, 'avif')}
