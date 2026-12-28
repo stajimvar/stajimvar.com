@@ -71,6 +71,12 @@ export const YaziPaylasimKutusu: React.FC<{
    * açılınca kısayolların yerine geliyor.
    */
   sade?: boolean;
+  /**
+   * Yalnız `sade`de, telefonda (28 Aralık 2026, kullanıcı tasarımı): kapalıyken
+   * tek satır; fotoğraf kutunun sağında ayrı düğme. "Soru sor" ve "Deneyim yaz"
+   * kutu açılınca içeride seçiliyor.
+   */
+  tekSatir?: boolean;
   /** Yalnız `sade`de: günün sorusu kutuyu bu soruyu alıntılayarak açıyor. `no` her basışta değişiyor. */
   soruIstegi?: { soru: string; no: number } | null;
   /**
@@ -78,7 +84,7 @@ export const YaziPaylasimKutusu: React.FC<{
    * kuruluyor (yazı yanlış kulübe gitmesin); geri dönünce yazı yerinde olsun.
    */
   taslak?: YaziTaslagi;
-}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar, sade = false, soruIstegi = null, taslak }) => {
+}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar, sade = false, tekSatir = false, soruIstegi = null, taslak }) => {
   const sirketIzni = useSirketIzni();
   const [metin, setMetin] = React.useState(taslak?.metin ?? '');
   /* Alıntılanan soru kutuya YAZILMIYOR: altında kart olarak duruyor, gönderirken ekleniyor. */
@@ -210,6 +216,9 @@ export const YaziPaylasimKutusu: React.FC<{
     </p>
   );
 
+  const acik = acildi || metin.length > 0 || alinti !== null;
+  const kapaliTekSatir = sade && tekSatir && !acik;
+
   const fotograf = (
     <FotografPaylasGirisi
       hazirMi={hazirMi}
@@ -224,11 +233,11 @@ export const YaziPaylasimKutusu: React.FC<{
         onTamamlandi();
       }}
       ikon={ImageIcon}
-      dugmeSinifi={sade ? KISAYOL : `inline-flex cursor-pointer items-center rounded-xl text-sm font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 ${
+      dugmeSinifi={kapaliTekSatir ? `absolute right-0.5 top-0 grid h-11 w-11 cursor-pointer place-items-center rounded-full ${ODAK_HALKASI}` : sade ? KISAYOL : `inline-flex cursor-pointer items-center rounded-xl text-sm font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 ${
         siki ? 'h-11 w-11 shrink-0 justify-center' : 'min-h-11 gap-1.5 px-3'
       } ${RENK_GECISI} ${ODAK_HALKASI}`}
-      ikonSinifi={sade ? 'h-5 w-5 text-emerald-600' : siki ? 'h-6 w-6 text-blue-600' : 'h-5 w-5 text-blue-600'}
-      etiket={siki ? undefined : 'Fotoğraf'}
+      ikonSinifi={sade ? `${kapaliTekSatir ? 'h-6 w-6' : 'h-5 w-5'} text-emerald-600` : siki ? 'h-6 w-6 text-blue-600' : 'h-5 w-5 text-blue-600'}
+      etiket={siki || kapaliTekSatir ? undefined : 'Fotoğraf'}
       erisilebilirAd="Fotoğraflı paylaşım: fotoğraf seç"
     />
   );
@@ -261,7 +270,6 @@ export const YaziPaylasimKutusu: React.FC<{
     </div>
   );
 
-  const acik = acildi || metin.length > 0 || alinti !== null;
   const metinKutusu = (
     <textarea
       ref={metinRef}
@@ -272,7 +280,7 @@ export const YaziPaylasimKutusu: React.FC<{
       rows={metin || (sade && acik) ? 3 : 1}
       placeholder={alinti ? 'Cevabını yaz…' : (sade && acik && KISAYOLLAR.find((k) => k.tur === tur)?.yerTutucu) || yerTutucu}
       className={`block w-full resize-none border border-gray-200 bg-gray-50 px-4 leading-relaxed text-gray-900 placeholder:text-gray-500 focus:bg-white ${
-        sade ? `py-2 text-base ${acik ? 'rounded-2xl' : 'rounded-[22px]'}` : siki ? 'rounded-2xl py-2 text-base' : 'rounded-2xl py-3 text-[15px]'
+        sade ? `py-2 text-base ${acik ? 'rounded-2xl' : 'rounded-[22px]'} ${kapaliTekSatir ? 'pr-12' : ''}` : siki ? 'rounded-2xl py-2 text-base' : 'rounded-2xl py-3 text-[15px]'
       } ${ODAK_HALKASI}`}
     />
   );
@@ -291,7 +299,10 @@ export const YaziPaylasimKutusu: React.FC<{
         <>
           <div className="flex items-start gap-3">
             {avatar}
-            <div className="min-w-0 flex-1">{metinKutusu}</div>
+            <div className="relative min-w-0 flex-1">
+              {metinKutusu}
+              {kapaliTekSatir && fotograf}
+            </div>
           </div>
           {acik ? (
             <>
@@ -305,10 +316,33 @@ export const YaziPaylasimKutusu: React.FC<{
                   }}
                 />
               )}
+              {/* Cevapta tür yok: günün sorusuna yanıt ayrıca soru ya da deneyim sayılmıyor. */}
+              {tekSatir && !alinti && (
+                <div role="group" aria-label="Paylaşımın türü" className="flex gap-2">
+                  {KISAYOLLAR.map((k) => {
+                    const secili = tur === k.tur;
+                    return (
+                      <button
+                        key={k.tur}
+                        type="button"
+                        disabled={!hazirMi}
+                        aria-pressed={secili}
+                        onClick={() => (secili ? setTur('') : kisayolAc(k.tur))}
+                        className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold ${
+                          secili ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 bg-white text-gray-700'
+                        } ${RENK_GECISI} ${ODAK_HALKASI}`}
+                      >
+                        <k.ikon aria-hidden className={`h-5 w-5 ${secili ? '' : k.renk}`} />
+                        {k.etiket}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {gorunurluk}
               {altSatir}
             </>
-          ) : (
+          ) : tekSatir ? null : (
             <div className="flex justify-between border-t border-gray-100 pt-1 sm:justify-around">
               {fotograf}
               {KISAYOLLAR.map((k) => (

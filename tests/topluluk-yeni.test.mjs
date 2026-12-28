@@ -33,7 +33,7 @@ test('60 benzersiz soru, noktalamayla bitiyor, cevaba yer kalıyor', () => {
 
 test('günün sorusu akışın başında, yalnız Tümü’nde; sayı ve beğeni uydurulmuyor, ad resmî profile gidiyor', () => {
   const agim = oku(`${S}AgimSayfasi.tsx`);
-  assert.match(agim, /const soruKarti = bolum === 'akis' && !turSuzgeci && \(/);
+  assert.match(agim, /const soruKarti = !turSuzgeci && \(/);
   assert.match(agim, /\{soruKarti\}\s*\{akisGovdesi\}/);
   assert.equal(agim.split('{soruKarti}').length, 2);
   const kart = oku(`${S}GununSorusu.tsx`).replace(/\/\*[\s\S]*?\*\//g, '');

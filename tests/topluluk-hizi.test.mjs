@@ -69,13 +69,11 @@ test('telefonda akışın başında alan kartı ve iskeleti yok; alanı olmayana
   assert.doesNotMatch(PARCA, /\bsade\?: boolean/);
 });
 
-test('Alanım ve Keşfet telefonda Bağlantılar sayfasının başında; üst çubuktaki zil oraya gidiyor', () => {
+test('Üyeler telefonda Bağlantılar sayfasının başında; üst çubuktaki zil oraya gidiyor', () => {
   const sayfa = oku('src/components/sosyal/BaglantilarSayfasi.tsx');
   const nav = sayfa.slice(sayfa.indexOf('<nav aria-label="Topluluk sayfaları"'), sayfa.indexOf('</nav>'));
   assert.match(nav, /lg:hidden/);
-  assert.match(nav, /yol: '\/agim\/alanim'/);
-  assert.match(nav, /yol: '\/agim\/kesfet'/);
-  assert.match(nav, /href=\{yol\}/);
+  assert.match(nav, /href="\/agim\/alanim"/);
   assert.match(nav, /min-h-11/);
   assert.match(AGIM, /onNavigate\('\/agim\/baglantilar'\)\}\s*aria-label="Bildirimler"/);
 });
@@ -87,7 +85,7 @@ test('sıkı paylaşım kutusu kendi profilinde, yalnız telefonda; Topluluk ak�
   assert.match(kutu, /\{!secimlerGorunur && fotograf\}[\s\S]*?\{secimlerGorunur && altSatir\}/);
   assert.match(kutu, /\{secimlerGorunur && gorunurluk\}/);
   assert.equal(AGIM.match(/^\s+sade$/gm)?.length, 1);
-  assert.match(kutu, /\{acik \? \(\s*<>\s*\{alinti && \([\s\S]*?\/>\s*\)\}\s*\{gorunurluk\}/);
+  assert.match(kutu, /\{acik \? \(\s*<>\s*\{alinti && \([\s\S]*?\/>\s*\)\}[\s\S]*?\{gorunurluk\}/);
   /* 23 Aralık 2026: profil aynı kutuyu kullanıyor, tek örnek; kulüp sayfası eski hâlinde. */
   const profil = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
   assert.match(profil, /siki=\{!genisEkran\}/);
@@ -108,7 +106,7 @@ test('telefon kartı Topluluk akışında ve profil listesinde; ek sınıfların
 
 test('bağlantı şeridi okunurken yeri iskeletle tutuluyor', () => {
   const serit = oku('src/components/sosyal/BaglantiSeridi.tsx');
-  assert.match(AGIM, /baglantilar\.length === 0 && haric === null \? \(\s*<BaglantiSeridiIskeleti \/>/);
+  assert.match(AGIM, /baglantilar\.length === 0 && haric === null\) \|\|[\s\S]{0,140}?kulupVerisi\.durum === 'yukleniyor'\) \? \(\s*<BaglantiSeridiIskeleti \/>/);
   const iskelet = serit.slice(serit.indexOf('BaglantiSeridiIskeleti'), serit.indexOf('export const BaglantiSeridi:'));
   for (const olcu of ['SERIT_KABI', 'OGE', 'KURE', 'AD']) assert.ok(iskelet.includes(olcu), olcu);
 });
@@ -119,6 +117,8 @@ test('öneri şeridi: bağlantı modeli, kimse yoksa çizilmiyor, sorgu sürerke
   assert.doesNotMatch(serit, /Takip et/);
   assert.match(serit, /if \(!yukleniyor && kisiler\.length === 0\) return null;/);
   assert.match(serit, /snap-x snap-mandatory/);
-  assert.match(serit, /href="\/agim\/kesfet"/);
+  /* Uzun alan adı iki satır; yer sabit, düğmeler hizalı (28 Aralık 2026). */
+  assert.match(serit, /line-clamp-2 h-9 /);
+  assert.match(serit, /href="\/agim\/alanim"/);
   assert.match(PARCA, /\) : !veri\.oneriHazir \? \(/);
 });

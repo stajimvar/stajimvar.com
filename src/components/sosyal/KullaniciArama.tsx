@@ -159,7 +159,7 @@ export const KisiListesi: React.FC<{
                     <span className="min-w-0 truncate text-sm font-bold text-gray-900">{ad}</span>
                     <ResmiTik resmiMi={kisi.resmiMi} className="h-3.5 w-3.5" />
                   </span>
-                  <span className="block truncate text-xs text-gray-600">
+                  <span className="block truncate text-[13px] text-gray-600">
                     @{kisi.kullaniciAdi}
                     {ikinciSatir ? ` · ${ikinciSatir}` : ''}
                   </span>

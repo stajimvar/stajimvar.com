@@ -31,11 +31,11 @@ export const StajimvarKimligi: React.FC<{
     <span className="flex min-w-0 items-center gap-2.5">
       <a {...baglanti} tabIndex={-1} aria-hidden className="shrink-0 rounded-full">
         <img
-          src="/icon-192.png"
+          src="/icon-yazi-192.png"
           alt=""
           width={44}
           height={44}
-          className={`${buyuk ? 'h-11 w-11' : 'h-9 w-9'} rounded-full border border-gray-100 object-cover`}
+          className={`${buyuk ? 'h-11 w-11' : 'h-9 w-9'} rounded-full border border-gray-200 object-cover`}
         />
       </a>
       <span className="min-w-0">

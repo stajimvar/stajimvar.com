@@ -63,7 +63,11 @@ test('Topluluk düzeni (28 Aralık 2026): solda menü ve kulüplerim, sağda ki�
   /* Sağdan kalkanlar: yeni ilanlar, rehberler, sarı kurucu kutusu. */
   assert.doesNotMatch(AGIM, /AgimYanSutun|<SektorKulupleri|"agim-takip"/);
   const menu = oku('src/components/sosyal/ToplulukMenusu.tsx').replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const yol of ["'/agim'", "'/topluluklar'", "'/agim/alanim'", "'/agim/kesfet'"]) assert.ok(menu.includes(yol), yol);
+  for (const yol of ["'/agim'", "'/topluluklar'", "'/agim/alanim'"]) assert.ok(menu.includes(yol), yol);
+  /* Üyeler ile Keşfet birleşti; telefonda üç öğe, kurallar yalnız geniş ekranda. */
+  assert.doesNotMatch(menu, /Keşfet/);
+  assert.match(menu, /\.\.\.\(kisa \? \[\] : \[\{ yol: '\/topluluklar#kulup-kurallari'/);
+  assert.match(menu, /grid grid-cols-3/);
   assert.match(menu, /yol: '\/topluluklar#kulup-kurallari', etiket: 'Topluluk kuralları'/);
   /* Tür süzgeci menüde tekrarlanmıyor (bir süzgeç, tek kontrol). */
   assert.doesNotMatch(menu, /Soru & Cevap|Projeler|Etkinlikler/);
@@ -96,7 +100,7 @@ test('kaydet belirgin; süzgeç ile ilk paylaşım arası açıldı', () => {
 });
 
 test('geniş ekranda bağlantı şeridi ve Bağlantılar düğmesi yok; öneri kartı boşken de çiziliyor', () => {
-  assert.match(AGIM, /<div className="px-4 sm:mb-4 sm:px-0 lg:hidden">\s*\{baglantilar\.length === 0 && haric === null \? \(\s*<BaglantiSeridiIskeleti \/>\s*\) : \(\s*<BaglantiSeridi\s/);
+  assert.match(AGIM, /<div className="px-4 sm:mb-4 sm:px-0 lg:hidden">\s*\{\(baglantilar\.length === 0 && haric === null\) \|\|[\s\S]{0,140}? \? \(\s*<BaglantiSeridiIskeleti \/>\s*\) : \(\s*<BaglantiSeridi\s/);
   assert.doesNotMatch(AGIM, /Bağlantılar · \$\{bekleyenIstek\} istek/);
   const PARCA = readFileSync(new URL('../src/components/sosyal/MeslekiAlanParcalari.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(PARCA, /if \(kisiler\.length === 0\) return null;/);

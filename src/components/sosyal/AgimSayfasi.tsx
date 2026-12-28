@@ -24,7 +24,8 @@ import { AkisKarti } from './AkisKarti';
 import { AkisIskeleti } from './AkisIskeleti';
 import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import { GununSorusu } from './GununSorusu';
-import { KulupAkisBasligi, KulupSecici, KulupleriKesfet, Kuluplerim, useToplulukKulupleri } from './ToplulukKulupleri';
+import { SoruCevaplari } from './SoruCevaplari';
+import { KulupAkisBasligi, KulupleriKesfet, Kuluplerim, useToplulukKulupleri } from './ToplulukKulupleri';
 import { KulupAkisPaneli } from './KulupAkisi';
 import { ToplulukMenusu } from './ToplulukMenusu';
 import { MesajKutusuDugmesi } from '../mesaj/MesajKutusuDugmesi';
@@ -100,8 +101,9 @@ interface Props {
    */
   ogrenciAvatarAdresi?: string | null;
   /**
-   * MESLEKİ ALAN GÖRÜNÜMLERİ (Faz C, 8 Aralık 2026): /agim (akış),
-   * /agim/alanim, /agim/kesfet. Üçü aynı kabukta; sol menü ve sağ sütun ortak.
+   * MESLEKİ ALAN GÖRÜNÜMLERİ: /agim (akış) ve /agim/alanim (Üyeler), aynı
+   * kabukta. /agim/kesfet de Üyeler'i açıyor (28 Aralık 2026): kullanıcı iki
+   * sayfayı ayırt edemedi; eski bağlantılar ve bildirimler çalışmaya devam ediyor.
    */
   bolum?: 'akis' | 'alanim' | 'kesfet';
   /** `/agim?kulup=<slug>`: orta sütun o kulübün paylaşımlarını gösteriyor (28 Aralık 2026). */
@@ -151,9 +153,10 @@ const AgimIcerigi: React.FC<Props> = ({
   onGirisGerekli,
   onPaylasimOlustur,
   ogrenciAvatarAdresi = null,
-  bolum = 'akis',
+  bolum: gelenBolum = 'akis',
   kulupSlug = null,
 }) => {
+  const bolum = gelenBolum === 'akis' ? 'akis' : 'alanim';
   const [bellek] = React.useState(() => ({
     akis: bellektenOku(kullaniciId, 'akis') as AkisBellegi | undefined,
     profil: bellektenOku(kullaniciId, 'profil') as SosyalProfil | null | undefined,
@@ -373,11 +376,6 @@ const AgimIcerigi: React.FC<Props> = ({
     () => (profilDurumu === 'hata' ? { ...okunanAlan, durum: 'hata' as const, alan: null } : okunanAlan),
     [okunanAlan, profilDurumu],
   );
-  const alanUyeSeti = React.useMemo(
-    () => new Set((alanVerisi.alan ? alanVerisi.uyeler.get(alanVerisi.alan.id) ?? [] : []).map((u) => u.profilId)),
-    [alanVerisi],
-  );
-
 
   /*
     ANA AKIŞ KURALI SUNUCUDA (Faz B-1, 20270227010000)
@@ -387,13 +385,6 @@ const AgimIcerigi: React.FC<Props> = ({
     şirketler ve aynı mesleki alandaki öğrenciler. Gelen liste olduğu gibi
     çiziliyor; istemcide ikinci bir kural yok.
   */
-  const alanHazir = alanVerisi.durum === 'hazir';
-  const akistakiler = akis;
-  /* Alanım: yalnız alandaki öğrencilerin (ve senin) paylaşımları. */
-  const alanPaylasimlari = alanHazir
-    ? akis.filter((p) => !p.resmiMi && !p.yazar.sirketId && (p.yazarId === kullaniciId || alanUyeSeti.has(p.yazarId)))
-    : [];
-  const tabanAkis = bolum === 'alanim' ? alanPaylasimlari : akistakiler;
   /*
     TÜR SÜZGECİ (19 Aralık 2026). Süzme istemcide, yüklenmiş akış üzerinde; görünürlük
     kuralı yine sunucuda (bkz. yukarı). Türsüz eski paylaşımlar yalnız
@@ -402,7 +393,7 @@ const AgimIcerigi: React.FC<Props> = ({
   const [turSuzgeci, setTurSuzgeci] = React.useState<PaylasimTuru | null>(null);
   /* Bu oturumda istek gönderilenler; şerit yeniden kurulunca hatırlanıyor. */
   const [istekGonderilenler, setIstekGonderilenler] = React.useState<Set<string>>(new Set());
-  const gosterilenAkis = turSuzgeci ? tabanAkis.filter((p) => p.tur === turSuzgeci) : tabanAkis;
+  const gosterilenAkis = turSuzgeci ? akis.filter((p) => p.tur === turSuzgeci) : akis;
   /* --------------------------------------------------------- yetki kapısı */
 
   if (!oturumHazir) {
@@ -643,9 +634,7 @@ const AgimIcerigi: React.FC<Props> = ({
       <div className="space-y-1.5 text-center">
         <h2 className="text-base font-extrabold text-gray-900">Akışın henüz boş</h2>
         <p className="text-sm leading-relaxed text-gray-600">
-          {bolum === 'alanim'
-            ? 'Alanındaki öğrencilerin paylaşımları burada görünür.'
-            : 'Akışın, mesleki alanındaki öğrencilerin paylaşımlarından ve takip ettiğin şirketlerden oluşuyor.'}
+          Akışın, mesleki alanındaki öğrencilerin paylaşımlarından ve takip ettiğin şirketlerden oluşuyor.
         </p>
       </div>
 
@@ -704,22 +693,21 @@ const AgimIcerigi: React.FC<Props> = ({
 
     Kişiler ikinci paylaşımdan sonra yana kaydırılan kartlarla; kulüpler
     üst üste yığılmasın diye beşinciden sonra, akış kısaysa sayfanın
-    sonunda. Kişiler Alanım'da tekrar çizilmiyor: aynı öğrenciler orada
-    zaten listede. Yalnız bir yerleşim çiziliyor: kanca geniş ekranı
+    sonunda. Yalnız bir yerleşim çiziliyor: kanca geniş ekranı
     biliyor, gizli kopya kendi isteğini atmıyor.
   */
   /*
     ALAN BELLİ OLMADAN KART YERİ AÇILMIYOR (28 Aralık 2026, kullanıcı
     şikâyeti): iskelet geniş ekranda paylaşım kutusunu 176 piksel aşağı
     itiyor, alanı olan üyede kart hiç gelmediği için sayfa yukarı
-    zıplıyordu (ölçüldü). Telefonda Üyeler ve Keşfet'te kart gerçekten
+    zıplıyordu (ölçüldü). Telefonda Üyeler'de kart gerçekten
     çiziliyor; yalnız orada yeri tutuluyor.
   */
   const alanKartiVar =
     !kulupte && (alanVerisi.durum === 'yukleniyor' ? !genisEkran && bolum !== 'akis' : bolum !== 'akis' || !alanVerisi.alan);
-  /* Üyeler'de önce liste: boyu bilinmeden altına paylaşım çizilse aşağı itilirdi. */
+  /* Üyeler'de önce kendi alanın: boyu bilinmeden altına ikinci bölüm çizilse aşağı itilirdi. */
   const uyelerOkunuyor = bolum === 'alanim' && alanVerisi.durum === 'yukleniyor';
-  const mobilOneriler = !genisEkran && bolum === 'akis' ? (
+  const mobilOneriler = !genisEkran ? (
     <OneriSeridi
       veri={alanVerisi}
       benId={kullaniciId}
@@ -734,9 +722,23 @@ const AgimIcerigi: React.FC<Props> = ({
   const kulupSatiri = durum === 'hazir' && <KulupleriKesfet veri={kulupVerisi} onNavigate={onNavigate} />;
   /* Yalnız "Tümü"nde: tür süzgeci seçiliyken soru o türden bir paylaşım gibi görünürdü. */
   const soru = gununSorusu();
-  const soruKarti = bolum === 'akis' && !turSuzgeci && (
+  const soruKarti = !turSuzgeci && (
     <div className="pb-3 sm:pb-4">
-      <GununSorusu soru={soru} onProfilAc={profilAc} onCevapla={() => setSoruIstegi((o) => ({ soru, no: (o?.no ?? 0) + 1 }))} />
+      <GununSorusu
+        soru={soru}
+        onProfilAc={profilAc}
+        onCevapla={() => setSoruIstegi((o) => ({ soru, no: (o?.no ?? 0) + 1 }))}
+        cevaplar={
+          <SoruCevaplari
+            key={soru}
+            soru={soru}
+            kullaniciId={kullaniciId}
+            ogrenciAvatarAdresi={ogrenciAvatarAdresi}
+            tazele={tazeleme}
+            onNavigate={onNavigate}
+          />
+        }
+      />
     </div>
   );
 
@@ -791,7 +793,7 @@ const AgimIcerigi: React.FC<Props> = ({
           Bağlantı ya da sunucu kaynaklı olabilir. İçeriğinde bir değişiklik olmadı.
         </p>
       </div>
-    ) : gosterilenAkis.length === 0 && turSuzgeci && tabanAkis.length > 0 ? (
+    ) : gosterilenAkis.length === 0 && turSuzgeci && akis.length > 0 ? (
       <div className="space-y-2 px-4 py-8 text-center">
         <p className="text-sm font-bold text-gray-900">
           Bu türde henüz paylaşım yok.
@@ -857,7 +859,7 @@ const AgimIcerigi: React.FC<Props> = ({
   /* ------------------------------------------------------------- düzen */
 
   return (
-    <div className={`${bolum === 'kesfet' ? 'bg-white' : 'bg-gray-50'} pb-4 lg:bg-transparent lg:pb-0`}>
+    <div className={`bg-gray-50 pb-4 lg:bg-transparent lg:pb-0`}>
       {baslik}
       {aramaAlani}
 
@@ -897,11 +899,11 @@ const AgimIcerigi: React.FC<Props> = ({
           {/*
             19 Aralık 2026: geniş ekranda alan kartı kalktı (bilgisi sağdaki
             profil kartında). Alan henüz yoksa tamamlama kartı yine görünüyor;
-            telefonda kart Alanım ve Keşfet'te duruyor.
+            telefonda kart Üyeler'de duruyor.
 
             22 Aralık 2026 (kullanıcı isteği): telefonda akışın başından kalktı,
             iskeleti de. Yalnız alanı olmayana tamamlama kartı (ya da hata cümlesi)
-            çıkıyor. Alanım ve Keşfet'in bağlantıları Bağlantılar sayfasının başında.
+            çıkıyor.
           */}
           {alanKartiVar && (
             <div className={`px-4 py-3 max-lg:empty:hidden sm:px-0 sm:py-0 sm:mb-4 ${alanVerisi.alan ? 'lg:hidden' : ''}`}>
@@ -916,29 +918,35 @@ const AgimIcerigi: React.FC<Props> = ({
               />
             </div>
           )}
-          {/* 19 Aralık 2026: bağlantı şeridi geniş ekranda kalktı (kullanıcı işareti); telefonda duruyor. */}
+          {/*
+            19 Aralık 2026: bağlantı şeridi geniş ekranda kalktı (kullanıcı işareti); telefonda duruyor.
+            Kulüpler de şeritte: ikisi ve profil (şirket mi) okunana kadar iskelet, yuvalar yer değiştirmiyor.
+          */}
           <div className="px-4 sm:mb-4 sm:px-0 lg:hidden">
-            {baglantilar.length === 0 && haric === null ? (
+            {(baglantilar.length === 0 && haric === null) ||
+            profilDurumu === 'yukleniyor' ||
+            (!benim?.sirketId && kulupVerisi.durum === 'yukleniyor') ? (
               <BaglantiSeridiIskeleti />
             ) : (
               <BaglantiSeridi
                 kisiler={baglantilar}
                 bekleyenIstek={bekleyenIstek}
+                kulupVerisi={benim?.sirketId ? null : kulupVerisi}
+                hareketler={kulupHareketleri}
+                secili={seciliKulup}
                 onBaglantilar={() => onNavigate('/agim/baglantilar')}
                 onNavigate={onNavigate}
               />
             )}
           </div>
-          {!genisEkran && bolum === 'akis' && !benim?.sirketId && <KulupSecici veri={kulupVerisi} hareketler={kulupHareketleri} secili={seciliKulup} onNavigate={onNavigate} />}
-          {genisEkran && seciliKulup && <KulupAkisBasligi kulup={seciliKulup} onNavigate={onNavigate} />}
+          {seciliKulup && <KulupAkisBasligi kulup={seciliKulup} onNavigate={onNavigate} />}
           {/*
             PAYLAŞIM KUTUSU TEK ÖRNEK: günün sorusu bu kutuyu açıyor; telefon
             ve geniş ekran için iki kopya olsaydı soru gizli olana da yazılırdı.
-            Üyeler ve Keşfet'te geniş ekranda yok (oralar liste), telefonda
-            eskiden beri var.
+            Üyeler'de yok: orası yalnız kişiler.
           */}
-          {(bolum === 'akis' || !genisEkran) && !kulupBekleniyor && (
-            <div className="flex border-b border-gray-200 bg-white px-4 pb-1 pt-3 lg:mb-3 lg:rounded-2xl lg:border lg:pt-4 lg:shadow-sm">
+          {bolum === 'akis' && !kulupBekleniyor && (
+            <div className="flex border-b border-gray-200 bg-white px-4 pb-3 pt-3 lg:pb-1 lg:mb-3 lg:rounded-2xl lg:border lg:pt-4 lg:shadow-sm">
               <YaziPaylasimKutusu
                 /* Kulüp değişince kutu yeni: yarım yazı yanlış yere gitmesin. */
                 key={seciliKulup?.sektorId ?? 'akis'}
@@ -952,6 +960,7 @@ const AgimIcerigi: React.FC<Props> = ({
                 onTamamlandi={() => (seciliKulup ? setKulupTazeleme : setTazeleme)((n) => n + 1)}
                 yerTutucu={seciliKulup ? 'Kulübe bir şey yaz…' : 'Ne paylaşmak istersin?'}
                 sade
+                tekSatir={!genisEkran}
                 soruIstegi={soruIstegi}
                 avatar={
                   /* Profil okunurken "SE" (Sen) harfleri görünüp değişiyordu. */
@@ -985,22 +994,20 @@ const AgimIcerigi: React.FC<Props> = ({
             <div className="max-lg:mt-3">
               <AkisIskeleti />
             </div>
-          ) : bolum === 'kesfet' ? (
-            <div className="min-h-dvh pb-6">
-              {kullaniciId && <IliskiliAlanlarKesfi veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
+          ) : bolum === 'alanim' ? (
+            /*
+              ÜYELER (28 Aralık 2026): Alanım ile Keşfet tek sayfa. "Alanının
+              paylaşımları" kalktı: ana akışın süzülmüş kopyasıydı, akışta
+              olmayan hiçbir paylaşım göstermiyordu.
+            */
+            <div className="min-h-dvh space-y-6 pb-6 max-lg:pt-3">
+              <div className="px-4 sm:px-0">
+                <AlanimUyeleri veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />
+              </div>
+              {!uyelerOkunuyor && <IliskiliAlanlarKesfi veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
             </div>
           ) : (
             <>
-              {bolum === 'alanim' && kullaniciId && (
-                <div className="mb-4 px-4 max-lg:mb-0 max-lg:pt-3 sm:px-0">
-                  <AlanimUyeleri veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />
-                  {alanVerisi.alan && (
-                    <h2 className="mt-5 text-base font-extrabold text-slate-900">Alanının paylaşımları</h2>
-                  )}
-                </div>
-              )}
-              {!uyelerOkunuyor && (
-              <>
               {/*
                 İNCE SEKMELER (28 Aralık 2026, kullanıcı tasarımı): dolu haplar
                 yerine altı çizili yazı. Satırın yeri yüklenirken de duruyor,
@@ -1013,7 +1020,7 @@ const AgimIcerigi: React.FC<Props> = ({
                   ))}
                 </div>
               )}
-              {durum === 'hazir' && tabanAkis.length > 0 && (
+              {durum === 'hazir' && akis.length > 0 && (
                 <div
                   role="group"
                   aria-label="Paylaşım türü"
@@ -1027,7 +1034,7 @@ const AgimIcerigi: React.FC<Props> = ({
                         type="button"
                         aria-pressed={secili}
                         onClick={() => setTurSuzgeci(t.deger)}
-                        className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap border-b-[3px] px-1 text-[13px] sm:px-2 sm:text-sm xl:px-3.5 xl:text-[15px] focus-visible:-outline-offset-2 ${RENK_GECISI} ${ODAK_HALKASI} ${
+                        className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap max-lg:flex-1 border-b-[3px] px-1 text-[13px] sm:px-2 sm:text-sm xl:px-3.5 xl:text-[15px] focus-visible:-outline-offset-2 ${RENK_GECISI} ${ODAK_HALKASI} ${
                           secili
                             ? 'border-blue-600 font-bold text-blue-700'
                             : 'border-transparent font-semibold text-gray-600 hover:text-gray-900'
@@ -1045,12 +1052,10 @@ const AgimIcerigi: React.FC<Props> = ({
                 {soruKarti}
                 {akisGovdesi}
               </div>
-              </>
-              )}
             </>
           )}
-          {!kulupte && !uyelerOkunuyor && takipBlogu}
-          {!kulupte && bolum !== 'kesfet' && !uyelerOkunuyor && !kuluplerAkista && kulupSatiri && <div className="pt-3">{kulupSatiri}</div>}
+          {!kulupte && bolum === 'akis' && takipBlogu}
+          {!kulupte && bolum === 'akis' && !kuluplerAkista && kulupSatiri && <div className="pt-3">{kulupSatiri}</div>}
         </main>
 
         {/*

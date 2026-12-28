@@ -44,7 +44,7 @@ test('paylaşım ekranı: tür seçici yok, kısayoldan geliyor, şirket sayfas�
 });
 
 test('akış süzgeci ve kart etiketi', () => {
-  assert.match(AGIM, /const gosterilenAkis = turSuzgeci \? tabanAkis\.filter\(\(p\) => p\.tur === turSuzgeci\) : tabanAkis;/);
+  assert.match(AGIM, /const gosterilenAkis = turSuzgeci \? akis\.filter\(\(p\) => p\.tur === turSuzgeci\) : akis;/);
   const sekmeler = AGIM.slice(AGIM.indexOf('const TUR_SEKMELERI'), AGIM.indexOf('];', AGIM.indexOf('const TUR_SEKMELERI')));
   assert.deepEqual([...sekmeler.matchAll(/etiket: '([^']+)'/g)].map((m) => m[1]), ['Tümü', 'Deneyimler', 'Soru & Cevap']);
   /* Eski proje/etkinlik paylaşımlarının etiketi kartta kalıyor. */

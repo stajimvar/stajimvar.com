@@ -37,6 +37,7 @@ import {
   kullaniciAdiNormalize,
 } from '../sosyal-kullanici-adi.mjs';
 import { ucustaPaylas } from '../ucusta-paylas.mjs';
+import { sorudanAyir } from '../gunun-sorusu.mjs';
 import { bellektenSil } from '../oturum-bellegi.mjs';
 
 /* Yalnız burada kullanılan dar erişim; bkz. yukarıdaki gerekçe. */
@@ -3250,6 +3251,33 @@ export async function kulupAkisiGetir(
     paylasimlar: await satirlariYazarlaEsle(satirlar),
     sonrakiOncesi: satirlar.length === KULUP_SAYFA_BOYU ? String(satirlar[satirlar.length - 1].created_at) : null,
   };
+}
+
+/** Bir soruda en çok bu kadar cevap okunuyor; dolarsa ekran "50+" yazıyor. */
+export const SORU_CEVABI_SINIRI = 50;
+
+/**
+ * GÜNÜN SORUSUNUN CEVAPLARI, en yeni önce (28 Aralık 2026).
+ *
+ * Kimin neyi göreceğine `posts` politikası karar veriyor; burada ikinci bir
+ * kural yok. Akışın sayfasından sayılmıyor: orası ilk 20 paylaşım, eski
+ * cevaplar dışarıda kalırdı. Kulüp paylaşımı akışa karışmadığı için burada da
+ * yok. `like` yalnız ön süzgeç; cevabı `sorudanAyir` tanıyor.
+ */
+export async function soruCevaplariniGetir(soru: string): Promise<AkisPaylasimi[]> {
+  const { data, error } = await db
+    .from('posts')
+    .select(`author_id, ${PAYLASIM_ALANLARI}`)
+    .like('aciklama', `${soru.replace(/[\\%_]/g, '\\$&')}%`)
+    .neq('kitle', 'kulup')
+    .eq('durum', 'hazir')
+    .is('archived_at', null)
+    .is('yonetici_kaldirdi_at', null)
+    .order('created_at', { ascending: false })
+    .limit(SORU_CEVABI_SINIRI);
+  if (error) hata('Cevaplar alınamadı', error);
+  const satirlar = await satirlariYazarlaEsle(data ?? []);
+  return satirlar.filter((p) => sorudanAyir(p.aciklama)?.soru === soru);
 }
 
 /** Kulüp paylaşımının kulübü (ad ve adres); okunamazsa null, ad uydurulmuyor. */

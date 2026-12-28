@@ -23,6 +23,7 @@ import { gecenSure } from '../../lib/gecen-sure.mjs';
 import { YorumBolumu } from './YorumBolumu';
 import { KisalanGorsel, gorselKisaltilirMi } from './KisalanGorsel';
 import { useOneCikar } from './OneCikarma';
+import { LG_SORGUSU } from './useGenisEkran';
 import { AlanaAc } from './AlanaAc';
 
 /**
@@ -94,7 +95,7 @@ interface Props {
   telefonKarti?: boolean;
   /**
    * Topluluk akışının görünümü (28 Aralık 2026, kullanıcı tasarımı): eylemler
-   * yazılı, altta "Yorum yaz…" satırı, kısa yazı daha büyük, fotoğraf kartın
+   * yazılı, geniş ekranda altta "Yorum yaz…" satırı, kısa yazı daha büyük, fotoğraf kartın
    * tam genişliğinde ve uzunsa kısaltılmış, şirkette "Şirket" etiketi. Öteki
    * sayfalar vermiyor; onların kartı değişmedi.
    */
@@ -115,7 +116,8 @@ const EYLEM = `inline-flex h-11 w-11 cursor-pointer items-center justify-center 
 
 const ONE_CIKAR = `inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-gray-600 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
-const YAZILI_EYLEM = `inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 sm:px-3 ${RENK_GECISI} ${ODAK_HALKASI}`;
+/* 320 pikselde dört eylem kartı 1 piksel taşırıyordu (ölçüldü); orada simge arası dar. */
+const YAZILI_EYLEM = `inline-flex min-h-11 cursor-pointer items-center gap-2 max-[359px]:gap-1.5 rounded-lg px-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 sm:px-3 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
 /** Bu uzunluğa kadar yazı tek başına bir cümle; büyük punto kartı doldurmuyor. */
 const KISA_YAZI = 100;
@@ -143,7 +145,10 @@ export const AkisKarti: React.FC<Props> = ({
   const vitrin = useOneCikar(oneCikan, onOneCikar);
   const tk = (sinif: string) => (telefonKarti ? ` ${sinif}` : '');
   const [yorumlarAcik, setYorumlarAcik] = React.useState(yorumlarAcikBaslar);
-  /* Satırdan açılınca imleç yorum kutusunda; düğmeyle açılınca klavye fırlamıyor. */
+  /*
+    Satırdan açılınca imleç yorum kutusunda. Düğmeyle açılınca yalnız telefonda
+    ve henüz yorum yokken: okunacak yorum varken klavye onları örterdi.
+  */
   const [yorumaOdaklan, setYorumaOdaklan] = React.useState(false);
   const [kopyalandi, setKopyalandi] = React.useState(false);
   const [gorselAcik, setGorselAcik] = React.useState(false);
@@ -351,7 +356,7 @@ export const AkisKarti: React.FC<Props> = ({
         metin kartın gövdesi; fotoğraflıda uzun açıklama "daha fazla" ile açılıyor.
       */}
       {((paylasim.tur && !kulupte) || paylasim.aciklama) && (
-        <div className={`space-y-1.5 px-4 pb-3${tk('max-lg:px-3.5 max-lg:pb-1')}`}>
+        <div className={`space-y-1.5 px-4 pb-3${tk('max-lg:px-3.5')}${yazili ? '' : tk('max-lg:pb-1')}`}>
           {paylasim.tur && !kulupte && (
             <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[13px] font-bold text-blue-700">
               {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
@@ -453,7 +458,7 @@ export const AkisKarti: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => {
-                setYorumaOdaklan(false);
+                setYorumaOdaklan(telefonKarti && yorumSayisi === 0 && !window.matchMedia(LG_SORGUSU).matches);
                 setYorumlarAcik((a) => !a);
               }}
               aria-expanded={yorumlarAcik}
@@ -479,6 +484,7 @@ export const AkisKarti: React.FC<Props> = ({
               <Bookmark aria-hidden className={`h-5 w-5 ${kayitliMi ? 'fill-blue-600' : ''}`} />
             </button>
           </div>
+          {/* Telefon kartında yok (kullanıcı tasarımı): üstteki "Yorum yap" aynı işi yapıyor. */}
           {!yorumlarAcik && (
             <button
               type="button"
@@ -486,7 +492,7 @@ export const AkisKarti: React.FC<Props> = ({
                 setYorumaOdaklan(true);
                 setYorumlarAcik(true);
               }}
-              className={`mb-3 flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-full text-left ${ODAK_HALKASI}`}
+              className={`mb-3 flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-full text-left ${ODAK_HALKASI}${tk('max-lg:hidden')}`}
             >
               {benimAvatarim}
               <span className="flex h-10 flex-1 items-center rounded-full bg-gray-100 px-4 text-sm text-gray-600">Yorum yaz…</span>

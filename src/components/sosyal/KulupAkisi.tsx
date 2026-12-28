@@ -131,12 +131,12 @@ export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: bool
   };
 }
 
-/** Kulübün küçük karesi; görseli olmayanda ikon. */
-export const KulupKaresi: React.FC<{ slug: string }> = ({ slug }) => {
+/** Kulübün küçük karesi; görseli olmayanda ikon. `buyuk` telefon şeridinde (56 piksel). */
+export const KulupKaresi: React.FC<{ slug: string; buyuk?: boolean }> = ({ slug, buyuk = false }) => {
   const Ikon = KULUP_IKONLARI[slug] ?? Users;
   return (
-    <span aria-hidden className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-slate-800 text-white">
-      {KULUP_GORSELI_OLANLAR.has(slug) ? <KulupFotografi slug={slug} tur="kare" /> : <Ikon className="h-5 w-5" />}
+    <span aria-hidden className={`relative grid shrink-0 place-items-center overflow-hidden bg-slate-800 text-white ${buyuk ? 'h-14 w-14 rounded-2xl' : 'h-9 w-9 rounded-[10px]'}`}>
+      {KULUP_GORSELI_OLANLAR.has(slug) ? <KulupFotografi slug={slug} tur="kare" /> : <Ikon className={buyuk ? 'h-6 w-6' : 'h-5 w-5'} />}
     </span>
   );
 };

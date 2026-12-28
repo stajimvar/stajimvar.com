@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Camera, Check, Eye, ImagePlus, Maximize2, Plus, X } from 'lucide-react';
+import { ArrowLeft, Camera, Check, Eye, ImagePlus, Maximize2, Plus, RotateCw, X } from 'lucide-react';
 import type { StudentProfile, StudentSkill } from '../types';
 import { OkulAlani } from './OkulAlani';
 import { dunyaOkullariniYukle } from '../lib/dunyaOkullari';
@@ -15,7 +15,7 @@ import { AutocompleteField } from './AutocompleteField';
 import { CvAlani } from './CvAlani';
 import { CvOnizleme } from './CvPage';
 import { ProfilFotografi } from './sosyal/ProfilFotografi';
-import { IZIN_VERILEN_TURLER, kareyeCevir, type HazirKare, type Kirpma } from './sosyal/ProfilFotografiYukleme';
+import { IZIN_VERILEN_TURLER, kareyeCevir, sonrakiAci, type HazirKare, type Kirpma } from './sosyal/ProfilFotografiYukleme';
 
 /*
   CV OLUŞTURUCU — kayıt sonrası karşılama ve kısa CV akışı (17 Eylül 2026)
@@ -675,7 +675,9 @@ const FotografAdimi: React.FC<{
   const [kirpma, setKirpma] = React.useState<Kirpma>({ x: 0.5, y: 0.5, yakinlik: 1 });
   const [uyari, setUyari] = React.useState<string | null>(null);
   const [durum, setDurum] = React.useState<'bos' | 'gonderiliyor'>('bos');
-  const [kare, setKare] = React.useState<HazirKare | null>(null);
+  /* Hangi kırpmadan üretildiği yanında: ekrandaki hâl hazır olmadan kaydedilemiyor. */
+  const [kare, setKare] = React.useState<(HazirKare & { kirpma: Kirpma }) | null>(null);
+  const kareGuncel = kare !== null && kare.kirpma === kirpma;
   const kameraVar = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   /* Kaynak adresi yalnız bellekte; bileşen sökülünce bırakılıyor. */
@@ -723,7 +725,7 @@ const FotografAdimi: React.FC<{
           }
           setKare((onceki) => {
             if (onceki) URL.revokeObjectURL(onceki.onizleme);
-            return hazir;
+            return { ...hazir, kirpma };
           });
           onTaslak(hazir.onizleme);
         })
@@ -739,17 +741,25 @@ const FotografAdimi: React.FC<{
 
   /* Çerçevedeki görüntü: kaplayan ölçek × yakınlık, merkez kırpmanın merkezi. */
   const olcek = kaynak ? (CERCEVE / Math.min(kaynak.en, kaynak.boy)) * kirpma.yakinlik : 1;
+  /* Döndürülmüş görüntünün ölçüsü; kırpma ve sürükleme bunun üzerinde. */
+  const yan = (kirpma.aci ?? 0) % 180 !== 0;
+  const en = kaynak ? (yan ? kaynak.boy : kaynak.en) : 1;
+  const boy = kaynak ? (yan ? kaynak.en : kaynak.boy) : 1;
   const sinirla = (k: Kirpma): Kirpma => {
     if (!kaynak) return k;
-    const pencere = Math.min(kaynak.en, kaynak.boy) / k.yakinlik;
-    const yx = pencere / 2 / kaynak.en;
-    const yy = pencere / 2 / kaynak.boy;
+    const pencere = Math.min(en, boy) / k.yakinlik;
+    const yx = pencere / 2 / en;
+    const yy = pencere / 2 / boy;
     return { ...k, x: Math.min(1 - yx, Math.max(yx, k.x)), y: Math.min(1 - yy, Math.max(yy, k.y)) };
   };
   const surukle = React.useRef<{ x: number; y: number; k: Kirpma } | null>(null);
 
+  /* Çerçevedeki bölge aynı kalıyor, kendi ortasından dönüyor. */
+  const dondur = () =>
+    setKirpma((k) => ({ ...k, x: 1 - k.y, y: k.x, aci: sonrakiAci(k.aci ?? 0) }));
+
   const kaydet = async () => {
-    if (!kare || durum === 'gonderiliyor') return;
+    if (!kare || !kareGuncel || durum === 'gonderiliyor') return;
     setDurum('gonderiliyor');
     setUyari(null);
     try {
@@ -794,10 +804,6 @@ const FotografAdimi: React.FC<{
               style={{
                 width: CERCEVE,
                 height: CERCEVE,
-                backgroundImage: `url(${kaynak.adres})`,
-                backgroundSize: `${kaynak.en * olcek}px ${kaynak.boy * olcek}px`,
-                backgroundPosition: `${CERCEVE / 2 - kirpma.x * kaynak.en * olcek}px ${CERCEVE / 2 - kirpma.y * kaynak.boy * olcek}px`,
-                backgroundRepeat: 'no-repeat',
                 cursor: 'grab',
               }}
               onPointerDown={(olay) => {
@@ -810,8 +816,8 @@ const FotografAdimi: React.FC<{
                 setKirpma(
                   sinirla({
                     ...bas.k,
-                    x: bas.k.x - (olay.clientX - bas.x) / (kaynak.en * olcek),
-                    y: bas.k.y - (olay.clientY - bas.y) / (kaynak.boy * olcek),
+                    x: bas.k.x - (olay.clientX - bas.x) / (en * olcek),
+                    y: bas.k.y - (olay.clientY - bas.y) / (boy * olcek),
                   }),
                 );
               }}
@@ -831,7 +837,26 @@ const FotografAdimi: React.FC<{
                 olay.preventDefault();
                 setKirpma((k) => sinirla({ ...k, x: k.x + d[0], y: k.y + d[1] }));
               }}
-            />
+            >
+              {/* Görsel kendi ortasından dönüyor; ortası, döndürülmüş görüntünün ortasında. */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute"
+                style={{
+                  backgroundImage: `url(${kaynak.adres})`,
+                  backgroundSize: '100% 100%',
+                  backgroundRepeat: 'no-repeat',
+                  width: kaynak.en * olcek,
+                  height: kaynak.boy * olcek,
+                  left: CERCEVE / 2 + (0.5 - kirpma.x) * en * olcek - (kaynak.en * olcek) / 2,
+                  top: CERCEVE / 2 + (0.5 - kirpma.y) * boy * olcek - (kaynak.boy * olcek) / 2,
+                  transform: `rotate(${kirpma.aci ?? 0}deg)`,
+                }}
+              />
+            </div>
+            <button type="button" onClick={dondur} disabled={durum === 'gonderiliyor'} aria-label="Fotoğrafı saat yönünde döndür" className={`${IKINCIL} w-full`}>
+              <RotateCw aria-hidden className="h-5 w-5" /> Döndür
+            </button>
             <div>
               <label htmlFor="cv-yakinlik" className="block text-sm font-bold text-gray-900">
                 Yakınlaştır
@@ -858,7 +883,7 @@ const FotografAdimi: React.FC<{
 
         <div className="flex flex-col gap-3">
           {kaynak && (
-            <button type="button" onClick={() => void kaydet()} disabled={!kare || durum === 'gonderiliyor'} className={BIRINCIL}>
+            <button type="button" onClick={() => void kaydet()} disabled={!kareGuncel || durum === 'gonderiliyor'} className={BIRINCIL}>
               {durum === 'gonderiliyor' ? 'Kaydediliyor…' : 'Fotoğrafı kaydet'}
             </button>
           )}

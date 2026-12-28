@@ -89,12 +89,15 @@ test('bakıldı yalnız başarılı yüklemeden sonra ve sayfa görünürken; za
   assert.match(oku('src/components/sosyal/KulupSayfasi.tsx'), /useKulupBakisi\(topluluk\.sektorId, uye \? kullaniciId : null, akis\);/);
 });
 
-test('rozet satırda, "Tümünü göster"de ve telefondaki düğmede; sayı sözle de okunuyor', () => {
+test('rozet satırda, "Tümünü göster"de ve telefon şeridinde; sayı sözle de okunuyor', () => {
   const parca = oku('src/components/sosyal/ToplulukKulupleri.tsx');
-  assert.equal(parca.match(/<HareketRozeti adet=/g).length, 3);
-  /* Üç yerde de aria-label: satır, gizli kulüpler, telefon düğmesi. */
-  assert.equal(parca.match(/aria-label=\{[^\n]*hareketliAd\(/g).length, 3);
-  assert.match(parca, /`\$\{ad\}, \$\{once\}\$\{hareketCumlesi\(adet\)\}`/);
+  assert.equal(parca.match(/<HareketRozeti adet=/g).length, 2);
+  /* İki yerde de aria-label: satır ve gizli kulüpler. */
+  assert.equal(parca.match(/aria-label=\{[^\n]*hareketliAd\(/g).length, 2);
+  const serit = oku('src/components/sosyal/BaglantiSeridi.tsx');
+  assert.equal(serit.match(/<Rozet adet=/g).length, 3);
+  assert.equal(serit.match(/hareketCumlesi\(/g).length, 2);
+  assert.match(parca, /`\$\{ad\}, \$\{hareketCumlesi\(adet\)\}`/);
   assert.match(parca, /toplamHareket\(kulupler\.slice\(ILK_KULUP_ADEDI\), hareketler\)/);
   assert.match(oku('src/components/LegalPage.tsx'), /Kulübe son bakış:/);
 });

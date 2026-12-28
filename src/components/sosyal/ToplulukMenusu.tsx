@@ -1,19 +1,20 @@
 import React from 'react';
-import { Compass, Home, Layers, Shield, Users } from 'lucide-react';
+import { Home, Layers, Shield, Users } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 
 /**
  * TOPLULUK MENÜSÜ — geniş ekranda sol sütun, telefonda sayfanın başında
  * tek satır (`kisa`)
  *
- * Yalnız var olan bölümler: Akış, Kulüpler, Üyeler (alanındaki öğrenciler),
- * Keşfet (ilişkili alanlar) ve /topluluklar'daki gerçek kurallar. Paylaşım
+ * Yalnız var olan bölümler: Akış, Kulüpler, Üyeler (alanındaki ve ilgili
+ * alanlardaki öğrenciler) ve /topluluklar'daki gerçek kurallar. Paylaşım
  * türleri burada yok: aynı süzgeç akışın üstündeki sekmelerde ve bir süzgeç
  * ekranda iki kontrolle tekrarlanmıyor (kullanıcı kuralı).
  *
  * 28 Aralık 2026 (kullanıcı tasarımı): başlık, tanıtım cümlesi ve kurallar
- * kutusu kalktı; kurallar menünün beşinci satırı. Telefonda beş öğe satıra
- * eşit bölünüyor, yana kaydırma yok; "Kurallar" bu yüzden kısa.
+ * kutusu kalktı; kurallar menünün son satırı ve yalnız geniş ekranda:
+ * telefonda üç öğe var, kurallar /topluluklar'ın içinde duruyor. Keşfet
+ * kalktı: kullanıcı Üyeler'le aynı yere gittiğini sandı, ikisi tek sayfa.
  */
 export const ToplulukMenusu: React.FC<{
   bolum: string;
@@ -29,15 +30,14 @@ export const ToplulukMenusu: React.FC<{
     { yol: '/agim', etiket: 'Akış', ikon: Home, secili: bolum === 'akis' },
     { yol: '/topluluklar', etiket: 'Kulüpler', ikon: Layers, secili: false },
     { yol: '/agim/alanim', etiket: 'Üyeler', ikon: Users, secili: bolum === 'alanim' },
-    { yol: '/agim/kesfet', etiket: 'Keşfet', ikon: Compass, secili: bolum === 'kesfet' },
-    { yol: '/topluluklar#kulup-kurallari', etiket: 'Topluluk kuralları', kisaEtiket: 'Kurallar', ikon: Shield, secili: false },
+    ...(kisa ? [] : [{ yol: '/topluluklar#kulup-kurallari', etiket: 'Topluluk kuralları', ikon: Shield, secili: false }]),
   ];
   return (
     <nav
       aria-label="Topluluk"
       className={kisa ? 'border-b border-gray-200 bg-white px-1.5 py-1' : 'rounded-2xl border border-gray-200 bg-white p-2 shadow-sm'}
     >
-      <ul className={kisa ? 'grid grid-cols-5' : ''}>
+      <ul className={kisa ? 'grid grid-cols-3' : ''}>
         {ogeler.map((o) => {
           const Ikon = o.ikon;
           return (
@@ -51,7 +51,7 @@ export const ToplulukMenusu: React.FC<{
                 } ${o.secili ? 'bg-blue-50 font-bold text-blue-700' : 'font-semibold text-gray-800 hover:bg-gray-50'}`}
               >
                 <Ikon aria-hidden className="h-5 w-5 shrink-0" />
-                {kisa ? o.kisaEtiket ?? o.etiket : o.etiket}
+                {o.etiket}
               </a>
             </li>
           );

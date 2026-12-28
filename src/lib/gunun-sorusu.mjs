@@ -1,8 +1,9 @@
 /**
  * GÜNÜN SORUSU — Topluluk akışının başındaki kart (28 Aralık 2026, kullanıcı isteği)
  *
- * Sorular burada sabit; sunucuda karşılığı yok. "Kaç kişi cevapladı" gibi
- * bir sayı da yok, çünkü cevap sıradan bir paylaşım ve ayrıca ölçülmüyor.
+ * Sorular burada sabit; sunucuda karşılığı yok. Cevap sıradan bir paylaşım;
+ * karttaki "N cevap" da o paylaşımlardan, bakanın görebildikleri sayılarak
+ * çıkıyor (`soruCevaplariniGetir`), ayrı bir sayaç yok.
  *
  * Gün Türkiye saatiyle gece yarısı dönüyor: aynı gün bakan herkes, cihazının
  * saat dilimi ne olursa olsun, aynı soruyu görsün.
