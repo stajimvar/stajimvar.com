@@ -46,8 +46,9 @@ test('paylaşım ekranı: tür isteğe bağlı, şirket sayfasında yok; fotoğr
 test('akış süzgeci ve kart etiketi', () => {
   assert.match(AGIM, /const gosterilenAkis = turSuzgeci \? tabanAkis\.filter\(\(p\) => p\.tur === turSuzgeci\) : tabanAkis;/);
   assert.match(AGIM, /\[\{ deger: null, cogul: 'Tümü' \}, \.\.\.PAYLASIM_TURLERI\]/);
-  /* Aktif süzgeç belirgin: dolu mavi + gölge (öneri listesi madde 1). */
-  assert.match(AGIM, /border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-600\/25/);
+  /* Seçili sekme altı çizili mavi (28 Aralık 2026, ince sekmeler). */
+  assert.match(AGIM, /'border-blue-600 font-bold text-blue-700'/);
+  assert.match(AGIM, /aria-pressed=\{secili\}/);
   assert.match(AGIM, /Bu türde henüz paylaşım yok\./);
   assert.match(KART, /\{paylasim\.tur && !kulupte && \(/);
 });

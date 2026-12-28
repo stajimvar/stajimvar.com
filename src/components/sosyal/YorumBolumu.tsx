@@ -26,7 +26,9 @@ export const YorumBolumu: React.FC<{
   postId: string;
   onProfilAc: (kullaniciAdi: string) => void;
   onSayiDegisti?: (adet: number) => void;
-}> = ({ postId, onProfilAc, onSayiDegisti }) => {
+  /** Karttaki "Yorum yaz…" satırından açıldı: imleç yazma kutusunda başlıyor. */
+  odakla?: boolean;
+}> = ({ postId, onProfilAc, onSayiDegisti, odakla }) => {
   const [yorumlar, setYorumlar] = React.useState<PaylasimYorumu[] | null>(null);
   const [hata, setHata] = React.useState<string | null>(null);
   const [tazele, setTazele] = React.useState(0);
@@ -95,7 +97,7 @@ export const YorumBolumu: React.FC<{
           )}
           <p className="whitespace-pre-line break-words text-sm leading-relaxed text-gray-800">{y.metin}</p>
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-3 px-2 text-xs font-semibold text-gray-500">
+        <div className="mt-0.5 flex flex-wrap items-center gap-3 px-2 text-[13px] font-semibold text-gray-500">
           <span>{gecenSure(y.olusturmaAni)}</span>
           <button
             type="button"
@@ -165,7 +167,7 @@ export const YorumBolumu: React.FC<{
           ))}
         </ul>
       )}
-      <YorumGirisi postId={postId} ustId={null} yerTutucu="Yorum yaz…" onGonderildi={yenile} />
+      <YorumGirisi postId={postId} ustId={null} yerTutucu="Yorum yaz…" odakla={odakla} onGonderildi={yenile} />
     </section>
   );
 };

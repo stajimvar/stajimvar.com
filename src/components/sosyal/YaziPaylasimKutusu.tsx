@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image as ImageIcon, Lock, Users } from 'lucide-react';
+import { CircleHelp, Image as ImageIcon, Lock, PenLine, Users } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   PAYLASIM_TURLERI,
@@ -10,6 +10,15 @@ import {
 } from '../../lib/queries/sosyal';
 import { FotografPaylasGirisi } from './FotografPaylasGirisi';
 import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
+import { soruyuKutuyaYaz } from '../../lib/haftanin-sorusu.mjs';
+
+/** Kapalı kutunun altındaki kısayollar; kutuyu türü seçilmiş açıyor. */
+const KISAYOLLAR = [
+  { tur: 'soru', etiket: 'Soru sor', ikon: CircleHelp, renk: 'text-orange-600', yerTutucu: 'Ne sormak istersin?' },
+  { tur: 'deneyim', etiket: 'Deneyim yaz', ikon: PenLine, renk: 'text-violet-600', yerTutucu: 'Nasıl bir deneyim yaşadın?' },
+] as const;
+
+const KISAYOL = `inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:px-3 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
 /**
  * YAZI PAYLAŞIM KUTUSU (19 Aralık 2026, kullanıcı kararı: "X gibi")
@@ -44,7 +53,16 @@ export const YaziPaylasimKutusu: React.FC<{
    * Paylaş'a yalnız 276 piksel kalırdı.
    */
   avatar?: React.ReactNode;
-}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar }) => {
+  /**
+   * Topluluk akışı (28 Aralık 2026, kullanıcı tasarımı): kapalıyken avatar, tek
+   * satır metin kutusu ve üç yazılı kısayol. Tür, kimin göreceği ve Paylaş
+   * kutu açılınca geliyor; kısayollar o sırada kalkıyor, çünkü tür seçicisiyle
+   * aynı işi yapıyorlar.
+   */
+  sade?: boolean;
+  /** Yalnız `sade`de: haftanın sorusu kutuyu bu soruyla açıyor. `no` her basışta değişiyor. */
+  soruIstegi?: { soru: string; no: number } | null;
+}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar, sade = false, soruIstegi = null }) => {
   const [metin, setMetin] = React.useState('');
   /* 20 Aralık 2026: tür etiketi yazı paylaşımında da seçilebiliyor (Etkinlik, Soru …). */
   const [tur, setTur] = React.useState<PaylasimTuru | ''>('');
@@ -64,6 +82,40 @@ export const YaziPaylasimKutusu: React.FC<{
   const kilit = React.useRef(false);
   const kimlik = React.useId();
   const metinKimligi = metinId ?? `${kimlik}-metin`;
+
+  const metinRef = React.useRef<HTMLTextAreaElement>(null);
+  /*
+    Ön koşul YAZMADAN ÖNCE soruluyor: kısayola basan kişi yazıp sonra
+    "profilini tamamla" ekranına atılsaydı yazdığı kaybolurdu.
+  */
+  const kisayolAc = (secilen: PaylasimTuru) => {
+    if (!paylasabilirMi) {
+      onOnKosulEksik();
+      return;
+    }
+    setTur(secilen);
+    setAcildi(true);
+    metinRef.current?.focus();
+  };
+  const sonIstek = React.useRef(0);
+  React.useEffect(() => {
+    if (!soruIstegi || soruIstegi.no === sonIstek.current || !hazirMi) return;
+    sonIstek.current = soruIstegi.no;
+    if (!paylasabilirMi) {
+      onOnKosulEksik();
+      return;
+    }
+    setMetin((onceki) => soruyuKutuyaYaz(soruIstegi.soru, onceki));
+    setAcildi(true);
+    /* İmleç sorunun altındaki satıra: metin bir sonraki karede yerinde. */
+    requestAnimationFrame(() => {
+      const kutu = metinRef.current;
+      if (!kutu) return;
+      kutu.focus({ preventScroll: true });
+      kutu.setSelectionRange(kutu.value.length, kutu.value.length);
+      kutu.scrollIntoView({ block: 'center' });
+    });
+  }, [soruIstegi, hazirMi, paylasabilirMi, onOnKosulEksik]);
 
   const uzunluk = metin.trim().length;
   const asti = metin.length > YAZI_EN_FAZLA;
@@ -123,19 +175,20 @@ export const YaziPaylasimKutusu: React.FC<{
       paylasabilirMi={paylasabilirMi}
       onOnKosulEksik={onOnKosulEksik}
       kulupId={kulupId}
+      varsayilanTur={sade ? tur || null : null}
       onTamamlandi={onTamamlandi}
       ikon={ImageIcon}
-      dugmeSinifi={`inline-flex cursor-pointer items-center rounded-xl text-sm font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 ${
+      dugmeSinifi={sade ? KISAYOL : `inline-flex cursor-pointer items-center rounded-xl text-sm font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 ${
         siki ? 'h-11 w-11 shrink-0 justify-center' : 'min-h-11 gap-1.5 px-3'
       } ${RENK_GECISI} ${ODAK_HALKASI}`}
-      ikonSinifi={siki ? 'h-6 w-6 text-blue-600' : 'h-5 w-5 text-blue-600'}
+      ikonSinifi={sade ? 'h-5 w-5 text-emerald-600' : siki ? 'h-6 w-6 text-blue-600' : 'h-5 w-5 text-blue-600'}
       etiket={siki ? undefined : 'Fotoğraf'}
       erisilebilirAd="Fotoğraflı paylaşım: fotoğraf seç"
     />
   );
 
   const sayac = metin.length > 0 && (
-    <span aria-live="polite" className={`text-xs font-semibold ${asti ? 'text-rose-700' : 'text-gray-500'}`}>
+    <span aria-live="polite" className={`${sade ? 'text-[13px]' : 'text-xs'} font-semibold ${asti ? 'text-rose-700' : 'text-gray-500'}`}>
       {metin.length}/{YAZI_EN_FAZLA}
     </span>
   );
@@ -150,16 +203,18 @@ export const YaziPaylasimKutusu: React.FC<{
     </button>
   );
 
+  const acik = acildi || metin.length > 0;
   const metinKutusu = (
     <textarea
+      ref={metinRef}
       id={metinKimligi}
       value={metin}
       onChange={(e) => setMetin(e.target.value)}
       onFocus={() => setAcildi(true)}
-      rows={metin ? 3 : 1}
-      placeholder={yerTutucu}
-      className={`block w-full resize-none rounded-2xl border border-gray-200 bg-gray-50 px-4 leading-relaxed text-gray-900 placeholder:text-gray-500 focus:bg-white ${
-        siki ? 'py-2 text-base' : 'py-3 text-[15px]'
+      rows={metin || (sade && acik) ? 3 : 1}
+      placeholder={(sade && acik && KISAYOLLAR.find((k) => k.tur === tur)?.yerTutucu) || yerTutucu}
+      className={`block w-full resize-none border border-gray-200 bg-gray-50 px-4 leading-relaxed text-gray-900 placeholder:text-gray-500 focus:bg-white ${
+        sade ? `py-2 text-base ${acik ? 'rounded-2xl' : 'rounded-[22px]'}` : siki ? 'rounded-2xl py-2 text-base' : 'rounded-2xl py-3 text-[15px]'
       } ${ODAK_HALKASI}`}
     />
   );
@@ -167,7 +222,37 @@ export const YaziPaylasimKutusu: React.FC<{
   return (
     <form onSubmit={gonder} className="min-w-0 flex-1 space-y-2">
       <label htmlFor={metinKimligi} className="sr-only">Yazı paylaş</label>
-      {siki ? (
+      {sade ? (
+        <>
+          <div className="flex items-start gap-3">
+            {avatar}
+            <div className="min-w-0 flex-1">{metinKutusu}</div>
+          </div>
+          {acik ? (
+            <>
+              {gorunurluk}
+              <div className="flex flex-wrap items-center gap-2">
+                {fotograf}
+                {secimler}
+                <span className="ml-auto flex items-center gap-3">
+                  {sayac}
+                  {paylasDugmesi}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="flex justify-between border-t border-gray-100 pt-1 sm:justify-around">
+              {fotograf}
+              {KISAYOLLAR.map((k) => (
+                <button key={k.tur} type="button" disabled={!hazirMi} onClick={() => kisayolAc(k.tur)} className={KISAYOL}>
+                  <k.ikon aria-hidden className={`h-5 w-5 ${k.renk}`} />
+                  {k.etiket}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      ) : siki ? (
         <>
           <div className="flex items-start gap-2.5">
             {avatar}

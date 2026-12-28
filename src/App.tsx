@@ -3290,7 +3290,8 @@ function Uygulama({
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-6 right-6 z-50 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-xl border border-gray-800 flex items-center gap-2.5 text-xs font-bold animate-in fade-in slide-in-from-bottom-4 duration-200"
+      /* Açık sohbet penceresinin soluna kayıyor; genişliği MesajPencereleri yazıyor. */
+      className="fixed bottom-6 right-[calc(1.5rem+var(--mesaj-pencereleri-genisligi,0px))] z-50 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-xl border border-gray-800 flex items-center gap-2.5 text-xs font-bold animate-in fade-in slide-in-from-bottom-4 duration-200"
     >
       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
       <span>{toastMessage}</span>

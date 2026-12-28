@@ -65,11 +65,11 @@ export const SohbetSatiri: React.FC<{
             {ad ?? 'Bu profil şu anda görüntülenemiyor'}
           </span>
           <ResmiTik resmiMi={sohbet.karsiResmiMi} className="h-3.5 w-3.5" />
-          <span className="ml-auto shrink-0 pl-2 text-xs text-gray-500">{gecenSure(sohbet.sonMesajAni)}</span>
+          <span className="ml-auto shrink-0 pl-2 text-[13px] text-gray-500">{gecenSure(sohbet.sonMesajAni)}</span>
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-2">
           {istekGonderildi && (
-            <span className="shrink-0 rounded-full border border-gray-300 px-2 py-0.5 text-[11px] font-bold text-gray-700">
+            <span className="shrink-0 rounded-full border border-gray-300 px-2 py-0.5 text-[13px] font-bold text-gray-700">
               İstek gönderildi
             </span>
           )}

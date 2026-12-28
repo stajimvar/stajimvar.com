@@ -53,12 +53,18 @@ test('kurucu kutusu yalnız gerçek durumda: rozet ya da açık kontenjan daveti
   assert.match(TOPLULUK, /kontenjanAcik=\{kd \? kd\.kontenjanAcik : null\}/);
 });
 
-test('Topluluk düzeni (20 Aralık 2026): solda menü ve kurallar, sağın başında kulüpler', () => {
-  assert.match(AGIM, /<aside aria-label="Topluluk menüsü"[^>]*>\s*<ToplulukMenusu bolum=\{bolum\} onNavigate=\{onNavigate\} \/>\s*<\/aside>/);
-  assert.match(AGIM, /<SektorKulupleri onNavigate=\{onNavigate\} katilabilirMi=/);
+test('Topluluk düzeni (28 Aralık 2026): solda menü ve senin kulübün, sağda haftanın sorusu ve kişiler; ikisi de yapışkan', () => {
+  const sol = AGIM.slice(AGIM.indexOf('<aside aria-label="Topluluk menüsü"'), AGIM.indexOf('<main'));
+  assert.match(sol, /className="sticky /);
+  assert.ok(sol.indexOf('<ToplulukMenusu') > 0 && sol.indexOf('<SeninKulubun') > sol.indexOf('<ToplulukMenusu'));
+  const sag = AGIM.slice(AGIM.indexOf('<aside aria-label="Haftanın sorusu'));
+  assert.match(sag, /className="sticky /);
+  assert.ok(sag.includes("{bolum === 'akis' && soruKarti}") && sag.indexOf('<TaniyorOlabilecegin') > sag.indexOf('soruKarti'));
+  /* Sağdan kalkanlar: yeni ilanlar, rehberler, sarı kurucu kutusu. */
+  assert.doesNotMatch(AGIM, /AgimYanSutun|<SektorKulupleri|"agim-takip"/);
   const menu = oku('src/components/sosyal/ToplulukMenusu.tsx').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const yol of ["'/agim'", "'/topluluklar'", "'/agim/alanim'", "'/agim/kesfet'"]) assert.ok(menu.includes(yol), yol);
-  assert.match(menu, /Topluluk Kuralları/);
+  assert.match(menu, /yol: '\/topluluklar#kulup-kurallari', etiket: 'Topluluk kuralları'/);
   /* Tür süzgeci menüde tekrarlanmıyor (bir süzgeç, tek kontrol). */
   assert.doesNotMatch(menu, /Soru & Cevap|Projeler|Etkinlikler/);
   assert.doesNotMatch(AGIM, /etiket="Fotoğraf paylaş"/);
@@ -73,7 +79,8 @@ test('paylaşım kutusunda tür seçimi; fotoğraflı besteci türü taşıyor',
   const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
   assert.match(kutu, /<option value="">Tür: Genel<\/option>/);
   assert.match(kutu, /tur: tur \|\| null/);
-  assert.match(AGIM, /yerTutucu="Toplulukta bir paylaşım yap…"/);
+  assert.match(AGIM, /yerTutucu="Ne paylaşmak istersin\?"/);
+  assert.match(kutu, /varsayilanTur=\{sade \? tur \|\| null : null\}/);
   assert.match(GIRIS, /baslangicTuru=\{varsayilanTur\}/);
   assert.match(OLUSTUR, /React\.useState<PaylasimTuru \| null>\(baslangicTuru\)/);
   assert.match(OLUSTUR, /Paylaşım için en az bir fotoğraf seçmen gerekiyor\./);
@@ -81,7 +88,7 @@ test('paylaşım kutusunda tür seçimi; fotoğraflı besteci türü taşıyor',
 
 test('kaydet belirgin; süzgeç ile ilk paylaşım arası açıldı', () => {
   assert.match(KART, /fill-blue-600 text-blue-600/);
-  assert.match(AGIM, /className="mb-5 flex gap-2 overflow-x-auto/);
+  assert.match(AGIM, /aria-label="Paylaşım türü"\s*className="mb-4 flex /);
 });
 
 test('geniş ekranda bağlantı şeridi ve Bağlantılar düğmesi yok; öneri kartı boşken de çiziliyor', () => {
@@ -92,11 +99,11 @@ test('geniş ekranda bağlantı şeridi ve Bağlantılar düğmesi yok; öneri k
   assert.match(PARCA, /Şu an bağlantı isteği gönderebileceğin yeni kişi yok\./);
 });
 
-test('öneri kartı: "Tanışabileceğin kişiler", şirketlerin üstünde, her satırda Bağlantı kur', () => {
+test('öneri kartı: "Tanışabileceğin kişiler", her satırda Bağlan; telefon şeridinde Bağlantı kur', () => {
   const PARCA = readFileSync(new URL('../src/components/sosyal/MeslekiAlanParcalari.tsx', import.meta.url), 'utf8');
   assert.match(PARCA, /Tanışabileceğin kişiler/);
   assert.doesNotMatch(PARCA, />\s*Tanıyor olabileceğin kişiler\s*</);
   assert.match(PARCA, /await baglantiKur\(benId, kisi\.profilId\);/);
   assert.match(PARCA, /'Bağlantı kur'/);
-  assert.ok(AGIM.indexOf('<TaniyorOlabilecegin') < AGIM.indexOf('aria-labelledby="agim-takip"'), 'öneriler şirketlerin üstünde');
+  assert.match(PARCA, /'Gönderiliyor…' : 'Bağlan'\}/);
 });

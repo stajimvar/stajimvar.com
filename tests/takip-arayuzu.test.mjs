@@ -243,15 +243,14 @@ test('liste bileşeni: gerçek <a href>, 50\'lik sayfa, tekrar satır yok, dört
   assert.doesNotMatch(kod(LISTE), /ornek|placeholder|örnek/i);
 });
 
-test('öğrenci Ağım: takip ettiğin şirketler tek okuma, iki yerleşim; kanca yetki kapısının üstünde', () => {
-  assert.match(OGRENCI_AGIM, /const takipEttiklerim = useTakipListesi\(takipEttiklerimiGetir, Boolean\(oturumHazir && kullaniciId\)\);/);
+test('öğrenci Ağım: takip ettiğin şirketler yalnız telefonda, tek okuma; kanca yetki kapısının üstünde', () => {
+  assert.match(OGRENCI_AGIM, /const takipEttiklerim = useTakipListesi\(takipEttiklerimiGetir, Boolean\(oturumHazir && kullaniciId && !genisEkran\)\);/);
   const kancaYeri = OGRENCI_AGIM.indexOf('useTakipListesi(takipEttiklerimiGetir');
   const kapiYeri = OGRENCI_AGIM.indexOf('if (!oturumHazir) {');
   assert.ok(kancaYeri > 0 && kapiYeri > kancaYeri, 'kanca yetki kapısından önce çağrılmalı (React #310)');
   assert.match(OGRENCI_AGIM, /bosMetin="Henüz şirket takip etmiyorsun\."/);
-  /* Telefonda akışın altında (lg:hidden), geniş ekranda sağ sütun kartı. */
+  /* Telefonda akışın altında; geniş ekranda 28 Aralık 2026'da sağ sütundan kalktı. */
   assert.match(OGRENCI_AGIM, /<section aria-labelledby="agim-takip-mobil" className="mx-2\.5 mt-3 space-y-3 rounded-2xl border border-gray-200 bg-white p-3\.5 lg:hidden">/);
-  assert.match(OGRENCI_AGIM, /<section aria-labelledby="agim-takip" className="rounded-2xl border border-gray-200 bg-white p-4">/);
   assert.equal((OGRENCI_AGIM.match(/useTakipListesi\(/g) ?? []).length, 1, 'tek okuma');
   /* Mevcut bağlantı bölümleri yerinde. */
   assert.match(OGRENCI_AGIM, /<BaglantiSeridi/);

@@ -135,9 +135,31 @@ export const MesajPencereleri: React.FC<{ benId: string; pencereler: Pencere[] }
     };
   }, [benId]);
 
+  /*
+    Bildirim şeridi (App, `toastBandi`) de sağ altta duruyor ve açık sohbetin
+    yazma kutusunu örtüyordu. Pencerelerin kapladığı genişlik buradan
+    duyuruluyor, şerit o kadar sola kayıyor; ölçülüyor, çünkü küçük ve büyük
+    pencere farklı genişlikte ve sayıları kırılıma bağlı.
+  */
+  const kap = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const oge = kap.current;
+    if (!oge) return;
+    const kok = document.documentElement.style;
+    const izleyici = new ResizeObserver(() =>
+      kok.setProperty('--mesaj-pencereleri-genisligi', `${oge.offsetWidth}px`),
+    );
+    izleyici.observe(oge);
+    return () => {
+      izleyici.disconnect();
+      kok.removeProperty('--mesaj-pencereleri-genisligi');
+    };
+  }, []);
+
   return (
     /* İlk açılan en sağda kalıyor: ikincisi açılınca birincisi yer değiştirmiyor. */
     <div
+      ref={kap}
       className="pointer-events-none fixed right-4 z-[45] flex flex-row-reverse items-end gap-3"
       style={{ bottom: 'var(--cerez-bandi-yuksekligi, 0px)' }}
     >
