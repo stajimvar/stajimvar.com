@@ -31,24 +31,64 @@ export function panoGorseli(id) {
     avifSrcset: `${kok}-1000.avif 1000w, ${kok}-2000.avif 2000w`,
     webpSrcset: `${kok}-1000.webp 1000w, ${kok}-2000.webp 2000w`,
     webpSrc: `${kok}-2000.webp`,
+    telAvif: `/anasayfa-gorselleri/pano-tel-${id}-516.avif`,
+    telWebp: `/anasayfa-gorselleri/pano-tel-${id}-516.webp`,
   };
 }
+
+/** Telefon afişinin sınırı: Tailwind `sm`in altı. */
+export const PANO_TEL_MEDYA = '(max-width: 639.98px)';
+
+/** İlk afişin `onYukle` kayıtları: ekrana uymayan `media` hiç indirilmiyor. */
+export function panoOnYukle(id) {
+  const g = panoGorseli(id);
+  return [
+    { href: g.telAvif, type: 'image/avif', media: PANO_TEL_MEDYA },
+    { srcset: g.avifSrcset, sizes: PANO_BOYUTLARI, type: 'image/avif', media: '(min-width: 640px)' },
+  ];
+}
+
+/**
+ * TELEFON AFİŞİNİN SINIFLARI. Ön render, vitrin yedeği ve pano aynı kutuyu
+ * çiziyor; ayrı yazılsaydı devralınırken afiş kıpırdardı. Hepsi `max-sm:` ya
+ * da `sm:hidden`: geniş ekran bu sınıflardan etkilenmiyor.
+ *
+ * `!`: index.html'deki `.sv-pano` kuralları katmansız, işaretsiz sınıfı
+ * eziyorlar. 480 px üstünde fotoğraf büyümüyor; kutu 188 px sabit, genişleyen
+ * dik fotoğraf yüzü kırpardı.
+ */
+export const PANO_TEL = {
+  kutu: 'max-sm:relative max-sm:aspect-auto! max-sm:h-[188px]! max-sm:bg-[#10203f]!',
+  gorsel: 'max-sm:absolute max-sm:inset-y-0 max-sm:right-0 max-sm:block max-sm:w-[48%] max-sm:max-w-[230px]',
+  img: 'max-sm:object-top',
+  gecis:
+    'absolute inset-y-0 right-0 w-[48%] max-w-[230px] bg-[linear-gradient(90deg,#10203f_0%,rgba(16,32,63,0.65)_32%,rgba(16,32,63,0)_75%)] sm:hidden',
+  yazi: 'absolute inset-y-0 left-0 flex w-[66%] flex-col items-start justify-center pb-[34px] pl-5 pt-4 sm:hidden',
+  baslik: 'text-[clamp(21px,6.5vw,25px)] font-extrabold leading-[1.14] text-white',
+  dugme: 'mt-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-blue-600 px-4 text-sm font-bold text-white',
+};
 
 /**
  * Panonun ilk banneri, ön render gövdesi için (ölçüleri index.html `.sv-pano`).
  * Kaynak listesi React'teki <picture> ile aynı: tarayıcı aynı dosyayı seçiyor,
  * uygulama panoyu devraldığında görsel bellekten geliyor.
  *
- * @param {{ id: string, href: string, alt: string }} banner
+ * @param {{ id: string, href: string, alt: string, telBaslik: string, telDugme: string }} banner
  */
 export function panoIlkGorselHtml(banner) {
   const g = panoGorseli(banner.id);
   return (
-    `<div class="sv-pano"><a href="${banner.href}"><picture>` +
+    `<div class="sv-pano"><a href="${banner.href}" class="${PANO_TEL.kutu}"><picture class="${PANO_TEL.gorsel}">` +
+    `<source media="${PANO_TEL_MEDYA}" type="image/avif" srcset="${g.telAvif}" />` +
+    `<source media="${PANO_TEL_MEDYA}" srcset="${g.telWebp}" />` +
     `<source type="image/avif" srcset="${g.avifSrcset}" sizes="${PANO_BOYUTLARI}" />` +
     `<img src="${g.webpSrc}" srcset="${g.webpSrcset}" sizes="${PANO_BOYUTLARI}" alt="${banner.alt}" ` +
-    'width="2000" height="667" loading="eager" fetchpriority="high" decoding="async" />' +
-    '</picture></a></div>'
+    `width="2000" height="667" loading="eager" fetchpriority="high" decoding="async" class="${PANO_TEL.img}" />` +
+    `</picture><span class="${PANO_TEL.gecis}"></span><span class="${PANO_TEL.yazi}">` +
+    `<span class="${PANO_TEL.baslik}">${banner.telBaslik}</span><span class="${PANO_TEL.dugme}">${banner.telDugme}` +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">' +
+    '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></span></a></div>'
   );
 }
 

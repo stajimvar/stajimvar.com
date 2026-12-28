@@ -5089,6 +5089,13 @@ function Uygulama({
                         : null
                   }
                   onBasvurulariAc={() => handleTabChange('applications')}
+                  /* `/` vitrin olduğu için kayıtlılar listesi /staj-ilanlari'nda açılıyor. */
+                  onKaydedilenleriAc={() => {
+                    navigate('/staj-ilanlari');
+                    if (globalListings.country !== 'all') globalListings.setCountry('all');
+                    setActiveTab('internships');
+                    setActiveSubTab('kaydettiklerim');
+                  }}
                   onNavigate={navigate}
                   onGirisYap={() => handleOpenLogin()}
                   onKayitOl={handleOpenRegister}

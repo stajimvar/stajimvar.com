@@ -115,9 +115,35 @@ test('vitrin bannerları sahte sayı göstermez; pano koyu/açık dönüşümlü
   assert.ok(!ANASAYFA_PANOSU.some((b) => b.id === 'sosyal-medya'));
 });
 
-test('Pano telefonda 20:7 (basılı metni kırpmayan en uzun oran), geniş ekranda 3:1', () => {
+test('Pano tablette 20:7 (basılı metni kırpmayan en uzun oran), geniş ekranda 3:1, telefonda 188 px', () => {
   const vitrin = fs.readFileSync(new URL('../src/components/anasayfa/AnaSayfaVitrini.tsx', import.meta.url), "utf8");
   const pano = fs.readFileSync(new URL('../src/components/anasayfa/AnaSayfaPanosu.tsx', import.meta.url), "utf8");
   assert.match(vitrin, /className="order-1 min-w-0 lg:order-none">\s*<AnaSayfaPanosu/);
-  assert.match(pano, /relative aspect-\[20\/7\] w-full touch-pan-y overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-\[3\/1\]/);
+  assert.match(pano, /relative aspect-\[20\/7\] w-full touch-pan-y overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-\[3\/1\] max-sm:aspect-auto max-sm:h-\[188px\]/);
+});
+
+test('telefon afişi: yazı HTML, fotoğraf ayrı dosya, noktalar afişin içinde', async () => {
+  const { ANASAYFA_PANOSU } = await import('../src/lib/anasayfa-panosu.mjs');
+  const { PANO_TEL, PANO_TEL_MEDYA, panoGorseli, panoIlkGorselHtml, panoOnYukle } = await import('../src/lib/lcp-gorselleri.mjs');
+  for (const b of ANASAYFA_PANOSU) {
+    assert.ok(b.telBaslik && b.telDugme, b.id);
+    const g = panoGorseli(b.id);
+    for (const yol of [g.telAvif, g.telWebp]) assert.ok(fs.existsSync(new URL(`../public${yol}`, import.meta.url)), yol);
+  }
+  /* Ön render, yedek ve pano aynı kutuyu ve aynı kaynağı çiziyor. */
+  const ilk = ANASAYFA_PANOSU[0];
+  const html = panoIlkGorselHtml(ilk);
+  for (const p of [PANO_TEL.kutu, PANO_TEL.yazi, ilk.telBaslik, ilk.telDugme, `<source media="${PANO_TEL_MEDYA}" type="image/avif" srcset="${panoGorseli(ilk.id).telAvif}"`]) assert.ok(html.includes(p), p);
+  for (const ad of ['AnaSayfaPanosu', 'AnaSayfaYedegi']) {
+    const kod = fs.readFileSync(new URL(`../src/components/anasayfa/${ad}.tsx`, import.meta.url), 'utf8');
+    assert.match(kod, /<source media=\{PANO_TEL_MEDYA\} type="image\/avif" srcSet=\{g\.telAvif\} \/>/, ad);
+    assert.match(kod, /<PanoTelefonYazisi banner=/, ad);
+  }
+  /* Tek bağlantı: içteki "düğme" gerçek düğme değil. */
+  const yazi = fs.readFileSync(new URL('../src/components/anasayfa/PanoTelefonYazisi.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(yazi, /<(a|button)\b/);
+  const pano = fs.readFileSync(new URL('../src/components/anasayfa/AnaSayfaPanosu.tsx', import.meta.url), 'utf8');
+  assert.match(pano, /className="absolute bottom-2 left-1\/2 flex -translate-x-1\/2/);
+  /* Önyükleme iki parça: hiçbir ekran ötekinin görselini indirmiyor. */
+  assert.deepEqual(panoOnYukle(ilk.id).map((g) => g.media), [PANO_TEL_MEDYA, '(min-width: 640px)']);
 });

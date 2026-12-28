@@ -777,7 +777,8 @@ export const Header: React.FC<HeaderProps> = ({
     Telefonda sol küme sayfaya göre TEK düğme taşıyor; sağda zil ve arama,
     ortada logo her sayfada aynı:
       İlanlar                 → süzgeç
-      Ağım (/agim, /baglantilar, /takip) ve /mesajlar → mesajlar
+      Ana Sayfa (28 Aralık 2026), Ağım (/agim, /baglantilar, /takip) ve
+      /mesajlar → mesajlar
       diğerleri               → boş
     Önce /cv'de Kampüs + mesaj, ilanlarda süzgeç + mesaj yan yana
     çiziliyordu. Mesajların kapısı artık Ağım (Ağım'ın kendi üst çubuğunda
@@ -801,7 +802,10 @@ export const Header: React.FC<HeaderProps> = ({
   */
   const sirketPanelindeMi = /^\/sirket(\/|$)/.test(bulunulanYol);
   const mesajKumesindeMi =
-    agimAilesi || /^\/mesajlar(\/|$)/.test(bulunulanYol) || (userRole === 'company' && sirketPanelindeMi);
+    agimAilesi ||
+    (userRole === 'student' && anaSayfadaMi) ||
+    /^\/mesajlar(\/|$)/.test(bulunulanYol) ||
+    (userRole === 'company' && sirketPanelindeMi);
   const solAksiyon: 'suzgec' | 'mesaj' | null =
     ilanlardaMi && sayfaAramasi?.onSuzgec
       ? 'suzgec'

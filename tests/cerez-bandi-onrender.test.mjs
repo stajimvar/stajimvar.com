@@ -141,6 +141,9 @@ test('onYukle: görsel stil dosyasından önce, yüksek öncelikle isteniyor', (
   const onYukle = html.indexOf('rel="preload" as="image"');
   assert.ok(onYukle > 0 && onYukle < html.indexOf('rel="stylesheet"'));
   assert.match(html, /imagesrcset="\/anasayfa-gorselleri\/pano-staj-ilanlari-1000\.avif 1000w, \/anasayfa-gorselleri\/pano-staj-ilanlari-2000\.avif 2000w"/);
+  /* Telefonda yalnız telefon fotoğrafı, geniş ekranda yalnız pano. */
+  assert.match(html, /href="\/anasayfa-gorselleri\/pano-tel-staj-ilanlari-516\.avif" media="\(max-width: 639\.98px\)"/);
+  assert.match(html, /70vw" media="\(min-width: 640px\)"/);
   assert.match(html, /imagesizes="\(min-width: 1440px\) 1000px, 70vw"/);
   assert.match(html, /type="image\/avif"/);
   assert.match(html, /fetchpriority="high"/);

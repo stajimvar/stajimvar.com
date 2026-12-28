@@ -11,6 +11,7 @@ import {
   CalendarClock,
   CalendarRange,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Globe2,
   GraduationCap,
@@ -47,6 +48,7 @@ import { ilanIli } from '../../lib/ilan-ili.mjs';
 import { konumEtiketi } from '../../lib/sehir';
 import { calculateInternshipMatch } from '../../utils/matchingEngine';
 import { listingSlug } from '../../lib/slug';
+import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import { ODAK_HALKASI } from '../../lib/renk-token';
 import { ANA_SAYFA_H1 } from '../../lib/seo/staj-ilanlari-basligi.mjs';
 import { ListingLogo } from '../ListingLogo';
@@ -93,6 +95,8 @@ interface AnaSayfaVitriniProps {
   seninIcin: SeninIcinGirdisi;
   /** Başvurularım ekranının kendi adresi yok; App sekmeyi açıyor. */
   onBasvurulariAc: () => void;
+  /** İlan listesinin "Kaydettiklerim" görünümü; onun da kendi adresi yok. */
+  onKaydedilenleriAc: () => void;
   onNavigate: (to: string) => void;
   onGirisYap: () => void;
   onKayitOl: () => void;
@@ -176,6 +180,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   basvurular,
   seninIcin,
   onBasvurulariAc,
+  onKaydedilenleriAc,
   onNavigate,
   onGirisYap,
   onKayitOl,
@@ -318,6 +323,12 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         yalnız lg altında (kullanıcının telefon görseli); geniş ekranda
         sayılı kategori kartları ve üst çubuktaki arama duruyor — ikisi
         aynı anda görünmüyor.
+
+        `sm` ALTINDA (28 Aralık 2026, kullanıcı onaylı görsel) iki kutu daha
+        dağılıyor: "Takip ettiklerin" kategorilerin altına (3), üç dönem
+        banner'ı ilanların (6), rehberin (8) ve takvimin (10) altına.
+        Tek kopya, yalnız `order`: ikinci bir <img> aynı görseli iki kez
+        indirtebilirdi. Eşit sıradakiler DOM sırasıyla diziliyor.
       */}
       <div className="grid grid-cols-1 gap-3 pt-3 lg:grid-cols-[minmax(0,3fr)_minmax(300px,1fr)] lg:gap-4 lg:pt-0">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
@@ -334,7 +345,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
           <div className="hidden min-w-0 lg:block">
             <KategoriKartlari sayilar={{ ...ks, ...fs }} firsatlarHazir={firsatlar !== null} tik={tik} />
           </div>
-          <div className="order-6 min-w-0 lg:order-none">
+          <div className="order-6 min-w-0 max-sm:contents lg:order-none">
             <BannerSirasi bannerlar={bannerlar} tik={tik} />
           </div>
           {/* Alt satır sütunun kalanını doldurur: iki kart sağ sütunla aynı çizgide biter. */}
@@ -374,8 +385,8 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
             onGirisYap={onGirisYap}
             onKayitOl={onKayitOl}
           />
-          <div className="order-8 min-w-0 lg:order-none">
-            <Duyurular satirlar={duyurular} tik={tik} kisisel={kisisel} onBasvurulariAc={onBasvurulariAc} />
+          <div className="order-8 min-w-0 max-sm:contents lg:order-none">
+            <Duyurular satirlar={duyurular} tik={tik} kisisel={kisisel} onBasvurulariAc={onBasvurulariAc} onKaydedilenleriAc={onKaydedilenleriAc} />
           </div>
           {/*
             Takvim sütunun kalanını doldurur ama UZATMAZ: geniş ekranda kart
@@ -413,13 +424,16 @@ type Banner = ReturnType<typeof anaSayfaBannerlari>[number];
 
 /**
  * Üçer yan yana (18 Aralık 2026, site sahibinin istediği görünüm): ilk
- * ekranda vitrin, kategoriler ve bannerlar birlikte görünsün.
+ * ekranda vitrin, kategoriler ve bannerlar birlikte görünsün. Telefonda
+ * bölümlerin arasına dağılıyorlar (yerleşim notu ana ızgarada).
  */
+const BANNER_TELEFON_SIRASI = ['max-sm:order-6', 'max-sm:order-8', 'max-sm:order-10'];
+
 const BannerSirasi: React.FC<{ bannerlar: Banner[]; tik: Tik }> = ({ bannerlar, tik }) => {
   if (bannerlar.length === 0) return null;
   return (
-    <section aria-label="Dönemin fırsatları" data-testid="anasayfa-bannerlari" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      {bannerlar.map((b) => {
+    <section aria-label="Dönemin fırsatları" data-testid="anasayfa-bannerlari" className="grid grid-cols-1 gap-3 max-sm:contents sm:grid-cols-3">
+      {bannerlar.map((b, i) => {
         const kok = `/anasayfa-gorselleri/${b.dosya}`;
         const boyutlar = '(min-width: 1280px) 300px, 240px';
         return (
@@ -428,7 +442,7 @@ const BannerSirasi: React.FC<{ bannerlar: Banner[]; tik: Tik }> = ({ bannerlar, 
             href={b.href}
             onClick={tik(b.href)}
             data-banner={b.id}
-            className={`block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-shadow hover:shadow-md ${ODAK_HALKASI}`}
+            className={`${BANNER_TELEFON_SIRASI[i]} block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition-shadow hover:shadow-md ${ODAK_HALKASI}`}
           >
             <picture>
               <source type="image/avif" srcSet={`${kok}-400.avif 400w, ${kok}-${b.genislik}.avif ${b.genislik}w`} sizes={boyutlar} />
@@ -608,8 +622,9 @@ const KategoriIzgarasi: React.FC<{ sayilar: Sayilar; firsatlarHazir: boolean; ti
               zemin || 'border-slate-200 bg-white text-slate-800 hover:border-blue-200'
             } ${ODAK_HALKASI}`}
           >
-            <Ikon className={`h-3.5 w-3.5 shrink-0 min-[360px]:h-4 min-[360px]:w-4 ${ikonRengi}`} aria-hidden />
-            <span className="whitespace-nowrap text-[11px] font-semibold leading-tight min-[360px]:text-xs min-[390px]:text-[13px]">{etiket}</span>
+            {/* 340 px'ten dar ekranda 13 px yazıyla ikon yan yana sığmıyor (kenara 1 px kalıyordu). */}
+            <Ikon className={`h-3.5 w-3.5 shrink-0 max-[339px]:hidden min-[360px]:h-4 min-[360px]:w-4 ${ikonRengi}`} aria-hidden />
+            <span className="whitespace-nowrap text-[13px] font-semibold leading-tight">{etiket}</span>
           </a>
         ))}
       </div>
@@ -694,14 +709,14 @@ export const KarsilamaKutusu: React.FC<{
             strokeDashoffset={cevre * (1 - oran / 100)}
             transform="rotate(-90 24 24)"
           />
-          <text x="24" y="28" textAnchor="middle" className="fill-slate-900 text-[11px] font-bold">
+          <text x="24" y="28" textAnchor="middle" className="fill-slate-900 text-[11px] font-bold max-sm:text-[13px]">
             %{oran}
           </text>
         </svg>
         <span aria-hidden className="h-10 w-px shrink-0 bg-slate-200 lg:hidden" />
         <div className="min-w-0 flex-1 lg:order-first lg:basis-full">
           <h2 className="text-sm font-bold text-slate-900 lg:text-base">Profilini Tamamla</h2>
-          <p className="mt-0.5 text-xs leading-snug text-slate-500">Daha fazla fırsat için profilini eksiksiz doldur.</p>
+          <p className="mt-0.5 text-xs leading-snug text-slate-500 max-sm:text-[13px]">Daha fazla fırsat için profilini eksiksiz doldur.</p>
         </div>
         <a
           href="/cv"
@@ -755,12 +770,53 @@ function useSeninIcin({ girdi, kayitlilar, kayitDurumu, basvurular, simdi }: {
     };
   }, [kullaniciId, girdilerHazir]);
 
-  return React.useMemo(() => {
-    if (!girdi) return [];
-    if (kayitDurumu === 'hata' || ilanlar === 'hata') return [];
-    if (!ilanlar) return 'bekliyor';
-    return seninIcinSatirlari({ ilanlar, kayitliIdler: kayitlilar, basvurular, simdi });
-  }, [girdi, kayitDurumu, ilanlar, kayitlilar, basvurular, simdi]);
+  const taze = React.useMemo(
+    () =>
+      kullaniciId && ilanlar && ilanlar !== 'hata' && kayitDurumu === 'hazir'
+        ? seninIcinSatirlari({ ilanlar, kayitliIdler: kayitlilar, basvurular, simdi })
+        : null,
+    [kullaniciId, kayitDurumu, ilanlar, kayitlilar, basvurular, simdi],
+  );
+  React.useEffect(() => {
+    if (!taze) return;
+    bellegeYaz(kullaniciId, TAKIP_ANAHTARI, taze);
+    satirSayisiYaz(taze.length);
+  }, [kullaniciId, taze]);
+
+  if (!girdi || kayitDurumu === 'hata' || ilanlar === 'hata') return BOS_SATIRLAR;
+  /* Aynı oturumda dönülünce kart son hâliyle hemen çiziliyor; istek arkada yeniliyor. */
+  return taze ?? (bellektenOku(kullaniciId, TAKIP_ANAHTARI) as SeninIcinSatiri[] | undefined) ?? 'bekliyor';
+}
+
+const TAKIP_ANAHTARI = 'anasayfa-takip';
+const BOS_SATIRLAR: SeninIcinSatiri[] = [];
+
+/*
+  TELEFONDA KARTIN YERİ BAŞTAN AYRILIYOR (28 Aralık 2026)
+
+  Kart ilanların üstünde; istek bitince belirseydi listeyi aşağı iterdi.
+  Sayfa yenilenince oturum belleği boş, o yüzden cihazda yalnız SATIR SAYISI
+  tutuluyor (ilan adı, kimlik yok): iskelet o boyda. Sayı bilinmiyorsa ya da
+  sıfırsa yer ayrılmıyor; kaydı olmayan kullanıcıya boş kutu gösterip geri
+  almak da aynı zıplama olurdu.
+*/
+const SATIR_SAYISI_ANAHTARI = 'stajimvar:anasayfa-takip-satiri';
+
+function satirSayisiOku(): number {
+  try {
+    const n = Number(window.localStorage.getItem(SATIR_SAYISI_ANAHTARI));
+    return Number.isInteger(n) && n > 0 ? Math.min(n, 3) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function satirSayisiYaz(adet: number) {
+  try {
+    window.localStorage.setItem(SATIR_SAYISI_ANAHTARI, String(adet));
+  } catch {
+    /* Depo kapalıysa yalnız iskelet çıkmıyor. */
+  }
 }
 
 const SENIN_ICIN_GORUNUMU = {
@@ -768,38 +824,80 @@ const SENIN_ICIN_GORUNUMU = {
   basvuru: { ikon: CheckCircle2, kutu: 'bg-emerald-50 text-emerald-700', alt: 'text-emerald-700' },
 } as const;
 
-const SeninIcinKutusu: React.FC<{ satirlar: SeninIcinSatiri[] | 'bekliyor'; tik: Tik; onBasvurulariAc: () => void }> = ({
-  satirlar,
-  tik,
-  onBasvurulariAc,
-}) => (
+/* Telefon ölçüleri iskelet ile dolu kartta ortak: biri değişirse kart yüklenince kıpırdar. */
+const TAKIP_BASLIK_SATIRI = 'max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:justify-between max-sm:gap-3';
+const TAKIP_SATIRI = 'max-sm:h-16 max-sm:items-center max-sm:py-0';
+
+const SeninIcinKutusu: React.FC<{
+  satirlar: SeninIcinSatiri[] | 'bekliyor';
+  tik: Tik;
+  onBasvurulariAc: () => void;
+  onKaydedilenleriAc: () => void;
+}> = ({ satirlar, tik, onBasvurulariAc, onKaydedilenleriAc }) => {
+  const [beklenen] = React.useState(satirSayisiOku);
+  /* "Tümü" satırların geldiği gerçek listeye gidiyor; kayıtlı ilan varsa o, yoksa başvurular. */
+  const kayitliVar = satirlar !== 'bekliyor' && satirlar.some((s) => s.tur === 'kayitli');
+  return (
   <section
-    className="col-start-1 row-start-1 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+    className={`min-w-0 rounded-2xl border sm:col-start-1 sm:row-start-1 border-slate-200 bg-white p-4 shadow-sm max-sm:order-3 max-sm:px-4 max-sm:py-1.5 ${
+      satirlar === 'bekliyor' && !beklenen ? 'max-sm:hidden' : ''
+    }`}
     data-testid="senin-icin-kutusu"
     aria-busy={satirlar === 'bekliyor'}
   >
     {satirlar === 'bekliyor' ? (
-      /* Başlık yazılmıyor: sonuç Duyurular da olabilir. */
-      <span className="sr-only">Yükleniyor</span>
+      <>
+        {/* Başlık yazılmıyor: sonuç Duyurular da olabilir. */}
+        <span className="sr-only">Yükleniyor</span>
+        <div aria-hidden className="sm:hidden">
+          <div className={TAKIP_BASLIK_SATIRI}>
+            <span className="h-5 w-36 animate-pulse rounded bg-slate-100" />
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {Array.from({ length: beklenen }, (_, i) => (
+              <li key={i}>
+                <span className={`flex gap-3 ${TAKIP_SATIRI}`}>
+                  <span className="h-10 w-10 shrink-0 animate-pulse rounded-lg bg-slate-100" />
+                  <span className="h-9 flex-1 animate-pulse rounded-lg bg-slate-100" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </>
     ) : (
       <>
-        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-          <Sparkles className="h-4.5 w-4.5 text-blue-600" aria-hidden /> Senin için
-        </h2>
-        <ul className="mt-3 divide-y divide-slate-100">
+        <div className={TAKIP_BASLIK_SATIRI}>
+          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+            <Sparkles className="h-4.5 w-4.5 text-blue-600 max-sm:hidden" aria-hidden />
+            {/* Telefonda ilanların üstünde: orada "Senin İçin" adlı bir sekme zaten var. */}
+            <span className="max-sm:hidden">Senin için</span>
+            <span className="sm:hidden">Takip ettiklerin</span>
+          </h2>
+          <button
+            type="button"
+            onClick={kayitliVar ? onKaydedilenleriAc : onBasvurulariAc}
+            aria-label={kayitliVar ? 'Tümü: kaydettiğin ilanlar' : 'Tümü: başvuruların'}
+            className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg text-sm font-semibold text-blue-700 hover:text-blue-800 sm:hidden ${ODAK_HALKASI}`}
+          >
+            Tümü
+          </button>
+        </div>
+        <ul className="mt-3 divide-y divide-slate-100 max-sm:mt-0">
           {satirlar.map((s) => {
             const { ikon: Ikon, kutu, alt } = SENIN_ICIN_GORUNUMU[s.tur];
             /* Üç satırda aralık sıkışıyor: kutu iki satırlı Duyurular'ın boyunu aşmasın. */
-            const sinif = `flex w-full gap-3 rounded-lg ${satirlar.length > 2 ? 'py-1' : 'py-3'} text-left hover:bg-slate-50 ${ODAK_HALKASI}`;
+            const sinif = `flex w-full gap-3 rounded-lg ${satirlar.length > 2 ? 'py-1' : 'py-3'} text-left hover:bg-slate-50 ${TAKIP_SATIRI} ${ODAK_HALKASI}`;
             const ic = (
               <>
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${kutu}`}>
-                  <Ikon className="h-4 w-4" aria-hidden />
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg max-sm:h-10 max-sm:w-10 ${kutu}`}>
+                  <Ikon className="h-4 w-4 max-sm:h-5 max-sm:w-5" aria-hidden />
                 </span>
-                <span className="min-w-0">
+                <span className="min-w-0 max-sm:flex-1">
                   <span className="block truncate text-sm font-semibold text-slate-900">{s.baslik}</span>
                   <span className={`mt-0.5 block truncate text-[13px] leading-4 ${alt}`}>{s.alt}</span>
                 </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 sm:hidden" aria-hidden />
               </>
             );
             const href = s.ilan ? `/ilan/${listingSlug(s.ilan)}` : null;
@@ -818,27 +916,39 @@ const SeninIcinKutusu: React.FC<{ satirlar: SeninIcinSatiri[] | 'bekliyor'; tik:
       </>
     )}
   </section>
-);
+  );
+};
 
 const Duyurular: React.FC<{
   satirlar: Array<{ baslik: string; alt: string; href: string; tur: string; yeni: boolean }>;
   tik: Tik;
   kisisel: SeninIcinSatiri[] | 'bekliyor';
   onBasvurulariAc: () => void;
-}> = ({ satirlar, tik, kisisel, onBasvurulariAc }) => {
-  if (!kisisel.length) return <DuyuruKutusu satirlar={satirlar} tik={tik} />;
+  onKaydedilenleriAc: () => void;
+}> = ({ satirlar, tik, kisisel, onBasvurulariAc, onKaydedilenleriAc }) => {
+  if (!satirlar.length && !kisisel.length) return null;
+  if (!kisisel.length) {
+    return (
+      <div className="min-w-0 max-sm:order-8">
+        <DuyuruKutusu satirlar={satirlar} tik={tik} />
+      </div>
+    );
+  }
   /*
     BOY DUYURULAR'DAN: aynı ızgara hücresinde görünmez Duyurular duruyor
     (`invisible`: odak ve ekran okuyucu da görmüyor). Beklerken, dolunca ve
     Duyurular'a dönünce kutu aynı boyda; altındaki takvim oynamıyor.
-    Telefonda takvimin boyu buna bağlı değil: dolunca boşluk bırakılmıyor.
+    Tablette takvimin boyu buna bağlı değil: dolunca boşluk bırakılmıyor.
+
+    TELEFONDA İKİSİ DE GÖRÜNÜYOR: sarmalayıcı `contents`, kart kategorilerin
+    altına (3), Duyurular rehberden sonraya (8) kendi sırasıyla gidiyor.
   */
   return (
-    <div className="grid">
-      <div aria-hidden className={`invisible col-start-1 row-start-1 min-w-0 ${kisisel === 'bekliyor' ? '' : 'max-lg:hidden'}`}>
+    <div className="grid max-sm:contents">
+      <div className={`min-w-0 max-sm:order-8 sm:invisible sm:col-start-1 sm:row-start-1 ${kisisel === 'bekliyor' ? '' : 'sm:max-lg:hidden'}`}>
         <DuyuruKutusu satirlar={satirlar} tik={tik} />
       </div>
-      <SeninIcinKutusu satirlar={kisisel} tik={tik} onBasvurulariAc={onBasvurulariAc} />
+      <SeninIcinKutusu satirlar={kisisel} tik={tik} onBasvurulariAc={onBasvurulariAc} onKaydedilenleriAc={onKaydedilenleriAc} />
     </div>
   );
 };
@@ -874,10 +984,10 @@ const DuyuruKutusu: React.FC<{
                   <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                     <span className="line-clamp-2">{s.baslik}</span>
                     {s.yeni && (
-                      <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] font-bold text-amber-800">Yeni</span>
+                      <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[10px] font-bold text-amber-800 max-sm:text-[13px]">Yeni</span>
                     )}
                   </span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{s.alt}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500 max-sm:text-[13px]">{s.alt}</span>
                 </span>
               </a>
             </li>
@@ -910,7 +1020,7 @@ const CIZILMEYEN_ETIKETLER = ['yeni', 'son-cagri'];
 const HAP = 'inline-flex max-w-full items-center gap-1 rounded-full px-2 py-1';
 
 const Basvuruldu: React.FC<{ sinif: string }> = ({ sinif }) => (
-  <span data-basvuruldu className={`${sinif} shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-1.5 text-[11px] font-medium leading-4 text-emerald-800`}>
+  <span data-basvuruldu className={`${sinif} shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-1.5 text-[11px] font-medium leading-4 text-emerald-800 max-sm:text-[13px]`}>
     <CheckCircle2 className="h-3 w-3" aria-hidden /> Başvuruldu
   </span>
 );
@@ -996,7 +1106,7 @@ export const IlanKarti: React.FC<{
                 {etiketler.map((e) => {
                   const { ikon: Ikon, renk } = ETIKET_GORUNUMU[e.id];
                   return (
-                    <span key={e.id} data-etiket={e.id} className={`${basvuruldu ? 'hidden @[17rem]:inline-flex' : 'inline-flex'} items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${renk}`}>
+                    <span key={e.id} data-etiket={e.id} className={`${basvuruldu ? 'hidden @[17rem]:inline-flex' : 'inline-flex'} items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold max-sm:text-[13px] ${renk}`}>
                       <Ikon className="h-3 w-3" aria-hidden /> {e.etiket}
                     </span>
                   );
@@ -1004,7 +1114,7 @@ export const IlanKarti: React.FC<{
               </div>
             )}
             <p className="line-clamp-3 break-words text-sm font-bold leading-snug text-slate-900 @[21rem]:text-[15px]">{ilan.title}</p>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-600">
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-600 max-sm:text-[13px]">
               <span className="truncate">{ilan.companyName}</span>
               {onayli && (
                 <span role="img" aria-label="Onaylı şirket" title="Onaylı şirket" className="shrink-0">
@@ -1019,12 +1129,12 @@ export const IlanKarti: React.FC<{
         </div>
         <div className="mt-auto space-y-2">
           {uyum != null && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] max-sm:text-[13px]">
               <UyumCubugu yuzde={uyum} />
               {basvuruMetni}
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-slate-600">
+          <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-slate-600 max-sm:text-[13px]">
             {konum && (
               <span className={hap}>
                 <MapPin className="h-3 w-3 shrink-0" aria-hidden /> <span className="truncate">{konum}</span>
@@ -1155,7 +1265,7 @@ const OneCikanIlanlar: React.FC<{
             aria-selected={s.id === aktif.id}
             aria-controls="one-cikan-panel"
             onClick={() => setSecili(s.id)}
-            className={`-mb-px min-h-11 border-b-[3px] px-1 text-xs transition min-[360px]:text-[13px] min-[390px]:px-2 sm:text-sm ${
+            className={`-mb-px min-h-11 border-b-[3px] px-1 text-[13px] transition min-[390px]:px-2 sm:text-sm ${
               s.id === aktif.id ? 'border-blue-600 font-bold text-slate-900' : 'border-transparent font-medium text-slate-600 hover:text-slate-900'
             } ${ODAK_HALKASI}`}
           >
@@ -1254,7 +1364,7 @@ const KariyerTakvimi: React.FC<{
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
           <CalendarClock className="h-4.5 w-4.5 text-rose-600" aria-hidden /> Kariyer Takvimi
         </h2>
-        <a href="/firsatlar" onClick={tik('/firsatlar')} className={`text-xs font-bold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}>
+        <a href="/firsatlar" onClick={tik('/firsatlar')} className={`text-xs font-bold text-blue-700 hover:text-blue-800 max-sm:-my-3 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:text-[13px] ${ODAK_HALKASI}`}>
           Tümünü Gör
         </a>
       </div>
@@ -1272,13 +1382,13 @@ const KariyerTakvimi: React.FC<{
                 {p && (
                   <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl ${uyari ? 'bg-rose-600 text-white' : 'bg-blue-50 text-blue-700'}`}>
                     <span className="text-base font-extrabold leading-none">{p.gun}</span>
-                    <span className="mt-0.5 text-[10px] font-semibold uppercase">{p.ay}</span>
+                    <span className="mt-0.5 text-[10px] font-semibold uppercase max-sm:text-[13px] max-sm:leading-none">{p.ay}</span>
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-sm font-semibold text-slate-900">{s.baslik}</span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-                    <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${TUR_RENGI[s.tur] ?? 'bg-slate-100 text-slate-700'}`}>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500 max-sm:text-[13px]">
+                    <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold max-sm:text-[13px] max-sm:leading-4 ${TUR_RENGI[s.tur] ?? 'bg-slate-100 text-slate-700'}`}>
                       {s.tur}
                     </span>
                     {uyari ? (
@@ -1315,6 +1425,11 @@ const GELISIM_REHBERLERI = [
   { baslik: 'Staj Sigortası', aciklama: 'Staj sigortasını kim yapar?', href: '/rehber/staj-sigortasi-kim-yapar', gorsel: 'rehber-sigorta' },
 ] as const;
 
+/*
+  TELEFONDA KISA KART (28 Aralık 2026): altı kart altı satırlık yer tutuyordu.
+  Görsel solda 44 px, yanında yalnız başlık; 360 px'ten dar ekranda ikisi de
+  küçülüyor, yoksa "Beklentisi" kutudan taşıyor.
+*/
 const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
   <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
     <div className="flex items-start justify-between gap-3">
@@ -1324,11 +1439,11 @@ const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
         </h2>
         <p className="mt-1 text-sm text-slate-500">Staj, CV, mülakat ve kariyer planlaması için rehber içerikler.</p>
       </div>
-      <a href="/rehber" onClick={tik('/rehber')} className={`shrink-0 text-xs font-bold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}>
+      <a href="/rehber" onClick={tik('/rehber')} className={`shrink-0 text-xs font-bold text-blue-700 hover:text-blue-800 max-sm:-my-2.5 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:text-[13px] ${ODAK_HALKASI}`}>
         Tüm Rehberleri Gör
       </a>
     </div>
-    <ul className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5">
+    <ul className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5 max-sm:-mx-1 max-sm:gap-2">
       {GELISIM_REHBERLERI.map(({ baslik, aciklama, href, gorsel }) => {
         const kok = `/anasayfa-gorselleri/${gorsel}`;
         return (
@@ -1336,13 +1451,13 @@ const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
             <a
               href={href}
               onClick={tik(href)}
-              className={`relative flex h-full min-h-[104px] overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-3.5 transition hover:border-blue-300 hover:shadow-md ${ODAK_HALKASI}`}
+              className={`relative flex h-full min-h-[104px] overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-3.5 max-sm:min-h-[68px] max-sm:items-center max-sm:gap-2 max-sm:p-2 transition hover:border-blue-300 hover:shadow-md ${ODAK_HALKASI}`}
             >
-              <span className="relative z-10 flex min-w-0 flex-col pr-16">
-                <span className="block text-sm font-bold text-slate-900">{baslik}</span>
-                <span className="mt-0.5 block text-[13px] leading-snug text-slate-600">{aciklama}</span>
+              <span className="relative z-10 flex min-w-0 flex-col pr-16 max-sm:order-last max-sm:pr-0">
+                <span className="block text-sm font-bold text-slate-900 max-sm:text-[13px] max-sm:leading-[1.2] min-[360px]:max-sm:text-[15px]">{baslik}</span>
+                <span className="mt-0.5 block text-[13px] leading-snug text-slate-600 max-sm:hidden">{aciklama}</span>
               </span>
-              <picture aria-hidden className="pointer-events-none absolute bottom-1.5 right-1.5">
+              <picture aria-hidden className="pointer-events-none absolute bottom-1.5 right-1.5 max-sm:static max-sm:shrink-0">
                 <source type="image/avif" srcSet={`${kok}-128.avif 1x, ${kok}-256.avif 2x`} />
                 <img
                   src={`${kok}-128.webp`}
@@ -1352,7 +1467,7 @@ const KariyeriniGelistir: React.FC<{ tik: Tik }> = ({ tik }) => (
                   height={72}
                   loading="lazy"
                   decoding="async"
-                  className="h-[72px] w-[72px] object-contain"
+                  className="h-[72px] w-[72px] object-contain max-sm:h-9 max-sm:w-9 min-[360px]:max-sm:h-11 min-[360px]:max-sm:w-11"
                 />
               </picture>
             </a>

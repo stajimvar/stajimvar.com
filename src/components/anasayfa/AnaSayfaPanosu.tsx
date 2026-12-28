@@ -1,15 +1,19 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ANASAYFA_PANOSU, ANASAYFA_PANO_ARALIGI } from '../../lib/anasayfa-panosu.mjs';
-import { PANO_BOYUTLARI, panoGorseli } from '../../lib/lcp-gorselleri.mjs';
+import { PANO_BOYUTLARI, PANO_TEL, PANO_TEL_MEDYA, panoGorseli } from '../../lib/lcp-gorselleri.mjs';
+import { useGenisEkran } from '../sosyal/useGenisEkran';
+import { PanoTelefonYazisi } from './PanoTelefonYazisi';
 import { usePanoKaydirma } from '../usePanoKaydirma';
 
 /**
  * Ana sayfa vitrini yerine dönüşümlü pano (19 Aralık 2026, kullanıcı isteği).
  * Rehber panosuyla aynı davranış: 6 sn'de bir yumuşak geçiş; fare üstünde ve
  * klavye odağında duruyor; "hareketi azalt" tercihinde dönmüyor; noktalar ve
- * önceki/sonraki düğmeleri; elle seçimde sayaç baştan. Yalnız geniş ekranda
- * (vitrin `genisEkran`da çiziliyor); telefon değişmedi.
+ * önceki/sonraki düğmeleri; elle seçimde sayaç baştan.
+ *
+ * TELEFONDA (`sm` altı, 28 Aralık 2026) yazı görselde değil HTML'de ve
+ * fotoğraf ayrı dosya (`PANO_TEL`, lib/lcp-gorselleri); davranış aynı.
  */
 const OK_GORUNURLUGU =
   'pointer-events-none opacity-0 group-hover/pano:pointer-events-auto group-hover/pano:opacity-100 group-has-[:focus-visible]/pano:pointer-events-auto group-has-[:focus-visible]/pano:opacity-100';
@@ -19,6 +23,8 @@ type Tik = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => void;
 export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
   const liste = ANASAYFA_PANOSU;
   const adet = liste.length;
+  /* Yalnız erişilebilir ad için: ekranda hangi yazı varsa ad da o olmalı. */
+  const telefon = !useGenisEkran('(min-width: 640px)');
   const [sira, setSira] = React.useState(0);
   const [durdu, setDurdu] = React.useState(false);
 
@@ -87,7 +93,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurdu(false);
       }}
       /*
-        TELEFONDA 20:7 (21 Aralık 2026, kullanıcı isteği: biraz daha yüksek).
+        TABLETTE 20:7 (21 Aralık 2026, kullanıcı isteği: biraz daha yüksek).
         Görsellerde yazı ve düğmeler basılı; 1000 px genişlikteki dosyalarda
         kenara en yakın içerik pano-topluluk'un sağdaki kartları (~974 px).
         20:7 object-cover ile her yandan ~24 px kırpıyor, bu sığan en uzun
@@ -95,7 +101,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
       */
       onTouchStart={() => setDigerleri(true)}
       {...kaydirma}
-      className="relative aspect-[20/7] w-full touch-pan-y overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-[3/1]"
+      className="relative aspect-[20/7] w-full touch-pan-y overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-[3/1] max-sm:aspect-auto max-sm:h-[188px] max-sm:bg-[#10203f]"
     >
       {liste.map((b, i) => {
         const gorunur = i === gorunen;
@@ -109,12 +115,15 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
             aria-hidden={!gorunur}
             tabIndex={gorunur ? 0 : -1}
             aria-roledescription="slide"
-            aria-label={`${i + 1} / ${adet}: ${b.alt}`}
-            className={`absolute inset-0 block transition-opacity duration-700 ease-out outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
+            aria-label={`${i + 1} / ${adet}: ${telefon ? `${b.telBaslik}. ${b.telDugme}` : b.alt}`}
+            /* Telefonda zemin slaytta da: geçişte alttaki afişin yazısı görünmesin. */
+            className={`absolute inset-0 block max-sm:bg-[#10203f] transition-opacity duration-700 ease-out outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
               gorunur ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >
-            {(i === 0 || digerleri) && <picture>
+            {(i === 0 || digerleri) && <picture className={PANO_TEL.gorsel}>
+              <source media={PANO_TEL_MEDYA} type="image/avif" srcSet={g.telAvif} />
+              <source media={PANO_TEL_MEDYA} srcSet={g.telWebp} />
               <source type="image/avif" srcSet={g.avifSrcset} sizes={PANO_BOYUTLARI} />
               <img
                 src={g.webpSrc}
@@ -130,9 +139,10 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
                 decoding={i === 0 ? 'sync' : 'async'}
                 onLoad={() => geldi(i)}
                 onError={() => geldi(i)}
-                className="h-full w-full object-cover"
+                className={`h-full w-full object-cover ${PANO_TEL.img}`}
               />
             </picture>}
+            <PanoTelefonYazisi banner={b} />
           </a>
         );
       })}
@@ -161,10 +171,11 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
       </button>
     </section>
       {/*
-        NOKTALAR (21 Aralık 2026): telefonda görselin ALTINDA — görselin içine
-        çizilmiş düğmelerin üstüne biniyordu; geniş ekranda eskisi gibi üstte.
+        NOKTALAR HER EKRANDA AFİŞİN İÇİNDE (28 Aralık 2026, kullanıcı isteği):
+        telefonda altta duruyor, arama kutusunun üstünde boşluk açıyordu.
+        Afişin yazısı alttan 34 px pay bırakıyor; düğmeye binmiyor.
       */}
-      <div className="mt-2 flex justify-center gap-1 sm:absolute sm:bottom-2 sm:left-1/2 sm:mt-0 sm:-translate-x-1/2 sm:rounded-full sm:bg-black/20 sm:px-1.5">
+      <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 justify-center gap-1 rounded-full bg-black/20 px-1.5">
         {liste.map((b, i) => (
           <button
             key={b.id}
@@ -174,7 +185,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
             aria-current={i === sira ? 'true' : undefined}
             className="grid h-6 w-6 cursor-pointer place-items-center"
           >
-            <span className={`block h-2 rounded-full transition-all ${i === sira ? 'w-5 bg-blue-600 sm:bg-white' : 'w-2 bg-gray-300 sm:bg-white/60'}`} />
+            <span className={`block h-2 rounded-full transition-all ${i === sira ? 'w-5 bg-white' : 'w-2 bg-white/60'}`} />
           </button>
         ))}
       </div>
