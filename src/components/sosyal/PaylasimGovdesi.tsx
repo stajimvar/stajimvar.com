@@ -19,6 +19,8 @@ import { gezinmeKarari, parmakKaymasi, yonuBelirle } from '../../lib/kaydirma-ge
 import { tarihMetni } from '../../lib/tarih.mjs';
 import { useGorselAdresleri } from './useGorselAdresleri';
 import { PaylasimAciklamasi } from './PaylasimAciklamasi';
+import { SoruAlintisi } from './SoruAlintisi';
+import { sorudanAyir } from '../../lib/gunun-sorusu.mjs';
 import { AlanaAc } from './AlanaAc';
 import { useOneCikar } from './OneCikarma';
 
@@ -505,6 +507,7 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
     }
   };
 
+  const yanit = sorudanAyir(paylasim.aciklama);
   const tarih = tarihMetni(paylasim.olusturmaAni);
 
   return (
@@ -604,9 +607,12 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
 
         {gorselDurumu === 'hazir' && toplam === 0 && (
           /* Yazı paylaşımı (19 Aralık 2026): görsel alanında metnin kendisi. */
-          <p className="flex h-full w-full items-center justify-center whitespace-pre-line break-words px-8 text-center text-xl font-semibold leading-relaxed text-white">
-            {paylasim.aciklama ?? 'Bu paylaşımda görsel yok.'}
-          </p>
+          <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-8">
+            <p className="max-w-full whitespace-pre-line break-words text-center text-xl font-semibold leading-relaxed text-white">
+              {yanit?.cevap ?? paylasim.aciklama ?? 'Bu paylaşımda görsel yok.'}
+            </p>
+            {yanit && <SoruAlintisi soru={yanit.soru} className="w-full max-w-md" />}
+          </div>
         )}
 
         {/*

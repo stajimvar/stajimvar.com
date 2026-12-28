@@ -120,7 +120,7 @@ function git(onNavigate: (yol: string) => void, yol: string) {
 
 export const SektorKulupleri: React.FC<{
   onNavigate: (yol: string) => void;
-  /** Şirket ve resmî hesap kulübe katılamıyor; düğme ve davet çizilmiyor. */
+  /** Şirket hesabı kulübe katılamıyor; düğme ve davet çizilmiyor. */
   katilabilirMi?: boolean;
 }> = ({ onNavigate, katilabilirMi = true }) => {
   const [kulupler, setKulupler] = React.useState<AlanToplulugu[] | null>(null);

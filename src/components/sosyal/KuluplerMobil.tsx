@@ -40,7 +40,7 @@ interface Props {
   islemdeki: string | null;
   kurucuMu: (sektorId: string) => boolean;
   onKatil: (topluluk: AlanToplulugu) => void;
-  /** Şirket ve resmî hesapta false: düğme yerine yalnız kulüp bağlantısı. */
+  /** Şirket hesabında false: düğme yerine yalnız kulüp bağlantısı. */
   katilabilirMi: boolean;
   git: (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => void;
   /** Uyarı ve hata cümleleri (boş liste, bölüm eşleşmesi, işlem hatası). */

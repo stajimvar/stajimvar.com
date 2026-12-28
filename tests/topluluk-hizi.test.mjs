@@ -87,7 +87,7 @@ test('sıkı paylaşım kutusu kendi profilinde, yalnız telefonda; Topluluk ak�
   assert.match(kutu, /\{secimlerGorunur && \(\s*<div className="flex items-center gap-1\.5">\s*\{secimler\}\s*\{paylasDugmesi\}/);
   assert.match(kutu, /\{secimlerGorunur && gorunurluk\}/);
   assert.equal(AGIM.match(/^\s+sade$/gm)?.length, 1);
-  assert.match(kutu, /\{acik \? \(\s*<>\s*\{gorunurluk\}/);
+  assert.match(kutu, /\{acik \? \(\s*<>\s*\{alinti && \([\s\S]*?\/>\s*\)\}\s*\{gorunurluk\}/);
   /* 23 Aralık 2026: profil aynı kutuyu kullanıyor, tek örnek; kulüp sayfası eski hâlinde. */
   const profil = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
   assert.match(profil, /siki=\{!genisEkran\}/);

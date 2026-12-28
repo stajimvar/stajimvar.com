@@ -694,9 +694,9 @@ describe('kulüpte paylaşım ve okuma', () => {
         ? { data: [{ profile_id: 'a' }, { profile_id: 'gizli' }, { profile_id: 'b' }], error: null }
         : ad === 'kurucu_uyeler'
           ? { data: [{ profile_id: 'b' }], error: null }
-          : { data: [{ profile_id: 'b', username: 'bb', gorunen_ad: 'B', bolum_etiketi: 'Hukuk' }, { profile_id: 'a', username: 'aa' }], error: null };
+          : { data: [{ profile_id: 'b', username: 'bb', gorunen_ad: 'B', bolum_etiketi: 'Hukuk' }, { profile_id: 'a', username: 'aa', bolum_etiketi: 'Eski bölüm', resmi_mi: true }], error: null };
     const l = await kulupUyeleriGetir('s1', sahte({ tablo }).istemci);
-    expect(l.map((u) => [u.kullaniciAdi, u.bolumEtiketi, u.kurucuMu])).toEqual([['aa', null, false], ['bb', 'Hukuk', true]]);
+    expect(l.map((u) => [u.kullaniciAdi, u.bolumEtiketi, u.resmiMi, u.kurucuMu])).toEqual([['aa', null, true, false], ['bb', 'Hukuk', false, true]]);
     await expect(kulupUyeleriGetir('s1', sahte({ tablo: () => ({ data: null, error: { message: 'x' } }) }).istemci)).rejects.toThrow(/Üyeler alınamadı/);
   });
 
@@ -705,12 +705,12 @@ describe('kulüpte paylaşım ve okuma', () => {
     expect(m.get('s1')).toEqual({ kurucuMuyum: true, kontenjanAcik: false });
   });
 
-  test('kapılar: kulüpte yazmak alan istemiyor; şirket ve resmî hesap katılamıyor, okunmamış profilde düğme yok', () => {
+  test('kapılar: kulüpte yazmak alan istemiyor; şirket katılamıyor, resmî hesap katılıyor, okunmamış profilde düğme yok', () => {
     const p = { kullaniciAdi: 'a', gorunenAd: null, avatarYolu: null, bolumId: null, sektorId: null, yayindaMi: true, sirketId: null, resmiMi: false };
     expect(kulupteYazabilirMi(p)).toBe(true);
     for (const ek of [{ yayindaMi: false }, { kullaniciAdi: null }, { sirketId: 'c' }]) expect(kulupteYazabilirMi({ ...p, ...ek })).toBe(false);
-    expect([kulubeKatilabilirMi('student', p), kulubeKatilabilirMi('student', null), kulubeKatilabilirMi(null, p)]).toEqual([true, true, true]);
-    expect([kulubeKatilabilirMi('company', p), kulubeKatilabilirMi('student', undefined), kulubeKatilabilirMi('student', { ...p, resmiMi: true }), kulubeKatilabilirMi('student', { ...p, sirketId: 'c' })]).toEqual([false, false, false, false]);
+    expect([kulubeKatilabilirMi('student', p), kulubeKatilabilirMi('student', null), kulubeKatilabilirMi(null, p), kulubeKatilabilirMi('student', { ...p, resmiMi: true })]).toEqual([true, true, true, true]);
+    expect([kulubeKatilabilirMi('company', p), kulubeKatilabilirMi('student', undefined), kulubeKatilabilirMi('student', { ...p, sirketId: 'c' })]).toEqual([false, false, false]);
   });
 
   test('tazeleme işareti yalnız kendi kulübünde ve bir kez', () => {

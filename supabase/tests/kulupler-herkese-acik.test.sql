@@ -103,8 +103,31 @@ set local session_replication_role = replica;
 update public.social_profiles set resmi_mi = true where profile_id = 'a3f00002-0000-4000-8000-000000000003';
 set local session_replication_role = origin;
 select kha.kimlik('a3f00002-0000-4000-8000-000000000003');
+/* Resmî hesap her kulübe girer ve paylaşır (20270415010000); rozet almaz. */
+select public.sosyal_topluluga_katil(id) from kha_k;
+select kha.ok((select count(*) from public.sosyal_topluluklar() where uye_miyim) = 2, 'resmi hesap her kulube katiliyor');
+insert into public.posts (id, author_id, aciklama, kitle, kulup_id, durum)
+select 'a3f00002-0000-4000-8000-0000000000a2', 'a3f00002-0000-4000-8000-000000000003', 'hos geldin', 'kulup', id, 'hazir'
+  from kha_k where ad = 'baska';
+select kha.kimlik('a3f00002-0000-4000-8000-000000000002');
+select kha.ok((select count(*) from public.posts where id = 'a3f00002-0000-4000-8000-0000000000a2') = 1,
+              'uye resmi hesabin kulup paylasimini goruyor');
+select kha.kimlik('a3f00002-0000-4000-8000-000000000004');
+select public.sosyal_topluluktan_ayril(id) from kha_k;
+select kha.ok((select count(*) from public.posts where id = 'a3f00002-0000-4000-8000-0000000000a2') = 0,
+              'uye olmayan resmi hesabin kulup paylasimini gormuyor');
+select set_config('role', 'postgres', true);
+select kha.ok((select count(*) from public.kurucu_uyeler
+                where profile_id = 'a3f00002-0000-4000-8000-000000000003') = 0, 'resmi hesaba kurucu rozeti yok');
+
+/* Şirket sayfası hâlâ giremez. */
+set local session_replication_role = replica;
+update public.social_profiles set resmi_mi = false, sirket_id = gen_random_uuid()
+ where profile_id = 'a3f00002-0000-4000-8000-000000000003';
+set local session_replication_role = origin;
+select kha.kimlik('a3f00002-0000-4000-8000-000000000003');
 select kha.reddeder(format('select public.sosyal_topluluga_katil(%L)', id),
-  'Kulüplere yalnız öğrenci profiliyle katılabilirsin.', 'resmi hesap katilamaz') from kha_k where ad = 'kendi';
+  'Kulüplere yalnız öğrenci profiliyle katılabilirsin.', 'sirket sayfasi katilamaz') from kha_k where ad = 'kendi';
 
 select set_config('role', 'postgres', true);
 select kha.ok(not has_function_privilege('anon', 'public.sosyal_topluluga_katil(uuid)', 'execute'),

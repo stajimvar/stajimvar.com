@@ -90,10 +90,13 @@ test('kulüp kuralındaki şikâyetin düğmesi var ve paylaşım türüyle gidi
   assert.match(oku(`${S}KulupPaylasimMenusu.tsx`), /benimMi \? 'Kulüpten kaldır' : 'Şikâyet et'/);
 });
 
-test('bölüm şartı yok: her öğrenci katılabilir, şirket ve resmî hesaba düğme yok', () => {
+test('bölüm şartı yok: her öğrenci katılabilir, resmî hesap da; şirkete düğme yok', () => {
   const oku2 = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
   const sayfa = oku2('src/components/sosyal/TopluluklarSayfasi.tsx');
-  assert.match(sayfa, /const katilabilirMi = !sirketHesabi && benim !== undefined && !benim\?\.resmiMi && !benim\?\.sirketId;/);
+  assert.match(sayfa, /const katilabilirMi = !sirketHesabi && benim !== undefined && !benim\?\.sirketId;/);
+  assert.match(islev('kulupUyeleriGetir'), /ogrenciKimligiGorunurMu\(p\.resmi_mi\)[\s\S]*?resmiMi: p\.resmi_mi === true/);
+  assert.match(oku2('src/components/sosyal/KulupSayfasi.tsx'), /<ResmiTik resmiMi=\{u\.resmiMi\} \/>/);
+  assert.match(oku2('src/components/sosyal/AkisKarti.tsx'), /kulupte \? \(ogrenciKimligiGorunurMu\(paylasim\.yazar\.resmiMi\) \? paylasim\.yazar\.bolumAdi : null\)/);
   assert.match(oku2('src/App.tsx'), /<TopluluklarSayfasi[\s\S]{0,400}?sirketHesabi=\{kabukRolu === 'company'\}/);
   for (const ad of ['TopluluklarSayfasi', 'KulupSayfasi', 'KuluplerMobil', 'SektorKulupleri']) {
     assert.doesNotMatch(oku2(`src/components/sosyal/${ad}.tsx`), /[Bb]ölümüne açık|[Bb]ölümünün (alanı|kulübü)/, ad);

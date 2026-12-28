@@ -9,8 +9,9 @@ import {
   type PaylasimTuru,
 } from '../../lib/queries/sosyal';
 import { FotografPaylasGirisi } from './FotografPaylasGirisi';
+import { SoruAlintisi } from './SoruAlintisi';
 import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
-import { soruyuKutuyaYaz } from '../../lib/haftanin-sorusu.mjs';
+import { cevapSiniri, soruylaBirlestir } from '../../lib/gunun-sorusu.mjs';
 
 /** Kapalı kutunun altındaki kısayollar; kutuyu türü seçilmiş açıyor. */
 const KISAYOLLAR = [
@@ -60,10 +61,12 @@ export const YaziPaylasimKutusu: React.FC<{
    * aynı işi yapıyorlar.
    */
   sade?: boolean;
-  /** Yalnız `sade`de: haftanın sorusu kutuyu bu soruyla açıyor. `no` her basışta değişiyor. */
+  /** Yalnız `sade`de: günün sorusu kutuyu bu soruyu alıntılayarak açıyor. `no` her basışta değişiyor. */
   soruIstegi?: { soru: string; no: number } | null;
 }> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar, sade = false, soruIstegi = null }) => {
   const [metin, setMetin] = React.useState('');
+  /* Alıntılanan soru kutuya YAZILMIYOR: altında kart olarak duruyor, gönderirken ekleniyor. */
+  const [alinti, setAlinti] = React.useState<string | null>(null);
   /* 20 Aralık 2026: tür etiketi yazı paylaşımında da seçilebiliyor (Etkinlik, Soru …). */
   const [tur, setTur] = React.useState<PaylasimTuru | ''>('');
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
@@ -105,9 +108,9 @@ export const YaziPaylasimKutusu: React.FC<{
       onOnKosulEksik();
       return;
     }
-    setMetin((onceki) => soruyuKutuyaYaz(soruIstegi.soru, onceki));
+    setAlinti(soruIstegi.soru);
     setAcildi(true);
-    /* İmleç sorunun altındaki satıra: metin bir sonraki karede yerinde. */
+    /* İmleç yarım kalmış yazının sonuna; kutu bir sonraki karede açılmış oluyor. */
     requestAnimationFrame(() => {
       const kutu = metinRef.current;
       if (!kutu) return;
@@ -118,7 +121,9 @@ export const YaziPaylasimKutusu: React.FC<{
   }, [soruIstegi, hazirMi, paylasabilirMi, onOnKosulEksik]);
 
   const uzunluk = metin.trim().length;
-  const asti = metin.length > YAZI_EN_FAZLA;
+  /* Sunucudaki 280 sınırı soruyu da sayıyor; sayaç cevaba kalan yeri gösteriyor. */
+  const sinir = cevapSiniri(alinti, YAZI_EN_FAZLA);
+  const asti = metin.length > sinir;
 
   const gonder = async (olay: React.FormEvent) => {
     olay.preventDefault();
@@ -131,9 +136,10 @@ export const YaziPaylasimKutusu: React.FC<{
     setGonderiliyor(true);
     setHata(null);
     try {
-      await yaziPaylas({ istemciAnahtari: anahtar.current, metin, kitle: 'profil', kulupId, tur: tur || null });
+      await yaziPaylas({ istemciAnahtari: anahtar.current, metin: soruylaBirlestir(alinti, metin), kitle: 'profil', kulupId, tur: tur || null });
       anahtar.current = crypto.randomUUID();
       setMetin('');
+      setAlinti(null);
       setTur('');
       setAcildi(false);
       onTamamlandi();
@@ -189,7 +195,7 @@ export const YaziPaylasimKutusu: React.FC<{
 
   const sayac = metin.length > 0 && (
     <span aria-live="polite" className={`${sade ? 'text-[13px]' : 'text-xs'} font-semibold ${asti ? 'text-rose-700' : 'text-gray-500'}`}>
-      {metin.length}/{YAZI_EN_FAZLA}
+      {metin.length}/{sinir}
     </span>
   );
 
@@ -203,7 +209,7 @@ export const YaziPaylasimKutusu: React.FC<{
     </button>
   );
 
-  const acik = acildi || metin.length > 0;
+  const acik = acildi || metin.length > 0 || alinti !== null;
   const metinKutusu = (
     <textarea
       ref={metinRef}
@@ -212,7 +218,7 @@ export const YaziPaylasimKutusu: React.FC<{
       onChange={(e) => setMetin(e.target.value)}
       onFocus={() => setAcildi(true)}
       rows={metin || (sade && acik) ? 3 : 1}
-      placeholder={(sade && acik && KISAYOLLAR.find((k) => k.tur === tur)?.yerTutucu) || yerTutucu}
+      placeholder={alinti ? 'Cevabını yaz…' : (sade && acik && KISAYOLLAR.find((k) => k.tur === tur)?.yerTutucu) || yerTutucu}
       className={`block w-full resize-none border border-gray-200 bg-gray-50 px-4 leading-relaxed text-gray-900 placeholder:text-gray-500 focus:bg-white ${
         sade ? `py-2 text-base ${acik ? 'rounded-2xl' : 'rounded-[22px]'}` : siki ? 'rounded-2xl py-2 text-base' : 'rounded-2xl py-3 text-[15px]'
       } ${ODAK_HALKASI}`}
@@ -230,6 +236,16 @@ export const YaziPaylasimKutusu: React.FC<{
           </div>
           {acik ? (
             <>
+              {alinti && (
+                <SoruAlintisi
+                  soru={alinti}
+                  onKaldir={() => {
+                    setAlinti(null);
+                    /* Düğme kalkıyor; odak sayfanın başına düşmesin. */
+                    metinRef.current?.focus();
+                  }}
+                />
+              )}
               {gorunurluk}
               <div className="flex flex-wrap items-center gap-2">
                 {fotograf}

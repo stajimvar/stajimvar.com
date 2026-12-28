@@ -21,6 +21,7 @@ import { KulupKurallari } from './KulupKatilPenceresi';
 import { KulupPaylasimMenusu } from './KulupPaylasimMenusu';
 import { HAP, HAP_BIRINCIL } from './ProfilKimlikKalibi';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
+import { ResmiTik } from './ResmiTik';
 import { ProfilFotografi } from './ProfilFotografi';
 import { PaylasimIzgarasi } from './PaylasimIzgarasi';
 import { useGenisEkran } from './useGenisEkran';
@@ -398,7 +399,10 @@ export const KulupSayfasi: React.FC<{
           <>
             <ProfilFotografi ad={ad} yol={u.avatarYolu} className="h-10 w-10 shrink-0 rounded-full text-sm" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-bold text-gray-900">{ad}</span>
+              <span className="flex min-w-0 items-center gap-1">
+                <span className="truncate text-[15px] font-bold text-gray-900">{ad}</span>
+                <ResmiTik resmiMi={u.resmiMi} />
+              </span>
               {u.bolumEtiketi && <span className="block truncate text-[13px] text-gray-600">{u.bolumEtiketi}</span>}
             </span>
             {u.kurucuMu && (

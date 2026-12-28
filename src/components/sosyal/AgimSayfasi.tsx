@@ -20,12 +20,12 @@ import {
   type PaylasimTuru,
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
-import { HaftaninSorusu } from './HaftaninSorusu';
+import { GununSorusu } from './GununSorusu';
 import { KulupleriKesfet, SeninKulubun, useToplulukKulupleri } from './ToplulukKulupleri';
 import { ToplulukMenusu } from './ToplulukMenusu';
 import { MesajKutusuDugmesi } from '../mesaj/MesajKutusuDugmesi';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
-import { haftaninSorusu } from '../../lib/haftanin-sorusu.mjs';
+import { gununSorusu } from '../../lib/gunun-sorusu.mjs';
 import { BaglantiSeridi, BaglantiSeridiIskeleti } from './BaglantiSeridi';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilFotografi } from './ProfilFotografi';
@@ -70,7 +70,7 @@ import {
  * GENİŞ EKRAN DÜZENİ (28 Aralık 2026, kullanıcı tasarımı)
  * -------------------------------------------------------
  * Solda menü ve "Senin kulübün", ortada kutu, sekmeler ve akış, sağda
- * haftanın sorusu ve tanışabileceğin kişiler. Yan sütunlar yapışkan.
+ * tanışabileceğin kişiler; günün sorusu akışın başında. Yan sütunlar yapışkan.
  */
 
 interface Props {
@@ -196,7 +196,7 @@ export const AgimSayfasi: React.FC<Props> = ({
   /* Liste yalnız telefonda çiziliyor; geniş ekran boşuna istek atmıyor. */
   const takipEttiklerim = useTakipListesi(takipEttiklerimiGetir, Boolean(oturumHazir && kullaniciId && !genisEkran));
   const kulupVerisi = useToplulukKulupleri(Boolean(oturumHazir && kullaniciId));
-  /* Haftanın sorusu kutuyu açıyor; `no` aynı soruya ikinci basışı da ayırt ediyor. */
+  /* Günün sorusu kutuyu açıyor; `no` aynı soruya ikinci basışı da ayırt ediyor. */
   const [soruIstegi, setSoruIstegi] = React.useState<{ soru: string; no: number } | null>(null);
 
   React.useEffect(() => {
@@ -645,9 +645,12 @@ export const AgimSayfasi: React.FC<Props> = ({
   const kulupSirasi = genisEkran ? 0 : 4;
   const kuluplerAkista = gosterilenAkis.length > kulupSirasi;
   const kulupSatiri = durum === 'hazir' && <KulupleriKesfet veri={kulupVerisi} onNavigate={onNavigate} />;
-  const soru = haftaninSorusu();
-  const soruKarti = (
-    <HaftaninSorusu soru={soru} kisa={!genisEkran} onCevapla={() => setSoruIstegi((o) => ({ soru, no: (o?.no ?? 0) + 1 }))} />
+  /* Yalnız "Tümü"nde: tür süzgeci seçiliyken soru o türden bir paylaşım gibi görünürdü. */
+  const soru = gununSorusu();
+  const soruKarti = bolum === 'akis' && !turSuzgeci && (
+    <div className="pb-3 sm:pb-4">
+      <GununSorusu soru={soru} onProfilAc={profilAc} onCevapla={() => setSoruIstegi((o) => ({ soru, no: (o?.no ?? 0) + 1 }))} />
+    </div>
   );
 
   const kesifBlogu = kesif.length > 0 ? (
@@ -793,13 +796,13 @@ export const AgimSayfasi: React.FC<Props> = ({
       <div className={`mx-auto w-full ${SAYFA_GENISLIGI} gap-6 px-0 lg:flex lg:items-start lg:px-8 lg:pt-6 xl:px-10`}>
         {/*
           YAN SÜTUNLAR YAPIŞKAN (88 = üst çubuk 72 + 16 aralık): akış uzarken
-          menü ve haftanın sorusu elinin altında kalıyor. 1024'te ikisi de
+          menü ve kişi önerileri elinin altında kalıyor. 1024'te ikisi de
           daralıyor; eski 260 + 320'de orta sütuna 332 piksel kalıyordu.
         */}
         {genisEkran && (
           <aside aria-label="Topluluk menüsü" className="sticky top-[88px] w-[220px] shrink-0 space-y-4 xl:w-[260px]">
             <ToplulukMenusu bolum={bolum} onNavigate={onNavigate} />
-            {!benim?.resmiMi && !benim?.sirketId && <SeninKulubun veri={kulupVerisi} onNavigate={onNavigate} />}
+            {!benim?.sirketId && <SeninKulubun veri={kulupVerisi} onNavigate={onNavigate} />}
           </aside>
         )}
 
@@ -847,7 +850,7 @@ export const AgimSayfasi: React.FC<Props> = ({
             )}
           </div>
           {/*
-            PAYLAŞIM KUTUSU TEK ÖRNEK: haftanın sorusu bu kutuyu açıyor; telefon
+            PAYLAŞIM KUTUSU TEK ÖRNEK: günün sorusu bu kutuyu açıyor; telefon
             ve geniş ekran için iki kopya olsaydı soru gizli olana da yazılırdı.
             Üyeler ve Keşfet'te geniş ekranda yok (oralar liste), telefonda
             eskiden beri var.
@@ -874,7 +877,6 @@ export const AgimSayfasi: React.FC<Props> = ({
               />
             </div>
           )}
-          {!genisEkran && bolum === 'akis' && <div className="bg-gray-50 pb-3">{soruKarti}</div>}
           {bolum === 'kesfet' ? (
             <div className="pb-6">
               {kullaniciId && <IliskiliAlanlarKesfi veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
@@ -924,7 +926,11 @@ export const AgimSayfasi: React.FC<Props> = ({
                 </div>
               )}
               {/* Telefonda beyaz kartların zemini; geniş ekranda sayfanın kendi grisi. */}
-              <div className="max-lg:bg-gray-50 max-lg:pt-3">{akisGovdesi}</div>
+              <div className="max-lg:bg-gray-50 max-lg:pt-3">
+                {/* Akış yüklenirken, boşken ve alınamadığında da burada. */}
+                {soruKarti}
+                {akisGovdesi}
+              </div>
             </>
           )}
           {takipBlogu}
@@ -934,11 +940,12 @@ export const AgimSayfasi: React.FC<Props> = ({
         {/*
           28 Aralık 2026 (kullanıcı tasarımı): kulüpler, takip ettiğin
           şirketler, yeni ilanlar ve rehberler sağ sütundan kalktı.
-          Haftanın sorusu yalnız akışta: açtığı kutu orada.
+          Günün sorusu da akışa taşındı. Alanı olmayan hesapta (resmî hesap,
+          şirket) öneri yok; boş sütun yer tutmasın diye hiç çizilmiyor.
         */}
-        {genisEkran && (
-          <aside aria-label="Haftanın sorusu ve kişi önerileri" className="sticky top-[88px] w-[280px] shrink-0 space-y-4 xl:w-[320px]">
-            {bolum === 'akis' && soruKarti}
+        {genisEkran && (alanVerisi.durum === 'yukleniyor' || (alanVerisi.durum === 'hazir' && alanVerisi.alan)) && (
+          <aside aria-label="Kişi önerileri" className="sticky top-[88px] w-[280px] shrink-0 space-y-4 xl:w-[320px]">
+            {alanVerisi.durum === 'yukleniyor' && <div aria-hidden className="h-64 animate-pulse rounded-2xl bg-gray-100" />}
             <TaniyorOlabilecegin veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />
           </aside>
         )}

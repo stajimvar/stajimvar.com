@@ -363,7 +363,7 @@ export function PaylasimKarti({
   const zaman = paylasimZamani(paylasim.olusturmaAni);
   /* Kulüpte alan zaten kulübün kendisi; altında bölüm yazıyor (web). */
   const kulupte = paylasim.kitle === 'kulup';
-  const altSatir = [paylasim.resmiMi ? null : kulupte ? paylasim.yazar.bolumAdi : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), zaman].filter(Boolean).join(' · ');
+  const altSatir = [paylasim.resmiMi ? null : kulupte ? (paylasim.yazar.resmiMi ? null : paylasim.yazar.bolumAdi) : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), zaman].filter(Boolean).join(' · ');
   const tur = PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket;
   const hedef = yazarHedefi(benimMi, paylasim.yazar.kullaniciAdi);
   const yazaraGit = hedef && yazarBaglantisi

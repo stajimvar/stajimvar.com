@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -594,15 +595,18 @@ function UyeSatiri({ uye, benimMi, ilk, son }: { uye: KulupUyesi; benimMi: boole
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={[ad, uye.bolumEtiketi, uye.kurucuMu ? 'Kurucu Üye' : null, benimMi ? 'profilin' : 'profilini aç'].filter(Boolean).join(', ')}
+      accessibilityLabel={[ad, uye.resmiMi ? 'doğrulanmış hesap' : null, uye.bolumEtiketi, uye.kurucuMu ? 'Kurucu Üye' : null, benimMi ? 'profilin' : 'profilini aç'].filter(Boolean).join(', ')}
       onPress={() => (hedef?.tur === 'kisi' ? router.push({ pathname: '/kisi/[kullaniciAdi]', params: { kullaniciAdi: hedef.kullaniciAdi } }) : router.navigate('/profil'))}
       style={({ pressed }) => [s.uye, ilk && s.uyeIlk, son && s.uyeSon, pressed && s.basili]}
     >
       <KarsiGorseli ad={ad} logo={null} yol={uye.avatarYolu} boyut={40} />
       <View style={s.esnek}>
-        <Text style={s.uyeAdi} numberOfLines={1}>
-          {ad}
-        </Text>
+        <View style={s.uyeAdSatiri}>
+          <Text style={s.uyeAdi} numberOfLines={1}>
+            {ad}
+          </Text>
+          {uye.resmiMi ? <Ionicons name="checkmark-circle" size={16} color={renk.vurgu} accessibilityLabel="Doğrulanmış hesap" /> : null}
+        </View>
         {uye.bolumEtiketi ? (
           <Text style={s.uyeBolumu} numberOfLines={1}>
             {uye.bolumEtiketi}
@@ -713,7 +717,8 @@ const s = StyleSheet.create({
   uye: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: bosluk.m, paddingHorizontal: bosluk.l, paddingVertical: bosluk.m, backgroundColor: renk.yuzey, borderWidth: 1, borderTopWidth: 0, borderColor: renk.griKenar },
   uyeIlk: { borderTopWidth: 1, borderTopLeftRadius: kose.l, borderTopRightRadius: kose.l },
   uyeSon: { borderBottomLeftRadius: kose.l, borderBottomRightRadius: kose.l },
-  uyeAdi: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: renk.metin },
+  uyeAdSatiri: { flexDirection: 'row', alignItems: 'center', gap: bosluk.xs },
+  uyeAdi: { flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: '700', color: renk.metin },
   uyeBolumu: { fontSize: 13, lineHeight: 18, color: renk.ikincil },
   kurucuRozeti: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 2, borderRadius: kose.tam, backgroundColor: '#FFFBEB' },
   kurucuRozetiMetni: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: KURUCU_METNI },
