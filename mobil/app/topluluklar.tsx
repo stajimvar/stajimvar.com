@@ -188,18 +188,22 @@ function Kulupler({ kullaniciId, rol }: { kullaniciId: string; rol: string | nul
         ListHeaderComponent={
           <View style={s.bas}>
             <View style={s.karsilama}>
-              <Image source={{ uri: kulupGorselAdresi('afis-800') }} resizeMode="cover" style={s.afis} accessible={false} />
-              {/* Fotoğrafın sol kenarını zemine eritiyor; yazı düz zeminde kalıyor. */}
-              <View style={s.eritme} pointerEvents="none" />
-              <View style={s.karsilamaMetni}>
-                <View style={s.rozet}>
-                  <Simge ad="users" boyut={14} renk={renk.vurguKoyu} />
-                  <Text style={s.rozetMetni}>StajımVar Kulüpleri</Text>
+              <View>
+                {/* Fotoğraf yalnız yazı satırının boyunda: kişisel satırlar da arkasında kalsaydı büyüyüp yüzleri kesiyordu. */}
+                <View style={s.afis} pointerEvents="none">
+                  <Image source={{ uri: kulupGorselAdresi('afis-800') }} style={s.afisResmi} accessible={false} />
+                  <View style={s.eritme} />
                 </View>
-                <Text style={s.karsilamaBasligi} accessibilityRole="header">
-                  Aynı ilgiyi paylaşan öğrencilerle bir araya gel
-                </Text>
-                <Text style={s.karsilamaAlt}>İstediğin kulüplere katıl, deneyimini paylaş, sorularını sor.</Text>
+                <View style={s.karsilamaMetni}>
+                  <View style={s.rozet}>
+                    <Simge ad="users" boyut={14} renk={renk.vurguKoyu} />
+                    <Text style={s.rozetMetni}>StajımVar Kulüpleri</Text>
+                  </View>
+                  <Text style={s.karsilamaBasligi} accessibilityRole="header">
+                    Aynı ilgiyi paylaşan öğrencilerle bir araya gel
+                  </Text>
+                  <Text style={s.karsilamaAlt}>İstediğin kulüplere katıl, deneyimini paylaş, sorularını sor.</Text>
+                </View>
               </View>
               <View style={s.kisisel}>
                 {kisisel.map((k) => (
@@ -370,11 +374,15 @@ const s = StyleSheet.create({
 
   karsilama: {
     overflow: 'hidden', borderRadius: kose.l, borderWidth: 1, borderColor: renk.vurguKenar,
-    backgroundColor: renk.vurguZemin, backgroundImage: 'linear-gradient(to bottom right, #EFF6FF, #FFFFFF, #FFFFFF)',
+    backgroundColor: renk.vurguZemin, backgroundImage: 'linear-gradient(to bottom right, #EFF6FF 0%, #FFFFFF 28%)',
   },
-  afis: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '42%', height: '100%' },
-  eritme: { position: 'absolute', top: 0, bottom: 0, right: '22%', width: '24%', backgroundImage: 'linear-gradient(to right, #FFFFFF, rgba(255,255,255,0.8), rgba(255,255,255,0))' },
-  karsilamaMetni: { width: '64%', paddingLeft: bosluk.l, paddingRight: bosluk.s, paddingTop: bosluk.l, paddingBottom: bosluk.m },
+  /* Zemin fotoğrafın başladığı yerde tam beyaz olmalı; değilse eritmenin beyazı dikey bir çizgi bırakıyor. */
+  afis: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '38%', overflow: 'hidden', backgroundColor: '#FFFFFF' },
+  /* RN'de object-position yok. Afişin %74'ü (ortadaki yüz) kutunun ortasına geliyor; ortalı `cover` iki yüzü de kesiyordu. */
+  afisResmi: { position: 'absolute', top: 0, bottom: 0, left: '50%', aspectRatio: 800 / 162, transform: [{ translateX: '-74%' }] },
+  eritme: { position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%', backgroundImage: 'linear-gradient(to right, #FFFFFF 0%, rgba(255,255,255,0.75) 40%, rgba(255,255,255,0) 100%)' },
+  /* Fotoğraf %62'den başlıyor; yazı kutusu tam orada bitiyor, üstüne binmiyor. */
+  karsilamaMetni: { width: '62%', paddingLeft: bosluk.l, paddingTop: bosluk.l, paddingBottom: bosluk.m, paddingRight: 0 },
   rozet: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: kose.tam, backgroundColor: renk.vurguKenar },
   rozetMetni: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: renk.vurguKoyu },
   karsilamaBasligi: { marginTop: bosluk.s, fontSize: 19, lineHeight: 24, fontWeight: '800', color: renk.metin },
