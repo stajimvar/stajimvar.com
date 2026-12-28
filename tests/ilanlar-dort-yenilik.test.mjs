@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { BAKILAN_ANAHTARI, EN_COK_BAKILAN, bakilanDeposuKur, bakilanlariCoz } from '../src/lib/bakilan-ilanlar.mjs';
 import { benzerIlanlar } from '../src/lib/benzer-ilanlar.mjs';
 import { ilanSecimiKur, secimKaydiEkle, secimKaydiOku } from '../src/lib/ilan-secimi.mjs';
-import { SUZGEC_DONUSU_OMRU_MS, saklananSuzgecleriAl, suzgecleriSakla } from '../src/lib/suzgec-donusu.mjs';
+import { SUZGEC_DONUSU_OMRU_MS, saklananSuzgecleriAl, suzgecleriSakla, gecmistekiSuzgecler, suzgecleriGecmiseYaz } from '../src/lib/suzgec-donusu.mjs';
 
 const oku = (yol) => readFileSync(new URL(`../${yol}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const gorunum = oku('src/components/MatchedInternshipsView.tsx');
@@ -123,4 +123,13 @@ test('daha fazla filtre: gizli grupta seçim varsa sayısı düğmede', () => {
   assert.match(gorunum, /aria-expanded=\{dahaFazlaFiltre\}/);
   assert.match(gorunum, /!dahaFazlaFiltre && gizliSecimSayisi > 0 && ` \(\$\{gizliSecimSayisi\} seçili\)`/);
   assert.match(gorunum, /useState\(gizliSecimSayisi > 0\)/);
+});
+
+test('ilandan geri dönüş: süzgeçler listenin geçmiş kaydında, öteki durum korunuyor', () => {
+  const gecmis = { state: { listeAdimi: 2 }, replaceState(s) { this.state = s; } };
+  assert.deepEqual(gecmistekiSuzgecler(() => gecmis), {});
+  suzgecleriGecmiseYaz({ selectedCity: 'Bursa' }, () => gecmis);
+  assert.deepEqual(gecmis.state, { listeAdimi: 2, ilanSuzgecleri: { selectedCity: 'Bursa' } });
+  assert.equal(gecmistekiSuzgecler(() => gecmis).selectedCity, 'Bursa');
+  assert.deepEqual(gecmistekiSuzgecler(() => null), {});
 });

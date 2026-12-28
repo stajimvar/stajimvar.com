@@ -142,7 +142,7 @@ import { SirketSeridi, type IlanBolgesi } from './SirketSeridi';
 import { MobilIlanGirisi, MobilIlanSeridi } from './MobilIlanUstu';
 import { basvurulduMu } from '../lib/ilan-kart-etiketleri.mjs';
 import { useDisBasvurular } from '../lib/dis-basvurular';
-import { saklananSuzgecleriAl, suzgecleriSakla } from '../lib/suzgec-donusu.mjs';
+import { gecmistekiSuzgecler, saklananSuzgecleriAl, suzgecleriGecmiseYaz, suzgecleriSakla } from '../lib/suzgec-donusu.mjs';
 import { fetchOnayliSirketler } from '../lib/queries/anasayfa';
 import { ListingLogo } from './ListingLogo';
 import { listingSlug } from '../lib/slug';
@@ -407,7 +407,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   applications,
   subTab = 'all',
   onSubTabChange,
-  onViewDetails,
+  onViewDetails: ilaniAc,
   onQuickApply,
   kendiSirketId,
   onGoToProfile,
@@ -521,13 +521,16 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     () => (typeof window === 'undefined' ? null : adresTenFiltreler(window.location.search)),
     [],
   );
+  /* İlandan geri dönülünce listenin kendi geçmiş kaydındaki seçimler; adresten yeni oldukları için önce. */
+  const [gecmisten] = useState(() => gecmistekiSuzgecler());
   const [selectedCity, setSelectedCity] = useState<string>(() =>
-    adrestekiFiltre && adrestekiFiltre.city && adrestekiFiltre.city !== 'all' ? adrestekiFiltre.city : 'all',
+    gecmisten.selectedCity ??
+    (adrestekiFiltre && adrestekiFiltre.city && adrestekiFiltre.city !== 'all' ? adrestekiFiltre.city : 'all'),
   );
-  const [onlyVoluntary, setOnlyVoluntary] = useState<boolean>(() => adrestekiFiltre?.voluntary === true);
+  const [onlyVoluntary, setOnlyVoluntary] = useState<boolean>(() => gecmisten.onlyVoluntary ?? adrestekiFiltre?.voluntary === true);
   /* Dönem yalnız kaynakta açıkça yazıyor ve hâlâ açıksa süzülebiliyor (lib/staj-turu acikDonem). */
   const [donem, setDonem] = useState<string>(() =>
-    typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('donem') ?? '').trim(),
+    gecmisten.donem ?? (typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('donem') ?? '').trim()),
   );
   /*
     Calisma tercihi COKLU secim oldu.
@@ -537,7 +540,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     Oysa "uzaktan VEYA hibrit olsun, ofise gitmeyeyim" gercek bir istek.
     Bos dizi = hicbir sinirlama.
   */
-  const [workTypes, setWorkTypes] = useState<string[]>([]);
+  const [workTypes, setWorkTypes] = useState<string[]>(gecmisten.workTypes ?? []);
 
   /*
     YURTDIŞI — ÜLKESİ BİLİNEN VE TÜRKİYE OLMAYAN İLANLAR
@@ -576,16 +579,16 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   }, []);
 
   /** Tarih araligi: ilanin eklenme zamanina gore. */
-  const [dateRange, setDateRange] = useState<'all' | '1' | '3' | '7' | '30'>('all');
+  const [dateRange, setDateRange] = useState<'all' | '1' | '3' | '7' | '30'>(gecmisten.dateRange ?? 'all');
   /*
     SON BAŞVURU TARİHİ (22 Aralık 2026, /staj-ilanlari masaüstü): ilanın
     `applicationDeadline` alanından, istemcide. Seçici yalnız geniş ekranda;
     orada katalog zaten tamamen yükleniyor, yeni bir sunucu sorgusu yok.
   */
-  const [sonBasvuruSecimi, setSonBasvuruSecimi] = useState<'all' | '7' | '30' | 'yok'>('all');
+  const [sonBasvuruSecimi, setSonBasvuruSecimi] = useState<'all' | '7' | '30' | 'yok'>(gecmisten.sonBasvuruSecimi ?? 'all');
 
   /** Secili sirketler. Bos dizi = hepsi. */
-  const [selectedCompanies, setSelectedCompanies] = useState<string[]>([]);
+  const [selectedCompanies, setSelectedCompanies] = useState<string[]>(gecmisten.selectedCompanies ?? []);
   const [companySearch, setCompanySearch] = useState('');
 
   /*
@@ -600,7 +603,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     şeridinin bölgesi ve dışarıdan gelen `?bolum=` var. Tek başına alanı
     adrese yazmak panelde iki ayrı davranış demekti.
   */
-  const [seciliAlanlar, setSeciliAlanlar] = useState<string[]>([]);
+  const [seciliAlanlar, setSeciliAlanlar] = useState<string[]>(gecmisten.seciliAlanlar ?? []);
   /*
     Alan ADLARI ayrı bir istekle geliyor: ilan yalnız id taşıyor. Gelene
     kadar ya da istek düşerse `null` kalıyor ve blok hiç çizilmiyor —
@@ -668,8 +671,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   /* Sağda seçili ilan (IlanYanAyrinti) ancak bu genişlikte sığıyor: 240 + 430 + en az ~490 px. */
   const cokGenisEkran = useCokGenisEkran();
   const panelGorunur = filtreAcik || genisEkran;
-  const [onlyMandatory, setOnlyMandatory] = useState<boolean>(() => adrestekiFiltre?.mandatory === true);
-  const [onlyPaid, setOnlyPaid] = useState<boolean>(false);
+  const [onlyMandatory, setOnlyMandatory] = useState<boolean>(() => gecmisten.onlyMandatory ?? adrestekiFiltre?.mandatory === true);
+  const [onlyPaid, setOnlyPaid] = useState<boolean>(gecmisten.onlyPaid ?? false);
   /*
     İLAN TÜRÜ SÜZGECİ — VARSAYILAN SEÇİM YOK
 
@@ -684,8 +687,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     kendi adıyla ("Yönetici adayı (MT)", "Sınıflandırılmadı"); kanıtsız
     kayda "staj" denmiyor.
   */
-  const [ilanTipleri, setIlanTipleri] = useState<string[]>([]);
-  const [minMatchScore, setMinMatchScore] = useState<number>(0);
+  const [ilanTipleri, setIlanTipleri] = useState<string[]>(gecmisten.ilanTipleri ?? []);
+  const [minMatchScore, setMinMatchScore] = useState<number>(gecmisten.minMatchScore ?? 0);
   /*
     SIRALAMA (1 Kasım 2026): listenin üstündeki seçici; dört seçenek,
     varsayılan "En yeni". Kurallar lib/ilan-siralama.mjs'te.
@@ -700,7 +703,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     dizinlenebilir kopya sayfalar açardı; canonical ve süzgeç adresleri
     olduğu gibi kalıyor.
   */
-  const [sortBy, setSortBy] = useState<SiralamaDegeri>(VARSAYILAN_SIRALAMA);
+  const [sortBy, setSortBy] = useState<SiralamaDegeri>(gecmisten.sortBy ?? VARSAYILAN_SIRALAMA);
   const siralamaCubuguRef = useRef<HTMLDivElement>(null);
   /*
     Sıralama değişince listenin başına: kişi aşağıdaysa yeni sıranın
@@ -822,7 +825,24 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     `uygunluk` null: profilde ne bölüm ne şehir var, uygunluk söylenemiyor.
     Yalnız girişli öğrenciye; çıkış yapılınca seçim kendiliğinden düşüyor.
   */
-  const [uygunSecili, setUygunSecili] = useState(false);
+  const [uygunSecili, setUygunSecili] = useState<boolean>(gecmisten.uygunSecili ?? false);
+
+  const gecmiseYaz = () =>
+    suzgecleriGecmiseYaz({
+      selectedCity, workTypes, dateRange, sonBasvuruSecimi, selectedCompanies, seciliAlanlar, ilanTipleri,
+      onlyMandatory, onlyVoluntary, donem, onlyPaid, minMatchScore, sortBy, uygunSecili,
+    });
+  useEffect(
+    gecmiseYaz,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedCity, workTypes, dateRange, sonBasvuruSecimi, selectedCompanies, seciliAlanlar, ilanTipleri,
+      onlyMandatory, onlyVoluntary, donem, onlyPaid, minMatchScore, sortBy, uygunSecili],
+  );
+  /* Aynı sayfadayken menüden açılan yeni kayıt boş olabilir; ilana geçmeden bir kez daha yazılıyor. */
+  const onViewDetails: typeof ilaniAc = (ilan, eslesme) => {
+    gecmiseYaz();
+    ilaniAc(ilan, eslesme);
+  };
   const uygunHapiVar = Boolean(giris && student?.id && !kendiSirketId);
   const uygunAcik = uygunHapiVar && uygunSecili;
   const uygunluk = useMemo(() => {

@@ -55,6 +55,29 @@ export function panoIlkGorselHtml(banner) {
 /** Rehber kapaklarının önbellek sürümü (RehberKartlari). */
 export const REHBER_KAPAK_SURUMU = 'rehber-fotograf-20260907-tam';
 
+/**
+ * Kapak dosyası OLMAYAN rehberler: istek hiç atılmıyor (kart ve satır her
+ * açılışta 404 alıyordu). Liste elle ama tests/rehber-ilk-gorsel diskle
+ * karşılaştırıyor; kapak eklenince ya da kapaksız rehber yazılınca düşüyor.
+ */
+const KAPAKSIZ_REHBERLER = new Set([
+  'bolum-bolum-staj-rehberi',
+  'isletmede-mesleki-egitim',
+  'sahte-staj-ilanlari',
+  'staj-kabul-yazisi',
+  'staj-programi-secim-asamalari',
+  'staj-sigortasi-emeklilige-sayilir-mi',
+  'staj-teklifi-kabul-ve-ret',
+  'stajda-is-yeri-iletisimi',
+  'stajda-yapay-zeka-kullanimi',
+  'stajin-ilk-haftasi',
+  'ulusal-staj-programi',
+  'yaz-staji-ne-zaman-basvurulur',
+]);
+
+/** @param {string} slug */
+export const rehberKapagiVarMi = (slug) => !KAPAKSIZ_REHBERLER.has(slug);
+
 /** @param {string} slug @param {'avif'|'webp'} bicim */
 export const rehberKapagi = (slug, bicim) =>
   `/rehber-gorselleri/${slug}.${bicim}?v=${REHBER_KAPAK_SURUMU}`;

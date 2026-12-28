@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import sharp from 'sharp';
 import { sayfaHtml } from '../src/lib/seo/sayfa-html.mjs';
-import { rehberBannerGorseli, rehberKapagi, rehberKapagiKucuk } from '../src/lib/lcp-gorselleri.mjs';
+import { rehberBannerGorseli, rehberKapagi, rehberKapagiKucuk, rehberKapagiVarMi } from '../src/lib/lcp-gorselleri.mjs';
 import { gosterilecekBannerlar } from '../src/lib/rehber-bannerlari.mjs';
 
 const oku = (yol) => readFileSync(new URL(`../${yol}`, import.meta.url), 'utf8');
@@ -50,5 +50,18 @@ test('her kapağın 640 piksellik kopyası var ve büyüğünden hafif', async (
     const veri = readFileSync(kucuk);
     assert.equal((await sharp(veri).metadata()).width, 640);
     assert.ok(veri.length < readFileSync(new URL(`${slug}.avif`, kok)).length, `${slug}: küçük kopya büyük`);
+  }
+});
+
+test('kapak listesi diskle aynı: dosyası olmayan rehber için istek yok', () => {
+  const kaynak = [...readdirSync(new URL('../src/data/rehber-yazilari', import.meta.url))]
+    .map((d) => oku(`src/data/rehber-yazilari/${d}`))
+    .join('\n');
+  const sluglar = [...new Set([...kaynak.matchAll(/^\s+slug: '([a-z0-9-]+)'/gm)].map((m) => m[1]))];
+  assert.ok(sluglar.length > 50);
+  for (const slug of sluglar) {
+    for (const yol of [`${slug}.avif`, `${slug}.webp`, `kucuk/${slug}.avif`]) {
+      assert.equal(existsSync(new URL(`../public/rehber-gorselleri/${yol}`, import.meta.url)), rehberKapagiVarMi(slug), yol);
+    }
   }
 });

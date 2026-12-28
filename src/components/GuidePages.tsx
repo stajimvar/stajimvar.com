@@ -29,6 +29,7 @@ import { ARACLAR } from './AraclarListesi';
 import { SAYFA_GENISLIGI } from '../lib/duzen';
 import { RehberMerkezi as RehberMerkeziBilesen } from './RehberMerkezi';
 import { IsverenRehberi } from '../sirket/IsverenRehberi';
+import { rehberKapagiVarMi } from '../lib/lcp-gorselleri.mjs';
 import { RehberIzgarasi, RehberKapagi, RehberKarti } from './RehberKartlari';
 import { gecmiseYaz } from '../lib/rehber-gecmis.mjs';
 import { rehberOkunduBildir } from '../lib/rehber-veri';
@@ -469,8 +470,10 @@ export const RehberBaglantilari: React.FC<{
  */
 const RehberGirisi: React.FC<{ rehber: Rehber; bolumSayisi: number }> = ({ rehber, bolumSayisi }) => {
   const adimlar = rehber.adimlar ?? [];
+  /* Kapağı olmayan rehberde boş kutu ve "Temsili görsel" yazısı çizilmiyor; başlık tam genişlik. */
+  const kapakVar = rehberKapagiVarMi(rehber.slug);
   return (
-    <header className="mt-2 grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-12 lg:gap-y-6">
+    <header className={`mt-2 grid gap-4 lg:gap-x-12 lg:gap-y-6 ${kapakVar ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : ''}`}>
       <div className={`space-y-2 lg:col-start-1 lg:row-start-1 ${adimlar.length > 0 ? 'lg:self-end' : 'lg:self-center'}`}>
         <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-blue-700">
           {konuEtiketi(rehber.konu)}
@@ -496,12 +499,14 @@ const RehberGirisi: React.FC<{ rehber: Rehber; bolumSayisi: number }> = ({ rehbe
           )}
         </p>
       </div>
+      {kapakVar && (
       <figure className={`relative m-0 overflow-hidden rounded-2xl bg-gray-100 lg:col-start-2 lg:row-start-1 lg:self-center [&_img]:aspect-video [&_img]:h-auto ${adimlar.length > 0 ? 'lg:row-span-2' : ''}`}>
         <RehberKapagi slug={rehber.slug} oncelikli />
         <figcaption className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
           Temsili görsel
         </figcaption>
       </figure>
+      )}
       {adimlar.length > 0 && (
       <nav aria-label="Adımlar" className="lg:col-start-1 lg:row-start-2 lg:self-start">
         <ol className="grid grid-cols-2 gap-2">
