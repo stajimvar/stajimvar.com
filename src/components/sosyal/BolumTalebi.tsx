@@ -165,7 +165,7 @@ export const BolumTalebi: React.FC<TalepProps> = ({ kip, kullaniciId, bolum, onG
   const aciklamaMetni =
     kip === 'bolum-yok'
       ? 'Katalog Türkiye’deki bütün bölümleri kapsamıyor. Bölümünü yazarsan yönetim kuyruğuna düşer; kataloğa eklenip eklenmeyeceğine orada karar verilir.'
-      : 'Bu bölüm katalogda var ama hangi alan grubuna bağlanacağı henüz tanımlı değil. Eşleme tanımlanmadan bu bölümle gruba katılım açılmıyor.';
+      : 'Bu bölüm katalogda var ama hangi alan grubuna bağlanacağı henüz tanımlı değil. Eşleme tanımlanana kadar alanındakilerin paylaşımları gelmez; kulüplere yine katılabilirsin.';
 
   return (
     <div className="space-y-4">
@@ -210,8 +210,8 @@ export const BolumTalebi: React.FC<TalepProps> = ({ kip, kullaniciId, bolum, onG
         >
           <p className="text-sm font-bold">{DURUM_CUMLESI[mevcut.durum] ?? 'Talebin kayıtlı.'}</p>
           <p className="text-xs leading-relaxed">
-            Talep açmak alan grubuna erişim vermiyor; erişim ancak bölümünün alanı
-            tanımlandığında ve gruba katılmayı seçtiğinde açılıyor.
+            Talep açmak alanını hemen tanımlamıyor. Kulüplere katılmak için bunu
+            beklemen gerekmiyor.
           </p>
           {tarihMetni(mevcut.olusturmaAni) && (
             <p className="text-xs">Gönderildiği tarih: {tarihMetni(mevcut.olusturmaAni)}</p>

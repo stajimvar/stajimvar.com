@@ -24,25 +24,25 @@ test('lg altında mobil yerleşim çiziliyor; masaüstü afişi ve ızgarası ye
 
 test('faydalar yalnız sitede olan özellikler: etkinlik ve proje vaadi yok', () => {
   assert.doesNotMatch(MOBIL, /[Ee]tkinlik|[Pp]roje/);
-  assert.match(MOBIL, /Alanından öğrencilerle tanış/);
+  assert.match(MOBIL, /Öğrencilerle tanış/);
   assert.match(MOBIL, /Deneyim ve soru paylaş/);
-  assert.match(MOBIL, /Alanındaki ilanları gör/);
+  assert.match(MOBIL, /Sektörün ilanlarını gör/);
 });
 
-test('sayı uydurulmuyor: üye sayısı yalnız sunucu verdiğinde, paylaşım sayısı yok', () => {
-  assert.match(MOBIL, /topluluk\.uyeSayisi !== null &&/);
+test('üye sayısı ve paylaşım sayısı yok', () => {
+  assert.doesNotMatch(MOBIL, /uyeSayisi/);
   assert.doesNotMatch(MOBIL, /paylaşım<|paylasimSayisi/i);
 });
 
-test('kart eylemi: üyede Kulübe Git, bölüme açıkta Kulübe Katıl, ötekinde Kulübü Keşfet', () => {
+test('kart eylemi: üyede Kulübe Git, katılabilene Kulübe Katıl, şirket/resmî hesapta Kulübü Keşfet', () => {
   assert.match(MOBIL, /'Kulübe Katıl'/);
   assert.match(MOBIL, /Kulübe Git/);
   assert.match(MOBIL, /Kulübü Keşfet/);
   assert.match(MOBIL, /onClick=\{\(\) => onKatil\(t\)\}/);
 });
 
-test('24 kulübün kısa açıklaması var; yeni kulüp genel cümle alıyor', () => {
+test('33 kulübün kısa açıklaması var; yeni kulüp genel cümle alıyor', () => {
   for (const s of KULUP_GORSELI_OLANLAR) assert.ok(KULUP_ACIKLAMALARI[s], s);
-  assert.equal(Object.keys(KULUP_ACIKLAMALARI).length, 24);
+  assert.equal(Object.keys(KULUP_ACIKLAMALARI).length, 33);
   assert.equal(kulupAciklamasi('yeni-alan', 'Yeni Alan'), 'Yeni Alan alanına ilgi duyan öğrenciler.');
 });

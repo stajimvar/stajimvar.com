@@ -1,11 +1,12 @@
 /**
- * SEKTÖR KULÜBÜ KATEGORİLERİ (19 Aralık 2026, Tüm Kulüpler sayfası tasarımı)
+ * KULÜP KATEGORİLERİ (19 Aralık 2026, Tüm Kulüpler sayfası tasarımı)
  *
  * 24 aktif sektör (canlıda ölçüldü) süzgeç için yedi kümeye ayrılıyor.
  * Küme yalnız GEZİNME etiketi: üyelik, uygunluk ve görünürlük kuralına
  * hiçbir etkisi yok. Listede olmayan yeni bir sektör "Diğer"e düşüyor.
  */
 export const KULUP_KATEGORILERI = [
+  { id: 'ilgi', etiket: 'İlgi ve Hobi' },
   { id: 'teknoloji', etiket: 'Teknoloji' },
   { id: 'is-dunyasi', etiket: 'İş Dünyası' },
   { id: 'muhendislik', etiket: 'Mühendislik' },
@@ -42,7 +43,24 @@ const KUME = {
   'spor-ve-rekreasyon': 'diger',
 };
 
+/**
+ * İLGİ KULÜBÜ (28 Aralık 2026): sinema, tiyatro gibi meslek alanı olmayan
+ * kulüpler. Kulüp ucu türü döndürmüyor; ayrım slug önekinden okunuyor.
+ */
+export function ilgiKulubuMu(slug) {
+  return String(slug ?? '').startsWith('kulup-');
+}
+
+/** Kulüpler sayfasının iki bölümü; içi boş kalan bölüm hiç dönmüyor. */
+export function kulupBolumleri(liste) {
+  return [
+    { id: 'ilgi', baslik: 'İlgi kulüpleri', kulupler: liste.filter((k) => ilgiKulubuMu(k.slug)) },
+    { id: 'sektor', baslik: 'Sektör kulüpleri', kulupler: liste.filter((k) => !ilgiKulubuMu(k.slug)) },
+  ].filter((b) => b.kulupler.length > 0);
+}
+
 export function kulupKategorisi(slug) {
+  if (ilgiKulubuMu(slug)) return 'ilgi';
   return KUME[slug] ?? 'diger';
 }
 
@@ -74,6 +92,9 @@ export const KULUP_GORSELI_OLANLAR = new Set([
   'ekonomi-isletme-yonetim', 'is-sagligi-guvenligi-kalite', 'kamu-siyaset-uluslararasi-iliskiler', 'psikoloji-sosyal-bilimler', 'egitim-cocuk-gelisimi',
   // Aynı gün ayrı gönderilen dört görsel (640×340):
   'otomotiv-mobilite', 'spor-ve-rekreasyon', 'makine-imalat', 'elektrik-elektronik-enerji',
+  // İlgi kulüpleri (640×340):
+  'kulup-sinema', 'kulup-tiyatro', 'kulup-girisimcilik', 'kulup-muzik', 'kulup-fotografcilik',
+  'kulup-kitap-edebiyat', 'kulup-gonulluluk', 'kulup-oyun-espor', 'kulup-gezi-doga',
 ]);
 
 /**
@@ -108,6 +129,15 @@ export const KULUP_ACIKLAMALARI = {
   'gida-tarim-hayvancilik': 'Gıda mühendisliği, tarım ve hayvancılık.',
   'cevre-surdurulebilirlik': 'Çevre, iklim ve sürdürülebilirlik.',
   'spor-ve-rekreasyon': 'Spor bilimleri, antrenörlük ve rekreasyon.',
+  'kulup-sinema': 'Filmler, yönetmenler ve sinema kültürü.',
+  'kulup-tiyatro': 'Oyunlar, oyunculuk ve sahne sanatları.',
+  'kulup-girisimcilik': 'İş fikirleri, girişim kurma ve büyütme.',
+  'kulup-muzik': 'Müzik türleri, enstrümanlar ve şarkılar.',
+  'kulup-fotografcilik': 'Fotoğraf çekimi, ışık, kadraj ve ekipman.',
+  'kulup-kitap-edebiyat': 'Kitaplar, yazarlar, şiir ve öykü.',
+  'kulup-gonulluluk': 'Gönüllülük, sosyal sorumluluk ve dayanışma.',
+  'kulup-oyun-espor': 'Bilgisayar oyunları, konsol ve e-spor.',
+  'kulup-gezi-doga': 'Gezi rotaları, kamp, yürüyüş ve doğa.',
 };
 
 export function kulupAciklamasi(slug, ad) {

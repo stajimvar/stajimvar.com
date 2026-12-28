@@ -184,8 +184,8 @@ export const KuluplerimSayfasi: React.FC<{ benId: string; onNavigate: (yol: stri
           >
             <h2 id="ayril-baslik" className="text-base font-extrabold text-gray-900">Kulüpten ayrılmak istiyor musun?</h2>
             <p id="ayril-aciklama" className="text-sm leading-relaxed text-gray-600">
-              <b>{onay.ad}</b> kulübünden ayrılınca “Alan grubum” kitlesiyle paylaşım yapamazsın. İstediğin zaman
-              yeniden katılabilirsin.
+              <b>{onay.ad}</b> kulübünden ayrılınca kulübün paylaşımlarını göremezsin ve orada paylaşamazsın.
+              İstediğin zaman yeniden katılabilirsin.
               {kurucuAdlari.has(onay.ad) && ' Kurucu Üye rozetin profilinde kalır.'}
             </p>
             <div className="flex justify-end gap-2 pt-1">

@@ -27,7 +27,7 @@ import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
  *
  * VERİ SAHİBİN OTURUMUYLA OKUNUYOR, bu yüzden bakana göre değişen her şey
  * burada açıkça ele alınıyor:
- *   · Paylaşımlar kitle kuralıyla süzülüyor (`disaridanGorunenler`) ve
+ *   · Paylaşımlar görünürlük kuralıyla süzülüyor (`disaridanGorunenler`) ve
  *     paylaşım sayısı süzülen listeden geliyor; RPC sahibe hepsini sayıyor.
  *   · Profil gizliyse (`yayinda_mi` false) kimse göremiyor: profil hiç
  *     çizilmiyor, ziyaretçinin gördüğü cümle yazılıyor.
@@ -102,7 +102,9 @@ export const DisaridanProfil: React.FC<{
   const sayi = (kitle: string) => veri?.paylasimlar?.filter((p) => !p.arsivAni && p.kitle === kitle).length ?? 0;
   const baglantiya = sayi('baglantilarim');
   const alana = secilen === 'diger' ? sayi('alan-toplulugum') : 0;
+  const profile = secilen === 'diger' ? sayi('profil') : 0;
   const gizliler = [
+    profile > 0 && `${profile} paylaşımın yalnız alanındakilere ve bağlantılarına`,
     baglantiya > 0 && `${baglantiya} paylaşımın yalnız bağlantılarına`,
     alana > 0 && `${alana} paylaşımın yalnız alanındaki üyelere`,
   ].filter(Boolean);
@@ -170,7 +172,7 @@ export const DisaridanProfil: React.FC<{
               </summary>
               <p className="pb-3">
                 Bakan kişi bağlantın değil sayılır. Mesaj, bağlantı ve paylaş düğmelerini o görür, burada çizilmez.
-                Kulüplerini yalnız aynı kulübün üyeleri görür. Giriş yapmayanlar profilini göremez.
+                Kulüplerini yalnız aynı kulübün üyeleri görür; kulüpte yazdıkların profilinde hiç çıkmaz. Giriş yapmayanlar profilini göremez.
               </p>
             </details>
           )}

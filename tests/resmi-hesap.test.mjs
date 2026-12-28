@@ -224,9 +224,8 @@ test('etiket paylaşımdan okunuyor, yazardan değil', () => {
     `resmi` kullanıcının SEÇEBİLECEĞİ bir kitle değil: besteciye
     seçenek olarak düşmesin diye `PaylasimKitlesi` dışında.
   */
-  assert.match(sorgu, /export type PaylasimKitlesi = 'baglantilarim' \| 'alan-toplulugum';/);
-  /* 'sirket' (20261014010000) da okunan kitle; seçilebilen iki kitle değişmedi. */
-  assert.match(sorgu, /export type OkunanKitle = PaylasimKitlesi \| 'resmi' \| SirketKitlesi;/);
+  assert.match(sorgu, /export type PaylasimKitlesi = 'profil';/);
+  assert.match(sorgu, /OKUNAN_KITLELER = \[[^\]]*'resmi', 'sirket'\] as const/);
 });
 
 test('kaldırma yok, sessize alma var', () => {

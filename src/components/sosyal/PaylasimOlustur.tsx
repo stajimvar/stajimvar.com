@@ -1,17 +1,16 @@
 import React from 'react';
-import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, Lock, Trash2, Users } from 'lucide-react';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   EN_FAZLA_FOTOGRAF,
   PAYLASIM_TURLERI,
   SosyalHata,
   paylasimOlustur,
-  sosyalTopluluklariGetir,
-  type PaylasimKitlesi,
   type PaylasimTuru,
   type SirketKitlesi,
 } from '../../lib/queries/sosyal';
 import { AciklamaAlani, KayitHatasi } from './SosyalFormAlanlari';
+import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
 
 /**
  * PAYLAŞIM OLUŞTURMA
@@ -20,21 +19,11 @@ import { AciklamaAlani, KayitHatasi } from './SosyalFormAlanlari';
  * girişi. Adımların sırasını bu bileşen KURMUYOR, `paylasimOlustur`
  * kuruyor; buradaki iş seçim, sıralama, küçültme ve dürüst durum.
  *
- * KİMLERE GÖRÜNECEĞİ VARSAYILAN OLARAK DAR
- * ----------------------------------------
- * Başlangıç seçimi "Bağlantılarım" ve bu şemadaki varsayılanın aynısı
- * (`posts.kitle default 'baglantilarim'`). Geniş olan varsayılan
- * olsaydı, seçeneği hiç fark etmeyen kullanıcı fotoğrafını istemediği
- * kadar geniş bir kitleye açardı — güvenli varsayılan dar olandır.
- *
- * "ALAN TOPLULUĞUM" ÜYELİĞE BAĞLI
- * -------------------------------
- * Kitle seçeneği yalnız kullanıcı bir alan topluluğunun ÜYESİYKEN
- * açılıyor; üyelik `sosyal_topluluklar` çıktısındaki `uye_miyim`
- * alanından okunuyor. Sunucu da aynı sınırı çiziyor
- * (`paylasim_kitlesi_kilidi`, 20260926040000) — buradaki kapı ikinci
- * kapı, tek kapı değil. Açık bırakılsaydı kullanıcı fotoğraflarını
- * yükledikten SONRA reddedilirdi.
+ * KİMLERE GÖRÜNECEĞİ SEÇİLMİYOR (28 Aralık 2026, kullanıcı kararı)
+ * ----------------------------------------------------------------
+ * Profil paylaşımını alanındakiler ve bağlantıların görüyor; kulüpten
+ * açılan paylaşımı yalnız o kulübün üyeleri. Hangisi olduğunu ekranın
+ * açıldığı yer belirliyor (`kulupId`), tek satır da bunu söylüyor.
  *
  * "TAKİP" DİYE BİR ŞEY YOK
  * ------------------------
@@ -190,15 +179,6 @@ interface OlusturProps {
   /** YALNIZ `tamamla` döndükten sonra çağrılıyor. */
   onTamamlandi: () => void;
   /**
-   * Üyelik ekranına gezinme.
-   *
-   * Verilmezse "Alan toplulukları" bağlantısı düz bir `<a href>` olarak
-   * kalıyor: adres gerçek, orta tuş ve yeni sekme çalışıyor. Bağlantıyı
-   * hiç çizmemek, kullanıcıya kapalı seçeneğin nasıl açılacağını
-   * söyleyip yolunu göstermemek olurdu.
-   */
-  onNavigate?: (yol: string) => void;
-  /**
    * Ekran açılır açılmaz hazırlanacak fotoğraflar.
    *
    * Akıştaki fotoğraf simgesi telefonun seçicisini DOĞRUDAN açıyor
@@ -222,54 +202,32 @@ interface OlusturProps {
    */
   onMesgulDegisti?: (mesgul: boolean) => void;
   /**
-   * ŞİRKET SAYFASI: KİTLE SABİT, SEÇİCİ YOK
+   * ŞİRKET SAYFASI: KİTLE SABİT
    *
-   * `paylasim_kitlesi_kilidi` (20261014010000) şirket sayfasına yalnız
-   * 'sirket' kitlesini veriyor; öteki ikisini sunucu reddediyor. Seçici
-   * çizip iki seçeneği kapalı göstermek, kullanıcıya hiç yapamayacağı
-   * bir seçimi sunmak olurdu. Verildiğinde "Kimler görebilir?" bloğu DOM'a
-   * hiç girmiyor, topluluk üyeliği de sorulmuyor (şirketin topluluğu
-   * yok) ve gönderim bu değeri yolluyor.
+   * `paylasim_kitlesi_kilidi` şirket sayfasına yalnız 'sirket' kitlesini
+   * veriyor. Verildiğinde öğrenci paylaşımına özgü satırlar (tür, kimin
+   * göreceği) DOM'a hiç girmiyor.
    */
   sabitKitle?: SirketKitlesi;
+  /** Kulüp sayfasından açıldıysa: paylaşım bu kulübe gidiyor, profile değil. */
+  kulupId?: string;
   /** Önceden seçili tür ("Soru Sor" gibi kısayoldan gelince); kullanıcı değiştirebilir. */
   baslangicTuru?: PaylasimTuru | null;
 }
 
-/** Üyelik ekranının adresi; iki yerde (metin ve gezinme) tek dizeden. */
-const TOPLULUKLAR_YOLU = '/topluluklar';
-
 export const PaylasimOlustur: React.FC<OlusturProps> = ({
   onVazgec,
   onTamamlandi,
-  onNavigate,
   baslangicDosyalari,
   onMesgulDegisti,
   sabitKitle,
+  kulupId,
   baslangicTuru = null,
 }) => {
   const [secilenler, setSecilenler] = React.useState<HazirGorsel[]>([]);
   const [aciklama, setAciklama] = React.useState('');
-  const [kitle, setKitle] = React.useState<PaylasimKitlesi>('baglantilarim');
   /* Tür isteğe bağlı (20270320010000); seçilmezse paylaşım türsüz kalır. */
   const [tur, setTur] = React.useState<PaylasimTuru | null>(baslangicTuru);
-  /*
-    ÜYELİK OKUNUYOR — "ALAN TOPLULUĞUM" SEÇENEĞİNİN ÖNKOŞULU
-
-    `paylasim_kitlesi_kilidi` (20260926040000) bu kitleyle açılan satırı
-    üye olmayan kullanıcıda reddediyor. Seçeneği açık bırakıp hatayı
-    gönderimden sonra göstermek, kullanıcının fotoğraflarını yükleyip
-    sonra reddedilmesi demekti.
-
-    ÜÇ DURUM AYRI TUTULUYOR: okunuyor / okundu / okunamadı. Hata dalında
-    seçenek AÇILMIYOR ve "üye değilsin" de DENMİYOR — bilinmeyen bir şeyi
-    bilinen gibi yazmak, kullanıcıya kendi üyeliği hakkında yanlış bilgi
-    vermek olurdu.
-  */
-  const [uyeMiyim, setUyeMiyim] = React.useState(false);
-  const [uyelikDurumu, setUyelikDurumu] = React.useState<'yukleniyor' | 'hazir' | 'hata'>(
-    'yukleniyor',
-  );
   const [hazirlaniyor, setHazirlaniyor] = React.useState(false);
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
   const [ilerleme, setIlerleme] = React.useState<{ yuklenen: number; toplam: number } | null>(null);
@@ -302,29 +260,6 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
     },
     [],
   );
-
-  /*
-    Üyelik BİR KEZ okunuyor: ekran açıkken kullanıcı topluluğa
-    katılamıyor (katılma ekranı başka bir adreste ve oraya gitmek bu
-    ekranı kapatıyor), yani tazelenecek bir değer yok.
-  */
-  React.useEffect(() => {
-    /* Şirket sayfasında kitle sabit; üyelik sorusu çizilmeyen bir seçici için atılmıyor. */
-    if (sabitKitle) return;
-    let iptal = false;
-    sosyalTopluluklariGetir()
-      .then((liste) => {
-        if (iptal) return;
-        setUyeMiyim(liste.some((topluluk) => topluluk.uyeMiyim));
-        setUyelikDurumu('hazir');
-      })
-      .catch(() => {
-        if (!iptal) setUyelikDurumu('hata');
-      });
-    return () => {
-      iptal = true;
-    };
-  }, []);
 
   /*
     BAŞLANGIÇ SEÇİMİ BİR KEZ İŞLENİYOR
@@ -475,7 +410,8 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
         aciklama,
         /* Şirket sayfasında tür seçici yok; tür öğrenci topluluğunun süzgeci. */
         tur: sabitKitle ? null : tur,
-        kitle: sabitKitle ?? kitle,
+        kitle: sabitKitle ?? 'profil',
+        kulupId,
         dosyalar: secilenler.map((gorsel) => ({
           veri: gorsel.veri,
           uzanti: gorsel.uzanti,
@@ -678,114 +614,12 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
           </fieldset>
         )}
 
-        {/* Şirket sayfasında seçici yok: tek kitle var, seçilecek bir şey yok. */}
+        {/* Şirket sayfasında çizilmiyor: kendi kitlesi var, öğrenci cümlesi orada yanlış olurdu. */}
         {!sabitKitle && (
-        <fieldset className={`${KART} space-y-2`}>
-          <legend className="text-sm font-bold text-gray-900">Kimler görebilir?</legend>
-          {/*
-            İKİ SEÇENEK, ÜÇÜNCÜSÜ YOK
-
-            Şemadaki `posts_kitle_gecerli` CHECK'i tam olarak bu iki
-            değeri kabul ediyor. "Herkes" diye bir seçenek çizmek,
-            sunucunun reddedeceği bir işi kullanıcıya yaptırmak olurdu:
-            alan sınırı iki kitlenin de üstünde.
-          */}
-          {(
-            [
-              {
-                deger: 'baglantilarim' as const,
-                etiket: 'Bağlantılarım',
-                aciklama: 'Yalnızca karşılıklı bağlantı kurduğun kişiler görür.',
-              },
-              {
-                deger: 'alan-toplulugum' as const,
-                etiket: 'Alan grubum',
-                aciklama: 'Aynı alandaki, gruba katılmış herkes görür.',
-              },
-            ] as const
-          ).map((secenek) => {
-            /*
-              ÜYE OLMAYANDA SEÇENEK KAPALI, GİZLİ DEĞİL
-
-              Kaldırmak da bir yoldu ama o zaman kullanıcı iki kitleden
-              birini hiç görmez ve paylaşımının neden yalnız
-              bağlantılarına gittiğini bilmezdi. Kapalı satır sebebini
-              de yanında yazıyor; sebebin altında da açan adres var.
-
-              Üyelik OKUNAMADIYSA da kapalı: bilinmeyen bir yetkiyi açık
-              varsaymak, sunucunun reddedeceği bir gönderime kapı
-              açardı.
-            */
-            const uyelikSarti = secenek.deger === 'alan-toplulugum';
-            const pasif = kilitli || (uyelikSarti && !uyeMiyim);
-            return (
-              <label
-                key={secenek.deger}
-                className={`flex min-h-11 items-start gap-2.5 rounded-xl border p-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 ${RENK_GECISI} ${
-                  pasif && !kilitli ? 'opacity-60' : 'cursor-pointer'
-                } ${
-                  kitle === secenek.deger
-                    ? 'border-blue-200 bg-blue-50'
-                    : 'border-gray-200 bg-white hover:bg-gray-50'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="paylasim-kitlesi"
-                  value={secenek.deger}
-                  checked={kitle === secenek.deger}
-                  disabled={pasif}
-                  aria-describedby={uyelikSarti && !uyeMiyim ? 'kitle-uyelik-sebebi' : undefined}
-                  onChange={() => setKitle(secenek.deger)}
-                  className="mt-1 h-4 w-4 shrink-0 accent-blue-600"
-                />
-                <span className="min-w-0">
-                  <span className="block text-sm font-bold text-gray-900">{secenek.etiket}</span>
-                  <span className="block text-xs leading-relaxed text-gray-600">
-                    {secenek.aciklama}
-                  </span>
-                </span>
-              </label>
-            );
-          })}
-
-          {/*
-            SEBEP ETİKETİN DIŞINDA
-
-            Bağlantı `<label>` içinde olsaydı, ona tıklamak radyo
-            düğmesini de tetiklerdi — kullanıcı topluluk ekranına
-            giderken kitlesini de değiştirmiş olurdu. Bu yüzden kardeş
-            paragraf, `aria-describedby` ile radyoya bağlı.
-          */}
-          {!uyeMiyim && (
-            <p id="kitle-uyelik-sebebi" className="text-xs leading-relaxed text-gray-600">
-              {uyelikDurumu === 'yukleniyor'
-                ? 'Grup üyeliğin okunuyor; "Alan grubum" o zamana kadar kapalı.'
-                : uyelikDurumu === 'hata'
-                  ? 'Grup üyeliğin okunamadı; "Alan grubum" bu yüzden kapalı. Paylaşımın bağlantılarına açılabilir.'
-                  : '"Alan grubum" alan grubuna katılınca açılıyor.'}{' '}
-              <a
-                href={TOPLULUKLAR_YOLU}
-                onClick={(olay) => {
-                  if (!onNavigate) return;
-                  if (
-                    olay.metaKey ||
-                    olay.ctrlKey ||
-                    olay.shiftKey ||
-                    olay.altKey ||
-                    olay.button !== 0
-                  )
-                    return;
-                  olay.preventDefault();
-                  onNavigate(TOPLULUKLAR_YOLU);
-                }}
-                className={`font-semibold text-blue-700 underline underline-offset-2 ${ODAK_HALKASI}`}
-              >
-                Alan grupları
-              </a>
-            </p>
-          )}
-        </fieldset>
+          <p className="flex items-start gap-2 text-[13px] leading-relaxed text-gray-600">
+            {kulupId ? <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" /> : <Users aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
+            {kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}
+          </p>
         )}
 
         {gonderimHatasi && <KayitHatasi mesaj={gonderimHatasi} />}

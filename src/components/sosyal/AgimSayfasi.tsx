@@ -639,7 +639,7 @@ export const AgimSayfasi: React.FC<Props> = ({
   const kuluplerAkista = gosterilenAkis.length > kulupSirasi;
   const mobilKulupler = !genisEkran && durum === 'hazir' ? (
     <div className="space-y-3 px-2.5 empty:hidden">
-      <SektorKulupleri onNavigate={onNavigate} />
+      <SektorKulupleri onNavigate={onNavigate} katilabilirMi={!benim?.resmiMi && !benim?.sirketId} />
     </div>
   ) : null;
 
@@ -849,7 +849,6 @@ export const AgimSayfasi: React.FC<Props> = ({
               hazirMi={profilDurumu === 'hazir'}
               paylasabilirMi={paylasabilirMi}
               onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
-              onNavigate={onNavigate}
               /* Paylaşım bitince akış sunucudan yeniden okunuyor. */
               onTamamlandi={() => setTazeleme((n) => n + 1)}
               siki
@@ -881,7 +880,6 @@ export const AgimSayfasi: React.FC<Props> = ({
                   hazirMi={profilDurumu === 'hazir'}
                   paylasabilirMi={paylasabilirMi}
                   onOnKosulEksik={() => (onPaylasimOlustur ? onPaylasimOlustur() : onNavigate('/cv'))}
-                  onNavigate={onNavigate}
                   onTamamlandi={() => setTazeleme((n) => n + 1)}
                   yerTutucu="Toplulukta bir paylaşım yap…"
                 />
@@ -947,7 +945,7 @@ export const AgimSayfasi: React.FC<Props> = ({
         <aside className="hidden w-[320px] shrink-0 lg:block xl:w-[360px]">
           <div className="space-y-4">
             {/* 20 Aralık 2026: profil kartı kalktı (tasarım); kulüpler sağ sütunun başında. */}
-            <SektorKulupleri onNavigate={onNavigate} />
+            <SektorKulupleri onNavigate={onNavigate} katilabilirMi={!benim?.resmiMi && !benim?.sirketId} />
 
             {/* 19 Aralık 2026 (kullanıcı isteği): kişi önerileri şirketlerin ÜSTÜNDE. */}
             {kullaniciId && <TaniyorOlabilecegin veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}

@@ -100,11 +100,9 @@ const D_BILESENLERI = [olustur, detay, govde, izgara, gorunum, sayfa];
 
 /* ------------------------------------------------------------------ */
 
-test('kitle varsayılanı dar olan: "Bağlantılarım"', () => {
-  /* Şemadaki varsayılan da dar olan; arayüz onu tekrarlıyor, seçmiyor. */
-  assert.match(kitleGocu, /add column if not exists kitle text not null default 'baglantilarim'/);
-  assert.match(olustur, /useState<PaylasimKitlesi>\('baglantilarim'\)/);
-  assert.match(olustur, /etiket: 'Bağlantılarım'/);
+test('kitle seçilmiyor; kimin göreceği tek satırda yazıyor', () => {
+  assert.doesNotMatch(yorumsuz(olustur), /<legend[^>]*>Kimler görebilir/);
+  assert.match(olustur, /kulupId \? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU/);
 });
 
 test('paylaşım ekranlarında "Takip et" yok; takip yalnız şirket sayfasına', () => {
@@ -130,8 +128,8 @@ test('kalıcı silme yok; sahibin tek yolu arşiv ve o da sahibiMi dalının iç
   assert.doesNotMatch(yorumsuz(detay) + yorumsuz(govde) + yorumsuz(izgara), /sil(?:<|\b)/i);
   assert.match(rpcGocu, /yayimlanmis-paylasim-iptal-edilemez/);
   /*
-    Gövdede sahibe özel ALTI parça var (görünürlük satırı, eylem
-    satırının sağ ucundaki Arşivle, öne çıkar düğmesi ve hatası, arşiv
+    Gövdede sahibe özel YEDİ parça var (görünürlük satırı, eski paylaşımı
+    alanına açma, eylem satırının sağ ucundaki Arşivle, öne çıkar düğmesi ve hatası, arşiv
     sorusu, arşiv hatası) ve hepsi
     koşulun İÇİNDE: ziyaretçide DOM'a hiç girmiyorlar, CSS ile
     gizlenmiyorlar. Arşivle düğmesi `ml-auto` ile beğen/kaydet satırının
@@ -139,7 +137,7 @@ test('kalıcı silme yok; sahibin tek yolu arşiv ve o da sahibiMi dalının iç
     gövdeye olduğu gibi geçiriyor; ne başlık ne blok kabı sahibe özel bir
     şey çiziyor.
   */
-  assert.equal(govde.split('{sahibiMi && ').length - 1, 6);
+  assert.equal(govde.split('{sahibiMi && ').length - 1, 7);
   assert.match(govde, /\{sahibiMi && arsivAsamasi === 'kapali' && \(\s*<button[\s\S]{0,200}?className=\{`\$\{DUGME\} ml-auto`\}/);
   assert.doesNotMatch(govde, /order-3/);
   assert.doesNotMatch(yorumsuz(detay), /sahibiMi &&|sahibiMi \?/);

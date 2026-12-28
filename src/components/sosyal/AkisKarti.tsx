@@ -19,6 +19,7 @@ import { PaylasimAciklamasi } from './PaylasimAciklamasi';
 import { gecenSure } from '../../lib/gecen-sure.mjs';
 import { YorumBolumu } from './YorumBolumu';
 import { useOneCikar } from './OneCikarma';
+import { AlanaAc } from './AlanaAc';
 
 /**
  * Akıştaki tek paylaşım.
@@ -91,6 +92,10 @@ interface Props {
   oneCikan?: boolean;
   /** Yalnız sahibin kendi profil listesinde: öne çıkar / kaldır. Verilmezse düğme DOM'a girmiyor. */
   onOneCikar?: () => Promise<void>;
+  /** Yalnız sahibin kendi listesinde; kart onu eski "bağlantılarım" paylaşımında çiziyor. */
+  onAlanaAc?: () => Promise<void>;
+  /** Başlığın sağındaki ⋯ menüsü (kulüp paylaşımı). */
+  menu?: React.ReactNode;
 }
 
 const EYLEM = `inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
@@ -112,6 +117,8 @@ export const AkisKarti: React.FC<Props> = ({
   telefonKarti = false,
   oneCikan = false,
   onOneCikar,
+  onAlanaAc,
+  menu,
 }) => {
   const vitrin = useOneCikar(oneCikan, onOneCikar);
   const tk = (sinif: string) => (telefonKarti ? ` ${sinif}` : '');
@@ -127,7 +134,9 @@ export const AkisKarti: React.FC<Props> = ({
 
   const ad = paylasim.yazar.gorunenAd ?? (paylasim.yazar.kullaniciAdi ? `@${paylasim.yazar.kullaniciAdi}` : 'Kişi');
   /* 20 Aralık 2026 (kullanıcı tasarımı): ad altında kulüp (sektör) · geçen süre. */
-  const altSatir = [paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi, gecenSure(paylasim.olusturmaAni)]
+  /* Kulüpte sektör adı her kartta aynı olurdu; orada bölüm yazıyor. */
+  const kulupte = paylasim.kitle === 'kulup';
+  const altSatir = [kulupte ? paylasim.yazar.bolumAdi : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), gecenSure(paylasim.olusturmaAni)]
     .filter(Boolean)
     .join(' · ');
 
@@ -259,7 +268,7 @@ export const AkisKarti: React.FC<Props> = ({
               StajımVar'dan · Resmî içerik
             </span>
           ) : (
-            altSatir && <span className="block truncate text-xs text-gray-600">{altSatir}</span>
+            altSatir && <span className={`block truncate text-gray-600 ${kulupte ? 'text-[13px]' : 'text-xs'}`}>{altSatir}</span>
           )}
         </div>
 
@@ -288,6 +297,12 @@ export const AkisKarti: React.FC<Props> = ({
             <Pin aria-hidden className="h-4 w-4" /> {vitrin.etiket}
           </button>
         )}
+        {kulupte && paylasim.tur && (
+          <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-[13px] font-bold text-blue-700">
+            {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
+          </span>
+        )}
+        {menu}
       </header>
 
       {/* ------------------------------------------------------- görseller */}
@@ -296,9 +311,9 @@ export const AkisKarti: React.FC<Props> = ({
         kararının yerini aldı). Tür etiketi metnin başında. Yazı paylaşımında
         metin kartın gövdesi; fotoğraflıda uzun açıklama "daha fazla" ile açılıyor.
       */}
-      {(paylasim.tur || paylasim.aciklama) && (
+      {((paylasim.tur && !kulupte) || paylasim.aciklama) && (
         <div className={`space-y-1.5 px-4 pb-3${tk('max-lg:px-3.5 max-lg:pb-1')}`}>
-          {paylasim.tur && (
+          {paylasim.tur && !kulupte && (
             <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
               {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
             </span>
@@ -310,7 +325,7 @@ export const AkisKarti: React.FC<Props> = ({
         </div>
       )}
       {paylasim.gorselSayisi > 0 && (
-      <div className={`relative overflow-hidden sm:mx-4 sm:rounded-xl${tk('max-lg:mx-3.5 max-lg:mt-1 max-lg:rounded-xl')}`}>
+      <div className={`relative overflow-hidden sm:mx-4 sm:rounded-xl${tk('max-lg:mx-3.5 max-lg:mt-1 max-lg:rounded-xl')}${kulupte ? ' sm:max-w-[520px]' : ''}`}>
         {/*
           Yatay kaydırma ile geziniyor — telefonda parmak zaten bunu
           bekliyor. `snap` sıraya oturtuyor ki iki fotoğrafın arasında
@@ -395,9 +410,12 @@ export const AkisKarti: React.FC<Props> = ({
           <MessageCircle aria-hidden className="h-6 w-6" />
           {yorumSayisi > 0 && <span className="text-sm font-bold">{yorumSayisi}</span>}
         </button>
-        <button type="button" onClick={paylas} aria-label="Paylaş" className={EYLEM}>
-          <Send aria-hidden className="h-6 w-6" />
-        </button>
+        {/* Kulüp paylaşımı dışarı taşınmıyor; bu düğme de yazarın profilini paylaşıyor. */}
+        {!kulupte && (
+          <button type="button" onClick={paylas} aria-label="Paylaş" className={EYLEM}>
+            <Send aria-hidden className="h-6 w-6" />
+          </button>
+        )}
         <button
           type="button"
           onClick={kayitDegistir}
@@ -412,6 +430,11 @@ export const AkisKarti: React.FC<Props> = ({
         </button>
       </div>
 
+      {onAlanaAc && paylasim.kitle === 'baglantilarim' && (
+        <div className="px-3 pt-1">
+          <AlanaAc onAc={onAlanaAc} />
+        </div>
+      )}
       <div className={`h-2${tk('max-lg:h-1')}`} aria-hidden />
       {/* YORUMLAR (19 Aralık 2026): yorum + tek seviye yanıt + yorumda kalp. */}
       {!yorumlarAcik && yorumSayisi > 0 && (

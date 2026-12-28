@@ -80,6 +80,7 @@ interface DetayProps {
   kullaniciAdi?: string | null;
   /** Sahibin öne çıkarma eylemi; bkz. `PaylasimGovdesi`. */
   oneCikarma?: OneCikarmaEylemi;
+  onAlanaAc?: (postId: string) => Promise<void>;
 }
 
 export const PaylasimDetayi: React.FC<DetayProps> = ({
@@ -91,6 +92,7 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
   onArsivlendi,
   kullaniciAdi = null,
   oneCikarma,
+  onAlanaAc,
 }) => {
   const genisEkran = useGenisEkran();
   const panelRef = React.useRef<HTMLDivElement>(null);
@@ -327,6 +329,7 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
             aktif
             onArsivlendi={diyalogdaArsivlendi}
             oneCikarma={oneCikarma}
+            onAlanaAc={onAlanaAc}
           />
         </div>
       </div>,
@@ -375,6 +378,7 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
             blokRef={paylasim.id === baslangicId ? baslangicRef : null}
             onArsivlendi={akistaArsivlendi}
             oneCikarma={oneCikarma}
+            onAlanaAc={onAlanaAc}
           />
         ))}
       </div>
@@ -392,6 +396,7 @@ interface BlokProps {
   blokRef: React.RefObject<HTMLElement | null> | null;
   onArsivlendi: (paylasimId: string) => void;
   oneCikarma?: OneCikarmaEylemi;
+  onAlanaAc?: (postId: string) => Promise<void>;
 }
 
 /*
@@ -408,7 +413,7 @@ interface BlokProps {
   Gözlemci yoksa (eski tarayıcı) blok hemen aktif: tembel yükleme bir
   iyileştirme, içeriğin ön koşulu değil.
 */
-const AkisBlogu: React.FC<BlokProps> = ({ paylasim, sahibiMi, kok, blokRef, onArsivlendi, oneCikarma }) => {
+const AkisBlogu: React.FC<BlokProps> = ({ paylasim, sahibiMi, kok, blokRef, onArsivlendi, oneCikarma, onAlanaAc }) => {
   const yerelRef = React.useRef<HTMLElement>(null);
   const [aktif, setAktif] = React.useState(false);
 
@@ -446,6 +451,7 @@ const AkisBlogu: React.FC<BlokProps> = ({ paylasim, sahibiMi, kok, blokRef, onAr
         aktif={aktif}
         onArsivlendi={onArsivlendi}
         oneCikarma={oneCikarma}
+        onAlanaAc={onAlanaAc}
       />
     </article>
   );

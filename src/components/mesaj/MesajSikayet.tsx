@@ -28,11 +28,13 @@ export const SEBEPLER: { deger: string; etiket: string }[] = [
   { deger: 'diger', etiket: 'Diğer' },
 ];
 
-const SikayetPenceresi: React.FC<{
-  kullaniciId: string;
-  mesajId: string;
+/** Mesajda ve kulüp paylaşımında aynı pencere; ne gönderileceği çağırandan. */
+export const SikayetPenceresi: React.FC<{
+  baslik: string;
+  tamamMetni: string;
+  gonder: (sebep: string, aciklama: string) => Promise<void>;
   onKapat: () => void;
-}> = ({ kullaniciId, mesajId, onKapat }) => {
+}> = ({ baslik, tamamMetni, gonder: yolla, onKapat }) => {
   const [sebep, setSebep] = React.useState<string | null>(null);
   const [aciklama, setAciklama] = React.useState('');
   const [durum, setDurum] = React.useState<'form' | 'gonderiliyor' | 'tamam'>('form');
@@ -61,7 +63,7 @@ const SikayetPenceresi: React.FC<{
     setDurum('gonderiliyor');
     setHata(null);
     try {
-      await mesajiSikayetEt(kullaniciId, mesajId, sebep, aciklama);
+      await yolla(sebep, aciklama);
       setDurum('tamam');
     } catch (sorun) {
       setHata(sorun instanceof SosyalHata ? sorun.message : 'Şikâyet gönderilemedi. Yeniden deneyebilirsin.');
@@ -78,13 +80,13 @@ const SikayetPenceresi: React.FC<{
         className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl"
       >
         <h2 id={baslikId} className="text-base font-extrabold text-gray-900">
-          Mesajı şikâyet et
+          {baslik}
         </h2>
 
         {durum === 'tamam' ? (
           <div className="mt-3 space-y-4">
             <p role="status" className="text-sm leading-relaxed text-gray-700">
-              Şikâyetin iletildi. Yönetim yalnız bu mesajı görebilir.
+              {tamamMetni}
             </p>
             <div className="flex justify-end">
               <button ref={kapatRef} type="button" onClick={onKapat} className={HAP}>
@@ -221,8 +223,11 @@ export const MesajEylemMenusu: React.FC<{ kullaniciId: string; mesajId: string }
       )}
       {pencereAcik && (
         <SikayetPenceresi
-          kullaniciId={kullaniciId}
-          mesajId={mesajId}
+          baslik="Mesajı şikâyet et"
+          tamamMetni="Şikâyetin iletildi. Yönetim yalnız bu mesajı görebilir."
+          gonder={async (sebep, aciklama) => {
+            await mesajiSikayetEt(kullaniciId, mesajId, sebep, aciklama);
+          }}
           onKapat={() => {
             setPencereAcik(false);
             tetigeDon();

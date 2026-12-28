@@ -80,18 +80,18 @@ test('Alanım ve Keşfet telefonda Bağlantılar sayfasının başında; üst ç
   assert.match(AGIM, /onNavigate\('\/agim\/baglantilar'\)\}\s*aria-label="Bildirimler"/);
 });
 
-test('sıkı paylaşım kutusu Topluluk ve kendi profilinde, yalnız telefonda; metin varken kitle hep görünür', () => {
+test('sıkı paylaşım kutusu Topluluk ve kendi profilinde, yalnız telefonda; metin varken kimin göreceği hep yazıyor', () => {
   const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
   assert.match(kutu, /const secimlerGorunur = !siki \|\| acildi \|\| metin\.length > 0;/);
   assert.match(kutu, /onFocus=\{\(\) => setAcildi\(true\)\}/);
   assert.match(kutu, /\{secimlerGorunur && \(\s*<div className="flex items-center gap-1\.5">\s*\{secimler\}\s*\{paylasDugmesi\}/);
-  assert.match(kutu, /useState<PaylasimKitlesi>\('baglantilarim'\)/);
+  assert.match(kutu, /\{secimlerGorunur && gorunurluk\}/);
   assert.equal(AGIM.match(/^\s+siki$/gm)?.length, 1);
   /* 23 Aralık 2026: profil aynı kutuyu kullanıyor, tek örnek; kulüp sayfası eski hâlinde. */
   const profil = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
   assert.match(profil, /siki=\{!genisEkran\}/);
   assert.equal(profil.match(/<YaziPaylasimKutusu/g)?.length, 1);
-  assert.doesNotMatch(oku('src/components/sosyal/KulupSayfasi.tsx'), /\bsiki\b/);
+  assert.match(oku('src/components/sosyal/KulupSayfasi.tsx'), /siki=\{!genisEkran\}/);
 });
 
 test('telefon kartı Topluluk akışında ve profil listesinde; ek sınıfların hepsi lg altında', () => {

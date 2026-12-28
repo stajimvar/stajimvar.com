@@ -1,36 +1,40 @@
 import React from 'react';
-import { Image as ImageIcon } from 'lucide-react';
+import { Image as ImageIcon, Lock, Users } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   PAYLASIM_TURLERI,
   SosyalHata,
   YAZI_EN_FAZLA,
   yaziPaylas,
-  type PaylasimKitlesi,
   type PaylasimTuru,
 } from '../../lib/queries/sosyal';
 import { FotografPaylasGirisi } from './FotografPaylasGirisi';
+import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
 
 /**
  * YAZI PAYLAŞIM KUTUSU (19 Aralık 2026, kullanıcı kararı: "X gibi")
  *
  * Fotoğrafsız paylaşım: en çok 280 karakter. Fotoğraflı paylaşım aynı
- * kutudaki "Fotoğraf" düğmesiyle eskisi gibi açılıyor. Kimin göreceği
- * burada seçiliyor; sunucu aynı kitle kapısını uyguluyor.
+ * kutudaki "Fotoğraf" düğmesiyle eskisi gibi açılıyor.
+ *
+ * KİTLE SEÇİLMİYOR (28 Aralık 2026, kullanıcı kararı): profil paylaşımı
+ * alanındakilere ve bağlantılarına, `kulupId` verilirse yalnız o kulübe.
+ * Kimin göreceği tek satırla yazıyor.
  */
 export const YaziPaylasimKutusu: React.FC<{
   hazirMi: boolean;
   paylasabilirMi: boolean;
   onOnKosulEksik: () => void;
-  onNavigate: (yol: string) => void;
   onTamamlandi: () => void;
   yerTutucu?: string;
+  /** Kulüp sayfası: yazı ve fotoğraf bu kulübe gidiyor, profile değil. */
+  kulupId?: string;
   /** Dışarıdan odaklanabilmek için metin kutusunun kimliği (profil menüsündeki "Paylaşım Yap"). */
   metinId?: string;
   /**
    * Topluluk akışının ve kendi profilinin telefon görünümü (22-23 Aralık
    * 2026, kullanıcı isteği): kapalıyken TEK satır (avatar, metin kutusu,
-   * fotoğraf simgesi). Tür, kitle ve Paylaş kutuya dokununca altta tek
+   * fotoğraf simgesi). Tür, kimin göreceği ve Paylaş kutuya dokununca altta tek
    * satırda açılıyor.
    */
   siki?: boolean;
@@ -40,16 +44,15 @@ export const YaziPaylasimKutusu: React.FC<{
    * Paylaş'a yalnız 276 piksel kalırdı.
    */
   avatar?: React.ReactNode;
-}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onNavigate, onTamamlandi, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar }) => {
+}> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, siki = false, avatar }) => {
   const [metin, setMetin] = React.useState('');
-  const [kitle, setKitle] = React.useState<PaylasimKitlesi>('baglantilarim');
   /* 20 Aralık 2026: tür etiketi yazı paylaşımında da seçilebiliyor (Etkinlik, Soru …). */
   const [tur, setTur] = React.useState<PaylasimTuru | ''>('');
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
   const [hata, setHata] = React.useState<string | null>(null);
   /*
-    KİTLE GÖRÜNMEDEN PAYLAŞILMIYOR: Paylaş metinsiz pasif, metin de kutuya
-    dokunmadan yazılamıyor; dokunmak seçimleri açıyor. Odak gidince
+    KİMİN GÖRECEĞİ YAZMADAN PAYLAŞILMIYOR: Paylaş metinsiz pasif, metin de kutuya
+    dokunmadan yazılamıyor; dokunmak o satırı açıyor. Odak gidince
     KAPANMIYOR: kapansaydı düğmeler parmağın altında yer değiştirir ve
     dokunuş boşa giderdi. Paylaşım tamamlanınca kapanıyor.
   */
@@ -57,6 +60,8 @@ export const YaziPaylasimKutusu: React.FC<{
   const secimlerGorunur = !siki || acildi || metin.length > 0;
   /* Bir deneme = bir anahtar: çift tıklama iki paylaşım bırakmasın. */
   const anahtar = React.useRef<string>(crypto.randomUUID());
+  /* Kilit `ref`te: aynı karede gelen ikinci gönderim durumu beklemeden durmalı. */
+  const kilit = React.useRef(false);
   const kimlik = React.useId();
   const metinKimligi = metinId ?? `${kimlik}-metin`;
 
@@ -69,11 +74,12 @@ export const YaziPaylasimKutusu: React.FC<{
       onOnKosulEksik();
       return;
     }
-    if (gonderiliyor || uzunluk === 0 || asti) return;
+    if (kilit.current || uzunluk === 0 || asti) return;
+    kilit.current = true;
     setGonderiliyor(true);
     setHata(null);
     try {
-      await yaziPaylas({ istemciAnahtari: anahtar.current, metin, kitle, tur: tur || null });
+      await yaziPaylas({ istemciAnahtari: anahtar.current, metin, kitle: 'profil', kulupId, tur: tur || null });
       anahtar.current = crypto.randomUUID();
       setMetin('');
       setTur('');
@@ -82,6 +88,7 @@ export const YaziPaylasimKutusu: React.FC<{
     } catch (sorun) {
       setHata(sorun instanceof SosyalHata ? sorun.message : 'Paylaşılamadı. Bağlantını kontrol edip yeniden dene.');
     } finally {
+      kilit.current = false;
       setGonderiliyor(false);
     }
   };
@@ -93,24 +100,21 @@ export const YaziPaylasimKutusu: React.FC<{
           id={`${kimlik}-tur`}
           value={tur}
           onChange={(e) => setTur(e.target.value as PaylasimTuru | '')}
-          className={`${siki ? 'min-h-11 min-w-0 flex-1 px-1.5' : 'min-h-10 px-2'} cursor-pointer rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 ${ODAK_HALKASI}`}
+          className={`${siki ? 'min-h-11 min-w-0 flex-1 px-1.5' : 'min-h-11 px-2'} cursor-pointer rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 ${ODAK_HALKASI}`}
         >
           <option value="">Tür: Genel</option>
           {PAYLASIM_TURLERI.map((t) => (
             <option key={t.deger} value={t.deger}>{t.etiket}</option>
           ))}
         </select>
-        <label className="sr-only" htmlFor={`${kimlik}-kitle`}>Kimler görsün</label>
-        <select
-          id={`${kimlik}-kitle`}
-          value={kitle}
-          onChange={(e) => setKitle(e.target.value as PaylasimKitlesi)}
-          className={`${siki ? 'min-h-11 shrink-0 px-1.5' : 'min-h-10 px-2'} cursor-pointer rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 ${ODAK_HALKASI}`}
-        >
-          <option value="baglantilarim">Bağlantılarım</option>
-          <option value="alan-toplulugum">Alan grubum</option>
-        </select>
     </>
+  );
+
+  const gorunurluk = (
+    <p className={`flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-gray-600 ${siki ? '' : 'flex-1 basis-48'}`}>
+      {kulupId ? <Lock aria-hidden className="mt-px h-4 w-4 shrink-0" /> : <Users aria-hidden className="mt-px h-4 w-4 shrink-0" />}
+      {kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}
+    </p>
   );
 
   const fotograf = (
@@ -118,11 +122,11 @@ export const YaziPaylasimKutusu: React.FC<{
       hazirMi={hazirMi}
       paylasabilirMi={paylasabilirMi}
       onOnKosulEksik={onOnKosulEksik}
-      onNavigate={onNavigate}
+      kulupId={kulupId}
       onTamamlandi={onTamamlandi}
       ikon={ImageIcon}
       dugmeSinifi={`inline-flex cursor-pointer items-center rounded-xl text-sm font-bold text-gray-700 hover:bg-blue-50 hover:text-blue-700 ${
-        siki ? 'h-11 w-11 shrink-0 justify-center' : 'min-h-10 gap-1.5 px-3'
+        siki ? 'h-11 w-11 shrink-0 justify-center' : 'min-h-11 gap-1.5 px-3'
       } ${RENK_GECISI} ${ODAK_HALKASI}`}
       ikonSinifi={siki ? 'h-6 w-6 text-blue-600' : 'h-5 w-5 text-blue-600'}
       etiket={siki ? undefined : 'Fotoğraf'}
@@ -140,7 +144,7 @@ export const YaziPaylasimKutusu: React.FC<{
     <button
       type="submit"
       disabled={!hazirMi || gonderiliyor || uzunluk === 0 || asti}
-      className={`inline-flex ${siki ? 'min-h-11 shrink-0 px-3.5' : 'min-h-10 px-5'} cursor-pointer items-center rounded-full bg-blue-600 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
+      className={`inline-flex ${siki ? 'min-h-11 shrink-0 px-3.5' : 'min-h-11 px-5'} cursor-pointer items-center rounded-full bg-blue-600 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
     >
       {gonderiliyor ? 'Paylaşılıyor…' : 'Paylaş'}
     </button>
@@ -176,6 +180,7 @@ export const YaziPaylasimKutusu: React.FC<{
               {paylasDugmesi}
             </div>
           )}
+          {secimlerGorunur && gorunurluk}
           {/* Sayaç kendi satırında: seçimlerin satırına girseydi 360 pikselde "Tür" kırpılırdı. */}
           {sayac && <p className="text-right leading-none">{sayac}</p>}
         </>
@@ -185,6 +190,7 @@ export const YaziPaylasimKutusu: React.FC<{
           <div className="flex flex-wrap items-center gap-2">
             {fotograf}
             {secimler}
+            {gorunurluk}
             <span className="ml-auto flex items-center gap-3">
               {sayac}
               {paylasDugmesi}
@@ -193,7 +199,7 @@ export const YaziPaylasimKutusu: React.FC<{
         </>
       )}
       {hata && (
-        <p role="alert" className="text-xs font-semibold text-rose-700">{hata}</p>
+        <p role="alert" className="text-[13px] font-semibold text-rose-700">{hata}</p>
       )}
     </form>
   );

@@ -76,6 +76,7 @@ interface IzgaraProps {
   onArsivlendi?: () => void;
   /** Sahibin öne çıkarma eylemi; ayrıntı katmanındaki düğme. */
   oneCikarma?: OneCikarmaEylemi;
+  onAlanaAc?: (postId: string) => Promise<void>;
   /**
    * Boş listenin cümlesi.
    *
@@ -417,6 +418,7 @@ export const PaylasimIzgarasi: React.FC<IzgaraProps> = ({
   sahibiMi = false,
   onArsivlendi,
   oneCikarma,
+  onAlanaAc,
   bosMetni,
   onGeriYukle,
   geriYuklenenId = null,
@@ -482,6 +484,7 @@ export const PaylasimIzgarasi: React.FC<IzgaraProps> = ({
       onArsivlendi={onArsivlendi}
       kullaniciAdi={kullaniciAdi}
       oneCikarma={oneCikarma}
+      onAlanaAc={onAlanaAc}
     />
   );
 

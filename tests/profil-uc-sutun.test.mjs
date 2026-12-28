@@ -16,17 +16,17 @@ const p = (id, kitle, ek = {}) => ({ id, kitle, ...ek });
 const idler = (l) => l.map((x) => x.id);
 
 test('dışarıdan görünüm: bağlantılara açık paylaşım kimseye, alan paylaşımı yalnız alandakine', () => {
-  const l = [p('b', 'baglantilarim'), p('a', 'alan-toplulugum'), p('r', 'resmi'), p('ars', 'alan-toplulugum', { arsivAni: '2026-12-01' }), p('?', 'yeni-kitle')];
-  assert.deepEqual(idler(disaridanGorunenler(l, 'alan')), ['a']);
+  const l = [p('pr', 'profil'), p('k', 'kulup'), p('b', 'baglantilarim'), p('a', 'alan-toplulugum'), p('r', 'resmi'), p('ars', 'alan-toplulugum', { arsivAni: '2026-12-01' }), p('?', 'yeni-kitle')];
+  assert.deepEqual(idler(disaridanGorunenler(l, 'alan')), ['pr', 'a']);
   assert.deepEqual(idler(disaridanGorunenler(l, 'diger')), []);
   assert.deepEqual(idler(disaridanGorunenler(l, 'diger', { resmiMi: true })), ['r']);
   assert.deepEqual(disaridanGorunenler(null, 'alan'), []);
 });
 
 test('süzgeç sunucudaki kuralla aynı kitleleri tanıyor', () => {
-  const goc = oku('supabase/migrations/20270317010000_sikayet_moderasyonu.sql');
-  assert.match(goc, /p\.kitle = 'baglantilarim'\s+and sosyal_gizli\.baglanti_var/);
-  assert.match(goc, /p\.kitle = 'alan-toplulugum' and sosyal_gizli\.ayni_mesleki_alanda/);
+  const goc = oku('supabase/migrations/20270412010000_profil_ve_kulup_paylasimlari_ayri.sql');
+  for (const kitle of ['profil', 'baglantilarim', 'alan-toplulugum', 'kulup']) assert.ok(goc.includes(`'${kitle}'`), kitle);
+  assert.match(goc, /p\.kitle = 'kulup' and sosyal_gizli\.toplulukta_mi\(auth\.uid\(\), p\.kulup_id\)/);
 });
 
 test('dışarıdan görünüm ziyaretçi bileşenini kullanıyor; sahibin sayısı ve düğmeleri yok', () => {
