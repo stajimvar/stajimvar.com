@@ -75,7 +75,7 @@ import { kacir, duzMetin, ozetle, ilanYolu as ortakIlanYolu } from '../src/lib/s
 import { STAJ_ILANLARI_METNI } from '../src/lib/staj-ilanlari-metni.mjs';
 import { aciklamaYapili, aciklamaHtml } from '../src/lib/firsat-aciklama.mjs';
 import { firsatInceMi, seritFirsatlari as seritFirsatlariSec, ANASAYFA_BOLUMLERI, ANASAYFA_ILK_KART, ANASAYFA_TANITIM, anaSayfaSehirBaglantisi } from '../src/lib/anasayfa-baglantilari.mjs';
-import { ilanSayfasi, ILAN_SECIMI, OZET_SECIMI, ozetleriBagla, istanbulBugun, benzerIlanlariSec, sonBasvuruDurumu } from '../src/lib/seo/ilan-sayfasi.mjs';
+import { ilanSayfasi, ILAN_SECIMI, OZET_SECIMI, ozetleriBagla, istanbulBugun, benzerIlanlariSec, sonBasvuruDurumu, ilanIcerikTarihi } from '../src/lib/seo/ilan-sayfasi.mjs';
 import { sayfaHtml } from '../src/lib/seo/sayfa-html.mjs';
 import { ARSIV_SAYFA_BOYU, acikIlanMi, arsivSirasi, arsivYolu, arsivSayfaBasligi, arsivSayfaNumaralari } from '../src/lib/seo/ilan-arsivi.mjs';
 import { zorunluVeriGetir, VeriKaynagiHatasi, azalmaKapisi } from '../src/lib/seo/veri-kaynagi.mjs';
@@ -2229,7 +2229,7 @@ async function main() {
     });
 
     if (suresiGecti || s.dizinDisi) HARITADAN_DISLANAN.add(yol);
-    sayfaYaz(yol, { ...s, lastmod: String(i.content_updated_at || i.updated_at || i.posted_at || i.created_at || '').slice(0, 10) || null });
+    sayfaYaz(yol, { ...s, lastmod: ilanIcerikTarihi(i) });
     sayac++;
   }
   /*

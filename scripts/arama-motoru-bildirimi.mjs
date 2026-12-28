@@ -227,18 +227,47 @@ export function bildirimPlani(acik, kayitlar) {
   return { acilan, kapanan, guncellenen };
 }
 
-/** Kapanan sayfa kaldırıldıysa (404/410) URL_DELETED, hâlâ açılıyorsa URL_UPDATED. */
-export function kapanisTuru(durumKodu) {
-  return durumKodu === 404 || durumKodu === 410 ? 'URL_DELETED' : 'URL_UPDATED';
+/*
+  KAPANAN İLANIN 301'İ (28 Aralık 2026)
+
+  19 Aralık'tan beri kapanan ilan ilgili sayfaya 301 veriyor (#682;
+  functions/_middleware.ts, kapananIlanHedefiSec). Burası 301'i "hâlâ
+  açılıyor" sayıp URL_UPDATED gönderiyordu: 19–27 Aralık'ta kapanan
+  ilanlar Google'a "güncellendi" diye bildirildi, "kaldırıldı" diye
+  değil. Artık yönlendirmenin hedefine bakılıyor:
+    · hedef aynı ilanın yeni adresi (başlık değişti, kimlik öneki aynı)
+      → URL_UPDATED (ilan açık, yalnız adresi değişti);
+    · hedef başka bir sayfa (şehir, şirket, liste) → URL_DELETED: iş
+      ilanı artık yok, Google'ın kaldırılan ilan için istediği tür.
+*/
+const ilanOneki = (adres) => {
+  try {
+    const yol = new URL(adres, SITE).pathname;
+    const m = yol.match(/^\/ilan\/(?:.*-)?([0-9a-f]{8})(?:-[0-9a-f-]{27})?\/?$/);
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Kapanan ilanın bildirim türü: kaldırıldı (404/410, başka sayfaya yönlenme) ya da güncellendi. */
+export function kapanisTuru(durumKodu, konum = null, url = null) {
+  if (durumKodu === 404 || durumKodu === 410) return 'URL_DELETED';
+  if (durumKodu >= 300 && durumKodu < 400) {
+    const eski = url && ilanOneki(url);
+    const yeni = konum && ilanOneki(konum);
+    return eski && yeni && eski === yeni ? 'URL_UPDATED' : 'URL_DELETED';
+  }
+  return 'URL_UPDATED';
 }
 
 async function sayfaDurumu(url) {
   try {
     const yanit = await fetch(url, { method: 'GET', redirect: 'manual', headers: { 'user-agent': 'stajimvar-arama-bildirimi' } });
     await yanit.body?.cancel();
-    return yanit.status;
+    return { durum: yanit.status, konum: yanit.headers.get('location') };
   } catch {
-    return null;
+    return { durum: null, konum: null };
   }
 }
 
@@ -289,7 +318,9 @@ async function main() {
   for (const b of bugun) {
     let googleAt = null;
     let sonHata = null;
-    const tur = b.durum === 'kapali' ? kapanisTuru(await sayfaDurumu(b.url)) : 'URL_UPDATED';
+    const tur = b.durum === 'kapali'
+      ? await sayfaDurumu(b.url).then(({ durum, konum }) => kapanisTuru(durum, konum, b.url))
+      : 'URL_UPDATED';
     if (jeton && !kotaDoldu) {
       const r = await googleBildir(jeton, b.url, tur);
       if (r.kota) kotaDoldu = true;
