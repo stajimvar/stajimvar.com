@@ -22,6 +22,7 @@ import {
 import { ApplicationRecord, InternshipListing } from '../types';
 import { ListingLogo } from './ListingLogo';
 import { ODAK_HALKASI } from '../lib/renk-token';
+import { useSirketIzni } from '../lib/useSirketIzni';
 import { PAYLASIM_SURUMU } from '../lib/basvuru-durumu.mjs';
 
 /*
@@ -136,6 +137,8 @@ export const ApplicationsTrackerView: React.FC<ApplicationsTrackerViewProps> = (
   acilacakBasvuru,
   onBasvuruAcildi,
 }) => {
+  /* Genel izin açıkken başvuru başına anahtar yok: kapatmak şirketi durdurmazdı. */
+  const sirketIzni = useSirketIzni();
   /* Geri çekme onayı: yanlışlıkla tek tıkla süreç kapanmasın. */
   const [geriCekilen, setGeriCekilen] = useState<string | null>(null);
   const [islemdeki, setIslemdeki] = useState<string | null>(null);
@@ -881,6 +884,11 @@ export const ApplicationsTrackerView: React.FC<ApplicationsTrackerViewProps> = (
                 )}
 
                 {onPaylasimIzni && app.applicationMethod === 'internal' && (
+                  sirketIzni === true ? (
+                    <p className="rounded-xl border border-gray-200 p-3.5 text-[13px] leading-relaxed text-gray-700">
+                      Paylaşımların bu şirkete açık. Ayarlar'dan değiştirebilirsin.
+                    </p>
+                  ) : sirketIzni === undefined ? null : (
                   <div className="rounded-xl border border-gray-200 p-3.5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -935,6 +943,7 @@ export const ApplicationsTrackerView: React.FC<ApplicationsTrackerViewProps> = (
                       </p>
                     )}
                   </div>
+                  )
                 )}
 
                 {/*

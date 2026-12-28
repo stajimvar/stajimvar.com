@@ -62,7 +62,8 @@ const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   // "E-posta göndermiyoruz" ve "teklif kabulünde iletişim açılır" ifadeleri
   // artık doğru değildi.
   // 21 Aralık 2026: AdSense reklam çerezi açıklamaları ve Google bağlantıları.
-  gizlilik: '21 Aralık 2026',
+  // 28 Aralık 2026: paylaşımların kime göründüğü (profil, kulüp, şirket izni).
+  gizlilik: '28 Aralık 2026',
   'kvkk-aydinlatma-metni': '24 Kasım 2026',
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
   guvenlik: '26 Kasım 2026',
@@ -384,9 +385,11 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 yapmış kullanıcılara ve başvurduğunuz şirkete görünür.
               </p>
               <p>
-                <strong>Paylaşımlarınız</strong> varsayılan olarak yalnızca
-                bağlantılarınıza, isterseniz alan topluluğunuza görünür. Mesajlarınızı
-                yalnızca konuştuğunuz kişi görür.
+                <strong>Profil paylaşımlarınızı</strong> alanınızdaki üyeler ve
+                bağlantılarınız görür. Kulüp paylaşımlarınızı yalnızca o kulübün üyeleri
+                görür. İsterseniz Ayarlar&apos;dan, site üzerinden başvurduğunuz ve
+                kaydettiğiniz doğrulanmış şirketlere de açabilirsiniz; bu ayar başlangıçta
+                kapalıdır. Mesajlarınızı yalnızca konuştuğunuz kişi görür.
               </p>
               <p>
                 <strong>Başvurduğunuz şirket</strong> başvuru anındaki profil ve özgeçmiş

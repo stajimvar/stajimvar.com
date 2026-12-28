@@ -9,6 +9,7 @@ import { AutocompleteField } from './AutocompleteField';
 import { OkulAlani } from './OkulAlani';
 import { dunyaOkullariniYukle } from '../lib/dunyaOkullari';
 import { OKUL_MESAJI, okulDuzelt, okulSorunu } from '../lib/gercek-okul.mjs';
+import { useSirketIzni } from '../lib/useSirketIzni';
 import { useOkulBolumleri } from '../lib/useOkulBolumleri';
 
 /**
@@ -148,6 +149,8 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
     olurdu. Bu yüzden ikinci, ayrı bir kutu ve başvuru onu beklemiyor.
   */
   const [paylasimIzni, setPaylasimIzni] = useState(false);
+  /* Genel izin açıkken kutu yok: işaretlemeden göndermek "görmesin" sanılırdı. */
+  const sirketIzni = useSirketIzni();
   /* Telefon eksikse aynı ekranda tamamlanıyor; profil sayfasına gitmeye gerek yok. */
   const [telefon, setTelefon] = useState(paylasilacak?.telefon ?? '');
   const [telefonTaslak, setTelefonTaslak] = useState('');
@@ -541,7 +544,12 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
                 gönderiliyor; gönder düğmesinin `disabled` koşulu yalnız
                 KVKK rızasına bakıyor.
               */}
-              {paylasimKutusu && (
+              {paylasimKutusu && sirketIzni === true && (
+                <p className="rounded-2xl border border-gray-200 p-4 text-sm leading-relaxed text-gray-700">
+                  Paylaşımların bu şirkete açık. Ayarlar'dan değiştirebilirsin.
+                </p>
+              )}
+              {paylasimKutusu && (sirketIzni === false || sirketIzni === null) && (
               <label className="flex gap-3 items-start cursor-pointer rounded-2xl border border-gray-200 p-4 hover:border-blue-300 transition-colors">
                 <input
                   type="checkbox"
