@@ -199,8 +199,12 @@ export {
   KULUP_KATEGORILERI,
   kulupAciklamasi,
   kulupAramaEslesir,
+  kulupBolumleri,
   kulupKategorisi,
+  ilgiKulubuMu,
 } from '../../../src/lib/kulup-kategorileri.mjs';
+/* Kural onayı ve görünürlük cümleleri (28 Aralık 2026): web'le tek kaynak. */
+export { KULUP_GORUNURLUK_NOTU, KULUP_KURALLARI, PROFIL_GORUNURLUK_NOTU } from '../../../src/lib/kulup-kurallari.mjs';
 /*
   İlan ayrıntısı (25 Aralık 2026, web ListingPage telefon düzeni): ücret,
   staj türü, sigorta ve dönem satırları, takvim etkinliği, dış bağlantının

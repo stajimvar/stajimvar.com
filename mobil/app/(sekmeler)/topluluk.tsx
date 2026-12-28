@@ -58,7 +58,7 @@ export default function ToplulukSekmesi() {
       <ScrollView contentContainerStyle={s.misafir}>
         <Text style={yazi.ekranBasligi}>Topluluk</Text>
         <Text style={yazi.govde}>
-          Alanındaki öğrencilerin ve takip ettiğin şirketlerin paylaşımları burada. Paylaşımlar ve alan grupları yalnızca giriş yapmış kullanıcılara açık.
+          Alanındaki öğrencilerin ve takip ettiğin şirketlerin paylaşımları burada. Paylaşımlar ve kulüpler yalnızca giriş yapmış kullanıcılara açık.
         </Text>
         <Pressable accessibilityRole="button" onPress={() => router.push('/giris')} style={s.anaDugme}>
           <Text style={s.anaDugmeMetni}>Giriş yap</Text>

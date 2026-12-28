@@ -30,6 +30,9 @@ const DOSYALAR = [
   'src/bilesenler/YaziPaylasimKutusu.tsx',
   'app/(sekmeler)/topluluk.tsx',
   'app/topluluklar.tsx',
+  'app/kulup/[slug].tsx',
+  'src/bilesenler/KulupParcalari.tsx',
+  'src/bilesenler/AlanaAc.tsx',
   'app/paylasim/[id].tsx',
   'app/paylasim-olustur.tsx',
   'app/engellediklerim.tsx',
@@ -64,13 +67,17 @@ test('tür listesi web ile aynı', () => {
   expect(al(oku('src/veri/topluluk.ts'))).toBe(al(readFileSync(join(__dirname, '..', '..', 'src/lib/queries/sosyal.ts'), 'utf8')));
 });
 
-/* Tek istisna: kendi taslağının tür etiketi (web'in yolu, sütun izni 20270320010000). */
-test('posts / post_media tablosuna istemciden yazma yok (tür etiketi dışında); paylaşım yalnız RPC ile', () => {
+/*
+  İki istisna, ikisi de web'in yolu: kendi taslağının tür etiketi (sütun izni
+  20270320010000) ve eski "bağlantılarım" paylaşımını sahibinin açması.
+*/
+const IZINLI_YAZMALAR = [/update\(\{ tur \}\)\.eq\('id', postId\)/, /\.update\(\{ kitle: 'profil' \}\)\s*\.eq\('id', postId\)\s*\.eq\('kitle', 'baglantilarim'\)/];
+test('posts / post_media tablosuna istemciden yazma yok (iki izinli güncelleme dışında); paylaşım yalnız RPC ile', () => {
   for (const yol of DOSYALAR) {
     const k = kod(yol);
     for (const m of k.matchAll(/\.from\(\s*['"]([a-z_]+)['"]\s*\)([\s\S]{0,300})/g)) {
       if (['posts', 'post_media'].includes(m[1])) {
-        expect([yol, m[1], /\.(insert|update|delete|upsert)\(/.test(m[2].replace("update({ tur }).eq('id', postId)", ''))]).toEqual([yol, m[1], false]);
+        expect([yol, m[1], /\.(insert|update|delete|upsert)\(/.test(IZINLI_YAZMALAR.reduce((x, izin) => x.replace(izin, ''), m[2]))]).toEqual([yol, m[1], false]);
       }
     }
   }
@@ -82,6 +89,7 @@ test('posts / post_media tablosuna istemciden yazma yok (tür etiketi dışında
       'engellediklerim',
       'kurucu_durumum',
       'paylasim_begeni_sayisi',
+      'sosyal_kulup_paylasimi_baslat',
       'sosyal_paylasim_baslat',
       'sosyal_paylasim_iptal',
       'sosyal_paylasim_tamamla',
@@ -128,7 +136,7 @@ test('görsel denetimi: baslat\'tan önce; WebView yalnız paylaşım ekranında
   const olustur = k.slice(k.indexOf('export async function paylasimOlustur'));
   const denetim = olustur.indexOf('await gorselleriDenetle(');
   expect(denetim).toBeGreaterThan(-1);
-  expect(denetim).toBeLessThan(olustur.indexOf("'sosyal_paylasim_baslat'"));
+  expect(denetim).toBeLessThan(olustur.indexOf('await taslakAc('));
   const ekran = kod('app/paylasim-olustur.tsx');
   expect(ekran).toMatch(/denetle: async \(bayt, mime\) => kontrol\.current\?\.denetle\(bayt, mime\) \?\? 'calismadi'/);
   expect(ekran).toMatch(/<GorselKontrol ref=\{kontrol\} \/>/);
@@ -169,13 +177,18 @@ test('seçici yalnız mevcut expo-document-picker; üç görsel türü ve çoklu
   expect(bagimliliklar).not.toContain('expo-image-manipulator');
 });
 
-test('paylaşım oluşturma: tür isteğe bağlı ve şirkette yok; üye olmayana alan grubu kapalı', () => {
+/* Kullanıcı kararı (28 Aralık 2026): kitle seçimi yok; profil paylaşımı hep 'profil', kulüpten açılan yalnız o kulübe. */
+test('paylaşım oluşturma: tür isteğe bağlı ve şirkette yok; kitle seçtirilmiyor', () => {
   const k = kod('app/paylasim-olustur.tsx');
   expect(k).toMatch(/PAYLASIM_TURLERI\.map/);
   expect(k).toMatch(/tur: sabit \? null : tur,/);
-  expect(k).toMatch(/const uyelikYok = k\.id === 'alan-toplulugum' && !hazirlik\.uyeMiyim;/);
-  expect(k).toMatch(/disabled=\{kilitli \|\| uyelikYok\}/);
-  expect(k).toMatch(/router\.push\('\/topluluklar'\)/);
+  expect(k).toMatch(/kitle: sabit \?\? 'profil',\s*kulupId,/);
+  const kutu = kod('src/bilesenler/YaziPaylasimKutusu.tsx');
+  expect(kutu).toMatch(/yaziPaylas\(\{ istemciAnahtari: anahtar\.current, metin, kitle: 'profil', kulupId,/);
+  for (const m of [k, kutu]) {
+    expect(m).not.toMatch(/Kimler görebilir|alan-toplulugum|baglantilarim|setKitle/);
+    expect(m).toMatch(/kulupId \? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU/);
+  }
 });
 
 test('Topluluk: hızlı paylaşım, tür süzgeci, kulüpler yolu; ⋯ yalnız başkasının paylaşımında', () => {
@@ -215,15 +228,72 @@ test('bildirimden paylaşım ayrıntısına ve Topluluk sekmesine gidiliyor', ()
 });
 
 /* Kullanıcı kararı: kulüpte üye sayısı yok. Kurallar web'in metni; Ayrıl uygulamada kaybolmadı. */
-test('kulüpler: üye sayısı yok, kurallar web ile aynı, katıl/ayrıl duruyor', () => {
+test('kulüpler: üye sayısı yok, kurallar web ile aynı, iki bölüm, katılma yalnız kural onayından', () => {
   const k = kod('app/topluluklar.tsx');
-  expect(k).not.toMatch(/uyeSayisi|\} üye/);
-  expect(k).toMatch(/topluluktanAyril\(t\.sektorId\)/);
-  expect(k).toMatch(/toplulugaKatil\(t\.sektorId\)/);
+  const ekran = kod('app/kulup/[slug].tsx');
+  const parca = kod('src/bilesenler/KulupParcalari.tsx');
+  for (const m of [k, ekran, parca]) expect(m).not.toMatch(/uyeSayisi|\} üye|uyeler\.length|uyeler\?\.length/);
+  expect(k).toMatch(/kulupBolumleri\(gorunen\)/);
+  /* Katılma isteği tek yerde, işaretsiz açılan kutunun arkasında. */
+  for (const m of [k, ekran]) {
+    expect(m).not.toMatch(/toplulugaKatil/);
+    expect(m).toMatch(/useKulubeKatil\(/);
+  }
+  expect(parca).toMatch(/useState\(false\);\s*const \{ bottom \}/);
+  expect(parca).toMatch(/disabled=\{!kabul \|\| islemde\}/);
+  expect(ekran).toMatch(/topluluktanAyril\(kulup\.sektorId\)/);
   const web = readFileSync(join(__dirname, '..', '..', 'src/components/sosyal/TopluluklarSayfasi.tsx'), 'utf8');
   const kurallar = [...k.slice(k.indexOf('const KURALLAR'), k.indexOf('];', k.indexOf('const KURALLAR'))).matchAll(/'([^']+)'/g)].map((m) => m[1]);
   expect(kurallar).toHaveLength(6);
   for (const x of kurallar) expect(web).toContain(x);
+});
+
+/* Üye olmayanda gönderi ve üye isteği ATILMAZ: iki okuma da yalnız üyede bağlanan bileşende. */
+test('kulüp ekranı: üye olmayan yalnız tanıtım; metinler web ile aynı', () => {
+  const k = kod('app/kulup/[slug].tsx');
+  const uye = k.slice(k.indexOf('function UyeIcerigi('), k.indexOf('function UyeSatiri('));
+  const geri = k.replace(uye, '');
+  for (const x of ['kulupAkisiGetir(', 'kulupUyeleriGetir(']) {
+    expect(uye).toContain(x);
+    expect(geri).not.toContain(x);
+  }
+  expect(geri).toMatch(/if \(kulup\.uyeMiyim\) \{\s*return \(\s*<UyeIcerigi/);
+  expect(k.match(/<UyeIcerigi/g)).toHaveLength(1);
+  /* "İlk 50" sözü yalnız kişinin kendi alanının kulübünde. */
+  expect(k).toMatch(/!kulup\.uygunMu \|\| !katilabilir \|\| kontenjanAcik === false \? \[\]/);
+  expect(k).toMatch(/kulup\.uygunMu && kurucu \?/);
+  const webOku = (y) => readFileSync(join(__dirname, '..', '..', 'src/components/sosyal', y), 'utf8').replace(/\s+/g, ' ');
+  const web = webOku('KulupSayfasi.tsx');
+  for (const x of [
+    'Özel kulüp · Paylaşımları yalnız üyeler görür', 'İçeride neler var?', 'Yalnız üyelere açık sohbet', 'Soru sor, deneyim oku', 'Aynı konuya ilgi duyanlarla tanış',
+    'Paylaşımlar kulüp üyelerine özel', 'Kulüplere yalnız öğrenciler katılabilir.', 'Kulübe bir şey yaz…', 'Kulüpte henüz paylaşım yok. İlk paylaşımı sen yap.',
+    'Kulüp paylaşımları alınamadı.', 'Üyeler alınamadı.', 'Daha eski paylaşımlar', 'Giriş yapmış her öğrenci',
+    'Bu alanda okuyan, çalışmak isteyen ya da merak eden öğrencilerin kendi yeri.',
+  ]) {
+    expect(web).toContain(x);
+    expect(k).toContain(x);
+  }
+  const onay = 'Kulüp kurallarını okudum, kabul ediyorum.';
+  expect(webOku('KulupKatilPenceresi.tsx')).toContain(onay);
+  expect(kod('src/bilesenler/KulupParcalari.tsx')).toContain(onay);
+  const acma = 'Bu paylaşımı şu an yalnız bağlantıların görüyor. Açarsan alanındaki öğrenciler de görür; sonra yeniden daraltamazsın.';
+  expect(webOku('AlanaAc.tsx')).toContain(acma);
+  expect(kod('src/bilesenler/AlanaAc.tsx')).toContain(acma);
+});
+
+/* Misafirin (anon) sectors.tur sütununa izni yok; adı sorguda geçince bütün sorgu 401 dönüyor. */
+test('sectors.tur hiçbir sorguda geçmiyor', () => {
+  const { readdirSync } = require('fs');
+  const gez = (d) =>
+    readdirSync(join(__dirname, '..', d), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? gez(`${d}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${d}/${x.name}`] : []));
+  const bozuk = [...gez('app'), ...gez('src')].filter((y) => /sectors(![a-z_]+)?\s*\([^)]*\btur\b|sectors\.tur|from\('sectors'\)[\s\S]{0,120}\btur\b/.test(kod(y)));
+  expect(bozuk).toEqual([]);
+});
+
+test('"Alanındakilere de aç" yalnız sahibinde ve eski bağlantı paylaşımında', () => {
+  expect(kod('src/bilesenler/PaylasimKarti.tsx')).toMatch(/benimMi && onAlanaAc && paylasim\.kitle === 'baglantilarim' \?/);
+  expect(kod('src/bilesenler/ProfilListesi.tsx')).toMatch(/onAlanaAc=\{benimMi \? \(\) => onAlanaAc\(p\.id\) : undefined\}/);
+  expect(kod('app/(sekmeler)/topluluk.tsx')).not.toMatch(/AlanaAc/);
 });
 
 /* Y6: ekran dışındaki kart görsel indirmez; akış görsel ve beğeni toplamını görünürlükle ister. */

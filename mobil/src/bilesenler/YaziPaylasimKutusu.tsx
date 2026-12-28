@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../ortak/ortak';
 import { bosluk, kose } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import {
@@ -8,10 +9,8 @@ import {
   PAYLASIM_CUMLELERI,
   PAYLASIM_TURLERI,
   SosyalHata,
-  topluluklariGetir,
   yaziPaylas,
   YAZI_EN_FAZLA,
-  type PaylasimKitlesi,
   type PaylasimTuru,
 } from '../veri/topluluk';
 import { KarsiGorseli } from './KarsiGorseli';
@@ -20,20 +19,24 @@ import { Simge } from './Simge';
 
 /*
   HIZLI PAYLAŞIM — web YaziPaylasimKutusu'nun telefon (`siki`) hâli:
-  Topluluk akışının ve kendi profilinin üstünde. Kapalıyken tek satır
-  (avatar, alan, fotoğraf); odakta tür, kitle ve Paylaş satırı açılıyor.
+  Topluluk akışının, kendi profilinin ve kulübün üstünde. Kapalıyken tek satır
+  (avatar, alan, fotoğraf); odakta tür, görünürlük cümlesi ve Paylaş açılıyor.
   Odak kalkınca kapanmıyor: seçim penceresi açılınca da odak kalkıyor ve
   kutu kapansaydı yazı ile seçim gözden kaybolurdu. Paylaşınca kapanıyor.
 
   Ön koşul (profil yayında + alan) sağlanmıyorsa alan yazdırmıyor, sebebi
-  yazıyor. Alan grubu üyeliği yalnız kitle penceresi ilk açıldığında
-  okunuyor: akış açılırken fazladan istek atılmasın.
+  yazıyor.
+
+  KİTLE SEÇİMİ YOK (28 Aralık 2026, kullanıcı kararı): nereye gittiğini
+  kutunun durduğu yer belirliyor. `kulupId` yoksa profil paylaşımı,
+  verilirse yalnız o kulübün üyelerine; tek satır da bunu söylüyor.
 */
 export function YaziPaylasimKutusu({
   ad,
   avatarYolu,
   izin,
   sirketMi = false,
+  kulupId,
   onTamamlandi,
   yerTutucu = 'Ne düşünüyorsun?',
 }: {
@@ -43,15 +46,15 @@ export function YaziPaylasimKutusu({
   izin: boolean | undefined;
   /** Şirket sayfasının kitlesi ayrı; yazı paylaşımının kitleleri ona kapalı. */
   sirketMi?: boolean;
+  /** Verilirse yazı ve fotoğraf bu kulübe gidiyor. */
+  kulupId?: string;
   onTamamlandi: () => void;
   yerTutucu?: string;
 }) {
   const [acik, setAcik] = useState(false);
   const [metin, setMetin] = useState('');
   const [tur, setTur] = useState<PaylasimTuru | ''>('');
-  const [kitle, setKitle] = useState<PaylasimKitlesi>('baglantilarim');
-  const [pencere, setPencere] = useState<'tur' | 'kitle' | null>(null);
-  const [uyelik, setUyelik] = useState<'bilinmiyor' | 'uye' | 'uye-degil' | 'hata'>('bilinmiyor');
+  const [turAcik, setTurAcik] = useState(false);
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   /* Aynı metnin tekrar denemesi ikinci taslak açmasın; başarıdan sonra yeni anahtar. */
@@ -61,21 +64,12 @@ export function YaziPaylasimKutusu({
   const engel = acik && izin !== undefined && !izinli;
   const bos = metin.trim() === '';
 
-  const kitleAc = () => {
-    setPencere('kitle');
-    if (uyelik === 'uye' || uyelik === 'uye-degil') return;
-    topluluklariGetir().then(
-      (l) => setUyelik(l.some((t) => t.uyeMiyim) ? 'uye' : 'uye-degil'),
-      () => setUyelik('hata'),
-    );
-  };
-
   const gonder = async () => {
     if (gonderiliyor || bos || !izinli) return;
     setGonderiliyor(true);
     setHata(null);
     try {
-      await yaziPaylas({ istemciAnahtari: anahtar.current, metin, kitle, tur: tur || null });
+      await yaziPaylas({ istemciAnahtari: anahtar.current, metin, kitle: 'profil', kulupId, tur: tur || null });
       anahtar.current = olusturmaAnahtari();
       setMetin('');
       setTur('');
@@ -107,7 +101,7 @@ export function YaziPaylasimKutusu({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Fotoğraf paylaş"
-          onPress={() => router.push('/paylasim-olustur')}
+          onPress={() => router.push(kulupId ? { pathname: '/paylasim-olustur', params: { kulup: kulupId } } : '/paylasim-olustur')}
           style={({ pressed }) => [s.foto, pressed && s.basili]}
         >
           <Simge ad="image" boyut={24} renk={renk.vurgu} />
@@ -115,14 +109,13 @@ export function YaziPaylasimKutusu({
       </View>
       {engel ? (
         <Text style={s.not} accessibilityLiveRegion="polite">
-          {sirketMi ? 'Şirket sayfasından yalnız fotoğraflı paylaşım yapılabiliyor; fotoğraf düğmesini kullan.' : PAYLASIM_CUMLELERI['toplulukta-degil']}
+          {sirketMi ? 'Şirket sayfasından yalnız fotoğraflı paylaşım yapılabiliyor; fotoğraf düğmesini kullan.' : PAYLASIM_CUMLELERI[kulupId ? 'kulup-profil-eksik' : 'toplulukta-degil']}
         </Text>
       ) : null}
       {acik && !engel ? (
         <>
           <View style={s.eylemler}>
-            <Secici etiket={`Tür: ${PAYLASIM_TURLERI.find((t) => t.deger === tur)?.etiket ?? 'Genel'}`} ac={() => setPencere('tur')} />
-            <Secici etiket={kitle === 'alan-toplulugum' ? 'Alan grubum' : 'Bağlantılarım'} okuyucu={`Kimler görebilir: ${kitle === 'alan-toplulugum' ? 'Alan grubum' : 'Bağlantılarım'}`} ac={kitleAc} />
+            <Secici etiket={`Tür: ${PAYLASIM_TURLERI.find((t) => t.deger === tur)?.etiket ?? 'Genel'}`} ac={() => setTurAcik(true)} />
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ disabled: bos || gonderiliyor || !izinli, busy: gonderiliyor }}
@@ -134,9 +127,15 @@ export function YaziPaylasimKutusu({
               {gonderiliyor ? <ActivityIndicator color={renk.vurguMetin} /> : <Text style={s.paylasMetni}>Paylaş</Text>}
             </Pressable>
           </View>
-          <Text style={s.sayac}>
-            {metin.length}/{YAZI_EN_FAZLA}
-          </Text>
+          <View style={s.altSatir}>
+            <Simge ad={kulupId ? 'lock' : 'users'} boyut={14} renk={renk.ikincil} />
+            <Text style={[s.not, s.esnek]}>{kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}</Text>
+            {metin.length ? (
+              <Text style={s.sayac}>
+                {metin.length}/{YAZI_EN_FAZLA}
+              </Text>
+            ) : null}
+          </View>
         </>
       ) : null}
       {hata ? (
@@ -146,44 +145,22 @@ export function YaziPaylasimKutusu({
       ) : null}
 
       <SecimPenceresi<PaylasimTuru | ''>
-        acik={pencere === 'tur'}
-        kapat={() => setPencere(null)}
+        acik={turAcik}
+        kapat={() => setTurAcik(false)}
         baslik="Paylaşım türü"
         secili={tur}
         onSec={setTur}
         secenekler={[{ deger: '', ad: 'Genel' }, ...PAYLASIM_TURLERI.map((t) => ({ deger: t.deger, ad: t.etiket }))]}
       />
-      <SecimPenceresi<PaylasimKitlesi>
-        acik={pencere === 'kitle'}
-        kapat={() => setPencere(null)}
-        baslik="Kimler görebilir?"
-        secili={kitle}
-        onSec={setKitle}
-        secenekler={[
-          { deger: 'baglantilarim', ad: 'Bağlantılarım' },
-          {
-            deger: 'alan-toplulugum',
-            ad: 'Alan grubum',
-            kapali:
-              uyelik === 'uye'
-                ? undefined
-                : uyelik === 'bilinmiyor'
-                  ? 'Grup üyeliğin okunuyor…'
-                  : uyelik === 'hata'
-                    ? 'Grup üyeliğin okunamadı.'
-                    : 'Bölümünün kulübüne katılınca açılıyor.',
-          },
-        ]}
-      />
     </View>
   );
 }
 
-function Secici({ etiket, okuyucu, ac }: { etiket: string; okuyucu?: string; ac: () => void }) {
+function Secici({ etiket, ac }: { etiket: string; ac: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={okuyucu ?? etiket}
+      accessibilityLabel={etiket}
       accessibilityHint="Seçenekleri açar"
       onPress={ac}
       style={({ pressed }) => [s.secici, pressed && s.basili]}
@@ -215,7 +192,9 @@ const s = StyleSheet.create({
   paylas: { marginLeft: 'auto', minHeight: 44, minWidth: 84, paddingHorizontal: bosluk.l, borderRadius: kose.tam, backgroundColor: renk.vurgu, alignItems: 'center', justifyContent: 'center' },
   paylasMetni: { color: renk.vurguMetin, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   sonuk: { opacity: 0.5 },
-  sayac: { alignSelf: 'flex-end', fontSize: 12, lineHeight: 16, color: renk.soluk },
+  altSatir: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  esnek: { flex: 1, minWidth: 0 },
+  sayac: { fontSize: 13, lineHeight: 18, color: renk.soluk },
   not: { fontSize: 13, lineHeight: 18, color: renk.ikincil },
   hata: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: '#C70036' },
   basili: { opacity: 0.7 },

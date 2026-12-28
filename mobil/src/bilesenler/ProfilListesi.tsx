@@ -4,7 +4,7 @@ import { FlatList, Platform, RefreshControl, StyleSheet, useWindowDimensions, Vi
 import { bosluk } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import { istenecekKimlikler } from '../veri/akis-yukleme';
-import type { AkisPaylasimi, SosyalPaylasim } from '../veri/topluluk';
+import { paylasimiAlanaAc, type AkisPaylasimi, type SosyalPaylasim } from '../veri/topluluk';
 import { usePaylasimEylemleri } from './PaylasimEylemleri';
 import { PaylasimKarti, useEtkilesim } from './PaylasimKarti';
 import { ARA, GORUNURLUK_AYARI, kareBoyu, PaylasimKaresi, SUTUN } from './ProfilParcalari';
@@ -36,6 +36,7 @@ const ProfilKarti = memo(function ProfilKarti({
   benimMi,
   etkin,
   onMenu,
+  onAlanaAc,
 }: {
   paylasim: SosyalPaylasim;
   yazar: AkisPaylasimi['yazar'];
@@ -44,6 +45,7 @@ const ProfilKarti = memo(function ProfilKarti({
   benimMi: boolean;
   etkin: boolean;
   onMenu: (p: AkisPaylasimi) => void;
+  onAlanaAc: (postId: string) => Promise<void>;
 }) {
   const p: AkisPaylasimi = { ...paylasim, yazarId, resmiMi: paylasim.kitle === 'resmi', yazar };
   return (
@@ -62,6 +64,7 @@ const ProfilKarti = memo(function ProfilKarti({
         onAc={() => router.push({ pathname: '/paylasim/[id]', params: { id: p.id } })}
         onYorum={() => router.push({ pathname: '/paylasim/[id]', params: { id: p.id, yorum: '1' } })}
         yorumAdedi={etk.yorumSayilari.get(p.id)}
+        onAlanaAc={benimMi ? () => onAlanaAc(p.id) : undefined}
       />
     </View>
   );
@@ -107,15 +110,22 @@ export function ProfilListesi({
   eylemRef.current = eylemler;
   const menuyuAc = useCallback((p: AkisPaylasimi) => eylemRef.current.menuyuAc(p), []);
 
+  /* Sunucu kabul edince kitle burada da değişiyor: düğme, liste yeniden okunmadan kalksın. */
+  const [acilanlar, setAcilanlar] = useState<Set<string>>(() => new Set());
+  const alanaAc = useCallback(async (postId: string) => {
+    await paylasimiAlanaAc(postId);
+    setAcilanlar((a) => new Set(a).add(postId));
+  }, []);
+
   const satirlar = useMemo<Satir[]>(() => {
     if (gorunum === 'metin') return BOS;
-    const acik = paylasimlar.filter((p) => !gizliler.has(p.id));
+    const acik = paylasimlar.filter((p) => !gizliler.has(p.id)).map((p) => (acilanlar.has(p.id) ? { ...p, kitle: 'profil' as const } : p));
     if (gorunum === 'liste') return acik.map((p) => ({ anahtar: p.id, kartlar: [p] }));
     const fotografli = acik.filter((p) => p.gorselSayisi > 0);
     const l: Satir[] = [];
     for (let i = 0; i < fotografli.length; i += SUTUN) l.push({ anahtar: `i-${fotografli[i].id}`, kartlar: fotografli.slice(i, i + SUTUN) });
     return l;
-  }, [paylasimlar, gorunum, gizliler]);
+  }, [paylasimlar, gorunum, gizliler, acilanlar]);
 
   const kimlikler = paylasimlar.map((p) => p.id).join(',');
   const okunan = useRef('');
@@ -154,10 +164,10 @@ export function ProfilListesi({
           ))}
         </View>
       ) : (
-        <ProfilKarti paylasim={item.kartlar[0]} yazar={yazar} yazarId={yazarId} etk={etk} benimMi={benimMi} etkin={istenebilir.has(item.kartlar[0].id)} onMenu={menuyuAc} />
+        <ProfilKarti paylasim={item.kartlar[0]} yazar={yazar} yazarId={yazarId} etk={etk} benimMi={benimMi} etkin={istenebilir.has(item.kartlar[0].id)} onMenu={menuyuAc} onAlanaAc={alanaAc} />
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gorunum, kare, istenebilir, yazar, yazarId, benimMi, menuyuAc, etk.begeniler, etk.kayitlilar, etk.hatalar, etk.yorumSayilari],
+    [gorunum, kare, istenebilir, yazar, yazarId, benimMi, menuyuAc, alanaAc, etk.begeniler, etk.kayitlilar, etk.hatalar, etk.yorumSayilari],
   );
 
   return (

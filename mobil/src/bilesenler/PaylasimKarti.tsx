@@ -26,6 +26,7 @@ import {
   type PaylasimGorseli,
 } from '../veri/topluluk';
 import { yorumSayilariGetir } from '../veri/yorum';
+import { AlanaAc } from './AlanaAc';
 import { KarsiGorseli } from './KarsiGorseli';
 import { Simge } from './Simge';
 
@@ -330,6 +331,7 @@ export function PaylasimKarti({
   onYorum,
   gorselEtkin = true,
   yazarBaglantisi = true,
+  onAlanaAc,
 }: {
   paylasim: AkisPaylasimi;
   begeni: BegeniDurumu | undefined;
@@ -351,20 +353,24 @@ export function PaylasimKarti({
   gorselEtkin?: boolean;
   /** Profil listesinde false: kullanıcı zaten o profilde, bağlantı aynı ekranı açardı. */
   yazarBaglantisi?: boolean;
+  /** Yalnız sahibin kendi profil listesinde; yalnız eski 'baglantilarim' paylaşımında çiziliyor. */
+  onAlanaAc?: () => Promise<void>;
 }) {
   const ad = yazarAdi(paylasim.yazar);
   const begendim = begeni?.begendimMi ?? false;
   const adet = begeni?.adet ?? 0;
   const kapak = paylasim.gorseller[0] ?? null;
   const zaman = paylasimZamani(paylasim.olusturmaAni);
-  const altSatir = [paylasim.resmiMi ? null : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), zaman].filter(Boolean).join(' · ');
+  /* Kulüpte alan zaten kulübün kendisi; altında bölüm yazıyor (web). */
+  const kulupte = paylasim.kitle === 'kulup';
+  const altSatir = [paylasim.resmiMi ? null : kulupte ? paylasim.yazar.bolumAdi : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), zaman].filter(Boolean).join(' · ');
   const tur = PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket;
   const hedef = yazarHedefi(benimMi, paylasim.yazar.kullaniciAdi);
   const yazaraGit = hedef && yazarBaglantisi
     ? () => (hedef.tur === 'kendi' ? router.navigate('/profil') : router.push({ pathname: '/kisi/[kullaniciAdi]', params: { kullaniciAdi: hedef.kullaniciAdi } }))
     : undefined;
-  /* Web'deki gibi yazarın profil bağlantısı paylaşılıyor: paylaşımın kendisi yalnız yetkisi olana açık. */
-  const paylas = paylasim.yazar.kullaniciAdi
+  /* Web'deki gibi yazarın profil bağlantısı paylaşılıyor: paylaşımın kendisi yalnız yetkisi olana açık. Kulüpte düğme yok: kulüpte yazılan dışarı taşınmıyor. */
+  const paylas = paylasim.yazar.kullaniciAdi && !kulupte
     ? () => {
         const adres = `${SITE_ADRESI}/profil/${encodeURIComponent(paylasim.yazar.kullaniciAdi as string)}`;
         Share.share({ message: adres }).catch(() => undefined);
@@ -450,6 +456,8 @@ export function PaylasimKarti({
       ) : (
         govde
       )}
+
+      {benimMi && onAlanaAc && paylasim.kitle === 'baglantilarim' ? <AlanaAc onAc={onAlanaAc} /> : null}
 
       <View style={s.eylemler}>
         <Pressable

@@ -11,7 +11,7 @@ import { bosluk, kose, yazi } from '../../src/tema/olcu';
 import { renk } from '../../src/tema/renkler';
 import { useOturum } from '../../src/veri/hesap';
 import type { KatalogHataTuru } from '../../src/veri/katalog';
-import { akisiEskit, ekranHataTuru, paylasimiGetir, type AkisPaylasimi } from '../../src/veri/topluluk';
+import { akisiEskit, ekranHataTuru, paylasimiGetir, topluluklariGetir, type AkisPaylasimi } from '../../src/veri/topluluk';
 import { yorumSirasi, type PaylasimYorumu } from '../../src/veri/yorum';
 
 /*
@@ -38,6 +38,7 @@ export default function PaylasimAyrintisi() {
   const [yenileniyor, setYenileniyor] = useState(false);
   const [sikayetEdildi, setSikayetEdildi] = useState(false);
   const [sessizeAlindi, setSessizeAlindi] = useState(false);
+  const [kulupAdi, setKulupAdi] = useState<string | null>(null);
   const etk = useEtkilesim(kullaniciId);
   const { durumuOku } = etk;
   const yrm = useYorumlar(typeof id === 'string' ? id : null);
@@ -65,6 +66,13 @@ export default function PaylasimAyrintisi() {
           (p) => {
             setDurum(p ? { durum: 'veri', paylasim: p } : { durum: 'yok' });
             if (p) {
+              /* Kulüp paylaşımında başlık kulübün adı (web); okunamazsa "Gönderi" kalıyor, ad uydurulmuyor. */
+              if (p.kulupId) {
+                topluluklariGetir().then(
+                  (l) => setKulupAdi(l.find((k) => k.sektorId === p.kulupId)?.ad ?? null),
+                  () => undefined,
+                );
+              }
               void durumuOku([p.id], true);
               void yorumlariOku();
             }
@@ -205,7 +213,7 @@ export default function PaylasimAyrintisi() {
 
   return (
     <View style={s.sayfa}>
-      <Stack.Screen options={BASLIK('Gönderi')} />
+      <Stack.Screen options={BASLIK(kulupAdi ? `${kulupAdi} kulübü` : 'Gönderi')} />
       {icerik}
       {eylemler.katman}
     </View>
