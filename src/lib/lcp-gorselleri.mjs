@@ -60,7 +60,13 @@ export const REHBER_KAPAK_SURUMU = 'rehber-fotograf-20260907-tam';
  * açılışta 404 alıyordu). Liste elle ama tests/rehber-ilk-gorsel diskle
  * karşılaştırıyor; kapak eklenince ya da kapaksız rehber yazılınca düşüyor.
  */
-const KAPAKSIZ_REHBERLER = new Set([]);
+const KAPAKSIZ_REHBERLER = new Set([
+  // 28 Aralık 2026 rehberleri: kapak fotoğrafı henüz yok.
+  'kis-staji',
+  'staj-kabul-edilmezse',
+  'staj-sunumu',
+  'staj-yeri-bulamazsam',
+]);
 
 /** @param {string} slug */
 export const rehberKapagiVarMi = (slug) => !KAPAKSIZ_REHBERLER.has(slug);
