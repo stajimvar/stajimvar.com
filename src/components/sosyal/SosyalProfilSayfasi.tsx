@@ -14,6 +14,7 @@ import {
   gorunenYetenekleriKaydet,
   kendiSosyalProfiliGetir,
   oneCikanPaylasimiKaydet,
+  paylasimiAlanaAc,
   paylasimlariGetir,
   profilFotografiKaldir,
   profilKapagiKaldir,
@@ -1088,6 +1089,12 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     setSayacDeneme((sayi) => sayi + 1);
   };
 
+  /** Eski paylaşımı alanındakilere de aç; satır ancak sunucu kabul edince değişiyor. */
+  const alanaAc = async (postId: string) => {
+    await paylasimiAlanaAc(postId);
+    setPaylasimlar((onceki) => onceki.map((p) => (p.id === postId ? { ...p, kitle: 'profil' as const } : p)));
+  };
+
   /**
    * Profil bağlantısını paylaş.
    *
@@ -2074,13 +2081,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   if (gorunum === 'paylasimOlustur') {
     return kabuk(
       <PaylasimOlustur
-          /*
-            Ekran, üyeliği olmayan kullanıcıya "Alan topluluğum" kitlesini
-            açmıyor ve sebebini yazarken `/topluluklar` bağlantısı veriyor.
-            Gezinme burada zaten var; ikinci bir gezinme kanalı açmak
-            yerine aynı fonksiyon geçiyor.
-          */
-          onNavigate={onNavigate}
           onVazgec={() => setGorunum('profil')}
           onTamamlandi={() => {
             /*
@@ -2244,7 +2244,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           hazirMi
           paylasabilirMi={Boolean(yayindaMi && alaniVarMi)}
           onOnKosulEksik={sabitEylemler.paylasimOlustur}
-          onNavigate={onNavigate}
           onTamamlandi={paylasimlariTazele}
           yerTutucu="Ne paylaşmak istersin?"
           metinId="profil-paylasim-metni"
@@ -2302,6 +2301,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
             oneCikanId={gosterilenVitrin?.oneCikanId ?? null}
             /* Durum okunamadıysa düğme yok: neyin öne çıktığı bilinmeden değiştirilemez. */
             onOneCikar={gosterilenVitrin ? oneCikar : undefined}
+            onAlanaAc={alanaAc}
           />
         </div>
       )}
@@ -2314,6 +2314,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           sahibiMi
           onArsivlendi={paylasimlariTazele}
           oneCikarma={gosterilenVitrin ? { oneCikanId: gosterilenVitrin.oneCikanId, onOneCikar: oneCikar } : undefined}
+          onAlanaAc={alanaAc}
           gorunum="galeri"
           kullaniciAdi={profil?.kullaniciAdi ?? null}
         />

@@ -5,7 +5,7 @@ import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 /**
  * TOPLULUK MENÜSÜ — geniş ekranda sol sütun (20 Aralık 2026, kullanıcı tasarımı)
  *
- * Yalnız var olan bölümler: Akış, Sektör Kulüpleri, Üyeler (alanındaki
+ * Yalnız var olan bölümler: Akış, Kulüpler, Üyeler (alanındaki
  * öğrenciler), Keşfet (ilişkili alanlar). Tasarımdaki Etkinlikler /
  * Projeler / Soru & Cevap bağlantıları ayrıca konmadı: aynı süzgeç akışın
  * üstündeki tür seçicisinde var ve bir süzgeç ekranda iki kontrolle
@@ -23,7 +23,7 @@ export const ToplulukMenusu: React.FC<{
   };
   const ogeler = [
     { yol: '/agim', etiket: 'Akış', ikon: Home, secili: bolum === 'akis' },
-    { yol: '/topluluklar', etiket: 'Sektör Kulüpleri', ikon: Layers, secili: false },
+    { yol: '/topluluklar', etiket: 'Kulüpler', ikon: Layers, secili: false },
     { yol: '/agim/alanim', etiket: 'Üyeler', ikon: Users, secili: bolum === 'alanim' },
     { yol: '/agim/kesfet', etiket: 'Keşfet', ikon: Compass, secili: bolum === 'kesfet' },
   ];

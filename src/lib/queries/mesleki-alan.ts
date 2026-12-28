@@ -154,6 +154,8 @@ export async function alanPaylasimSayilari(uyeIdleri: string[]): Promise<{ topla
       .select('id', { count: 'exact', head: true })
       .in('author_id', uyeIdleri)
       .eq('durum', 'hazir')
+      /* Ortak kulüpteki yazılar alan sayısına girmiyor: alan ekranında görünmüyorlar. */
+      .neq('kitle', 'kulup')
       .is('archived_at', null);
   const otuzGunOnce = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const [t, s] = await Promise.all([sorgu(), sorgu().gte('created_at', otuzGunOnce)]);

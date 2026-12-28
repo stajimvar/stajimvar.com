@@ -1,22 +1,24 @@
 import React from 'react';
 import { ChevronRight, Crown, Search, Users } from 'lucide-react';
 import { KULUP_IKONLARI } from './SektorKulupleri';
-import { KULUP_GORSELI_OLANLAR, KULUP_KATEGORILERI, kulupAramaEslesir, kulupKategorisi } from '../../lib/kulup-kategorileri.mjs';
+import { KULUP_GORSELI_OLANLAR, KULUP_KATEGORILERI, kulupAramaEslesir, kulupKategorisi, kulupBolumleri } from '../../lib/kulup-kategorileri.mjs';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { KulupSayfasi } from './KulupSayfasi';
 import { KuluplerMobil } from './KuluplerMobil';
+import { kulupSirala } from '../../lib/kulup-siralama.mjs';
+import { KulupKatilPenceresi } from './KulupKatilPenceresi';
 import { useGenisEkran } from './useGenisEkran';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   SosyalHata,
   sosyalToplulugaKatil,
   sosyalTopluluklariGetir,
-  sosyalTopluluktanAyril,
   type AlanToplulugu,
   kurucuDurumumuGetir,
   kendiSosyalProfiliGetir,
   type KurucuDurumu,
+  type SosyalProfil,
 } from '../../lib/queries/sosyal';
 
 /**
@@ -34,30 +36,26 @@ import {
  *
  * UYGUNLUK SUNUCUDA, ARAYÜZDE DEĞİL
  * ---------------------------------
- * "Katıl" düğmesi yalnız `uygun_mu` satırında çiziliyor ama bu bir
- * KAPI DEĞİL, kolaylık: `sosyal_topluluga_katil` gönderilen kimliği bir
- * istek olarak alıyor ve uygun alanı çağıranın bölümünden kendisi
- * okuyor. İstemcinin kimliği değiştirmesi kuralı aşmıyor.
+ * Bölüm şartı kalktı (28 Aralık 2026, kullanıcı kararı): giriş yapmış her
+ * öğrenci her kulübe, birden çoğuna da katılabiliyor. `uygun_mu` artık
+ * yalnız "Sana uygun" etiketi ve sıralama. Şirket ve resmî hesap
+ * katılamıyor; onlara düğme çizilmiyor ama kapı yine
+ * `sosyal_topluluga_katil`de, reddederse cümlesi pencerede yazıyor.
  *
- * ÜYE SAYISI SIFIRLA DOLDURULMUYOR
- * --------------------------------
- * `uye_sayisi` yalnız ÜYE OLUNAN toplulukta dolu; ötekilerde `null` ve
- * NULL "sıfır" değil "sana verilmiyor" demek. Ekranda `null` iken hiçbir
- * sayı çizilmiyor — 0 basmak ölçülmemiş bir sayı uydurmak olurdu.
+ * ÜYE SAYISI HİÇBİR YERDE YOK
+ * ---------------------------
+ * Kullanıcı kararı: sunucu sayıyı üyeye verse de içeride de yazılmıyor.
+ *
+ * KATILMA KURAL ONAYINDAN GEÇİYOR
+ * -------------------------------
+ * Listedeki ve kulüp sayfasındaki bütün "Katıl" düğmeleri aynı pencereyi
+ * açıyor (`KulupKatilPenceresi`); isteği yalnız o pencere gönderiyor.
+ * Hâlihazırda üye olandan onay yeniden istenmiyor.
  *
  * ÜYE OLMAYANA İÇERİK ÇİZİLMİYOR
  * ------------------------------
- * Detay ekranında üye olmayan kişiye boş bir liste ve "henüz içerik yok"
- * cümlesi GÖSTERİLMİYOR: o cümle, dolu bir topluluğu boş göstermek
- * olurdu. "Üye olunca görünür" farklı bir şey söylüyor ve doğrusu bu —
- * sunucu da paylaşımları `sosyal_gizli.ayni_toplulukta` kapısından
- * geçiriyor, yani arayüz burada ikinci kapı.
- *
- * NE YOK
- * ------
- * Üye listesi, topluluk akışı, yönetici, kural metni, katılma isteği
- * kuyruğu: hiçbirinin arka ucu yok. `community_members` iki kolon ve bir
- * zaman damgasından ibaret.
+ * "Henüz içerik yok" DENMİYOR: o cümle dolu bir kulübü boş göstermek
+ * olurdu. Sınırın kendisi sunucuda (`paylasim_gorunur`).
  */
 
 const KART = 'rounded-2xl border border-gray-200 bg-white p-2.5 sm:p-3.5';
@@ -74,6 +72,10 @@ interface Props {
   oturumHazir: boolean;
   onNavigate: (yol: string, secenek?: { degistir?: boolean }) => void;
   onGirisGerekli?: () => void;
+  /** Oturum sahibinin eski kolondaki fotoğrafı; yalnız kendi avatarında yedek. */
+  ogrenciAvatarAdresi?: string | null;
+  /** Şirket hesabı kulüplere bakabiliyor, katılamıyor. */
+  sirketHesabi?: boolean;
 }
 
 const Iskelet: React.FC = () => (
@@ -93,6 +95,8 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   oturumHazir,
   onNavigate,
   onGirisGerekli,
+  ogrenciAvatarAdresi = null,
+  sirketHesabi = false,
 }) => {
   const [liste, setListe] = React.useState<AlanToplulugu[]>([]);
   /* Telefon ve tablet (lg altı) kendi yerleşimini çiziyor: KuluplerMobil. */
@@ -116,13 +120,19 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   }, [oturumHazir, kullaniciId]);
 
   /* Kulüp sayfasındaki paylaşım girişi için ön koşul (profil yayında + alan seçili). */
-  const [paylasabilirMi, setPaylasabilirMi] = React.useState(false);
+  const [benim, setBenim] = React.useState<SosyalProfil | null | undefined>(undefined);
+  const [profilOkunamadi, setProfilOkunamadi] = React.useState(false);
   React.useEffect(() => {
     if (!kullaniciId) return;
     let iptal = false;
     kendiSosyalProfiliGetir(kullaniciId)
-      .then((p) => !iptal && setPaylasabilirMi(Boolean(p?.yayindaMi && p?.sektorId)))
-      .catch(() => undefined);
+      .then((p) => !iptal && setBenim(p))
+      .catch(() => {
+        if (iptal) return;
+        /* Bilinmeyen koşul "eksik" sayılmıyor: kutu açık kalıyor, kararı sunucu veriyor. */
+        setProfilOkunamadi(true);
+        setBenim(null);
+      });
     return () => {
       iptal = true;
     };
@@ -163,37 +173,48 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
     };
   }, [kullaniciId, deneme]);
 
+  /*
+    Profil okunana kadar düğme yok: resmî hesapta görünüp kaybolurdu.
+    Profili olmayan ya da okunamayan öğrenci katılabiliyor; kararı sunucu veriyor.
+  */
+  const katilabilirMi = !sirketHesabi && benim !== undefined && !benim?.resmiMi && !benim?.sirketId;
+
+  /* Kural onayı bekleyen kulüp; boşsa pencere kapalı. */
+  const [katilinacak, setKatilinacak] = React.useState<AlanToplulugu | null>(null);
+
   /**
-   * Katıl / ayrıl — tek fonksiyon, iki yön.
+   * Katıl — yalnız onay penceresinden çağrılıyor.
    *
-   * İYİMSER GÜNCELLEME YOK: liste sunucudan YENİDEN okunuyor. Yerel
-   * durumu elde değiştirmek, `uye_sayisi` alanını da istemcide
-   * artırmak/azaltmak demekti ve o sayı sunucunun kendi kapısından
-   * geçerek geliyor — istemcide üretilen bir sayı ölçülmemiş bir sayı
-   * olurdu.
+   * İYİMSER GÜNCELLEME YOK: liste sunucudan YENİDEN okunuyor. Başarısız
+   * istek sessiz geçmiyor; cümlesi açık kalan pencerede yazıyor.
    */
-  const uyelikDegistir = async (topluluk: AlanToplulugu) => {
+  const katil = async (topluluk: AlanToplulugu) => {
     if (islemdeki) return;
     setIslemdeki(topluluk.sektorId);
     setIslemHatasi(null);
     try {
-      if (topluluk.uyeMiyim) await sosyalTopluluktanAyril(topluluk.sektorId);
-      else await sosyalToplulugaKatil(topluluk.sektorId);
-      setIslemdeki(null);
+      await sosyalToplulugaKatil(topluluk.sektorId);
+      setKatilinacak(null);
       setDeneme((sayi) => sayi + 1);
     } catch (sorun) {
-      /*
-        Başarısız bir istek SESSİZ GEÇMİYOR: cümle olmasaydı kullanıcı
-        düğmeye basıp hiçbir şey olmadığını görür ve katıldığını sanırdı.
-      */
-      setIslemHatasi(
-        sorun instanceof SosyalHata
-          ? sorun.message
-          : 'İşlem tamamlanamadı. Yeniden deneyebilirsin.',
-      );
+      setIslemHatasi(sorun instanceof SosyalHata ? sorun.message : 'İşlem tamamlanamadı. Yeniden deneyebilirsin.');
+    } finally {
       setIslemdeki(null);
     }
   };
+
+  const katilPenceresi = katilinacak && (
+    <KulupKatilPenceresi
+      kulupAdi={katilinacak.ad}
+      islemde={islemdeki !== null}
+      hata={islemHatasi}
+      onKatil={() => void katil(katilinacak)}
+      onKapat={() => {
+        setKatilinacak(null);
+        setIslemHatasi(null);
+      }}
+    />
+  );
 
   const kabuk = (icerik: React.ReactNode, onBack?: () => void) => (
     <SayfaKabugu onBack={onBack}>{icerik}</SayfaKabugu>
@@ -205,9 +226,9 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   if (!kullaniciId) {
     return kabuk(
       <div className={`${KART} space-y-3 text-center`}>
-        <h1 className="text-lg font-extrabold text-gray-900">Alan grupları için giriş gerekiyor</h1>
+        <h1 className="text-lg font-extrabold text-gray-900">Kulüpler için giriş gerekiyor</h1>
         <p className="text-sm leading-relaxed text-gray-600">
-          Alan grupları yalnızca giriş yapmış kullanıcılara açık.
+          Giriş yapan her öğrenci istediği kulübe katılabilir.
         </p>
         {onGirisGerekli && (
           <button type="button" onClick={onGirisGerekli} className={BIRINCIL_EYLEM}>
@@ -237,7 +258,6 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
 
   const eylemEtiketi = (topluluk: AlanToplulugu) => {
     const suruyor = islemdeki === topluluk.sektorId;
-    if (topluluk.uyeMiyim) return 'Üye';
     return suruyor ? 'Katılıyor…' : 'Katıl';
   };
 
@@ -263,11 +283,6 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
       );
     }
 
-    /*
-      KULÜP SAYFASI (19 Aralık 2026, kullanıcı tasarımı): afiş, açıklama,
-      Akış / Üyeler sekmeleri, paylaşım girişi ve "Kulüp Hakkında".
-      Ayrıl burada yok (Profil → Ayarlar → Topluluk ve kulüpler).
-    */
     const kd = kurucu.get(topluluk.sektorId);
     return (
       <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI}>
@@ -276,34 +291,31 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
           kurucuMu={kd?.kurucuMuyum === true}
           kontenjanAcik={kd ? kd.kontenjanAcik : null}
           islemde={islemdeki !== null}
-          islemHatasi={islemHatasi}
-          paylasabilirMi={paylasabilirMi}
-          onKatil={() => uyelikDegistir(topluluk)}
+          kullaniciId={kullaniciId}
+          benim={benim}
+          ogrenciAvatarAdresi={ogrenciAvatarAdresi}
+          /* Alan şartı yok: kulüp ucu yalnız kullanıcı adı istiyor, gizli profilin yazısını ise kimse göremiyor. */
+          paylasabilirMi={profilOkunamadi || Boolean(benim?.yayindaMi && benim?.kullaniciAdi)}
+          katilabilirMi={katilabilirMi}
+          onKatil={() => setKatilinacak(topluluk)}
           onNavigate={onNavigate}
         />
+        {katilPenceresi}
       </SayfaKabugu>
     );
   }
 
   /* ------------------------------------------------------------ LİSTE */
   /*
-    Kullanıcının katılabileceği hiçbir topluluk yoksa sebebi yazılıyor.
-    Bu, "topluluk yok" DEMEK DEĞİL: liste dolu olabilir ama kullanıcının
-    bölümü katalogla eşleşmemiş ya da bölümünün alanı tanımlı değil
-    (`department_sectors` satırı yok). Yakın bir topluluk ÖNERİLMİYOR —
-    yanlış topluluk, yanlış alan ve yanlış içerik demek.
-  */
-  const uygunVarMi = liste.some((satir) => satir.uygunMu);
-
-  /*
     TÜM KULÜPLER (19 Aralık 2026, kullanıcı tasarımı): afiş, kategori
     süzgeci, arama ve kart ızgarası. Kurallar değişmedi:
       · ÜYE SAYISI YOK (kullanıcı kararı; sunucu da yalnız üyeye veriyor).
-      · "Katıl" yalnız bölümüne açık kulüpte; ötekinde sebep yazıyor.
+      · "Katıl" her kulüpte (şirket ve resmî hesap hariç: "İncele").
+      · Sıra: üye olunanlar, sana uygun olan, sonra katalog sırası.
       · Kart gövdesi kulüp sayfasına giden gerçek `<a href>`; düğme kardeşi.
     Kart fotoğrafı yok (24 kulübün görseli yok): ikonlu renkli şerit.
   */
-  const gorunenler = liste.filter(
+  const gorunenler = (kulupSirala(liste) as AlanToplulugu[]).filter(
     (t) => (kategori === 'tumu' || kulupKategorisi(t.slug) === kategori) && kulupAramaEslesir(t.ad, arama),
   );
   const git = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => {
@@ -320,11 +332,12 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
     <section id="kulup-kurallari" aria-labelledby="kulup-kurallari-baslik" className={`${KART} scroll-mt-24 space-y-2`}>
       <h2 id="kulup-kurallari-baslik" className="text-lg font-extrabold text-gray-900">Kulüp kuralları</h2>
       <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-gray-700">
-        <li>Bölümünün alanına açık kulübe katılabilirsin; diğer kulüpleri inceleyebilirsin.</li>
+        <li>Hangi bölümde okursan oku istediğin kulübe katılabilirsin; birden çok kulübe de.</li>
         <li>Üyelik profil görünürlüğünden ayrı: katılmak ya da ayrılmak profilini değiştirmez.</li>
-        <li>Kulüp üyesiyken paylaşırken kitle olarak “Alan grubum”u seçebilirsin; o paylaşımı aynı alandaki kulüp üyeleri görür.</li>
-        <li>Her kulübe katılan ilk 50 öğrenci kalıcı “Kurucu Üye” rozeti alır.</li>
-        <li>Saygılı ol: rahatsız eden paylaşımı şikâyet edebilir, kişiyi engelleyebilirsin; şikâyetleri StajımVar inceler.</li>
+        <li>Kulüpte yazdığını yalnız o kulübün üyeleri görür; profilinde ve ana akışta çıkmaz.</li>
+        <li>Profil paylaşımın kulüpte görünmez.</li>
+        <li>Kendi alanının kulübüne katılan ilk 50 öğrenci kalıcı “Kurucu Üye” rozeti alır.</li>
+        <li>Saygılı ol: rahatsız eden kulüp paylaşımını şikâyet edebilir, kişiyi engelleyebilirsin; şikâyetleri StajımVar inceler.</li>
       </ul>
     </section>
   );
@@ -343,20 +356,13 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
             setArama={setArama}
             islemdeki={islemdeki}
             kurucuMu={(sektorId) => kurucu.get(sektorId)?.kurucuMuyum === true}
-            onKatil={uyelikDegistir}
+            onKatil={setKatilinacak}
+            katilabilirMi={katilabilirMi}
             git={git}
             mesajlar={
               <>
                 {liste.length === 0 && (
                   <p className={`${KART} text-sm leading-relaxed text-gray-600`}>Şu anda açık bir kulüp yok.</p>
-                )}
-                {liste.length > 0 && !uygunVarMi && (
-                  <p role="status" className={`${KART} text-sm leading-relaxed text-gray-600`}>
-                    Bölümün için kulüp henüz tanımlı değil. Kulüpleri inceleyebilirsin; katılmak bölümüne açık kulüpte mümkün.
-                  </p>
-                )}
-                {islemHatasi && (
-                  <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">{islemHatasi}</p>
                 )}
                 {liste.length > 0 && gorunenler.length === 0 && (
                   <p className={`${KART} text-sm text-gray-600`}>Bu aramaya uyan kulüp yok.</p>
@@ -366,6 +372,7 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
           />
           {kurallar}
         </div>
+        {katilPenceresi}
       </SayfaKabugu>
     );
   }
@@ -435,28 +442,19 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
           {liste.length === 0 && (
             <p className={`${KART} text-sm leading-relaxed text-gray-600`}>Şu anda açık bir kulüp yok.</p>
           )}
-          {liste.length > 0 && !uygunVarMi && (
-            <p role="status" className={`${KART} text-sm leading-relaxed text-gray-600`}>
-              Bölümün için kulüp henüz tanımlı değil. Kulüpleri inceleyebilirsin; katılmak bölümüne açık kulüpte mümkün.
-            </p>
-          )}
-          {islemHatasi && (
-            <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">{islemHatasi}</p>
-          )}
           {liste.length > 0 && gorunenler.length === 0 && (
             <p className={`${KART} text-sm text-gray-600`}>Bu aramaya uyan kulüp yok.</p>
           )}
 
+          {kulupBolumleri(gorunenler).map((bolum) => (
+          <section key={bolum.id} aria-labelledby={`kulupler-${bolum.id}`} className="space-y-3 pt-2">
+          <h3 id={`kulupler-${bolum.id}`} className="text-lg font-extrabold text-gray-900">{bolum.baslik}</h3>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-            {gorunenler.map((topluluk) => {
+            {bolum.kulupler.map((topluluk) => {
               const yol = `/topluluklar/${topluluk.slug}`;
               const Ikon = KULUP_IKONLARI[topluluk.slug] ?? Users;
               const kurucuMu = kurucu.get(topluluk.sektorId)?.kurucuMuyum;
-              const durumMetni = topluluk.uyeMiyim
-                ? null
-                : topluluk.uygunMu
-                  ? 'Bölümüne açık'
-                  : 'Bölümüne açık değil';
+              const durumMetni = katilabilirMi && !topluluk.uyeMiyim && topluluk.uygunMu ? 'Sana uygun' : null;
               return (
                 <li
                   key={topluluk.sektorId}
@@ -497,7 +495,7 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
                         {topluluk.ad}
                       </span>
                       {durumMetni && (
-                        <span className="mt-1 block text-xs font-semibold text-gray-500">{durumMetni}</span>
+                        <span className="mt-1 block text-[13px] font-semibold text-gray-500">{durumMetni}</span>
                       )}
                     </span>
                   </a>
@@ -505,17 +503,17 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
                     {topluluk.uyeMiyim ? (
                       /* Üyede düğme yok (kullanıcı kararı): yalnız üyelik bilgisi. */
                       <span
-                        className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold ${
+                        className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[13px] font-bold ${
                           kurucuMu ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-700'
                         }`}
                       >
                         {kurucuMu && <Crown aria-hidden className="h-3.5 w-3.5" />}
                         {kurucuMu ? 'Kurucu Üye' : 'Üye'}
                       </span>
-                    ) : topluluk.uygunMu ? (
+                    ) : katilabilirMi ? (
                       <button
                         type="button"
-                        onClick={() => uyelikDegistir(topluluk)}
+                        onClick={() => setKatilinacak(topluluk)}
                         disabled={islemdeki !== null}
                         className={`inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
                       >
@@ -536,10 +534,13 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
               );
             })}
           </ul>
+          </section>
+          ))}
         </section>
 
         {kurallar}
       </div>
+      {katilPenceresi}
     </SayfaKabugu>
   );
 };

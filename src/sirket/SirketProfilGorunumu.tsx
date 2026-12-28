@@ -492,7 +492,6 @@ export const SirketProfilGorunumu: React.FC<GorunumProps> = ({
       ref={paylasKolu}
       hazirMi
       paylasabilirMi
-      onNavigate={onNavigate}
       onTamamlandi={sahip.onPaylasimEklendi}
       sabitKitle="sirket"
       ikonSinifi="h-5 w-5"

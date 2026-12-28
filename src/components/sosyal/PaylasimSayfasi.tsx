@@ -5,11 +5,13 @@ import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import {
   begeniDurumuGetir,
   kaydetmeDurumuGetir,
+  kulupBilgisiGetir,
   paylasimiGetir,
   type AkisPaylasimi,
   type BegeniDurumu,
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
+import { KulupPaylasimMenusu } from './KulupPaylasimMenusu';
 
 /**
  * /paylasim/<id> — PAYLAŞIMIN KALICI ADRESİ
@@ -82,6 +84,9 @@ export const PaylasimSayfasi: React.FC<Props> = ({
   const [paylasim, setPaylasim] = React.useState<AkisPaylasimi | null>(null);
   const [begeni, setBegeni] = React.useState<BegeniDurumu | undefined>(undefined);
   const [kayitliMi, setKayitliMi] = React.useState(false);
+  /* Kulüp paylaşımında geri dönüş o kulübe; okunamazsa genel hedef kalıyor. */
+  const [kulup, setKulup] = React.useState<{ ad: string; slug: string } | null>(null);
+  const geriYolu = kulup ? `/topluluklar/${kulup.slug}` : paylasim?.kulupId ? '/topluluklar' : '/agim';
 
   React.useEffect(() => {
     /*
@@ -99,6 +104,8 @@ export const PaylasimSayfasi: React.FC<Props> = ({
 
     let iptal = false;
     setDurum('yukleniyor');
+    setPaylasim(null);
+    setKulup(null);
 
     (async () => {
       const p = await paylasimiGetir(paylasimId);
@@ -109,6 +116,9 @@ export const PaylasimSayfasi: React.FC<Props> = ({
       }
       setPaylasim(p);
       setDurum('hazir');
+      if (p.kulupId) {
+        void kulupBilgisiGetir(p.kulupId).then((k) => !iptal && setKulup(k)).catch(() => undefined);
+      }
 
       /*
         ETKİLEŞİM DURUMU AYRI VE SONRA: kart paylaşım gelir gelmez
@@ -204,6 +214,16 @@ export const PaylasimSayfasi: React.FC<Props> = ({
         onBegeniDegisti={(_id, yeni) => setBegeni(yeni)}
         onKayitDegisti={(_id, k) => setKayitliMi(k)}
         yorumlarAcikBaslar
+        menu={
+          paylasim.kitle === 'kulup' && kullaniciId ? (
+            <KulupPaylasimMenusu
+              postId={paylasim.id}
+              kullaniciId={kullaniciId}
+              benimMi={paylasim.yazarId === kullaniciId}
+              onKaldirildi={() => onNavigate(geriYolu)}
+            />
+          ) : undefined
+        }
       />
     );
   })();
@@ -215,13 +235,13 @@ export const PaylasimSayfasi: React.FC<Props> = ({
 
         Bu adrese çoğunlukla DIŞARIDAN geliniyor (bildirim, paylaşılmış
         bağlantı) ve orada `history.back()` kullanıcıyı siteden atardı.
-        Sabit hedef `/agim`: paylaşımların durduğu ekran.
+        Sabit hedef `/agim` (kulüp paylaşımında kulübün sayfası).
       */}
       <div className="flex items-center gap-1 border-b border-gray-200 px-2 py-1.5 sm:px-4">
-        <button type="button" onClick={() => onNavigate('/agim')} className={GERI} aria-label="Topluluğa dön">
+        <button type="button" onClick={() => onNavigate(geriYolu)} className={GERI} aria-label={paylasim?.kulupId ? 'Kulübe dön' : 'Topluluğa dön'}>
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <h1 className="text-base font-extrabold text-gray-900">Gönderi</h1>
+        <h1 className="min-w-0 truncate text-base font-extrabold text-gray-900">{kulup ? `${kulup.ad} kulübü` : 'Gönderi'}</h1>
       </div>
 
       <div className={`mx-auto w-full ${SAYFA_GENISLIGI} px-0 lg:px-8 lg:pt-6 xl:px-10`}>

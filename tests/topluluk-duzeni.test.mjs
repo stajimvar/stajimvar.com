@@ -25,12 +25,12 @@ test('kulüp kartı: üye sayısı ve uydurma "en aktif" etiketi yok', () => {
   assert.match(KULUP, /export const GOSTERILEN_KULUP = 4;/);
   assert.match(KULUP, /Tümünü Gör <ChevronRight/);
   assert.match(KULUP, /src=\{`\/kulup-gorselleri\/kart-\$\{k\.slug\}\.webp`\}/);
-  assert.match(KULUP, /\{!k\.uyeMiyim && k\.uygunMu \? \(/);
+  assert.match(KULUP, /\{!k\.uyeMiyim && katilabilirMi \? \(/);
 });
 
 test('her kulübün ikonu var (görseli olmayanda ikon)', () => {
   const slugSayisi = (KULUP.match(/^\s+'[a-z-]+': [A-Za-z0-9]+,$/gm) ?? []).length;
-  assert.equal(slugSayisi, 24, 'canlıdaki 24 aktif sektörün her birine ikon');
+  assert.equal(slugSayisi, 33, '24 sektör ve 9 ilgi kulübünün her birine ikon');
 });
 
 test('kulüp sırası: üye, sonra bölüme açık, sonra katalog sırası', () => {
@@ -44,8 +44,8 @@ test('kulüp sırası: üye, sonra bölüme açık, sonra katalog sırası', () 
 });
 
 test('kurucu kutusu yalnız gerçek durumda: rozet ya da açık kontenjan daveti', () => {
-  assert.match(KULUP, /benimKulubum && benimDurum\?\.kurucuMuyum \?/);
-  assert.match(KULUP, /benimKulubum && !benimKulubum\.uyeMiyim && benimDurum\?\.kontenjanAcik \?/);
+  assert.match(KULUP, /kurucuKulupler\.length > 0 \?/);
+  assert.match(KULUP, /k\.uygunMu && !k\.uyeMiyim && kurucu\.get\(k\.sektorId\)\?\.kontenjanAcik/);
   assert.match(KULUP, /: null\}/);
   /* Kalan kontenjan sayısı yazılmıyor. */
   assert.doesNotMatch(KULUP, /kalan|\d+ kişi kaldı/i);
@@ -55,7 +55,7 @@ test('kurucu kutusu yalnız gerçek durumda: rozet ya da açık kontenjan daveti
 
 test('Topluluk düzeni (20 Aralık 2026): solda menü ve kurallar, sağın başında kulüpler', () => {
   assert.match(AGIM, /<aside aria-label="Topluluk menüsü"[^>]*>\s*<ToplulukMenusu bolum=\{bolum\} onNavigate=\{onNavigate\} \/>\s*<\/aside>/);
-  assert.match(AGIM, /<SektorKulupleri onNavigate=\{onNavigate\} \/>/);
+  assert.match(AGIM, /<SektorKulupleri onNavigate=\{onNavigate\} katilabilirMi=/);
   const menu = oku('src/components/sosyal/ToplulukMenusu.tsx').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const yol of ["'/agim'", "'/topluluklar'", "'/agim/alanim'", "'/agim/kesfet'"]) assert.ok(menu.includes(yol), yol);
   assert.match(menu, /Topluluk Kuralları/);

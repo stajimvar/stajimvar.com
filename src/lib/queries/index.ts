@@ -157,6 +157,8 @@ export async function fetchBolumIlanVerisi(): Promise<{
       .from('sectors')
       .select('id, slug, ad')
       .eq('aktif', true)
+      /* İlgi kulüpleri aynı tabloda, ilan alanı değil (20270414010000). */
+      .eq('tur', 'sektor')
       .order('sira', { ascending: true }),
   ]);
   if (ilan.error) fail('İlanlar yüklenemedi', ilan.error);

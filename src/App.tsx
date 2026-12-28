@@ -4380,6 +4380,8 @@ function Uygulama({
         oturumHazir={sessionReady}
         onNavigate={navigate}
         onGirisGerekli={AUTH_ENABLED ? handleOpenLogin : undefined}
+        ogrenciAvatarAdresi={activeStudent?.avatarUrl ?? null}
+        sirketHesabi={kabukRolu === 'company'}
       />
     );
   }

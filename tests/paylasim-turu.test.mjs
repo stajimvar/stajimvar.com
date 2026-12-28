@@ -25,7 +25,7 @@ test('göç: boş olabilen, sabit değer kümeli kolon; yalnız tür için updat
 test('istemci değer kümesi göçle aynı', () => {
   const blok = SORGU.slice(SORGU.indexOf('export const PAYLASIM_TURLERI'), SORGU.indexOf('] as const;', SORGU.indexOf('export const PAYLASIM_TURLERI')));
   assert.deepEqual([...blok.matchAll(/deger: '([a-z]+)'/g)].map((m) => m[1]), ['deneyim', 'soru', 'proje', 'etkinlik']);
-  assert.match(SORGU, /'id, aciklama, tur, kitle, created_at/);
+  assert.match(SORGU, /'id, aciklama, tur, kitle, kulup_id, created_at/);
   assert.match(SORGU, /tur: paylasimTuruOku\(satir\.tur\)/);
 });
 
@@ -49,5 +49,5 @@ test('akış süzgeci ve kart etiketi', () => {
   /* Aktif süzgeç belirgin: dolu mavi + gölge (öneri listesi madde 1). */
   assert.match(AGIM, /border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-600\/25/);
   assert.match(AGIM, /Bu türde henüz paylaşım yok\./);
-  assert.match(KART, /\{paylasim\.tur && \(/);
+  assert.match(KART, /\{paylasim\.tur && !kulupte && \(/);
 });

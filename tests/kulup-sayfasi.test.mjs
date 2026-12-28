@@ -12,19 +12,17 @@ const SORGU = readFileSync(new URL('../src/lib/queries/sosyal.ts', import.meta.u
 const oku_ = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const kod = KULUP.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 
-test('kulüp sayfası: geri bağlantısı, afiş, Akış/Üyeler sekmeleri, Kulüp Hakkında', () => {
-  assert.match(kod, /href="\/topluluklar"[\s\S]*?Topluluklara Dön/);
-  /* 21 Aralık 2026 tasarımı: Kulüp Menüsü, Medya/Hakkında sekmeleri, gerçek sektör ilanları. */
-  assert.match(kod, /Kulüp Menüsü/);
-  assert.match(kod, /etiket: 'Medya'/);
+test('kulüp sayfası: geri bağlantısı, afiş, sekmeler, kurallar, gerçek ilanlar', () => {
+  assert.match(kod, /href="\/topluluklar"[\s\S]*?Bütün kulüpler/);
+  for (const e of ['Paylaşımlar', 'Medya', 'Üyeler', 'Hakkında']) assert.ok(kod.includes(`etiket: '${e}'`), e);
   assert.match(kod, /fetchSektorIlanlari\(topluluk\.sektorId, 3\)/);
   assert.match(oku_('src/lib/queries/anasayfa.ts'), /\.contains\('alan_idleri', \[sektorId\]\)/);
   assert.match(kod, /<h1[^>]*>\{topluluk\.ad\}<\/h1>/);
-  assert.match(kod, /etiket: 'Akış'/);
-  assert.match(kod, /etiket: 'Üyeler'/);
-  assert.match(kod, /yerTutucu="Kulüpte bir paylaşım yap…"/);
-  assert.match(kod, /Kulüp Hakkında/);
+  assert.match(kod, /yerTutucu="Kulübe bir şey yaz…"/);
+  assert.match(kod, /<KulupKurallari /);
   assert.match(TOPLULUK, /<KulupSayfasi\b/);
+  /* Sekmeler yatay kaymıyor. */
+  assert.doesNotMatch(kod, /overflow-x-auto/);
 });
 
 test('kulüp sayfası uydurma veri göstermiyor', () => {
@@ -33,9 +31,8 @@ test('kulüp sayfası uydurma veri göstermiyor', () => {
 });
 
 test('akış ve üyeler gerçek sorgudan, yalnız üyeye', () => {
-  assert.match(kod, /if \(!topluluk\.uyeMiyim\) return;/);
-  assert.match(kod, /kulupUyeleriGetir\(topluluk\.sektorId\)/);
-  assert.match(kod, /kulupAkisiGetir\(u\.map\(\(x\) => x\.profilId\)\)/);
-  assert.match(SORGU, /export async function kulupAkisiGetir[\s\S]*?\.eq\('durum', 'hazir'\)[\s\S]*?\.is\('archived_at', null\)/);
+  assert.match(kod, /useKulupAkisi\(topluluk\.sektorId, uye, false, tazele\)/);
+  assert.match(kod, /const uyelerAcik = uye && sekme === 'uyeler';/);
+  assert.match(kod, /const icerik = !uye \? \(\s*disaridan/);
   assert.match(SORGU, /export async function kulupUyeleriGetir[\s\S]*?from\('community_members'\)/);
 });

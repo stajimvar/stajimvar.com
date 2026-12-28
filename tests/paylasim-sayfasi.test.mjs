@@ -129,5 +129,6 @@ test('geri düğmesi tarayıcı geçmişini kullanmıyor', () => {
     bağlantı) ve orada `history.back()` kullanıcıyı siteden atardı.
   */
   assert.doesNotMatch(sayfaKodu, /history\.back|window\.history/);
-  assert.match(sayfa, /onNavigate\('\/agim'\)/);
+  assert.match(sayfa, /: '\/agim';/);
+  assert.match(sayfa, /onClick=\{\(\) => onNavigate\(geriYolu\)\}/);
 });

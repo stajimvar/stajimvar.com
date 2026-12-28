@@ -5,9 +5,11 @@
  * Sahibin oturumu kendi satırlarının HEPSİNİ okuyor (RLS yazarı ayrı
  * tutuyor); liste süzülmeden çizilseydi yalnız bağlantılara açık bir
  * paylaşım "dışarıdan görünüyor" sanılırdı. Kural sunucudaki
- * `sosyal_gizli.paylasim_gorunur`ın (20270317010000) aynısı:
- *   · 'baglantilarim'    yalnız karşılıklı bağlantı
- *   · 'alan-toplulugum'  yalnız aynı mesleki alandaki üye
+ * `sosyal_gizli.paylasim_gorunur`ın (20270412010000) aynısı:
+ *   · 'profil'           aynı mesleki alandaki üye ve bağlantılar
+ *   · 'baglantilarim'    yalnız karşılıklı bağlantı (eski paylaşımlar)
+ *   · 'alan-toplulugum'  yalnız aynı mesleki alandaki üye (eski paylaşımlar)
+ *   · 'kulup'            profilde hiç yok
  *   · 'resmi'            yalnız resmî hesapta, giriş yapan herkes
  * Tanınmayan kitle GÖRÜNMEZ sayılıyor: sunucuya yeni bir kitle eklenirse
  * önizleme fazlasını değil eksiğini gösterir.
@@ -21,7 +23,7 @@
 export function disaridanGorunenler(paylasimlar, bakis, { resmiMi = false } = {}) {
   return (paylasimlar ?? []).filter((p) => {
     if (p.arsivAni) return false;
-    if (p.kitle === 'alan-toplulugum') return bakis === 'alan';
+    if (p.kitle === 'profil' || p.kitle === 'alan-toplulugum') return bakis === 'alan';
     if (p.kitle === 'resmi') return resmiMi;
     return false;
   });

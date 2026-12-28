@@ -57,8 +57,6 @@ interface GirisProps {
    * bu yüzden çağıranların hepsi veriyor.
    */
   onOnKosulEksik?: () => void;
-  /** Besteci içindeki "Alan toplulukları" bağlantısı için. */
-  onNavigate: (yol: string) => void;
   /** Paylaşım tamamlandıktan SONRA; akışı tazelemek ya da akışa dönmek. */
   onTamamlandi: () => void;
   /** Simge ölçüsü çağırandan: Ağım'ın çubuğu ile site çubuğu aynı değil. */
@@ -79,6 +77,8 @@ interface GirisProps {
   erisilebilirAd?: string;
   /** Şirket sayfası: besteciye sabit kitle geçiyor, seçici çizilmiyor (bkz. PaylasimOlustur). */
   sabitKitle?: SirketKitlesi;
+  /** Kulüp sayfası: fotoğraflı paylaşım da kulübe gidiyor. */
+  kulupId?: string;
   /** Besteci bu türle açılıyor (Deneyim / Soru / Proje kısayolları). */
   varsayilanTur?: PaylasimTuru | null;
   /** Varsayılan fotoğraf simgesi yerine başka simge (kısayol düğmeleri). */
@@ -102,13 +102,13 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
   hazirMi,
   paylasabilirMi,
   onOnKosulEksik,
-  onNavigate,
   onTamamlandi,
   dugmeSinifi,
   etiket,
   ikonSinifi = 'h-6 w-6',
   erisilebilirAd = 'Fotoğraf paylaş',
   sabitKitle,
+  kulupId,
   varsayilanTur = null,
   ikon: Ikon = ImagePlus,
 }, kol) => {
@@ -182,7 +182,7 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
             KAPATMA YOLU TEPEDE
 
             Ekranın kendi "Vazgeç" düğmesi formun ALTINDA: telefonda
-            fotoğraf, açıklama ve kitle kartlarının arkasında kalıyor.
+            fotoğraf ve açıklama kartlarının arkasında kalıyor.
             Üst çubuk sayfanın geri kalanıyla aynı ölçüde (`h-15`,
             `px-2.5`, 44 piksellik ikon düğmesi).
 
@@ -217,9 +217,9 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
             <PaylasimOlustur
               baslangicDosyalari={olusturDosyalari}
               sabitKitle={sabitKitle}
+              kulupId={kulupId}
               baslangicTuru={varsayilanTur}
               onMesgulDegisti={setBesteciMesgul}
-              onNavigate={onNavigate}
               onVazgec={() => setOlusturDosyalari(null)}
               onTamamlandi={() => {
                 /*

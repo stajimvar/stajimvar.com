@@ -80,6 +80,8 @@ async function veriGetir(): Promise<Veri> {
       .from('sectors')
       .select('id,ad')
       .eq('aktif', true)
+      /* İlgi kulüpleri aynı tabloda, ilan alanı değil (20270414010000). */
+      .eq('tur', 'sektor')
       .order('sira', { ascending: true }),
   ]);
   if (ilan.error) throw ilan.error;
