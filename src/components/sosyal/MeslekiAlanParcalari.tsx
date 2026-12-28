@@ -781,7 +781,8 @@ const OneriKarti: React.FC<{
       <a href={yol} onClick={gitme(onNavigate, yol)} className={`flex w-full min-w-0 flex-col items-center rounded-xl ${ODAK_HALKASI}`}>
         <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-28 w-28 shrink-0 rounded-full text-3xl" />
         <span className="mt-3 block h-5 w-full truncate text-sm font-bold leading-5 text-gray-900">{ad}</span>
-        <span className="block h-4 w-full truncate text-[13px] leading-4 text-gray-600">{kisi.altSatir}</span>
+        {/* Uzun alan adı iki satıra kadar okunuyor; yer hep iki satır, düğmeler aynı hizada. */}
+        <span className="line-clamp-2 h-9 w-full break-words text-[13px] leading-[18px] text-gray-600">{kisi.altSatir}</span>
       </a>
       {durum === 'gonderildi' ? (
         <span className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gray-100 text-sm font-bold text-gray-600">
@@ -846,7 +847,7 @@ export const OneriSeridi: React.FC<{
           ? [0, 1, 2].map((i) => (
               <li key={i} aria-hidden className={`${SERIT_KARTI} animate-pulse`}>
                 <span className="h-28 w-28 rounded-full bg-gray-100" />
-                <span className="mt-3 h-9 w-28 rounded bg-gray-100" />
+                <span className="mt-3 h-14 w-28 rounded bg-gray-100" />
                 <span className="mt-3 h-11 w-full rounded-xl bg-gray-100" />
               </li>
             ))

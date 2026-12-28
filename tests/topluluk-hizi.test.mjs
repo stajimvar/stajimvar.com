@@ -117,6 +117,8 @@ test('öneri şeridi: bağlantı modeli, kimse yoksa çizilmiyor, sorgu sürerke
   assert.doesNotMatch(serit, /Takip et/);
   assert.match(serit, /if \(!yukleniyor && kisiler\.length === 0\) return null;/);
   assert.match(serit, /snap-x snap-mandatory/);
+  /* Uzun alan adı iki satır; yer sabit, düğmeler hizalı (28 Aralık 2026). */
+  assert.match(serit, /line-clamp-2 h-9 /);
   assert.match(serit, /href="\/agim\/alanim"/);
   assert.match(PARCA, /\) : !veri\.oneriHazir \? \(/);
 });
