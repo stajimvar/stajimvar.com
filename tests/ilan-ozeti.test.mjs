@@ -53,5 +53,7 @@ test('ilk HTML aynı özeti ayrı bölümde ve notuyla veriyor; JSON-LD açıkla
 test('ilan sayfası özeti aynı kütüphaneden çiziyor', () => {
   const s = readFileSync(new URL('../src/components/ListingPage.tsx', import.meta.url), 'utf8');
   assert.match(s, /import \{ OZET_NOTU, ilanOzeti \} from '\.\.\/lib\/ilan-ozeti\.mjs';/);
-  assert.match(s, />İlan özeti</);
+  /* 28 Aralık 2026: özet ayrı kutuda değil, "Kısaca" bölümünde; kimin yazdığı altında. */
+  assert.match(s, />Kısaca</);
+  assert.match(s, /\{editor \? EDITOR_OZETI_NOTU : OZET_NOTU\}/);
 });

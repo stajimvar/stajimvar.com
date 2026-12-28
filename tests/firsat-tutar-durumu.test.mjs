@@ -125,17 +125,10 @@ test('metinler tek yerde tanımlı ve kart oradan okuyor', () => {
     çizilmiyor, detayda duruyor. Kaynağın kendi ifadeleri ve
     doğrulanmış rakam kartta kalıyor.
   */
-  assert.match(sayfa, /\{tutar\.kartSatiri \? ` · \$\{tutar\.kartSatiri\}` : ''\}/);
-  /*
-    Telefonda tür ve destek ilan kartındaki konum satırı gibi ikonlu tek
-    satır; uzun metin kırpılmadan sarıyor (İlanlar'la tek tip, 16 Eylül 2026).
-  */
-  assert.match(sayfa, /<Tag aria-hidden className="h-4 w-4 shrink-0 text-gray-400" \/>/);
+  assert.match(sayfa, /\{tutar\.kartSatiri && <span[^>]*>\{tutar\.kartSatiri\}<\/span>\}/);
   /* Masaüstündeki ayrı tutar alanı kalktı: kart her genişlikte aynı satırı çiziyor. */
   assert.doesNotMatch(sayfa, /<dt className="text-\[11px\] text-gray-500">Tutar<\/dt>/);
   assert.doesNotMatch(sayfa, /'Belirtilmemiş'/, 'masaüstü hâlâ varsayım basıyor');
-  /* Logo ilan kartıyla aynı ölçüde; tutar satırı gizlenince kart kısalıyor, boş satır açılmıyor. */
-  assert.match(sayfa, /!h-20 !w-20/);
 });
 
 test('sorgu ve tip yeni alanları taşıyor', () => {
@@ -305,8 +298,8 @@ test('KARTTA "doğrulanamadı" satırı YOK, detayda var', () => {
 
   /* Kart bileşeni gerçekten `kartSatiri` okuyor. */
   const SAYFA = oku('src/components/OpportunitiesPage.tsx');
-  assert.match(SAYFA, /tutar\.kartSatiri \? ` · \$\{tutar\.kartSatiri\}` : ''/);
-  assert.match(SAYFA, /\{tutar\.kartSatiri \? ` · \$\{tutar\.kartSatiri\}` : ''\}/);
+  assert.match(SAYFA, /\{tutar\.kartSatiri && <span/);
+  assert.match(SAYFA, /\{tutar\.kartSatiri && <span/);
   assert.ok(!/\{tutar\.satir/.test(SAYFA), 'kart artık detay satırını kullanmıyor');
 });
 

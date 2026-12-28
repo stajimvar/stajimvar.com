@@ -85,7 +85,7 @@ test('kapılar başvuru yolunun gerçek davranışıyla örtüşüyor', () => {
 
 test('sağ kart gerilmiyor: ızgara items-start, sütun self-start', () => {
   assert.match(sayfa, /lg:grid lg:grid-cols-12 lg:items-start/);
-  assert.match(sayfa, /lg:col-span-4 lg:sticky lg:top-6 lg:self-start/);
+  assert.match(sayfa, /lg:col-span-4 lg:sticky lg:top-\[88px\] lg:self-start/);
   /* Sütunda sabit ya da en az yükseklik yok: kart içeriği kadar. */
   const aside = arasi(sayfa, '<aside', '>');
   assert.ok(!/\b(h-full|min-h-|h-screen)/.test(aside), 'sağ sütuna yükseklik verilmiş');
@@ -93,8 +93,9 @@ test('sağ kart gerilmiyor: ızgara items-start, sütun self-start', () => {
 
 test('son başvuru satırı tarih varsa çiziliyor, uydurulmuyor', () => {
   const kart = arasi(sayfa, '<aside', '</aside>');
-  assert.match(kart, /\{sonBasvuru && \(/);
-  assert.match(kart, /\{sonBasvuru\}/);
+  assert.match(kart, /\{sonGunYazisi && \(/);
+  assert.match(kart, /\{sonGunYazisi\}/);
+  assert.match(sayfa, /const sonGunYazisi = sonBasvuru \?\? tarihMetni\(editor\?\.sonBasvuru\);/);
 });
 
 test('ana başvuru düğmesi: odak halkası, 48 piksel, platform içinde ok simgesi', () => {
@@ -115,18 +116,25 @@ test('sayfada tek h1 var ve ilanın adı', () => {
   assert.match(arasi(sayfa, '<h1', '>'), /break-words/);
 });
 
-test('bilgi ızgarası: telefonda 2, sm üstünde 3 sütun; ayırıcı satır başında yok', () => {
-  assert.match(sayfa, /'-mx-3 grid grid-cols-2 sm:grid-cols-3'/);
-  assert.match(sayfa, /'max-sm:\[&>\*:nth-child\(even\)\]:border-l'/);
-  assert.match(sayfa, /'sm:\[&>\*:not\(:nth-child\(3n\+1\)\)\]:border-l'/);
-  /* Satır aralığı yok: alt alta ayırıcılar tek çizgi. */
-  const izgara = arasi(sayfa, 'const BILGI_IZGARASI', '.join');
-  assert.ok(!/gap-y-|\bgap-\d/.test(izgara), 'ızgaraya satır aralığı verilmiş');
+test('temsili görsel: yalnız eşlemesi olan şirkette ve üstünde yazıyor', () => {
+  const bant = arasi(sayfa, '{gorsel && (', ')}');
+  assert.match(bant, /alt=""/);
+  assert.match(bant, /Temsili görsel/);
+  assert.match(sayfa, /const gorsel = sirketGorseli\(listing\?\.companySlug\);/);
+  /* Bant yokken logo banda binme payını almıyor. */
+  assert.match(sayfa, /\$\{gorsel \? 'relative -mt-10 ring-4 ring-white' : ''\}/);
+});
+
+test('ilgili rehber ve benzer ilanlar başvuru kutusunun altında, uyan yoksa kutu yok', () => {
+  const yan = arasi(sayfa, '<aside', '</aside>');
+  assert.ok(yan.indexOf('İlgili rehber') > yan.indexOf('hidden lg:flex flex-col gap-2.5'));
+  assert.match(yan, /\{benzerler\.length > 0 && \(/);
+  assert.match(yan, /href=\{`\/ilan\/\$\{listingSlug\(b\)\}`\}/);
+  assert.match(sayfa, /benzerIlanlar\(/);
 });
 
 test('bilgi simgeleri ekran okuyucudan gizli', () => {
-  const bilgi = arasi(sayfa, 'const Bilgi', 'const BILGI_IZGARASI');
-  assert.match(bilgi, /aria-hidden="true">\{ikon\}/);
+  assert.match(arasi(sayfa, 'const Cip', 'const CIP_IKONU'), /<Ikon aria-hidden="true"/);
 });
 
 test('geri dönüş gerçek bağlantı, yalnız site kabuğunda', () => {

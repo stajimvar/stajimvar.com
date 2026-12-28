@@ -143,37 +143,29 @@ test('ilan kartı ve detayı tarihi merkezî biçimlendiriciden alıyor', () => 
 test('BOŞ META SATIRI ÇİZİLMİYOR — "Kaynakta belirtilmemiş" tekrarı kalktı', () => {
   const govde = detay.slice(detay.indexOf('const sonBasvuru')).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(govde, /Kaynakta belirtilmemiş/, 'kutular artık boş değerle çizilmiyor');
-  assert.match(detay, /\{ucretMetni && /);
+  /*
+    28 Aralık 2026: kutular çip oldu. Boş değerin çipi yok; kuralı
+    tests/ilan-bilgi-cipleri gerçekten çalıştırarak sınıyor.
+  */
+  assert.match(detay, /ilanBilgileri\(listing, \{/);
+  assert.match(detay, /ucret: ucretMetni,/);
   /*
     `zorunluStajMetni` KALKTI: tek kutuda hem "Kabul ediliyor" hem
     sigorta notu basılıyordu. Artık staj türü satırları ayrı
     (`stajTuruSatirlari`) ve sigorta notu kendi kutusunda —
     "Kaynakta belirtilmemiş" notu ise HİÇ basılmıyor.
   */
-  assert.match(detay, /\{stajTuru\.map\(\(satir\) => \(/);
+  assert.match(detay, /\{cipler\.map\(\(c\) => \(/);
   assert.match(detay, /\{sigortaNotu && /);
   assert.match(detay, /belirtilmemi\[s/, 'boş not filtrelenmeli');
-  assert.match(detay, /\{sureMetni && /);
-  assert.match(detay, /\{sonBasvuru && /);
+  assert.match(detay, /\{sonGunYazisi && /);
 });
 
-test('karar için gereken bilgi eksikse TEK dürüst not var', () => {
-  assert.match(detay, /const eksikBilgiNotu =/);
-  /*
-    ÖDEME NOTU KALDIRILDI: "resmî kaynakta açıklanmamış" cümlesi
-    kaynağı incelediğimizi VE kaynağın susduğunu iddia ediyordu;
-    `is_paid = null` ikisini de söylemiyor. Süre notu kaldı — o alan
-    kaynağın kendi cümlesinden geliyor ve boş olması gerçekten
-    "kaynakta yok" demek.
-  */
-  assert.match(detay, /Süre bilgisi resmî kaynakta açıklanmamış\./);
-  assert.ok(
-    !/Ödeme bilgisi resmî kaynakta açıklanmamış\.'/.test(detay),
-    'ödeme notu üretilmemeli'
-  );
-  /* Not tek satır: üç ayrı kutuda üç kez tekrar etmiyor. */
-  const kez = (detay.match(/\{eksikBilgiNotu && /g) || []).length;
-  assert.equal(kez, 1, 'not yalnızca bir kez basılmalı');
+test('karar için gereken bilgi eksikse TEK dürüst satır var', () => {
+  /* Onaylanan tasarım (28 Aralık 2026): bilinmeyenler tek satırda, kutu kutu değil. */
+  assert.equal((detay.match(/İlanda yazmayanlar:/g) || []).length, 1, 'satır yalnızca bir kez basılmalı');
+  assert.match(detay, /\{yazmayanlar\.length > 0 && \(/);
+  assert.doesNotMatch(detay, /eksikBilgiNotu/);
 });
 
 test('FALSE GERÇEK BİR DEĞER — "boş" sayılıp gizlenmiyor', () => {
@@ -269,7 +261,7 @@ test('sayfa altında çubuk kadar boşluk var — son satır çubuğun altında 
 test('masaüstü görünümü değişmedi: eski eylem satırı lg üstünde duruyor', () => {
   /* 17 Eylül 2026: eylemler geniş ekranda sağdaki yapışkan sütunda, alt alta. */
   assert.match(detay, /hidden lg:flex flex-col gap-2\.5/);
-  assert.match(detay, /lg:col-span-4 lg:sticky lg:top-6/);
+  assert.match(detay, /lg:col-span-4 lg:sticky lg:top-\[88px\]/);
 });
 
 test('sabit çubuktaki dış başvuru da misafirde kayda gidiyor (9 Kasım 2026)', () => {

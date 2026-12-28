@@ -117,7 +117,9 @@ test('ilan ve fırsat kart listeleri kenara yaslı değil', () => {
     "Daha fazla ilan göster" düğmesi yine kart kabının DIŞINDA: liste
     öğesi değil, listeden sonra gelen bir kontrol.
   */
-  for (const [ad, kaynak] of [['ilanlar', ilanlar], ['fırsatlar', firsatlar]]) {
+  /* Fırsatlar 28 Aralık 2026'da gruplu satırlara geçti; o da kenara yaslanmıyor. */
+  assert.doesNotMatch(firsatlar, /YUZEY\.kap|-mx-4/);
+  for (const [ad, kaynak] of [['ilanlar', ilanlar]]) {
     const kaplar = kaynak.match(/<div className=\{?[`"]flex flex-col gap-1\.5 sm:gap-3[^>]*>/g) || [];
     assert.equal(kaplar.length, 1, `${ad}: kart listesi kabı bulunamadı`);
     assert.doesNotMatch(kaplar[0], /YUZEY\.kap|-mx-4/, `${ad}: kart listesi kabı kenara yaslanıyor`);

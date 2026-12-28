@@ -223,7 +223,6 @@ test('ARŞİV AÇIKKEN LİSTE ÇİZİLİYOR: İSTEK KENDİ ETKİSİNCE İPTAL ED
     boş durum da açık listeyle aynı dalda çiziliyor. Tek koşulları
     görünüm ve yükleme durumu; `filters.arsiv` bunlara kapı tutmuyor.
   */
-  assert.match(sayfa, /\{listeDurumu === 'ready' && \(\s*<KonuSeridi/);
   assert.match(sayfa, /arsivde=\{filters\.arsiv\}/);
   /* Cevap gelmeden yokluk iddia edilmiyor: 'kapali' ekranda 'loading'. */
   assert.match(sayfa, /arsivDurumu === 'kapali'\s*\?\s*'loading'/);

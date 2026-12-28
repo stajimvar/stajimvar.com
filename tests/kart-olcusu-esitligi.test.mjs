@@ -88,133 +88,26 @@ test('KARTIN ALTINDA İKİNCİ BİR "AYNI YERE GİT" SATIRI YOK', () => {
 const firsat = oku('src/components/OpportunitiesPage.tsx');
 const tup = oku('src/components/ZamanTupu.tsx');
 
-test('FIRSAT IZGARASI: TELEFONDA TEK SÜTUN, sm ÜSTÜNDE REHBERLE AYNI', () => {
+test('FIRSAT SATIRI: solda son gün, logo, ad; bilgi gerçek kayıttan', () => {
   /*
-    Telefonda iki sütundu ve 375 piksellik ekranda karta 174 piksel
-    kalıyordu. Kartın yarısı oraya sığmadığı için `hidden sm:block` ile
-    gizleniyordu — kime uygun olduğu, tutarın dönemi, şart notu. Yani
-    telefon kullanıcısı EN AZ bilgiyi gören kullanıcıydı.
-
-    Tek sütunda aynı kart bütün alanlarını gösteriyor. Rehber iki sütunda
-    kalıyor: orada hücrenin taşıdığı şey bir KAPAK ve iki satır başlık,
-    metin alanı yok — ikisi bilerek ayrıldı.
-
-    `sm:` ve üstünde ikisi yine aynı ızgarada: 16 piksel boşluk, `lg:`
-    üstünde üç sütun.
+    28 Aralık 2026 (kullanıcının onayladığı görsel): fırsat kartı ilan
+    kartının kopyası olmaktan çıktı. Tarih rozeti solda, satır tek
+    bağlantı, uzun ad kırpılmıyor.
   */
-  /* İlanlar gibi tek sütun (17 Eylül 2026). */
-  assert.match(firsat, /<div className="flex flex-col gap-1\.5 sm:gap-3">/);
-  /*
-    KENARA YASLI DEĞİL (13 Ekim 2026): fırsat kartı yuvarlak ve kenarlıklı;
-    `YUZEY.kap` ile ekran kenarına yaslanınca köşeleri ve yan çizgileri
-    kesik görünüyordu. Liste artık sayfanın 16 px yan boşluğunda.
-  */
-  assert.doesNotMatch(firsat, /gap-1\.5 sm:gap-3 \$\{YUZEY\.kap\}/, 'liste kenara yaslanmamalı');
-  /* İskelet listenin oturacağı yere oturuyor: gelince sayfa zıplamamalı. */
-  const iskelet = firsat.slice(firsat.indexOf('const ListeIskeleti'));
-  assert.match(iskelet, /flex flex-col gap-1\.5 sm:gap-3/);
-});
-
-test('FIRSAT KARTI TELEFONDA İLAN KARTIYLA TEK TİP, GENİŞ EKRANDA DİKEY AKIŞ', () => {
-  /*
-    Fırsatlar İlanlar'la aynı kart dilinde (mobil sadeleştirme, 25 Eylül
-    2026): 16 px iç boşluk, 16 px köşe, 80 px logo (26 Eylül; önce 56), başlık 16/22 yarı
-    kalın; altta solda kaynak, sağda tek eylem. Alanlar aynıya
-    zorlanmadı — fırsatta tür ve aciliyet, ilanda konum ve ilan türü.
-  */
-  const kart = firsat.slice(firsat.indexOf('<article'));
-  const ilan = oku('src/components/InternshipCard.tsx');
-  for (const sinif of [
-    'rounded-2xl border border-gray-200 bg-white p-4',
-    'flex min-w-0 items-start gap-3',
-    'break-words text-base font-semibold leading-[22px] text-slate-900',
-  ]) {
-    assert.ok(ilan.includes(sinif), `ilan kartında yok: ${sinif}`);
-    assert.ok(kart.includes(sinif), `fırsat kartında yok: ${sinif}`);
-  }
-  /*
-    Kaydet ikisinde de sağ üst köşede, aynı noktada (kart kenarından
-    8 px). İlan kartında köşeye sabit (`absolute right-2 top-2`), çünkü
-    kaynak ve eylem orta sütunun son satırına taşındı (26 Eylül 2026);
-    fırsat kartı değişmedi.
-  */
-  assert.ok(kart.includes('relative z-10 -mr-2 -mt-2 shrink-0'), 'fırsat kartı kaydet yeri');
-  assert.ok(ilan.includes('<div className={`absolute right-2 top-2 z-10${M('), 'ilan kartı kaydet yeri');
-  assert.doesNotMatch(kart, /hidden sm:flex sm:flex-col/, 'masaüstü ızgara kartı geri gelmiş');
-  assert.doesNotMatch(kart, /<h2 className="line-clamp-2/, 'başlık kırpılıyor');
-
+  const kart = firsat.slice(firsat.indexOf('<article'), firsat.indexOf('</article>'));
+  assert.match(kart, /rounded-2xl border border-gray-200 bg-white/);
+  assert.match(kart, /<h3 className="break-words/);
+  assert.doesNotMatch(kart, /line-clamp|truncate/, 'başlık kırpılıyor');
+  /* Görünen gün/ay süs; ekran okuyucu tam tarihi yılıyla duyuyor. */
+  assert.match(kart, /sr-only">\{arsivde \? 'Kapandı' : 'Son başvuru'\}: \{tarihMetni\(item\.applicationDeadline\)\}/);
+  assert.match(kart, /\{kalanMetni && \(/);
+  assert.match(firsat, /daysUntilDeadline\(item\.applicationDeadline, new Date\(\)\)/);
   /* Kurum adı başlıkta tamamen geçiyorsa ikinci kez yazılmıyor. */
-  assert.match(firsat, /const kurumBasliktaMi = item\.title/);
-  assert.match(kart, /\{!kurumBasliktaMi && \(/);
-
-  /* Tür ve destek: `kartSatiri` null ise yalnız tür (tests/firsat-tutar-durumu). */
-  assert.match(kart, /\{opportunityTypeLabel\(item\.opportunityType\)\}/);
-  assert.match(kart, /\{tutar\.kartSatiri \? ` · \$\{tutar\.kartSatiri\}` : ''\}/);
-
-  /* "Son 3 gün" kesin tarihin YANINDA — aynı satırda, onun yerine değil. */
-  assert.match(firsat, /const sonGunlerRozeti = rozetler\.find\(\(r\) => r\.id === 'son_gunler'\) \?\? null;/);
-  const tarihSatiri = kart.slice(kart.indexOf("{arsivde ? 'Kapandı' : 'Son başvuru'}"));
-  assert.ok(tarihSatiri.indexOf('{sonGunlerRozeti && (') > 0 && tarihSatiri.indexOf('{sonGunlerRozeti && (') < 900);
+  assert.match(firsat, /const kurumBasliktaMi = kucult\(item\.title\)/);
   assert.match(kart, /opportunityReviewLabel\(item\.opportunityType\)/);
-});
-
-test('MASAÜSTÜNDE DE İLAN KARTI DÜZENİ', () => {
-  /*
-    Kullanıcı isteği (17 Eylül 2026): Fırsatlar kartları masaüstünde de
-    İlanlar kartları gibi. Üç sütunlu dar ızgara kartı ve onun çip şeridi,
-    kime/nerede satırı, iki alanlı künyesi kalktı; bilgiler detay sayfasında.
-  */
-  const kart = firsat.slice(firsat.indexOf('<article'));
-  assert.doesNotMatch(kart, /<dl className=/);
-  assert.doesNotMatch(kart, /sm:inline-flex/);
-  assert.match(kart.slice(0, 400), /rounded-2xl border border-gray-200 bg-white p-4/);
-});
-
-test('İLERLEME ÇUBUĞU YOK; TUTAR VE TARİH GERÇEK KAYITTAN', () => {
-  /*
-    Tutar yeşil bir kutunun içindeydi, son başvuru ise dolmakta olan bir
-    ZAMAN TÜPÜYDÜ: aynı soruyu ("değeri ne, ne zamana kadar") iki ayrı
-    görsel dilde yanıtlıyorlardı ve tüp kalan günü çubuğun doluluğuyla
-    anlatıyordu — okunmak için yorumlanması gerekiyordu.
-
-    İkisi artık aynı ölçüde iki alan. Kalan gün kaybolmadı: gerçekten
-    yaklaşan tarihte "Son 3 gün" rozeti yukarıda yanıyor ve o rozet
-    doğrudan son başvuru tarihinden hesaplanıyor (firsatRozetleri).
-  */
-  assert.doesNotMatch(firsat, /ZamanTupu/, 'ilerleme çubuğu karta geri gelmiş');
-  assert.match(firsat, /\{arsivde \? 'Kapandı' : 'Son başvuru'\}/);
-  /*
-    Metin telefondakiyle AYNI kaynaktan geliyor (`opportunityAmount.satir`)
-    ve ızgara iki sütun kalıyor. Kaynak tutar açısından henüz kontrol
-    edilmediyse alan HİÇ çizilmiyor: bakmadığımız bir sayfa hakkında
-    "Belirtilmemiş" demek bir iddia olurdu.
-  */
-  assert.match(firsat, /\{tutar\.kartSatiri \? ` · \$\{tutar\.kartSatiri\}` : ''\}/);
-  /*
-    "TAKVİM AÇIKLANMADI" BİR ÇIKARIMDI
-
-    Boş `applicationDeadline`, kurumun takvimi açıklamadığını
-    KANITLAMIYOR: kayıt derlenmemiş, kaynak okunamamış ya da tarih
-    başka bir alanda olabilir. Doğrulanmamış bir olumsuzlamayı kuruma
-    atfetmek yerine okuyucu resmî kaynağa gönderiliyor.
-  */
-  assert.match(firsat, /Başvuru takvimi için resmî kaynağı kontrol edin/);
-});
-
-test('LOGO İLAN KARTIYLA AYNI ÖLÇÜDE', () => {
-  /*
-    80 × 80, yuvarlak köşeli kare (26 Eylül 2026; önce 56, ondan önce
-    72–92 px). `object-contain` CompanyLogo içinde: kare olmayan kurum
-    logoları kırpılmıyor.
-  */
-  /*
-    İlan kartı ve fırsat kartı her genişlikte 80 × 80 (kullanıcı kararı,
-    26 Eylül 2026; önce 56).
-  */
-  const olcu = '!h-20 !w-20 !rounded-xl !p-2 !text-2xl';
-  assert.ok(firsat.includes(olcu), 'fırsat kartı logo ölçüsü');
-  assert.ok(oku('src/components/InternshipCard.tsx').includes(olcu), 'ilan kartı logo ölçüsü');
-  assert.match(oku('src/components/CompanyLogo.tsx'), /object-contain/);
+  assert.doesNotMatch(firsat, /ZamanTupu/, 'ilerleme çubuğu geri gelmiş');
+  /* Boş tarih kurumun takvimi açıklamadığını kanıtlamıyor: okuyucu resmî kaynağa gönderiliyor. */
+  assert.match(kart, /Başvuru takvimi için resmî kaynağı kontrol edin/);
 });
 
 test('ZAMAN TÜPÜ KIRPMIYOR, SARIYOR', () => {
@@ -260,11 +153,4 @@ test('BAŞLIKTAKİ SAYI DARALTMAYA GÖRE DEĞİŞİYOR', () => {
     Arama da o listenin bir üyesi, ayrıca sayılmıyor.
   */
   assert.match(firsat, /const listeDaraldi = aktifSuzgecSayisi > 0/);
-});
-
-test('BAŞLIK ŞERİDİN ÜSTÜNDE, LİSTENİN DEĞİL', () => {
-  /* Başlık şeridi tanıtıyor; şeritten sonra gelseydi hangi bloğa ait olduğu belirsiz kalırdı. */
-  const baslikYeri = firsat.indexOf("'Filtrelenen fırsatlar'");
-  const seritYeri = firsat.indexOf('<KonuSeridi');
-  assert.ok(baslikYeri > 0 && seritYeri > baslikYeri, 'başlık şeritten sonra geliyor');
 });

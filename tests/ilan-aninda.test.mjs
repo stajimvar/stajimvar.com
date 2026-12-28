@@ -114,7 +114,7 @@ test('niyet: fare listenin üstünden geçince tek istek; basınca beklemeden; v
 
 test('ilan sayfası: eksik satırla özet, metin, reklam çizilmiyor ve başvuru açılmıyor', () => {
   const s = oku('src/components/ListingPage.tsx');
-  assert.match(s, /\{tam && editor && \(/);
+  assert.match(s, /\{tam && \(editor \|\| ozet\.length > 0/);
   assert.match(s, /const reklamUygun = tam && /);
   assert.match(s, /const guncel = tam \? ilan : await ilanBellegi\.ayrinti\(idPrefix\)/);
   /* Düğmeler prop'u değil, tam satırı bekleyen sarmalayıcıyı çağırıyor. */

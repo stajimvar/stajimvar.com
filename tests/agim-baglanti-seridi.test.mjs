@@ -82,7 +82,7 @@ test('Bağlantılar küresi aynen: rozet gerçek sayı, sıfırda çizilmiyor', 
 test('kure-donusu.mjs öteki şeritlerde kullanılıyor; ölü kod değil', () => {
   for (const dosya of [
     'src/components/MatchedInternshipsView.tsx',
-    'src/components/OpportunitiesPage.tsx',
+    /* Fırsatlar 28 Aralık 2026'da kategori şeridini bıraktı (tür seçimi süzgeçte). */
     /* Rehber 12 Aralık 2026'da şeridini bıraktı (işveren rehberi düzeni). */
   ]) {
     assert.match(oku(dosya), /from '\.\.\/lib\/kure-donusu\.mjs'/, dosya);
