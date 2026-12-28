@@ -16,6 +16,7 @@ import {
   HAP_BIRINCIL,
   MesajHapi,
   PaylasIkonDugmesi,
+  YARIM_HUCRE,
   ZIYARETCI_EYLEMLERI,
   IKON_HAP,
   MetaOgesi,
@@ -40,6 +41,7 @@ import { ProfilAyarMenusu } from './ProfilAyarMenusu';
 import { EngelMenusu } from './EngelMenusu';
 import { profilinMeslekiAlani } from '../../lib/queries/mesleki-alan';
 import { baglantiDurumu } from '../../lib/queries/sosyal';
+import { mesajIstegiAcikMi } from '../../lib/queries/mesajlasma';
 
 /**
  * PROFİL SUNUMU — TEK BİLEŞEN, İKİ YETKİ DURUMU
@@ -342,19 +344,28 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
     MESAJ DÜĞMESİNİN METNİ ERİŞİME GÖRE: bağlantılıysan sohbet doğrudan
     açılıyor ("Mesaj gönder"); değilse ilk mesaj karşı tarafın mesaj
     isteklerine düşüyor ("Mesaj isteği gönder"). Durum sunucudan; okunamazsa
-    nötr "Mesaj".
+    nötr "Mesaj". Ne alanı ne kulübü ortak olana düğme yok
+    (`mesajIstegiAcikMi`). İkisi birlikte bekleniyor, o ana kadar iskelet:
+    düğme sonradan belirip ya da kaybolup satırı oynatmıyor.
   */
-  const [mesajEtiketi, setMesajEtiketi] = React.useState('Mesaj');
+  const mesajVerildi = Boolean(onMesaj) && !sahibiMi && Boolean(bakanId);
+  const [mesaj, setMesaj] = React.useState<{ kisi: string; etiket: string | null } | null>(null);
   React.useEffect(() => {
-    if (sahibiMi || !bakanId || !onMesaj) return;
+    if (!mesajVerildi) return;
     let iptal = false;
-    baglantiDurumu(profil.profilId)
-      .then((b) => !iptal && setMesajEtiketi(b?.durum === 'kabul' ? 'Mesaj gönder' : 'Mesaj isteği gönder'))
-      .catch(() => !iptal && setMesajEtiketi('Mesaj'));
+    void Promise.all([
+      baglantiDurumu(profil.profilId).then(
+        (b) => (b?.durum === 'kabul' ? 'Mesaj gönder' : 'Mesaj isteği gönder'),
+        () => 'Mesaj',
+      ),
+      mesajIstegiAcikMi(profil.profilId).catch(() => true),
+    ]).then(([etiket, acik]) => !iptal && setMesaj({ kisi: profil.profilId, etiket: acik ? etiket : null }));
     return () => {
       iptal = true;
     };
-  }, [sahibiMi, bakanId, onMesaj, profil.profilId]);
+  }, [mesajVerildi, bakanId, profil.profilId]);
+  /* Başka profile geçince eski kişinin cevabı sayılmıyor. */
+  const mesajBekliyor = mesajVerildi && mesaj?.kisi !== profil.profilId;
 
   /*
     Görünen ad yoksa başlık zaten "@kullaniciadi"; altında aynı satırı
@@ -702,8 +713,12 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
           {!sahibiMi && bakanId && (
             <div className={`flex items-start gap-2 ${duzen('', 'col-span-3')}`}>
               <div className={`${ZIYARETCI_EYLEMLERI} min-w-0 flex-1`}>
-                {onMesaj && <MesajHapi onMesaj={onMesaj} etiket={mesajEtiketi} />}
-                <BaglantiDugmesi bakanId={bakanId} hedefId={profil.profilId} />
+                {mesajBekliyor ? (
+                  <span aria-hidden className={`${YARIM_HUCRE} h-11 animate-pulse rounded-full bg-gray-100`} />
+                ) : (
+                  onMesaj && mesaj?.etiket && <MesajHapi onMesaj={onMesaj} etiket={mesaj.etiket} />
+                )}
+                <BaglantiDugmesi bakanId={bakanId} hedefId={profil.profilId} bekle={mesajBekliyor} />
               </div>
               <div className="mt-3 shrink-0">
                 <EngelMenusu

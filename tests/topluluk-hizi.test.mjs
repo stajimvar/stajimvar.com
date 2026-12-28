@@ -62,9 +62,9 @@ test('kırılım kancası oturum kapısının üstünde: /agim doğrudan açıl�
 });
 
 test('telefonda akışın başında alan kartı ve iskeleti yok; alanı olmayana tamamlama kartı kalıyor', () => {
-  assert.match(AGIM, /const alanKartiVar = !kulupte && \(bolum !== 'akis' \|\| !alanVerisi\.alan\);/);
+  /* Alan belli olana kadar yer de açılmıyor: iskelet sayfayı aşağı itip geri zıplatıyordu (28 Aralık 2026). */
+  assert.match(AGIM, /alanVerisi\.durum === 'yukleniyor' \? !genisEkran && bolum !== 'akis' : bolum !== 'akis' \|\| !alanVerisi\.alan\);/);
   assert.match(AGIM, /\{alanKartiVar && \(/);
-  assert.match(AGIM, /bolum === 'akis' && alanVerisi\.durum === 'yukleniyor' \? 'max-lg:hidden' : ''/);
   assert.match(PARCA, /if \(!veri\.alan && kullaniciId && onAlanDegisti\) \{[\s\S]*?<AlanTamamlamaKarti/);
   assert.doesNotMatch(PARCA, /\bsade\?: boolean/);
 });

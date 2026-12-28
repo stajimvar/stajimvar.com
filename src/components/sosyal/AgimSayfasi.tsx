@@ -21,6 +21,8 @@ import {
   type PaylasimTuru,
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
+import { AkisIskeleti } from './AkisIskeleti';
+import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import { GununSorusu } from './GununSorusu';
 import { KulupAkisBasligi, KulupSecici, KulupleriKesfet, Kuluplerim, useToplulukKulupleri } from './ToplulukKulupleri';
 import { KulupAkisPaneli } from './KulupAkisi';
@@ -130,7 +132,19 @@ const TUR_SEKMELERI: { deger: PaylasimTuru | null; etiket: string }[] = [
   { deger: 'soru', etiket: 'Soru & Cevap' },
 ];
 
-export const AgimSayfasi: React.FC<Props> = ({
+/** Son görülen hâl (bkz. lib/oturum-bellegi). */
+interface AkisBellegi {
+  akis: AkisPaylasimi[];
+  begeniler: Map<string, BegeniDurumu>;
+  kayitlilar: Set<string> | null;
+  yorumSayilari: Map<string, number>;
+}
+type BaglantiBellegi = { kabul: BaglantiKisisi[]; bekleyen: number; haric: Set<string> };
+
+/* Kullanıcı değişince durum baştan: öncekinin akışı bir an bile görünmesin. */
+export const AgimSayfasi: React.FC<Props> = (props) => <AgimIcerigi key={props.kullaniciId ?? 'misafir'} {...props} />;
+
+const AgimIcerigi: React.FC<Props> = ({
   kullaniciId,
   oturumHazir,
   onNavigate,
@@ -140,25 +154,31 @@ export const AgimSayfasi: React.FC<Props> = ({
   bolum = 'akis',
   kulupSlug = null,
 }) => {
-  const [durum, setDurum] = React.useState<Durum>('yukleniyor');
-  const [akis, setAkis] = React.useState<AkisPaylasimi[]>([]);
-  const [benim, setBenim] = React.useState<SosyalProfil | null>(null);
+  const [bellek] = React.useState(() => ({
+    akis: bellektenOku(kullaniciId, 'akis') as AkisBellegi | undefined,
+    profil: bellektenOku(kullaniciId, 'profil') as SosyalProfil | null | undefined,
+    baglantilar: bellektenOku(kullaniciId, 'baglantilar') as BaglantiBellegi | undefined,
+    resmiSessiz: bellektenOku(kullaniciId, 'resmi') as boolean | undefined,
+  }));
+  const [durum, setDurum] = React.useState<Durum>(bellek.akis ? 'hazir' : 'yukleniyor');
+  const [akis, setAkis] = React.useState<AkisPaylasimi[]>(bellek.akis?.akis ?? []);
+  const [benim, setBenim] = React.useState<SosyalProfil | null>(bellek.profil ?? null);
   /* Akıştan ayrı: profil gelir gelmez alan okunuyor, akış da profili beklemiyor. */
-  const [profilDurumu, setProfilDurumu] = React.useState<Durum>('yukleniyor');
-  const [bekleyenIstek, setBekleyenIstek] = React.useState(0);
+  const [profilDurumu, setProfilDurumu] = React.useState<Durum>(bellek.profil === undefined ? 'yukleniyor' : 'hazir');
+  const [bekleyenIstek, setBekleyenIstek] = React.useState(bellek.baglantilar?.bekleyen ?? 0);
   /*
     BAĞLANTI KÜRELERİ (kullanıcı kararı, 24 Eylül 2026: küre profile götürür)
 
     Küreler akışı süzmüyor; her küre kişinin profiline giden bağlantı
     (gerekçe BaglantiSeridi'nde). Akış her zaman bütün akış.
   */
-  const [baglantilar, setBaglantilar] = React.useState<BaglantiKisisi[]>([]);
+  const [baglantilar, setBaglantilar] = React.useState<BaglantiKisisi[]>(bellek.baglantilar?.kabul ?? []);
   /* Öneriden çıkarılacaklar: kendin, bağlantıların, iki yöndeki bekleyen istekler. */
-  const [haric, setHaric] = React.useState<Set<string> | null>(null);
-  const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
+  const [haric, setHaric] = React.useState<Set<string> | null>(bellek.baglantilar?.haric ?? null);
+  const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(bellek.akis?.begeniler ?? new Map());
   /* null: henüz okunmadı ya da okunamadı; kaydet düğmesi o hâlde pasif. */
-  const [kayitlilar, setKayitlilar] = React.useState<Set<string> | null>(null);
-  const [yorumSayilari, setYorumSayilari] = React.useState<Map<string, number>>(new Map());
+  const [kayitlilar, setKayitlilar] = React.useState<Set<string> | null>(bellek.akis?.kayitlilar ?? null);
+  const [yorumSayilari, setYorumSayilari] = React.useState<Map<string, number>>(bellek.akis?.yorumSayilari ?? new Map());
   /*
     ARAMA BAŞLIKTA BİR SİMGE, KUTU DEĞİL.
 
@@ -179,6 +199,7 @@ export const AgimSayfasi: React.FC<Props> = ({
     kez yazmak olurdu.
   */
   const [tazeleme, setTazeleme] = React.useState(0);
+  const akisTaze = React.useRef(false);
   /*
     FOTOĞRAF PAYLAŞMA GİRİŞİ ORTAK BİLEŞENDEN
 
@@ -197,7 +218,7 @@ export const AgimSayfasi: React.FC<Props> = ({
     göstermek zorundayız — susturduğu şeyi nasıl geri açacağını
     bilmeyen kullanıcı, sessizliği kalıcı bir kayıp sanır.
   */
-  const [resmiSessiz, setResmiSessiz] = React.useState(false);
+  const [resmiSessiz, setResmiSessiz] = React.useState(bellek.resmiSessiz ?? false);
   /*
     KIRILIM KANCASI DA KAPILARIN ÜSTÜNDE: altındayken /agim doğrudan
     açılınca (yenileme, bildirim) oturum okunurken bir kanca eksik
@@ -211,7 +232,7 @@ export const AgimSayfasi: React.FC<Props> = ({
   const genisEkran = useGenisEkran(LG_SORGUSU);
   /* Liste yalnız telefonda çiziliyor; geniş ekran boşuna istek atmıyor. */
   const takipEttiklerim = useTakipListesi(takipEttiklerimiGetir, Boolean(oturumHazir && kullaniciId && !genisEkran));
-  const kulupVerisi = useToplulukKulupleri(Boolean(oturumHazir && kullaniciId));
+  const kulupVerisi = useToplulukKulupleri(oturumHazir ? kullaniciId : null);
   const kulupHareketleri = useKulupHareketleri(oturumHazir && kullaniciId ? kullaniciId : null);
   const [solSutun, setSolSutun] = React.useState<HTMLElement | null>(null);
   const solUst = useYapiskanUst(solSutun);
@@ -231,11 +252,10 @@ export const AgimSayfasi: React.FC<Props> = ({
     const yaz = <T,>(uygula: (deger: T) => void) => (deger: T) => {
       if (!iptal) uygula(deger);
     };
-    setDurum('yukleniyor');
-    setProfilDurumu('yukleniyor');
-    setHaric(null);
-    setBegeniler(new Map());
-    setKayitlilar(null);
+    /* Eldeki akış duruyor, yenisi gelince değişiyor; iskelet yalnız hiç veri yokken. */
+    akisTaze.current = false;
+    setDurum((d) => (d === 'hazir' ? d : 'yukleniyor'));
+    setProfilDurumu((d) => (d === 'hazir' ? d : 'yukleniyor'));
 
     /*
       HER PARÇA KENDİ GELDİĞİNDE ÇİZİLİYOR (22 Aralık 2026)
@@ -262,33 +282,50 @@ export const AgimSayfasi: React.FC<Props> = ({
     })
       .then(
         yaz((paylasimlar) => {
+          akisTaze.current = true;
           setAkis(paylasimlar);
           setDurum('hazir');
         }),
       )
-      .catch(yaz(() => setDurum('hata')));
+      .catch(yaz(() => setDurum((d) => (d === 'hazir' ? d : 'hata'))));
 
     /* Aynı anda `akisiGetir` de soruyor; istek paylaşılıyor (`ucustaPaylas`). */
-    resmiSessizMi(kullaniciId).catch(() => false).then(yaz(setResmiSessiz));
+    resmiSessizMi(kullaniciId)
+      .catch(() => false)
+      .then(
+        yaz((sessiz) => {
+          bellegeYaz(kullaniciId, 'resmi', sessiz);
+          setResmiSessiz(sessiz);
+        }),
+      );
 
     kendiSosyalProfiliGetir(kullaniciId)
       .then(
         yaz((profil) => {
+          bellegeYaz(kullaniciId, 'profil', profil);
           setBenim(profil);
           setProfilDurumu('hazir');
         }),
       )
-      .catch(yaz(() => setProfilDurumu('hata')));
+      .catch(yaz(() => setProfilDurumu((d) => (d === 'hazir' ? d : 'hata'))));
 
     baglantilarimiGetir(kullaniciId)
-      .catch(() => ({ kabul: [], gelen: [], giden: [] }))
+      .then((b) => {
+        const veri: BaglantiBellegi = {
+          kabul: b.kabul,
+          bekleyen: b.gelen.length,
+          haric: new Set([kullaniciId, ...[...b.kabul, ...b.gelen, ...b.giden].map((k) => k.kisiId)]),
+        };
+        if (!iptal) bellegeYaz(kullaniciId, 'baglantilar', veri);
+        return veri;
+      })
+      /* Alınamadıysa eldeki liste kalıyor; hiç yoksa boş liste. */
+      .catch(() => bellek.baglantilar ?? { kabul: [], bekleyen: 0, haric: new Set([kullaniciId]) })
       .then(
-        yaz((baglantilar) => {
-          setBekleyenIstek(baglantilar.gelen.length);
-          setBaglantilar(baglantilar.kabul);
-          setHaric(
-            new Set([kullaniciId, ...[...baglantilar.kabul, ...baglantilar.gelen, ...baglantilar.giden].map((b) => b.kisiId)]),
-          );
+        yaz((b) => {
+          setBekleyenIstek(b.bekleyen);
+          setBaglantilar(b.kabul);
+          setHaric(b.haric);
         }),
       );
 
@@ -296,6 +333,12 @@ export const AgimSayfasi: React.FC<Props> = ({
       iptal = true;
     };
   }, [kullaniciId, oturumHazir, tazeleme]);
+
+  /* Beğeni ve kaydetme de işlensin diye durumdan yazılıyor; tazeleme sürerken yazılmıyor. */
+  React.useEffect(() => {
+    if (!akisTaze.current) return;
+    bellegeYaz(kullaniciId, 'akis', { akis, begeniler, kayitlilar, yorumSayilari } satisfies AkisBellegi);
+  }, [kullaniciId, akis, begeniler, kayitlilar, yorumSayilari]);
 
   /*
     KEŞİF ETKİSİ YETKİ KAPISININ ÜSTÜNDE
@@ -665,8 +708,17 @@ export const AgimSayfasi: React.FC<Props> = ({
     zaten listede. Yalnız bir yerleşim çiziliyor: kanca geniş ekranı
     biliyor, gizli kopya kendi isteğini atmıyor.
   */
-  /* Akışta telefonda alan kartı yok; yüklenirken geniş ekranın iskeleti duruyor. */
-  const alanKartiVar = !kulupte && (bolum !== 'akis' || !alanVerisi.alan);
+  /*
+    ALAN BELLİ OLMADAN KART YERİ AÇILMIYOR (28 Aralık 2026, kullanıcı
+    şikâyeti): iskelet geniş ekranda paylaşım kutusunu 176 piksel aşağı
+    itiyor, alanı olan üyede kart hiç gelmediği için sayfa yukarı
+    zıplıyordu (ölçüldü). Telefonda Üyeler ve Keşfet'te kart gerçekten
+    çiziliyor; yalnız orada yeri tutuluyor.
+  */
+  const alanKartiVar =
+    !kulupte && (alanVerisi.durum === 'yukleniyor' ? !genisEkran && bolum !== 'akis' : bolum !== 'akis' || !alanVerisi.alan);
+  /* Üyeler'de önce liste: boyu bilinmeden altına paylaşım çizilse aşağı itilirdi. */
+  const uyelerOkunuyor = bolum === 'alanim' && alanVerisi.durum === 'yukleniyor';
   const mobilOneriler = !genisEkran && bolum === 'akis' ? (
     <OneriSeridi
       veri={alanVerisi}
@@ -731,17 +783,7 @@ export const AgimSayfasi: React.FC<Props> = ({
 
   const akisGovdesi =
     durum === 'yukleniyor' ? (
-      <div aria-busy="true" className="space-y-6 py-3 max-lg:space-y-3 max-lg:py-0">
-        {[0, 1].map((i) => (
-          <div key={i} className="space-y-2 max-lg:mx-2.5 max-lg:rounded-2xl max-lg:border max-lg:border-gray-200 max-lg:bg-white max-lg:p-3.5">
-            <div className="flex items-center gap-3 px-4 max-lg:px-0">
-              <span className="h-9 w-9 animate-pulse rounded-full bg-gray-100" />
-              <span className="h-3.5 w-32 animate-pulse rounded bg-gray-100" />
-            </div>
-            <div className="aspect-[4/3] w-full animate-pulse bg-gray-100 max-lg:rounded-xl lg:aspect-[16/9]" />
-          </div>
-        ))}
-      </div>
+      <AkisIskeleti />
     ) : durum === 'hata' ? (
       <div role="alert" className="space-y-2 px-4 py-8 text-center">
         <p className="text-sm font-bold text-gray-900">Akış alınamadı.</p>
@@ -862,7 +904,7 @@ export const AgimSayfasi: React.FC<Props> = ({
             çıkıyor. Alanım ve Keşfet'in bağlantıları Bağlantılar sayfasının başında.
           */}
           {alanKartiVar && (
-            <div className={`px-4 py-3 max-lg:empty:hidden sm:px-0 sm:py-0 sm:mb-4 ${alanVerisi.alan ? 'lg:hidden' : bolum === 'akis' && alanVerisi.durum === 'yukleniyor' ? 'max-lg:hidden' : ''}`}>
+            <div className={`px-4 py-3 max-lg:empty:hidden sm:px-0 sm:py-0 sm:mb-4 ${alanVerisi.alan ? 'lg:hidden' : ''}`}>
               <MeslekiAlanKarti
                 veri={alanVerisi}
                 bolumVar={Boolean(benim?.bolumId)}
@@ -912,12 +954,17 @@ export const AgimSayfasi: React.FC<Props> = ({
                 sade
                 soruIstegi={soruIstegi}
                 avatar={
-                  <ProfilFotografi
-                    ad={benimAd}
-                    yol={benim?.avatarYolu ?? null}
-                    yedekAdres={ogrenciAvatarAdresi}
-                    className="h-11 w-11 shrink-0 rounded-full text-sm"
-                  />
+                  /* Profil okunurken "SE" (Sen) harfleri görünüp değişiyordu. */
+                  profilDurumu === 'yukleniyor' ? (
+                    <span aria-hidden className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-gray-100" />
+                  ) : (
+                    <ProfilFotografi
+                      ad={benimAd}
+                      yol={benim?.avatarYolu ?? null}
+                      yedekAdres={ogrenciAvatarAdresi}
+                      className="h-11 w-11 shrink-0 rounded-full text-sm"
+                    />
+                  )
                 }
               />
             </div>
@@ -935,9 +982,11 @@ export const AgimSayfasi: React.FC<Props> = ({
               />
             </div>
           ) : kulupBekleniyor ? (
-            <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-gray-100 max-lg:mx-2.5 max-lg:mt-3" />
+            <div className="max-lg:mt-3">
+              <AkisIskeleti />
+            </div>
           ) : bolum === 'kesfet' ? (
-            <div className="pb-6">
+            <div className="min-h-dvh pb-6">
               {kullaniciId && <IliskiliAlanlarKesfi veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />}
             </div>
           ) : (
@@ -950,13 +999,19 @@ export const AgimSayfasi: React.FC<Props> = ({
                   )}
                 </div>
               )}
+              {!uyelerOkunuyor && (
+              <>
               {/*
                 İNCE SEKMELER (28 Aralık 2026, kullanıcı tasarımı): dolu haplar
                 yerine altı çizili yazı. Satırın yeri yüklenirken de duruyor,
                 sonradan gelince akışı aşağı itiyordu.
               */}
               {durum === 'yukleniyor' && (
-                <div aria-hidden className="mb-4 h-[45px] border-b border-gray-200 max-lg:mb-0 max-lg:bg-white" />
+                <div aria-hidden className="mb-4 flex h-[45px] items-center gap-6 border-b border-gray-200 px-3.5 max-lg:mb-0 max-lg:bg-white">
+                  {['w-10', 'w-20', 'w-24'].map((en) => (
+                    <span key={en} className={`h-3.5 ${en} animate-pulse rounded bg-gray-100`} />
+                  ))}
+                </div>
               )}
               {durum === 'hazir' && tabanAkis.length > 0 && (
                 <div
@@ -990,10 +1045,12 @@ export const AgimSayfasi: React.FC<Props> = ({
                 {soruKarti}
                 {akisGovdesi}
               </div>
+              </>
+              )}
             </>
           )}
-          {!kulupte && takipBlogu}
-          {!kulupte && bolum !== 'kesfet' && !kuluplerAkista && kulupSatiri && <div className="pt-3">{kulupSatiri}</div>}
+          {!kulupte && !uyelerOkunuyor && takipBlogu}
+          {!kulupte && bolum !== 'kesfet' && !uyelerOkunuyor && !kuluplerAkista && kulupSatiri && <div className="pt-3">{kulupSatiri}</div>}
         </main>
 
         {/*
@@ -1004,7 +1061,6 @@ export const AgimSayfasi: React.FC<Props> = ({
         */}
         {genisEkran && (alanVerisi.durum === 'yukleniyor' || (alanVerisi.durum === 'hazir' && alanVerisi.alan)) && (
           <aside aria-label="Kişi önerileri" className="sticky top-[88px] w-[280px] shrink-0 space-y-4 xl:w-[320px]">
-            {alanVerisi.durum === 'yukleniyor' && <div aria-hidden className="h-64 animate-pulse rounded-2xl bg-gray-100" />}
             <TaniyorOlabilecegin veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />
           </aside>
         )}

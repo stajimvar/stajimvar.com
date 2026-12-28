@@ -105,7 +105,7 @@ test('aynı kullanıcı için oturum olayı tekrar tekrar işlenmiyor', () => {
     yeniden deneme orada; DAVRANIŞ olarak tests/oturum-sirasi.test.mjs'te
     ölçülüyor. Burada yalnız bağlantı: tek dinleyici, tek okuyucu.
   */
-  assert.match(auth, /onAuthStateChange\(\(event, oturum\) => sira\.olay\(/);
+  assert.match(auth, /onAuthStateChange\(\(event, oturum\) => \{[\s\S]{0,90}?sira\.olay\(/);
   assert.match(auth, /void sira\.baslat\(\);/);
   assert.equal(auth.match(/profiliOku\(/g).length, 2, 'profil satırı ikinci bir yerden okunuyor');
 

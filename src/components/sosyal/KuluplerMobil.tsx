@@ -31,6 +31,8 @@ const FAYDALAR = [
 ] as const;
 
 interface Props {
+  /** Liste henüz gelmedi: yalnız veriye bağlı yerler iskelet. */
+  okunuyor: boolean;
   liste: AlanToplulugu[];
   gorunenler: AlanToplulugu[];
   kategori: string;
@@ -79,6 +81,7 @@ const KulupGorseli: React.FC<{ topluluk: AlanToplulugu; className: string; yukle
 };
 
 export const KuluplerMobil: React.FC<Props> = ({
+  okunuyor,
   liste,
   gorunenler,
   kategori,
@@ -151,7 +154,9 @@ export const KuluplerMobil: React.FC<Props> = ({
         </div>
 
         <div className="relative space-y-2 px-3 pb-3">
-          {kisisel.length > 0 ? (
+          {okunuyor ? (
+            <div aria-hidden className="h-[62px] animate-pulse rounded-xl bg-gray-100" />
+          ) : kisisel.length > 0 ? (
             kisisel.map((benimki) => (
             <div key={benimki.sektorId} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white/95 p-2 shadow-sm backdrop-blur">
               <KulupGorseli topluluk={benimki} yukleme="eager" className="aspect-[32/17] w-16 shrink-0 rounded-lg" />
@@ -200,7 +205,7 @@ export const KuluplerMobil: React.FC<Props> = ({
       <section id="tum-kulupler" aria-labelledby="tum-kulupler-baslik" className="scroll-mt-24 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 id="tum-kulupler-baslik" className="text-lg font-extrabold tracking-tight text-gray-900">
-            Tüm Kulüpler <span className="ml-1 text-sm font-semibold text-gray-500">{liste.length}</span>
+            Tüm Kulüpler <span className="ml-1 text-sm font-semibold text-gray-500">{okunuyor ? '' : liste.length}</span>
           </h2>
           <a href="#kulup-kurallari" className={`inline-flex min-h-11 items-center gap-0.5 text-sm font-bold text-blue-700 ${ODAK_HALKASI}`}>
             Kurallar <ChevronRight aria-hidden className="h-4 w-4" />
@@ -233,6 +238,14 @@ export const KuluplerMobil: React.FC<Props> = ({
         </select>
 
         {mesajlar}
+        {okunuyor && (
+          <div aria-busy="true" className="min-h-dvh space-y-3 pt-1">
+            <span className="block h-6 w-32 animate-pulse rounded bg-gray-100" />
+            {[0, 1, 2].map((i) => (
+              <div key={i} aria-hidden className="h-[156px] animate-pulse rounded-2xl border border-gray-200 bg-gray-100" />
+            ))}
+          </div>
+        )}
 
         {kulupBolumleri(gorunenler).map((bolum) => (
         <section key={bolum.id} aria-labelledby={`kulupler-${bolum.id}`} className="space-y-3 pt-1">

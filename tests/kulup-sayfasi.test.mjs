@@ -31,7 +31,7 @@ test('kulüp sayfası uydurma veri göstermiyor', () => {
 });
 
 test('akış ve üyeler gerçek sorgudan, yalnız üyeye', () => {
-  assert.match(kod, /useKulupAkisi\(topluluk\.sektorId, uye, false, tazele\)/);
+  assert.match(kod, /useKulupAkisi\(topluluk\.sektorId, uye, false, tazele, kullaniciId\)/);
   assert.match(kod, /const uyelerAcik = uye && sekme === 'uyeler';/);
   assert.match(kod, /const icerik = !uye \? \(\s*disaridan/);
   assert.match(SORGU, /export async function kulupUyeleriGetir[\s\S]*?from\('community_members'\)/);

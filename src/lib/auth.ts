@@ -7,6 +7,7 @@
 
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { bellekTemizle } from './oturum-bellegi.mjs';
 import { oturumSirasi } from './oturum-sirasi.mjs';
 import { kayitSonucu } from './kayit-mevcut-hesap.mjs';
 import { KVKK_VERSION, SIFRE_EN_AZ, ogrenciKayitMetaVerisi, sifreSorunu, translateError } from './auth-sozlesmesi.mjs';
@@ -346,7 +347,10 @@ let etkinSira: ReturnType<typeof oturumSirasi<User, AuthResult>> | null = null;
 export function onAuthChange(callback: (user: AuthResult | null, bilgi: { giris: boolean }) => void) {
   const sira = oturumSirasi<User, AuthResult>({ oturumKullanicisi, hesabiOku, yayimla: callback });
   etkinSira = sira;
-  const { data } = supabase.auth.onAuthStateChange((event, oturum) => sira.olay(event, oturum?.user ?? null));
+  const { data } = supabase.auth.onAuthStateChange((event, oturum) => {
+    if (event === 'SIGNED_OUT') bellekTemizle();
+    sira.olay(event, oturum?.user ?? null);
+  });
   void sira.baslat();
   return () => {
     sira.kapat();

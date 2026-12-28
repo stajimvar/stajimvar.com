@@ -35,7 +35,7 @@ test('kulüp görünümünde soru kartı, sekmeler, keşfet ve alan kartı yok',
   const kulup = agim.slice(agim.indexOf('{seciliKulup ? (\n'), agim.indexOf(") : bolum === 'kesfet' ? ("));
   assert.ok(kulup.includes('<KulupAkisPaneli'));
   assert.doesNotMatch(kulup, /soruKarti|Paylaşım türü|kulupSatiri/);
-  assert.match(agim, /\{!kulupte && takipBlogu\}\s*\{!kulupte && bolum !== 'kesfet' && !kuluplerAkista/);
+  assert.match(agim, /\{!kulupte && !uyelerOkunuyor && takipBlogu\}\s*\{!kulupte && bolum !== 'kesfet' && !uyelerOkunuyor && !kuluplerAkista/);
   assert.match(akis, /Bu kulüpte henüz paylaşım yok\. İlkini sen yaz\./);
 });
 
@@ -45,7 +45,7 @@ test('Kulüplerim: altı satır, taç sözle de anlatılıyor, şirkette yok; te
   assert.match(parca, /'Tüm kulüpler' : 'Bir kulübe katıl'/);
   assert.match(agim, /!benim\?\.sirketId && <Kuluplerim/);
   assert.match(agim, /!genisEkran && bolum === 'akis' && !benim\?\.sirketId && <KulupSecici/);
-  assert.match(parca, /if \(kulupler\.length === 0\) return null;\s*const toplam = [^\n]*\s*const sec/);
+  assert.match(parca, /if \(veri\.durum === 'hata'\) return null;\s*if \(kulupler\.length === 0\) \{[\s\S]*?Bir kulübe katıl[\s\S]*?\}\s*const toplam = [^\n]*\s*const sec/);
   assert.doesNotMatch(parca, /overflow-x-auto/);
   /* Keşfet yalnız üye olunmayanları öneriyor. */
   assert.match(parca, /veri\.kulupler\.filter\(\(k\) => !k\.uyeMiyim\)\.slice\(0, KESFET_ADEDI\)/);

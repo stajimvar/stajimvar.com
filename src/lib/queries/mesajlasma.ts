@@ -122,6 +122,10 @@ function mesajCevir(m: any): Mesaj {
   Kodlar göçte `raise exception '<kod>'` ile MESAJ olarak atılıyor.
   Tanınmayan hata ham metinle ekrana basılmıyor; genel cümleye düşüyor.
 */
+/** Ne alanı ne kulübü ortak olana yeni mesaj isteği yok (20270418010000). */
+export const FARKLI_ALAN_CUMLESI =
+  'Bu kişiye yazmak için aynı ya da yakın alanda olmanız ya da ortak bir kulübünüz olması gerekiyor.';
+
 const CUMLELER: Record<string, string> = {
   'oturum-yok': 'Oturumun kapanmış görünüyor. Yeniden giriş yap.',
   'kendine-mesaj-yok': 'Kendine mesaj gönderemezsin.',
@@ -131,6 +135,7 @@ const CUMLELER: Record<string, string> = {
   'yalniz-ogrenciler': 'Mesajlaşma şimdilik yalnız öğrenciler arasında açık.',
   engel: 'Bu kişiyle mesajlaşamazsın.',
   'profil-gorunmuyor': 'Bu profil şu anda mesaj almıyor.',
+  'farkli-alan': FARKLI_ALAN_CUMLESI,
   'istek-reddedildi': 'Bu kişiye şu anda yeni bir mesaj isteği gönderemezsin.',
   'istek-siniri': 'Bugün çok fazla yeni mesaj isteği gönderdin. Yarın yeniden deneyebilirsin.',
   'istek-bekliyor': `İsteğin kabul edilene kadar en çok ${ISTEK_MESAJ_SINIRI} mesaj gönderebilirsin.`,
@@ -174,6 +179,16 @@ export async function sohbetKimligiGetir(karsiId: string): Promise<string | null
   const { data, error } = await db.rpc('sohbet_kimligi', { p_karsi: karsiId });
   if (error) throw mesajHatasi('Sohbet bulunamadı', error);
   return (data as string | null) ?? null;
+}
+
+/**
+ * Bu kişiye yazılabilir mi (süren sohbet varsa evet)? Yalnız ÖĞRENCİDEN
+ * öğrenciye: işveren kuralı `mesaj_gonder`de ayrı. Sorulamazsa `true`; düğmeyi
+ * saklamak yerine kararı gönderimde sunucu veriyor.
+ */
+export async function mesajIstegiAcikMi(hedefId: string): Promise<boolean> {
+  const { data, error } = await db.rpc('mesaj_istegi_acik_mi', { hedef: hedefId });
+  return Boolean(error) || data !== false;
 }
 
 /**
