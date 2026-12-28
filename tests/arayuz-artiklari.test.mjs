@@ -103,7 +103,9 @@ test('rota sıfırlaması "yol değişti mi" diye soruyor; adres süzgeci korunu
   );
 
   /* Başlatıcı adresi okumaya devam ediyor — paylaşılan bağlantının tek kaynağı. */
-  assert.match(g, /\.\.\.readOpportunityFilters\(window\.location\.search\),/);
+  assert.match(g, /baslangicSuzgeci\(path, window\.location\.search\)/);
+  /* Adresteki seçim rota varsayılanından SONRA: /burslar?kategori=programlar yenileyince Burslar'a dönmüyor. */
+  assert.match(g, /\{ \.\.\.BOS_FIRSAT_SUZGECI, \.\.\.rota, \.\.\.secilen \}/);
 });
 
 test('adres süzgeci okuyucusu bölgeyi gerçekten çözüyor', async () => {

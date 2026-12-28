@@ -138,7 +138,7 @@ test('liste bloğu sütunun ritminden ayrı: ilk kart da sonrakiler gibi', () =>
   assert.match(oku('src/ui/tokens.ts'), /LISTE_BLOGU = 'pt-0 sm:pt-4'/);
   for (const dosya of [
     'src/components/MatchedInternshipsView.tsx',
-    'src/components/OpportunitiesPage.tsx',
+    /* Fırsatlar 28 Aralık 2026'da iki sütuna geçti (süzgeç + gruplu liste). */
   ]) {
     const kaynak = oku(dosya);
     assert.match(kaynak, /<div className="min-w-0 lg:col-span-6">/, `${dosya}: sütun hâlâ space-y taşıyor`);

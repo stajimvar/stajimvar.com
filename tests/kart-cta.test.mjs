@@ -97,7 +97,7 @@ test('kartın tamamı detaya gidiyor, kaydet örtünün üstünde', () => {
   assert.match(FIRSAT, /after:absolute after:inset-0/, 'gerilmiş bağlantı yok');
   assert.match(FIRSAT, /const detayYolu = `\/firsatlar\/\$\{item\.slug\}`;/, 'gerçek adres olmalı');
   assert.match(FIRSAT, /href=\{detayYolu\}/);
-  assert.match(FIRSAT, /relative z-10 -mr-2 -mt-2 shrink-0/, 'kaydet örtünün altında kalır');
+  assert.match(FIRSAT, /relative z-10 -mr-1\.5 flex h-11 w-11/, 'kaydet örtünün altında kalır');
   assert.match(FIRSAT, /onClick=\{\(e\) => \{\s*e\.stopPropagation\(\);/, 'kaydet tıklaması karta taşıyor');
 });
 

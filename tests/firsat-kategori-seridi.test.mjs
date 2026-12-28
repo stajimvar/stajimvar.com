@@ -5,99 +5,56 @@ import path from 'node:path';
 import { FIRSAT_KATEGORILERI } from '../src/lib/firsat-kategori.mjs';
 
 /*
-  FIRSAT KATEGORİ ŞERİDİ
+  FIRSATTA TÜR SEÇİMİ
 
-  Rehberde konu seçimi bir daire şeridiyle yapılıyor; fırsatlarda aynı
-  seçim önce yalnızca filtre panelindeydi, sonra ŞERİDE taşındı ama
-  türleri tek tek gösteriyordu. Göç dört tür daha açınca (hackathon,
-  teknofest, career_day, career_fair) şerit on bir daireye çıkacaktı ve
-  hiçbiri öğrencinin sorusuna karşılık gelmiyor.
-
-  Şerit AYNI bileşen (KonuSeridi). Beşinci bir kopya yazmak yerine
-  bileşene üç prop eklendi: birim adı, ikon haritası, varsayılan ikon.
-  Ölçüldü (canlı): daire iki sayfada da 76x103, şerit kabı 660 piksel.
+  Seçim önce filtre panelinde, sonra daire şeridindeydi. 28 Aralık 2026'da
+  (kullanıcının onayladığı görsel) şerit, mavi afiş, öne çıkanlar ve sayaç
+  kutuları kalktı; tür tek yerde, soldaki "Ne arıyorsun?" bölümünde.
 */
 
 const KOK = path.resolve(import.meta.dirname, '..');
-const oku = (p) => readFileSync(path.join(KOK, p), 'utf8');
-
-const serit = oku('src/components/KonuSeridi.tsx');
+const oku = (p) => readFileSync(path.join(KOK, p), 'utf8').replace(/\r\n/g, '\n');
 const firsatlar = oku('src/components/OpportunitiesPage.tsx');
-const rehberMerkezi = oku('src/components/RehberMerkezi.tsx');
+const serit = oku('src/components/KonuSeridi.tsx');
 
-test('ŞERİT KOPYALANMADI, PAYLAŞILDI', () => {
-  assert.match(firsatlar, /import \{ KonuSeridi \} from '\.\/KonuSeridi'/);
-  /*
-    REHBER ŞERİTTEN ÇIKTI (kullanıcı isteği, 12 Aralık 2026): öğrenci
-    rehberi İşveren rehberinin düzenini aldı ve o düzende yatay şerit yok.
-    Rehber kendi şerit kopyasını da yazmıyor.
-  */
-  assert.doesNotMatch(rehberMerkezi, /KonuSeridi/);
-  assert.doesNotMatch(rehberMerkezi, /RehberKonuSekmeleri/);
-  /* Fırsatlar sayfası kendi daire markup'ını yazmıyor. */
-  assert.doesNotMatch(firsatlar, /rounded-full p-\[2\.5px\]/, 'daire markup kopyalanmış');
+test('şerit, afiş, öne çıkanlar ve sayaç kutuları geri gelmedi', () => {
+  assert.doesNotMatch(firsatlar, /KonuSeridi|OneCikanSeridi|bg-gradient-to-br|sayaclar/);
+  assert.doesNotMatch(firsatlar, /takvimGorunumu/, 'takvim görünümü geri gelmiş');
 });
 
-test('ŞERİT VARSAYILANLARI DEĞİŞMEDİ', () => {
+test('KonuSeridi varsayılanları değişmedi', () => {
   assert.match(serit, /birim = 'rehber'/);
-  assert.match(serit, /ikonlar = IKONLAR/);
-  assert.match(serit, /varsayilanIkon: VarsayilanIkon = BookOpen/);
   assert.match(serit, /tumuEtiketi = 'Tüm konular'/);
 });
 
-test('FIRSAT ŞERİDİ KATEGORİ SAYIYOR', () => {
-  const cagri = firsatlar.slice(firsatlar.indexOf('<KonuSeridi'));
-  const govde = cagri.slice(0, cagri.indexOf('/>'));
-  assert.match(govde, /birim="fırsat"/);
-  assert.match(govde, /ikonlar=\{KATEGORI_IKONLARI\}/);
-  assert.match(govde, /tumuEtiketi="Tüm kategoriler"/);
-});
-
-test('HER KATEGORİ İÇİN İKON VAR', () => {
-  /* Eşleşmeyen kategori yedek ikona düşer ve şeritte iki daire aynı görünür. */
-  const harita = firsatlar.slice(
-    firsatlar.indexOf('const KATEGORI_IKONLARI'),
-    firsatlar.indexOf('const kisaTarih')
-  );
-  for (const kategori of FIRSAT_KATEGORILERI) {
-    assert.match(harita, new RegExp(`'?${kategori}'?:`), `${kategori} için ikon yok`);
+test('her kategorinin kısa ve tekil adı var', () => {
+  for (const ad of ['KATEGORI_KISA_ADLARI', 'KATEGORI_TEKIL_ADLARI']) {
+    const i = firsatlar.indexOf(`const ${ad}`);
+    const harita = firsatlar.slice(i, firsatlar.indexOf('};', i));
+    for (const kategori of FIRSAT_KATEGORILERI) assert.match(harita, new RegExp(`'?${kategori}'?:`), `${ad}: ${kategori}`);
   }
 });
 
-test('ŞERİT İLE FİLTRE PANELİ AYNI DURUMU PAYLAŞIYOR', () => {
-  /*
-    Ayrı bir durum tutulsaydı panelden seçilen kaynak şeritte sönük
-    kalırdı; aynı hata şehir ve konu şeritlerinde de bilinçle önlenmiş.
-  */
-  const cagri = firsatlar.slice(firsatlar.indexOf('<KonuSeridi'));
-  const govde = cagri.slice(0, cagri.indexOf('/>'));
-  assert.match(govde, /secili=\{filters\.kategori\}/);
-  assert.match(govde, /onSec=\{\(kategori\) =>/);
-  assert.match(govde, /onTumu=\{\(\) => set\(\{ kategori: '', kaynak: '' \}\)\}/);
+test('kaydı olmayan tür çizilmiyor, sayılar listeyle aynı kaynaktan', () => {
+  const hesap = firsatlar.slice(firsatlar.indexOf('const turSecenekleri'), firsatlar.indexOf('const kaynakSayimlari'));
+  /* Seçili tür sayısı sıfır olsa da duruyor: listeyi neyin boşalttığı görünsün. */
+  assert.match(hesap, /\.filter\(\(kategori\) => kategori\.adet > 0 \|\| kategori\.id === filters\.kategori\)/);
+  assert.match(hesap, /kategoriSayimlari\[id\]/);
 });
 
-test('KAYDI OLMAYAN KATEGORİ ÇİZİLMİYOR', () => {
-  /*
-    Tıklayınca boş sonuç veren daire, az seçenek görmekten daha çok güven
-    kaybettiriyor — filtre panelindeki kural da bu. Kariyer etkinlikleri
-    kategorisi şu an boş (göç notu: kayıt bağlantılı kariyer etkinliği
-    sıfır) ve o daire hiç çizilmiyor.
-  */
-  const hesap = firsatlar.slice(
-    firsatlar.indexOf('const seritKategorileri'),
-    firsatlar.indexOf('const kaynakSayimlari')
-  );
-  assert.match(hesap, /\.filter\(\(kategori\) => kategori\.adet > 0\)/);
-  assert.match(hesap, /kategoriSayimlari\[id\]/, 'sayılar listeyle aynı kaynaktan gelmeli');
+test('hiçbir süzgeç kaybolmadı: kısa liste ve "Daha fazla filtre"', () => {
+  const panel = firsatlar.slice(firsatlar.indexOf('const Suzgecler'), firsatlar.indexOf('FIRSAT SATIRI'));
+  const [kisa, diger] = panel.split('Daha fazla filtre');
+  for (const b of ['Ne arıyorsun?', 'Nerede', 'Son başvuru']) assert.ok(kisa.includes(`baslik="${b}"`), b);
+  for (const b of ['Kaynak', 'Listem', 'Şehir veya ülke', 'Katılım', 'Ayrıca göster']) assert.ok(diger.includes(`baslik="${b}"`), b);
+  /* İçinde açık süzgeç varken bölüm kapalı gelmiyor. */
+  assert.match(panel, /filters\.kaynak \|\| filters\.banaUygun \|\| filters\.kaydedilen \|\| filters\.sehir \|\| filters\.mod \|\| filters\.arsiv/);
+  /* Sıralama geniş ekranda listenin üstünde, dar ekranda panelde: bir genişlikte tek yerde. */
+  assert.match(panel, /<div className="lg:hidden">\s*<FiltreBlogu baslik="Sıralama">/);
+  assert.match(firsatlar, /<label className="relative hidden lg:inline-flex/);
+  for (const s of ['"yeni"', '"son-tarih"']) assert.ok(firsatlar.includes(`<option value=${s}>`));
 });
 
-test('TAKVİM GÖRÜNÜMÜ KALKTI: ŞERİDİN TEK KOŞULU YÜKLEME DURUMU', () => {
-  /*
-    Liste/Takvim geçişi kaldırıldı; sayfa her zaman liste. Şeridin
-    "takvimde çizilmesin" koşulu da onunla birlikte gitti — geriye tek
-    koşul kaldı: liste okunmuş olsun. Arşivde şerit çizilmeye devam
-    ediyor, çünkü arşiv daraltılmış bir liste değil AYRI BİR KÜME.
-  */
-  assert.doesNotMatch(firsatlar, /takvimGorunumu/, 'takvim görünümü geri gelmiş');
-  assert.match(firsatlar, /\{listeDurumu === 'ready' && \(\s*<KonuSeridi/);
+test('gruplama yalnız varsayılan sırada ve açık listede', () => {
+  assert.match(firsatlar, /filters\.siralama \|\| filters\.arsiv\s*\? \[\{ id: 'hepsi', baslik: '', items: filtered \}\]\s*: firsatGruplari\(filtered\)/);
 });

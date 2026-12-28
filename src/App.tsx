@@ -3985,6 +3985,11 @@ function Uygulama({
             onTrack={handleTrackApplication}
             girisGerekli={!session}
             onGirisGerekli={AUTH_ENABLED ? handleOpenLogin : undefined}
+            ogrenciId={student?.id ?? null}
+            kaydedilebilir={AUTH_ENABLED && (!session || Boolean(student))}
+            onKayitGirisi={() => handleOpenLogin()}
+            /* Girişte bütün ilanlar elde; misafirde katalogun yüklenmiş sayfaları. */
+            adaylar={allListings.length > 0 ? allListings : katalogIlanlari}
             basvurduMu={(ilanId) => applications.some((b) => b.listingId === ilanId)}
             onBasvurulariAc={() => {
               navigate('/');

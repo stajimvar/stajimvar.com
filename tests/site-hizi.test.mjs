@@ -43,7 +43,8 @@ test('pano: ilk slayt hemen, ötekiler sonra; görseli gelmeyen slayta geçilmiy
   assert.match(PANO, /onTouchStart=\{\(\) => setDigerleri\(true\)\}/);
 });
 
-test('/firsatlar: kategori şeridinin yeri yüklenirken ayrılı, ölçüler şeritle aynı belirteçten', () => {
+test('/firsatlar: yüklenirken başlık altı ve satırların yeri ayrılı', () => {
   const sayfa = oku('src/components/OpportunitiesPage.tsx');
-  assert.match(sayfa, /listeDurumu === 'loading' && \(\s*<div aria-hidden data-iskelet="kategori-seridi" className=\{SERIT\.kabuk\}>/);
+  assert.match(sayfa, /listeDurumu === 'loading' \? \(\s*<div aria-hidden className="mt-2 h-5/);
+  assert.match(sayfa, /h-\[90px\] animate-pulse rounded-2xl bg-gray-100 sm:h-\[98px\]/);
 });
