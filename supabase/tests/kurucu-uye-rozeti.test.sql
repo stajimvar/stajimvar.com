@@ -84,6 +84,20 @@ begin
   end loop;
 end $$;
 
+-- Rozet yalnız kişinin kendi alanının kulübünde (20270413010000): iki sınama
+-- bölümü A ve B kulüplerine eşleniyor, 1..53 A bölümünde.
+create temporary table ku_b on commit drop as
+  select department_id, row_number() over (order by department_id) n
+    from (select distinct department_id from public.department_sectors) d limit 2;
+delete from public.department_sectors where department_id in (select department_id from ku_b);
+insert into public.department_sectors (department_id, sector_id)
+select department_id, case n when 1 then 'c0000000-0000-4000-8000-0000000000a1'::uuid
+                             else 'c0000000-0000-4000-8000-0000000000b1'::uuid end from ku_b;
+set local session_replication_role = replica;
+update public.social_profiles set department_id = (select department_id from ku_b where n = 1)
+ where username like 'kurucutest%';
+set local session_replication_role = origin;
+
 -- Önce şirket sayfası katılıyor: kontenjan yememeli.
 insert into public.community_members (sector_id, profile_id, katilma_ani)
 values ('c0000000-0000-4000-8000-0000000000a1', ku.no(53), now() - interval '1 day');
@@ -126,6 +140,17 @@ values ('c0000000-0000-4000-8000-0000000000a1', ku.no(1));
 select ku.ok((select count(*) from public.kurucu_uyeler where profile_id = ku.no(1)) = 1
              and (select sira from public.kurucu_uyeler where profile_id = ku.no(1)) = 1,
              'geri donen kurucunun sirasi degismedi');
+
+-- Başka alanın kulübüne katılan üye oluyor, rozet almıyor.
+insert into public.community_members (sector_id, profile_id)
+values ('c0000000-0000-4000-8000-0000000000b1', ku.no(2));
+select ku.ok(not exists (select 1 from public.kurucu_uyeler
+                          where sector_id = 'c0000000-0000-4000-8000-0000000000b1' and profile_id = ku.no(2)),
+             'baska alanin kulubunde rozet yok');
+set local session_replication_role = replica;
+update public.social_profiles set department_id = (select department_id from ku_b where n = 2)
+ where profile_id = ku.no(52);
+set local session_replication_role = origin;
 
 -- B kulübü: ayrı kontenjan.
 insert into public.community_members (sector_id, profile_id)
