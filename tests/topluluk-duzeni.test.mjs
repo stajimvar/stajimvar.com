@@ -71,7 +71,7 @@ test('Topluluk düzeni (28 Aralık 2026): solda menü ve kulüplerim, sağda ki�
 });
 
 test('geniş ekranda alan kartı yalnız alan yokken; Keşfet öneri kartında', () => {
-  assert.match(AGIM, /\$\{alanVerisi\.alan \? 'lg:hidden' : bolum === 'akis' && alanVerisi\.durum === 'yukleniyor' \? 'max-lg:hidden' : ''\}/);
+  assert.match(AGIM, /\$\{alanVerisi\.alan \? 'lg:hidden' : ''\}/);
   assert.match(AGIM, /<TaniyorOlabilecegin veri=\{alanVerisi\} benId=\{kullaniciId\} onNavigate=\{onNavigate\} \/>/);
 });
 

@@ -19,6 +19,7 @@
  */
 
 import { supabase } from '../supabase';
+import { bellektenSil } from '../oturum-bellegi.mjs';
 import { baglantiEngeli, type SosyalAramaSonucu } from './sosyal';
 import { gruplaSec } from '../oneri-secimi.mjs';
 
@@ -250,6 +251,7 @@ function secimHatasi(error: { message?: string; details?: string; detail?: strin
 export async function sosyalBolumSec(bolumSlug: string): Promise<string | null> {
   const { data, error } = await rpcDb.rpc('sosyal_bolum_sec', { p_bolum_slug: bolumSlug });
   if (error) throw secimHatasi(error);
+  bellektenSil();
   return (data as string | null) ?? null;
 }
 
@@ -257,5 +259,6 @@ export async function sosyalBolumSec(bolumSlug: string): Promise<string | null> 
 export async function meslekiAlanSec(alanSlug: string): Promise<string> {
   const { data, error } = await rpcDb.rpc('mesleki_alan_sec', { p_alan_slug: alanSlug });
   if (error) throw secimHatasi(error);
+  bellektenSil();
   return String(data);
 }

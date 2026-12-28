@@ -7,6 +7,7 @@ import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { KulupSayfasi } from './KulupSayfasi';
 import { KuluplerMobil } from './KuluplerMobil';
+import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import { kulupSirala } from '../../lib/kulup-siralama.mjs';
 import { KulupKatilPenceresi } from './KulupKatilPenceresi';
 import { useGenisEkran } from './useGenisEkran';
@@ -80,7 +81,7 @@ interface Props {
 }
 
 const Iskelet: React.FC = () => (
-  <div aria-busy="true" className="space-y-2">
+  <div aria-busy="true" className="min-h-dvh space-y-2">
     {[0, 1, 2].map((sira) => (
       <div key={sira} className={`${KART} flex items-center gap-3`}>
         <div aria-hidden className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-gray-100" />
@@ -99,10 +100,16 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   ogrenciAvatarAdresi = null,
   sirketHesabi = false,
 }) => {
-  const [liste, setListe] = React.useState<AlanToplulugu[]>([]);
+  /* Sayfa son görülen listeyle açılıyor, istek arkada (bkz. lib/oturum-bellegi). */
+  const [bellek] = React.useState(() => ({
+    liste: bellektenOku(kullaniciId, 'kulupler') as AlanToplulugu[] | undefined,
+    kurucu: bellektenOku(kullaniciId, 'kurucu') as KurucuDurumu[] | undefined,
+    profil: bellektenOku(kullaniciId, 'profil') as SosyalProfil | null | undefined,
+  }));
+  const [liste, setListe] = React.useState<AlanToplulugu[]>(bellek.liste ?? []);
   /* Telefon ve tablet (lg altı) kendi yerleşimini çiziyor: KuluplerMobil. */
   const genisEkran = useGenisEkran();
-  const [durum, setDurum] = React.useState<Durum>('yukleniyor');
+  const [durum, setDurum] = React.useState<Durum>(bellek.liste ? 'hazir' : 'yukleniyor');
   const [deneme, setDeneme] = React.useState(0);
 
   /* Hangi satırda istek uçuyor: iki satır aynı anda kilitlenmesin. */
@@ -121,13 +128,17 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   }, [oturumHazir, kullaniciId]);
 
   /* Kulüp sayfasındaki paylaşım girişi için ön koşul (profil yayında + alan seçili). */
-  const [benim, setBenim] = React.useState<SosyalProfil | null | undefined>(undefined);
+  const [benim, setBenim] = React.useState<SosyalProfil | null | undefined>(bellek.profil);
   const [profilOkunamadi, setProfilOkunamadi] = React.useState(false);
   React.useEffect(() => {
     if (!kullaniciId) return;
     let iptal = false;
     kendiSosyalProfiliGetir(kullaniciId)
-      .then((p) => !iptal && setBenim(p))
+      .then((p) => {
+        if (iptal) return;
+        bellegeYaz(kullaniciId, 'profil', p);
+        setBenim(p);
+      })
       .catch(() => {
         if (iptal) return;
         /* Bilinmeyen koşul "eksik" sayılmıyor: kutu açık kalıyor, kararı sunucu veriyor. */
@@ -144,12 +155,16 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   const [arama, setArama] = React.useState('');
 
   /* Kurucu rozeti durumu (20270321010000); alınamazsa yalnız rozet satırı çıkmıyor. */
-  const [kurucu, setKurucu] = React.useState<Map<string, KurucuDurumu>>(new Map());
+  const [kurucu, setKurucu] = React.useState<Map<string, KurucuDurumu>>(() => new Map((bellek.kurucu ?? []).map((d) => [d.sektorId, d])));
   React.useEffect(() => {
     if (!kullaniciId) return;
     let iptal = false;
     kurucuDurumumuGetir()
-      .then((l) => !iptal && setKurucu(new Map(l.map((d) => [d.sektorId, d]))))
+      .then((l) => {
+        if (iptal) return;
+        bellegeYaz(kullaniciId, 'kurucu', l);
+        setKurucu(new Map(l.map((d) => [d.sektorId, d])));
+      })
       .catch(() => undefined);
     return () => {
       iptal = true;
@@ -159,15 +174,17 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
   React.useEffect(() => {
     if (!kullaniciId) return;
     let iptal = false;
-    setDurum('yukleniyor');
+    /* Katılınca bütün sayfa iskelete dönmüyor; liste yerinde tazeleniyor. */
+    setDurum((d) => (d === 'hazir' ? d : 'yukleniyor'));
     sosyalTopluluklariGetir()
       .then((satirlar) => {
         if (iptal) return;
+        bellegeYaz(kullaniciId, 'kulupler', satirlar);
         setListe(satirlar);
         setDurum('hazir');
       })
       .catch(() => {
-        if (!iptal) setDurum('hata');
+        if (!iptal) setDurum((d) => (d === 'hazir' ? d : 'hata'));
       });
     return () => {
       iptal = true;
@@ -255,7 +272,13 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
     );
   }
 
-  if (durum === 'yukleniyor') return kabuk(<Iskelet />);
+  /*
+    LİSTE OKUNURKEN SAYFANIN KENDİSİ ÇİZİLİYOR (28 Aralık 2026): afiş,
+    süzgeç ve arama veriye bağlı değil. Yerlerine üç satır konunca liste
+    gelince her şey yer değiştiriyordu; iskelet yalnız kulüp kartlarında.
+  */
+  const okunuyor = durum === 'yukleniyor';
+  if (okunuyor && slug !== null) return kabuk(<Iskelet />);
 
   /* HATA: boş listeyle karıştırılmıyor. */
   if (durum === 'hata') {
@@ -364,6 +387,7 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
       <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI}>
         <div className="space-y-6">
           <KuluplerMobil
+            okunuyor={okunuyor}
             liste={liste}
             gorunenler={gorunenler}
             kategori={kategori}
@@ -377,7 +401,7 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
             git={git}
             mesajlar={
               <>
-                {liste.length === 0 && (
+                {!okunuyor && liste.length === 0 && (
                   <p className={`${KART} text-sm leading-relaxed text-gray-600`}>Şu anda açık bir kulüp yok.</p>
                 )}
                 {liste.length > 0 && gorunenler.length === 0 && (
@@ -455,7 +479,20 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
             </label>
           </div>
 
-          {liste.length === 0 && (
+          {okunuyor && (
+            <div aria-busy="true" className="min-h-dvh space-y-3 pt-2">
+              <span className="block h-7 w-36 animate-pulse rounded bg-gray-100" />
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <li key={i} aria-hidden className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                    <span className="block aspect-[32/17] animate-pulse bg-gray-100" />
+                    <span className="mx-4 mb-16 mt-4 block h-4 w-2/3 animate-pulse rounded bg-gray-100" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {!okunuyor && liste.length === 0 && (
             <p className={`${KART} text-sm leading-relaxed text-gray-600`}>Şu anda açık bir kulüp yok.</p>
           )}
           {liste.length > 0 && gorunenler.length === 0 && (
@@ -470,7 +507,8 @@ export const TopluluklarSayfasi: React.FC<Props> = ({
               const yol = `/topluluklar/${topluluk.slug}`;
               const Ikon = KULUP_IKONLARI[topluluk.slug] ?? Users;
               const kurucuMu = kurucu.get(topluluk.sektorId)?.kurucuMuyum;
-              const durumMetni = katilabilirMi && !topluluk.uyeMiyim && topluluk.uygunMu ? 'Sana uygun' : null;
+              /* Profil okunurken de yazıyor: sonradan eklenen satır kartı uzatıyordu. */
+              const durumMetni = (katilabilirMi || (benim === undefined && !sirketHesabi)) && !topluluk.uyeMiyim && topluluk.uygunMu ? 'Sana uygun' : null;
               return (
                 <li
                   key={topluluk.sektorId}

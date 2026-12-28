@@ -7,8 +7,10 @@ import {
   kurucuDurumumuGetir,
   sosyalTopluluklariGetir,
   type AlanToplulugu,
+  type KurucuDurumu,
 } from '../../lib/queries/sosyal';
 import { hareketCumlesi, rozetYazisi, toplamHareket } from '../../lib/kulup-hareketleri.mjs';
+import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import { kulupSirala } from '../../lib/kulup-siralama.mjs';
 import { KULUP_GORSELI_OLANLAR, ilgiKulubuMu } from '../../lib/kulup-kategorileri.mjs';
 import { KulupKaresi } from './KulupAkisi';
@@ -29,28 +31,40 @@ export interface KulupVerisi {
   kurucuOlunanlar: Set<string>;
 }
 
-export function useToplulukKulupleri(etkin: boolean): KulupVerisi {
-  const [durum, setDurum] = React.useState<KulupVerisi['durum']>('yukleniyor');
-  const [kulupler, setKulupler] = React.useState<AlanToplulugu[]>([]);
-  const [kurucuOlunanlar, setKurucuOlunanlar] = React.useState<Set<string>>(new Set());
+const kurucular = (l: KurucuDurumu[]) => new Set(l.filter((d) => d.kurucuMuyum).map((d) => d.sektorId));
+
+/** Kulüpler sayfasıyla aynı bellek kayıtları (`kulupler`, `kurucu`). */
+export function useToplulukKulupleri(kullaniciId: string | null): KulupVerisi {
+  const [bellek] = React.useState(() => ({
+    liste: bellektenOku(kullaniciId, 'kulupler') as AlanToplulugu[] | undefined,
+    kurucu: bellektenOku(kullaniciId, 'kurucu') as KurucuDurumu[] | undefined,
+  }));
+  const [durum, setDurum] = React.useState<KulupVerisi['durum']>(bellek.liste ? 'hazir' : 'yukleniyor');
+  const [kulupler, setKulupler] = React.useState<AlanToplulugu[]>(() => (bellek.liste ? (kulupSirala(bellek.liste) as AlanToplulugu[]) : []));
+  const [kurucuOlunanlar, setKurucuOlunanlar] = React.useState<Set<string>>(() => kurucular(bellek.kurucu ?? []));
   React.useEffect(() => {
-    if (!etkin) return;
+    if (!kullaniciId) return;
     let iptal = false;
     sosyalTopluluklariGetir()
       .then((l) => {
         if (iptal) return;
+        bellegeYaz(kullaniciId, 'kulupler', l);
         setKulupler(kulupSirala(l) as AlanToplulugu[]);
         setDurum('hazir');
       })
-      .catch(() => !iptal && setDurum('hata'));
+      .catch(() => !iptal && setDurum((d) => (d === 'hazir' ? d : 'hata')));
     /* Rozet ayrı: alınamazsa kart yine çiziliyor, yalnız rozet yok. */
     kurucuDurumumuGetir()
-      .then((l) => !iptal && setKurucuOlunanlar(new Set(l.filter((d) => d.kurucuMuyum).map((d) => d.sektorId))))
+      .then((l) => {
+        if (iptal) return;
+        bellegeYaz(kullaniciId, 'kurucu', l);
+        setKurucuOlunanlar(kurucular(l));
+      })
       .catch(() => undefined);
     return () => {
       iptal = true;
     };
-  }, [etkin]);
+  }, [kullaniciId]);
   return { durum, kulupler, kurucuOlunanlar };
 }
 
@@ -139,7 +153,17 @@ export const Kuluplerim: React.FC<{ veri: KulupVerisi; hareketler: ReadonlyMap<s
   /* Liste alınamadıysa "kulübün yok" denmiyor; menüdeki Kulüpler bağlantısı yerinde. */
   if (veri.durum === 'hata') return null;
   if (veri.durum === 'yukleniyor') {
-    return <div aria-hidden className="h-48 animate-pulse rounded-2xl bg-gray-100" />;
+    return (
+      <div aria-hidden className="rounded-2xl border border-gray-200 bg-white p-2 shadow-sm">
+        <span className="mx-2 my-1.5 block h-4 w-24 animate-pulse rounded bg-gray-100" />
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className="flex h-11 items-center gap-2.5 px-2">
+            <span className="h-9 w-9 shrink-0 animate-pulse rounded-[10px] bg-gray-100" />
+            <span className="h-3.5 w-28 animate-pulse rounded bg-gray-100" />
+          </span>
+        ))}
+      </div>
+    );
   }
   const kulupler = uyeOlunanKulupler(veri.kulupler);
   /* Seçili kulüp gizli kalan satırlardaysa liste açık: hangi kulüpte olduğun görünmeli. */
@@ -185,7 +209,25 @@ export const KulupSecici: React.FC<{ veri: KulupVerisi; hareketler: ReadonlyMap<
   const kapat = React.useCallback(() => setAcik(false), []);
   const kutuRef = useModalErisim<HTMLDivElement>(acik, kapat);
   const kulupler = uyeOlunanKulupler(veri.kulupler);
-  if (kulupler.length === 0) return null;
+  /*
+    Satır hep yerinde (28 Aralık 2026): kulüp listesi gelince ekleniyor ve
+    altındaki her şey 49 piksel iniyordu. Kulübü olmayana seçici yerine,
+    geniş ekrandaki kutuyla aynı katılma bağlantısı.
+  */
+  if (veri.durum === 'hata') return null;
+  if (kulupler.length === 0) {
+    return (
+      <div aria-busy={veri.durum === 'yukleniyor'} className="flex min-h-[49px] items-center border-b border-gray-200 bg-white px-2">
+        {veri.durum === 'yukleniyor' ? (
+          <span aria-hidden className="mx-2 h-4 w-24 animate-pulse rounded bg-gray-100" />
+        ) : (
+          <a href="/topluluklar" onClick={git(onNavigate, '/topluluklar')} className={KULUPLER_BAGLANTISI}>
+            Bir kulübe katıl
+          </a>
+        )}
+      </div>
+    );
+  }
   const toplam = toplamHareket(kulupler, hareketler);
   const sec = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => {
     git(onNavigate, yol)(olay);

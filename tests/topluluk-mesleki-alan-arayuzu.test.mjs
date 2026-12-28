@@ -50,7 +50,7 @@ test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () =
 test('öneriler yalnız istek atılabilen, adı dolu kişiler', () => {
   assert.match(sorgu, /gruplaSec\(sorulacak, async \(k\) => \(await baglantiEngeli\(k\.profilId\)\) === 'yok', adet\)/);
   assert.match(sorgu, /adaylar\.filter\(\(k\) => !haric\.has\(k\.profilId\) && Boolean\(k\.gorunenAd\)\)/);
-  assert.match(agim, /new Set\(\[kullaniciId, \.\.\.\[\.\.\.baglantilar\.kabul, \.\.\.baglantilar\.gelen, \.\.\.baglantilar\.giden\]/);
+  assert.match(agim, /new Set\(\[kullaniciId, \.\.\.\[\.\.\.b\.kabul, \.\.\.b\.gelen, \.\.\.b\.giden\]/);
 });
 
 test('sahte sayı yok: sayılar veriden, alınamayınca açıkça yazıyor', () => {

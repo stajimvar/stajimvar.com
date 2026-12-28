@@ -5,11 +5,13 @@ import { ayniGunMu, gorulduMu, gunAyraci, istekHakki, kutuYolu, saatMetni } from
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import { SosyalHata, sosyalProfilKimligiGetir, sosyalProfiliGetir } from '../../lib/queries/sosyal';
 import {
+  FARKLI_ALAN_CUMLESI,
   ISTEK_MESAJ_SINIRI,
   istegiKabulEt,
   gorusmeDavetineYanit,
   istegiSil,
   mesajGonder,
+  mesajIstegiAcikMi,
   mesajlariGetir,
   okunduIsaretle,
   sohbetKimligiGetir,
@@ -71,7 +73,7 @@ interface Ozet {
   karsiOkunduAni: string | null;
 }
 
-type Asama = 'yukleniyor' | 'hazir' | 'yok' | 'kendin' | 'sirket' | 'hata';
+type Asama = 'yukleniyor' | 'hazir' | 'yok' | 'kendin' | 'sirket' | 'farkliAlan' | 'hata';
 
 /** Açık bir sohbetin durumu: iki kutunun listesinden, sohbet kimliğiyle. */
 async function ozetGetir(sohbetId: string): Promise<Ozet | null> {
@@ -198,6 +200,19 @@ export const SohbetEkrani: React.FC<{
         çizmek olurdu.
       */
       if (profil.sirketId && !sid) return setAsama('sirket');
+
+      /*
+        Ne alanı ne kulübü ortak: gönderilemeyecek bir kutu çizilmiyor.
+        RPC öğrenci kuralını söylüyor, işverenin adaya yazması ondan
+        bağımsız; "hayır" gelince önce bakanın şirket olmadığına bakılıyor.
+        Bu okunamazsa kutu açık, kararı sunucu veriyor.
+      */
+      if (!sid && !(await mesajIstegiAcikMi(id))) {
+        const ben = await sosyalProfiliGetir(benId).catch(() => undefined);
+        if (iptal) return;
+        if (ben !== undefined && !ben?.sirketId) return setAsama('farkliAlan');
+      }
+      if (iptal) return;
 
       setKarsi({
         id,
@@ -416,6 +431,7 @@ export const SohbetEkrani: React.FC<{
       yukleniyor: '',
       yok: 'Bu profil bulunamadı ya da şu anda mesaj almıyor.',
       kendin: 'Kendine mesaj gönderemezsin.',
+      farkliAlan: FARKLI_ALAN_CUMLESI,
       sirket: 'Şirket sayfalarına buradan mesaj gönderilemiyor; yazışmayı şirket başlatıyor.',
       hata: 'Sohbet açılamadı. Bağlantını kontrol edip yeniden dene.',
     };

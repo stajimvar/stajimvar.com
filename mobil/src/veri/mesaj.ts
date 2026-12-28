@@ -131,6 +131,8 @@ export const CUMLELER: Record<string, string> = {
   'yalniz-ogrenciler': 'Mesajlaşma şimdilik yalnız öğrenciler arasında açık.',
   engel: 'Bu kişiyle mesajlaşamazsın.',
   'profil-gorunmuyor': 'Bu profil şu anda mesaj almıyor.',
+  'farkli-alan':
+    'Bu kişiye yazmak için aynı ya da yakın alanda olmanız ya da ortak bir kulübünüz olması gerekiyor.',
   'istek-reddedildi': 'Bu kişiye şu anda yeni bir mesaj isteği gönderemezsin.',
   'istek-siniri': 'Bugün çok fazla yeni mesaj isteği gönderdin. Yarın yeniden deneyebilirsin.',
   'istek-bekliyor': `İsteğin kabul edilene kadar en çok ${ISTEK_MESAJ_SINIRI} mesaj gönderebilirsin.`,

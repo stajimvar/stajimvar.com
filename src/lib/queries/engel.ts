@@ -13,6 +13,7 @@
  */
 
 import { supabase } from '../supabase';
+import { bellektenSil } from '../oturum-bellegi.mjs';
 import { SosyalHata } from './sosyal';
 
 interface EngelIstemci {
@@ -37,11 +38,13 @@ export async function kullaniciyiEngelle(benId: string, hedefId: string): Promis
   if (error && error.code !== '23505') {
     throw new SosyalHata('Engellenemedi. Bağlantını kontrol edip yeniden dene.', 'sunucu');
   }
+  bellektenSil();
 }
 
 export async function engeliKaldir(benId: string, hedefId: string): Promise<void> {
   const { error } = await db.from('blocks').delete().eq('blocker_id', benId).eq('blocked_id', hedefId);
   if (error) throw new SosyalHata('Engel kaldırılamadı. Bağlantını kontrol edip yeniden dene.', 'sunucu');
+  bellektenSil();
 }
 
 export async function engellediklerimiGetir(): Promise<EngelliKisi[]> {

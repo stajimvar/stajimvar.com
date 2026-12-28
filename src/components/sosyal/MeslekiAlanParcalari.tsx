@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronDown, Clock, Compass, FileText, Link2, UserCheck, UserPlus, Users } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
+import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import {
   alanPaylasimSayilari,
   alanUyeleri,
@@ -76,7 +77,15 @@ const BOS: MeslekiAlanVerisi = {
  * İKİ ETKİ (22 Aralık 2026): alan bilgisi `haric`i beklemiyor, yalnız öneri
  * bekliyor. Tek etkiyken bağlantı listesi gelmeden alan kartı çizilmiyor,
  * liste değişince bütün alan verisi baştan okunuyordu.
+ *
+ * TAZELEMEDE İSKELET YOK (28 Aralık 2026): elde veri varsa (oturum belleği ya
+ * da önceki okuma) ekranda duruyor, yenisi hepsi okununca tek seferde yazılıyor.
  */
+interface AlanBellegi {
+  veri: MeslekiAlanVerisi;
+  haricAnahtari: string | null;
+}
+
 export function useMeslekiAlan(
   kullaniciId: string | null,
   bolumId: string | null | undefined,
@@ -84,23 +93,32 @@ export function useMeslekiAlan(
   /** B-2: alan seçildiğinde bölüm değişmiyor; yeniden okumak için artan sayı. */
   yenile = 0,
 ): MeslekiAlanVerisi {
-  const [veri, setVeri] = React.useState<MeslekiAlanVerisi>(BOS);
+  const [bellek] = React.useState(() => bellektenOku(kullaniciId, 'alan') as AlanBellegi | undefined);
+  const [veri, setVeri] = React.useState<MeslekiAlanVerisi>(bellek?.veri ?? BOS);
+  const sonVeri = React.useRef(veri);
+  sonVeri.current = veri;
+  /* Eldeki önerilerin girdisi; aynıysa her aday sunucuya yeniden sorulmuyor. */
+  const oneriGirdisi = React.useRef(bellek ? { uyeler: bellek.veri.uyeler, haric: bellek.haricAnahtari } : null);
   const haricAnahtari = haric ? [...haric].sort().join(',') : null;
 
   React.useEffect(() => {
     if (!kullaniciId || bolumId === undefined) return;
     let iptal = false;
+    const eskiAlan = sonVeri.current.durum === 'hazir' ? sonVeri.current.alan : undefined;
+    let biriken: Partial<MeslekiAlanVerisi> | null = eskiAlan === undefined ? null : {};
     const yaz = (yeni: Partial<MeslekiAlanVerisi>) => {
-      if (!iptal) setVeri((v) => ({ ...v, ...yeni }));
+      if (iptal) return;
+      if (biriken) biriken = { ...biriken, ...yeni };
+      else setVeri((v) => ({ ...v, ...yeni }));
     };
-    setVeri(BOS);
+    if (!biriken) setVeri(BOS);
     (async () => {
       try {
         const bulunan = await profilinMeslekiAlani(kullaniciId, bolumId);
         if (iptal) return;
         const alan = bulunan?.alan ?? null;
         if (!alan) {
-          yaz({ durum: 'hazir' });
+          setVeri({ ...BOS, durum: 'hazir' });
           return;
         }
         /* İki kol birbirini beklemiyor: kendi alanın (kart) ve ilişkili alanlar (Keşfet, öneri). */
@@ -118,10 +136,17 @@ export function useMeslekiAlan(
         }));
         const [kendi, { iliskiler, uyeler }] = await Promise.all([kendiAlani, iliskili]);
         yaz({ iliskiler, uyeler: new Map([...uyeler, ...kendi]), iliskiHazir: true });
+        if (biriken && !iptal) {
+          const hepsi = biriken;
+          biriken = null;
+          /* Alan değiştiyse eski alanın önerisi ve sayısı kalmıyor. */
+          setVeri((v) => ({ ...(eskiAlan?.id === alan.id ? v : BOS), ...hepsi }));
+        }
       } catch {
         if (iptal) return;
         iptal = true;
-        setVeri({ ...BOS, durum: 'hata' });
+        /* Tazeleme düştüyse eldeki gerçek veri duruyor. */
+        if (eskiAlan === undefined) setVeri({ ...BOS, durum: 'hata' });
       }
     })();
     return () => {
@@ -132,8 +157,12 @@ export function useMeslekiAlan(
   const { alan, iliskiler, uyeler, iliskiHazir } = veri;
   React.useEffect(() => {
     if (!alan || !iliskiHazir || haric === null) return;
+    const girdi = oneriGirdisi.current;
+    if (girdi?.uyeler === uyeler && girdi.haric === haricAnahtari && sonVeri.current.oneriHazir) return;
     let iptal = false;
-    setVeri((v) => (v.oneriHazir ? { ...v, oneriHazir: false } : v));
+    /* Yenisi gelene kadar eldeki öneriler kalıyor; artık önerilmeyecek kişi hemen çıkıyor. */
+    const cikar = <T extends AlanUyesi>(l: T[]) => (l.some((k) => haric.has(k.profilId)) ? l.filter((k) => !haric.has(k.profilId)) : l);
+    setVeri((v) => (v.oneriHazir ? { ...v, oneriAyni: cikar(v.oneriAyni), oneriIliskili: cikar(v.oneriIliskili) } : v));
     const iliskiliAdaylar = iliskiler.flatMap((i) => (uyeler.get(i.id) ?? []).map((u) => ({ ...u, alanAdi: i.ad })));
     /* Her aday sunucu kuralına soruluyor; iki liste yan yana. */
     void Promise.all([
@@ -141,6 +170,7 @@ export function useMeslekiAlan(
       istekAtilabilenler(iliskiliAdaylar, haric, 5),
     ]).then(([oneriAyni, secilen]) => {
       if (iptal) return;
+      oneriGirdisi.current = { uyeler, haric: haricAnahtari };
       setVeri((v) => ({
         ...v,
         oneriAyni,
@@ -153,6 +183,12 @@ export function useMeslekiAlan(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alan, iliskiler, uyeler, iliskiHazir, haricAnahtari]);
+
+  /* Yarım okunan veri saklanmıyor. */
+  React.useEffect(() => {
+    if (veri === bellek?.veri || veri.durum !== 'hazir' || (veri.alan && !veri.oneriHazir)) return;
+    bellegeYaz(kullaniciId, 'alan', { veri, haricAnahtari: oneriGirdisi.current?.haric ?? null } satisfies AlanBellegi);
+  }, [kullaniciId, veri, bellek]);
 
   return veri;
 }
@@ -194,7 +230,8 @@ export const MeslekiAlanKarti: React.FC<{
 }> = ({ veri, bolumVar, onNavigate, kullaniciId = null, bolumId = null, onAlanDegisti }) => {
   const [degistiriliyor, setDegistiriliyor] = React.useState(false);
   if (veri.durum === 'yukleniyor') {
-    return <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-blue-50/70" />;
+    /* Yalnız telefon ve tablette çiziliyor (Üyeler, Keşfet); boy oradaki kartın boyu. */
+    return <div aria-busy="true" className="h-[340px] animate-pulse rounded-2xl bg-blue-50/70 sm:h-[250px]" />;
   }
   if (veri.durum === 'hata') {
     return (
@@ -307,12 +344,29 @@ export const MeslekiAlanKarti: React.FC<{
   );
 };
 
+/** Kişi listesi okunurken; ekran boyu, alt bilgi görünüp geri itilmesin. */
+const ListeIskeleti: React.FC = () => (
+  <div aria-busy="true" className="min-h-dvh">
+    <div className="rounded-2xl border border-gray-200 bg-white p-4">
+      <span className="block h-5 w-44 animate-pulse rounded bg-gray-100" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span key={i} className="mt-3 flex items-center gap-3">
+          <span className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-gray-100" />
+          <span className="h-4 w-40 animate-pulse rounded bg-gray-100" />
+        </span>
+      ))}
+    </div>
+  </div>
+);
+
 /** Alanım: alanındaki yayındaki öğrenciler (tamamı). */
 export const AlanimUyeleri: React.FC<{ veri: MeslekiAlanVerisi; benId: string; onNavigate: (yol: string) => void }> = ({
   veri,
   benId,
   onNavigate,
 }) => {
+  /* Aşağı itecek bir şey yok: liste gelene kadar altına başka bölüm çizilmiyor. */
+  if (veri.durum === 'yukleniyor') return <ListeIskeleti />;
   if (veri.durum !== 'hazir' || !veri.alan) return null;
   const uyeler = (veri.uyeler.get(veri.alan.id) ?? []).filter((u) => u.profilId !== benId);
   return (
@@ -476,7 +530,10 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
   onNavigate,
 }) => {
   const [acik, setAcik] = React.useState<Set<string>>(new Set());
-  if (veri.durum !== 'hazir' || !veri.alan || !veri.iliskiHazir) return null;
+  if (veri.durum === 'yukleniyor' || (veri.durum === 'hazir' && veri.alan && !veri.iliskiHazir)) {
+    return <div className="px-4 sm:px-0"><ListeIskeleti /></div>;
+  }
+  if (veri.durum !== 'hazir' || !veri.alan) return null;
   const benimAlan = veri.alan;
   const uyeleri = (id: string) => (veri.uyeler.get(id) ?? []).filter((u) => u.profilId !== benId);
   const dolu = veri.iliskiler
@@ -671,7 +728,8 @@ export const TaniyorOlabilecegin: React.FC<{
    */
   profilde?: boolean;
 }> = ({ veri, benId, onNavigate, profilde = false }) => {
-  if (veri.durum !== 'hazir' || !veri.alan) return null;
+  const okunuyor = veri.durum === 'yukleniyor';
+  if (okunuyor ? profilde : veri.durum !== 'hazir' || !veri.alan) return null;
   const kisiler = oneriKisileri(veri).slice(0, profilde ? PROFILDE_ONERI_SINIRI : TANIYOR_OLABILECEGIN_SINIRI);
   if (profilde && kisiler.length === 0) return null;
   return (
@@ -702,7 +760,14 @@ export const TaniyorOlabilecegin: React.FC<{
         </ul>
       ) : !veri.oneriHazir ? (
         /* Sorgu sürerken "kimse yok" denmiyor. */
-        <div aria-busy="true" className="mt-2 h-40 animate-pulse rounded-xl bg-gray-100" />
+        <ul aria-busy="true" className="mt-1">
+          {Array.from({ length: TANIYOR_OLABILECEGIN_SINIRI }, (_, i) => (
+            <li key={i} aria-hidden className="flex items-center gap-3 py-1.5">
+              <span className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-gray-100" />
+              <span className="h-4 w-28 animate-pulse rounded bg-gray-100" />
+            </li>
+          ))}
+        </ul>
       ) : (
         <p className="mt-2 text-sm leading-relaxed text-gray-600">
           Şu an bağlantı isteği gönderebileceğin yeni kişi yok. İlişkili alanlara Keşfet’ten bakabilirsin.

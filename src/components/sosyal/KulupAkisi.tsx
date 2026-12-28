@@ -13,6 +13,8 @@ import { KULUP_GORSELI_OLANLAR } from '../../lib/kulup-kategorileri.mjs';
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import { KULUP_IKONLARI } from './SektorKulupleri';
 import { AkisKarti } from './AkisKarti';
+import { AkisIskeleti } from './AkisIskeleti';
+import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import { KulupPaylasimMenusu } from './KulupPaylasimMenusu';
 import { HAP } from './ProfilKimlikKalibi';
 import { useKulupBakisi } from './useKulupHareketleri';
@@ -46,12 +48,16 @@ export const KulupFotografi: React.FC<{ slug: string; tur: 'kapak' | 'kare' }> =
   </picture>
 );
 
-/** Kulüp paylaşımları, sayfa sayfa. Kulüp ya da üyelik değişince baştan. */
-export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: boolean, tazele: number) {
-  const [liste, setListe] = React.useState<AkisPaylasimi[] | null>(null);
-  const [imlec, setImlec] = React.useState<string | null>(null);
+/** Kulüp paylaşımları, sayfa sayfa. Kulüp ya da üyelik değişince baştan; ilk sayfa oturum belleğinden açılıyor. */
+export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: boolean, tazele: number, kullaniciId: string) {
+  const anahtar = `kulup:${kulupId}`;
+  const [bellek] = React.useState(() =>
+    etkin && !yalnizMedya ? (bellektenOku(kullaniciId, anahtar) as Awaited<ReturnType<typeof kulupAkisiGetir>> | undefined) : undefined,
+  );
+  const [liste, setListe] = React.useState<AkisPaylasimi[] | null>(bellek?.paylasimlar ?? null);
+  const [imlec, setImlec] = React.useState<string | null>(bellek?.sonrakiOncesi ?? null);
   const [durum, setDurum] = React.useState<'bosta' | 'okuyor' | 'hata'>('bosta');
-  /* Listenin BAŞI kaç kez okundu; eski sayfalar sayılmıyor (bkz. useKulupBakisi). */
+  /* Listenin BAŞI ağdan kaç kez okundu; bellekten çizilen liste ve eski sayfalar sayılmıyor (bkz. useKulupBakisi). */
   const [okumaNo, setOkumaNo] = React.useState(0);
   /* Geç dönen eski istek yeni listenin üstüne yazmasın. */
   const istek = React.useRef(0);
@@ -65,6 +71,7 @@ export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: bool
       try {
         const sayfa = await kulupAkisiGetir(kulupId, { oncesi, yalnizMedya });
         if (sira !== istek.current) return;
+        if (!oncesi && !yalnizMedya) bellegeYaz(kullaniciId, anahtar, sayfa);
         setListe((onceki) => (oncesi ? [...(onceki ?? []), ...sayfa.paylasimlar] : sayfa.paylasimlar));
         setImlec(sayfa.sonrakiOncesi);
         setDurum('bosta');
@@ -73,7 +80,7 @@ export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: bool
         if (sira === istek.current) setDurum('hata');
       }
     },
-    [kulupId, yalnizMedya],
+    [kulupId, yalnizMedya, kullaniciId, anahtar],
   );
 
   /*
@@ -89,6 +96,7 @@ export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: bool
     try {
       const sayfa = await kulupAkisiGetir(kulupId, { yalnizMedya });
       if (sira !== istek.current) return;
+      if (!yalnizMedya) bellegeYaz(kullaniciId, anahtar, sayfa);
       const son = sayfa.paylasimlar.at(-1)?.id;
       setListe((onceki) => {
         const yer = onceki?.findIndex((p) => p.id === son) ?? -1;
@@ -101,7 +109,7 @@ export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: bool
     } catch {
       /* Rozet duruyor; bir sonraki sayımda yeniden deneniyor. */
     }
-  }, [kulupId, yalnizMedya]);
+  }, [kulupId, yalnizMedya, kullaniciId, anahtar]);
 
   React.useEffect(() => {
     if (!etkin) return;
@@ -204,11 +212,11 @@ export const KulupAkisPaneli: React.FC<{
   tazele: number;
   onNavigate: (yol: string) => void;
 }> = ({ kulup, kullaniciId, ogrenciAvatarAdresi = null, benimAvatarim, tazele, onNavigate }) => {
-  const akis = useKulupAkisi(kulup.sektorId, true, false, tazele);
+  const akis = useKulupAkisi(kulup.sektorId, true, false, tazele, kullaniciId);
   useKulupBakisi(kulup.sektorId, kullaniciId, akis);
   const kutu = 'rounded-2xl border border-gray-200 bg-white p-6 text-center text-[15px] text-gray-600 max-lg:mx-2.5';
   if (akis.liste === null && akis.durum !== 'hata') {
-    return <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-gray-100 max-lg:mx-2.5" />;
+    return <AkisIskeleti />;
   }
   return (
     <div className="space-y-4 max-lg:space-y-3">

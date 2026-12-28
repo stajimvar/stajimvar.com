@@ -102,14 +102,14 @@ test('yanıt ve kaldırma dallarına karışmıyor', () => {
 test('üç sebep cümlesi birebir', () => {
   assert.match(
     dugme,
-    /* 8 Aralık 2026: eski "yalnız aynı alan" cümlesi kalktı; kural metni sunucunun kuralını iddia etmiyor. */
-    /'Bu kişiyle şu anda bağlantı kuramazsın: alanlarınız bağlantı kuralına uymuyor\. Keşfet’te bağlantı kurabileceğin kişileri görebilirsin\.'/,
+    /* 28 Aralık 2026: ortak kulüp de yetiyor (20270418010000); cümleler o yolu da söylüyor. */
+    /'Bağlantı kurmak için aynı ya da yakın alanda olmanız ya da ortak bir kulübünüz olması gerekiyor\.'/,
   );
   assert.match(
     dugme,
-    /'Bu kişinin alanı henüz belli değil. Profilinde bölümünü girdiğinde bağlantı kurabilirsin.'/,
+    /'Bu kişinin alanı henüz belli değil. Ortak bir kulübünüz olursa bağlantı kurabilirsin.'/,
   );
-  assert.match(dugme, /'Bağlantı kurmak için önce profiline bölümünü gir.'/);
+  assert.match(dugme, /'Bağlantı kurmak için profiline bölümünü gir ya da onunla ortak bir kulübe katıl.'/);
 });
 
 test('cümleler olmayan bir adımı tarif etmiyor', () => {

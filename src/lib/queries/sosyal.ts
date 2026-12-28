@@ -37,6 +37,7 @@ import {
   kullaniciAdiNormalize,
 } from '../sosyal-kullanici-adi.mjs';
 import { ucustaPaylas } from '../ucusta-paylas.mjs';
+import { bellektenSil } from '../oturum-bellegi.mjs';
 
 /* Yalnız burada kullanılan dar erişim; bkz. yukarıdaki gerekçe. */
 interface SosyalIstemci {
@@ -432,7 +433,10 @@ export async function kendiSosyalProfiliGetir(kullaniciId: string): Promise<Sosy
  */
 export async function sosyalProfilimiTamamla(): Promise<void> {
   const { error } = await db.rpc('sosyal_profilimi_tamamla', {});
-  if (!error) return;
+  if (!error) {
+    bellektenSil();
+    return;
+  }
   throw tamamlamaHatasi(error);
 }
 
@@ -511,7 +515,10 @@ export async function sosyalProfilGorunurluguAyarla(
     .update({ yayinda_mi: yayindaMi })
     .eq('profile_id', kullaniciId);
 
-  if (!error) return;
+  if (!error) {
+    bellektenSil();
+    return;
+  }
   /*
     `yayin_icin_kimlik_sart` CHECK'i yayınlı satırda kullanıcı adı ve alan
     istiyor; cümleyi kısıt ADI belirliyor, tek başına 23514 değil.
@@ -552,7 +559,10 @@ export async function sosyalProfilGuncelle(
     })
     .eq('profile_id', kullaniciId);
 
-  if (!error) return;
+  if (!error) {
+    bellektenSil();
+    return;
+  }
   /* Cümle kısıt ADINDAN; 23514 tek başına hangi alan olduğunu söylemiyor. */
   if (error.code === '23514') throw kisitHatasi(error);
   hata('Profil güncellenemedi', error);
@@ -710,7 +720,10 @@ export async function takipEdiyorMuyum(hedefId: string): Promise<boolean> {
 
 export async function takipEt(kullaniciId: string, hedefId: string): Promise<void> {
   const { error } = await db.from('takipler').insert({ takipci_id: kullaniciId, hedef_id: hedefId });
-  if (!error) return;
+  if (!error) {
+    bellektenSil('akis');
+    return;
+  }
   /* Çift tıklama ya da iki sekme: satır zaten var, ekran "takip ediliyor" demeli; hata değil. */
   if (error.code === '23505') return;
   if (error.code === '42501') {
@@ -735,6 +748,7 @@ export async function takibiBirak(kullaniciId: string, hedefId: string): Promise
   if (!data || data.length === 0) {
     throw new SosyalHata('Takip bırakılamadı; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('akis');
 }
 
 /** `takipcilerim` / `takip_ettiklerim` satırı — ikisi aynı biçimde dönüyor. */
@@ -1302,6 +1316,7 @@ export async function paylasimOlustur(girdi: PaylasimGirdisi): Promise<string> {
     });
     if (tamamlaHatasi) throw paylasimHatasi('Paylaşım tamamlanamadı', tamamlaHatasi);
 
+    bellektenSil('akis', 'kulup:');
     return postId;
   } catch (sorun) {
     await paylasimTemizle(yuklenenler, postId);
@@ -1360,6 +1375,7 @@ export async function yaziPaylas(girdi: {
     }
     const { error } = await db.rpc('sosyal_paylasim_tamamla', { p_post_id: postId, p_medya: [] });
     if (error) throw paylasimHatasi('Paylaşım tamamlanamadı', error);
+    bellektenSil('akis', 'kulup:');
     return postId;
   } catch (sorun) {
     await paylasimTemizle([], postId);
@@ -1418,6 +1434,7 @@ export async function paylasimiArsivle(postId: string): Promise<void> {
   if (!data || data.length === 0) {
     throw new SosyalHata('Paylaşım arşivlenemedi; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('akis', 'kulup:');
 }
 
 /**
@@ -1451,6 +1468,7 @@ export async function paylasimiGeriYukle(postId: string): Promise<void> {
   if (!data || data.length === 0) {
     throw new SosyalHata('Paylaşım geri yüklenemedi; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('akis', 'kulup:');
 }
 
 /**
@@ -1470,6 +1488,7 @@ export async function paylasimiAlanaAc(postId: string): Promise<void> {
   if (error || !data || data.length === 0) {
     throw new SosyalHata('Paylaşım açılamadı; hâlâ yalnız bağlantılarına açık. Yeniden deneyebilirsin.', 'satir-yok');
   }
+  bellektenSil('akis', 'kulup:');
 }
 
 /**
@@ -1790,6 +1809,7 @@ export async function profilFotografiYukle(kullaniciId: string, gorsel: Yuklenec
       /* Eski dosya kalırsa kimseye görünmüyor; yeni yol zaten yazıldı. */
     }
   }
+  bellektenSil();
   return yeniYol;
 }
 
@@ -1821,6 +1841,7 @@ export async function profilFotografiKaldir(kullaniciId: string): Promise<void> 
 
   const eskiYol: string | null = mevcut?.avatar_path ?? null;
   /* Zaten yoksa istek atılmıyor: olmayan bir şeyi kaldırmak bir işlem değil. */
+  bellektenSil();
   if (!eskiYol) return;
 
   const { data: yazilan, error: yazmaHatasi } = await db
@@ -2165,7 +2186,10 @@ export async function baglantiKur(kullaniciId: string, hedefId: string): Promise
     .from('connections')
     .insert({ requester_id: kullaniciId, addressee_id: hedefId });
 
-  if (!error) return;
+  if (!error) {
+    bellektenSil('baglantilar', 'alan');
+    return;
+  }
   if (error.code === '23505') {
     throw new SosyalHata('Bu kişiyle zaten bir bağlantı kaydın var.', 'kayit-var');
   }
@@ -2203,6 +2227,7 @@ export async function baglantiYenidenGonder(
   if (!data || data.length === 0) {
     throw new SosyalHata('İstek yeniden gönderilemedi; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('baglantilar', 'alan');
 }
 
 /**
@@ -2214,7 +2239,10 @@ export async function baglantiYenidenGonder(
  */
 export async function baglantiYenidenBaslat(hedefId: string): Promise<void> {
   const { error } = await db.rpc('baglanti_yeniden_baslat', { hedef: hedefId });
-  if (!error) return;
+  if (!error) {
+    bellektenSil('baglantilar', 'alan');
+    return;
+  }
   if (error.code === '42501') {
     throw new SosyalHata('Bu kullanıcıya istek gönderilemiyor.', 'izin-yok');
   }
@@ -2250,6 +2278,7 @@ export async function baglantiYanitla(
   if (!data || data.length === 0) {
     throw new SosyalHata('İstek yanıtlanamadı; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('baglantilar', 'alan', 'akis');
 }
 
 /**
@@ -2272,6 +2301,7 @@ export async function baglantiKaldir(kullaniciId: string, hedefId: string): Prom
   if (!data || data.length === 0) {
     throw new SosyalHata('Bağlantı kaldırılamadı; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('baglantilar', 'alan', 'akis');
 }
 
 export interface BaglantiKisisi {
@@ -2609,6 +2639,7 @@ export async function sosyalKullaniciAdiDegistir(yeni: string): Promise<string> 
     demek, kaydedilmemiş bir adresi kullanıcıya vermek olurdu.
   */
   if (!ad) throw new SosyalHata('Kullanıcı adı değiştirilemedi. Yeniden deneyebilirsin.', 'sunucu');
+  bellektenSil();
   return String(ad);
 }
 
@@ -2887,6 +2918,7 @@ function toplulukHatasi(error: { code?: string; message?: string; details?: stri
 export async function sosyalToplulugaKatil(sektorId: string): Promise<void> {
   const { error } = await db.rpc('sosyal_topluluga_katil', { p_sector_id: sektorId });
   if (error) throw toplulukHatasi(error);
+  bellektenSil('kulupler', 'kurucu', 'kulup:');
 }
 
 /**
@@ -2899,6 +2931,7 @@ export async function sosyalToplulugaKatil(sektorId: string): Promise<void> {
 export async function sosyalTopluluktanAyril(sektorId: string): Promise<void> {
   const { error } = await db.rpc('sosyal_topluluktan_ayril', { p_sector_id: sektorId });
   if (error) throw toplulukHatasi(error);
+  bellektenSil('kulupler', 'kurucu', 'kulup:');
 }
 
 /* ====================================================================== */
@@ -3016,6 +3049,7 @@ export async function resmiSessizYaz(kullaniciId: string, sessiz: boolean): Prom
     const { error } = await db.from('sosyal_resmi_sessiz').delete().eq('profile_id', kimlik);
     if (error) hata('Sesi açılamadı', error);
   }
+  bellektenSil('akis', 'resmi');
 }
 
 export async function akisiGetir(
