@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { bildirimPlani, haritaOku, kapanisTuru } from '../scripts/arama-motoru-bildirimi.mjs';
+import { bildirimPlani, haritaOku, kapanisTuru, sayfaPlani, EN_AZ_SAYFA } from '../scripts/arama-motoru-bildirimi.mjs';
 
 /* ARAMA MOTORU BİLDİRİMİ (28 Kasım 2026) */
 const KOK = path.resolve(import.meta.dirname, '..');
@@ -93,4 +93,45 @@ test('iş akışı günde birkaç kez çalışıyor; kota son 24 saate göre', (
   assert.match(is, /cron: "25 \*\/3 \* \* \*"/);
   const betik = readFileSync(path.join(KOK, 'scripts/arama-motoru-bildirimi.mjs'), 'utf8');
   assert.match(betik, /GUNLUK_SINIR - son24/);
+});
+
+/* İLAN DIŞI SAYFALAR YALNIZ INDEXNOW'A (27 Aralık 2026) */
+const S = 'https://stajimvar.com';
+
+test('sayfa planı: yeni, güncellenen ve haritadan çıkan sayfa; ilan adresi karışmıyor', () => {
+  const harita = new Map([
+    [`${S}/rehber/a`, '2026-12-20'],
+    [`${S}/rehber/b`, '2026-12-27'],
+    [`${S}/bolum/c`, '2026-12-01'],
+    [`${S}/universite-staj/d`, null],
+    [`${S}/ilan/x`, '2026-12-27'],
+  ]);
+  const kayitlar = [
+    { url: `${S}/rehber/b`, durum: 'acik', google_at: null, indexnow_at: '2026-12-21T00:00:00Z', bildirilen_lastmod: '2026-12-20' },
+    { url: `${S}/bolum/c`, durum: 'acik', google_at: null, indexnow_at: '2026-12-21T00:00:00Z', bildirilen_lastmod: '2026-12-01' },
+    { url: `${S}/firsatlar/eski`, durum: 'acik', google_at: null, indexnow_at: '2026-12-21T00:00:00Z', bildirilen_lastmod: null },
+    { url: `${S}/firsatlar/zaten-kapali`, durum: 'kapali', google_at: null, indexnow_at: '2026-12-21T00:00:00Z', bildirilen_lastmod: null },
+    { url: `${S}/ilan/kapanan`, durum: 'acik', google_at: '2026-12-21T00:00:00Z', indexnow_at: '2026-12-21T00:00:00Z' },
+  ];
+  const { yeni, guncellenen, kaldirilan } = sayfaPlani(harita, kayitlar);
+  assert.deepEqual(yeni, [`${S}/rehber/a`, `${S}/universite-staj/d`]);
+  assert.deepEqual(guncellenen, [`${S}/rehber/b`]);
+  assert.deepEqual(kaldirilan, [`${S}/firsatlar/eski`]);
+});
+
+test('sayfa planı: IndexNow gitmemiş kayıt yeniden denenir', () => {
+  const { yeni } = sayfaPlani(new Map([[`${S}/rehber/a`, null]]), [{ url: `${S}/rehber/a`, durum: 'acik', indexnow_at: null }]);
+  assert.deepEqual(yeni, [`${S}/rehber/a`]);
+});
+
+test("sayfa kayıtları Google'a gitmiyor ve ilan planına kapanan ilan diye girmiyor", () => {
+  const betik = readFileSync(path.join(KOK, 'scripts/arama-motoru-bildirimi.mjs'), 'utf8');
+  const sayfaBolumu = betik.slice(betik.indexOf('async function sayfalariBildir'), betik.indexOf('async function main'));
+  assert.doesNotMatch(sayfaBolumu, /googleBildir/);
+  assert.match(sayfaBolumu, /google_at: null/);
+  assert.match(betik, /const kayitlar = tumKayitlar\.filter\(\(k\) => ilanAdresiMi\(k\.url\)\)/);
+  assert.ok(EN_AZ_SAYFA >= 50, 'kısa harita toplu kaldırma göndermesin');
+  /* Örnek: sayfa kaydı ilan planında kapanış üretmiyor. */
+  const ilanKayitlari = [{ url: `${S}/rehber/a`, durum: 'acik', google_at: null }].filter((k) => k.url.startsWith(`${S}/ilan/`));
+  assert.deepEqual(bildirimPlani(new Set([`${S}/ilan/x`]), ilanKayitlari).kapanan, []);
 });
