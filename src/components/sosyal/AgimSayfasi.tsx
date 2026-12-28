@@ -1,4 +1,5 @@
 import { LG_SORGUSU, useGenisEkran } from './useGenisEkran';
+import { useKulupHareketleri } from './useKulupHareketleri';
 import { useYapiskanUst } from './useYapiskanUst';
 import React from 'react';
 import { Bell, Search, X } from 'lucide-react';
@@ -211,6 +212,7 @@ export const AgimSayfasi: React.FC<Props> = ({
   /* Liste yalnız telefonda çiziliyor; geniş ekran boşuna istek atmıyor. */
   const takipEttiklerim = useTakipListesi(takipEttiklerimiGetir, Boolean(oturumHazir && kullaniciId && !genisEkran));
   const kulupVerisi = useToplulukKulupleri(Boolean(oturumHazir && kullaniciId));
+  const kulupHareketleri = useKulupHareketleri(oturumHazir && kullaniciId ? kullaniciId : null);
   const [solSutun, setSolSutun] = React.useState<HTMLElement | null>(null);
   const solUst = useYapiskanUst(solSutun);
   const [kulupTazeleme, setKulupTazeleme] = React.useState(0);
@@ -838,7 +840,7 @@ export const AgimSayfasi: React.FC<Props> = ({
         {genisEkran && (
           <aside aria-label="Topluluk menüsü" ref={setSolSutun} style={{ top: solUst }} className="sticky w-[220px] shrink-0 space-y-3 xl:w-[260px]">
             <ToplulukMenusu bolum={kulupte ? 'kulup' : bolum} onNavigate={onNavigate} />
-            {!benim?.sirketId && <Kuluplerim veri={kulupVerisi} seciliSlug={seciliKulup?.slug ?? null} onNavigate={onNavigate} />}
+            {!benim?.sirketId && <Kuluplerim veri={kulupVerisi} hareketler={kulupHareketleri} seciliSlug={seciliKulup?.slug ?? null} onNavigate={onNavigate} />}
           </aside>
         )}
 
@@ -885,7 +887,7 @@ export const AgimSayfasi: React.FC<Props> = ({
               />
             )}
           </div>
-          {!genisEkran && bolum === 'akis' && !benim?.sirketId && <KulupSecici veri={kulupVerisi} secili={seciliKulup} onNavigate={onNavigate} />}
+          {!genisEkran && bolum === 'akis' && !benim?.sirketId && <KulupSecici veri={kulupVerisi} hareketler={kulupHareketleri} secili={seciliKulup} onNavigate={onNavigate} />}
           {genisEkran && seciliKulup && <KulupAkisBasligi kulup={seciliKulup} onNavigate={onNavigate} />}
           {/*
             PAYLAŞIM KUTUSU TEK ÖRNEK: günün sorusu bu kutuyu açıyor; telefon

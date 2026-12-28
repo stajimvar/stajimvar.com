@@ -15,6 +15,7 @@ import { KULUP_IKONLARI } from './SektorKulupleri';
 import { AkisKarti } from './AkisKarti';
 import { KulupPaylasimMenusu } from './KulupPaylasimMenusu';
 import { HAP } from './ProfilKimlikKalibi';
+import { useKulupBakisi } from './useKulupHareketleri';
 
 /**
  * KULÜBÜN PAYLAŞIMLARI: kulüp sayfasında ve Topluluk'ta (kulübe geçince)
@@ -50,8 +51,12 @@ export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: bool
   const [liste, setListe] = React.useState<AkisPaylasimi[] | null>(null);
   const [imlec, setImlec] = React.useState<string | null>(null);
   const [durum, setDurum] = React.useState<'bosta' | 'okuyor' | 'hata'>('bosta');
+  /* Listenin BAŞI kaç kez okundu; eski sayfalar sayılmıyor (bkz. useKulupBakisi). */
+  const [okumaNo, setOkumaNo] = React.useState(0);
   /* Geç dönen eski istek yeni listenin üstüne yazmasın. */
   const istek = React.useRef(0);
+  const listeRef = React.useRef(liste);
+  listeRef.current = liste;
 
   const oku = React.useCallback(
     async (oncesi?: string) => {
@@ -63,12 +68,40 @@ export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: bool
         setListe((onceki) => (oncesi ? [...(onceki ?? []), ...sayfa.paylasimlar] : sayfa.paylasimlar));
         setImlec(sayfa.sonrakiOncesi);
         setDurum('bosta');
+        if (!oncesi) setOkumaNo((n) => n + 1);
       } catch {
         if (sira === istek.current) setDurum('hata');
       }
     },
     [kulupId, yalnizMedya],
   );
+
+  /*
+    Kulüp açıkken yeni bir şey yazılmış: liste yerinde kalıyor, yeniler başa
+    geliyor. Kullanıcının açtığı eski sayfalar atılmıyor, yoksa okuduğu yer
+    kayardı. Hata sessiz: ekrandaki liste hâlâ doğru.
+  */
+  const mesgul = React.useRef(false);
+  mesgul.current = durum === 'okuyor';
+  const bastanTazele = React.useCallback(async () => {
+    if (mesgul.current) return;
+    const sira = ++istek.current;
+    try {
+      const sayfa = await kulupAkisiGetir(kulupId, { yalnizMedya });
+      if (sira !== istek.current) return;
+      const son = sayfa.paylasimlar.at(-1)?.id;
+      setListe((onceki) => {
+        const yer = onceki?.findIndex((p) => p.id === son) ?? -1;
+        return yer < 0 ? sayfa.paylasimlar : [...sayfa.paylasimlar, ...onceki!.slice(yer + 1)];
+      });
+      /* Eldeki listeyle kesişmiyorsa araya boşluk girerdi: baştan, yeni imleçle. */
+      if (!listeRef.current?.some((p) => p.id === son)) setImlec(sayfa.sonrakiOncesi);
+      setDurum('bosta');
+      setOkumaNo((n) => n + 1);
+    } catch {
+      /* Rozet duruyor; bir sonraki sayımda yeniden deneniyor. */
+    }
+  }, [kulupId, yalnizMedya]);
 
   React.useEffect(() => {
     if (!etkin) return;
@@ -81,6 +114,8 @@ export function useKulupAkisi(kulupId: string, etkin: boolean, yalnizMedya: bool
   return {
     liste,
     durum,
+    okumaNo,
+    bastanTazele,
     devamVar: imlec !== null,
     dahaFazla: () => void oku(imlec ?? undefined),
     yenidenDene: () => void oku(liste ? (imlec ?? undefined) : undefined),
@@ -108,7 +143,9 @@ export const KulupKartlari: React.FC<{
   className?: string;
   /** Topluluk akışındaki kart görünümü; kulüp sayfasında verilmiyor. */
   akistaki?: { benimAvatarim: React.ReactNode };
-}> = ({ liste, kullaniciId, ogrenciAvatarAdresi = null, onNavigate, onKaldirildi, className = '', akistaki }) => {
+  /** Değişince beğeni ve yorum sayıları yeniden okunuyor; aynı gönderiye yorum gelmiş olabilir. */
+  okumaNo?: number;
+}> = ({ liste, kullaniciId, ogrenciAvatarAdresi = null, onNavigate, onKaldirildi, className = '', akistaki, okumaNo = 0 }) => {
   const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = React.useState<Set<string> | null>(null);
   const [yorumSayilari, setYorumSayilari] = React.useState<Map<string, number>>(new Map());
@@ -123,7 +160,7 @@ export const KulupKartlari: React.FC<{
     return () => {
       iptal = true;
     };
-  }, [kimlikler]);
+  }, [kimlikler, okumaNo]);
 
   return (
     <div className={`space-y-4 ${className}`}>
@@ -168,6 +205,7 @@ export const KulupAkisPaneli: React.FC<{
   onNavigate: (yol: string) => void;
 }> = ({ kulup, kullaniciId, ogrenciAvatarAdresi = null, benimAvatarim, tazele, onNavigate }) => {
   const akis = useKulupAkisi(kulup.sektorId, true, false, tazele);
+  useKulupBakisi(kulup.sektorId, kullaniciId, akis);
   const kutu = 'rounded-2xl border border-gray-200 bg-white p-6 text-center text-[15px] text-gray-600 max-lg:mx-2.5';
   if (akis.liste === null && akis.durum !== 'hata') {
     return <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-gray-100 max-lg:mx-2.5" />;
@@ -181,6 +219,7 @@ export const KulupAkisPaneli: React.FC<{
           ogrenciAvatarAdresi={ogrenciAvatarAdresi}
           onNavigate={onNavigate}
           onKaldirildi={akis.kaldir}
+          okumaNo={akis.okumaNo}
           akistaki={{ benimAvatarim }}
         />
       )}

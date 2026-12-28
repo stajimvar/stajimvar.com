@@ -19,6 +19,7 @@ import { ResmiTik } from './ResmiTik';
 import { ProfilFotografi } from './ProfilFotografi';
 import { PaylasimIzgarasi } from './PaylasimIzgarasi';
 import { useGenisEkran } from './useGenisEkran';
+import { useKulupBakisi } from './useKulupHareketleri';
 import { ListingLogo } from '../ListingLogo';
 import { listingSlug } from '../../lib/slug';
 import { fetchSektorIlanlari } from '../../lib/queries/anasayfa';
@@ -74,6 +75,7 @@ export const KulupSayfasi: React.FC<{
   const [sekme, setSekme] = React.useState<Sekme>('akis');
   const [tazele, setTazele] = React.useState(0);
   const akis = useKulupAkisi(topluluk.sektorId, uye, false, tazele);
+  useKulupBakisi(topluluk.sektorId, uye ? kullaniciId : null, akis);
   /* Medya kendi sorgusuyla: akışın ilk sayfasında fotoğraf olmayabilir. */
   const [medyaAcildi, setMedyaAcildi] = React.useState(false);
   const medya = useKulupAkisi(topluluk.sektorId, uye && medyaAcildi, true, tazele);
@@ -228,6 +230,7 @@ export const KulupSayfasi: React.FC<{
         <KulupKartlari
           className="max-sm:-mx-4"
           liste={akis.liste}
+          okumaNo={akis.okumaNo}
           kullaniciId={kullaniciId}
           ogrenciAvatarAdresi={ogrenciAvatarAdresi}
           onNavigate={onNavigate}

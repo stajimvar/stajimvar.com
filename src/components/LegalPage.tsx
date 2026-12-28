@@ -62,7 +62,8 @@ const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   // "E-posta göndermiyoruz" ve "teklif kabulünde iletişim açılır" ifadeleri
   // artık doğru değildi.
   // 21 Aralık 2026: AdSense reklam çerezi açıklamaları ve Google bağlantıları.
-  // 28 Aralık 2026: paylaşımların kime göründüğü (profil, kulüp, şirket izni).
+  // 28 Aralık 2026: paylaşımların kime göründüğü (profil, kulüp, şirket izni),
+  // kulübe son bakış anı.
   gizlilik: '28 Aralık 2026',
   'kvkk-aydinlatma-metni': '24 Kasım 2026',
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
@@ -349,6 +350,11 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 <strong>Sosyal profil ve içerik:</strong> Kullanıcı adınız, paylaşımlarınız,
                 bağlantılarınız, katıldığınız topluluklar ve gönderdiğiniz mesajlar. Bunları
                 yalnızca siz oluşturursanız işleriz.
+              </p>
+              <p>
+                <strong>Kulübe son bakış:</strong> Üye olduğunuz her kulübe en son ne zaman
+                baktığınız. Yalnızca size &quot;yeni gönderi ve yorum&quot; sayısını göstermek
+                için kullanılır; diğer üyeler görmez.
               </p>
               <p>
                 <strong>Bildirim ve e-posta tercihleri:</strong> Hangi bildirimleri e-posta

@@ -2830,6 +2830,18 @@ export async function kurucuDurumumuGetir(): Promise<KurucuDurumu[]> {
   }));
 }
 
+/** Üye olduğun kulüplerde son bakıştan beri başkalarının yazdıkları (20270417010000); en çok 10. */
+export async function kulupHareketleriGetir(): Promise<{ sektorId: string; adet: number }[]> {
+  const { data, error } = await db.rpc('kulup_hareketleri', {});
+  if (error) hata('Kulüp hareketleri alınamadı', error);
+  return ((data ?? []) as any[]).map((s) => ({ sektorId: String(s.sector_id), adet: Number(s.adet) || 0 }));
+}
+
+export async function kulupBakildiBildir(sektorId: string): Promise<void> {
+  const { error } = await db.rpc('kulup_bakildi', { p_sector_id: sektorId });
+  if (error) hata('Kulübe bakış kaydedilemedi', error);
+}
+
 /**
  * Bir profilin kurucu rozetleri (kulüp adıyla). Görünürlük RLS'te:
  * kişinin kendisi ve o kulübün üyeleri görür; başkası boş liste alır.
