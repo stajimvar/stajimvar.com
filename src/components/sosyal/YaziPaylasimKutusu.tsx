@@ -146,7 +146,8 @@ export const YaziPaylasimKutusu: React.FC<{
     sonra yazan kişinin yazısı, ekranda hiçbir iz olmadan soru sayılırdı.
     `click` dinleniyor, `blur` değil: blur'da kapanan kutu alttaki düğmeyi
     parmağın altından kaydırır, dokunuş boşa giderdi. `composedPath`, çünkü
-    basılan kısayol o sırada DOM'dan kalkmış oluyor.
+    basılan kısayol o sırada DOM'dan kalkmış oluyor. Fotoğraf ekranı `body`de
+    ama bu kutunun parçası: kutu kapansaydı o ekran da giderdi.
   */
   const formRef = React.useRef<HTMLFormElement>(null);
   const bosAcik = sade && acildi && metin.length === 0 && alinti === null;
@@ -157,7 +158,10 @@ export const YaziPaylasimKutusu: React.FC<{
   React.useEffect(() => {
     if (!bosAcik) return;
     const disTik = (olay: MouseEvent) => {
-      if (formRef.current && !olay.composedPath().includes(formRef.current)) kapat();
+      const icinde = olay
+        .composedPath()
+        .some((d) => d === formRef.current || (d instanceof HTMLElement && 'fotografEkrani' in d.dataset));
+      if (!icinde) kapat();
     };
     document.addEventListener('click', disTik);
     return () => document.removeEventListener('click', disTik);
@@ -167,6 +171,15 @@ export const YaziPaylasimKutusu: React.FC<{
   /* Sunucudaki 280 sınırı soruyu da sayıyor; sayaç cevaba kalan yeri gösteriyor. */
   const sinir = cevapSiniri(alinti, YAZI_EN_FAZLA);
   const asti = metin.length > sinir;
+
+  const bosalt = () => {
+    anahtar.current = crypto.randomUUID();
+    /* Kutu bu arada kapandıysa effect çalışmıyor; gönderilmiş yazı taslakta kalmasın. */
+    if (taslak) Object.assign(taslak, { metin: '', alinti: null, tur: '', anahtar: anahtar.current });
+    setMetin('');
+    setAlinti(null);
+    kapat();
+  };
 
   const gonder = async (olay: React.FormEvent) => {
     olay.preventDefault();
@@ -180,13 +193,7 @@ export const YaziPaylasimKutusu: React.FC<{
     setHata(null);
     try {
       await yaziPaylas({ istemciAnahtari: anahtar.current, metin: soruylaBirlestir(alinti, metin), kitle: 'profil', kulupId, tur: tur || null });
-      anahtar.current = crypto.randomUUID();
-      /* Kutu bu arada kapandıysa effect çalışmıyor; gönderilmiş yazı taslakta kalmasın. */
-      if (taslak) Object.assign(taslak, { metin: '', alinti: null, tur: '', anahtar: anahtar.current });
-      setMetin('');
-      setAlinti(null);
-      setTur('');
-      setAcildi(false);
+      bosalt();
       onTamamlandi();
     } catch (sorun) {
       setHata(sorun instanceof SosyalHata ? sorun.message : 'Paylaşılamadı. Bağlantını kontrol edip yeniden dene.');
@@ -210,9 +217,10 @@ export const YaziPaylasimKutusu: React.FC<{
       onOnKosulEksik={onOnKosulEksik}
       kulupId={kulupId}
       varsayilanTur={tur || null}
+      baslangicAciklama={metin}
+      alinti={alinti}
       onTamamlandi={() => {
-        setTur('');
-        if (!metin) setAcildi(false);
+        bosalt();
         onTamamlandi();
       }}
       ikon={ImageIcon}

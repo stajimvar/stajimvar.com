@@ -132,6 +132,8 @@ export interface AciklamaAlaniProps {
   onDegis: (deger: string) => void;
   enFazla: number;
   yardim?: string;
+  /** "(isteğe bağlı)" yazılmıyor. */
+  zorunlu?: boolean;
 }
 
 /**
@@ -150,6 +152,7 @@ export const AciklamaAlani: React.FC<AciklamaAlaniProps> = ({
   onDegis,
   enFazla,
   yardim,
+  zorunlu = false,
 }) => {
   const sayacKimlik = `${kimlik}-sayac`;
   const yardimKimlik = `${kimlik}-yardim`;
@@ -158,7 +161,7 @@ export const AciklamaAlani: React.FC<AciklamaAlaniProps> = ({
     <div className="space-y-1.5">
       <label htmlFor={kimlik} className="block text-sm font-bold text-gray-900">
         {etiket}
-        <span className="ml-1.5 font-medium text-gray-500">(isteğe bağlı)</span>
+        {!zorunlu && <span className="ml-1.5 font-medium text-gray-500">(isteğe bağlı)</span>}
       </label>
       <textarea
         id={kimlik}

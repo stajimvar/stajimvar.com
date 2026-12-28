@@ -944,8 +944,8 @@ test('fotoğraf simgesi telefonun seçicisini doğrudan açıyor', () => {
     (besteci üstte çiziliyor), kaydırma konumu yerinde kalıyor.
   */
   assert.match(agim, /if \(liste\.length === 0\) return;/);
-  assert.match(agim, /\{olusturDosyalari && \(/);
-  assert.match(agim, /<div className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white">/);
+  assert.match(agim, /\{olusturDosyalari && createPortal\(/);
+  assert.match(agim, /className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white"/);
 
   /*
     AĞIM SEÇİLİ KALIYOR: alt menü 50'de, besteci 40'ta. Kullanıcı
