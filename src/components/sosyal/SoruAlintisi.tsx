@@ -63,10 +63,12 @@ export const SoruAlintisi: React.FC<{
   /** Yalnız paylaşım kutusunda; verilmezse düğme çizilmiyor. */
   onKaldir?: () => void;
   onProfilAc?: (kullaniciAdi: string) => void;
+  /** Yazılırken: StajımVar bağlantısı yeni sekmede, yarım cevap kaybolmasın. */
+  yeniSekme?: boolean;
   /** Izgara hücresi: yer dar ve hücre bir düğme; bağlantı ve tik oraya girmiyor. */
   dar?: boolean;
   className?: string;
-}> = ({ soru, onKaldir, onProfilAc, dar = false, className = '' }) => {
+}> = ({ soru, onKaldir, onProfilAc, yeniSekme = Boolean(onKaldir), dar = false, className = '' }) => {
   if (dar) {
     return (
       <span className={`block w-full min-w-0 rounded-lg border border-gray-200 bg-white px-2 py-1 text-left text-[13px] leading-snug ${className}`}>
@@ -78,7 +80,7 @@ export const SoruAlintisi: React.FC<{
   return (
     <span className={`relative block min-w-0 rounded-2xl border border-gray-200 bg-white p-3 text-left ${className}`}>
       <span className={`block ${onKaldir ? 'pr-10' : ''}`}>
-        <StajimvarKimligi altSatir="Günün sorusu" onProfilAc={onProfilAc} yeniSekme={Boolean(onKaldir)} />
+        <StajimvarKimligi altSatir="Günün sorusu" onProfilAc={onProfilAc} yeniSekme={yeniSekme} />
       </span>
       <span className="mt-2 block break-words text-[15px] font-semibold leading-snug text-gray-900">{soru}</span>
       {onKaldir && (

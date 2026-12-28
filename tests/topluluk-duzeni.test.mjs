@@ -82,7 +82,7 @@ test('tür seçici yok; türü kısayol veriyor, fotoğraflı besteciye geçiyor
   assert.match(kutu, /tur: 'deneyim', [^\n]*yerTutucu: 'Deneyimini yaz…'/);
   assert.match(kutu, /setAlinti\(soruIstegi\.soru\);\s*setTur\(''\);/);
   assert.match(kutu, /const kapat = \(\) => \{\s*setTur\(''\);\s*setAcildi\(false\);/);
-  assert.match(kutu, /composedPath\(\)\.includes\(formRef\.current\)\) kapat\(\);/);
+  assert.match(kutu, /\.some\(\(d\) => d === formRef\.current \|\| [^\n]*'fotografEkrani' in d\.dataset\)\);\s*if \(!icinde\) kapat\(\);/);
   assert.match(kutu, /tur: tur \|\| null/);
   assert.match(AGIM, /yerTutucu=\{seciliKulup \? 'Kulübe bir şey yaz…' : 'Ne paylaşmak istersin\?'\}/);
   assert.match(kutu, /varsayilanTur=\{tur \|\| null\}/);

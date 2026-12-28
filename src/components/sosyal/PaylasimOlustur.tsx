@@ -10,7 +10,9 @@ import {
   type PaylasimTuru,
   type SirketKitlesi,
 } from '../../lib/queries/sosyal';
+import { cevapSiniri, soruylaBirlestir } from '../../lib/gunun-sorusu.mjs';
 import { AciklamaAlani, KayitHatasi } from './SosyalFormAlanlari';
+import { SoruAlintisi } from './SoruAlintisi';
 import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
 
 /**
@@ -214,6 +216,10 @@ interface OlusturProps {
   kulupId?: string;
   /** "Soru sor" / "Deneyim yaz" kısayolunun türü; ekranda seçici yok (28 Aralık 2026). */
   baslangicTuru?: PaylasimTuru | null;
+  /** Yazı kutusunda yarım kalan yazı. */
+  baslangicAciklama?: string;
+  /** Alıntılanan günün sorusu; metnin ilk satırına ekleniyor (bkz. gunun-sorusu.mjs). */
+  alinti?: string | null;
 }
 
 export const PaylasimOlustur: React.FC<OlusturProps> = ({
@@ -224,10 +230,12 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
   sabitKitle,
   kulupId,
   baslangicTuru = null,
+  baslangicAciklama = '',
+  alinti = null,
 }) => {
   const [secilenler, setSecilenler] = React.useState<HazirGorsel[]>([]);
   const sirketIzni = useSirketIzni();
-  const [aciklama, setAciklama] = React.useState('');
+  const [aciklama, setAciklama] = React.useState(baslangicAciklama);
   const [hazirlaniyor, setHazirlaniyor] = React.useState(false);
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
   const [ilerleme, setIlerleme] = React.useState<{ yuklenen: number; toplam: number } | null>(null);
@@ -400,6 +408,12 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
       return;
     }
 
+    /* Cevapsız soru kart olarak çizilemiyor (`sorudanAyir`), öğrencinin kendi sözü gibi görünürdü. */
+    if (alinti && aciklama.trim() === '') {
+      setGonderimHatasi('Soruya cevabını yaz, sonra paylaş.');
+      return;
+    }
+
     setGonderimHatasi(null);
     setGonderiliyor(true);
     setIlerleme({ yuklenen: 0, toplam: secilenler.length });
@@ -407,7 +421,7 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
     try {
       await paylasimOlustur({
         istemciAnahtari: anahtarRef.current as string,
-        aciklama,
+        aciklama: soruylaBirlestir(alinti, aciklama),
         /* Tür öğrenci topluluğunun süzgeci; şirket paylaşımında yok. */
         tur: sabitKitle ? null : baslangicTuru,
         kitle: sabitKitle ?? 'profil',
@@ -569,13 +583,15 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
           )}
         </div>
 
-        <div className={KART}>
+        <div className={`${KART} space-y-3`}>
+          {alinti && <SoruAlintisi soru={alinti} yeniSekme />}
           <AciklamaAlani
             kimlik="paylasim-aciklama"
-            etiket="Açıklama"
+            etiket={alinti ? 'Cevabın' : 'Açıklama'}
+            zorunlu={Boolean(alinti)}
             deger={aciklama}
             onDegis={setAciklama}
-            enFazla={ACIKLAMA_SINIRI}
+            enFazla={cevapSiniri(alinti, ACIKLAMA_SINIRI)}
           />
         </div>
 
