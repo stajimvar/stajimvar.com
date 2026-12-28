@@ -4155,8 +4155,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
             EN ÇOK İKİ SATIR — bölge hapları; "Sana Uygun", aramayı kaydet ve
             sıralama tek grup: hapların yanına sığmıyorsa birlikte alta iniyor.
             Sıralama kendi satırındayken üstte boş bir satır görünüyordu
-            (28 Aralık 2026, kullanıcı işareti). Görünen sayaç da kalktı: sayı
-            seçili hapta yazıyor, burada yalnız ekran okuyucuya kalıyor. Eklenme tarihi ve arama sol
+            (28 Aralık 2026, kullanıcı işareti). Görünen sayaç, sayıyı seçili
+            hap yazmıyorsa aynı satırda; ekran okuyucuda hep var. Eklenme tarihi ve arama sol
             panelde. Telefonda şerit (aşağıda) olduğu gibi.
           */}
           {/* `!mb-0`: gizli şeridin ritim boşluğu da eklenince ilk kart 26 piksel aşağıda kalıyordu (ölçüldü). */}
@@ -4209,8 +4209,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   Sana Uygun
                 </button>
               )}
-              {/* Şirket seçiliyken hiçbir bölge hapı seçili değil; sayı yalnız o zaman burada. */}
-              {yanAyrinti && seciliBolge === 'tumu' && selectedCompanies.length > 0 && sonucSayisi !== null && (
+              {/* Süzgeç ya da şirket seçiliyken haplar sayı yazmıyor; sonuç sayısı yalnız o zaman burada. Profil yetersizken ölçülemiyor, "0 ilan" denmiyor. */}
+              {(bolgeSayi[seciliBolge as IlanBolgesi] ?? null) === null && sonucSayisi !== null && !(uygunAcik && !uygunluk) && (
                 <p aria-hidden className="px-1 text-[13px] font-semibold text-slate-700 tabular-nums">
                   {sonucSayisi.toLocaleString('tr-TR')} ilan
                 </p>

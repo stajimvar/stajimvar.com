@@ -219,8 +219,8 @@ test('tek görünüm liste: ızgara ve geçiş düğmesi yok, eski seçim yok sa
   assert.doesNotMatch(gorunum, /etiket: '(Izgara|Liste) görünümü'|aria-label="Görünüm"|izgaraGorunumu|IZGARA_LISTESI|gorunumSec/);
   assert.doesNotMatch(gorunum, /getItem\('stajimvar:ilan-gorunumu'\)|setItem\('stajimvar:ilan-gorunumu'/);
   assert.match(gorunum, /removeItem\('stajimvar:ilan-gorunumu'\)/);
-  /* Görünen sayı yalnız şirket seçiliyken: o an hiçbir bölge hapı seçili değil. */
-  assert.match(gorunum, /\{yanAyrinti && seciliBolge === 'tumu' && selectedCompanies\.length > 0 && sonucSayisi !== null && \(/);
+  /* Görünen sayı yalnız seçili hap onu yazmıyorken (süzgeç ya da şirket seçili). */
+  assert.match(gorunum, /\{\(bolgeSayi\[seciliBolge as IlanBolgesi\] \?\? null\) === null && sonucSayisi !== null && !\(uygunAcik && !uygunluk\) && \(/);
   /* "Sana Uygun", kaydet ve sıralama tek grup: sıralama boş görünen kendi satırına inmiyor. */
   assert.match(gorunum, /<div className="flex min-w-0 grow flex-wrap items-center justify-end gap-1">\s*\{uygunHapiVar && \(/);
   assert.doesNotMatch(gorunum, /'mt-1 flex w-full flex-wrap items-center justify-end/);
