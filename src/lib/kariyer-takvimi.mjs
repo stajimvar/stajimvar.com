@@ -9,7 +9,8 @@
  * Yalnız gerçek tarihler: ilanın ya da fırsatın kendi son başvuru günü,
  * kariyer etkinliğinin başlangıç günü. Tarihi geçen satır girmiyor; tarih
  * yoksa satır yok. Her türün en yakın kaydı yer alıyor, kalan yer tarih
- * sırasıyla doluyor; gösterim sırası tarih (en yakın önce).
+ * sırasıyla doluyor; gösterim sırası tarih (en yakın önce). Bir kurum,
+ * farklı kurum yettikçe, bir kez (`kurumlariYay`).
  *
  * Gün karşılaştırması Europe/Istanbul gününe göre (YYYY-AA-GG): son gün de
  * açık sayılıyor, sunucudaki ilan kuralıyla aynı.
@@ -43,6 +44,44 @@ export function sonGunUyarisi({ tarih, tur }, bugun) {
 }
 
 const gunu = (deger) => (typeof deger === 'string' ? deger.slice(0, 10) : '');
+
+/* ı → i: "MERCARI" Türkçe küçültmede "mercarı" oluyor, "Mercari" ile eşleşmezdi. */
+const kurumAnahtari = (ad) => ad.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr').replace(/ı/g, 'i');
+
+/**
+ * KURUM BAŞINA BİR KAYIT (28 Aralık 2026): aynı şirketin birkaç ilanı aynı
+ * gün bitince takvim tek şirketin listesine dönüyordu. Tarihe göre dizili
+ * satırları kalma sırasına koyuyor, hiçbirini atmıyor:
+ *   1. her türün, kurumu henüz girmemiş en yakın kaydı
+ *   2. kurumu henüz girmemiş öteki kayıtlar
+ *   3. tekrarlar — önce hiç girememiş türler. Farklı kurum yetmezse yer
+ *      bunlarla doluyor.
+ * Kurumu yazmayan kayıt kimsenin tekrarı sayılmıyor.
+ *
+ * @template {{ tur: string, alt: string }} T
+ * @param {T[]} satirlar
+ * @returns {T[]}
+ */
+export function kurumlariYay(satirlar) {
+  const sonuc = new Set();
+  const turler = new Set();
+  const kurumlar = new Set();
+  const al = (uygun) => {
+    for (const s of satirlar) {
+      if (sonuc.has(s) || !uygun(s)) continue;
+      sonuc.add(s);
+      turler.add(s.tur);
+      if (s.alt) kurumlar.add(kurumAnahtari(s.alt));
+    }
+  };
+  const yeniKurum = (s) => !s.alt || !kurumlar.has(kurumAnahtari(s.alt));
+  const yeniTur = (s) => !turler.has(s.tur);
+  al((s) => yeniTur(s) && yeniKurum(s));
+  al(yeniKurum);
+  al(yeniTur);
+  al(() => true);
+  return [...sonuc];
+}
 
 /**
  * @param {{
@@ -99,15 +138,7 @@ export function kariyerTakvimi({ ilanlar = [], firsatlar = [], bugun, enFazla = 
     yakın altı tarihin altısı da staj ilanıydı ve burs, yarışma, program
     takvime hiç giremiyordu. Liste yine tarihe göre diziliyor.
   */
-  const ilkler = [];
-  const gorulen = new Set();
-  for (const s of satirlar) {
-    if (gorulen.has(s.tur)) continue;
-    gorulen.add(s.tur);
-    ilkler.push(s);
-  }
-  const kalan = satirlar.filter((s) => !ilkler.includes(s));
-  return [...ilkler, ...kalan]
+  return kurumlariYay(satirlar)
     .slice(0, enFazla)
     .map((s, oncelik) => ({ ...s, oncelik }))
     .sort(sira);

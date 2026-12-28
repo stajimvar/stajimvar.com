@@ -222,5 +222,55 @@
       "ilanlar-laptop-272.avif",
       "ilanlar-laptop-272.webp"
     ]
+  },
+  "pano-tel-staj-ilanlari": {
+    "alt": "",
+    "etiket": "Ana sayfa panosu: Staj ilanları (telefon, yalnız fotoğraf)",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde. Telefon için yazısız fotoğraf bölümü kırpıldı (28 Aralık 2026).",
+    "dosyalar": [
+      "pano-tel-staj-ilanlari-516.avif",
+      "pano-tel-staj-ilanlari-516.webp"
+    ]
+  },
+  "pano-tel-firsatlar": {
+    "alt": "",
+    "etiket": "Ana sayfa panosu: Fırsatlar (telefon, yalnız fotoğraf)",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde. Telefon için yazısız fotoğraf bölümü kırpıldı (28 Aralık 2026).",
+    "dosyalar": [
+      "pano-tel-firsatlar-516.avif",
+      "pano-tel-firsatlar-516.webp"
+    ]
+  },
+  "pano-tel-kulupler": {
+    "alt": "",
+    "etiket": "Ana sayfa panosu: Kulüpler (telefon, yalnız fotoğraf)",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde. Telefon için yazısız fotoğraf bölümü kırpıldı (28 Aralık 2026).",
+    "dosyalar": [
+      "pano-tel-kulupler-516.avif",
+      "pano-tel-kulupler-516.webp"
+    ]
+  },
+  "pano-tel-rehber": {
+    "alt": "",
+    "etiket": "Ana sayfa panosu: Rehber (telefon, yalnız fotoğraf)",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde. Telefon için yazısız fotoğraf bölümü kırpıldı (28 Aralık 2026).",
+    "dosyalar": [
+      "pano-tel-rehber-516.avif",
+      "pano-tel-rehber-516.webp"
+    ]
+  },
+  "pano-tel-topluluk": {
+    "alt": "",
+    "etiket": "Ana sayfa panosu: Topluluk (telefon, yalnız fotoğraf)",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin 19 Aralık 2026'da gönderdiği 2000×667 banner; yazı görselin içinde. Telefon için yazısız fotoğraf bölümü kırpıldı (28 Aralık 2026).",
+    "dosyalar": [
+      "pano-tel-topluluk-516.avif",
+      "pano-tel-topluluk-516.webp"
+    ]
   }
 }

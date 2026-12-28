@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { kurumLogosu } from './kurum-logosu.mjs';
+import { bellektenSil } from './oturum-bellegi.mjs';
 
 export type OpportunityType =
   | 'scholarship'
@@ -254,6 +255,8 @@ export async function toggleSavedListing(userId: string, listingId: string, save
   if (error && (error as any).code !== '23505') {
     hataAt('İlan kaydı güncellenemedi.', error);
   }
+  /* Ana sayfanın "Takip ettiklerin" satırları artık bayat. */
+  bellektenSil('anasayfa-takip');
 }
 
 /*

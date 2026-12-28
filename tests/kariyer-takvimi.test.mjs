@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { kariyerTakvimi, siganSatirSayisi, sonGunUyarisi } from '../src/lib/kariyer-takvimi.mjs';
+import { kariyerTakvimi, kurumlariYay, siganSatirSayisi, sonGunUyarisi } from '../src/lib/kariyer-takvimi.mjs';
 
 const bugun = '2026-12-18';
 const ilan = (id, tarih) => ({ id, title: `İlan ${id}`, companyName: 'Şirket', applicationDeadline: tarih, href: `/ilan/${id}` });
@@ -61,6 +61,24 @@ test('havuz büyüyünce ilk N satır aynı: her tür görünen listede kalıyor
     assert.deepEqual(havuz.filter((s) => s.oncelik < n), kariyerTakvimi({ ...girdi, enFazla: n }));
   }
   assert.deepEqual([...new Set(havuz.filter((s) => s.oncelik < 6).map((s) => s.tur))].sort(), ['Burs', 'Program', 'Staj', 'Yarışma']);
+});
+
+test('kurum başına bir kayıt: boşalan yer sıradaki farklı kurumla doluyor', () => {
+  const sirketli = (id, gun, ad) => ({ ...ilan(id, `2026-12-${gun}`), companyName: ad });
+  const t = kariyerTakvimi({
+    ilanlar: [sirketli('m1', 19, 'Mercari'), sirketli('m2', 19, ' MERCARI '), sirketli('m3', 20, 'Mercari'), sirketli('a', 21, 'A'), sirketli('b', 22, 'B')],
+    firsatlar: [firsat('burs', 'scholarship', '2026-12-30', { organizationName: 'TÜBİTAK' })],
+    bugun,
+    enFazla: 4,
+  });
+  assert.deepEqual(t.map((s) => s.anahtar), ['ilan-m1', 'ilan-a', 'ilan-b', 'firsat-burs']);
+});
+
+test('farklı kurum yetmezse tekrarla tamamlanıyor; kurumu yazmayan kayıt tekrar sayılmıyor', () => {
+  const s = (id, tur, alt) => ({ id, tur, alt });
+  const satirlar = [s(1, 'Staj', 'X'), s(2, 'Staj', 'X'), s(3, 'Staj', ''), s(4, 'Staj', ''), s(5, 'Burs', 'X'), s(6, 'Staj', 'Y')];
+  assert.deepEqual(kurumlariYay(satirlar).map((x) => x.id), [1, 3, 4, 6, 5, 2]);
+  assert.deepEqual(kurumlariYay([]), []);
 });
 
 test('sığan satır: yarım satır sayılmıyor, aralık yalnız satırların arasında', () => {

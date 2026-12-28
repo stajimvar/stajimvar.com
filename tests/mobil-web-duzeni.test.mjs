@@ -48,10 +48,14 @@ test('Ana sayfa telefonda: pano → arama → kategori ızgarası → öne çık
   /* Karşılama / profil kartı: iki dalda da aynı sıra, öne çıkan ilanların altında. */
   assert.equal((kod.match(/<div className="order-5 min-w-0 lg:order-none">/g) ?? []).length, 2);
   assert.doesNotMatch(kod, /<div className="order-4 min-w-0 lg:order-none">/);
-  assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<BannerSirasi/), 'order-6');
+  assert.equal(sira(/className="(order-\d+) min-w-0 max-sm:contents lg:order-none">\s*<BannerSirasi/), 'order-6');
   assert.equal(sira(/className="(order-\d+) flex min-w-0 flex-col md:order-none \[&>section\]:flex-1">\s*<KariyeriniGelistir/), 'order-7');
-  assert.equal(sira(/className="(order-\d+) min-w-0 lg:order-none">\s*<Duyurular/), 'order-8');
+  assert.equal(sira(/className="(order-\d+) min-w-0 max-sm:contents lg:order-none">\s*<Duyurular/), 'order-8');
   assert.equal(sira(/className=\{`(order-\d+) flex min-w-0 flex-1 flex-col lg:order-none \[&>section\]:flex-1 [^`]*`\}>\s*<KariyerTakvimi/), 'order-9');
+  /* `sm` altı (28 Aralık 2026): "Takip ettiklerin" kategorilerin (3), banner'lar ilanların, rehberin ve takvimin altında. */
+  assert.match(kod, /BANNER_TELEFON_SIRASI = \['max-sm:order-6', 'max-sm:order-8', 'max-sm:order-10'\]/);
+  assert.match(kod, /shadow-sm max-sm:order-3 /);
+  assert.equal((kod.match(/<BannerSirasi /g) ?? []).length, 1, 'aynı görsel iki kez çiziliyor');
   /* Sayılı kartlar yalnız geniş ekranda; ızgara ve arama yalnız dar ekranda — ikisi aynı anda yok. */
   assert.match(kod, /<div className="hidden min-w-0 lg:block">\s*<KategoriKartlari/);
 });
@@ -88,7 +92,7 @@ test('Ana sayfa kategori ızgarası: sayı yok, her kutucuk gerçek rota, uydurm
   assert.doesNotMatch(blok, /kategori=kariyer-etkinlikleri'|'Etkinlikler'/);
   /* Tek satır kutucuk: 44 px dokunma hedefi, ikon ve etiket yan yana, etiket kesilmez. */
   assert.match(blok, /flex min-h-11 items-center justify-center gap-0\.5 rounded-full border text-center/);
-  assert.match(blok, /whitespace-nowrap text-\[11px\] font-semibold/);
+  assert.match(blok, /whitespace-nowrap text-\[13px\] font-semibold/);
   assert.doesNotMatch(blok, /truncate|flex-col items-center/);
   /* Altı hap tek açık mavi kapta; Staj İlanları dolu mavi. */
   assert.match(blok, /<nav [^>]*rounded-3xl border border-blue-100 bg-blue-50/);

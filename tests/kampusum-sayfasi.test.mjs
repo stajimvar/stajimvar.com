@@ -93,7 +93,7 @@ test('profil üst çubuğunda Kampüs simgesi yok; sağda zil ve kişi araması'
   Aşağıdaki ifadeler Header kaynağından okunup çalıştırılıyor; adres
   listesi elle yazılmış bir kopya değil, dosyadaki kalıbın kendisi.
 */
-function solAksiyon(yol, { ilanlardaMi = false, suzgecVar = false, ogrenci = true } = {}) {
+function solAksiyon(yol, { ilanlardaMi = false, suzgecVar = false, ogrenci = true, stajIlanlarindaMi = false } = {}) {
   const ifade = (ad) => {
     const m = HEADER.match(new RegExp(`const ${ad}(?::[^=]+)? =\s*([^;]+);`));
     assert.ok(m, `${ad} bulunamadı`);
@@ -103,11 +103,12 @@ function solAksiyon(yol, { ilanlardaMi = false, suzgecVar = false, ogrenci = tru
     const agimAilesi = ${ifade('agimAilesi')};
     const profilListesindeMi = ${ifade('profilListesindeMi')};
     const agimdaMi = ${ifade('agimdaMi')};
+    const anaSayfadaMi = ${ifade('anaSayfadaMi')};
     const mesajKumesindeMi = ${ifade('mesajKumesindeMi')};
     const mesajDugmesiCizilsin = ${ifade('mesajDugmesiCizilsin')};
     return (${ifade('solAksiyon')});
   `;
-  return new Function('bulunulanYol', 'ilanlardaMi', 'sayfaAramasi', 'isLoggedIn', 'userRole', 'activeStudent', 'onNavigate', govde)(
+  return new Function('bulunulanYol', 'ilanlardaMi', 'sayfaAramasi', 'isLoggedIn', 'userRole', 'activeStudent', 'onNavigate', 'stajIlanlarindaMi', govde)(
     yol,
     ilanlardaMi,
     suzgecVar ? { onSuzgec: () => {} } : null,
@@ -115,10 +116,11 @@ function solAksiyon(yol, { ilanlardaMi = false, suzgecVar = false, ogrenci = tru
     'student',
     ogrenci ? {} : null,
     () => {},
+    stajIlanlarindaMi,
   );
 }
 
-test('sol aksiyon: ilanlarda süzgeç, Ağım ve mesajlarda mesaj, başka yerde yok', () => {
+test('sol aksiyon: ilanlarda süzgeç, Ana Sayfa, Ağım ve mesajlarda mesaj, başka yerde yok', () => {
   assert.equal(solAksiyon('/', { ilanlardaMi: true, suzgecVar: true }), 'suzgec');
   for (const yol of ['/agim', '/agim/baglantilar', '/baglantilar', '/takip', '/mesajlar', '/mesajlar/ayse']) {
     assert.equal(solAksiyon(yol), 'mesaj', yol);
@@ -128,6 +130,9 @@ test('sol aksiyon: ilanlarda süzgeç, Ağım ve mesajlarda mesaj, başka yerde 
   }
   /* Misafirde mesaj yok. */
   assert.equal(solAksiyon('/agim', { ogrenci: false }), null);
+  /* Ana Sayfa (28 Aralık 2026): vitrin süzgeç kaydetmiyor, solda mesaj; misafirde boş. */
+  assert.equal(solAksiyon('/', { ilanlardaMi: true }), 'mesaj');
+  assert.equal(solAksiyon('/', { ilanlardaMi: true, ogrenci: false }), null);
 
   /* Sol kümede her düğme `solAksiyon`a bağlı: aynı anda ikisi çizilemiyor. */
   assert.match(HEADER, /\{solAksiyon === 'suzgec' && sayfaAramasi\?\.onSuzgec && \(/);
