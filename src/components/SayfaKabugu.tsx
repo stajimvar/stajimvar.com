@@ -48,6 +48,8 @@ interface SayfaKabuguProps {
    * İlanlar'dan 8 piksel aşağıda başlıyordu (ölçüldü: 68,8'e karşı 60,8).
    */
   ustBosluk?: string;
+  /** Alt boşluk; ardından alt bilgi gelen sayfada menü payını zaten o bırakıyor. */
+  altBosluk?: string;
   /**
    * Telefonda yan boşlukları kaldırır ve içeriği kenara yaslar.
    *
@@ -65,6 +67,7 @@ export const SayfaKabugu: React.FC<SayfaKabuguProps> = ({
   sag,
   icerikGenisligi = 'max-w-3xl',
   ustBosluk = 'pt-6 sm:pt-8',
+  altBosluk = 'pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-10',
   mobilKenarsiz = false,
 }) => (
   /*
@@ -100,7 +103,7 @@ export const SayfaKabugu: React.FC<SayfaKabuguProps> = ({
   <main
     className={`${icerikGenisligi} mx-auto w-full ${
       mobilKenarsiz ? 'px-0 sm:px-6' : 'px-4 sm:px-6'
-    } lg:px-8 xl:px-10 ${ustBosluk} pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-10`}
+    } lg:px-8 xl:px-10 ${ustBosluk} ${altBosluk}`}
   >
     {(onBack || sag) && (
       <div className="flex items-center justify-between gap-3 mb-4">

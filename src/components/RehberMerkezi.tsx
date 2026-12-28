@@ -1,9 +1,11 @@
 import { useSayfaAramasiKaydet } from '../lib/sayfa-aramasi';
 import React from 'react';
-import { ArrowRight, BedDouble, Briefcase, FileText, GraduationCap, Landmark, Layers, Plane } from 'lucide-react';
+import { flushSync } from 'react-dom';
+import { ArrowRight, BedDouble, ChevronDown, Briefcase, FileText, GraduationCap, Landmark, Layers, LayoutGrid, Plane } from 'lucide-react';
 import { RehberBannerPanosu } from './RehberBannerPanosu';
 import { SayfaKabugu } from './SayfaKabugu';
-import { RehberYolKarti, YolculukIzgarasi } from './RehberYolculugu';
+import { icTiklama, RehberYolKarti, YolculukIzgarasi } from './RehberYolculugu';
+import { StajAsamalari } from './StajAsamalari';
 import { YolHaritasi } from './YolHaritasi';
 import { RehberSonuclari } from './RehberSonuclari';
 import { REHBERLER, KONULAR, konuEtiketi, type KonuId, type Rehber } from '../data/rehberler';
@@ -72,6 +74,14 @@ const KullaniciAramaSonuclari = React.lazy(() =>
 */
 const FILTRE_DUGMESI_ACIK = 'border-blue-600 bg-blue-50 text-blue-700';
 const FILTRE_DUGMESI_KAPALI = 'border-gray-200 bg-white text-gray-500 hover:border-gray-300';
+
+/* Simge üstte, ad altta: dört sütunda "Üniversite Hayatı" kesilmeden iki satıra sığıyor. */
+const KONU_KUTUSU =
+  'flex h-full min-h-17 flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-2 text-center text-[13px] font-bold leading-4 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-600 lg:text-sm lg:leading-[18px]';
+
+/* Telefonda bundan uzun liste ilk sekizle açılıyor; gerisi düğmeyle, hepsi HTML'de. */
+const UZUN_LISTE = 10;
+const TELEFONDA_ILK = 8;
 
 type Sekme = 'uygun' | 'tumu' | KonuId;
 
@@ -521,8 +531,18 @@ export const RehberMerkezi: React.FC<{
 
   const seciliKonu = !terim && sekme !== 'tumu' && sekme !== 'uygun' ? (sekme as KonuId) : null;
 
+  /* Açılan liste konuya bağlı: başka konuya geçince yine kısa başlıyor. */
+  const [acilanKonu, setAcilanKonu] = React.useState<KonuId | null>(null);
+  const kisaltilmis = sonuclar.length > UZUN_LISTE && acilanKonu !== seciliKonu;
+  const listeRef = React.useRef<HTMLDivElement>(null);
+  const dahaGoster = () => {
+    flushSync(() => setAcilanKonu(seciliKonu));
+    /* Düğme yok oluyor; odak boşa düşmesin, ilk yeni karta geçsin. */
+    listeRef.current?.querySelectorAll<HTMLAnchorElement>('h3 a')[TELEFONDA_ILK]?.focus({ preventScroll: true });
+  };
+
   return (
-    <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} ustBosluk="pt-0 sm:pt-3">
+    <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} ustBosluk="pt-0 sm:pt-3" altBosluk="pb-6 lg:pb-8">
       {/*
         İŞVEREN REHBERİYLE AYNI DÜZEN (12 Aralık 2026, kullanıcı isteği)
 
@@ -539,7 +559,7 @@ export const RehberMerkezi: React.FC<{
         Hiçbir yazı ulaşılamaz kalmıyor: her konunun "Tümünü gör"ü o
         konunun bütün yazılarını açıyor; arama 77 yazının hepsinde geziyor.
       */}
-      <section aria-label="Rehberler" className="min-w-0 space-y-8">
+      <section aria-label="Rehberler" className="min-w-0 space-y-5 lg:space-y-7">
         {sirketHesabi && sirketRehberKarti}
 
         {/*
@@ -552,13 +572,13 @@ export const RehberMerkezi: React.FC<{
         <div className="space-y-4 pt-4 sm:pt-0">
           <RehberBannerPanosu onNavigate={onNavigate} />
           <nav ref={sekmelerRef} aria-label="Rehber kategorileri" className="scroll-mt-20">
-            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-7">
+            <ul className="grid grid-cols-4 gap-1.5 min-[375px]:gap-2 lg:grid-cols-8">
               {KATEGORI_MENUSU.filter((k) => doluKonular.some((d) => d.id === k.id)).map(
                 ({ id, etiket, ikon: Ikon }) => {
                   const aktif = seciliKonu === id;
                   const adres = id === VARSAYILAN_KONU ? '/rehber' : `/rehber?${KONU_PARAMETRESI}=${id}`;
                   return (
-                    <li key={id} className="shrink-0">
+                    <li key={id} className="min-w-0">
                       <a
                         href={adres}
                         aria-current={aktif ? 'page' : undefined}
@@ -568,19 +588,30 @@ export const RehberMerkezi: React.FC<{
                           if (id === VARSAYILAN_KONU) tumRehbereDon();
                           else tumunuGor(id as Sekme);
                         }}
-                        className={`flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 text-sm font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                        className={`${KONU_KUTUSU} ${
                           aktif
                             ? 'border-blue-200 bg-blue-50 text-blue-700'
                             : 'border-gray-200 bg-white text-gray-700 hover:border-blue-200 hover:text-blue-700'
                         }`}
                       >
-                        <Ikon aria-hidden className="h-4.5 w-4.5 text-blue-600" />
+                        <Ikon aria-hidden className="h-4.5 w-4.5 shrink-0 text-blue-600" />
                         {etiket}
                       </a>
                     </li>
                   );
                 },
               )}
+              {/* Konu değil, ayrı sayfa: bölüm bölüm staj sayfalarının listesi. */}
+              <li className="min-w-0">
+                <a
+                  href="/bolumler"
+                  onClick={icTiklama(onNavigate, '/bolumler')}
+                  className={`${KONU_KUTUSU} border-gray-200 bg-white text-gray-700 hover:border-blue-200 hover:text-blue-700`}
+                >
+                  <LayoutGrid aria-hidden className="h-4.5 w-4.5 shrink-0 text-blue-600" />
+                  Bölümler
+                </a>
+              </li>
             </ul>
           </nav>
         </div>
@@ -629,6 +660,14 @@ export const RehberMerkezi: React.FC<{
               Tüm rehberlere dön
             </button>
           </section>
+        ) : seciliKonu === 'staj' ? (
+          <StajAsamalari
+            rehberler={sonuclar}
+            onNavigate={onNavigate}
+            ogrenci={ogrenci}
+            sirketHesabi={sirketHesabi}
+            kartOzellikleri={kartOzellikleri}
+          />
         ) : seciliKonu ? (
           /* --------------------------------------------- tek konunun tamamı */
           /*
@@ -637,7 +676,7 @@ export const RehberMerkezi: React.FC<{
             üstteki menünün "Tümü"sünde. Başlık menüdeki adla tek satır, kartlar
             menünün hemen altında.
           */
-          <section aria-labelledby="rehber-konu" className="-mt-4 space-y-3">
+          <section aria-labelledby="rehber-konu" className="space-y-3">
             <h2 id="rehber-konu" className="text-sm font-semibold text-gray-600">
               <span className="font-extrabold text-gray-900">
                 {KATEGORI_MENUSU.find((k) => k.id === seciliKonu)?.etiket ?? konuEtiketi(seciliKonu)}
@@ -658,47 +697,50 @@ export const RehberMerkezi: React.FC<{
                 'Sigorta, ücret ve okulla imzalanan evrak: baştan sona süreç',
                 'rehber-stajyer-nasil-alinir',
               )}
-            <YolculukIzgarasi>
-              {sonuclar.map((r) => (
-                <RehberYolKarti key={r.slug} {...kartOzellikleri(r)} />
-              ))}
-            </YolculukIzgarasi>
+            <div ref={listeRef}>
+              <YolculukIzgarasi telefondaIlk={kisaltilmis ? TELEFONDA_ILK : undefined}>
+                {sonuclar.map((r) => (
+                  <RehberYolKarti key={r.slug} {...kartOzellikleri(r)} />
+                ))}
+              </YolculukIzgarasi>
+            </div>
+            {kisaltilmis && (
+              <button
+                type="button"
+                onClick={dahaGoster}
+                className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-sm font-bold text-blue-700 outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:hidden"
+              >
+                {sonuclar.length - TELEFONDA_ILK} rehber daha göster
+              </button>
+            )}
           </section>
         ) : null}
 
         <YolHaritasi onNavigate={onNavigate} ogrenci={ogrenci} />
 
         {/*
-          Rehber notu ve sayaçlar sağ sütundaydı; sütun kalkınca tek kartta
-          sayfanın sonuna indi. Söylediği şey değişmedi.
+          Sayaçlar kalktı, not kapalı açılıyor (29 Aralık 2026, kullanıcı
+          onaylı görsel). Söylediği şey değişmedi. Geniş ekranda şirket
+          kartıyla yan yana: ikisi de tek satırlık iş.
         */}
-        <aside className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-5 sm:grid-cols-3 sm:items-center">
-          <div className="grid grid-cols-3 gap-2 sm:col-span-1">
-            {[
-              { etiket: 'Rehber', deger: ogrenciRehberleri.length },
-              { etiket: 'Konu', deger: doluKonular.length },
-              { etiket: 'Bölüm', deger: BOLUMLER.length },
-            ].map((kutu) => (
-              <div key={kutu.etiket} className="min-w-0 text-center">
-                <p className="text-2xl font-black leading-none tabular-nums text-gray-900">{kutu.deger}</p>
-                <p className="mt-1 truncate text-[13px] font-semibold text-gray-500">{kutu.etiket}</p>
-              </div>
-            ))}
-          </div>
-          <div className="space-y-2 sm:col-span-2">
-            <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[13px] font-bold uppercase tracking-widest text-emerald-700">
-              Rehberler nasıl yazılıyor
-            </span>
-            <p className="text-sm leading-relaxed text-gray-600">
+        <section
+          aria-label="Rehber hakkında"
+          className={`grid items-start gap-3 ${sirketHesabi ? '' : 'lg:grid-cols-2'}`}
+        >
+          <details className="group rounded-2xl border border-gray-200 bg-white">
+            <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 text-sm font-bold text-gray-900 outline-none focus-visible:ring-2 focus-visible:ring-blue-600 lg:min-h-[68px] [&::-webkit-details-marker]:hidden">
+              Rehberler nasıl yazılıyor?
+              <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="px-4 pb-4 text-sm leading-relaxed text-gray-600">
               Rehberlerde yıldan yıla değişen oran ve tutarlar{' '}
               <strong className="text-gray-900">yazılmıyor</strong>; mekanizma anlatılıp güncel
               rakam için resmî kaynağa yönlendiriliyor. Eksik veya hatalı gördüğün bir şey olursa
               bize yaz.
             </p>
-          </div>
-        </aside>
-
-        {!sirketHesabi && sirketRehberKarti}
+          </details>
+          {!sirketHesabi && sirketRehberKarti}
+        </section>
       </section>
     </SayfaKabugu>
   );

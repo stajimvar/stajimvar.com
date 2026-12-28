@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowRight, ChevronRight, Clock } from 'lucide-react';
+import { ArrowRight, Check, Clock } from 'lucide-react';
 import { rehberOkumaDakika, type Rehber } from '../data/rehberler';
 import { REHBER_SATIR_BOYUTLARI } from '../lib/lcp-gorselleri.mjs';
+import { useOkundu } from '../lib/okunan-rehberler';
 import { KaydetDugmesi, RehberKapagi } from './RehberKartlari';
 
 /**
@@ -22,8 +23,7 @@ import { KaydetDugmesi, RehberKapagi } from './RehberKartlari';
  * KART KURALI (işverendeki gibi)
  * - Kartın gövdesi yazıya giden gerçek `<a href>`; orta tuş ve "yeni
  *   sekmede aç" çalışıyor, arama motoru bağlantıyı görüyor.
- * - Kısayol ve kaydet düğmesi bağlantının DIŞINDA, alt satırda; iç içe
- *   bağlantı ya da bağlantı içinde düğme yok.
+ * - Kaydet düğmesi bağlantının DIŞINDA; bağlantı içinde düğme yok.
  * - Telefonda tek sütun, dokunma hedefleri en az 44 px.
  */
 
@@ -57,13 +57,36 @@ export const YolculukBasligi: React.FC<{
   </div>
 );
 
-/** Kart ızgarası: telefonda tek, tablette iki, masaüstünde üç sütun (işverenle aynı). */
-export const YolculukIzgarasi: React.FC<{ sirali?: boolean; children: React.ReactNode }> = ({
-  sirali = false,
-  children,
-}) => {
-  const sinif = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3';
-  return sirali ? <ol className={sinif}>{children}</ol> : <ul className={sinif}>{children}</ul>;
+/*
+  Kart ızgarası: telefonda tek, tablette iki, masaüstünde üç sütun.
+
+  SON SATIR DOLU: üçe bölünmeyen listede artan kartlar ikişer geniş kart
+  oluyor (10 = 3+3+2+2, 7 = 3+2+2, 2 = 2), sağda boş sütun kalmıyor. Altı
+  kolonluk ızgara bunun için. Tablette de tek kalan kart iki sütuna yayılıyor.
+*/
+const genisKartSayisi = (adet: number) => (adet % 3 === 0 ? 0 : adet % 3 === 2 ? 2 : Math.min(adet, 4));
+
+export const YolculukIzgarasi: React.FC<{
+  children: React.ReactNode;
+  /** Telefonda yalnız ilk bu kadarı görünüyor; gerisi HTML'de ama gizli. */
+  telefondaIlk?: number;
+}> = ({ children, telefondaIlk }) => {
+  const kartlar = React.Children.toArray(children);
+  const genis = genisKartSayisi(kartlar.length);
+  return (
+    <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-6">
+      {kartlar.map((kart, i) => (
+        <li
+          key={React.isValidElement(kart) ? kart.key : i}
+          className={`min-w-0 ${telefondaIlk && i >= telefondaIlk ? 'max-sm:hidden' : ''} ${
+            i === kartlar.length - 1 && i % 2 === 0 ? 'sm:col-span-2' : ''
+          } ${i >= kartlar.length - genis ? 'lg:col-span-3' : 'lg:col-span-2'}`}
+        >
+          {kart}
+        </li>
+      ))}
+    </ul>
+  );
 };
 
 /**
@@ -110,97 +133,61 @@ export const YolHaritasiKarti: React.FC<{
 };
 
 /**
- * Görselli rehber kartı — işveren rehberindeki adım kartının kalıbı.
- * `adim` verilirse numara ve adım adı, `kisayol` verilirse alt satırda
- * ilgili sayfaya düğme; ikisi de yoksa düz rehber kartı.
+ * Rehber kartı: solda küçük fotoğraf, sağda başlık, iki satır özet, süre.
+ *
+ * KISA KART (29 Aralık 2026, kullanıcı onaylı görsel): sağdaki ok kalktı,
+ * kaydet sağ üst köşeye çıktı. Özet iki satırda kesiliyor; önceden
+ * `line-clamp-2` ile `block` aynı öğedeydi ve `block` kesmeyi iptal
+ * ediyordu.
+ *
+ * Kartın tamamı tek bağlantı (`after:inset-0`); fotoğrafın ayrı ikinci
+ * bağlantısına gerek kalmadı. Kaydet düğmesi bağlantının üstünde.
  */
 export const RehberYolKarti: React.FC<{
   rehber: Rehber;
   onNavigate?: (yol: string) => void;
-  adim?: { no: number; ad: string };
-  /** Kartın üstünde küçük etiket (ör. konu adı); adım yoksa çiziliyor. */
-  ustEtiket?: string;
-  kisayol?: { etiket: string; yol: string };
   kayitli?: boolean;
   onKaydet?: (slug: string) => void;
   kaydetmeEtiketi?: string;
-}> = ({ rehber, onNavigate, adim, ustEtiket, kisayol, kayitli = false, onKaydet, kaydetmeEtiketi }) => {
+}> = ({ rehber, onNavigate, kayitli = false, onKaydet, kaydetmeEtiketi }) => {
   const yol = `/rehber/${rehber.slug}`;
-  /*
-    YATAY KART (19 Aralık 2026, kullanıcı tasarımı): fotoğraf solda sabit
-    genişlikte, sağda başlık + özet + ok. Kartlar satırda aynı yükseklikte
-    (h-full), fotoğraf kartın yüksekliğini dolduruyor. Fotoğraf bağlantısı
-    ikinci kopya: klavye ve ekran okuyucu yalnız asıl bağlantıyı görüyor.
-  */
+  const okundu = useOkundu(rehber.slug);
   return (
-    <li className={`flex h-full min-w-0 overflow-hidden ${KART} shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-md`}>
-      <a
-        href={yol}
-        tabIndex={-1}
-        aria-hidden="true"
-        onClick={icTiklama(onNavigate, yol)}
-        className="group relative block min-h-[124px] w-[38%] max-w-[200px] shrink-0 overflow-hidden bg-gray-100"
-      >
+    <article className={`group relative flex h-full overflow-hidden ${KART} shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-md`}>
+      <div className="relative min-h-26 w-24 shrink-0 overflow-hidden bg-gray-100 sm:w-28 xl:w-36">
         <span className="absolute inset-0 block">
           <RehberKapagi slug={rehber.slug} boyutlar={REHBER_SATIR_BOYUTLARI} />
         </span>
-      </a>
-      <div className="flex min-w-0 flex-1 flex-col">
-      <a href={yol} onClick={icTiklama(onNavigate, yol)} className={`group flex flex-1 items-center gap-2 rounded-tr-2xl p-4 pb-1 ${ODAK}`}>
-        <span className="block min-w-0 flex-1">
-          {adim ? (
-            <span className="flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[13px] font-black tabular-nums text-white"
-              >
-                {adim.no}
-              </span>
-              <span className="text-[13px] font-bold uppercase tracking-wider text-blue-700">
-                <span className="sr-only">Adım {adim.no}: </span>
-                {adim.ad}
-              </span>
-            </span>
-          ) : ustEtiket ? (
-            <span className="text-[13px] font-bold uppercase tracking-wider text-blue-700">{ustEtiket}</span>
-          ) : null}
-          <span
-            className={`${adim || ustEtiket ? 'mt-1 ' : ''}block break-words text-[15px] font-extrabold leading-snug text-gray-900 group-hover:text-blue-700`}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col px-3 py-2.5 lg:px-4 lg:py-3">
+        <h3 className={`break-words text-[15px] font-extrabold leading-5 text-gray-900 ${onKaydet ? 'pr-9' : ''}`}>
+          <a
+            href={yol}
+            onClick={icTiklama(onNavigate, yol)}
+            className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-blue-600 group-hover:text-blue-700"
           >
             {rehber.baslik}
+          </a>
+        </h3>
+        <p className="mt-1 line-clamp-2 text-sm leading-[18px] text-gray-600">{rehber.ozet}</p>
+        <p className="mt-auto flex min-h-6 items-center gap-3 pt-1.5 text-[13px] leading-[18px] text-gray-600">
+          <span className="inline-flex items-center gap-1">
+            <Clock aria-hidden className="h-3.5 w-3.5" />
+            {rehberOkumaDakika(rehber)} dk okuma
           </span>
-          <span className="mt-1 line-clamp-2 block text-sm leading-snug text-gray-600">{rehber.ozet}</span>
-        </span>
-        <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-blue-600 transition-transform group-hover:translate-x-0.5" />
-      </a>
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 pb-2">
-        <span className="inline-flex items-center gap-1 text-[13px] leading-[18px] text-gray-500">
-          <Clock aria-hidden className="h-3.5 w-3.5" />
-          {rehberOkumaDakika(rehber)} dk okuma
-        </span>
-        <span className="flex items-center gap-1">
-          {kisayol && (
-            <a
-              href={kisayol.yol}
-              onClick={icTiklama(onNavigate, kisayol.yol)}
-              className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 text-sm font-bold text-blue-700 hover:bg-gray-50 ${ODAK}`}
-            >
-              {kisayol.etiket}
-              <ArrowRight aria-hidden className="h-4 w-4" />
-            </a>
+          {okundu && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-200 px-1.5 py-0.5 font-bold text-slate-700">
+              <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+              Okudun
+            </span>
           )}
-          {onKaydet && (
-            <KaydetDugmesi
-              rehber={rehber}
-              kayitli={kayitli}
-              onKaydet={onKaydet}
-              kaydetmeEtiketi={kaydetmeEtiketi}
-              className="-mr-2"
-            />
-          )}
+        </p>
+      </div>
+      {onKaydet && (
+        <span className="absolute right-0.5 top-0.5 z-10">
+          <KaydetDugmesi rehber={rehber} kayitli={kayitli} onKaydet={onKaydet} kaydetmeEtiketi={kaydetmeEtiketi} />
         </span>
-      </div>
-      </div>
-    </li>
+      )}
+    </article>
   );
 };

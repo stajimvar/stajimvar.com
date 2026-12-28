@@ -22,15 +22,18 @@ export function bakilanlariCoz(ham) {
   }
 }
 
-/** @param {() => Pick<Storage, 'getItem' | 'setItem'> | null} depoAl  erişimin kendisi de fırlatabiliyor */
-export function bakilanDeposuKur(depoAl) {
+/**
+ * @param {() => Pick<Storage, 'getItem' | 'setItem'> | null} depoAl  erişimin kendisi de fırlatabiliyor
+ * @param {string} [anahtar]  okunan rehberler aynı kuralla ayrı anahtarda (lib/okunan-rehberler)
+ */
+export function bakilanDeposuKur(depoAl, anahtar = BAKILAN_ANAHTARI) {
   /** @type {Set<string> | null} */
   let idler = null;
   const aboneler = new Set();
 
   const depodan = () => {
     try {
-      return bakilanlariCoz(depoAl()?.getItem(BAKILAN_ANAHTARI));
+      return bakilanlariCoz(depoAl()?.getItem(anahtar));
     } catch {
       return [];
     }
@@ -52,7 +55,7 @@ export function bakilanDeposuKur(depoAl) {
       yeni.add(id);
       idler = new Set([...yeni].slice(-EN_COK_BAKILAN));
       try {
-        depoAl()?.setItem(BAKILAN_ANAHTARI, JSON.stringify([...idler]));
+        depoAl()?.setItem(anahtar, JSON.stringify([...idler]));
       } catch {
         /* Sessiz: işaret bu sekmede yine çalışıyor. */
       }
