@@ -99,6 +99,8 @@ export const MobilIlanSeridi: React.FC<{
   /** Yalnız girişli öğrencide; SirketSeridi ile aynı kural. */
   uygun?: { acik: boolean; onDegis: () => void };
   sirketler: SeritSirketi[];
+  /** İlanlar bekleniyor: şirket satırının yeri ayrılıyor, gelince liste aşağı kaymasın. */
+  bekliyor?: boolean;
   secili: string[];
   onSec: (ad: string) => void;
   /** Süzülmüş kesin toplam; henüz bilinmiyorsa `null`. Hiç ölçülemiyorsa `undefined`: satırda sayı yok. */
@@ -107,7 +109,7 @@ export const MobilIlanSeridi: React.FC<{
   onSiralama: (deger: string) => void;
   /** "En yeni" seçiliyken listeye gerçekte uygulanan sıranın adı. */
   varsayilanAdi: string;
-}> = ({ bolge, onBolge, uygun, sirketler, secili, onSec, sayi, siralama, onSiralama, varsayilanAdi }) => {
+}> = ({ bolge, onBolge, uygun, sirketler, bekliyor = false, secili, onSec, sayi, siralama, onSiralama, varsayilanAdi }) => {
   const [baslangic, setBaslangic] = React.useState(0);
   /*
     ÜÇ MÜ İKİ Mİ — ölçülerek: üç hap yan yana durunca adlardan biri
@@ -163,6 +165,13 @@ export const MobilIlanSeridi: React.FC<{
         )}
       </ul>
 
+      {gorunen.length === 0 && bekliyor && (
+        <div aria-hidden className="flex gap-1">
+          {[0, 1, 2].map((n) => (
+            <span key={n} className="h-11 flex-1 rounded-full border border-gray-200 bg-white" />
+          ))}
+        </div>
+      )}
       {gorunen.length > 0 && (
         <div className="flex items-center gap-1.5">
           <ul ref={satirRef} aria-label="Şirket" className="flex min-w-0 flex-1 gap-1">

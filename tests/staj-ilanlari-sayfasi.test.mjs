@@ -75,7 +75,7 @@ test('ANA SAYFANIN KOPYASI DEĞİL: aynı liste, farklı h1 ve SEO bilgi bölüm
   }
   const app = oku('src/App.tsx');
   assert.match(app, /giris=\{stajIlanlariAdresi \? \{ baslik: STAJ_ILANLARI_METNI\[stajIlanlariGorunumu\]\.h1/);
-  assert.match(app, /\{stajIlanlariAdresi \? \(\s*<Suspense fallback=\{null\}>\s*<StajIlanlariIcerik \{\.\.\.stajIlanlariVerisi\(globalListings\.page\)\} onNavigate=\{navigate\} \/>/);
+  assert.match(app, /\{stajIlanlariAdresi \? \(\s*<Suspense fallback=\{null\}>\s*<StajIlanlariIcerik \{\.\.\.stajIlanlariVerisi\(listeSayfasi\)\} onNavigate=\{navigate\} \/>/);
   /* Fırsat şeridi yalnız ana sayfada. */
   assert.match(app, /\) : \(\s*<OpportunitiesHomeSection/);
 });
@@ -90,9 +90,10 @@ test('/staj-ilanlari ANA LİSTE KABUĞUNDA: erken dönüş ve metin sayfası yok
   /* Bu adreste içerik hep ilan listesi; üst çubukta arama yapmak sayfadan atmıyor. */
   assert.match(app, /const icerikSekmesi = stajIlanlariAdresi \? 'internships' : safeTab;/);
   /* Masaüstü "/" vitrini (17 Aralık 2026) ayrı dal; /staj-ilanlari hep listede (anaSayfaVitriniGoster onu dışlıyor). */
-  assert.match(app, /\{icerikSekmesi === 'internships' && globalListings\.phase === 'ready' && globalListings\.page && !anaSayfaVitriniGoster && \(/);
+  assert.match(app, /\{icerikSekmesi === 'internships' && listeSayfasi && !anaSayfaVitriniGoster && \(/);
   assert.match(app, /anaSayfaVitriniGoster = [^;]*&& !stajIlanlariAdresi;/);
-  assert.match(app, /if \(q && !ilanListesiAdresi\) navigate\('\/'\);/);
+  /* Yazarken hiçbir sayfadan atmıyor (28 Aralık 2026): gidiş "Ara"/Enter'da, Header ustAramaGonder. */
+  assert.doesNotMatch(app, /if \(q && !ilanListesiAdresi\) navigate/);
 });
 
 test('ön render: ana sayfanın görünür düzeni, aynı kartlar, bilgi bölümü altta', () => {

@@ -112,7 +112,7 @@ test('başlık, şirket şeridi ve filtre düğmesi aynı türetilmiş sayıyı 
   assert.match(gorunum, /const sayiKesin = !hasMoreCountriesPage \|\| \(!daraltmaVar && turToplami !== null\);/);
   /* Kaynak sözleşmenin tür dağılımı (tüm sayfalar), yüklenmiş kart değil. */
   assert.match(gorunum, /return tipFacets\s*\.filter\(\(satir\) => ilanTipleri\.length === 0 \|\| ilanTipleri\.includes\(satir\.tip\)\)/);
-  assert.match(readFileSync('src/App.tsx', 'utf8'), /tipFacets=\{globalListings\.page\.facets\.tipler\}/);
+  assert.match(readFileSync('src/App.tsx', 'utf8'), /tipFacets=\{listeSayfasi\.facets\.tipler\}/);
   /*
     Listenin üstündeki "N ilan" satırı kaldırıldı (26 Eylül 2026); sayı
     yalnız panel düğmesinde ve yan sütunda ("Açık ilan").

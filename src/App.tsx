@@ -2402,6 +2402,33 @@ function Uygulama({
     değil (öteki sekmelere basınca zaten `/`'ya dönülüyor).
   */
   const stajIlanlariAdresi = temizYol === '/staj-ilanlari';
+  /*
+    İLAN LİSTESİNE GİDİŞ TEK YERDE (28 Aralık 2026)
+
+    `/` artık vitrin (21 Aralık). `/`e gidip liste sekmesini açan yollar
+    (Profil > Kaydedilenler, boş başvurular ekranı, CV akışının "İlanları
+    keşfet"i) listeyi değil vitrini gösteriyordu.
+  */
+  const ilanListesiniAc = (altSekme: 'all' | 'kaydettiklerim' = 'all') => {
+    navigate('/staj-ilanlari');
+    /* Kaydedilmemiş değişiklik uyarısında "kal" dendiyse geçiş yok. */
+    if (window.location.pathname !== '/staj-ilanlari') return false;
+    setActiveTab('internships');
+    setActiveSubTab(altSekme);
+    return true;
+  };
+  /*
+    KAYDEDİLEN İLANLAR — Profil'deki satır ve Ana Sayfa'daki "Tümü" aynı
+    işlevi çağırıyor: sayının gittiği yerde aynı sayı duruyor. Ülke `all`:
+    kayıtlı ilan başka bir ülkede olabilir. Eski arama terimi de düşüyor,
+    yoksa listeyi sessizce daraltırdı. Ülke aynı geçmiş kaydına yazılıyor;
+    geri tuşu gelinen sayfaya dönüyor.
+  */
+  const kaydedilenleriAc = () => {
+    if (!ilanListesiniAc('kaydettiklerim')) return;
+    setAramaTerimi('');
+    if (globalListings.country !== 'all') globalListings.setCountry('all', { degistir: true });
+  };
   const ilanListesiAdresi = temizYol === '/' || stajIlanlariAdresi;
   const icerikSekmesi = stajIlanlariAdresi ? 'internships' : safeTab;
 
@@ -2979,21 +3006,19 @@ function Uygulama({
       onSearchChange={(q) => {
         setAramaTerimi(q);
         /*
-          Rehber sayfası aramayı KENDİ yapıyor: terim oraya iniyor ve
-          rehberleri süzüyor. Buradan ilan listesine götürmek, rehberde bir
-          şey arayan kişiyi rehberden atmak olurdu — sayfanın kendi arama
-          kutusunu kaldırdığımız için tek arama yolu bu.
+          YAZARKEN SAYFA DEĞİŞMİYOR (28 Aralık 2026): ilk harfte ilan
+          sayfasına gidiliyordu; üst çubuk o geçişte yeniden kurulduğu için
+          odak düşüyor, "mark" yazan kişinin kutusunda "m" kalıyordu
+          (ölçüldü, /firsatlar). Gidiş "Ara"/Enter'da: Header
+          `ustAramaGonder` terimi /staj-ilanlari'na taşıyor. Rehber ve ilan
+          listesi terimi olduğu yerde süzüyor.
         */
-        if (/^\/rehber(\/|$)/.test(temizYol)) return;
-        // Arama ilan listesinde işliyor; başka sayfadayken oraya götürüyor.
-        if (q && !ilanListesiAdresi) navigate('/');
       }}
       /*
         Sosyal sayfalarda (/cv, /profil, /topluluklar, /baglantilar) üst
         çubuktaki kutu kişi arıyor ve sonuç satırı /profil/<ad>'a gidiyor.
-        Yazılan metin `onSearchChange`e GİRMİYOR — yukarıdaki dal boş
-        olmayan her terimde ana sayfaya götürüyor, kişi arayan kullanıcıyı
-        sayfadan atardı. Gezinme bu yüzden ayrı prop.
+        Yazılan metin `onSearchChange`e GİRMİYOR: kişi adı ilan aramasının
+        terimine karışırdı. Gezinme bu yüzden ayrı prop.
       */
       onNavigate={navigate}
       isAdmin={isAdmin}
@@ -3189,8 +3214,7 @@ function Uygulama({
               setApplyTarget({ listing: ilan, matchScore: 0 });
               return;
             }
-            setActiveTab('internships');
-            if (window.location.pathname !== '/') navigate('/');
+            ilanListesiniAc();
           }}
           onPdf={() => {
             setCvAkisi(null);
@@ -3388,7 +3412,7 @@ function Uygulama({
                 allListings={allListings}
                 subTab={activeSubTab}
                 onSubTabChange={setActiveSubTab}
-                onExploreInternships={() => handleTabChange('internships')}
+                onExploreInternships={() => ilanListesiniAc()}
                 /*
                   Geri çekme öğrencinin kendi kararı. Veritabanı
                   politikası da yalnızca bu değeri veriyor; buton
@@ -3671,24 +3695,7 @@ function Uygulama({
                     ogrenciAvatarAdresi={activeStudent.avatarUrl}
                   />
                 }
-                onKaydedilenlere={() => {
-                  /*
-                    Kaydedilen sayısı ilan listesindeki "Kaydettiklerim"
-                    kategorisini açıyor: sayının gittiği yerde aynı sayı
-                    duruyor.
-
-                    ÖNCE ANA SAYFAYA DÖNÜLÜYOR: kutu `/cv` üzerinde ve orada
-                    yalnız sekme durumunu değiştirmek hiçbir şey yapmıyordu —
-                    rota `/cv` kaldığı için ekran değişmiyordu (kullanıcı
-                    bildirdi, 17 Eylül 2026). Başvurular kutusuyla aynı kural.
-                    Ülke `all`: kayıtlı ilan başka bir ülkede olabilir ve
-                    sayıdaki ilanların hepsi listede görünmeli.
-                  */
-                  if (temizYol !== '/') navigate('/');
-                  if (globalListings.country !== 'all') globalListings.setCountry('all');
-                  setActiveTab('internships');
-                  setActiveSubTab('kaydettiklerim');
-                }}
+                onKaydedilenlere={kaydedilenleriAc}
                 quizzes={quizzes}
                 onStartQuiz={(quiz) => setActiveQuiz(quiz)}
                 onOpenQuiz={(skillName) => {
@@ -4970,6 +4977,16 @@ function Uygulama({
     };
   };
 
+  /*
+    YURTDIŞI'NA GEÇERKEN GÖRÜNÜM AYAKTA KALIYOR: ülke `all`e dönünce katalog
+    sayfası bir an boşalıyor ve bütün liste iskelete düşüp yeniden
+    kuruluyordu. Yurtdışı listesi ayrı okunuyor (`globalListings.yurtdisi`);
+    o an yalnız sayılar ve süzgeç seçenekleri son sayfadan geliyor.
+  */
+  const listeSayfasi =
+    globalListings.page ??
+    (stajIlanlariAdresi && stajIlanlariGorunumu === 'yurtdisi' && globalListings.country === 'all' ? globalListings.sonSayfa : null);
+
   if (!ilanListesiAdresi) {
     return <BulunamadiSayfasi yol={temizYol} ustCubuk={ustCubuk} onNavigate={navigate} />;
   }
@@ -5041,9 +5058,9 @@ function Uygulama({
           />
         ) : (
           <>
-            {icerikSekmesi === 'internships' && globalListings.phase === 'loading' && <IlanlarYukleniyor />}
+            {icerikSekmesi === 'internships' && globalListings.phase === 'loading' && !listeSayfasi && <IlanlarYukleniyor />}
 
-            {icerikSekmesi === 'internships' && globalListings.phase === 'error' && (
+            {icerikSekmesi === 'internships' && globalListings.phase === 'error' && !listeSayfasi && (
               <div className="w-full my-10 rounded-2xl border border-red-200 bg-red-50 p-6 text-center space-y-3">
                 <p className="font-bold text-red-800">
                   İlanlar yüklenemedi.
@@ -5089,13 +5106,7 @@ function Uygulama({
                         : null
                   }
                   onBasvurulariAc={() => handleTabChange('applications')}
-                  /* `/` vitrin olduğu için kayıtlılar listesi /staj-ilanlari'nda açılıyor. */
-                  onKaydedilenleriAc={() => {
-                    navigate('/staj-ilanlari');
-                    if (globalListings.country !== 'all') globalListings.setCountry('all');
-                    setActiveTab('internships');
-                    setActiveSubTab('kaydettiklerim');
-                  }}
+                  onKaydedilenleriAc={kaydedilenleriAc}
                   onNavigate={navigate}
                   onGirisYap={() => handleOpenLogin()}
                   onKayitOl={handleOpenRegister}
@@ -5108,7 +5119,7 @@ function Uygulama({
               </Suspense>
             )}
 
-            {icerikSekmesi === 'internships' && globalListings.phase === 'ready' && globalListings.page && !anaSayfaVitriniGoster && (
+            {icerikSekmesi === 'internships' && listeSayfasi && !anaSayfaVitriniGoster && (
               <Suspense fallback={<IlanlarYukleniyor />}>
               {/*
                 FIRSAT ŞERİDİ İLANLARIN ALTINDA
@@ -5120,7 +5131,7 @@ function Uygulama({
               <MatchedInternshipsView
                 student={isLoggedIn ? activeStudent : null}
                 fotografVar={Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}
-                allListings={globalListings.page.listings}
+                allListings={listeSayfasi.listings}
                 applications={applications}
                 subTab={activeSubTab}
                 onSubTabChange={setActiveSubTab}
@@ -5147,18 +5158,23 @@ function Uygulama({
                   setIsAuthModalOpen(true);
                   showToast('Aramayı kaydetmek için önce giriş yapman gerekiyor.');
                 }}
-                countryFacets={globalListings.page.facets.countries}
-                alanFacets={globalListings.page.facets.alanlar}
-                tipFacets={globalListings.page.facets.tipler}
+                countryFacets={listeSayfasi.facets.countries}
+                alanFacets={listeSayfasi.facets.alanlar}
+                tipFacets={listeSayfasi.facets.tipler}
                 onCountryChange={globalListings.setCountry}
-                catalogTotal={globalListings.page.total}
-                catalogCompanyTotal={globalListings.page.companyTotal}
-                catalogCityTotal={globalListings.page.cityTotal}
-                catalogVerifiedTotal={globalListings.page.verifiedTotal}
-                catalogLastVerifiedAt={globalListings.page.lastVerifiedAt}
-                ilFacets={globalListings.country === 'TR' ? globalListings.page.facets.iller : undefined}
-                hasMoreCountriesPage={globalListings.page.hasMore}
+                catalogTotal={listeSayfasi.total}
+                catalogCompanyTotal={listeSayfasi.companyTotal}
+                catalogCityTotal={listeSayfasi.cityTotal}
+                catalogVerifiedTotal={listeSayfasi.verifiedTotal}
+                catalogLastVerifiedAt={listeSayfasi.lastVerifiedAt}
+                ilFacets={globalListings.country === 'TR' ? listeSayfasi.facets.iller : undefined}
+                hasMoreCountriesPage={listeSayfasi.hasMore}
                 onLoadMoreCountriesPage={globalListings.loadMore}
+                devamHatasi={globalListings.devamHatasi}
+                /* Katalog zaten bütünüyle eldeyse Yurtdışı ondan süzülüyor, ikinci bir okuma yok. */
+                tumKatalogElde={globalListings.country === 'all' && globalListings.page?.hasMore === false}
+                yurtdisiKatalogu={globalListings.yurtdisi}
+                onYurtdisiGerekli={globalListings.yurtdisiOku}
                 giris={stajIlanlariAdresi ? { baslik: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].h1, aciklama: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].aciklama, kisa: STAJ_ILANLARI_METNI[stajIlanlariGorunumu].kisa } : undefined}
                 /* Ana sayfa: ön render'daki "Tüm staj ilanları → · İstanbul staj ilanları →" satırı, aynı yerde (ilk kartların ardında). */
                 ilkKartlarSonrasi={stajIlanlariAdresi ? undefined : <AnaSayfaIlanBaglantilari onNavigate={navigate} />}
@@ -5167,16 +5183,16 @@ function Uygulama({
                   JavaScript'siz arama formu (ön render'la aynı alanlar) ve
                   şirket başına en fazla 2 kart (lib/anasayfa-arama).
                 */
-                sonKontrolTarihi={stajIlanlariAdresi ? null : globalListings.page.lastVerifiedAt ?? null}
+                sonKontrolTarihi={stajIlanlariAdresi ? null : listeSayfasi.lastVerifiedAt ?? null}
                 ilkKartlarOncesi={
                   stajIlanlariAdresi ? undefined : (
                     <AnaSayfaAramaKutusu
                       yedek={
                         globalListings.country === 'TR'
                           ? {
-                              turkiye: globalListings.page.total,
-                              kontrolEdilenTurkiye: globalListings.page.verifiedTotal,
-                              sonKontrolTurkiye: globalListings.page.lastVerifiedAt ?? null,
+                              turkiye: listeSayfasi.total,
+                              kontrolEdilenTurkiye: listeSayfasi.verifiedTotal,
+                              sonKontrolTurkiye: listeSayfasi.lastVerifiedAt ?? null,
                             }
                           : null
                       }
@@ -5192,7 +5208,7 @@ function Uygulama({
               */}
               {stajIlanlariAdresi ? (
                 <Suspense fallback={null}>
-                  <StajIlanlariIcerik {...stajIlanlariVerisi(globalListings.page)} onNavigate={navigate} />
+                  <StajIlanlariIcerik {...stajIlanlariVerisi(listeSayfasi)} onNavigate={navigate} />
                 </Suspense>
               ) : (
                 <OpportunitiesHomeSection
