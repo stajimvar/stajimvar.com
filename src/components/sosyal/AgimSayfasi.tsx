@@ -1,4 +1,5 @@
 import { LG_SORGUSU, useGenisEkran } from './useGenisEkran';
+import { useYapiskanUst } from './useYapiskanUst';
 import React from 'react';
 import { Bell, Search, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
@@ -16,7 +17,6 @@ import {
   type BaglantiKisisi,
   type BegeniDurumu,
   type SosyalProfil,
-  PAYLASIM_TURLERI,
   type PaylasimTuru,
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
@@ -118,6 +118,17 @@ type Durum = 'yukleniyor' | 'hazir' | 'hata';
 */
 const IKON = `relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
+/*
+  Yalnız kısayollarla verilebilen türler (28 Aralık 2026): Projeler ve
+  Etkinlikler artık seçilemiyor, sekmeleri giderek boşalırdı. Eski
+  paylaşımların etiketi kartta duruyor.
+*/
+const TUR_SEKMELERI: { deger: PaylasimTuru | null; etiket: string }[] = [
+  { deger: null, etiket: 'Tümü' },
+  { deger: 'deneyim', etiket: 'Deneyimler' },
+  { deger: 'soru', etiket: 'Soru & Cevap' },
+];
+
 export const AgimSayfasi: React.FC<Props> = ({
   kullaniciId,
   oturumHazir,
@@ -200,6 +211,8 @@ export const AgimSayfasi: React.FC<Props> = ({
   /* Liste yalnız telefonda çiziliyor; geniş ekran boşuna istek atmıyor. */
   const takipEttiklerim = useTakipListesi(takipEttiklerimiGetir, Boolean(oturumHazir && kullaniciId && !genisEkran));
   const kulupVerisi = useToplulukKulupleri(Boolean(oturumHazir && kullaniciId));
+  const [solSutun, setSolSutun] = React.useState<HTMLElement | null>(null);
+  const solUst = useYapiskanUst(solSutun);
   const [kulupTazeleme, setKulupTazeleme] = React.useState(0);
   /* Yarım yazı her yer için ayrı (akış ve her kulüp); sayfadan çıkınca gidiyor. */
   const taslaklar = React.useRef(new Map<string, YaziTaslagi>());
@@ -337,8 +350,7 @@ export const AgimSayfasi: React.FC<Props> = ({
     : [];
   const tabanAkis = bolum === 'alanim' ? alanPaylasimlari : akistakiler;
   /*
-    TÜR SÜZGECİ (19 Aralık 2026): Tümü / Deneyimler / Sorular / Projeler /
-    Etkinlikler. Süzme istemcide, yüklenmiş akış üzerinde; görünürlük
+    TÜR SÜZGECİ (19 Aralık 2026). Süzme istemcide, yüklenmiş akış üzerinde; görünürlük
     kuralı yine sunucuda (bkz. yukarı). Türsüz eski paylaşımlar yalnız
     "Tümü"nde.
   */
@@ -821,9 +833,10 @@ export const AgimSayfasi: React.FC<Props> = ({
           YAN SÜTUNLAR YAPIŞKAN (88 = üst çubuk 72 + 16 aralık): akış uzarken
           menü ve kişi önerileri elinin altında kalıyor. 1024'te ikisi de
           daralıyor; eski 260 + 320'de orta sütuna 332 piksel kalıyordu.
+          Sol sütunun yeri `useYapiskanUst`tan: ekrandan uzunsa sayfayla akıyor.
         */}
         {genisEkran && (
-          <aside aria-label="Topluluk menüsü" className="sticky top-[88px] -mx-1 max-h-[calc(100dvh-88px)] w-[228px] shrink-0 space-y-4 overflow-y-auto px-1 pb-4 [scrollbar-width:thin] xl:w-[268px]">
+          <aside aria-label="Topluluk menüsü" ref={setSolSutun} style={{ top: solUst }} className="sticky w-[220px] shrink-0 space-y-3 xl:w-[260px]">
             <ToplulukMenusu bolum={kulupte ? 'kulup' : bolum} onNavigate={onNavigate} />
             {!benim?.sirketId && <Kuluplerim veri={kulupVerisi} seciliSlug={seciliKulup?.slug ?? null} onNavigate={onNavigate} />}
           </aside>
@@ -949,21 +962,21 @@ export const AgimSayfasi: React.FC<Props> = ({
                   aria-label="Paylaşım türü"
                   className="mb-4 flex justify-between overflow-x-auto border-b border-gray-200 px-2 [scrollbar-width:none] max-lg:mb-0 max-lg:bg-white lg:justify-start lg:px-0"
                 >
-                  {[{ deger: null, cogul: 'Tümü' }, ...PAYLASIM_TURLERI].map((t) => {
+                  {TUR_SEKMELERI.map((t) => {
                     const secili = turSuzgeci === t.deger;
                     return (
                       <button
-                        key={t.cogul}
+                        key={t.etiket}
                         type="button"
                         aria-pressed={secili}
-                        onClick={() => setTurSuzgeci(t.deger as PaylasimTuru | null)}
+                        onClick={() => setTurSuzgeci(t.deger)}
                         className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap border-b-[3px] px-1 text-[13px] sm:px-2 sm:text-sm xl:px-3.5 xl:text-[15px] focus-visible:-outline-offset-2 ${RENK_GECISI} ${ODAK_HALKASI} ${
                           secili
                             ? 'border-blue-600 font-bold text-blue-700'
                             : 'border-transparent font-semibold text-gray-600 hover:text-gray-900'
                         }`}
                       >
-                        {t.deger === 'soru' ? 'Soru & Cevap' : t.cogul}
+                        {t.etiket}
                       </button>
                     );
                   })}

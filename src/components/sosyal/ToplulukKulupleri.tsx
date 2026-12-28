@@ -98,12 +98,13 @@ const KulupSatiri: React.FC<{ kulup: AlanToplulugu; kurucu: boolean; secili: boo
     href={kulupAkisYolu(kulup.slug)}
     onClick={onSec}
     aria-current={secili ? 'true' : undefined}
-    className={`flex min-h-12 items-center gap-2.5 rounded-xl px-2 py-1 text-sm leading-tight ${RENK_GECISI} ${ODAK_HALKASI} ${
+    title={kulup.ad}
+    className={`flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1 text-sm leading-tight ${RENK_GECISI} ${ODAK_HALKASI} ${
       secili ? 'bg-blue-50 font-bold text-blue-700' : 'font-semibold text-gray-800 hover:bg-gray-50'
     }`}
   >
     <KulupKaresi slug={kulup.slug} />
-    <span className="line-clamp-2 min-w-0 flex-1 break-words">{kulup.ad}</span>
+    <span className="min-w-0 flex-1 truncate">{kulup.ad}</span>
     {kurucu && (
       <span className="shrink-0 text-amber-700" title="Kurucu Üye">
         <Crown aria-hidden className="h-4 w-4" />
@@ -113,7 +114,7 @@ const KulupSatiri: React.FC<{ kulup: AlanToplulugu; kurucu: boolean; secili: boo
   </a>
 );
 
-/** Kart açıkken menüyle birlikte 900 piksellik ekrana sığan satır sayısı. */
+/** Menüyle birlikte 695 piksellik görünür alana sığan satır sayısı. */
 const ILK_KULUP_ADEDI = 6;
 const KULUPLER_BAGLANTISI = `flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`;
 
@@ -129,10 +130,10 @@ export const Kuluplerim: React.FC<{ veri: KulupVerisi; seciliSlug: string | null
   /* Seçili kulüp gizli kalan satırlardaysa liste açık: hangi kulüpte olduğun görünmeli. */
   const acik = hepsi || kulupler.length <= ILK_KULUP_ADEDI || kulupler.findIndex((k) => k.slug === seciliSlug) >= ILK_KULUP_ADEDI;
   return (
-    <section aria-labelledby="kuluplerim" className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
-      <h2 id="kuluplerim" className="px-2 pb-1 pt-1 text-[15px] font-bold text-gray-900">Kulüplerim</h2>
+    <section aria-labelledby="kuluplerim" className="rounded-2xl border border-gray-200 bg-white p-2 shadow-sm">
+      <h2 id="kuluplerim" className="px-2 pb-0.5 pt-1 text-[15px] font-bold text-gray-900">Kulüplerim</h2>
       {kulupler.length > 0 && (
-        <ul className="space-y-0.5">
+        <ul>
           {(acik ? kulupler : kulupler.slice(0, ILK_KULUP_ADEDI)).map((k) => (
             <li key={k.sektorId}>
               <KulupSatiri

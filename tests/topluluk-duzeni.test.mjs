@@ -75,14 +75,18 @@ test('geniş ekranda alan kartı yalnız alan yokken; Keşfet öneri kartında',
   assert.match(AGIM, /<TaniyorOlabilecegin veri=\{alanVerisi\} benId=\{kullaniciId\} onNavigate=\{onNavigate\} \/>/);
 });
 
-test('paylaşım kutusunda tür seçimi; fotoğraflı besteci türü taşıyor', () => {
+test('tür seçici yok; türü kısayol veriyor, fotoğraflı besteciye geçiyor, vazgeçince sıfırlanıyor', () => {
   const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
-  assert.match(kutu, /<option value="">Tür: Genel<\/option>/);
+  assert.doesNotMatch(kutu, /<select|<option|PAYLASIM_TURLERI/);
+  assert.match(kutu, /tur: 'soru', [^\n]*yerTutucu: 'Sorunu yaz…'/);
+  assert.match(kutu, /tur: 'deneyim', [^\n]*yerTutucu: 'Deneyimini yaz…'/);
+  assert.match(kutu, /setAlinti\(soruIstegi\.soru\);\s*setTur\(''\);/);
+  assert.match(kutu, /const kapat = \(\) => \{\s*setTur\(''\);\s*setAcildi\(false\);/);
+  assert.match(kutu, /composedPath\(\)\.includes\(formRef\.current\)\) kapat\(\);/);
   assert.match(kutu, /tur: tur \|\| null/);
   assert.match(AGIM, /yerTutucu=\{seciliKulup \? 'Kulübe bir şey yaz…' : 'Ne paylaşmak istersin\?'\}/);
-  assert.match(kutu, /varsayilanTur=\{sade \? tur \|\| null : null\}/);
+  assert.match(kutu, /varsayilanTur=\{tur \|\| null\}/);
   assert.match(GIRIS, /baslangicTuru=\{varsayilanTur\}/);
-  assert.match(OLUSTUR, /React\.useState<PaylasimTuru \| null>\(baslangicTuru\)/);
   assert.match(OLUSTUR, /Paylaşım için en az bir fotoğraf seçmen gerekiyor\./);
 });
 

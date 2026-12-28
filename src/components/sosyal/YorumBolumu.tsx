@@ -11,6 +11,7 @@ import {
   type PaylasimYorumu,
 } from '../../lib/queries/sosyal';
 import { gecenSure } from '../../lib/gecen-sure.mjs';
+import { ResmiTik } from './ResmiTik';
 import { ProfilFotografi } from './ProfilFotografi';
 
 /**
@@ -95,6 +96,7 @@ export const YorumBolumu: React.FC<{
           ) : (
             <span className="text-sm font-bold text-gray-900">{adi(y)}</span>
           )}
+          <ResmiTik resmiMi={y.resmiMi} className="ml-1 h-3.5 w-3.5 align-[-2px]" />
           <p className="whitespace-pre-line break-words text-sm leading-relaxed text-gray-800">{y.metin}</p>
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-3 px-2 text-[13px] font-semibold text-gray-500">
