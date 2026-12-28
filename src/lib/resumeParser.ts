@@ -15,6 +15,7 @@ import {
   LANGUAGES_DICTIONARY,
   normalizeSearch,
 } from '../data/skillsDictionary';
+import { goDiliGeciyorMu } from './go-dili.mjs';
 import type { SkillCategory, SkillLevel } from '../types';
 
 export type Confidence = 'high' | 'medium' | 'low';
@@ -43,6 +44,16 @@ export interface ParsedResume {
   recommendedNextSteps: string[];
   /** Ayrıştırıcının okuyamadığı, kullanıcının elle girmesi gereken alanlar. */
   needsReview: string[];
+}
+
+/*
+  Sözlükteki beceri metinde geçiyor mu. Parantezli açıklama atılıyor:
+  "Go (Golang)" → "Go". "Go" alt dize olarak aranamıyor ("Google",
+  "kategori"); kuralı `go-dili.mjs`te.
+*/
+function beceriGeciyorMu(beceri: string, metin: string, normMetin: string): boolean {
+  if (beceri === 'Go (Golang)') return goDiliGeciyorMu(metin);
+  return normMetin.includes(normalizeSearch(beceri.split(' (')[0]));
 }
 
 // ---------------------------------------------------------------------------
@@ -160,7 +171,7 @@ function extractProjects(section: string): ParsedResume['projects'] {
     const description = lines.slice(1).join(' ').slice(0, 280) || lines[0].slice(0, 280);
 
     const techStack = HARD_SKILLS_DICTIONARY.filter((s) =>
-      normalizeSearch(block).includes(normalizeSearch(s.split(' (')[0]))
+      beceriGeciyorMu(s, block, normalizeSearch(block))
     ).slice(0, 8);
 
     return { title, description, techStack };
@@ -261,11 +272,7 @@ export function parseResume(text: string): ParsedResume {
   const normText = normalizeSearch(text);
 
   const skills = HARD_SKILLS_DICTIONARY
-    .filter((s) => {
-      // Parantezli açıklamayı at: "Git & GitHub" → "Git & GitHub", "MATLAB & Simulink" → tam ad
-      const core = s.split(' (')[0];
-      return normText.includes(normalizeSearch(core));
-    })
+    .filter((s) => beceriGeciyorMu(s, text, normText))
     .map((name) => ({
       name,
       level: inferLevel(text, name.split(' (')[0]),

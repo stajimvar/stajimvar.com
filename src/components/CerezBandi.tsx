@@ -86,6 +86,25 @@ export const CerezBandi: React.FC<{
     setGorunur(true);
   }, [acikBasla]);
 
+  /*
+    Sağ alttaki sohbet pencereleri bandın altında kalmasın: bant
+    yüksekliğini yazıyor, pencereler o kadar yukarıda duruyor
+    (MesajPencereleri). Yükseklik tercihler açılınca ve pencere
+    daralınca değişiyor, sabit sayı tutmazdı.
+  */
+  const bant = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const oge = bant.current;
+    if (!gorunur || !oge || typeof ResizeObserver === 'undefined') return;
+    const kok = document.documentElement.style;
+    const izleyici = new ResizeObserver(() => kok.setProperty('--cerez-bandi-yuksekligi', `${oge.offsetHeight}px`));
+    izleyici.observe(oge);
+    return () => {
+      izleyici.disconnect();
+      kok.removeProperty('--cerez-bandi-yuksekligi');
+    };
+  }, [gorunur]);
+
   if (!gorunur) return null;
 
   const kaydet = (secim: { reklam: boolean; olcum: boolean }) => {
@@ -100,6 +119,7 @@ export const CerezBandi: React.FC<{
 
   return (
     <div
+      ref={bant}
       role="dialog"
       aria-modal="false"
       aria-label="Çerez tercihleri"

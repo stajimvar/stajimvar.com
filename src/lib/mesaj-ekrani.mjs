@@ -7,6 +7,7 @@
  * aynı.
  */
 import { tarihMetni } from './tarih.mjs';
+import { katla } from './il-bul.mjs';
 
 /** İki damga aynı YEREL takvim gününde mi. */
 export function ayniGunMu(a, b) {
@@ -87,6 +88,20 @@ export function kalanKarakter(metin, enUzun, esik = 1800) {
  */
 export function istekHakki(gonderdigim, sinir) {
   return Math.max(0, sinir - gonderdigim);
+}
+
+/**
+ * Paneldeki "İsimle ara": görünen adda ve kullanıcı adında, Türkçe
+ * harfler katlanarak ("isik" → "Işık"). Boş arama listeyi olduğu gibi verir.
+ * @template {{ karsiGorunenAd: string | null, karsiKullaniciAdi: string | null }} S
+ * @param {S[]} sohbetler
+ * @param {string} arama
+ * @returns {S[]}
+ */
+export function sohbetAra(sohbetler, arama) {
+  const a = katla(arama);
+  if (!a) return sohbetler;
+  return sohbetler.filter((s) => katla(`${s.karsiGorunenAd ?? ''} ${s.karsiKullaniciAdi ?? ''}`).includes(a));
 }
 
 /*

@@ -31,8 +31,13 @@ export const MesajYazmaKutusu: React.FC<{
   onGonder: (metin: string) => Promise<void>;
   /** Doluysa kutu kapalı ve bu cümle gösteriliyor. */
   kapali: string | null;
-}> = ({ onGonder, kapali }) => {
-  const [metin, setMetin] = React.useState('');
+  /** Pencerede: küçültülüp büyütülünce geri gelen metin ve onu saklayan yer. */
+  taslak?: { ilk: string; yaz: (metin: string) => void };
+  /** Pencere kullanıcı eylemiyle açıldıysa odak kutuya geliyor. */
+  odakIste?: boolean;
+  onOdaklandi?: () => void;
+}> = ({ onGonder, kapali, taslak, odakIste = false, onOdaklandi }) => {
+  const [metin, setMetin] = React.useState(taslak?.ilk ?? '');
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
   const [hata, setHata] = React.useState<string | null>(null);
   const kutuRef = React.useRef<HTMLTextAreaElement>(null);
@@ -51,6 +56,18 @@ export const MesajYazmaKutusu: React.FC<{
     kutu.style.height = `${Math.min(kutu.scrollHeight, EN_YUKSEK)}px`;
   };
   React.useLayoutEffect(boyutla, [metin]);
+
+  const taslakYaz = React.useRef(taslak?.yaz);
+  React.useEffect(() => {
+    taslakYaz.current?.(metin);
+  }, [metin]);
+  React.useEffect(() => {
+    if (!odakIste) return;
+    kutuRef.current?.focus();
+    onOdaklandi?.();
+    /* Yalnız istek anında; `onOdaklandi` her çizimde yeni fonksiyon. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [odakIste]);
 
   const kalan = kalanKarakter(metin, MESAJ_EN_UZUN);
   const bos = metin.trim().length === 0;
