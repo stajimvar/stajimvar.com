@@ -95,7 +95,7 @@ select department_id, case n when 1 then 'c0000000-0000-4000-8000-0000000000a1':
                              else 'c0000000-0000-4000-8000-0000000000b1'::uuid end from ku_b;
 set local session_replication_role = replica;
 update public.social_profiles set department_id = (select department_id from ku_b where n = 1)
- where username like 'kurucutest%';
+ where profile_id in (select ku.no(i) from generate_series(1, 53) i);
 set local session_replication_role = origin;
 
 -- Önce şirket sayfası katılıyor: kontenjan yememeli.
