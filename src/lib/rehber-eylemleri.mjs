@@ -165,6 +165,21 @@ export function rehberEylemleri(slug) {
   return anahtarlar.slice(0, 3).map((a) => EYLEM[a]).filter(Boolean);
 }
 
+/**
+ * Konu sayfasının üstündeki tek kısayol; karşılığı olmayan konuda yok.
+ * @type {Record<string, {baslik: string, yol: string} | undefined>}
+ */
+const KONU_EYLEMI = {
+  cv: EYLEM.cv,
+  burs: EYLEM.burslar,
+  yurtdisi: EYLEM.yurtdisi,
+  yurt: EYLEM.kyk,
+  universite: EYLEM.kariyerMerkezleri,
+};
+
+/** @param {string} konu */
+export const konuEylemi = (konu) => KONU_EYLEMI[konu] ?? null;
+
 /** Şirket sayfalarının kullandığı ortak hazırlık eylemleri. */
 export function basvuruHazirligiEylemleri() {
   return [EYLEM.cv, EYLEM.ilanlar];

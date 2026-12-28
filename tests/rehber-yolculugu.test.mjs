@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { konuEylemi } from '../src/lib/rehber-eylemleri.mjs';
 
 /*
   ÖĞRENCİ REHBERİ İŞVEREN REHBERİ DÜZENİNDE (kullanıcı isteği, 12 Aralık 2026)
@@ -68,10 +69,9 @@ test('her öğrenci yazısının konusu menüde: hiçbir rehber sayfadan erişil
   assert.deepEqual(eksik, [], 'Bu konuların yazılarına menüden yol yok: ' + eksik.join(', '));
 });
 
-test('kart ızgarası telefonda tek, tablette iki, masaüstünde üç sütun; son satırda boş sütun yok', () => {
-  /* 29 Aralık 2026: altı kolonluk ızgara, artan kartlar ikişer geniş kart. */
-  assert.ok(YOLCULUK.includes('grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-6'));
-  assert.match(YOLCULUK, /'lg:col-span-3' : 'lg:col-span-2'/);
+test('kart ızgarası telefonda tek, tablet ve bilgisayarda iki sütun; tek kalan kart yayılıyor', () => {
+  assert.ok(YOLCULUK.includes('"grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3"'));
+  assert.match(YOLCULUK, /i === kartlar\.length - 1 && i % 2 === 0 \? 'sm:col-span-2' : ''/);
   assert.match(YOLCULUK, /relative flex h-full overflow-hidden/);
   /* `block` iki satırlık kesmeyi iptal ediyordu. */
   assert.doesNotMatch(YOLCULUK, /className="[^"]*line-clamp-2[^"]*\bblock\b/);
@@ -90,4 +90,20 @@ test('sayfanın tek h1i ve metni değişmedi', () => {
   /* Tasarım değişti, arama motorunun gördüğü başlık değişmedi. */
   assert.equal((REHBER.match(/<h1\b/g) ?? []).length, 1);
   assert.match(REHBER, /<h1[^>]*>\s*Öğrenci rehberleri, tek listede\.\s*<\/h1>/);
+});
+
+test('bilgisayarda pano çizilmiyor; konular solda, araçlar tek yerde', () => {
+  /* Pano yalnız dar dalda: gizlemek yetmez, gizli görsel yine iniyor. */
+  const dar = REHBER.slice(REHBER.indexOf('{genis ? (\n          /* Konu'));
+  const [genisDal, darDal] = dar.split(') : (\n          <>');
+  assert.doesNotMatch(genisDal, /<RehberBannerPanosu/);
+  assert.match(genisDal, /<YanAraclar onNavigate=\{onNavigate\} \/>/);
+  assert.match(darDal, /<RehberBannerPanosu onNavigate=\{onNavigate\} \/>/);
+  assert.match(REHBER, /<YolHaritasi [^>]*araclarYanda=\{genis\} \/>/);
+});
+
+test('konu kısayolu yalnız karşılığı olan konuda', () => {
+  assert.equal(konuEylemi('cv').yol, '/cv');
+  assert.equal(konuEylemi('kariyer'), null);
+  assert.equal(konuEylemi('isveren'), null);
 });

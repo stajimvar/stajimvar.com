@@ -61,19 +61,13 @@ const ONIZLEME_UNIVERSITELER: [string, string][] = [
   ['sabanci-universitesi', 'Sabancı Üniversitesi'],
 ];
 
-const ARAC_IKONLARI: Record<string, React.ReactNode> = {
-  'staj-ucreti-hesaplama': <Wallet className="h-4 w-4" />,
-  'staj-gunu-hesaplama': <CalendarDays className="h-4 w-4" />,
-  'net-hesaplama': <Calculator className="h-4 w-4" />,
-  'siralama-tahmini': <TrendingUp className="h-4 w-4" />,
-};
-
-const ARAC_EYLEMLERI: Record<string, string> = {
-  'staj-ucreti-hesaplama': 'Staj ücretini hesapla',
-  'staj-gunu-hesaplama': 'Bitiş tarihini bul',
-  'net-hesaplama': 'Netini hesapla',
-  'siralama-tahmini': 'Sıralamanı tahmin et',
-};
+/** Telefonda aşağıdaki blokta, bilgisayarda sol sütunda (RehberMasaustu). */
+export const HESAPLAMA_ARACLARI = [
+  { yol: '/araclar/staj-ucreti-hesaplama', ad: 'Staj ücretini hesapla', ikon: Wallet },
+  { yol: '/araclar/staj-gunu-hesaplama', ad: 'Bitiş tarihini bul', ikon: CalendarDays },
+  { yol: '/araclar/net-hesaplama', ad: 'Netini hesapla', ikon: Calculator },
+  { yol: '/araclar/siralama-tahmini', ad: 'Sıralamanı tahmin et', ikon: TrendingUp },
+];
 
 /**
  * Logo şeridi.
@@ -115,7 +109,9 @@ const LogoSeridi: React.FC<{ klasor: string; kodlar: string[]; adlar: string[] }
 export const YolHaritasi: React.FC<{
   onNavigate: (yol: string) => void;
   ogrenci?: StudentProfile | null;
-}> = ({ onNavigate, ogrenci = null }) => {
+  /** Araçlar sol sütundaysa burada tekrar edilmiyor. */
+  araclarYanda?: boolean;
+}> = ({ onNavigate, ogrenci = null, araclarYanda = false }) => {
   const merkez = profilMerkezi(ogrenci?.university, KARIYER_MERKEZLERI) as
     | { universite: string; sehir: string; url: string }
     | null;
@@ -125,11 +121,6 @@ export const YolHaritasi: React.FC<{
       ONIZLEME_ISVERENLER.map(
         (kod) => STAJ_PROGRAMLARI.find((p) => p.slug === kod)?.isveren ?? kod
       ),
-    []
-  );
-
-  const araclar = React.useMemo(
-    () => Object.keys(ARAC_EYLEMLERI).filter((s) => ARAC_IKONLARI[s]),
     []
   );
 
@@ -181,8 +172,9 @@ export const YolHaritasi: React.FC<{
           üç şeyi sayıyor.
         */}
         <p className="text-center text-sm leading-relaxed text-gray-600 lg:text-left">
-          Doğrulanmış işverenler, üniversitelerin kariyer merkezleri ve hesaplama araçları — hepsi
-          burada.
+          {araclarYanda
+            ? 'Doğrulanmış işverenler ve üniversitelerin kariyer merkezleri.'
+            : 'Doğrulanmış işverenler, üniversitelerin kariyer merkezleri ve hesaplama araçları — hepsi burada.'}
         </p>
       </div>
 
@@ -262,23 +254,25 @@ export const YolHaritasi: React.FC<{
         değil ne yaptığı: "Staj ücreti hesaplama" bir raf etiketi,
         "Staj ücretini hesapla" ise kullanıcının yapmak istediği şey.
       */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-        {araclar.map((slug) => (
+      {!araclarYanda && (
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        {HESAPLAMA_ARACLARI.map(({ yol, ad, ikon: Ikon }) => (
           <a
-            key={slug}
-            href={`/araclar/${slug}`}
-            onClick={icTiklama(onNavigate, `/araclar/${slug}`)}
+            key={yol}
+            href={yol}
+            onClick={icTiklama(onNavigate, yol)}
             className={`flex min-h-13 items-center gap-2 rounded-2xl border border-gray-200 bg-white px-3 py-2 transition-colors hover:border-blue-300 ${ODAK_HALKASI}`}
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-              {ARAC_IKONLARI[slug]}
+              <Ikon aria-hidden className="h-4 w-4" />
             </span>
             <span className="min-w-0 text-[13px] leading-[18px] font-bold text-gray-900">
-              {ARAC_EYLEMLERI[slug]}
+              {ad}
             </span>
           </a>
         ))}
       </div>
+      )}
     </section>
   );
 };

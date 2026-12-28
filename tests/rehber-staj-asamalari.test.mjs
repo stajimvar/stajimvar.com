@@ -72,7 +72,7 @@ test('okunan rehberler "Baktın" ile aynı depoda değil, aynı kuralla ayrı an
 test('seçici gerçek sekme listesi, kapalı aşamaların kartları da DOM’da', () => {
   const kaynak = oku('src/components/StajAsamalari.tsx');
   assert.match(kaynak, /role="tablist"/);
-  assert.match(kaynak, /aria-selected=\{acik\}/);
+  assert.match(kaynak, /'aria-selected': id === aktif\.id/);
   assert.match(kaynak, /ArrowRight/);
   assert.match(kaynak, /hidden=\{a\.id !== aktif\.id\}/);
   /* Yazıyı açmak yetmiyor: işaret gövdenin sonuna bağlı. */

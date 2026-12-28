@@ -34,7 +34,9 @@ test('/rehber: ilk banner gövdede ve önden isteniyor; telefon ile geniş ekran
   const g = rehberBannerGorseli(gosterilecekBannerlar()[0].dosya);
   const html = sayfaHtml(KABUK, '/rehber', { baslik: 'x', aciklama: 'y', govde: GOVDE });
   assert.ok(html.includes(`imagesrcset="${g.darAvif}" imagesizes="100vw" media="(max-width: 639.98px)"`));
-  assert.ok(html.includes(`imagesrcset="${g.genisAvif}" imagesizes="${g.genisBoyut}" media="(min-width: 640px)"`));
+  assert.ok(html.includes(`imagesrcset="${g.genisAvif}" imagesizes="${g.genisBoyut}" media="(min-width: 640px) and (max-width: 1023.98px)"`));
+  /* Bilgisayarda pano yok: ön render edilen görsel de boş kaynağa düşüyor. */
+  assert.match(html, /<picture><source media="\(min-width: 1024px\)" srcset="data:image\/gif/);
   assert.ok(html.includes(`<source type="image/avif" srcset="${g.darAvif}"`));
   const pano = oku('src/components/RehberBannerPanosu.tsx');
   assert.match(pano, /srcSet=\{g\.darAvif\} sizes=\{g\.darBoyut\}/);

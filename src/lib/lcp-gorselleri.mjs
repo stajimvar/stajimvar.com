@@ -100,13 +100,8 @@ export const REHBER_KAPAK_SURUMU = 'rehber-fotograf-20260907-tam';
  * açılışta 404 alıyordu). Liste elle ama tests/rehber-ilk-gorsel diskle
  * karşılaştırıyor; kapak eklenince ya da kapaksız rehber yazılınca düşüyor.
  */
-const KAPAKSIZ_REHBERLER = new Set([
-  // 28 Aralık 2026 rehberleri: kapak fotoğrafı henüz yok.
-  'kis-staji',
-  'staj-kabul-edilmezse',
-  'staj-sunumu',
-  'staj-yeri-bulamazsam',
-]);
+/** @type {Set<string>} */
+const KAPAKSIZ_REHBERLER = new Set([]);
 
 /** @param {string} slug */
 export const rehberKapagiVarMi = (slug) => !KAPAKSIZ_REHBERLER.has(slug);
@@ -173,12 +168,16 @@ export function rehberBannerGorseli(dosya) {
   };
 }
 
+/** Bilgisayarda pano yok (RehberMerkezi): gizli `<img>` yine iniyordu, bu boş kaynak onu durduruyor. */
+const PANOSUZ_KAYNAK =
+  '<source media="(min-width: 1024px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />';
+
 /** İlk banner'ın `onYukle` kayıtları: ekrana uymayan `media` hiç indirilmiyor. */
 export function rehberBannerOnYukle(dosya) {
   const g = rehberBannerGorseli(dosya);
   return [
     { srcset: g.darAvif, sizes: g.darBoyut, type: 'image/avif', media: '(max-width: 639.98px)' },
-    { srcset: g.genisAvif, sizes: g.genisBoyut, type: 'image/avif', media: g.genisMedya },
+    { srcset: g.genisAvif, sizes: g.genisBoyut, type: 'image/avif', media: '(min-width: 640px) and (max-width: 1023.98px)' },
   ];
 }
 
@@ -186,7 +185,7 @@ export function rehberBannerOnYukle(dosya) {
 export function rehberBannerHtml(b) {
   const g = rehberBannerGorseli(b.dosya);
   return (
-    `<a href="/firsatlar/${b.slug}" class="relative block aspect-[3/1] w-full overflow-hidden rounded-2xl bg-blue-50 shadow-sm sm:aspect-[9/2]"><picture>` +
+    `<a href="/firsatlar/${b.slug}" class="relative block aspect-[3/1] w-full overflow-hidden rounded-2xl bg-blue-50 shadow-sm sm:aspect-[9/2] lg:hidden"><picture>${PANOSUZ_KAYNAK}` +
     `<source media="${g.genisMedya}" type="image/avif" srcset="${g.genisAvif}" sizes="${g.genisBoyut}" />` +
     `<source media="${g.genisMedya}" type="image/webp" srcset="${g.genisWebp}" sizes="${g.genisBoyut}" />` +
     `<source type="image/avif" srcset="${g.darAvif}" sizes="${g.darBoyut}" />` +
