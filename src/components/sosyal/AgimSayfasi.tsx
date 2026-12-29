@@ -918,7 +918,7 @@ const AgimIcerigi: React.FC<Props> = ({
           */}
           {bolum === 'akis' && !kulupBekleniyor && (
             /* Akışta altındaki boşluk kartların arasındakiyle aynı. */
-            <div className={`flex border-b border-gray-200 bg-white px-4 pb-3 pt-3 lg:pb-1 lg:rounded-2xl lg:border lg:pt-4 lg:shadow-sm ${seciliKulup ? 'lg:mb-3' : 'lg:mb-4'}`}>
+            <div className={`flex border-b border-gray-200 bg-white px-4 pb-3 pt-3 lg:rounded-2xl lg:border lg:pt-4 lg:shadow-sm ${seciliKulup ? 'lg:mb-3' : 'lg:mb-4'}`}>
               <YaziPaylasimKutusu
                 /* Kulüp değişince kutu yeni: yarım yazı yanlış yere gitmesin. */
                 key={seciliKulup?.sektorId ?? 'akis'}
@@ -932,7 +932,6 @@ const AgimIcerigi: React.FC<Props> = ({
                 onTamamlandi={() => (seciliKulup ? setKulupTazeleme : setTazeleme)((n) => n + 1)}
                 yerTutucu={seciliKulup ? 'Kulübe bir şey yaz…' : 'Ne paylaşmak istersin?'}
                 sade
-                tekSatir={!genisEkran}
                 soruIstegi={soruIstegi}
                 avatar={
                   /* Profil okunurken "SE" (Sen) harfleri görünüp değişiyordu. */

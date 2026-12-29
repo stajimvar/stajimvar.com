@@ -78,19 +78,18 @@ test('Üyeler telefonda Bağlantılar sayfasının başında; üst çubuktaki zi
   assert.match(AGIM, /onNavigate\('\/agim\/baglantilar'\)\}\s*aria-label="Bildirimler"/);
 });
 
-test('sıkı paylaşım kutusu kendi profilinde, yalnız telefonda; Topluluk akışında sade kutu; metin varken kimin göreceği hep yazıyor', () => {
+test('telefonda kutu dokununca açılıyor, Topluluk akışında sade; metin varken kimin göreceği hep yazıyor', () => {
   const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
-  assert.match(kutu, /const secimlerGorunur = !siki \|\| acildi \|\| metin\.length > 0;/);
+  assert.match(kutu, /const secimlerGorunur = acildi \|\| metin\.length > 0;/);
   assert.match(kutu, /onFocus=\{\(\) => setAcildi\(true\)\}/);
   assert.match(kutu, /\{!secimlerGorunur && fotograf\}[\s\S]*?\{secimlerGorunur && altSatir\}/);
   assert.match(kutu, /\{secimlerGorunur && gorunurluk\}/);
   assert.equal(AGIM.match(/^\s+sade$/gm)?.length, 1);
-  assert.match(kutu, /\{acik \? \(\s*<>\s*\{alinti && \([\s\S]*?\/>\s*\)\}[\s\S]*?\{gorunurluk\}/);
-  /* 23 Aralık 2026: profil aynı kutuyu kullanıyor, tek örnek; kulüp sayfası eski hâlinde. */
+  assert.match(kutu, /\{acik \? \(\s*<>\s*\{soruKarti\}[\s\S]*?\{gorunurluk\}/);
+  /* Profil ve kulüp sayfası aynı kutuyu kullanıyor, tek örnek; genişliğe kutu kendi karar veriyor. */
   const profil = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
-  assert.match(profil, /siki=\{!genisEkran\}/);
   assert.equal(profil.match(/<YaziPaylasimKutusu/g)?.length, 1);
-  assert.match(oku('src/components/sosyal/KulupSayfasi.tsx'), /siki=\{!genisEkran\}/);
+  assert.doesNotMatch(kutu, /siki|tekSatir\?/);
 });
 
 test('telefon kartı Topluluk akışında ve profil listesinde; ek sınıfların hepsi lg altında', () => {

@@ -64,9 +64,9 @@ test('cevap sayısı ayrı okumadan, okunan satırlardan; kulüp paylaşımı, t
 
 test('telefonda tek satır kutu; türler açılınca seçiliyor', () => {
   const k = oku(`${S}YaziPaylasimKutusu.tsx`);
-  assert.match(AGIM, /tekSatir=\{!genisEkran\}/);
+  assert.match(k, /const kapaliTekSatir = !sabit && sade && !acik;/);
   assert.match(k, /\{kapaliTekSatir && fotograf\}/);
-  assert.match(k, /\{tekSatir && !alinti && \(\s*<div role="group" aria-label="Paylaşımın türü"/);
+  assert.match(k, /\{!alinti && \(\s*<div role="group" aria-label="Paylaşımın türü"/);
   assert.match(k, /aria-pressed=\{secili\}/);
 });
 

@@ -40,7 +40,6 @@ import { PaylasimOlustur } from './PaylasimOlustur';
 import type { ProfilAyarMenusuProps } from './ProfilAyarMenusu';
 import { FotografKimligi } from '../profil/FotografKimligi';
 import { ProfilFotografi } from './ProfilFotografi';
-import { useGenisEkran } from './useGenisEkran';
 import { ProfilFotografiYukleme } from './ProfilFotografiYukleme';
 import { KapakFotografi } from './KapakFotografi';
 import { KapakFotografiYukleme } from './KapakFotografiYukleme';
@@ -585,7 +584,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const [sayacDeneme, setSayacDeneme] = React.useState(0);
 
   const [paylasimlar, setPaylasimlar] = React.useState<SosyalPaylasim[]>([]);
-  const genisEkran = useGenisEkran();
   const [profilSekmesi, setProfilSekmesi] = React.useState<'liste' | 'medya' | 'hakkinda'>('liste');
   const hakkindaIcerigi = React.useContext(ProfilHakkindaIcerigi);
   const [paylasimDurumu, setPaylasimDurumu] = React.useState<Durum>('yukleniyor');
@@ -2242,9 +2240,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         genişlikte TEK örnek: ekran dönünce yazılan metin kaybolmuyor.
       */}
       <div className={`flex items-start gap-3 bg-white sm:rounded-2xl sm:border sm:border-gray-200 sm:p-3 lg:p-4 ${profilSekmesi === 'hakkinda' ? 'hidden xl:flex' : ''}`}>
-        {genisEkran && kutuAvatari}
         <YaziPaylasimKutusu
-          siki={!genisEkran}
           avatar={kutuAvatari}
           hazirMi
           paylasabilirMi={Boolean(yayindaMi && alaniVarMi)}
