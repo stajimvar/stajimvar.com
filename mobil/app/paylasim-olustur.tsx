@@ -1,11 +1,12 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
 import { GorselKontrol, type GorselKontrolKolu } from '../src/bilesenler/GorselKontrol';
 import { BASLIK } from '../src/bilesenler/HesapFormu';
 import { Simge, type SimgeAdi } from '../src/bilesenler/Simge';
+import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { useOturum } from '../src/veri/hesap';
@@ -17,6 +18,8 @@ import {
   ekranHataTuru,
   IZIN_VERILEN_TURLER,
   kendiSosyalProfilimiGetir,
+  kulubuEskit,
+  kulupteYazabilirMi,
   olusturmaAnahtari,
   PAYLASIM_CUMLELERI,
   PAYLASIM_TURLERI,
@@ -24,9 +27,7 @@ import {
   paylasimOlustur,
   secimSorunu,
   SosyalHata,
-  topluluklariGetir,
   type KendiSosyalProfilim,
-  type PaylasimKitlesi,
   type PaylasimTuru,
   type SecilenGorsel,
 } from '../src/veri/topluluk';
@@ -42,9 +43,11 @@ import {
     Ölçü Image.getSize ile; baytlar CV kalıbıyla (fetch → arrayBuffer).
   · KÜÇÜLTME YOK: web 1600 piksele indiriyor; mobilde küçültme paketi
     olmadığı için dosya olduğu gibi gidiyor (ayrıntı topluluk.ts'te).
-  · Kitle varsayılanı web'deki gibi "Bağlantılarım" (dar olan). "Alan
-    grubum" yalnız grup üyesine seçilebilir; üyelik okunamazsa da kapalı.
-    Şirket sayfasında kitle sabit 'sirket', seçici yok.
+  · KİTLE SEÇİMİ YOK (28 Aralık 2026, kullanıcı kararı). Nereye gittiğini
+    ekranın açıldığı yer belirliyor: `kulup` parametresi verilirse yalnız o
+    kulüp, verilmezse profil; tek satır bunu söylüyor. Kulüp üyeliğini
+    sunucu denetliyor, reddi cümleyle yazılıyor. Şirket sayfasında kitle
+    sabit 'sirket', cümle de yok (öğrenci cümlesi orada yanlış olurdu).
   · Oluşturma anahtarı ekran ömrü boyunca tek: yeniden denemede sunucu
     yeni satır açmıyor.
   · İlk fotoğraf kapak; sıra Yukarı/Aşağı ile değişir (web'deki düğmeler).
@@ -57,20 +60,17 @@ import {
 type Hazirlik =
   | { durum: 'yukleniyor' }
   | { durum: 'hata'; tur: KatalogHataTuru }
-  | { durum: 'hazir'; profil: KendiSosyalProfilim | null; uyelik: 'hazir' | 'hata'; uyeMiyim: boolean };
+  | { durum: 'hazir'; profil: KendiSosyalProfilim | null };
 
 /* Web'in alt metin alanıyla aynı üst sınır. */
 const ALT_METIN_SINIRI = 200;
 type Onizleme = SecilenGorsel & { anahtar: string };
 
-const KITLELER: { id: PaylasimKitlesi; etiket: string; aciklama: string }[] = [
-  { id: 'baglantilarim', etiket: 'Bağlantılarım', aciklama: 'Yalnızca karşılıklı bağlantı kurduğun kişiler görür.' },
-  { id: 'alan-toplulugum', etiket: 'Alan grubum', aciklama: 'Aynı alandaki, gruba katılmış herkes görür.' },
-];
-
 let onizlemeSayaci = 0;
 
 export default function PaylasimOlusturEkrani() {
+  const { kulup } = useLocalSearchParams<{ kulup?: string }>();
+  const kulupId = typeof kulup === 'string' && kulup ? kulup : undefined;
   const oturum = useOturum();
   const kullaniciId = oturum.durum === 'giris' ? oturum.kullaniciId : null;
   const kok = useRef<ComponentRef<typeof View>>(null);
@@ -78,7 +78,6 @@ export default function PaylasimOlusturEkrani() {
   const [hazirlik, setHazirlik] = useState<Hazirlik>({ durum: 'yukleniyor' });
   const [secilenler, setSecilenler] = useState<Onizleme[]>([]);
   const [aciklama, setAciklama] = useState('');
-  const [kitle, setKitle] = useState<PaylasimKitlesi>('baglantilarim');
   const [tur, setTur] = useState<PaylasimTuru | null>(null);
   const [hazirlaniyor, setHazirlaniyor] = useState(false);
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -94,14 +93,8 @@ export default function PaylasimOlusturEkrani() {
   const hazirla = useCallback(() => {
     if (!kullaniciId) return;
     setHazirlik({ durum: 'yukleniyor' });
-    Promise.all([
-      kendiSosyalProfilimiGetir(kullaniciId),
-      topluluklariGetir().then(
-        (l) => ({ uyelik: 'hazir' as const, uyeMiyim: l.some((t) => t.uyeMiyim) }),
-        () => ({ uyelik: 'hata' as const, uyeMiyim: false }),
-      ),
-    ]).then(
-      ([profil, u]) => setHazirlik({ durum: 'hazir', profil, ...u }),
+    kendiSosyalProfilimiGetir(kullaniciId).then(
+      (profil) => setHazirlik({ durum: 'hazir', profil }),
       (e) => setHazirlik({ durum: 'hata', tur: ekranHataTuru(e) }),
     );
   }, [kullaniciId]);
@@ -161,7 +154,8 @@ export default function PaylasimOlusturEkrani() {
       const postId = await paylasimOlustur({
         istemciAnahtari: anahtar.current as string,
         aciklama,
-        kitle: sabit ?? kitle,
+        kitle: sabit ?? 'profil',
+        kulupId,
         tur: sabit ? null : tur,
         dosyalar: secilenler.map(({ anahtar: _a, ...g }) => g),
         denetle: async (bayt, mime) => kontrol.current?.denetle(bayt, mime) ?? 'calismadi',
@@ -171,8 +165,9 @@ export default function PaylasimOlusturEkrani() {
         },
         ilerleme: (yuklenen, toplam) => setIlerleme({ yuklenen, toplam }),
       });
-      /* Başarı yalnız tamamla döndükten sonra; akış dönüşte baştan okunur. */
-      akisiEskit();
+      /* Başarı yalnız tamamla döndükten sonra; kendi akışı dönüşte baştan okunur (kulüp paylaşımı ana akışa girmiyor). */
+      if (kulupId) kulubuEskit(kulupId);
+      else akisiEskit();
       router.replace({ pathname: '/paylasim/[id]', params: { id: postId } });
     } catch (e) {
       setHata(e instanceof SosyalHata ? e.message : 'Paylaşım tamamlanamadı. Bağlantını kontrol edip yeniden dene.');
@@ -216,12 +211,12 @@ export default function PaylasimOlusturEkrani() {
   if (hazirlik.durum !== 'hazir') return null;
 
   /* Ön koşul yoksa fotoğraf seçtirilmiyor (web: seçtirip sonra reddetmek olurdu). */
-  if (!paylasabilirMi(hazirlik.profil)) {
+  if (!(kulupId ? kulupteYazabilirMi(hazirlik.profil) : paylasabilirMi(hazirlik.profil))) {
     return (
       <View style={s.sayfa}>
         {baslik}
         <View style={s.kutu}>
-          <Text style={[yazi.govde, s.kalin]}>{PAYLASIM_CUMLELERI['toplulukta-degil']}</Text>
+          <Text style={[yazi.govde, s.kalin]}>{PAYLASIM_CUMLELERI[kulupId ? 'kulup-profil-eksik' : 'toplulukta-degil']}</Text>
           <Text style={yazi.ikincil}>Profil görünürlüğünü şimdilik stajimvar.com'daki profilinden açabilirsin.</Text>
         </View>
       </View>
@@ -336,42 +331,9 @@ export default function PaylasimOlusturEkrani() {
                 </View>
               </View>
 
-              <View style={s.kart} accessibilityRole="radiogroup">
-                <Text style={s.kartBasligi}>Kimler görebilir?</Text>
-                {KITLELER.map((k) => {
-                  /* Üye olmayanda kapalı ama görünür: neden kapalı olduğu altta yazıyor. */
-                  const uyelikYok = k.id === 'alan-toplulugum' && !hazirlik.uyeMiyim;
-                  const secili = kitle === k.id;
-                  return (
-                    <Pressable
-                      key={k.id}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: secili, disabled: kilitli || uyelikYok }}
-                      accessibilityLabel={`${k.etiket}. ${k.aciklama}`}
-                      disabled={kilitli || uyelikYok}
-                      onPress={() => setKitle(k.id)}
-                      style={({ pressed }) => [s.kitle, secili && s.kitleSecili, (pressed || uyelikYok) && s.basili]}
-                    >
-                      <View style={[s.radyo, secili && s.radyoSecili]}>{secili ? <View style={s.radyoIc} /> : null}</View>
-                      <View style={s.esnek}>
-                        <Text style={s.kitleAdi}>{k.etiket}</Text>
-                        <Text style={s.kucuk}>{k.aciklama}</Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-                {!hazirlik.uyeMiyim ? (
-                  <>
-                    <Text style={s.kucuk}>
-                      {hazirlik.uyelik === 'hata'
-                        ? 'Grup üyeliğin okunamadı; "Alan grubum" bu yüzden kapalı. Paylaşımın bağlantılarına açılabilir.'
-                        : '"Alan grubum" alan grubuna katılınca açılıyor.'}
-                    </Text>
-                    <Pressable accessibilityRole="link" disabled={kilitli} onPress={() => router.push('/topluluklar')} style={({ pressed }) => [s.gruplar, pressed && s.basili]}>
-                      <Text style={s.gruplarMetni}>Alan grupları</Text>
-                    </Pressable>
-                  </>
-                ) : null}
+              <View style={s.gorunurluk}>
+                <Simge ad={kulupId ? 'lock' : 'users'} boyut={16} renk={renk.ikincil} />
+                <Text style={[s.gorunurlukMetni, s.esnek]}>{kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}</Text>
               </View>
             </>
           ) : null}
@@ -470,14 +432,8 @@ const s = StyleSheet.create({
     fontSize: 15, color: renk.metin, backgroundColor: renk.yuzey, textAlignVertical: 'top',
   },
   sayac: { textAlign: 'right' },
-  kitle: { minHeight: 44, flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 10, borderRadius: kose.m, borderWidth: 1, borderColor: renk.griKenar, backgroundColor: renk.yuzey },
-  kitleSecili: { borderColor: '#BEDBFF', backgroundColor: renk.vurguZemin },
-  kitleAdi: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: renk.metin },
-  radyo: { width: 18, height: 18, marginTop: 1, borderRadius: 9, borderWidth: 2, borderColor: renk.silik, alignItems: 'center', justifyContent: 'center' },
-  radyoSecili: { borderColor: renk.vurgu },
-  radyoIc: { width: 8, height: 8, borderRadius: 4, backgroundColor: renk.vurgu },
-  gruplar: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
-  gruplarMetni: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: renk.vurguKoyu, textDecorationLine: 'underline' },
+  gorunurluk: { flexDirection: 'row', alignItems: 'flex-start', gap: bosluk.s, paddingHorizontal: bosluk.xs },
+  gorunurlukMetni: { fontSize: 14, lineHeight: 20, color: renk.ikincil },
   eylemler: { flexDirection: 'row', gap: bosluk.s },
   hata: { color: '#B91C1C', fontSize: 14, fontWeight: '600' },
   basili: { opacity: 0.6 },

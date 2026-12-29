@@ -705,10 +705,16 @@ export const Header: React.FC<HeaderProps> = ({
     açıkken hiçbir sekme yanmıyordu — kullanıcı nerede olduğunu üst
     çubuktan okuyamıyordu.
   */
+  /*
+    /mesajlar da adresle çiziliyor: `activeTab` 'internships' (ya da
+    'profile') kaldığı için "İlanlar" seçili görünüyordu.
+  */
+  const mesajlardaMi = /^\/mesajlar(\/|$)/.test(bulunulanYol);
   const stajIlanlarindaMi = bulunulanYol === '/staj-ilanlari';
   const ilanlardaMi =
     stajIlanlarindaMi ||
-    (!rehberdeMi && !firsatlardaMi && !kurumsalSayfada && !sosyaldeMi && !kampustaMi && activeTab === 'internships');
+    (!mesajlardaMi &&
+      (!rehberdeMi && !firsatlardaMi && !kurumsalSayfada && !sosyaldeMi && !kampustaMi && activeTab === 'internships'));
   /*
     MASAÜSTÜ "ANA SAYFA" SEKMESİ (17 Aralık 2026, kullanıcı kararı)
 
@@ -732,7 +738,7 @@ export const Header: React.FC<HeaderProps> = ({
     activeTab değişmiyor; adres sekmeyi eziyor ki Profil ile Ağım aynı
     anda yanmasın. Alt çubukta her an tek sekme.
   */
-  const profildeMi = cvEkranindaMi || profilListesindeMi || (!rehberdeMi && !kurumsalSayfada && !agimdaMi && !kampustaMi && activeTab === 'profile');
+  const profildeMi = cvEkranindaMi || profilListesindeMi || (!mesajlardaMi && !rehberdeMi && !kurumsalSayfada && !agimdaMi && !kampustaMi && activeTab === 'profile');
 
   /*
     MESAJ DÜĞMESİ TELEFONDA SOLDA (kullanıcı isteği, 25 Eylül 2026:
@@ -771,7 +777,8 @@ export const Header: React.FC<HeaderProps> = ({
     Telefonda sol küme sayfaya göre TEK düğme taşıyor; sağda zil ve arama,
     ortada logo her sayfada aynı:
       İlanlar                 → süzgeç
-      Ağım (/agim, /baglantilar, /takip) ve /mesajlar → mesajlar
+      Ana Sayfa (28 Aralık 2026), Ağım (/agim, /baglantilar, /takip) ve
+      /mesajlar → mesajlar
       diğerleri               → boş
     Önce /cv'de Kampüs + mesaj, ilanlarda süzgeç + mesaj yan yana
     çiziliyordu. Mesajların kapısı artık Ağım (Ağım'ın kendi üst çubuğunda
@@ -795,7 +802,10 @@ export const Header: React.FC<HeaderProps> = ({
   */
   const sirketPanelindeMi = /^\/sirket(\/|$)/.test(bulunulanYol);
   const mesajKumesindeMi =
-    agimAilesi || /^\/mesajlar(\/|$)/.test(bulunulanYol) || (userRole === 'company' && sirketPanelindeMi);
+    agimAilesi ||
+    (userRole === 'student' && anaSayfadaMi) ||
+    /^\/mesajlar(\/|$)/.test(bulunulanYol) ||
+    (userRole === 'company' && sirketPanelindeMi);
   const solAksiyon: 'suzgec' | 'mesaj' | null =
     ilanlardaMi && sayfaAramasi?.onSuzgec
       ? 'suzgec'

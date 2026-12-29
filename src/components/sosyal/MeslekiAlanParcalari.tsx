@@ -1,8 +1,8 @@
 import React from 'react';
-import { ChevronDown, Clock, Compass, FileText, Link2, UserCheck, UserPlus, Users } from 'lucide-react';
+import { ChevronDown, Clock, Compass, UserCheck, UserPlus } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
+import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import {
-  alanPaylasimSayilari,
   alanUyeleri,
   iliskiliAlanlar,
   profilinMeslekiAlani,
@@ -29,8 +29,7 @@ import {
  * MESLEKİ ALAN PARÇALARI — Topluluk'un 45 alanlı görünümü (Faz C, 8 Aralık 2026)
  *
  * Her sayı veritabanından: üye = yayındaki öğrenci profili (görebildiğin
- * kadarı), paylaşım = görebildiğin yayındaki paylaşım (sunucu sayıyor),
- * ilişkili alan = 84 ilişkiden bu alana düşenler. Veri gelmezse sayı
+ * kadarı), ilişkili alan = 84 ilişkiden bu alana düşenler. Veri gelmezse sayı
  * yerine "alınamadı" yazıyor; tahmin ya da örnek sayı yok.
  */
 
@@ -43,9 +42,6 @@ export interface MeslekiAlanVerisi {
   kaynak: AlanKaynagi | null;
   iliskiler: IliskiliAlan[];
   uyeler: Map<string, AlanUyesi[]>;
-  paylasim: { toplam: number; son30: number } | null;
-  /** Sayı ayrı geliyor: "henüz okunmadı" ile "alınamadı" farklı. */
-  paylasimDurumu: AlanDurumu;
   /** İlişkili alanlar ve üyeleri okundu mu (kart onları beklemiyor). */
   iliskiHazir: boolean;
   oneriAyni: AlanUyesi[];
@@ -60,8 +56,6 @@ const BOS: MeslekiAlanVerisi = {
   kaynak: null,
   iliskiler: [],
   uyeler: new Map(),
-  paylasim: null,
-  paylasimDurumu: 'yukleniyor',
   iliskiHazir: false,
   oneriAyni: [],
   oneriIliskili: [],
@@ -76,7 +70,15 @@ const BOS: MeslekiAlanVerisi = {
  * İKİ ETKİ (22 Aralık 2026): alan bilgisi `haric`i beklemiyor, yalnız öneri
  * bekliyor. Tek etkiyken bağlantı listesi gelmeden alan kartı çizilmiyor,
  * liste değişince bütün alan verisi baştan okunuyordu.
+ *
+ * TAZELEMEDE İSKELET YOK (28 Aralık 2026): elde veri varsa (oturum belleği ya
+ * da önceki okuma) ekranda duruyor, yenisi hepsi okununca tek seferde yazılıyor.
  */
+interface AlanBellegi {
+  veri: MeslekiAlanVerisi;
+  haricAnahtari: string | null;
+}
+
 export function useMeslekiAlan(
   kullaniciId: string | null,
   bolumId: string | null | undefined,
@@ -84,32 +86,37 @@ export function useMeslekiAlan(
   /** B-2: alan seçildiğinde bölüm değişmiyor; yeniden okumak için artan sayı. */
   yenile = 0,
 ): MeslekiAlanVerisi {
-  const [veri, setVeri] = React.useState<MeslekiAlanVerisi>(BOS);
+  const [bellek] = React.useState(() => bellektenOku(kullaniciId, 'alan') as AlanBellegi | undefined);
+  const [veri, setVeri] = React.useState<MeslekiAlanVerisi>(bellek?.veri ?? BOS);
+  const sonVeri = React.useRef(veri);
+  sonVeri.current = veri;
+  /* Eldeki önerilerin girdisi; aynıysa her aday sunucuya yeniden sorulmuyor. */
+  const oneriGirdisi = React.useRef(bellek ? { uyeler: bellek.veri.uyeler, haric: bellek.haricAnahtari } : null);
   const haricAnahtari = haric ? [...haric].sort().join(',') : null;
 
   React.useEffect(() => {
     if (!kullaniciId || bolumId === undefined) return;
     let iptal = false;
+    const eskiAlan = sonVeri.current.durum === 'hazir' ? sonVeri.current.alan : undefined;
+    let biriken: Partial<MeslekiAlanVerisi> | null = eskiAlan === undefined ? null : {};
     const yaz = (yeni: Partial<MeslekiAlanVerisi>) => {
-      if (!iptal) setVeri((v) => ({ ...v, ...yeni }));
+      if (iptal) return;
+      if (biriken) biriken = { ...biriken, ...yeni };
+      else setVeri((v) => ({ ...v, ...yeni }));
     };
-    setVeri(BOS);
+    if (!biriken) setVeri(BOS);
     (async () => {
       try {
         const bulunan = await profilinMeslekiAlani(kullaniciId, bolumId);
         if (iptal) return;
         const alan = bulunan?.alan ?? null;
         if (!alan) {
-          yaz({ durum: 'hazir' });
+          setVeri({ ...BOS, durum: 'hazir' });
           return;
         }
-        /* İki kol birbirini beklemiyor: kendi alanın (kart) ve ilişkili alanlar (Keşfet, öneri). */
+        /* İki kol birbirini beklemiyor: kendi alanın (kart) ve ilişkili alanlar (Üyeler, öneri). */
         const kendiAlani = alanUyeleri([alan.id]).then((kendi) => {
-          const benimkiler = kendi.get(alan.id) ?? [];
           yaz({ durum: 'hazir', alan, kaynak: bulunan?.kaynak ?? null, uyeler: kendi });
-          void alanPaylasimSayilari(benimkiler.map((u) => u.profilId))
-            .then((paylasim) => yaz({ paylasim, paylasimDurumu: 'hazir' }))
-            .catch(() => yaz({ paylasimDurumu: 'hata' }));
           return kendi;
         });
         const iliskili = iliskiliAlanlar(alan.id).then(async (iliskiler) => ({
@@ -118,10 +125,17 @@ export function useMeslekiAlan(
         }));
         const [kendi, { iliskiler, uyeler }] = await Promise.all([kendiAlani, iliskili]);
         yaz({ iliskiler, uyeler: new Map([...uyeler, ...kendi]), iliskiHazir: true });
+        if (biriken && !iptal) {
+          const hepsi = biriken;
+          biriken = null;
+          /* Alan değiştiyse eski alanın önerisi ve sayısı kalmıyor. */
+          setVeri((v) => ({ ...(eskiAlan?.id === alan.id ? v : BOS), ...hepsi }));
+        }
       } catch {
         if (iptal) return;
         iptal = true;
-        setVeri({ ...BOS, durum: 'hata' });
+        /* Tazeleme düştüyse eldeki gerçek veri duruyor. */
+        if (eskiAlan === undefined) setVeri({ ...BOS, durum: 'hata' });
       }
     })();
     return () => {
@@ -132,8 +146,12 @@ export function useMeslekiAlan(
   const { alan, iliskiler, uyeler, iliskiHazir } = veri;
   React.useEffect(() => {
     if (!alan || !iliskiHazir || haric === null) return;
+    const girdi = oneriGirdisi.current;
+    if (girdi?.uyeler === uyeler && girdi.haric === haricAnahtari && sonVeri.current.oneriHazir) return;
     let iptal = false;
-    setVeri((v) => (v.oneriHazir ? { ...v, oneriHazir: false } : v));
+    /* Yenisi gelene kadar eldeki öneriler kalıyor; artık önerilmeyecek kişi hemen çıkıyor. */
+    const cikar = <T extends AlanUyesi>(l: T[]) => (l.some((k) => haric.has(k.profilId)) ? l.filter((k) => !haric.has(k.profilId)) : l);
+    setVeri((v) => (v.oneriHazir ? { ...v, oneriAyni: cikar(v.oneriAyni), oneriIliskili: cikar(v.oneriIliskili) } : v));
     const iliskiliAdaylar = iliskiler.flatMap((i) => (uyeler.get(i.id) ?? []).map((u) => ({ ...u, alanAdi: i.ad })));
     /* Her aday sunucu kuralına soruluyor; iki liste yan yana. */
     void Promise.all([
@@ -141,6 +159,7 @@ export function useMeslekiAlan(
       istekAtilabilenler(iliskiliAdaylar, haric, 5),
     ]).then(([oneriAyni, secilen]) => {
       if (iptal) return;
+      oneriGirdisi.current = { uyeler, haric: haricAnahtari };
       setVeri((v) => ({
         ...v,
         oneriAyni,
@@ -153,6 +172,12 @@ export function useMeslekiAlan(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alan, iliskiler, uyeler, iliskiHazir, haricAnahtari]);
+
+  /* Yarım okunan veri saklanmıyor. */
+  React.useEffect(() => {
+    if (veri === bellek?.veri || veri.durum !== 'hazir' || (veri.alan && !veri.oneriHazir)) return;
+    bellegeYaz(kullaniciId, 'alan', { veri, haricAnahtari: oneriGirdisi.current?.haric ?? null } satisfies AlanBellegi);
+  }, [kullaniciId, veri, bellek]);
 
   return veri;
 }
@@ -167,21 +192,12 @@ function gitme(onNavigate: (yol: string) => void, yol: string) {
 
 const sayiBicimi = new Intl.NumberFormat('tr-TR');
 
-const Istatistik: React.FC<{ ikon: React.ReactNode; deger: string; etiket: string }> = ({ ikon, deger, etiket }) => (
-  <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-white/70 px-3 py-2.5 ring-1 ring-blue-100">
-    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600/10 text-blue-700">
-      {ikon}
-    </span>
-    <span className="min-w-0">
-      <span className="block text-base font-extrabold leading-5 text-slate-900">{deger}</span>
-      <span className="block truncate text-[11px] font-semibold text-slate-600">{etiket}</span>
-    </span>
-  </div>
-);
-
 /**
- * Orta sütunun başı: kullanıcının mesleki alanı ve gerçek sayılar.
- * Telefonda Alanım / Keşfet bağlantıları da burada (sol menü yalnız geniş ekranda).
+ * Üyeler sayfasının telefondaki başı: kullanıcının mesleki alanı, tek satır.
+ *
+ * Sayılı kart kalktı (28 Aralık 2026, kullanıcı isteği): 390 pikselde ilk üye
+ * 677. piksele iniyordu. Üye sayısı hemen alttaki listenin başlığında, ilişkili
+ * alan sayısı ikinci bölümde yazıyor. Alanı olmayanda tamamlama kartı duruyor.
  */
 export const MeslekiAlanKarti: React.FC<{
   veri: MeslekiAlanVerisi;
@@ -194,7 +210,12 @@ export const MeslekiAlanKarti: React.FC<{
 }> = ({ veri, bolumVar, onNavigate, kullaniciId = null, bolumId = null, onAlanDegisti }) => {
   const [degistiriliyor, setDegistiriliyor] = React.useState(false);
   if (veri.durum === 'yukleniyor') {
-    return <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-blue-50/70" />;
+    /* Yalnız telefon ve tablette çiziliyor (Üyeler); boy satırın boyu, iki satıra saran adda da aynı. */
+    return (
+      <div aria-busy="true" className="flex h-11 items-center">
+        <span className="h-4 w-56 animate-pulse rounded bg-gray-200" />
+      </div>
+    );
   }
   if (veri.durum === 'hata') {
     return (
@@ -228,97 +249,72 @@ export const MeslekiAlanKarti: React.FC<{
       </section>
     );
   }
-  const uyeSayisi = veri.uyeler.get(veri.alan.id)?.length ?? 0;
+  const degistirebilir = veri.kaynak === 'secim' && Boolean(onAlanDegisti);
   return (
-    <section
-      aria-labelledby="mesleki-alan-baslik"
-      className="overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-blue-50/60 p-4 sm:p-5"
-    >
-      <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Mesleki alanın</p>
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 id="mesleki-alan-baslik" className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-          {veri.alan.ad}
-        </h2>
-        <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-bold text-white">
-          {veri.alan.ustKategoriAdi}
-        </span>
+    <div data-mesleki-alan-satiri>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <p className="min-w-0 break-words text-sm leading-5 text-slate-700">
+          Mesleki alanın: <span className="font-bold text-slate-900">{veri.alan.ad}</span>
+        </p>
+        {degistirebilir && !degistiriliyor && (
+          <button
+            type="button"
+            onClick={() => setDegistiriliyor(true)}
+            aria-label="Alanımı değiştir"
+            className={`inline-flex min-h-11 shrink-0 cursor-pointer max-sm:-mr-2 items-center rounded-xl px-2 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}
+          >
+            Değiştir
+          </button>
+        )}
       </div>
-      {veri.alan.kapsam && <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{veri.alan.kapsam}</p>}
-      {veri.kaynak === 'secim' && (
-        <div className="mt-2 space-y-2">
-          <p className="text-xs text-slate-600">
+      {degistirebilir && degistiriliyor && (
+        <div className="mb-2 space-y-2 rounded-2xl border border-gray-200 bg-white p-3">
+          <p className="text-[13px] text-slate-600">
             Bölümün ortak bir program; bu alanı sen seçtin. Değişiklik 30 günde bir yapılabilir.
-            {!degistiriliyor && onAlanDegisti && (
-              <button
-                type="button"
-                onClick={() => setDegistiriliyor(true)}
-                className={`ml-2 cursor-pointer rounded font-bold text-blue-700 underline-offset-2 hover:underline ${ODAK_HALKASI}`}
-              >
-                Alanımı değiştir
-              </button>
-            )}
           </p>
-          {degistiriliyor && onAlanDegisti && (
-            <div className="rounded-xl bg-white p-3 ring-1 ring-blue-100">
-              <MeslekiAlanSecici
-                mevcutSlug={veri.alan.slug}
-                onKaydedildi={() => {
-                  setDegistiriliyor(false);
-                  onAlanDegisti();
-                }}
-                onVazgec={() => setDegistiriliyor(false)}
-              />
-            </div>
-          )}
+          <MeslekiAlanSecici
+            mevcutSlug={veri.alan.slug}
+            onKaydedildi={() => {
+              setDegistiriliyor(false);
+              onAlanDegisti?.();
+            }}
+            onVazgec={() => setDegistiriliyor(false)}
+          />
         </div>
       )}
-      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <Istatistik ikon={<Users className="h-4 w-4" />} deger={sayiBicimi.format(uyeSayisi)} etiket="öğrenci (yayında profil)" />
-        <Istatistik
-          ikon={<FileText className="h-4 w-4" />}
-          deger={veri.paylasim ? sayiBicimi.format(veri.paylasim.toplam) : veri.paylasimDurumu === 'yukleniyor' ? '…' : '—'}
-          etiket={
-            veri.paylasim
-              ? `paylaşım · son 30 gün ${sayiBicimi.format(veri.paylasim.son30)}`
-              : veri.paylasimDurumu === 'yukleniyor'
-                ? 'paylaşım'
-                : 'paylaşım sayısı alınamadı'
-          }
-        />
-        <Istatistik ikon={<Link2 className="h-4 w-4" />} deger={veri.iliskiHazir ? sayiBicimi.format(veri.iliskiler.length) : '…'} etiket="ilişkili alan" />
-      </div>
-      <div className="mt-3 flex gap-2 lg:hidden">
-        <a
-          href="/agim/alanim"
-          onClick={gitme(onNavigate, '/agim/alanim')}
-          className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-blue-200 bg-white px-3 text-sm font-bold text-blue-700 ${ODAK_HALKASI}`}
-        >
-          Alanım
-        </a>
-        <a
-          href="/agim/kesfet"
-          onClick={gitme(onNavigate, '/agim/kesfet')}
-          className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-blue-200 bg-white px-3 text-sm font-bold text-blue-700 ${ODAK_HALKASI}`}
-        >
-          Keşfet
-        </a>
-      </div>
-    </section>
+    </div>
   );
 };
 
-/** Alanım: alanındaki yayındaki öğrenciler (tamamı). */
+/** Kişi listesi okunurken; ekran boyu, alt bilgi görünüp geri itilmesin. */
+const ListeIskeleti: React.FC = () => (
+  <div aria-busy="true" className="min-h-dvh">
+    <div className="rounded-2xl border border-gray-200 bg-white p-4">
+      <span className="block h-5 w-44 animate-pulse rounded bg-gray-100" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span key={i} className="mt-3 flex items-center gap-3">
+          <span className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-gray-100" />
+          <span className="h-4 w-40 animate-pulse rounded bg-gray-100" />
+        </span>
+      ))}
+    </div>
+  </div>
+);
+
+/** Üyeler sayfasının ilk bölümü: alanındaki yayındaki öğrenciler (tamamı). */
 export const AlanimUyeleri: React.FC<{ veri: MeslekiAlanVerisi; benId: string; onNavigate: (yol: string) => void }> = ({
   veri,
   benId,
   onNavigate,
 }) => {
+  /* Aşağı itecek bir şey yok: liste gelene kadar altına başka bölüm çizilmiyor. */
+  if (veri.durum === 'yukleniyor') return <ListeIskeleti />;
   if (veri.durum !== 'hazir' || !veri.alan) return null;
   const uyeler = (veri.uyeler.get(veri.alan.id) ?? []).filter((u) => u.profilId !== benId);
   return (
     <section aria-labelledby="alanim-uyeler" className="rounded-2xl border border-gray-200 bg-white p-4">
       <h2 id="alanim-uyeler" className="text-sm font-extrabold text-gray-900">
-        Alanındaki öğrenciler
+        Alanındaki üyeler
         <span className="ml-1.5 font-semibold text-gray-500">{sayiBicimi.format(uyeler.length)}</span>
       </h2>
       {uyeler.length === 0 ? (
@@ -381,11 +377,11 @@ const KesfetBaglantiDugmesi: React.FC<{ bakanId: string; hedefId: string; onNavi
     }
   };
 
-  const ETIKET = 'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold';
+  const ETIKET = 'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-bold';
   if (durum === 'yukleniyor') {
-    return <span aria-hidden className="h-9 w-24 shrink-0 animate-pulse rounded-full bg-gray-100" />;
+    return <span aria-hidden className="h-11 w-24 shrink-0 animate-pulse rounded-full bg-gray-100" />;
   }
-  if (durum === 'hata') return <span className="shrink-0 text-xs text-gray-500">Durum alınamadı</span>;
+  if (durum === 'hata') return <span className="shrink-0 text-[13px] text-gray-500">Durum alınamadı</span>;
   const d = bilgi?.durum ?? 'yok';
   if (d === 'kabul') {
     return (
@@ -414,9 +410,9 @@ const KesfetBaglantiDugmesi: React.FC<{ bakanId: string; hedefId: string; onNavi
       </a>
     );
   }
-  if (d === 'red') return <span className="shrink-0 text-xs text-gray-500">Şu an istek gönderilemiyor</span>;
+  if (d === 'red') return <span className="shrink-0 text-[13px] text-gray-500">Şu an istek gönderilemiyor</span>;
   if (engel && engel !== 'yok') {
-    return <span className="max-w-[9rem] shrink-0 text-right text-xs text-gray-500">Bağlantı isteği şu an kapalı</span>;
+    return <span className="max-w-[9rem] shrink-0 text-right text-[13px] text-gray-500">Bağlantı isteği şu an kapalı</span>;
   }
   return (
     <span className="flex shrink-0 flex-col items-end gap-0.5">
@@ -430,7 +426,7 @@ const KesfetBaglantiDugmesi: React.FC<{ bakanId: string; hedefId: string; onNavi
         {islemde ? 'Gönderiliyor…' : 'Bağlan'}
       </button>
       {hata && (
-        <span role="alert" className="max-w-[10rem] text-right text-[11px] font-semibold text-rose-700">
+        <span role="alert" className="max-w-[10rem] text-right text-[13px] font-semibold text-rose-700">
           {hata}
         </span>
       )}
@@ -448,11 +444,11 @@ const KesfetKisiSatiri: React.FC<{ kisi: AlanUyesi; bakanId: string; onNavigate:
   const ikinci = [kisi.bolumEtiketi, kisi.sehir].filter(Boolean).join(' · ');
   return (
     <li className="flex items-center gap-3 py-2">
-      <a href={yol} onClick={gitme(onNavigate, yol)} className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl ${ODAK_HALKASI}`}>
+      <a href={yol} onClick={gitme(onNavigate, yol)} className={`flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl ${ODAK_HALKASI}`}>
         <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-10 w-10 shrink-0 rounded-full text-sm" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-bold text-slate-900">{ad}</span>
-          <span className="block truncate text-xs text-slate-500">{ikinci || `@${kisi.kullaniciAdi}`}</span>
+          <span className="block truncate text-[13px] text-slate-500">{ikinci || `@${kisi.kullaniciAdi}`}</span>
         </span>
       </a>
       {kisi.profilId !== bakanId && <KesfetBaglantiDugmesi bakanId={bakanId} hedefId={kisi.profilId} onNavigate={onNavigate} />}
@@ -463,7 +459,9 @@ const KesfetKisiSatiri: React.FC<{ kisi: AlanUyesi; bakanId: string; onNavigate:
 const ILK_GOSTERILEN = 3;
 
 /**
- * KEŞFET — 84 ilişkiden bu alana düşen ilişkili alanlar (gerçek kayıtlar).
+ * İLGİLİ ALANLARDAN ÜYELER — 84 ilişkiden bu alana düşenler (gerçek kayıtlar).
+ * Üyeler sayfasının ikinci bölümü; ayrı bir Keşfet sayfasıydı, kullanıcı
+ * ikisini ayırt edemedi (28 Aralık 2026).
  *
  * Öğrencisi olan alanlar önce (öğrenci sayısına göre), kartlarda
  * öğrenciler ve bağlantı düğmesi. Öğrencisi olmayan alanlar en altta sade
@@ -476,7 +474,10 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
   onNavigate,
 }) => {
   const [acik, setAcik] = React.useState<Set<string>>(new Set());
-  if (veri.durum !== 'hazir' || !veri.alan || !veri.iliskiHazir) return null;
+  if (veri.durum === 'yukleniyor' || (veri.durum === 'hazir' && veri.alan && !veri.iliskiHazir)) {
+    return <div className="px-4 sm:px-0"><ListeIskeleti /></div>;
+  }
+  if (veri.durum !== 'hazir' || !veri.alan) return null;
   const benimAlan = veri.alan;
   const uyeleri = (id: string) => (veri.uyeler.get(id) ?? []).filter((u) => u.profilId !== benId);
   const dolu = veri.iliskiler
@@ -488,7 +489,7 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
       <div className="px-4 sm:px-0">
         <h2 id="kesfet-baslik" className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
           <Compass aria-hidden className="h-5 w-5 text-blue-600" />
-          İlişkili alanlar
+          İlgili alanlardan üyeler
         </h2>
         <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
           {benimAlan.ad} ile birlikte çalışan {sayiBicimi.format(veri.iliskiler.length)} alan
@@ -511,17 +512,17 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
               <li key={i.id} className="flex flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-blue-700">{i.ustKategoriAdi}</p>
+                    <p className="text-[13px] font-bold uppercase tracking-wide text-blue-700">{i.ustKategoriAdi}</p>
                     <h3 className="mt-0.5 text-base font-extrabold leading-snug text-slate-900">{i.ad}</h3>
                   </div>
-                  <span className="shrink-0 rounded-full bg-slate-900 px-2.5 py-1 text-xs font-bold text-white">
+                  <span className="shrink-0 rounded-full bg-slate-900 px-2.5 py-1 text-[13px] font-bold text-white">
                     {sayiBicimi.format(uyeler.length)} öğrenci
                   </span>
                 </div>
                 <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Neden ilişkili</p>
+                  <p className="text-[13px] font-bold uppercase tracking-wide text-slate-500">Neden ilişkili</p>
                   <p className="mt-0.5 text-sm leading-relaxed text-slate-800">{i.gerekce}.</p>
-                  <p className="mt-0.5 text-xs text-slate-600">
+                  <p className="mt-0.5 text-[13px] text-slate-600">
                     {benimAlan.ad} ile {i.ad} bu noktada kesişir.
                   </p>
                 </div>
@@ -561,7 +562,7 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
             {bos.map((i) => (
               <li key={i.id} className="min-w-0">
                 <span className="block text-sm font-semibold text-slate-700">{i.ad}</span>
-                <span className="block text-xs text-slate-500">{i.gerekce}</span>
+                <span className="block text-[13px] text-slate-500">{i.gerekce}</span>
               </li>
             ))}
           </ul>
@@ -576,15 +577,17 @@ export const IliskiliAlanlarKesfi: React.FC<{ veri: MeslekiAlanVerisi; benId: st
  * TANIŞABİLECEĞİN KİŞİLER (19 Aralık 2026, kullanıcı isteği). Geniş ekranda
  * sağ sütunun ilk kartı: önce alanından, sonra ilişkili alanlardan bağlantı
  * isteği atılabilecek kişiler (sunucu kuralı `baglanti_engeli`, B-3:
- * aynı sektör ya da aynı/ilişkili mesleki alan). "Tümünü gör" Keşfet'e gidiyor.
+ * aynı sektör ya da aynı/ilişkili mesleki alan). "Tümünü gör" Üyeler'e gidiyor.
  *
  *   · AD: "Tanıyor olabileceğin" değil — bu kişileri tanıdığın bilinmiyor,
  *     liste alana göre. "Tanışabileceğin" bunu dürüstçe söylüyor.
- *   · Her satırda "Bağlantı kur" düğmesi (baglantiKur); gönderilince satır
+ *   · 28 Aralık 2026 (kullanıcı tasarımı): dört kişi, düğme "Bağlan". Sütun
+ *     yapışkan ve üstünde haftanın sorusu var; kısa ekranda alta taşmasın.
+ *   · Her satırda bağlantı düğmesi (baglantiKur); gönderilince satır
  *     "İstek gönderildi" olur. Sunucu reddederse cümlesi satırda.
- *   · Boşken de çiziliyor: Keşfet'in tek kapısı; uydurma kişi yok.
+ *   · Boşken de çiziliyor: Üyeler'in kapısı; uydurma kişi yok.
  */
-export const TANIYOR_OLABILECEGIN_SINIRI = 5;
+export const TANIYOR_OLABILECEGIN_SINIRI = 4;
 const PROFILDE_ONERI_SINIRI = 3;
 
 type OneriKisisi = AlanUyesi & { altSatir: string };
@@ -630,14 +633,14 @@ const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol
     <li className="py-1.5">
       <div className="flex items-center gap-3">
         <a href={yol} onClick={gitme(onNavigate, yol)} className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl ${ODAK_HALKASI}`}>
-          <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-10 w-10 shrink-0 rounded-full text-sm" />
+          <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-11 w-11 shrink-0 rounded-full text-sm" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold text-gray-900">{ad}</span>
-            <span className="block truncate text-xs text-gray-600">{kisi.altSatir}</span>
+            <span className="block truncate text-[13px] text-gray-600">{kisi.altSatir}</span>
           </span>
         </a>
         {durum === 'gonderildi' ? (
-          <span className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-gray-100 px-3 text-xs font-bold text-gray-600">
+          <span className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-gray-100 px-3 text-[13px] font-bold text-gray-600">
             <Clock aria-hidden className="h-3.5 w-3.5" /> İstek gönderildi
           </span>
         ) : (
@@ -646,14 +649,14 @@ const OneriSatiri: React.FC<{ kisi: OneriKisisi; benId: string; onNavigate: (yol
             onClick={() => void gonder()}
             disabled={durum === 'gonderiliyor'}
             aria-label={`${ad} ile bağlantı kur`}
-            className={`inline-flex ${profilde ? 'min-h-11' : 'min-h-9'} shrink-0 cursor-pointer items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
+            className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full border bg-blue-50 ${profilde ? 'border-blue-200 px-3 text-xs' : 'border-blue-50 px-4 text-sm'} font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-60 ${RENK_GECISI} ${ODAK_HALKASI}`}
           >
-            <UserPlus aria-hidden className="h-3.5 w-3.5" />
-            {durum === 'gonderiliyor' ? 'Gönderiliyor…' : profilde ? 'Bağlan' : 'Bağlantı kur'}
+            {profilde && <UserPlus aria-hidden className="h-3.5 w-3.5" />}
+            {durum === 'gonderiliyor' ? 'Gönderiliyor…' : 'Bağlan'}
           </button>
         )}
       </div>
-      {hataMetni && <p role="alert" className="mt-1 pl-[52px] text-xs text-rose-700">{hataMetni}</p>}
+      {hataMetni && <p role="alert" className="mt-1 pl-14 text-[13px] text-rose-700">{hataMetni}</p>}
     </li>
   );
 };
@@ -665,11 +668,12 @@ export const TaniyorOlabilecegin: React.FC<{
   /**
    * Kendi profilinde sağ sütunun son kutusu (28 Aralık 2026): en çok üç
    * kişi, ölçüler o sütunun kartlarıyla aynı. Kimse yoksa ya da henüz
-   * bilinmiyorsa kutu yok: profil Keşfet'in kapısı değil.
+   * bilinmiyorsa kutu yok: profil Üyeler'in kapısı değil.
    */
   profilde?: boolean;
 }> = ({ veri, benId, onNavigate, profilde = false }) => {
-  if (veri.durum !== 'hazir' || !veri.alan) return null;
+  const okunuyor = veri.durum === 'yukleniyor';
+  if (okunuyor ? profilde : veri.durum !== 'hazir' || !veri.alan) return null;
   const kisiler = oneriKisileri(veri).slice(0, profilde ? PROFILDE_ONERI_SINIRI : TANIYOR_OLABILECEGIN_SINIRI);
   if (profilde && kisiler.length === 0) return null;
   return (
@@ -677,33 +681,40 @@ export const TaniyorOlabilecegin: React.FC<{
       className={profilde ? 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm' : 'rounded-2xl border border-gray-200 bg-white p-4'}
       aria-labelledby="tanisabilecegin"
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className={`flex justify-between gap-2 ${profilde ? 'items-start' : 'items-center'}`}>
         <div className="min-w-0">
-          <h2 id="tanisabilecegin" className={`${profilde ? 'text-lg' : 'text-sm'} font-extrabold text-gray-900`}>
+          <h2 id="tanisabilecegin" className={`${profilde ? 'text-lg' : 'text-[17px]'} font-extrabold text-gray-900`}>
             {profilde ? 'Tanıyor olabileceğin kişiler' : 'Tanışabileceğin kişiler'}
           </h2>
-          <p className="mt-0.5 text-xs text-gray-500">Alanından ve ilişkili alanlardan</p>
+          {profilde && <p className="mt-0.5 text-xs text-gray-500">Alanından ve ilişkili alanlardan</p>}
         </div>
         <a
-          href="/agim/kesfet"
-          onClick={gitme(onNavigate, '/agim/kesfet')}
-          className={`inline-flex ${profilde ? 'min-h-11' : 'min-h-9'} shrink-0 items-center text-xs font-bold text-blue-700 hover:text-blue-800`}
+          href="/agim/alanim"
+          onClick={gitme(onNavigate, '/agim/alanim')}
+          className={`inline-flex min-h-11 shrink-0 items-center ${profilde ? 'text-xs' : 'text-sm'} font-bold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}
         >
-          Tümünü gör
+          {profilde ? 'Tümünü gör' : 'Tümü'}
         </a>
       </div>
       {kisiler.length > 0 ? (
-        <ul className="mt-2 divide-y divide-gray-100">
+        <ul className={profilde ? 'mt-2 divide-y divide-gray-100' : 'mt-1'}>
           {kisiler.map((k) => (
             <OneriSatiri key={k.profilId} kisi={k} benId={benId} onNavigate={onNavigate} profilde={profilde} />
           ))}
         </ul>
       ) : !veri.oneriHazir ? (
         /* Sorgu sürerken "kimse yok" denmiyor. */
-        <div aria-busy="true" className="mt-2 h-40 animate-pulse rounded-xl bg-gray-100" />
+        <ul aria-busy="true" className="mt-1">
+          {Array.from({ length: TANIYOR_OLABILECEGIN_SINIRI }, (_, i) => (
+            <li key={i} aria-hidden className="flex items-center gap-3 py-1.5">
+              <span className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-gray-100" />
+              <span className="h-4 w-28 animate-pulse rounded bg-gray-100" />
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="mt-2 text-xs leading-relaxed text-gray-600">
-          Şu an bağlantı isteği gönderebileceğin yeni kişi yok. İlişkili alanlara Keşfet’ten bakabilirsin.
+        <p className="mt-2 text-sm leading-relaxed text-gray-600">
+          Şu an bağlantı isteği gönderebileceğin yeni kişi yok. İlgili alanlardaki üyelere “Tümü”nden bakabilirsin.
         </p>
       )}
     </section>
@@ -729,7 +740,8 @@ const OneriKarti: React.FC<{
       <a href={yol} onClick={gitme(onNavigate, yol)} className={`flex w-full min-w-0 flex-col items-center rounded-xl ${ODAK_HALKASI}`}>
         <ProfilFotografi ad={ad} yol={kisi.avatarYolu} className="h-28 w-28 shrink-0 rounded-full text-3xl" />
         <span className="mt-3 block h-5 w-full truncate text-sm font-bold leading-5 text-gray-900">{ad}</span>
-        <span className="block h-4 w-full truncate text-xs leading-4 text-gray-600">{kisi.altSatir}</span>
+        {/* Uzun alan adı iki satıra kadar okunuyor; yer hep iki satır, düğmeler aynı hizada. */}
+        <span className="line-clamp-2 h-9 w-full break-words text-[13px] leading-[18px] text-gray-600">{kisi.altSatir}</span>
       </a>
       {durum === 'gonderildi' ? (
         <span className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gray-100 text-sm font-bold text-gray-600">
@@ -758,7 +770,7 @@ const OneriKarti: React.FC<{
  * İki gönderi arasında yana kaydırılan profil kartları; kaydırmayı kullanıcı
  * özellikle istedi. Kişiler ve kural sağ sütundaki kartla aynı (en çok 5 + 5).
  * İskelet gerçek kartın ölçüsünde: öneri gelince alttaki gönderi kaymıyor.
- * Önerilecek kimse yoksa şerit hiç çizilmiyor; Keşfet üstteki alan kartında.
+ * Önerilecek kimse yoksa şerit hiç çizilmiyor; Üyeler menüde duruyor.
  */
 export const OneriSeridi: React.FC<{
   veri: MeslekiAlanVerisi;
@@ -779,8 +791,8 @@ export const OneriSeridi: React.FC<{
           Tanışabileceğin kişiler
         </h2>
         <a
-          href="/agim/kesfet"
-          onClick={gitme(onNavigate, '/agim/kesfet')}
+          href="/agim/alanim"
+          onClick={gitme(onNavigate, '/agim/alanim')}
           className={`inline-flex min-h-11 shrink-0 items-center rounded-lg text-sm font-bold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}
         >
           Tümünü gör
@@ -794,7 +806,7 @@ export const OneriSeridi: React.FC<{
           ? [0, 1, 2].map((i) => (
               <li key={i} aria-hidden className={`${SERIT_KARTI} animate-pulse`}>
                 <span className="h-28 w-28 rounded-full bg-gray-100" />
-                <span className="mt-3 h-9 w-28 rounded bg-gray-100" />
+                <span className="mt-3 h-14 w-28 rounded bg-gray-100" />
                 <span className="mt-3 h-11 w-full rounded-xl bg-gray-100" />
               </li>
             ))

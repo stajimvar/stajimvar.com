@@ -1,41 +1,25 @@
 import React from 'react';
 import { firsatAramaEslesiyor } from '../lib/firsat-aramasi.mjs';
 import {
-  ArrowRight,
   ArrowUpDown,
   Bookmark,
-  Briefcase,
-  Building2,
   CalendarDays,
-  CheckCircle2,
   ChevronDown,
-  Clock,
   Globe2,
-  GraduationCap,
-  LayoutGrid,
-  Layers,
   MapPin,
   Search,
   SlidersHorizontal,
   Sparkles,
-  Tag,
-  Trophy,
   X,
-  Zap,
 } from 'lucide-react';
 import type { StudentProfile } from '../types';
 import { ListingLogo } from './ListingLogo';
 import { FiltreBlogu, SecenekSatiri } from '../ui';
-import { KonuSeridi } from './KonuSeridi';
-import { donukKure, kureDokunusu } from '../lib/kure-donusu.mjs';
 import { SAYFA_GENISLIGI } from '../lib/duzen';
 import {
   LISTE_BASLIGI,
   LISTE_BASLIGI_NOTU,
   LISTE_BASLIGI_YAZISI,
-  LISTE_BLOGU,
-  SERIT,
-  YUZEY,
 } from '../ui/tokens';
 import { ODAK_HALKASI } from '../lib/renk-token';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
@@ -48,8 +32,8 @@ import {
 } from '../lib/opportunities';
 import {
   aktifFirsatSuzgecleri,
+  daysUntilDeadline,
   opportunityReviewLabel,
-  opportunityTypeLabel,
   readOpportunityFilters,
   serializeOpportunityFilters,
   BOS_FIRSAT_SUZGECI,
@@ -68,8 +52,9 @@ import {
   personalizationReadyCount,
   sehirSartliSayisi,
 } from '../lib/firsat-degerlendirme.mjs';
-import { kisaTarihMetni } from '../lib/tarih.mjs';
-import { oneCikanFirsatlar } from '../lib/one-cikan-firsatlar.mjs';
+import { kisaTarihMetni, tarihMetni } from '../lib/tarih.mjs';
+import { SON_GUNLER, firsatGruplari } from '../lib/firsat-gruplari.mjs';
+import { KALAN_GUN_PENCERESI } from '../lib/ilan-kart-etiketleri.mjs';
 
 /**
  * Fırsatlar — burs, öğrenci programı, yarışma ve kariyer etkinliği.
@@ -140,26 +125,7 @@ const ROTA_BASLIGI: Record<string, string> = {
   '/kaydedilen-firsatlar': 'Kaydettiğin fırsatlar',
 };
 
-/*
-  KATEGORİ → İKON
-
-  Şerit rehberdekiyle aynı bileşen (KonuSeridi); değişen tek şey ikon
-  haritası ve sayının yanındaki ad. Anahtarlar `FIRSAT_KATEGORILERI`.
-*/
-const KATEGORI_IKONLARI: Record<string, React.ComponentType<{ className?: string }>> = {
-  burslar: GraduationCap,
-  programlar: Briefcase,
-  yarismalar: Trophy,
-  'kariyer-etkinlikleri': CalendarDays,
-};
-
-/*
-  YENİ TASARIM (kullanıcının mobil tasarımı, 17 Aralık 2026)
-
-  Haplarda ve üst karttaki kısayollarda kısa adlar; kartın sol üstündeki
-  rozette tekil ad ve kategori rengi. Kategori haritası yine tek yerde
-  (lib/firsat-kategori); burası yalnız görünüm.
-*/
+/* Süzgeçte ve başlıkta kısa adlar, sayının yanında tekil ad. Harita tek yerde: lib/firsat-kategori. */
 const KATEGORI_KISA_ADLARI: Record<string, string> = {
   burslar: 'Burslar',
   programlar: 'Programlar',
@@ -168,17 +134,28 @@ const KATEGORI_KISA_ADLARI: Record<string, string> = {
 };
 
 const KATEGORI_TEKIL_ADLARI: Record<string, string> = {
-  burslar: 'Burs',
-  programlar: 'Program',
-  yarismalar: 'Yarışma',
-  'kariyer-etkinlikleri': 'Etkinlik',
+  burslar: 'burs',
+  programlar: 'program',
+  yarismalar: 'yarışma',
+  'kariyer-etkinlikleri': 'etkinlik',
 };
 
-const KATEGORI_RENKLERI: Record<string, { rozet: string; ton: string }> = {
-  burslar: { rozet: 'bg-violet-100 text-violet-700', ton: 'to-violet-50' },
-  programlar: { rozet: 'bg-blue-100 text-blue-700', ton: 'to-blue-50' },
-  yarismalar: { rozet: 'bg-amber-100 text-amber-800', ton: 'to-amber-50' },
-  'kariyer-etkinlikleri': { rozet: 'bg-emerald-100 text-emerald-700', ton: 'to-emerald-50' },
+/*
+  ADRESTEKİ SEÇİM ROTANIN VARSAYILANINI EZİYOR (28 Aralık 2026)
+
+  Tür seçimi sol panele taşınınca /burslar'da "Programlar" bir tık oldu ve
+  adres `/burslar?kategori=programlar` diye yazılıyor. Rota varsayılanı
+  sonra geldiği için yenileyince ya da fırsattan geri dönünce seçim
+  sessizce Burslar'a dönüyordu. Tür değiştiyse rotanın KYK süzgeci de
+  düşüyor; yoksa Programlar boş görünürdü.
+*/
+const baslangicSuzgeci = (path: string, arama: string) => {
+  const okunan = readOpportunityFilters(arama);
+  const rota = ROTA_BASLANGICI[path] ?? {};
+  const secilen = Object.fromEntries(Object.entries(okunan).filter(([, v]) => Boolean(v)));
+  const sonuc = { ...BOS_FIRSAT_SUZGECI, ...rota, ...secilen } as typeof BOS_FIRSAT_SUZGECI;
+  if (okunan.kategori && rota.kategori && okunan.kategori !== rota.kategori) sonuc.kaynak = okunan.kaynak;
+  return sonuc;
 };
 
 /*
@@ -276,11 +253,7 @@ export const OpportunitiesPage: React.FC<{
   const kisiselSuzgecsiz = (f: Suzgec): Suzgec =>
     saltOkunur ? { ...f, banaUygun: false, kaydedilen: false } : f;
   const [filters, setFilters] = React.useState<Suzgec>(() =>
-    kisiselSuzgecsiz({
-      ...BOS_FIRSAT_SUZGECI,
-      ...readOpportunityFilters(window.location.search),
-      ...(ROTA_BASLANGICI[path] ?? {}),
-    }),
+    kisiselSuzgecsiz(baslangicSuzgeci(path, window.location.search)),
   );
 
   /*
@@ -438,7 +411,7 @@ export const OpportunitiesPage: React.FC<{
   */
   const modVar = React.useMemo(() => taban.some((item) => Boolean(item.eventMode)), [taban]);
 
-  /* Kategori dışındaki bütün süzgeçler. Şerit sayıları bunun üstünde. */
+  /* Kategori dışındaki bütün süzgeçler. Tür sayıları bunun üstünde. */
   const kategoriDisiSuzgec = React.useCallback(
     (item: Opportunity) => {
       if (filters.kaydedilen && !saved.includes(item.id)) return false;
@@ -477,27 +450,13 @@ export const OpportunitiesPage: React.FC<{
     [filters, saved, student]
   );
 
-  /*
-    DAİRE DÖNÜŞÜ — SÜZGEÇTEN AYRI DURUM
-
-    Seçili daireye tekrar dokununca daire dönüp sayısını gösteriyor;
-    süzgeç değişmiyor. Durum süzgeç imzasıyla saklanıyor: süzgeç
-    değişince eski dönüş görünmüyor (lib/kure-donusu.mjs). Sayı zaten
-    dairenin altında yazan gerçek sayı; bütün kayıtlar tek istekte geliyor.
-  */
-  const suzgecImzasi = JSON.stringify(filters);
-  const [daireDurumu, setDaireDurumu] = React.useState<{ anahtar: string; imza: string } | null>(null);
-  const donukDaire = donukKure(daireDurumu, suzgecImzasi);
-  const daireCevir = (id: string) =>
-    setDaireDurumu((durum) => kureDokunusu(durum, { anahtar: id, secili: true, imza: suzgecImzasi }).durum);
-
   const sayimTabani = React.useMemo(
     () => taban.filter(kategoriDisiSuzgec),
     [taban, kategoriDisiSuzgec]
   );
 
   /*
-    ŞERİT SAYILARI GERÇEK VE LİSTEYLE AYNI TABANDAN
+    TÜR SAYILARI GERÇEK VE LİSTEYLE AYNI TABANDAN
 
     Sayının tıklanınca tutmadığı bir süzgeç, kullanıcıya olmayan içerik
     vaat eder; bu projede aynı hata bir kez sayaç/liste arasında
@@ -505,7 +464,8 @@ export const OpportunitiesPage: React.FC<{
     süzgeçler uygulanmış hâli.
 
     Kaydı olmayan kategori ÇİZİLMİYOR — tıklayınca boş sonuç veren bir
-    daire, az seçenek görmekten daha çok güven kaybettiriyor.
+    seçenek, az seçenek görmekten daha çok güven kaybettiriyor. Seçili olan
+    hep çiziliyor: yoksa listeyi neyin boşalttığı panelde görünmezdi.
   */
   const kategoriSayimlari = React.useMemo(() => {
     const sayim: Record<string, number> = {};
@@ -516,16 +476,16 @@ export const OpportunitiesPage: React.FC<{
     return sayim;
   }, [sayimTabani]);
 
-  const seritKategorileri = React.useMemo(
+  const turSecenekleri = React.useMemo(
     () =>
       (FIRSAT_KATEGORILERI as string[])
         .map((id) => ({
           id,
-          etiket: KATEGORI_ETIKETLERI[id] as string,
+          etiket: KATEGORI_KISA_ADLARI[id] ?? (KATEGORI_ETIKETLERI[id] as string),
           adet: kategoriSayimlari[id] ?? 0,
         }))
-        .filter((kategori) => kategori.adet > 0),
-    [kategoriSayimlari]
+        .filter((kategori) => kategori.adet > 0 || kategori.id === filters.kategori),
+    [kategoriSayimlari, filters.kategori]
   );
 
   /* Kaynak süzgecinin sayıları da gerçek: Burslar kategorisinin içinden. */
@@ -567,41 +527,6 @@ export const OpportunitiesPage: React.FC<{
     student,
   ]);
 
-  /*
-    SAĞ SÜTUN SAYAÇLARI — EKRANDAKİ LİSTEDEN TÜRÜYOR
-
-    Kaynak `filtered`: kullanıcı bir süzgeç açtığında sayılar gördüğü
-    listeyi anlatıyor, arkadaki katalogu değil. İlanlar'daki kural aynı
-    (MatchedInternshipsView, sağ sütun). İkinci bir sorgu atılmıyor —
-    sayı zaten yüklü olan diziden çıkıyor, ayrı bir sorgu liste ile
-    sayacın ayrışabileceği ikinci bir gerçek üretirdi.
-
-    Fırsat sayısı için ek bir "açık mı" denetimi YOK, çünkü gerekmiyor:
-    ana liste sorgusu zaten yayında VE son başvurusu geçmemiş kayıtları
-    getiriyor (lib/opportunities.ts · fetchOpportunities). Arşiv açıkken
-    şerit hiç çizilmiyor; orada "Açık fırsat" yazmak, süresi dolmuş
-    kayıtları açık göstermek olurdu.
-
-    ÜLKE YALNIZCA BİLİNENLERDEN: `countries` kayıtların bir kısmında boş.
-    Boş alan ne "Türkiye" sayılıyor ne de bir ülke olarak sayılıyor —
-    sayı ülkesi YAZAN kayıtlardan türüyor, eksik veri tahmin edilmiyor.
-    Ayrıştırma küçük harfe indirgenerek yapılıyor: aynı ülkenin iki farklı
-    yazımı tek ülke.
-  */
-  const sayaclar = React.useMemo(() => {
-    const kurumlar = new Set<string>();
-    const ulkeler = new Set<string>();
-    for (const item of filtered) {
-      const kurum = kucult(item.organizationName).trim();
-      if (kurum) kurumlar.add(kurum);
-      for (const ham of item.countries) {
-        const ulke = kucult(ham).trim();
-        if (ulke) ulkeler.add(ulke);
-      }
-    }
-    return { firsat: filtered.length, kurum: kurumlar.size, ulke: ulkeler.size };
-  }, [filtered]);
-
   const aktifSuzgecler = React.useMemo(
     () => aktifFirsatSuzgecleri(filters) as { id: string; etiket: string }[],
     [filters]
@@ -621,38 +546,30 @@ export const OpportunitiesPage: React.FC<{
   const suzgecAc = React.useCallback(() => setPanelAcik(true), []);
   const listeDaraldi = aktifSuzgecSayisi > 0;
 
-  /*
-    KATALOG SAYILARI — ÜST KARTTAKİ KISAYOLLAR
-
-    Açık kataloğun kategori dağılımı (süzgeçten bağımsız): sayaç "bu sitede
-    kaç burs var" sorusunu cevaplıyor. Kaydı olmayan kategori ne kısayolda
-    ne sayıda çiziliyor — tıklayınca boş liste veren bir düğme güven
-    kaybettiriyor (şeritteki kuralın aynısı).
-  */
-  const katalogKategorileri = React.useMemo(() => {
-    const sayim: Record<string, number> = {};
-    for (const item of items) {
-      const kategori = firsatKategorisi(item.opportunityType);
-      sayim[kategori] = (sayim[kategori] || 0) + 1;
-    }
-    return (FIRSAT_KATEGORILERI as string[])
-      .map((id) => ({ id, adet: sayim[id] ?? 0 }))
-      .filter((kategori) => kategori.adet > 0);
-  }, [items]);
-
-  /*
-    ÖNE ÇIKANLAR EKRANDAKİ LİSTEDEN
-
-    Şerit `filtered` üstünden seçiliyor: Burslar seçiliyken şeritte yarışma
-    durmuyor. Arama yazılıyken ve arşivde şerit yok — orada kullanıcı belirli
-    bir şey arıyor. Seçim kuralı lib/one-cikan-firsatlar.
-  */
-  const oneCikanlar = React.useMemo(
-    () => (filters.query || filters.arsiv ? [] : (oneCikanFirsatlar(filtered) as Opportunity[])),
-    [filtered, filters.query, filters.arsiv],
+  /* Seçilmiş sıra ve arşiv düz liste; gruplama yalnız varsayılan sırada (lib/firsat-gruplari). */
+  const gruplar = React.useMemo(
+    () =>
+      filters.siralama || filters.arsiv
+        ? [{ id: 'hepsi', baslik: '', items: filtered }]
+        : firsatGruplari(filtered),
+    [filtered, filters.siralama, filters.arsiv],
   );
-  const listeyeKaydir = () =>
-    document.getElementById('firsat-listesi')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  /*
+    BAŞLIK EKRANDAKİ TÜRÜ SÖYLÜYOR: rotanın kendi türü açıkken rotanın
+    başlığı (KYK, yurt dışı…), panelden başka tür seçildiyse o tür. Belge
+    başlığı rotada kalıyor.
+  */
+  const rotaTuru = ROTA_BASLANGICI[path]?.kategori ?? '';
+  const baslik =
+    filters.kategori && filters.kategori !== rotaTuru
+      ? KATEGORI_KISA_ADLARI[filters.kategori]
+      : rotaTuru && !filters.kategori
+        ? 'Bütün fırsatlar'
+        : ROTA_BASLIGI[path] ?? 'Burs, program ve kariyer fırsatlarını keşfet.';
+  const birim = KATEGORI_TEKIL_ADLARI[filters.kategori] ?? 'fırsat';
+  /* "Her biri kontrol edildi" yalnız ekrandaki kayıtların hepsinde damga varsa yazılıyor. */
+  const hepsiDogrulandi = filtered.length > 0 && filtered.every((item) => Boolean(item.verifiedAt));
 
   const temizle = () => setFilters({ ...BOS_FIRSAT_SUZGECI, arsiv: filters.arsiv });
 
@@ -670,6 +587,8 @@ export const OpportunitiesPage: React.FC<{
       set={set}
       temizle={temizle}
       aktifSuzgecSayisi={aktifSuzgecSayisi}
+      turSecenekleri={turSecenekleri}
+      turToplami={sayimTabani.length}
       kaynakSayimlari={kaynakSayimlari}
       modVar={modVar}
       banaUygunVar={!saltOkunur && hazirSayisi > 0}
@@ -681,167 +600,44 @@ export const OpportunitiesPage: React.FC<{
     <main
       className={`w-full ${SAYFA_GENISLIGI} mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-0 sm:pt-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-10`}
     >
-      {/*
-        Telefonda satır boşluğu SIFIR: başlık `sr-only` olunca ızgaranın
-        ilk satırı boş kalıyor ve `gap-4` onu 16 piksellik bir bant
-        olarak gösteriyordu. `sm:` üstünde boşluk duruyor — orada iki
-        sütun yan yana ve aralarında nefes payı gerekiyor.
-      */}
-      <div className={`grid grid-cols-1 items-start gap-0 sm:gap-6 lg:grid-cols-12 ${YUZEY.kolon}`}>
-        {/* --------------------------------- sol: başlık, arama, süzgeçler */}
-        {/*
-          Sol sütun telefonda YER KAPLAMIYOR: başlık `sr-only` olunca
-          çizecek bir şey kalmıyor ama sütun yine de satır açıyordu.
-          `contents` kabı düzenden çıkarıyor; `lg:block` ile geniş
-          ekranda sütun eskisi gibi geri geliyor. (İlanlar'daki kalıbın
-          aynısı.)
-        */}
-        <div className="contents lg:block lg:col-span-3 lg:space-y-4 lg:sticky lg:top-4">
-
-          {/*
-            TELEFONDA ARAMA VE SÜZGEÇ ÜST ÇUBUKTA (lib/sayfa-aramasi).
-            Durum burada kaldı; üst çubuk yalnız bir tutamak alıyor.
-          */}
-
-          <div className="hidden lg:block">{suzgecler}</div>
-
-          {/*
-            SAYFA BAŞLIĞI ORTA SÜTUNDAKİ BAŞLIK KARTINDA (2 Kasım 2026).
-            Burada yalnız ekran okuyucuya açık bir h1 vardı; görünür kart
-            gelince ikinci bir h1 olmasın diye kaldırıldı.
-          */}
-
-          {/*
-            AYIRICI KALDIRILDI.
-
-            "Kontroller bitti, liste başlıyor" demek için konmuştu. O
-            kontroller — arama kutusu ve süzgeç düğmesi — telefonda üst
-            çubuğa taşındı; ayıracak bir şey kalmadı. Geriye yalnız
-            üst çubuğun altında duran ince bir çizgi kalıyordu.
-          */}
+      <div className="grid grid-cols-1 items-start gap-0 lg:grid-cols-12 lg:gap-6">
+        {/* Sol: süzgeç. Telefonda alttan açılan panelde (aynı bileşen). */}
+        <div className="hidden lg:sticky lg:top-[88px] lg:col-span-3 lg:block lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:[scrollbar-width:thin]">
+          {suzgecler}
         </div>
 
-        {/* ------------------------------------------- orta: kart akışı --- */}
-        <div className="min-w-0 lg:col-span-6">
-          {/*
-            BAŞLIK VE ŞERİTLER KENDİ RİTMİNDE
-
-            Sütunun tamamı `space-y-4` idi ve liste de o ritmin bir
-            üyesiydi: ilk karta 16 piksel üst boşluk düşüyordu, sonraki
-            kartların arasında ise boşluk değil 1 pikselik çizgi vardı.
-            Ölçüldü (375 px): şerit alt çizgisinden ilk kartın kurum
-            satırına 43 piksel, sonrakilerde 27.
-
-            Boşluk `space-y` ile MARGIN olarak veriliyordu; listeye
-            `padding-top: 0` demek onu götürmüyor. Bu yüzden ritim
-            bölündü: başlık ve şeritler kendi `space-y-4` kabında,
-            liste onun dışında ve kendi üst boşluğunu açıkça veriyor
-            (ui/tokens · LISTE_BLOGU). Negatif kenar boşluğu yok;
-            listeye düşen bir margin de yok.
-          */}
+        <div className="min-w-0 lg:col-span-9">
           <div className="space-y-3">
-          {/*
-            BAŞLIK KARTI — İLANLAR SAYFASIYLA AYNI (2 Kasım 2026, kullanıcı
-            isteği). Sınıflar MatchedInternshipsView'daki kartın aynısı:
-            telefonda düz başlık ve açıklama, geniş ekranda (`lg:`) açık
-            mavi tonlu kart ve sağda simge. Simge süs (`aria-hidden`).
-            Başlık rotaya göre (ROTA_BASLIGI); açıklama sayfanın meta
-            açıklamasıyla aynı.
-          */}
-          <section className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-900 via-blue-700 to-blue-500 p-4 text-white shadow-lg shadow-blue-900/15 sm:mt-0 sm:p-6">
-            <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
-            <span aria-hidden className="pointer-events-none absolute -bottom-16 left-1/3 h-36 w-36 rounded-full bg-sky-300/20" />
-            <div className="relative flex items-start gap-3">
-              <div className="min-w-0 flex-1">
-                <h1 className="text-[21px] font-extrabold leading-[1.15] tracking-tight sm:max-w-xs sm:text-[28px]">
-                  {ROTA_BASLIGI[path] ?? 'Burs, program ve kariyer fırsatlarını keşfet.'}
-                </h1>
-                <div className="mt-2 flex items-end gap-2">
-                  <p className="min-w-0 flex-1 text-xs leading-4 text-blue-50 sm:max-w-64 sm:text-sm sm:leading-5">
-                    Burslar, öğrenci programları, yarışmalar ve daha fazlası tek yerde.
-                  </p>
-                  {/*
-                    İLLÜSTRASYON SÜS (`aria-hidden`): kep ve kitaplar. Telefonda
-                    açıklamanın yanında, akışın içinde: köşeye sabitken kısayolların
-                    altına giriyordu. Dar ekranda (< 360 px) yer yok, çizilmiyor;
-                    1024-1279 arasında da orta sütun dar, başlığın üstüne biniyordu.
-                  */}
-                  <div
-                    aria-hidden
-                    className="pointer-events-none relative h-12 w-12 shrink-0 max-[359px]:hidden sm:absolute sm:right-40 sm:top-1/2 sm:h-24 sm:w-24 sm:-translate-y-1/2 lg:max-xl:hidden"
-                  >
-                    <span className="absolute bottom-0 left-0 h-2 w-full rounded-md bg-blue-100 shadow-md sm:h-4" />
-                    <span className="absolute bottom-2 left-1 h-2 w-[90%] rounded-md bg-white shadow-md sm:bottom-4 sm:h-4" />
-                    <GraduationCap className="absolute -top-1 left-0 h-full w-full text-white drop-shadow-lg" strokeWidth={1.4} />
-                    <span className="absolute right-1 top-1/2 h-3 w-1 rounded-full bg-amber-300 sm:h-6" />
-                  </div>
-                </div>
-              </div>
-              {/*
-                KISAYOLLAR — haplarla AYNI durum (`filters.kategori`). Kaydı
-                olmayan kategori çizilmiyor (katalogKategorileri).
-
-                SAYILAR KISAYOLUN İÇİNDE (23 Aralık 2026, kullanıcı isteği):
-                banner'ın altındaki ayrı sayaç kartı kalktı, aynı açık katalog
-                sayısı burada. Yüklenirken iskelet ("0" ile "henüz bilmiyoruz"
-                aynı cümle değil; yeri de baştan ayrılıyor). Arşivde sayı yok:
-                sayı açık kataloğu anlatıyor.
-              */}
-              {state === 'loading' && (
-                <div role="status" aria-label="Kategori sayıları yükleniyor" className="flex w-[7.25rem] shrink-0 flex-col gap-1.5 sm:w-32">
-                  {[1, 2, 3].map((x) => (
-                    <div key={x} aria-hidden className="h-11 animate-pulse rounded-xl bg-white/25" />
-                  ))}
-                </div>
-              )}
-              {state !== 'loading' && katalogKategorileri.length > 0 && (
-                <ul className="relative flex w-[7.25rem] shrink-0 flex-col gap-1.5 sm:w-32">
-                  {katalogKategorileri.map(({ id, adet }) => {
-                    const Ikon = KATEGORI_IKONLARI[id] ?? Layers;
-                    const secili = filters.kategori === id;
-                    return (
-                      <li key={id}>
-                        <button
-                          type="button"
-                          aria-pressed={secili}
-                          onClick={() => set({ kategori: secili ? '' : id, kaynak: '' })}
-                          className={`flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-left text-xs font-semibold shadow-sm transition-colors sm:text-sm ${ODAK_HALKASI} ${
-                            secili ? 'bg-slate-900 text-white' : 'bg-white/95 text-slate-800 hover:bg-white'
-                          }`}
-                        >
-                          <Ikon className={`h-4 w-4 shrink-0 ${secili ? 'text-white' : 'text-blue-700'}`} />
-                          <span className="truncate">
-                            {!filters.arsiv && (
-                              <span className="font-extrabold tabular-nums">{adet.toLocaleString('tr-TR')} </span>
-                            )}
-                            {KATEGORI_TEKIL_ADLARI[id]}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pt-4 sm:pt-2">
+            <div className="min-w-0">
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-gray-950 sm:text-3xl">{baslik}</h1>
+            {listeDurumu === 'loading' ? (
+              <div aria-hidden className="mt-2 h-5 w-64 max-w-full animate-pulse rounded bg-gray-100" />
+            ) : listeDurumu === 'ready' && filtered.length > 0 ? (
+              <p className="mt-1 text-[15px] leading-6 text-gray-600">
+                {filtered.length.toLocaleString('tr-TR')} {filters.arsiv ? 'süresi dolmuş' : 'açık'} {birim}.{' '}
+                {hepsiDogrulandi ? 'Her birinin resmî kaynağı kontrol edildi.' : 'Kurumların resmî sayfalarından derlendi.'}
+              </p>
+            ) : null}
             </div>
-          </section>
-
-          {/*
-            LİSTE/TAKVİM GEÇİŞİ KALDIRILDI
-
-            Listenin üstünde iki sekmelik bir hap duruyordu. Takvim aynı
-            kayıtları ay ay diziyordu — ikinci bir görünüm, ikinci bir
-            zihinsel model; üstelik sekme kendi satırını ve altındaki 16
-            pikseli kaplıyor, başlığı ve kartları o kadar aşağı itiyordu.
-
-            Sayfa artık her zaman liste. Eski bağlantılar kırılmıyor:
-            `?gorunum=takvim` ve `/firsat-takvimi` adresleri açılıyor ama
-            görünüm anahtarı olarak değerlendirilmiyor — ikisi de listeyi
-            gösteriyor (alan modelinden `takvim` süzgeci kalktı, tanınmayan
-            parametre sessizce düşüyor).
-
-            Takvimin asıl işini kart zaten yapıyor: "Son başvuru" alanı ve
-            gerçekten yaklaşan tarihte yanan "Son 3 gün" rozeti.
-          */}
+            {/* Dar ekranda sıralama süzgeç panelinde; bir genişlikte tek yerde duruyor. */}
+            {listeDurumu === 'ready' && filtered.length > 0 && (
+              <label className="relative hidden lg:inline-flex items-center">
+                <span className="sr-only">Sıralama</span>
+                <ArrowUpDown aria-hidden className="pointer-events-none absolute left-3 h-4 w-4 text-gray-500" />
+                <select
+                  value={filters.siralama}
+                  onChange={(e) => set({ siralama: e.target.value as typeof filters.siralama })}
+                  className={`h-11 cursor-pointer appearance-none rounded-xl border border-gray-200 bg-white pl-9 pr-8 text-sm font-semibold text-slate-800 shadow-xs ${ODAK_HALKASI}`}
+                >
+                  <option value="">Varsayılan</option>
+                  <option value="yeni">En yeni</option>
+                  <option value="son-tarih">Son başvuru</option>
+                </select>
+                <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 h-4 w-4 text-gray-500" />
+              </label>
+            )}
+          </div>
 
           {/*
             ARŞİV ŞERİDİ — TARAFSIZ
@@ -851,13 +647,13 @@ export const OpportunitiesPage: React.FC<{
           */}
           {filters.arsiv && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
-              <p className="text-xs font-semibold text-gray-700">
+              <p className="text-sm font-semibold text-gray-700">
                 Süresi dolan fırsatları görüyorsun. Başvuru dönemleri kapandı.
               </p>
               <button
                 type="button"
                 onClick={() => set({ arsiv: false })}
-                className={`shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}
+                className={`min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}
               >
                 Açık fırsatlara dön
               </button>
@@ -866,10 +662,9 @@ export const OpportunitiesPage: React.FC<{
 
           {listeDurumu === 'ready' && (
             /*
-              LİSTE BAŞLIĞI YALNIZ EKRAN OKUYUCUDA — her genişlikte
-              (kullanıcı isteği, 16 Eylül 2026). Küre şeridinin üstünde yazı
-              durmuyor; sayı dönen kürede. Listenin adı ve sayısı ekran
-              okuyucuya söylenmeye devam ediyor.
+              LİSTE BAŞLIĞI YALNIZ EKRAN OKUYUCUDA (kullanıcı isteği, 16 Eylül
+              2026): görünen sayı sayfa başlığının altında, listenin adı ve
+              süzülmüş olup olmadığı burada.
             */
             <div className={`${LISTE_BASLIGI} sr-only`}>
               <h2 className={LISTE_BASLIGI_YAZISI}>
@@ -884,47 +679,6 @@ export const OpportunitiesPage: React.FC<{
                 Kurumların resmî sayfalarından derlendi
               </span>
             </div>
-          )}
-
-          {/*
-            ŞERİDİN YERİ YÜKLENİRKEN DE DURUYOR (22 Aralık 2026): şerit sonradan
-            gelince arama kutusu ve kartlar 85 px iniyordu (390'da CLS 0,26).
-          */}
-          {listeDurumu === 'loading' && (
-            <div aria-hidden data-iskelet="kategori-seridi" className={SERIT.kabuk}>
-              <div className={`${SERIT.ic} flex gap-2 overflow-hidden`}>
-                {[1, 2, 3, 4].map((x) => (
-                  <span key={x} className="flex h-11 shrink-0 items-center">
-                    <span className="h-9 w-24 animate-pulse rounded-full bg-gray-100" />
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {listeDurumu === 'ready' && (
-            <KonuSeridi
-              konular={seritKategorileri}
-              secili={filters.kategori}
-              toplam={sayimTabani.length}
-              onSec={(kategori) =>
-                set({
-                  kategori,
-                  kaynak: kategori === 'burslar' ? filters.kaynak : '',
-                })
-              }
-              onTumu={() => set({ kategori: '', kaynak: '' })}
-              birim="fırsat"
-              ikonlar={KATEGORI_IKONLARI}
-              varsayilanIkon={Layers}
-              tumuEtiketi="Tüm kategoriler"
-              ikonGoster
-              tumuIkonu={LayoutGrid}
-              kisaEtiketler={KATEGORI_KISA_ADLARI}
-              donuk={donukDaire}
-              onCevir={daireCevir}
-              donukSayi={filtered.length}
-            />
           )}
 
           {/*
@@ -960,53 +714,10 @@ export const OpportunitiesPage: React.FC<{
             </button>
           </div>
 
-          {/* Öne çıkanlar (264 px) ve sayı satırı (40 px) da yerini baştan alıyor; aramada ve arşivde öne çıkanlar yok. */}
-          {listeDurumu === 'loading' && (
-            <>
-              {!filters.query && !filters.arsiv && (
-                <div aria-hidden className="h-66 animate-pulse rounded-2xl bg-gray-100" />
-              )}
-              <div aria-hidden className="h-10 w-28 animate-pulse rounded-xl bg-gray-100" />
-            </>
-          )}
-          {listeDurumu === 'ready' && oneCikanlar.length > 0 && (
-            <OneCikanSeridi items={oneCikanlar} onNavigate={onNavigate} onTumu={listeyeKaydir} />
-          )}
-
-          {listeDurumu === 'ready' && filtered.length > 0 && (
-            <div id="firsat-listesi" className="flex scroll-mt-20 items-center justify-between gap-3">
-              <p aria-hidden className="text-sm font-semibold text-slate-900">
-                {filtered.length.toLocaleString('tr-TR')} fırsat
-              </p>
-              <label className="relative inline-flex items-center">
-                <span className="sr-only">Sıralama</span>
-                <ArrowUpDown aria-hidden className="pointer-events-none absolute left-3 h-4 w-4 text-gray-500" />
-                <select
-                  value={filters.siralama}
-                  onChange={(e) => set({ siralama: e.target.value as typeof filters.siralama })}
-                  className={`h-10 cursor-pointer appearance-none rounded-xl border border-gray-200 bg-white pl-9 pr-8 text-sm font-semibold text-slate-800 shadow-xs ${ODAK_HALKASI}`}
-                >
-                  <option value="">Varsayılan</option>
-                  <option value="yeni">En yeni</option>
-                  <option value="son-tarih">Son başvuru</option>
-                </select>
-                <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 h-4 w-4 text-gray-500" />
-              </label>
-            </div>
-          )}
 
           </div>
 
-          {/*
-            LİSTE, SÜTUNUN `space-y-4` RİTMİNDEN ÇIKIYOR
-
-            Kartlar o ritmin bir üyesiydi ve ilk karta 16 piksel üst boşluk
-            düşüyordu; sonraki kartların arasında ise boşluk değil 1
-            pikselik çizgi var. Şeridin alt çizgisi zaten ilk kartın
-            ayırıcısı — İlanlar'daki kalıbın aynısı (ui/tokens ·
-            LISTE_BLOGU).
-          */}
-          <div className={LISTE_BLOGU}>
+          <div className="pt-5 lg:pt-4">
           {/* ----------------------------------------------- dört durum --- */}
           {listeDurumu === 'loading' ? (
             <ListeIskeleti />
@@ -1060,39 +771,31 @@ export const OpportunitiesPage: React.FC<{
               onClick={temizle}
             />
           ) : filtered.length ? (
-            /*
-              TELEFONDA TEK SÜTUN
-
-              İki sütundu: 375 piksellik ekranda karta 174 piksel
-              kalıyordu ve kartın yarısı — kime uygun olduğu, tutarın
-              dönemi, şart notu — oraya sığmadığı için `hidden sm:block`
-              ile gizleniyordu. Yani telefon kullanıcısı en az bilgiyi
-              gören kullanıcıydı.
-
-              Tek sütun ve tam genişlik: aynı kart artık bütün alanlarını
-              gösteriyor. `sm:` üstünde iki, `lg:` üstünde üç sütun —
-              masaüstü düzeni değişmedi.
-
-              KENARA YASLI DEĞİL (13 Ekim 2026): kap telefonda
-              `YUZEY.kap` (`-mx-4`) ile ekran kenarına yaslanıyordu;
-              fırsat kartı da ilan kartı gibi yuvarlak köşeli ve
-              kenarlıklı olduğu için köşeleri ekran kenarında kesik
-              görünüyordu. Kartlar artık sayfanın 16 px yan boşluğunda;
-              kart tasarımı değişmedi.
-            */
-            <div className="flex flex-col gap-1.5 sm:gap-3">
-              {filtered.map((item: Opportunity) => (
-                <Card
-                  key={item.id}
-                  item={item}
-                  arsivde={filters.arsiv}
-                  girisGerekli={!userId}
-                  onRequireLogin={onRequireLogin}
-                  onNavigate={onNavigate}
-                  fit={student && !profilEksik ? opportunityFit(item, student) : null}
-                  kayitli={saved.includes(item.id)}
-                  onKaydet={filters.arsiv || saltOkunur ? undefined : () => kaydiDegistir(item)}
-                />
+            <div className="space-y-6">
+              {gruplar.map((grup) => (
+                <section key={grup.id} aria-labelledby={grup.baslik ? `grup-${grup.id}` : undefined}>
+                  {grup.baslik && (
+                    <h2 id={`grup-${grup.id}`} className="mb-2.5 text-lg font-extrabold tracking-tight text-gray-950">
+                      {grup.baslik}
+                    </h2>
+                  )}
+                  <ul className="space-y-2.5">
+                    {grup.items.map((item: Opportunity) => (
+                      <li key={item.id}>
+                        <Card
+                          item={item}
+                          arsivde={filters.arsiv}
+                          girisGerekli={!userId}
+                          onRequireLogin={onRequireLogin}
+                          onNavigate={onNavigate}
+                          fit={student && !profilEksik ? opportunityFit(item, student) : null}
+                          kayitli={saved.includes(item.id)}
+                          onKaydet={filters.arsiv || saltOkunur ? undefined : () => kaydiDegistir(item)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
             </div>
           ) : filters.banaUygun && student && !student.city && sehirSartliSayisi(taban) > 0 ? (
@@ -1148,66 +851,10 @@ export const OpportunitiesPage: React.FC<{
             />
           )}
           </div>
-        </div>
 
-        {/* ------------------------------------------ sağ: yardımcı sütun --- */}
-        <div className="hidden lg:block lg:col-span-3 space-y-4 lg:sticky lg:top-4">
-          {/*
-            SAYAÇ ŞERİDİ — VERİ GELDİYSE, SIFIRLA DEĞİL
-
-            Yükleme sırasında sayı yerine iskelet çiziliyor: "0 açık
-            fırsat" ile "henüz yüklenmedi" aynı cümle değil ve sıfır
-            yazmak elimizde olmayan bir cevabı iddia etmek olurdu.
-
-            Hata, yetkisiz ve boş sonuçta şerit HİÇ çizilmiyor: üçünün
-            de cümlesi sol sütunda zaten yazıyor, yanına "0 / 0 / 0"
-            koymak aynı şeyi daha az doğru söylemek olurdu. Arşiv
-            görünümünde de yok — etiket "Açık fırsat" ve arşivdekiler
-            açık değil.
-
-            Kart kabı ve ölçüler İlanlar'daki şeridin birebir aynısı;
-            ikinci bir görünüm türetilmedi. (10 Ekim 2026: İlanlar'daki şerit
-            simgeli tasarıma geçince bu da birlikte geçti — kural aynı.)
-          */}
-          {!filters.arsiv && listeDurumu === 'loading' ? (
-            <div
-              role="status"
-              aria-label="Fırsat sayıları yükleniyor"
-              className="grid grid-cols-3 divide-x divide-gray-100 bg-white rounded-2xl border border-gray-200 py-4 shadow-xs"
-            >
-              {[1, 2, 3].map((x) => (
-                <div key={x} aria-hidden className="flex min-w-0 flex-col items-center px-2">
-                  <div className="mb-2 h-9 w-9 rounded-xl bg-gray-100 animate-pulse" />
-                  <div className="mx-auto h-7 w-10 rounded bg-gray-100 animate-pulse" />
-                  <div className="mx-auto mt-1 h-3 w-14 rounded bg-gray-100 animate-pulse" />
-                </div>
-              ))}
-            </div>
-          ) : !filters.arsiv && listeDurumu === 'ready' && sayaclar.firsat > 0 ? (
-            <div className="grid grid-cols-3 divide-x divide-gray-100 bg-white rounded-2xl border border-gray-200 py-4 shadow-xs">
-              {[
-                { etiket: 'Açık fırsat', deger: String(sayaclar.firsat), ikon: Sparkles },
-                { etiket: 'Kurum', deger: String(sayaclar.kurum), ikon: Building2 },
-                { etiket: 'Ülke', deger: String(sayaclar.ulke), ikon: Globe2 },
-              ].map((kutu) => (
-                <div key={kutu.etiket} className="flex min-w-0 flex-col items-center px-2 text-center">
-                  <span aria-hidden className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                    <kutu.ikon className="h-[18px] w-[18px]" />
-                  </span>
-                  <p className="text-[28px] font-black text-gray-900 tabular-nums leading-none">
-                    {kutu.deger}
-                  </p>
-                  <p className="text-xs font-medium text-gray-500 mt-1.5 truncate">
-                    {kutu.etiket}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          <aside className="rounded-2xl border border-gray-200 bg-white p-4 space-y-2">
-            <p className="text-sm font-bold text-gray-900">Fırsatları nasıl seçiyoruz</p>
-            <p className="text-xs text-gray-600 leading-relaxed">
+          <aside className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
+            <h2 className="text-[15px] font-bold text-gray-900">Fırsatları nasıl seçiyoruz</h2>
+            <p className="mt-1.5 text-sm leading-6 text-gray-600">
               Her kaydın resmî kaynağı doğrulanıyor; kurumun kendi sayfasında görmediğimiz hiçbir
               burs, program veya yarışma listeye girmiyor. Tutar ve son başvuru tarihi her yıl
               değiştiği için uydurmuyoruz — yalnızca resmî kaynakta açıkça yazan tutarı, ait olduğu
@@ -1228,7 +875,7 @@ export const OpportunitiesPage: React.FC<{
             aria-modal="true"
             aria-label="Filtreler"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white p-4 space-y-3"
+            className="flex max-h-[85vh] w-full flex-col gap-3 rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold text-gray-900">Filtreler</h2>
@@ -1241,11 +888,12 @@ export const OpportunitiesPage: React.FC<{
                 <X className="w-5 h-5" aria-hidden />
               </button>
             </div>
-            {suzgecler}
+            {/* Yalnız liste kayıyor: "fırsatı göster" düğmesi hep elin altında. */}
+            <div className="min-h-0 flex-1 overflow-y-auto">{suzgecler}</div>
             <button
               type="button"
               onClick={() => setPanelAcik(false)}
-              className={`min-h-11 w-full rounded-xl bg-blue-600 text-sm font-bold text-white cursor-pointer ${ODAK_HALKASI}`}
+              className={`min-h-12 w-full shrink-0 rounded-xl bg-blue-600 text-sm font-bold text-white cursor-pointer ${ODAK_HALKASI}`}
             >
               {filtered.length} fırsatı göster
             </button>
@@ -1282,6 +930,9 @@ const Suzgecler: React.FC<{
   set: (patch: Partial<Suzgec>) => void;
   temizle: () => void;
   aktifSuzgecSayisi: number;
+  /** Türler ve listedeki sayıları; kaydı olmayan tür gelmiyor. */
+  turSecenekleri: { id: string; etiket: string; adet: number }[];
+  turToplami: number;
   kaynakSayimlari: { kyk: number; diger: number };
   /** Listede `event_mode` dolu kayıt var mı; yoksa katılım süzgeci çizilmiyor. */
   modVar: boolean;
@@ -1293,24 +944,32 @@ const Suzgecler: React.FC<{
   set,
   temizle,
   aktifSuzgecSayisi,
+  turSecenekleri,
+  turToplami,
   kaynakSayimlari,
   modVar,
   banaUygunVar,
   kaydedilenVar,
-}) => (
-  <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+}) => {
+  /* İçinde açık bir süzgeç varsa bölüm açık geliyor: listeyi daraltan şey gizli kalmasın. */
+  const digerAcik = Boolean(
+    filters.kaynak || filters.banaUygun || filters.kaydedilen || filters.sehir || filters.mod || filters.arsiv,
+  );
+  const [digerleri, setDigerleri] = React.useState(digerAcik);
+  return (
+  <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white [&_h3]:text-[13px] [&_label]:min-h-11 lg:[&_label]:min-h-9 [&_label>span]:text-sm">
     <div className="flex items-center gap-2 border-b border-gray-100 px-4 py-3">
       <SlidersHorizontal className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
-      <span className="text-sm font-bold text-gray-900">Filtreler</span>
+      <span className="text-sm font-bold text-gray-900">Filtrele</span>
       {aktifSuzgecSayisi > 0 && (
         <>
-          <span className="shrink-0 rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white">
+          <span className="shrink-0 rounded-full bg-blue-600 px-2 py-0.5 text-[13px] font-extrabold leading-4 text-white">
             {aktifSuzgecSayisi}
           </span>
           <button
             type="button"
             onClick={temizle}
-            className={`ml-auto shrink-0 cursor-pointer rounded-lg px-1 text-xs font-bold text-blue-600 hover:underline ${ODAK_HALKASI}`}
+            className={`-my-3 ml-auto min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-sm font-bold text-blue-600 hover:underline ${ODAK_HALKASI}`}
           >
             Temizle
           </button>
@@ -1319,6 +978,8 @@ const Suzgecler: React.FC<{
     </div>
 
     <div className="divide-y divide-gray-100">
+      {/* Telefonda arama kutusu sayfanın kendisinde; panelde ikinci kez yok. */}
+      <div className="max-lg:hidden">
       <FiltreBlogu baslik="Ara">
         <div className="relative">
           <Search
@@ -1334,14 +995,105 @@ const Suzgecler: React.FC<{
           />
         </div>
       </FiltreBlogu>
+      </div>
 
-      {/*
-        KAYNAK YALNIZCA BURSLARDA
+      <FiltreBlogu baslik="Ne arıyorsun?">
+        <div className="space-y-0.5">
+          <SecenekSatiri
+            tip="radio"
+            etiket="Tümü"
+            adet={turToplami}
+            secili={filters.kategori === ''}
+            onChange={() => set({ kategori: '', kaynak: '' })}
+          />
+          {turSecenekleri.map((tur) => (
+            <SecenekSatiri
+              key={tur.id}
+              tip="radio"
+              etiket={tur.etiket}
+              adet={tur.adet}
+              secili={filters.kategori === tur.id}
+              onChange={() => set({ kategori: tur.id, kaynak: tur.id === 'burslar' ? filters.kaynak : '' })}
+            />
+          ))}
+        </div>
+      </FiltreBlogu>
 
-        KYK ayrı bir kategori değil, Burslar'ın içindeki bir kurum. Şerit
-        Burslar'da değilken bu blok çizilmiyor: yarışmalar listesinde
-        "KYK / Diğer kurumlar" seçeneği sunmak anlamsız olurdu.
-      */}
+      <FiltreBlogu baslik="Nerede">
+        <div className="space-y-0.5">
+          <SecenekSatiri
+            tip="radio"
+            etiket="Tümü"
+            secili={filters.bolge === ''}
+            onChange={() => set({ bolge: '' })}
+          />
+          <SecenekSatiri
+            tip="radio"
+            etiket="Türkiye"
+            secili={filters.bolge === 'turkiye'}
+            onChange={() => set({ bolge: 'turkiye' })}
+          />
+          <SecenekSatiri
+            tip="radio"
+            etiket="Yurt dışı"
+            secili={filters.bolge === 'yurtdisi'}
+            onChange={() => set({ bolge: 'yurtdisi' })}
+          />
+        </div>
+      </FiltreBlogu>
+
+      <FiltreBlogu baslik="Son başvuru">
+        <div className="space-y-0.5">
+          <SecenekSatiri
+            tip="radio"
+            etiket="Tümü"
+            secili={filters.sonGun === ''}
+            onChange={() => set({ sonGun: '' })}
+          />
+          <SecenekSatiri
+            tip="radio"
+            etiket="7 gün içinde"
+            secili={filters.sonGun === '7'}
+            onChange={() => set({ sonGun: '7' })}
+          />
+          <SecenekSatiri
+            tip="radio"
+            etiket="30 gün içinde"
+            secili={filters.sonGun === '30'}
+            onChange={() => set({ sonGun: '30' })}
+          />
+        </div>
+      </FiltreBlogu>
+
+      <div className="lg:hidden">
+        <FiltreBlogu baslik="Sıralama">
+          <div className="space-y-0.5">
+            {([['', 'Varsayılan'], ['yeni', 'En yeni'], ['son-tarih', 'Son başvuru']] as const).map(([deger, etiket]) => (
+              <SecenekSatiri
+                key={deger}
+                tip="radio"
+                etiket={etiket}
+                secili={filters.siralama === deger}
+                onChange={() => set({ siralama: deger })}
+              />
+            ))}
+          </div>
+        </FiltreBlogu>
+      </div>
+
+      <div>
+        <button
+          type="button"
+          aria-expanded={digerleri}
+          onClick={() => setDigerleri((o) => !o)}
+          className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 px-4 text-sm font-bold text-blue-700 hover:bg-gray-50 ${ODAK_HALKASI}`}
+        >
+          Daha fazla filtre
+          <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 ${digerleri ? 'rotate-180' : ''}`} />
+        </button>
+        {digerleri && (
+          <div className="divide-y divide-gray-100 border-t border-gray-100">
+      {/* KYK ayrı bir tür değil, Burslar'ın içindeki bir kurum: yalnız Burslar'da. */}
       {filters.kategori === 'burslar' && (
         <FiltreBlogu baslik="Kaynak">
           <div className="space-y-0.5">
@@ -1396,29 +1148,6 @@ const Suzgecler: React.FC<{
         </FiltreBlogu>
       )}
 
-      <FiltreBlogu baslik="Son başvuru tarihi">
-        <div className="space-y-0.5">
-          <SecenekSatiri
-            tip="radio"
-            etiket="Tümü"
-            secili={filters.sonGun === ''}
-            onChange={() => set({ sonGun: '' })}
-          />
-          <SecenekSatiri
-            tip="radio"
-            etiket="7 gün içinde"
-            secili={filters.sonGun === '7'}
-            onChange={() => set({ sonGun: '7' })}
-          />
-          <SecenekSatiri
-            tip="radio"
-            etiket="30 gün içinde"
-            secili={filters.sonGun === '30'}
-            onChange={() => set({ sonGun: '30' })}
-          />
-        </div>
-      </FiltreBlogu>
-
       <FiltreBlogu baslik="Şehir veya ülke">
         <div className="relative">
           <MapPin
@@ -1431,29 +1160,6 @@ const Suzgecler: React.FC<{
             onChange={(e) => set({ sehir: e.target.value })}
             placeholder="Şehir veya ülke"
             className={`w-full rounded-xl border border-gray-200 py-2.5 pl-9 pr-3 text-sm font-medium text-gray-900 placeholder:font-normal placeholder:text-gray-400 focus:border-blue-600 focus:outline-none ${ODAK_HALKASI}`}
-          />
-        </div>
-      </FiltreBlogu>
-
-      <FiltreBlogu baslik="Nerede">
-        <div className="space-y-0.5">
-          <SecenekSatiri
-            tip="radio"
-            etiket="Tümü"
-            secili={filters.bolge === ''}
-            onChange={() => set({ bolge: '' })}
-          />
-          <SecenekSatiri
-            tip="radio"
-            etiket="Türkiye"
-            secili={filters.bolge === 'turkiye'}
-            onChange={() => set({ bolge: 'turkiye' })}
-          />
-          <SecenekSatiri
-            tip="radio"
-            etiket="Yurt dışı"
-            secili={filters.bolge === 'yurtdisi'}
-            onChange={() => set({ bolge: 'yurtdisi' })}
           />
         </div>
       </FiltreBlogu>
@@ -1483,29 +1189,6 @@ const Suzgecler: React.FC<{
         </FiltreBlogu>
       )}
 
-      <FiltreBlogu baslik="Sıralama">
-        <div className="space-y-0.5">
-          <SecenekSatiri
-            tip="radio"
-            etiket="Varsayılan"
-            secili={filters.siralama === ''}
-            onChange={() => set({ siralama: '' })}
-          />
-          <SecenekSatiri
-            tip="radio"
-            etiket="Son başvuru tarihi"
-            secili={filters.siralama === 'son-tarih'}
-            onChange={() => set({ siralama: 'son-tarih' })}
-          />
-          <SecenekSatiri
-            tip="radio"
-            etiket="Yeni eklenen"
-            secili={filters.siralama === 'yeni'}
-            onChange={() => set({ siralama: 'yeni' })}
-          />
-        </div>
-      </FiltreBlogu>
-
       <FiltreBlogu baslik="Ayrıca göster">
         <SecenekSatiri
           tip="checkbox"
@@ -1514,117 +1197,21 @@ const Suzgecler: React.FC<{
           onChange={() => set({ arsiv: !filters.arsiv })}
         />
       </FiltreBlogu>
+          </div>
+        )}
+      </div>
     </div>
   </section>
-);
-
-/*
-  ÖNE ÇIKAN FIRSATLAR (tasarım, 17 Aralık 2026)
-
-  Seçim lib/one-cikan-firsatlar'da: logosu olan ve kaynağı doğrulanmış
-  kayıtlar, son tarihi yakın olan önce; en az 3 yoksa şerit hiç
-  çizilmiyor. Kart tek bir bağlantı (`<a>`), altındaki noktalar yalnız
-  görünüm (`aria-hidden`): kaydırma konumunu gösteriyor.
-*/
-const OneCikanSeridi: React.FC<{
-  items: Opportunity[];
-  onNavigate: (p: string) => void;
-  onTumu: () => void;
-}> = ({ items, onNavigate, onTumu }) => {
-  const kapRef = React.useRef<HTMLDivElement>(null);
-  const [etkin, setEtkin] = React.useState(0);
-  const kaydirildi = () => {
-    const kap = kapRef.current;
-    if (!kap || !kap.firstElementChild) return;
-    const adim = (kap.firstElementChild as HTMLElement).offsetWidth + 12;
-    setEtkin(Math.min(items.length - 1, Math.max(0, Math.round(kap.scrollLeft / adim))));
-  };
-  return (
-    <section aria-labelledby="one-cikan-baslik" className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="one-cikan-baslik" className="flex items-center gap-1.5 text-base font-bold text-slate-900">
-          <Zap aria-hidden className="h-5 w-5 fill-amber-400 text-amber-500" />
-          Öne Çıkan Fırsatlar
-        </h2>
-        <button
-          type="button"
-          onClick={onTumu}
-          className={`inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg text-sm font-semibold text-blue-700 hover:underline ${ODAK_HALKASI}`}
-        >
-          Tümünü Gör
-          <ArrowRight aria-hidden className="h-4 w-4" />
-        </button>
-      </div>
-      <div
-        ref={kapRef}
-        onScroll={kaydirildi}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
-      >
-        {items.map((item) => {
-          const kategori = firsatKategorisi(item.opportunityType);
-          const renk = KATEGORI_RENKLERI[kategori] ?? { rozet: 'bg-gray-100 text-gray-700', ton: 'to-gray-50' };
-          const yol = `/firsatlar/${item.slug}`;
-          return (
-            <a
-              key={item.id}
-              href={yol}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                e.preventDefault();
-                onNavigate(yol);
-              }}
-              className={`flex w-[15.5rem] shrink-0 snap-start flex-col rounded-2xl border border-gray-200 bg-gradient-to-br from-white ${renk.ton} p-4 transition-colors hover:border-gray-300 ${ODAK_HALKASI}`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <ListingLogo
-                  name={item.organizationName}
-                  logoUrl={item.organizationLogoUrl}
-                  className="!h-14 !w-14 !rounded-xl !p-1.5 !text-lg"
-                />
-                <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold leading-4 ${renk.rozet}`}>
-                  {KATEGORI_TEKIL_ADLARI[kategori] ?? opportunityTypeLabel(item.opportunityType)}
-                </span>
-              </div>
-              <p className="mt-3 line-clamp-2 text-sm font-semibold leading-5 text-slate-900">{item.title}</p>
-              <p className="mt-1 truncate text-xs text-gray-600">{item.organizationName}</p>
-              <p className="mt-auto flex items-center gap-1.5 pt-2 text-xs text-gray-600">
-                <CalendarDays aria-hidden className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                {item.applicationDeadline ? (
-                  <span>
-                    Son başvuru: <strong className="font-semibold text-gray-800">{kisaTarih(item.applicationDeadline)}</strong>
-                  </span>
-                ) : (
-                  <span>Tarih resmî kaynakta</span>
-                )}
-              </p>
-            </a>
-          );
-        })}
-      </div>
-      {items.length > 1 && (
-        <div aria-hidden className="flex justify-center gap-1.5">
-          {items.map((item, i) => (
-            <span
-              key={item.id}
-              className={`h-1.5 rounded-full transition-all ${i === etkin ? 'w-4 bg-blue-600' : 'w-1.5 bg-gray-300'}`}
-            />
-          ))}
-        </div>
-      )}
-    </section>
   );
 };
 
 /*
-  FIRSAT KARTI
+  FIRSAT SATIRI (28 Aralık 2026, kullanıcının onayladığı görsel): solda son
+  gün, logo, ad, kurum ve yer, kalan gün, kaydet. Bilinmeyen satır
+  çizilmiyor.
 
-  Kartın söyleme sırası: kimden, bu ne, kime, nerede, ne kadar, ne zaman.
-  Veri YOKSA satır hiç çizilmiyor — boş bir alan bilgi sanılıp okunuyor ve
-  kartı uzatıyor.
-
-  `export` yalnızca geliştirme fikstürü için: kart uzun başlık, tarihsiz
-  kayıt, logosuz kurum gibi durumlarda tarayıcıda hiç görülmeden
-  değişiyordu ve üretimde bu varyasyonların hepsi aynı anda bulunmuyor.
+  `export` yalnızca geliştirme fikstürü için: uzun başlık, tarihsiz kayıt,
+  logosuz kurum gibi hâller üretimde aynı anda bulunmuyor.
 */
 export const Card: React.FC<{
   item: Opportunity;
@@ -1654,19 +1241,8 @@ export const Card: React.FC<{
     : kayitli
       ? 'Kayıtlardan çıkar'
       : 'Daha sonra bakmak için kaydet';
-  const rozetler = firsatRozetleri(item, { fit }) as {
-    id: string;
-    etiket: string;
-  }[];
-  /*
-    Telefondaki saat ikonlu satırın kaynağı. Yeni bir kural yazılmıyor:
-    aynı rozet listesinden okunuyor, yani "Son 3 gün" orada hangi tarih
-    hesabıyla yanıyorsa burada da onunla yanıyor.
-  */
-  const sonGunlerRozeti = rozetler.find((r) => r.id === 'son_gunler') ?? null;
+  const uygunRozeti = (firsatRozetleri(item, { fit }) as { id: string; etiket: string }[]).find((r) => r.id === 'uygun');
   const detayYolu = `/firsatlar/${item.slug}`;
-  const kategori = firsatKategorisi(item.opportunityType);
-  const renk = KATEGORI_RENKLERI[kategori] ?? { rozet: 'bg-gray-100 text-gray-700', ton: 'to-gray-50' };
   const konum = konumMetni(item);
   const detayaGit = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -1674,58 +1250,51 @@ export const Card: React.FC<{
     onNavigate(detayYolu);
   };
   /*
-    KURUM ADI BAŞLIKTA TAMAMEN GEÇİYORSA ALT SATIRDA TEKRAR YOK
-    ("Erciyes Organ Nakli Vakfı" / "Erciyes Organ Nakli Vakfı Bursu").
-    Karşılaştırma Türkçe küçük harfe çevrilerek; adlar değiştirilmiyor.
+    Kurum adı başlıkta tamamen geçiyorsa altta tekrar yok ("Erciyes Organ
+    Nakli Vakfı" / "Erciyes Organ Nakli Vakfı Bursu").
   */
-  const kurumBasliktaMi = item.title
-    .toLocaleLowerCase('tr-TR')
-    .includes(item.organizationName.trim().toLocaleLowerCase('tr-TR'));
+  const kurumBasliktaMi = kucult(item.title).includes(kucult(item.organizationName).trim());
+  /* Kurum adında yazan ülke de ikinci kez yazılmıyor ("Aalto Üniversitesi (Finlandiya)"). */
+  const kurum = kurumBasliktaMi ? null : item.organizationName;
+  const altSatir = [kurum, konum && kurum && kucult(kurum).includes(kucult(konum)) ? null : konum].filter(Boolean).join(', ');
+  const [gun, ay] = (kisaTarih(item.applicationDeadline) ?? '').split(' ');
+  const kalan = item.applicationDeadline && !arsivde ? daysUntilDeadline(item.applicationDeadline, new Date()) : null;
+  const yakin = kalan != null && kalan <= SON_GUNLER;
+  const kalanMetni =
+    kalan == null || kalan > KALAN_GUN_PENCERESI ? null : kalan === 0 ? 'Bugün son gün' : `${kalan} gün kaldı`;
   /*
-    AYRINTI ÖNCE (kullanıcı kararı, 25 Eylül 2026): kart StajımVar'daki
-    fırsat sayfasını açıyor. Kurumun başvuru sayfasına giden düğme — giriş
-    kapısıyla birlikte — o sayfada, şartların altında (OpportunityDetailPage).
-
-    AYRI DÜĞME YOK (son rötuş): her kartta tekrarlanan "Ayrıntıları gör"
-    kalktı. Tek bağlantı başlıktaki `<a>`: gerçek bağlantı (Tab ile
-    odaklanıyor, orta tuş yeni sekme) ve `after:` örtüsüyle kartın tamamı
-    tıklanıyor. Kaydet örtünün üstünde (`relative z-10`) ayrı bir düğme;
-    iç içe bağlantı ya da düğme yok.
+    AYRINTI ÖNCE (kullanıcı kararı, 25 Eylül 2026): satır StajımVar'daki
+    fırsat sayfasını açıyor. Tek bağlantı başlıktaki `<a>`; `after:` örtüsü
+    satırın tamamını tıklatıyor. Kaydet örtünün üstünde (`relative z-10`).
   */
   return (
-    <article
-      className="group relative flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300 focus-within:ring-2 focus-within:ring-blue-600"
-    >
-      {/*
-        FIRSAT KARTI — HİYERARŞİ (mobil sadeleştirme, 25 Eylül 2026)
-
-          SOL     80 × 80 kurum logosu (ilan kartıyla aynı, 26 Eylül 2026)
-          ORTA    başlık → gerekiyorsa kurum → tür (ve destek) →
-                  son tarih ve aciliyet
-          SAĞ ÜST kaydet
-          ORTA    ... son olarak kaynak ("Resmî kaynak", yalnız doğrulandıysa)
-
-        İlan kartıyla aynı dil ama aynı alanlara zorlanmadı. "Son 3 gün"
-        kesin tarihin YANINDA, onun yerine değil.
-      */}
-      <div className="flex min-w-0 items-start gap-3">
-        {/*
-          SOL SÜTUN: kategori rozeti logonun üstünde (tasarım, 17 Aralık
-          2026). Rozet tür etiketinin kaba hali (Burs, Program, Yarışma,
-          Etkinlik); ince tür ve tutar başlığın altındaki satırda.
-        */}
-        <div className="flex shrink-0 flex-col items-center gap-1.5" title={item.organizationName}>
-          <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold leading-4 ${renk.rozet}`}>
-            {KATEGORI_TEKIL_ADLARI[kategori] ?? opportunityTypeLabel(item.opportunityType)}
-          </span>
-          <ListingLogo
-            name={item.organizationName}
-            logoUrl={item.organizationLogoUrl}
-            className="!h-20 !w-20 !rounded-xl !p-2 !text-2xl"
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="break-words text-base font-semibold leading-[22px] text-slate-900">
+    <article className="group relative flex min-w-0 items-start gap-3 rounded-2xl border border-gray-200 bg-white p-3 transition-colors hover:border-gray-300 focus-within:ring-2 focus-within:ring-blue-600 sm:items-center sm:gap-4 sm:p-4">
+      <div
+        className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl sm:h-16 sm:w-16 ${
+          yakin ? 'bg-orange-50 text-orange-800' : item.applicationDeadline && !arsivde ? 'bg-blue-50 text-blue-800' : 'bg-gray-100 text-gray-600'
+        }`}
+      >
+        {item.applicationDeadline ? (
+          <>
+            <span className="sr-only">{arsivde ? 'Kapandı' : 'Son başvuru'}: {tarihMetni(item.applicationDeadline)}</span>
+            <span aria-hidden className="text-xl font-extrabold leading-6 tabular-nums sm:text-2xl sm:leading-7">{gun}</span>
+            <span aria-hidden className="text-[13px] font-bold leading-4">{ay}</span>
+          </>
+        ) : (
+          <>
+            <CalendarDays aria-hidden className="h-5 w-5" />
+            <span className="sr-only">Başvuru takvimi için resmî kaynağı kontrol edin</span>
+          </>
+        )}
+      </div>
+      <ListingLogo
+        name={item.organizationName}
+        logoUrl={item.organizationLogoUrl}
+        className="max-sm:!h-11 max-sm:!w-11 max-sm:!p-1 !rounded-xl"
+      />
+      <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+        <div className="min-w-0 sm:flex-1">
+          <h3 className="break-words text-[15px] font-bold leading-5 text-slate-900 sm:text-base sm:leading-6">
             <a
               href={detayYolu}
               onClick={detayaGit}
@@ -1734,92 +1303,36 @@ export const Card: React.FC<{
             >
               {item.title}
             </a>
-          </h2>
-          {!kurumBasliktaMi && (
-            <p className="mt-0.5 break-words text-sm leading-5 text-gray-700">{item.organizationName}</p>
-          )}
-          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm leading-5 text-gray-600">
-            <Tag aria-hidden className="h-4 w-4 shrink-0 text-gray-400" />
-            <span className="min-w-0 break-words">
-              {opportunityTypeLabel(item.opportunityType)}
-              {tutar.kartSatiri ? ` · ${tutar.kartSatiri}` : ''}
-            </span>
-          </p>
-          {konum && (
-            <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs leading-4 text-gray-600">
-              <MapPin aria-hidden className="h-4 w-4 shrink-0 text-gray-400" />
-              <span className="min-w-0 truncate">{konum}</span>
+          </h3>
+          {altSatir && <p className="mt-0.5 break-words text-sm leading-5 text-gray-600">{altSatir}</p>}
+          {(tutar.kartSatiri || uygunRozeti) && (
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm leading-5 text-gray-700">
+              {tutar.kartSatiri && <span className="min-w-0 break-words font-semibold">{tutar.kartSatiri}</span>}
+              {uygunRozeti && <span className="font-semibold text-emerald-800">{uygunRozeti.etiket}</span>}
             </p>
           )}
-          <p className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-4 text-gray-600">
-            <CalendarDays aria-hidden className="h-4 w-4 shrink-0 text-gray-400" />
-            {item.applicationDeadline ? (
-              <span>
-                {arsivde ? 'Kapandı' : 'Son başvuru'}:{' '}
-                <strong className="font-semibold text-gray-800">{kisaTarih(item.applicationDeadline)}</strong>
-              </span>
-            ) : (
-              <span className="min-w-0 flex-1">Başvuru takvimi için resmî kaynağı kontrol edin</span>
-            )}
-            {sonGunlerRozeti && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-800">
-                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {sonGunlerRozeti.etiket}
-              </span>
-            )}
-          </p>
-          {/*
-            ALT SATIR: solda "Resmî kaynak" (yalnız `verifiedAt` varsa),
-            sağda "Detayları Gör". Ayrı bir bağlantı DEĞİL — başlıktaki
-            `<a>` örtüsü kartın tamamını zaten tıklatıyor; bu yalnız
-            görünen ipucu (`aria-hidden`), ekran okuyucuya ikinci kez
-            söylenmiyor. Arşivde çizilmiyor.
-          */}
-          {(item.verifiedAt || !arsivde) && (
-            <div className="mt-2.5 flex min-w-0 flex-wrap items-center justify-between gap-2">
-              {item.verifiedAt ? (
-                <p className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
-                  <span>Resmî kaynak</span>
-                </p>
-              ) : (
-                <span aria-hidden />
-              )}
-              {!arsivde && (
-                <span
-                  aria-hidden
-                  className="ml-auto inline-flex h-8 items-center gap-1 rounded-full bg-blue-50 px-3 text-xs font-bold text-blue-700 transition-colors group-hover:bg-blue-600 group-hover:text-white"
-                >
-                  Detayları Gör
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              )}
-            </div>
-          )}
         </div>
-        <div className="relative z-10 -mr-2 -mt-2 shrink-0">
-          {onKaydet ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onKaydet();
-              }}
-              aria-pressed={girisGerekli ? undefined : kayitli}
-              aria-label={kaydetEtiketi}
-              title={kaydetEtiketi}
-              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition-colors ${
-                kayitli ? 'text-blue-600' : 'text-slate-700 hover:bg-gray-100 hover:text-blue-600'
-              }`}
-            >
-              <Bookmark aria-hidden className={`h-6 w-6 ${kayitli ? 'fill-blue-600' : ''}`} strokeWidth={1.75} />
-            </button>
-          ) : (
-            <span aria-hidden className="block h-11 w-11" />
-          )}
-        </div>
+        {kalanMetni && (
+          <p className={`shrink-0 text-sm font-bold leading-5 max-sm:mt-1 ${yakin ? 'text-orange-800' : 'text-gray-600'}`}>{kalanMetni}</p>
+        )}
       </div>
-
+      {onKaydet && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onKaydet();
+          }}
+          aria-pressed={girisGerekli ? undefined : kayitli}
+          aria-label={kaydetEtiketi}
+          title={kaydetEtiketi}
+          className={`relative z-10 -mr-1.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors max-sm:-mt-1.5 ${ODAK_HALKASI} ${
+            kayitli ? 'text-blue-600' : 'text-slate-600 hover:bg-gray-100 hover:text-blue-600'
+          }`}
+        >
+          <Bookmark aria-hidden className={`h-5 w-5 ${kayitli ? 'fill-blue-600' : ''}`} strokeWidth={1.75} />
+        </button>
+      )}
     </article>
   );
 };
@@ -1833,21 +1346,15 @@ export const Card: React.FC<{
   duruyor — geri getirilmek istenirse gövde oradan yeniden kurulabilir.
 */
 
-/*
-  İSKELET LİSTEYLE AYNI IZGARADA
-
-  Tek sütunlu üç gri blok çiziliyordu; liste gelince ızgara iki sütuna
-  atlıyor ve sayfa zıplıyordu. İskelet artık kartların oturacağı yere
-  oturuyor.
-*/
+/* İskelet satırın yerinde ve boyunda: liste gelince sayfa zıplamasın. */
 const ListeIskeleti: React.FC = () => (
   <div
     role="status"
     aria-label="Fırsatlar yükleniyor"
-    className="flex flex-col gap-1.5 sm:gap-3"
+    className="space-y-2.5"
   >
     {[1, 2, 3, 4, 5, 6].map((x) => (
-      <div key={x} aria-hidden className="h-32 rounded-xl bg-gray-100 animate-pulse" />
+      <div key={x} aria-hidden className="h-[90px] animate-pulse rounded-2xl bg-gray-100 sm:h-[98px]" />
     ))}
   </div>
 );
@@ -1875,7 +1382,7 @@ const BosSonuc: React.FC<{
           <button
             type="button"
             onClick={() => onKaldir(suzgec.id)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-xs font-bold text-gray-800 hover:bg-gray-50 cursor-pointer ${ODAK_HALKASI}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-sm font-bold text-gray-800 hover:bg-gray-50 cursor-pointer ${ODAK_HALKASI}`}
           >
             {suzgec.etiket}
             <X className="h-3.5 w-3.5 shrink-0" aria-hidden />

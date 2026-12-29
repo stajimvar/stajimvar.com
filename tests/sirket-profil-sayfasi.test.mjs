@@ -124,15 +124,12 @@ test('üç sayaç üç ayrı durum; takipçi gerçek RPC; sıfır uydurulmuyor',
   assert.doesNotMatch(GORUNUM, /divide-x/);
 });
 
-test('şirket paylaşımı sabit kitleyle; seçici çizilmiyor; okuma 3 kitleyi tanıyor', () => {
+test('şirket paylaşımı sabit kitleyle; öğrenci cümlesi çizilmiyor', () => {
   assert.match(SOSYAL, /export type SirketKitlesi = 'sirket';/);
-  assert.match(SOSYAL, /export type OkunanKitle = PaylasimKitlesi \| 'resmi' \| SirketKitlesi;/);
-  /* Öğrencinin seçtiği iki kitle değişmedi. */
-  assert.match(SOSYAL, /export type PaylasimKitlesi = 'baglantilarim' \| 'alan-toplulugum';/);
+  assert.match(SOSYAL, /export type PaylasimKitlesi = 'profil';/);
   assert.match(OLUSTUR, /sabitKitle\?: SirketKitlesi;/);
-  assert.match(OLUSTUR, /kitle: sabitKitle \?\? kitle,/);
-  assert.match(OLUSTUR, /\{!sabitKitle && \(\s*<fieldset/);
-  assert.match(OLUSTUR, /if \(sabitKitle\) return;/);
+  assert.match(OLUSTUR, /kitle: sabitKitle \?\? 'profil',/);
+  assert.match(OLUSTUR, /\{!sabitKitle && \(\s*<p/);
   assert.match(GORUNUM, /sabitKitle="sirket"/);
   /* Sunucu önkoşulu: kullanıcı adı + sirket_id; sağlanmıyorsa düğme yok, sebep var. */
   assert.match(SAHIP, /const paylasabilirMi = Boolean\(sosyal\?\.kullaniciAdi && sosyal\?\.sirketId\);/);

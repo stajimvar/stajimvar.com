@@ -1,4 +1,7 @@
 import * as React from 'react';
+import { bakilanIlanlar } from './bakilan-ilanlar-kancasi';
+import { ilanBellegi } from './ilan-ayrinti';
+import { ilanOneki } from './ilan-bellek';
 import { ilanSecimiKur, secimKaydiEkle, secimKaydiOku } from './ilan-secimi.mjs';
 
 const kartinYeri = (id: string) => document.getElementById(`internship-card-${id}`)?.getBoundingClientRect().top ?? null;
@@ -11,7 +14,9 @@ const kartinYeri = (id: string) => document.getElementById(`internship-card-${id
 export function useIlanSecimi(idler: readonly string[], acik: boolean) {
   const [donus] = React.useState(() => (typeof window === 'undefined' ? null : secimKaydiOku(window.history.state)));
   const [secim] = React.useState(() => {
-    const depo = ilanSecimiKur(donus?.id ?? null);
+    /* Liste dışı ilan ancak satırı eldeyse geri geliyor; yenilemede bellek boş, kutu da boş kalırdı. */
+    const disarida = Boolean(donus?.disarida && ilanBellegi.oku(ilanOneki(donus.id)));
+    const depo = ilanSecimiKur(donus?.id ?? null, disarida);
     depo.listeyiYaz(idler);
     return depo;
   });
@@ -35,13 +40,15 @@ export function useIlanSecimi(idler: readonly string[], acik: boolean) {
   const sec = React.useCallback(
     (id: string) => {
       secim.sec(id);
-      window.history.replaceState(secimKaydiEkle(window.history.state, id), '');
+      /* Yalnız kullanıcının bastığı: kendiliğinden seçilen ilk ilan buradan geçmiyor. */
+      bakilanIlanlar.ekle(id);
+      window.history.replaceState(secimKaydiEkle(window.history.state, id, null, secim.disaridaMi()), '');
     },
     [secim],
   );
   /** İlan sayfasına geçmeden hemen önce çağrılıyor. */
   const yeriniYaz = React.useCallback((id: string) => {
-    window.history.replaceState(secimKaydiEkle(window.history.state, id, kartinYeri(id)), '');
-  }, []);
+    window.history.replaceState(secimKaydiEkle(window.history.state, id, kartinYeri(id), secim.disaridaMi()), '');
+  }, [secim]);
   return { secim, sec, yeriniYaz };
 }

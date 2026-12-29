@@ -673,6 +673,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         <DisaridanProfil
           kullaniciId={student.id}
           onKapat={disaridanKapat}
+          onAyarlar={() => donupYap('ayarlar')}
           solSutun={
             <ProfilMenusu
               onProfil={disaridanKapat}

@@ -66,7 +66,7 @@ test('tohum sayfa yuklenirken bir kez uretiliyor', () => {
 */
 test('gorunum dondurmuyor; varsayilan siralama en yeni', () => {
   assert.doesNotMatch(GORUNUM, /ilanlariDondur/);
-  assert.match(GORUNUM, /useState<SiralamaDegeri>\(VARSAYILAN_SIRALAMA\)/);
+  assert.match(GORUNUM, /useState<SiralamaDegeri>\(gecmisten\.sortBy \?\? VARSAYILAN_SIRALAMA\)/);
 });
 
 test('bolum agirligi yalniz varsayilan siralamada', () => {

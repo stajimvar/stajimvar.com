@@ -1,14 +1,16 @@
 import { ilanKonumEtiketi, konumEtiketi } from '../lib/sehir';
 import { kararSeridi } from '../lib/karar-seridi.mjs';
 import { SAYFA_GENISLIGI } from '../lib/duzen';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, MapPin, Calendar, DollarSign, ShieldCheck, ExternalLink, RefreshCw,
-  Building2, Clock, AlertTriangle, Share2, Check, Lock, FileText, Info, CheckCircle2,
+  ArrowLeft, ArrowRight, BookOpen, Bookmark, MapPin, Calendar, ChevronRight, ShieldCheck, ExternalLink,
+  Building2, Clock, AlertTriangle, GraduationCap, Laptop, Share2, Check, Lock, FileText, Info, CheckCircle2, Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../lib/renk-token';
 import type { InternshipListing } from '../types';
 import { ilanBellegi } from '../lib/ilan-ayrinti';
+import { bakilanIlanlar } from '../lib/bakilan-ilanlar-kancasi';
 import { ilaniPaylas } from '../lib/ilan-paylas';
 import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
 import { ListingLogo } from './ListingLogo';
@@ -18,7 +20,7 @@ import { basvuruKapanisNedeni, ETIKET_ILAN_KAPALI, ETIKET_SURE_DOLDU } from '../
 import { istanbulGunBaslangici } from '../lib/kontrol-nabzi.mjs';
 import { ilanHedefi } from '../lib/ilan-hedefi.mjs';
 import { OZET_NOTU, ilanOzeti } from '../lib/ilan-ozeti.mjs';
-import { EDITOR_OZETI_NOTU, bilgiKutusu, editorOzeti, ilanReklamUygun } from '../lib/ilan-editor-ozeti.mjs';
+import { EDITOR_OZETI_NOTU, ILAN_REHBERLERI, editorOzeti, ilanReklamUygun } from '../lib/ilan-editor-ozeti.mjs';
 import { GoogleAdBanner } from './GoogleAdBanner';
 import { tarihMetni } from '../lib/tarih.mjs';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
@@ -39,7 +41,12 @@ import {
 import { Logo } from './Logo';
 import { DisBaglanti } from '../ui/DisBaglanti';
 import { disBasvuruBildir } from '../lib/izleme.mjs';
-import { slugify } from '../lib/slug';
+import { listingSlug, slugify } from '../lib/slug';
+import { benzerIlanlar } from '../lib/benzer-ilanlar.mjs';
+import { ilanBilgileri } from '../lib/ilan-bilgi-cipleri.mjs';
+import { sonBasvuruDurumu as sonGunDurumu } from '../lib/ilan-kart-etiketleri.mjs';
+import { useKayitliIlanlar } from '../lib/kayitli-ilanlar';
+import { sirketGorseli } from '../data/sirket-gorselleri';
 import { UlkeRozeti } from './UlkeRozeti';
 
 /**
@@ -95,59 +102,43 @@ interface ListingPageProps {
    * davranış eskisi gibi `idPrefix` ile okuma.
    */
   hazirIlan?: InternshipListing;
+  /** Kaydetme öğrenci hesabına bağlı; misafirde boş. */
+  ogrenciId?: string | null;
+  /** Öğrenci olmayan hesapta (şirket) kaydedilecek liste yok: düğme çizilmiyor. */
+  kaydedilebilir?: boolean;
+  onKayitGirisi?: () => void;
+  /** Benzer ilanların seçildiği, uygulamanın zaten elinde olan katalog; yeni sorgu yok. */
+  adaylar?: readonly InternshipListing[];
 }
 
-const Bilgi: React.FC<{
-  ikon: React.ReactNode;
-  etiket: string;
-  deger: string;
-  /**
-   * Değerin altına giren isteğe bağlı ek işaret (ör. ülke rozeti).
-   * Sarmalayıcı kutu yok: rozet kendi kararını verip null dönebiliyor,
-   * boş bir kutu çizilse yurt içi ilanlarda ölçüsüz bir boşluk kalırdı.
-   */
-  ek?: React.ReactNode;
-}> = ({
-  ikon, etiket, deger, ek,
-}) => (
-  /*
-    `px-3`: ızgara kabı `-mx-3` ile iki yana taşıyor, hücrenin kendi
-    dolgusu onu geri alıyor. Böylece ilk sütunun metni kartın içerik
-    kenarıyla hizalı kalıyor ve ayırıcı (`border-l`) metne yapışmıyor.
-    Ayırıcının hangi hücrede çizileceği hücrenin değil KABIN kararı
-    (aşağıda, `BILGI_IZGARASI`): hücre kaçıncı sütunda olduğunu bilmiyor.
-  */
-  <div className="flex items-start gap-3 px-3 py-3 border-gray-100">
-    <div className="text-blue-600 mt-0.5 shrink-0" aria-hidden="true">{ikon}</div>
-    <div className="min-w-0">
-      <p className="text-[11px] uppercase tracking-wider text-gray-600 font-bold">
-        {etiket}
-      </p>
-      <p className="mt-0.5 text-[15px] sm:text-base font-semibold text-gray-900 break-words">{deger}</p>
-      {ek}
-    </div>
-  </div>
+const BOS_ADAYLAR: readonly InternshipListing[] = [];
+const REHBER_YOLU = '/rehber/staj-cv-nasil-yazilir';
+
+const KART = 'rounded-2xl border border-gray-200 bg-white p-5 sm:p-6';
+const BASLIK = 'text-lg sm:text-xl font-extrabold tracking-tight text-gray-950';
+
+/** Bilinen tek bir bilgi. Bilinmeyenin çipi yok; onlar "İlanda yazmayanlar" satırında. */
+const Cip: React.FC<{ Ikon: LucideIcon; acil?: boolean; children: React.ReactNode }> = ({ Ikon, acil = false, children }) => (
+  <li
+    className={`inline-flex max-w-full items-start gap-1.5 rounded-2xl px-3 py-1.5 text-sm font-semibold leading-5 ${
+      acil ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-800'
+    }`}
+  >
+    <Ikon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+    <span className="min-w-0 break-words">{children}</span>
+  </li>
 );
 
-/*
-  BİLGİ IZGARASI — AYIRICI ALAN SAYISINA GÖRE
+const CIP_IKONU: Record<string, LucideIcon> = {
+  calisma: Laptop,
+  ucret: Wallet,
+  sure: Clock,
+  donem: Calendar,
+  departman: Building2,
+  bolum: GraduationCap,
+};
 
-  Hücre sayısı ilana göre 1 ile 12 arasında değişiyor (veri yoksa hücre
-  hiç çizilmiyor). Dikey ayırıcı her hücrenin solunda, satırın İLK
-  sütunu hariç; satır aralığı sıfır olduğu için alt alta duran
-  ayırıcılar tek çizgi gibi birleşiyor. Son satır eksikse ayırıcı da
-  yalnız var olan hücrenin yanında çiziliyor: boş hücre ya da yetim
-  çizgi kalmıyor.
-
-  Telefonda 2, `sm` üstünde 3 sütun. Kurallar `max-sm:` ve `sm:` ile
-  ayrıldı: ikisi aynı kırılımda yazılsaydı hangi seçicinin kazanacağı
-  üretilen CSS'in sırasına kalırdı.
-*/
-const BILGI_IZGARASI = [
-  '-mx-3 grid grid-cols-2 sm:grid-cols-3',
-  'max-sm:[&>*:nth-child(even)]:border-l',
-  'sm:[&>*:not(:nth-child(3n+1))]:border-l',
-].join(' ');
+const IKINCIL_DUGME = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
 /** Başvurduktan sonra: tekrar başvur düğmesi yerine durum ve Başvurularım bağlantısı. */
 const BasvurdunDurumu: React.FC<{ onBasvurulariAc?: () => void }> = ({ onBasvurulariAc }) => (
@@ -171,7 +162,9 @@ const BasvurdunDurumu: React.FC<{ onBasvurulariAc?: () => void }> = ({ onBasvuru
 export const ListingPage: React.FC<ListingPageProps> = ({
   gomulu = false, idPrefix, onBack, onNavigate, onApply: basvuruyuAc, onTrack, hazirIlan,
   girisGerekli = false, onGirisGerekli, basvurduMu, onBasvurulariAc,
+  ogrenciId = null, kaydedilebilir = false, onKayitGirisi, adaylar = BOS_ADAYLAR,
 }) => {
+  const { kayitlilar, kaydet } = useKayitliIlanlar(ogrenciId, () => onKayitGirisi?.());
   /*
     İLK AÇILIŞTA VERİ ÖN RENDER EKRANDAYKEN BEKLENİYOR (lib/ilk-veri)
 
@@ -199,6 +192,11 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   useEffect(() => {
     ilkVeriKullanildi();
   }, []);
+  /* Listedeki "Baktın" işareti (lib/bakilan-ilanlar); yalnız bu cihazda. */
+  const acilanId = listing?.id;
+  useEffect(() => {
+    if (acilanId) bakilanIlanlar.ekle(acilanId);
+  }, [acilanId]);
   const [paylasimDurumu, setPaylasimDurumu] = useState<'hazir' | 'kopyalandi'>('hazir');
 
   /**
@@ -433,6 +431,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   })();
 
   const sureMetni = listing?.duration?.trim() || null;
+  const kontrol = sonKontrolMetni(listing?.lastSeenAt)?.replace('Son kontrol: ', '') ?? null;
   /*
     DÖNEM VE ÇALIŞMA BİÇİMİ — yalnız biliniyorsa.
 
@@ -442,16 +441,36 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   /* Dönem yalnız kaynakta açıkça yazıyorsa (lib/staj-turu kaynaktakiDonem); varsayılan 'All Year' basılmıyor. */
   const donemMetni = listing ? kaynaktakiDonem(listing) : null;
   /*
-    KARAR ŞERİDİ (30 Kasım 2026, lib/karar-seridi.mjs): son tarih, şehir,
-    çalışma şekli, dil, ücret — yalnız ilanda açık yazan; olmayan "kaynakta
-    yok". Ön render aynı işlevi çağırıyor. Çalışma biçimi kutusu da aynı
-    kuraldan: varsayılan 'On-site' "İş yerinde" diye yazılmıyor.
+    BİLİNENLER ÇİP, BİLİNMEYENLER TEK SATIR (28 Aralık 2026, kullanıcının
+    onayladığı görsel): bilgi ızgarası, karar şeridi ve bilgi kutusu aynı
+    alanları üç kez yazıyordu. Kural lib/ilan-bilgi-cipleri'nde; "yazıyor"
+    kararı ön renderdaki karar şeridiyle (lib/karar-seridi) aynı.
   */
-  const serit = listing ? kararSeridi(listing) : [];
-  const bicimMetni = serit.find((x) => x.etiket === 'Çalışma şekli' && !x.yok)?.deger ?? null;
-  const kutu = listing && editor
-    ? bilgiKutusu(listing, editor, { sehir: serit.find((x) => x.etiket === 'Şehir' && !x.yok)?.deger ?? null })
-    : [];
+  const { cipler, yazmayanlar } = ilanBilgileri(listing, {
+    serit: listing ? kararSeridi(listing) : [],
+    editor,
+    bolumler: bolumBaglari,
+    sonBasvuru,
+    ucret: ucretMetni,
+    sure: sureMetni,
+    donem: donemMetni,
+    stajTuru,
+    sigorta,
+  });
+  const sonGun = sonGunDurumu(listing?.applicationDeadline ?? editor?.sonBasvuru);
+  const sonGunYazisi = sonBasvuru ?? tarihMetni(editor?.sonBasvuru);
+  const gorsel = sirketGorseli(listing?.companySlug);
+  /* Editör rehber seçtiyse o; seçmediyse her ilanda işe yarayan CV rehberi. */
+  const rehber = editor?.rehber ?? { yol: REHBER_YOLU, ad: ILAN_REHBERLERI.get('staj-cv-nasil-yazilir') };
+  const bolumRehberleri = [...new Map([...(editor?.bolumler ?? []), ...bolumBaglari].map((b) => [b.yol, b])).values()];
+  /*
+    Alan bilgisi katalog satırında; tek ilan sorgusunda olmayabilir. Katalogda
+    varsa oradaki satırla eşleştiriliyor (yan ayrıntıyla aynı sonuç).
+  */
+  const benzerler = useMemo(
+    () => (listing && tam ? benzerIlanlar(adaylar.find((a) => a.id === listing.id) ?? listing, adaylar) : []),
+    [listing, tam, adaylar],
+  );
   /*
     REKLAM YALNIZ ÖZETLİ İLANDA (21 Aralık 2026, kullanıcı kararı): özeti
     olmayan, ince ya da başvurusu kapanmış ilanda reklam yuvası yok. Yol
@@ -464,22 +483,6 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     suresiGecti: listing ? sonBasvuruDurumu({ application_deadline: listing.applicationDeadline }).suresiGecti : true,
   });
 
-  /*
-    ÖDEME NOTU KALDIRILDI — null "İNCELENDİ VE YAZILMAMIŞ" DEMİYOR
-
-    "Ödeme bilgisi resmî kaynakta açıklanmamış" cümlesi iki iddia
-    taşıyordu: kaynağı inceledik, ve kaynak bunu açıklamamış.
-    `is_paid = null` bunların HİÇBİRİNİ söylemiyor — yalnız "bizde bu
-    bilgi yok" demek. 168 ilanda null olduğu için bu cümle envanterin
-    neredeyse tamamında doğrulanmamış bir iddiaydı.
-
-    Ücret bilinmiyorsa alan TAMAMEN gizleniyor; cümle de yok.
-
-    SÜRE NOTU KALIYOR: `duration` serbest metin ve boş olması gerçekten
-    "kaynakta yok" demek — içe aktarıcı onu kaynağın kendi cümlesinden
-    alıyor, varsayılan üretmiyor.
-  */
-  const eksikBilgiNotu = !sureMetni ? 'Süre bilgisi resmî kaynakta açıklanmamış.' : null;
   const [metinAcik, setMetinAcik] = useState(false);
 
   /*
@@ -517,7 +520,34 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     listing
       && yol.teslimEdiliyor
       && kapanis
-      && !sonBasvuru,
+      && !sonGunYazisi,
+  );
+
+  const kayitliMi = Boolean(listing && kayitlilar.has(listing.id));
+  /* Aynı iki eylem masaüstünde yapışkan kutuda, telefonda başlığın altında. */
+  const kaydetVePaylas = listing && (
+    <>
+      {kaydedilebilir && (
+        <button
+          type="button"
+          onClick={() => kaydet(listing.id)}
+          aria-pressed={ogrenciId ? kayitliMi : undefined}
+          title={ogrenciId ? undefined : 'Kaydetmek için giriş yap'}
+          className={`flex-1 ${IKINCIL_DUGME}`}
+        >
+          <Bookmark aria-hidden="true" className={`h-4 w-4 ${kayitliMi ? 'fill-blue-600 text-blue-600' : ''}`} />
+          {kayitliMi ? 'Kaydedildi' : 'Kaydet'}
+        </button>
+      )}
+      <button type="button" onClick={() => paylas(listing)} className={`flex-1 ${IKINCIL_DUGME}`}>
+        {paylasimDurumu === 'kopyalandi' ? (
+          <Check aria-hidden="true" className="h-4 w-4 text-emerald-600" />
+        ) : (
+          <Share2 aria-hidden="true" className="h-4 w-4" />
+        )}
+        <span aria-live="polite">{paylasimDurumu === 'kopyalandi' ? 'Kopyalandı' : 'Paylaş'}</span>
+      </button>
+    </>
   );
 
   return (
@@ -531,7 +561,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-blue-600 transition-colors"
+            className="inline-flex items-center gap-1.5 text-[13px] font-bold text-gray-600 hover:text-blue-600 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Tüm ilanlar
@@ -586,7 +616,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
           <div className="space-y-4" role="status" aria-live="polite">
             <div className="h-28 rounded-3xl bg-gray-100 animate-pulse"/>
             <div className="h-52 rounded-2xl bg-gray-100 animate-pulse"/>
-            <p className="text-center text-xs text-gray-500">Yükleniyor…</p>
+            <p className="text-center text-[13px] text-gray-500">Yükleniyor…</p>
           </div>
         )}
 
@@ -599,7 +629,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="text-xs font-bold px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+              className="text-[13px] font-bold px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors"
             >
               Açık ilanlara dön
             </button>
@@ -612,7 +642,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="text-xs font-bold px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white"
+              className="text-[13px] font-bold px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white"
             >
               Tekrar dene
             </button>
@@ -632,20 +662,30 @@ export const ListingPage: React.FC<ListingPageProps> = ({
           */
           <div className="space-y-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
           <div className="min-w-0 space-y-4 lg:space-y-6 lg:col-span-8">
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7">
-              <div className="flex items-start gap-4 sm:gap-5">
+            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+              {/*
+                TEMSİLİ GÖRSEL: şirketin fotoğrafı değil, o yüzden üstünde öyle
+                yazıyor. Görseli olmayan şirkette bant hiç çizilmiyor; logo o
+                zaman banda binmeden kartın içinden başlıyor.
+              */}
+              {gorsel && (
+                <div className="relative h-32 bg-gray-100 sm:h-44 lg:h-48">
+                  <img src={gorsel.yol} alt="" width={480} height={300} fetchPriority="high" className="h-full w-full object-cover" />
+                  <span className="absolute bottom-2 right-2 rounded-lg bg-gray-900/80 px-2.5 py-1 text-[13px] font-medium leading-5 text-white sm:bottom-3 sm:right-3">
+                    Temsili görsel
+                  </span>
+                </div>
+              )}
+              <div className={`px-5 pb-5 sm:px-7 sm:pb-6 ${gorsel ? '' : 'pt-5 sm:pt-6'}`}>
                 <ListingLogo
                   name={listing.companyName}
                   logoUrl={listing.companyLogo || undefined}
+                  className={`!h-20 !w-20 !rounded-2xl !p-2 !text-2xl ${gorsel ? 'relative -mt-10 ring-4 ring-white' : ''}`}
                 />
-                <div className="min-w-0 flex-1">
+                <div className="mt-3 min-w-0">
                   <a
                     href={`/sirket/${listing.companySlug ?? slugify(listing.companyName)}`}
-                    onClick={(e) => {
-                      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                      e.preventDefault();
-                      onNavigate(`/sirket/${listing.companySlug ?? slugify(listing.companyName)}`);
-                    }}
+                    onClick={uygulamadaAc(`/sirket/${listing.companySlug ?? slugify(listing.companyName)}`)}
                     /*
                       GERÇEK BAĞLANTI (13 Ekim 2026): `<button onClick>`
                       idi; JavaScript çalıştıktan sonra sayfada şirket
@@ -664,39 +704,9 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                   >
                     {listing.companyName}
                   </a>
-                  {/*
-                    BAŞLIK VE PAYLAŞ AYNI SATIRDA, SIĞMAZSA ALT ALTA
-
-                    `flex-wrap`: kısa başlıkta hap başlığın yanında duruyor,
-                    uzun başlıkta (ölçüldü, 375px'te başlık sütunu ~231
-                    piksel) bir alt satıra iniyor. Başlık ezilip hapa yer
-                    açmıyor, hap da başlığın üstüne binmiyor.
-                  */}
-                  <div className="relative mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <h1 className="min-w-0 max-w-full text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight tracking-tight text-gray-950 break-words">
-                      {listing.title}
-                    </h1>
-                    <button
-                      type="button"
-                      onClick={() => paylas(listing)}
-                      aria-label="İlanı paylaş"
-                      title="İlanı paylaş"
-                      className={`shrink-0 inline-flex min-h-11 items-center gap-2 px-4 rounded-full text-sm font-semibold border border-gray-200 bg-white text-gray-800 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
-                    >
-                      {paylasimDurumu === 'kopyalandi' ? (
-                        <>
-                          <Check aria-hidden="true" className="w-4 h-4 text-emerald-600" />
-                          Kopyalandı
-                        </>
-                      ) : (
-                        <>
-                          <Share2 aria-hidden="true" className="w-4 h-4" />
-                          Paylaş
-                        </>
-                      )}
-                    </button>
-                    {!kapanis && <TakvimeEkle ilan={listing} />}
-                  </div>
+                  <h1 className="mt-1 max-w-full text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight text-gray-950 break-words">
+                    {listing.title}
+                  </h1>
                   {/*
                     RESMÎ İLAN ADI
 
@@ -711,168 +721,42 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                   */}
                   {listing.sourceTitle &&
                     listing.sourceTitle.trim() !== listing.title.trim() && (
-                      <p className="mt-2 text-xs text-gray-600 break-words">
+                      <p className="mt-2 text-[13px] text-gray-600 break-words">
                         Resmî ilan adı:{' '}
                         <span className="font-semibold text-gray-700">
                           {listing.sourceTitle}
                         </span>
                       </p>
                     )}
-                  {listing.origin === 'scraped' && (
-                    <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-emerald-700 font-semibold">
-                      <ShieldCheck aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
-                      Şirketin kendi kariyer sayfasından alındı
+                  <ul aria-label="İlanda yazanlar" className="mt-3 flex flex-wrap items-center gap-2">
+                    {(listing.city || listing.il) && <Cip Ikon={MapPin}>{ilanKonumEtiketi(listing)}</Cip>}
+                    {sonGunYazisi && (
+                      <Cip Ikon={Calendar} acil={sonGun?.yakin}>
+                        Son başvuru: {sonGunYazisi}
+                        {sonGun?.kalanMetni ? ` · ${sonGun.kalanMetni}` : ''}
+                      </Cip>
+                    )}
+                    {cipler.map((c) => (
+                      <Cip key={c.id} Ikon={CIP_IKONU[c.tur] ?? ShieldCheck}>{c.metin}</Cip>
+                    ))}
+                  </ul>
+                  {/* Kartla aynı rozet, aynı kural: ülke yalnız yurt dışı ilanlarda (lib/ulke-rozeti.mjs). */}
+                  <UlkeRozeti countryCode={listing.countryCode} className="mt-2" />
+                  {sigortaNotu && <p className="mt-3 text-sm leading-6 text-gray-700">Sigorta: {sigortaNotu}</p>}
+                  {(listing.origin === 'scraped' || kontrol) && (
+                    <p className="mt-3 flex items-start gap-1.5 text-[13px] leading-5 text-gray-600">
+                      <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      {[
+                        listing.origin === 'scraped' ? 'Şirketin kendi kariyer sayfasından alındı' : null,
+                        kontrol ? `Son kaynak kontrolü: ${kontrol}` : null,
+                      ].filter(Boolean).join(' · ')}
                     </p>
                   )}
+                  <div className="mt-4 flex gap-2 lg:hidden">{kaydetVePaylas}</div>
+                  {!kapanis && <div className="relative mt-3 empty:hidden"><TakvimeEkle ilan={listing} /></div>}
                 </div>
               </div>
-
-              {/*
-                Ayırıcı çizgi ızgaranın DIŞ kabında: ızgara `-mx-3` ile
-                taştığı için çizgi onun üstünde olsaydı kart içeriğinden
-                iki yana 12'şer piksel taşıyordu (1440px'te ölçüldü).
-              */}
-              <div className="mt-5 pt-3 border-t border-gray-100">
-              <div className={BILGI_IZGARASI}>
-                <Bilgi
-                  ikon={<MapPin className="w-5 h-5" />}
-                  etiket="Konum"
-                  deger={`${ilanKonumEtiketi(listing)}${bicimMetni ? ` (${bicimMetni})` : ''}`}
-                  /*
-                    Kartla aynı rozet, aynı kural: ülke yalnız yurt dışı
-                    ilanlarda çiziliyor (lib/ulke-rozeti.mjs). Şehir adı tek
-                    başına "Paris"in Türkiye dışında olduğunu söylemiyor.
-                  */
-                  ek={<UlkeRozeti countryCode={listing.countryCode} className="mt-1" />}
-                />
-                {listing.department && (
-                  <Bilgi ikon={<Building2 className="w-5 h-5" />} etiket="Departman" deger={listing.department} />
-                )}
-                {sureMetni && (
-                  <Bilgi ikon={<Clock className="w-5 h-5" />} etiket="Süre" deger={sureMetni} />
-                )}
-                {sonBasvuru && (
-                  <Bilgi
-                    ikon={<Calendar className="w-5 h-5" />}
-                    etiket="Son başvuru"
-                    deger={sonBasvuru}
-                  />
-                )}
-                {/*
-                  BOŞ KUTU BASILMIYOR
-
-                  Ücret ve zorunlu staj kutuları HER ZAMAN çiziliyordu ve
-                  veri yoksa ikisi de "Kaynakta belirtilmemiş" yazıyordu.
-                  Aynı sayfada aynı cümle iki kutuda birden duruyor,
-                  ızgarada iki delik açıyor ve okuyucuya hiçbir şey
-                  söylemiyordu. Eksik bilgi artık aşağıda TEK bir notta.
-
-                  `isPaid` ÜÇ DEĞERLİ (göç 20261001010000): false artık
-                  kaynağın açık beyanı ve "Ücretsiz" yazılıyor. Bilinmeyen
-                  `null` ve kutu hiç çizilmiyor — uydurmuyoruz.
-                */}
-                {ucretMetni && (
-                  <Bilgi
-                    ikon={<DollarSign className="w-5 h-5" />}
-                    etiket="Ücret"
-                    deger={ucretMetni}
-                  />
-                )}
-                {stajTuru.map((satir) => (
-                  <Bilgi
-                    key={satir.etiket}
-                    ikon={<ShieldCheck className="w-5 h-5" />}
-                    etiket={satir.etiket}
-                    deger={satir.deger}
-                  />
-                ))}
-                {sigorta && (
-                  <Bilgi
-                    ikon={<ShieldCheck className="w-5 h-5" />}
-                    etiket="Sigorta"
-                    deger={sigorta}
-                  />
-                )}
-                {sigortaNotu && (
-                  <Bilgi
-                    ikon={<ShieldCheck className="w-5 h-5" />}
-                    etiket="Sigorta notu"
-                    deger={sigortaNotu}
-                  />
-                )}
-                {donemMetni && (
-                  <Bilgi ikon={<Calendar className="w-5 h-5" />} etiket="Dönem" deger={donemMetni} />
-                )}
-                {bicimMetni && (
-                  <Bilgi
-                    ikon={<Building2 className="w-5 h-5" />}
-                    etiket="Çalışma biçimi"
-                    deger={bicimMetni}
-                  />
-                )}
-                {/*
-                  Kaynağın en son ne zaman doğrulandığı. Kartta da var ama asıl
-                  yeri burası: başvurmadan önce insanın sorduğu soru "bu ilan
-                  hâlâ açık mı" ve cevabı bu tarih.
-                */}
-                {sonKontrolMetni(listing.lastSeenAt) && (
-                  <Bilgi
-                    ikon={<RefreshCw className="w-5 h-5" />}
-                    etiket="Son kaynak kontrolü"
-                    deger={sonKontrolMetni(listing.lastSeenAt)!.replace('Son kontrol: ', '')}
-                  />
-                )}
-              </div>
-              </div>
-
-              {/*
-                TEK DÜRÜST NOT
-
-                Karar için önemli iki alan (süre ve ödeme) kaynakta yoksa
-                bunu bir kez söylüyoruz. Önce her kutuda ayrı ayrı
-                "Kaynakta belirtilmemiş" yazıyordu; aynı cümlenin üç kez
-                tekrarı bilgi değil gürültü. Tahmin de etmiyoruz: yazmayan
-                yazmıyor.
-              */}
-              {eksikBilgiNotu && (
-                <p className="pt-3 text-xs leading-relaxed text-gray-600">{eksikBilgiNotu}</p>
-              )}
             </div>
-
-            {listing.requiredSkills.length > 0 && (
-              <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7 space-y-3">
-                <h2 className="text-base font-bold">İlanda geçen beceriler</h2>
-                <div className="flex flex-wrap gap-1.5">
-                  {[...listing.requiredSkills, ...listing.preferredSkills].map((s) => (
-                    <span
-                      key={s}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100"
-                    >
-                      {s}
-                    </span>
-                  ))}
-                </div>
-                <p className="text-[11px] text-gray-600">
-                  Beceriler ilan metninden otomatik çıkarıldı; eksik olabilir.
-                </p>
-              </div>
-            )}
-
-            {serit.length > 0 && (
-              <dl
-                aria-label="İlanda yazanlar"
-                className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-5 sm:p-5"
-              >
-                {serit.map((x) => (
-                  <div key={x.etiket} className="min-w-0">
-                    <dt className="text-xs font-bold text-gray-500">{x.etiket}</dt>
-                    <dd className={`mt-0.5 break-words text-[15px] ${x.yok ? 'font-medium text-gray-500' : 'font-bold text-gray-900'}`}>
-                      {x.deger}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
 
             {!tam && (
               /* Uzun: özet ve metin gelince altındaki kart ekranın içinde yer değiştirmesin. */
@@ -887,53 +771,49 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               </div>
             )}
 
-            {tam && editor && (
-              <section
-                aria-labelledby="editor-ozeti-baslik"
-                className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7"
-              >
-                <h2 id="editor-ozeti-baslik" className="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-950">
-                  StajımVar özeti
-                </h2>
-                <div className="mt-4 max-w-[75ch] space-y-3 text-[15px] sm:text-base leading-7 text-gray-800">
-                  {editor.paragraflar.map((p) => (
-                    <p key={p}>{p}</p>
-                  ))}
-                </div>
-                <dl
-                  aria-label="Bilgi kutusu"
-                  className="mt-5 grid grid-cols-1 gap-x-4 gap-y-3 rounded-xl bg-gray-50 p-4 sm:grid-cols-2 sm:p-5"
-                >
-                  {kutu.map((x) => (
-                    <div key={x.etiket} className="min-w-0">
-                      <dt className="text-xs font-bold text-gray-500">{x.etiket}</dt>
-                      <dd className={`mt-0.5 break-words text-[15px] ${x.yok ? 'font-medium text-gray-500' : 'font-bold text-gray-900'}`}>
-                        {x.baglantilar.length
-                          ? x.baglantilar.map((b, i) => (
-                              <React.Fragment key={b.yol}>
-                                {i > 0 && ', '}
-                                <a href={b.yol} className={`text-blue-700 hover:underline rounded-sm ${ODAK_HALKASI}`}>{b.ad}</a>
-                              </React.Fragment>
-                            ))
-                          : x.deger}
-                      </dd>
+            {tam && (editor || ozet.length > 0 || yazmayanlar.length > 0 || listing.requiredSkills.length > 0) && (
+              <section aria-labelledby="ilan-kisaca" className={KART}>
+                <h2 id="ilan-kisaca" className={BASLIK}>Kısaca</h2>
+                {(editor?.paragraflar ?? ozet).length > 0 && (
+                  <>
+                    <div className="mt-3 max-w-[75ch] space-y-3 text-[15px] sm:text-base leading-7 text-gray-800">
+                      {(editor?.paragraflar ?? ozet).map((p) => (
+                        <p key={p}>{p}</p>
+                      ))}
                     </div>
-                  ))}
-                </dl>
-                <p className="mt-3 text-xs leading-5 text-gray-600">{EDITOR_OZETI_NOTU}</p>
+                    {/* Özeti kimin yazdığı hep yazıyor: editör ya da ilan bilgisinden kurulan kalıp. */}
+                    <p className="mt-3 text-[13px] leading-5 text-gray-600">{editor ? EDITOR_OZETI_NOTU : OZET_NOTU}</p>
+                  </>
+                )}
+                {yazmayanlar.length > 0 && (
+                  <p className="mt-4 rounded-xl bg-gray-50 px-4 py-3 text-[15px] leading-6 text-gray-600">
+                    <strong className="font-bold text-gray-900">İlanda yazmayanlar:</strong> {yazmayanlar.join(', ')}. Başvururken şirkete sorabilirsin.
+                  </p>
+                )}
+                {listing.requiredSkills.length > 0 && (
+                  <div className="mt-5">
+                    <h3 className="text-[15px] font-bold text-gray-900">İlanda geçen beceriler</h3>
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {[...new Set([...listing.requiredSkills, ...listing.preferredSkills])].map((s) => (
+                        <li key={s} className="max-w-full break-words rounded-lg bg-gray-100 px-2.5 py-1 text-sm font-medium text-gray-800">{s}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-[13px] text-gray-600">İlan metninden otomatik çıkarıldı; eksik olabilir.</p>
+                  </div>
+                )}
               </section>
             )}
 
             {reklamUygun && <GoogleAdBanner format="in-feed" />}
 
             {tam && (
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7">
+            <div className={KART}>
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-950">
+                <h2 className={BASLIK}>
                   {editor ? 'Şirketin ilan metni' : 'İlan metni'}
                 </h2>
                 {ceviriMi && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-semibold text-gray-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-[13px] font-semibold text-gray-700">
                   Otomatik çeviri
                   <Info aria-hidden="true" className="w-3.5 h-3.5 text-gray-500" />
                 </span>
@@ -960,7 +840,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                 kaynak zaten orası.
               */}
               {ceviriMi && (
-              <p className="mt-2 text-xs text-gray-600 leading-relaxed">
+              <p className="mt-2 text-[13px] text-gray-600 leading-relaxed">
                 Bu metin kaynak ilanın otomatik Türkçe çevirisi. Anlam
                 uyuşmazlığında şirketin resmî ilanı esas alınır.
                 {listing.sourceUrl && (
@@ -987,7 +867,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               */}
               <p
                 ref={metinRef}
-                className={`mt-5 max-w-[75ch] text-[15px] sm:text-base text-gray-800 leading-7 whitespace-pre-line break-words ${
+                className={`mt-4 max-w-[75ch] text-[15px] sm:text-base text-gray-800 leading-7 whitespace-pre-line break-words ${
                   metinAcik ? '' : editor ? 'line-clamp-[6]' : 'line-clamp-[12]'
                 }`}
               >
@@ -999,25 +879,11 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                   onClick={() => setMetinAcik((a) => !a)}
                   className={`mt-2 inline-flex min-h-11 items-center text-sm font-bold text-blue-700 hover:text-blue-800 cursor-pointer rounded-sm ${ODAK_HALKASI}`}
                 >
-                  {metinAcik ? 'Metni kısalt' : 'Kaynak metnin tamamını göster'}
+                  {metinAcik ? 'Metni kısalt' : 'Metnin tamamını göster'}
                 </button>
               )}
-              {/*
-                KISA AÇIKLAMA ÖZETİ (6 Aralık 2026, lib/ilan-ozeti): kaynakta
-                metni kısa ya da boş ilan için, yalnız elimizdeki bilgiden
-                kurulan özet. Ayrı bölüm, kimin hazırladığı altında yazıyor.
-              */}
-              {ozet.length > 0 && (
-                <section aria-labelledby="ilan-ozeti-baslik" className="mt-5 max-w-[75ch] rounded-xl bg-gray-50 p-4 sm:p-5">
-                  <h3 id="ilan-ozeti-baslik" className="text-sm font-bold text-gray-900">İlan özeti</h3>
-                  {ozet.map((paragraf) => (
-                    <p key={paragraf} className="mt-2 text-[15px] leading-7 text-gray-800">{paragraf}</p>
-                  ))}
-                  <p className="mt-3 text-xs leading-5 text-gray-600">{OZET_NOTU}</p>
-                </section>
-              )}
               {listing.sourceUrl && (
-                <p className="mt-4 text-xs text-gray-600 pt-3 border-t border-gray-100 break-words">
+                <p className="mt-4 text-[13px] text-gray-600 pt-3 border-t border-gray-100 break-words">
                   Kaynak: {new URL(listing.sourceUrl).hostname}
                   {editor && (
                     <>
@@ -1047,7 +913,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
             */}
             {tam && !sonBasvuruDurumu({ application_deadline: listing.applicationDeadline }).suresiGecti && (
               <div
-                className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-7 text-[15px] sm:text-base text-gray-800 leading-7 [&_h2]:text-xl [&_h2]:sm:text-2xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:text-gray-950 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_a]:font-semibold [&_a]:text-blue-700 [&_a:hover]:underline"
+                className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 text-[15px] sm:text-base text-gray-800 leading-7 [&_h2]:text-lg [&_h2]:sm:text-xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:text-gray-950 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_a]:font-semibold [&_a]:text-blue-700 [&_a:hover]:underline"
                 dangerouslySetInnerHTML={{
                   __html: basvurmadanOnce({
                     country_code: listing.countryCode,
@@ -1061,10 +927,10 @@ export const ListingPage: React.FC<ListingPageProps> = ({
 
           </div>
           <aside
-            className={`min-w-0 lg:col-span-4 lg:sticky lg:top-6 lg:self-start ${telefondaKartBos ? 'max-lg:hidden' : ''}`}
-            aria-label="Başvuru seçenekleri"
+            className="min-w-0 space-y-4 lg:col-span-4 lg:sticky lg:top-[88px] lg:self-start"
+            aria-label="Başvuru seçenekleri ve benzer ilanlar"
           >
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 flex flex-col gap-4">
+            <div className={`rounded-2xl border border-gray-200 bg-white p-5 flex flex-col gap-4 ${telefondaKartBos ? 'max-lg:hidden' : ''}`}>
 
             {/*
               Bu blok MASAÜSTÜ eylem alanı. Telefonda gizleniyor: aynı
@@ -1090,6 +956,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                   <ExternalLink aria-hidden="true" className="w-4 h-4" />
                 </DisBaglanti>
               )}
+              <div className="flex gap-2.5">{kaydetVePaylas}</div>
               {basvurdu ? (
                 <BasvurdunDurumu onBasvurulariAc={onBasvurulariAc} />
               ) : kapanis ? (
@@ -1121,14 +988,14 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               yok (uydurulmuyor). Üstteki çizgi yalnız masaüstünde: telefonda
               üstündeki düğme bloğu gizli, çizgi boşluğu ayırırdı.
             */}
-            {sonBasvuru && (
+            {sonGunYazisi && (
               <div className="flex items-start gap-3 lg:border-t lg:border-gray-100 lg:pt-4">
                 <Calendar aria-hidden="true" className="w-6 h-6 shrink-0 text-gray-500 mt-0.5" />
                 <div className="min-w-0">
-                  <p className="text-[11px] uppercase tracking-wider text-gray-600 font-bold">
+                  <p className="text-[13px] font-semibold text-gray-600">
                     Son başvuru
                   </p>
-                  <p className="mt-0.5 text-lg font-bold text-gray-900">{sonBasvuru}</p>
+                  <p className="mt-0.5 text-lg font-bold text-gray-900">{sonGunYazisi}</p>
                 </div>
               </div>
             )}
@@ -1151,7 +1018,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
             */}
             {yol.anaEylem === 'platform-ici' && yol.teslimEdiliyor && !kapanis && (
               <div
-                className={`border-gray-100 ${sonBasvuru ? 'border-t pt-4' : 'lg:border-t lg:pt-4'}`}
+                className={`border-gray-100 ${sonGunYazisi ? 'border-t pt-4' : 'lg:border-t lg:pt-4'}`}
               >
                 <div className="rounded-xl bg-blue-50 p-4 flex gap-3">
                   <FileText aria-hidden="true" className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
@@ -1161,11 +1028,11 @@ export const ListingPage: React.FC<ListingPageProps> = ({
             )}
             {!yol.teslimEdiliyor && (
               <div
-                className={`border-gray-100 ${sonBasvuru ? 'border-t pt-4' : 'lg:border-t lg:pt-4'}`}
+                className={`border-gray-100 ${sonGunYazisi ? 'border-t pt-4' : 'lg:border-t lg:pt-4'}`}
               >
                 <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex gap-3">
                   <AlertTriangle aria-hidden="true" className="w-4 h-4 text-amber-600 shrink-0 mt-0.5"/>
-                  <p className="text-xs text-amber-900 leading-relaxed">
+                  <p className="text-[13px] text-amber-900 leading-5">
                     {yol.ozet} StajımVar kaydı yalnızca senin takip listen içindir —{' '}
                     <strong>resmî sayfadan başvurmayı unutma</strong>.
                   </p>
@@ -1173,6 +1040,49 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               </div>
             )}
             </div>
+
+            {tam && (
+              <nav aria-labelledby="ilgili-rehber" className="rounded-2xl border border-gray-200 bg-white p-5">
+                <h2 id="ilgili-rehber" className="text-base font-extrabold text-gray-950">İlgili rehber</h2>
+                <ul className="-mx-2 mt-1">
+                  {[rehber, ...bolumRehberleri.map((b) => ({ yol: b.yol, ad: `${b.ad} staj rehberi` }))].map((r) => (
+                    <li key={r.yol}>
+                      <a href={r.yol} onClick={uygulamadaAc(r.yol)} className={`flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm font-semibold leading-5 text-gray-900 hover:bg-gray-50 hover:text-blue-700 ${ODAK_HALKASI}`}>
+                        <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-600" />
+                        <span className="min-w-0 break-words">{r.ad}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+
+            {/* Uyan yoksa kutu yok; kural yan ayrıntıyla aynı (lib/benzer-ilanlar). */}
+            {benzerler.length > 0 && (
+              <section aria-labelledby="benzer-ilanlar" className="rounded-2xl border border-gray-200 bg-white p-5">
+                <h2 id="benzer-ilanlar" className="text-base font-extrabold text-gray-950">Benzer ilanlar</h2>
+                <ul className="-mx-2 mt-1">
+                  {benzerler.map((b) => (
+                    <li key={b.id}>
+                      <a
+                        href={`/ilan/${listingSlug(b)}`}
+                        onClick={uygulamadaAc(`/ilan/${listingSlug(b)}`)}
+                        className={`group flex min-h-11 items-center gap-3 rounded-xl p-2 hover:bg-gray-50 ${ODAK_HALKASI}`}
+                      >
+                        <ListingLogo name={b.companyName} logoUrl={b.companyLogo || undefined} className="!h-12 !w-12 !rounded-xl !p-1" />
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 break-words text-sm font-semibold leading-5 text-gray-900 group-hover:text-blue-700">{b.title}</span>
+                          <span className="block truncate text-[13px] leading-5 text-gray-600">
+                            {[b.companyName, b.city || b.il ? ilanKonumEtiketi(b) : null].filter(Boolean).join(' · ')}
+                          </span>
+                        </span>
+                        <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-500" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </aside>
           </div>
         )}
@@ -1187,21 +1097,6 @@ export const ListingPage: React.FC<ListingPageProps> = ({
           karşılık gelmeyen ilanda bu satır yok. Gerçek <a>: orta tuş ve yeni
           sekme çalışsın, düz tıklama uygulama içinde kalsın.
         */}
-        {durum === 'hazir' && tam && listing && bolumBaglari.length > 0 && (
-          <section aria-labelledby="ilan-bolumleri" className="space-y-1.5">
-            <h2 id="ilan-bolumleri" className="text-sm font-bold text-gray-900">İlanda adı geçen bölümler</h2>
-            <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-gray-600">
-              {bolumBaglari.map((b, i) => (
-                <React.Fragment key={b.yol}>
-                  {i > 0 && <span aria-hidden="true">·</span>}
-                  <a href={b.yol} onClick={uygulamadaAc(b.yol)} className={`text-blue-700 hover:underline rounded ${ODAK_HALKASI}`}>
-                    {b.ad} staj rehberi
-                  </a>
-                </React.Fragment>
-              ))}
-            </p>
-          </section>
-        )}
         {durum === 'hazir' && tam && listing && sehirBag && (
           <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-gray-600">
             <a href="/staj-ilanlari" onClick={uygulamadaAc('/staj-ilanlari')} className={`text-blue-700 hover:underline rounded ${ODAK_HALKASI}`}>

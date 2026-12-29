@@ -15,6 +15,8 @@ test("adres sekmeyi eziyor: rehber, fırsat, kurumsal ve sosyal sayfalarda İlan
     `ilanlardaMi`den ÖNCE olmalı — `const` ilk kullanımdan sonra
     tanımlansa bileşen ilk çizimde ReferenceError fırlatırdı.
   */
+  /* /mesajlar (28 Aralık 2026): İlanlar ve Profil sönük. */
+  assert.match(source, /\(!mesajlardaMi &&\s+\(!rehberdeMi/);
   assert.ok(source.includes("const kampustaMi = /^\\/kampusum(\\/|$)/.test(bulunulanYol);"));
   assert.ok(source.indexOf('const kampustaMi =') < source.indexOf('const ilanlardaMi ='));
   /*
@@ -71,7 +73,7 @@ test("Ağım /agim ve /baglantilar'ta yanıyor; /profil/* ve Profil ayrı, her a
   assert.ok(source.includes(String.raw`const agimAilesi = /^\/(agim|baglantilar|takip)(\/|$)/.test(bulunulanYol);`));
   assert.ok(source.includes(String.raw`const profilListesindeMi = /^\/(baglantilar|takip)(\/|$)/.test(bulunulanYol);`));
   assert.ok(source.includes('const agimdaMi = agimAilesi && !profilListesindeMi;'));
-  assert.ok(source.includes("const profildeMi = cvEkranindaMi || profilListesindeMi || (!rehberdeMi && !kurumsalSayfada && !agimdaMi && !kampustaMi && activeTab === 'profile');"));
+  assert.ok(source.includes("const profildeMi = cvEkranindaMi || profilListesindeMi || (!mesajlardaMi && !rehberdeMi && !kurumsalSayfada && !agimdaMi && !kampustaMi && activeTab === 'profile');"));
   assert.match(source, /aria-label="Topluluk"\s*aria-current=\{agimdaMi \? 'page' : undefined\}/);
   /* /baglantilar ve /takip sosyal küme içinde, yani İlanlar da sönük (ilanlardaMi !sosyaldeMi). */
   assert.match(source, /const sosyaldeMi = \/\^\\\/\(agim\|cv\|profil\|topluluklar\|baglantilar\|takip\)\(\\\/\|\$\)\/\.test\(bulunulanYol\);/);

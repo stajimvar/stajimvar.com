@@ -23,7 +23,7 @@ import { gelenKutusunaAbone } from './mesajDinleme';
  * cümle, örnek satır yok), dolu.
  */
 
-const SEKME = `inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-xs font-bold ${RENK_GECISI} ${ODAK_HALKASI}`;
+const SEKME = `inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-[13px] leading-[18px] font-bold ${RENK_GECISI} ${ODAK_HALKASI}`;
 
 function icTiklama(onNavigate: (yol: string) => void, yol: string) {
   return (olay: React.MouseEvent<HTMLAnchorElement>) => {
@@ -38,7 +38,7 @@ export function sohbetYolu(kullaniciAdi: string | null): string | null {
   return kullaniciAdi ? `/mesajlar/${encodeURIComponent(kullaniciAdi)}` : null;
 }
 
-const SohbetSatiri: React.FC<{
+export const SohbetSatiri: React.FC<{
   sohbet: SohbetOzeti;
   secili: boolean;
   onNavigate: (yol: string) => void;
@@ -65,11 +65,11 @@ const SohbetSatiri: React.FC<{
             {ad ?? 'Bu profil şu anda görüntülenemiyor'}
           </span>
           <ResmiTik resmiMi={sohbet.karsiResmiMi} className="h-3.5 w-3.5" />
-          <span className="ml-auto shrink-0 pl-2 text-xs text-gray-500">{gecenSure(sohbet.sonMesajAni)}</span>
+          <span className="ml-auto shrink-0 pl-2 text-[13px] text-gray-500">{gecenSure(sohbet.sonMesajAni)}</span>
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-2">
           {istekGonderildi && (
-            <span className="shrink-0 rounded-full border border-gray-300 px-2 py-0.5 text-[11px] font-bold text-gray-700">
+            <span className="shrink-0 rounded-full border border-gray-300 px-2 py-0.5 text-[13px] font-bold text-gray-700">
               İstek gönderildi
             </span>
           )}
@@ -107,16 +107,11 @@ const SohbetSatiri: React.FC<{
   );
 };
 
-export const SohbetListesi: React.FC<{
-  kutu: SohbetKutusu;
-  /** Açık sohbetin karşı kullanıcı adı (geniş ekranda satırı vurgular). */
-  seciliKullaniciAdi: string | null;
-  /** "İstekler (n)" sekmesindeki sayı; alınamadıysa null ve sayı yazılmıyor. */
-  bekleyenIstek: number | null;
-  /** Sohbet ekranında bir şey değişince (gönderim, kabul, silme) artıyor. */
-  tazele: number;
-  onNavigate: (yol: string) => void;
-}> = ({ kutu, seciliKullaniciAdi, bekleyenIstek, tazele, onNavigate }) => {
+/**
+ * Bir kutunun sohbetleri; gelen kutusu değişince yeniden okunuyor. Sayfadaki
+ * liste ile üst çubuk paneli (`MesajPaneli`) aynı okumayı kullanıyor.
+ */
+export function useSohbetler(kutu: SohbetKutusu, tazele = 0) {
   const [sohbetler, setSohbetler] = React.useState<SohbetOzeti[]>([]);
   const [durum, setDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');
   const [deneme, setDeneme] = React.useState(0);
@@ -150,6 +145,21 @@ export const SohbetListesi: React.FC<{
       iptal = true;
     };
   }, [kutu, deneme, olay, tazele]);
+
+  return { sohbetler, durum, yenidenDene: () => setDeneme((n) => n + 1) };
+}
+
+export const SohbetListesi: React.FC<{
+  kutu: SohbetKutusu;
+  /** Açık sohbetin karşı kullanıcı adı (geniş ekranda satırı vurgular). */
+  seciliKullaniciAdi: string | null;
+  /** "İstekler (n)" sekmesindeki sayı; alınamadıysa null ve sayı yazılmıyor. */
+  bekleyenIstek: number | null;
+  /** Sohbet ekranında bir şey değişince (gönderim, kabul, silme) artıyor. */
+  tazele: number;
+  onNavigate: (yol: string) => void;
+}> = ({ kutu, seciliKullaniciAdi, bekleyenIstek, tazele, onNavigate }) => {
+  const { sohbetler, durum, yenidenDene } = useSohbetler(kutu, tazele);
 
   const sekmeler: { id: SohbetKutusu; etiket: string; yol: string }[] = [
     { id: 'gelen', etiket: 'Sohbetler', yol: kutuYolu('gelen') },
@@ -203,7 +213,7 @@ export const SohbetListesi: React.FC<{
             <p className="text-sm text-gray-600">Sunucudan cevap gelmedi. Mesajlarında bir değişiklik olmadı.</p>
             <button
               type="button"
-              onClick={() => setDeneme((n) => n + 1)}
+              onClick={yenidenDene}
               className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border border-gray-300 px-4 text-sm font-bold text-gray-900 hover:bg-gray-50 ${ODAK_HALKASI}`}
             >
               Yeniden dene

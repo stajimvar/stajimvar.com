@@ -15,13 +15,13 @@ const agim = oku('src/components/sosyal/AgimSayfasi.tsx');
 const parca = oku('src/components/sosyal/MeslekiAlanParcalari.tsx');
 const sorgu = oku('src/lib/queries/mesleki-alan.ts');
 
-test('sol menü kalktı (19 Aralık 2026); Alanım, Keşfet ve Bağlantılar başka kartlardan gerçek adresle açılıyor', () => {
+test('Üyeler ve Bağlantılar menüden ve kartlardan gerçek adresle açılıyor', () => {
   /* Kullanıcı işaretli ekranla menüyü kaldırdı; adresler ve görünümler duruyor. */
   assert.doesNotMatch(agim, /\{ ad: 'Akış', yol: '\/agim'/);
-  /* 20 Aralık 2026: Alanım ve Keşfet soldaki Topluluk menüsünden. */
+  /* 28 Aralık 2026: Alanım ve Keşfet tek sayfa, Üyeler; eski adres de çalışıyor. */
   assert.match(oku('src/components/sosyal/ToplulukMenusu.tsx'), /yol: '\/agim\/alanim'/);
   assert.match(agim, /onNavigate\('\/agim\/baglantilar'\)/);
-  assert.match(parca, /href="\/agim\/kesfet"/);
+  assert.match(parca, /href="\/agim\/alanim"/);
   const app = oku('src/App.tsx');
   assert.match(app, /temizYol === '\/agim\/alanim' \? 'alanim' : temizYol === '\/agim\/kesfet' \? 'kesfet' : 'akis'/);
   const ara = oku('functions/_middleware.ts');
@@ -31,9 +31,7 @@ test('sol menü kalktı (19 Aralık 2026); Alanım, Keşfet ve Bağlantılar ba�
 test('ana akış kuralı sunucuda (B-1): istemci ikinci kural yazmıyor', () => {
   /* 20270227010000: akis_paylasimlari — kendin, resmî, takip edilen şirket, aynı mesleki alan. */
   assert.match(oku('src/lib/queries/sosyal.ts'), /db\.rpc\('akis_paylasimlari', \{ p_adet: limit, p_oncesi: secenek\.oncesi \?\? null \}\)/);
-  assert.match(agim, /const akistakiler = akis;/);
-  /* Alanım: yalnız alan öğrencileri ve sen; şirket ve resmî yok (sunucu akışının daraltması). */
-  assert.match(agim, /!p\.resmiMi && !p\.yazar\.sirketId && \(p\.yazarId === kullaniciId \|\| alanUyeSeti\.has\(p\.yazarId\)\)/);
+  assert.doesNotMatch(agim, /akis\.filter\(/);
 });
 
 test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () => {
@@ -43,20 +41,18 @@ test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () =
   }
   assert.doesNotMatch(kod, /from\('sectors'\)|department_sectors|sector_id/);
   assert.doesNotMatch(kod, /\.(insert|update|upsert|delete)\(/);
-  /* Paylaşım sayısını sunucu sayıyor. */
-  assert.match(kod, /count: 'exact', head: true/);
 });
 
 test('öneriler yalnız istek atılabilen, adı dolu kişiler', () => {
   assert.match(sorgu, /gruplaSec\(sorulacak, async \(k\) => \(await baglantiEngeli\(k\.profilId\)\) === 'yok', adet\)/);
   assert.match(sorgu, /adaylar\.filter\(\(k\) => !haric\.has\(k\.profilId\) && Boolean\(k\.gorunenAd\)\)/);
-  assert.match(agim, /new Set\(\[kullaniciId, \.\.\.\[\.\.\.baglantilar\.kabul, \.\.\.baglantilar\.gelen, \.\.\.baglantilar\.giden\]/);
+  assert.match(agim, /new Set\(\[kullaniciId, \.\.\.\[\.\.\.b\.kabul, \.\.\.b\.gelen, \.\.\.b\.giden\]/);
 });
 
 test('sahte sayı yok: sayılar veriden, alınamayınca açıkça yazıyor', () => {
   const kod = yorumsuz(parca);
-  assert.match(kod, /veri\.uyeler\.get\(veri\.alan\.id\)\?\.length \?\? 0/);
-  assert.match(kod, /paylaşım sayısı alınamadı/);
+  /* Sayılı kart kalktı (28 Aralık 2026): üye sayısı listenin kendisinden. */
+  assert.match(kod, /const uyeler = [^;]*veri\.uyeler\.get\(veri\.alan\.id\)/);
   assert.match(kod, /Mesleki alan bilgin şu anda alınamadı/);
   assert.doesNotMatch(kod, /yakında|Yakında|örnek|Lorem|Math\.random/);
 });
@@ -71,7 +67,9 @@ test('korunanlar: mesaj kutusu, takip ettiğin şirketler, bağlantı şeridi, p
   assert.match(agim, /<MesajKutusuDugmesi onNavigate=\{onNavigate\}/);
   assert.match(agim, /useTakipListesi\(takipEttiklerimiGetir/);
   assert.match(agim, /<BaglantiSeridi/);
-  assert.ok((agim.match(/<YaziPaylasimKutusu/g) ?? []).length >= 2, 'geniş ve telefon girişleri');
+  /* 28 Aralık 2026: tek örnek; haftanın sorusu gizli bir kopyaya yazılmasın. */
+  assert.equal((agim.match(/<YaziPaylasimKutusu/g) ?? []).length, 1);
+  assert.match(agim, /bolum === 'akis' && !kulupBekleniyor && \(/);
   assert.match(oku('src/components/sosyal/YaziPaylasimKutusu.tsx'), /<FotografPaylasGirisi/);
 });
 

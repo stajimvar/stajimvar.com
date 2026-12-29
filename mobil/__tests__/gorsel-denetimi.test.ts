@@ -25,7 +25,7 @@ function paylas(denetle: (b: Uint8Array, m: string) => Promise<DenetimSonucu>, a
   const s = sahteIstemci();
   const denetimBitti = jest.fn();
   const is = paylasimOlustur(
-    { istemciAnahtari: 'k', aciklama: '', kitle: 'baglantilarim', dosyalar: Array.from({ length: adet }, (_, i) => gorsel(`file:///${i}.jpg`)), denetle, denetimBitti },
+    { istemciAnahtari: 'k', aciklama: '', kitle: 'profil', dosyalar: Array.from({ length: adet }, (_, i) => gorsel(`file:///${i}.jpg`)), denetle, denetimBitti },
     s.istemci,
     jpeg,
   );

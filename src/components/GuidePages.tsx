@@ -17,6 +17,7 @@ import {
   Lightbulb,
   HelpCircle,
 } from 'lucide-react';
+import { useSonunaGelinceOkundu } from '../lib/okunan-rehberler';
 import { IcindekilerMobil, IcindekilerYan, OkumaCubugu, REHBER_GOVDE_STILI, useRehberBasliklari } from './RehberOkuma';
 import { RehberdeIlanlar } from './RehberdeIlanlar';
 import { SayfaKabugu } from './SayfaKabugu';
@@ -29,6 +30,7 @@ import { ARACLAR } from './AraclarListesi';
 import { SAYFA_GENISLIGI } from '../lib/duzen';
 import { RehberMerkezi as RehberMerkeziBilesen } from './RehberMerkezi';
 import { IsverenRehberi } from '../sirket/IsverenRehberi';
+import { rehberKapagiVarMi } from '../lib/lcp-gorselleri.mjs';
 import { RehberIzgarasi, RehberKapagi, RehberKarti } from './RehberKartlari';
 import { gecmiseYaz } from '../lib/rehber-gecmis.mjs';
 import { rehberOkunduBildir } from '../lib/rehber-veri';
@@ -138,7 +140,7 @@ const Kisayol: React.FC<{
       <span className="block font-bold text-gray-900">{baslik}</span>
       <span className="block text-sm text-gray-500 leading-snug">{ozet}</span>
     </span>
-    <span className="mt-auto pt-1 flex items-center gap-1.5 text-xs font-bold text-blue-600">
+    <span className="mt-auto pt-1 flex items-center gap-1.5 text-[13px] leading-[18px] font-bold text-blue-600">
       {sayi}
       <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
     </span>
@@ -469,10 +471,12 @@ export const RehberBaglantilari: React.FC<{
  */
 const RehberGirisi: React.FC<{ rehber: Rehber; bolumSayisi: number }> = ({ rehber, bolumSayisi }) => {
   const adimlar = rehber.adimlar ?? [];
+  /* Kapağı olmayan rehberde boş kutu ve "Temsili görsel" yazısı çizilmiyor; başlık tam genişlik. */
+  const kapakVar = rehberKapagiVarMi(rehber.slug);
   return (
-    <header className="mt-2 grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-12 lg:gap-y-6">
+    <header className={`mt-2 grid gap-4 lg:gap-x-12 lg:gap-y-6 ${kapakVar ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : ''}`}>
       <div className={`space-y-2 lg:col-start-1 lg:row-start-1 ${adimlar.length > 0 ? 'lg:self-end' : 'lg:self-center'}`}>
-        <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-blue-700">
+        <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-3 py-1 text-[13px] leading-[18px] font-bold uppercase tracking-wide text-blue-700">
           {konuEtiketi(rehber.konu)}
         </span>
         <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-4xl xl:text-5xl">{rehber.baslik}</h1>
@@ -496,12 +500,14 @@ const RehberGirisi: React.FC<{ rehber: Rehber; bolumSayisi: number }> = ({ rehbe
           )}
         </p>
       </div>
+      {kapakVar && (
       <figure className={`relative m-0 overflow-hidden rounded-2xl bg-gray-100 lg:col-start-2 lg:row-start-1 lg:self-center [&_img]:aspect-video [&_img]:h-auto ${adimlar.length > 0 ? 'lg:row-span-2' : ''}`}>
         <RehberKapagi slug={rehber.slug} oncelikli />
-        <figcaption className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+        <figcaption className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-0.5 text-[13px] leading-[18px] font-semibold text-gray-700">
           Temsili görsel
         </figcaption>
       </figure>
+      )}
       {adimlar.length > 0 && (
       <nav aria-label="Adımlar" className="lg:col-start-1 lg:row-start-2 lg:self-start">
         <ol className="grid grid-cols-2 gap-2">
@@ -624,6 +630,9 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onBack, onNavigate }
     gecmiseYaz(rehber.slug);
     void rehberOkunduBildir(rehber.slug);
   }, [rehber]);
+
+  /* "Okudun" ayrı kayıt: yazıyı açmak yetmiyor, gövdenin sonuna gelinmeli. */
+  useSonunaGelinceOkundu(icerikRef, rehber?.slug);
 
   if (!rehber) {
     return (
@@ -825,7 +834,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onBack, onNavigate }
                     {k.etiket}
                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                   </a>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-gray-500">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-gray-500">
                     {k.kurum && <span>{k.kurum}</span>}
                     <span className="text-gray-300">·</span>
                     <span>
@@ -842,7 +851,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onBack, onNavigate }
                     )}
                   </div>
                   {k.destekledigi && (
-                    <p className="mt-1 text-xs text-gray-600 leading-relaxed">
+                    <p className="mt-1 text-[13px] text-gray-600 leading-relaxed">
                       Neyi doğruluyor: {k.destekledigi}
                     </p>
                   )}
@@ -927,7 +936,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onBack, onNavigate }
                     className="block rounded-xl border border-gray-200 bg-white p-3.5 transition-colors hover:border-blue-300 hover:bg-blue-50/40"
                   >
                     <span className="block text-sm font-bold text-gray-900">{e.baslik}</span>
-                    <span className="block text-xs leading-relaxed text-gray-500">
+                    <span className="block text-[13px] leading-relaxed text-gray-500">
                       {e.aciklama}
                     </span>
                   </a>
@@ -955,12 +964,12 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onBack, onNavigate }
         */}
         <section className="mt-6 border-t border-gray-200 pt-4">
           <h2 className="sr-only">Künye</h2>
-          <p className="text-xs leading-relaxed text-gray-600">
+          <p className="text-[13px] leading-relaxed text-gray-600">
             Hazırlayan: {sayfaKunyesi.yazar}
             {sayfaKunyesi.tarih && <> · Son gözden geçirme: {sayfaKunyesi.tarih}</>}
             {rehber.inceleyen && <> · Gözden geçiren: {rehber.inceleyen}</>}
           </p>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="mt-1 text-[13px] leading-[18px] text-gray-600">
             <a
               href={sayfaKunyesi.bildirimYolu}
               onClick={(e) => {
@@ -981,7 +990,7 @@ export const GuidePage: React.FC<GuidePageProps> = ({ slug, onBack, onNavigate }
           <div className="sticky top-24 space-y-4">
             <IcindekilerYan basliklar={basliklar} etkin={etkin} kendiNumarasiVar={kendiNumarasiVar} />
             <div className="rounded-3xl bg-gradient-to-br from-slate-900 to-blue-900 p-5 text-white">
-              <p className="text-xs font-bold uppercase tracking-wide text-blue-200">Okuduğunu uygula</p>
+              <p className="text-[13px] leading-[18px] font-bold uppercase tracking-wide text-blue-200">Okuduğunu uygula</p>
               <p className="mt-1 text-base font-bold leading-snug">Rehberi bitirince güncel staj ilanlarına göz at.</p>
               <a
                 href="/staj-ilanlari"

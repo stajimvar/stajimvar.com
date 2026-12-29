@@ -16,9 +16,15 @@ import { useGorselAdresleri } from './useGorselAdresleri';
 import { ProfilFotografi } from './ProfilFotografi';
 import { ResmiTik } from './ResmiTik';
 import { PaylasimAciklamasi } from './PaylasimAciklamasi';
+import { SoruAlintisi } from './SoruAlintisi';
+import { sorudanAyir } from '../../lib/gunun-sorusu.mjs';
+import { ogrenciKimligiGorunurMu } from '../../lib/sosyal-profil-kimligi.mjs';
 import { gecenSure } from '../../lib/gecen-sure.mjs';
 import { YorumBolumu } from './YorumBolumu';
+import { KisalanGorsel, gorselKisaltilirMi } from './KisalanGorsel';
 import { useOneCikar } from './OneCikarma';
+import { LG_SORGUSU } from './useGenisEkran';
+import { AlanaAc } from './AlanaAc';
 
 /**
  * Akıştaki tek paylaşım.
@@ -87,15 +93,34 @@ interface Props {
    * paylaşım sayfaları vermiyor; geniş ekranda bir şey değiştirmiyor.
    */
   telefonKarti?: boolean;
+  /**
+   * Topluluk akışının görünümü (28 Aralık 2026, kullanıcı tasarımı): eylemler
+   * yazılı, geniş ekranda altta "Yorum yaz…" satırı, kısa yazı daha büyük, fotoğraf kartın
+   * tam genişliğinde ve uzunsa kısaltılmış, şirkette "Şirket" etiketi. Öteki
+   * sayfalar vermiyor; onların kartı değişmedi.
+   */
+  yazili?: boolean;
+  /** Yalnız `yazili`de: "Yorum yaz…" satırının başındaki kendi fotoğrafın. */
+  benimAvatarim?: React.ReactNode;
   /** Profil listesinde öne çıkan paylaşım: kartın başında etiketi çiziliyor. */
   oneCikan?: boolean;
   /** Yalnız sahibin kendi profil listesinde: öne çıkar / kaldır. Verilmezse düğme DOM'a girmiyor. */
   onOneCikar?: () => Promise<void>;
+  /** Yalnız sahibin kendi listesinde; kart onu eski "bağlantılarım" paylaşımında çiziyor. */
+  onAlanaAc?: () => Promise<void>;
+  /** Başlığın sağındaki ⋯ menüsü (kulüp paylaşımı). */
+  menu?: React.ReactNode;
 }
 
 const EYLEM = `inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
 const ONE_CIKAR = `inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-gray-600 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
+
+/* 320 pikselde dört eylem kartı 1 piksel taşırıyordu (ölçüldü); orada simge arası dar. */
+const YAZILI_EYLEM = `inline-flex min-h-11 cursor-pointer items-center gap-2 max-[359px]:gap-1.5 rounded-lg px-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 sm:px-3 ${RENK_GECISI} ${ODAK_HALKASI}`;
+
+/** Bu uzunluğa kadar yazı tek başına bir cümle; büyük punto kartı doldurmuyor. */
+const KISA_YAZI = 100;
 
 export const AkisKarti: React.FC<Props> = ({
   paylasim,
@@ -110,12 +135,23 @@ export const AkisKarti: React.FC<Props> = ({
   yorumAdedi = 0,
   yorumlarAcikBaslar = false,
   telefonKarti = false,
+  yazili = false,
+  benimAvatarim,
   oneCikan = false,
   onOneCikar,
+  onAlanaAc,
+  menu,
 }) => {
   const vitrin = useOneCikar(oneCikan, onOneCikar);
   const tk = (sinif: string) => (telefonKarti ? ` ${sinif}` : '');
   const [yorumlarAcik, setYorumlarAcik] = React.useState(yorumlarAcikBaslar);
+  /*
+    Satırdan açılınca imleç yorum kutusunda. Düğmeyle açılınca yalnız telefonda
+    ve henüz yorum yokken: okunacak yorum varken klavye onları örterdi.
+  */
+  const [yorumaOdaklan, setYorumaOdaklan] = React.useState(false);
+  const [kopyalandi, setKopyalandi] = React.useState(false);
+  const [gorselAcik, setGorselAcik] = React.useState(false);
   const [yorumSayisi, setYorumSayisi] = React.useState(yorumAdedi);
   React.useEffect(() => setYorumSayisi(yorumAdedi), [yorumAdedi]);
   const { adresler } = useGorselAdresleri(
@@ -127,9 +163,16 @@ export const AkisKarti: React.FC<Props> = ({
 
   const ad = paylasim.yazar.gorunenAd ?? (paylasim.yazar.kullaniciAdi ? `@${paylasim.yazar.kullaniciAdi}` : 'Kişi');
   /* 20 Aralık 2026 (kullanıcı tasarımı): ad altında kulüp (sektör) · geçen süre. */
-  const altSatir = [paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi, gecenSure(paylasim.olusturmaAni)]
+  /* Kulüpte sektör adı her kartta aynı olurdu; orada bölüm yazıyor. */
+  const kulupte = paylasim.kitle === 'kulup';
+  /* Resmî hesabın bölümü yazılmıyor (profildeki kural); satırda yalnız zaman kalıyor. */
+  const altSatir = [kulupte ? (ogrenciKimligiGorunurMu(paylasim.yazar.resmiMi) ? paylasim.yazar.bolumAdi : null) : (paylasim.yazar.sektorAdi ?? paylasim.yazar.bolumAdi), gecenSure(paylasim.olusturmaAni)]
     .filter(Boolean)
     .join(' · ');
+
+  /* Günün sorusuna cevapsa: cevap üstte, soru alıntı kartında. */
+  const yanit = sorudanAyir(paylasim.aciklama);
+  const govde = yanit?.cevap ?? paylasim.aciklama ?? '';
 
   const profilAc = () => {
     if (paylasim.yazar.kullaniciAdi) onProfilAc(paylasim.yazar.kullaniciAdi);
@@ -166,12 +209,19 @@ export const AkisKarti: React.FC<Props> = ({
   };
 
   const paylas = async () => {
-    const adres = paylasim.yazar.kullaniciAdi
+    /* Yazılı "Gönder" paylaşımın kendisini gönderiyor; kim açabilir, onu sunucu belirliyor. */
+    const adres = yazili
+      ? `${window.location.origin}/paylasim/${paylasim.id}`
+      : paylasim.yazar.kullaniciAdi
       ? `${window.location.origin}/profil/${paylasim.yazar.kullaniciAdi}`
       : window.location.origin;
     try {
       if (navigator.share) await navigator.share({ url: adres, title: ad });
-      else await navigator.clipboard.writeText(adres);
+      else {
+        await navigator.clipboard.writeText(adres);
+        setKopyalandi(true);
+        window.setTimeout(() => setKopyalandi(false), 2000);
+      }
     } catch {
       /* Kullanıcı paylaşım sayfasını kapattıysa yapılacak bir şey yok. */
     }
@@ -215,7 +265,7 @@ export const AkisKarti: React.FC<Props> = ({
             yol={paylasim.yazar.avatarYolu}
             yedekAdres={yedekAvatarAdresi ?? paylasim.yazar.logoAdresi}
             tur={paylasim.yazar.sirketId ? 'kurum' : 'kisi'}
-            className={`h-9 w-9 rounded-full text-sm${tk('max-lg:h-11 max-lg:w-11')}`}
+            className={`${yazili ? `h-11 w-11 ${paylasim.yazar.sirketId ? 'rounded-xl' : 'rounded-full'}` : 'h-9 w-9 rounded-full'} text-sm${tk('max-lg:h-11 max-lg:w-11')}`}
           />
         </button>
         <div className="min-w-0 flex-1 leading-tight">
@@ -254,12 +304,12 @@ export const AkisKarti: React.FC<Props> = ({
             resmî içerik gibi etiketlenirdi.
           */}
           {paylasim.resmiMi ? (
-            <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-[11px] font-bold text-blue-700">
+            <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-[13px] font-bold text-blue-700">
               <BadgeCheck aria-hidden className="h-3 w-3" />
               StajımVar'dan · Resmî içerik
             </span>
           ) : (
-            altSatir && <span className="block truncate text-xs text-gray-600">{altSatir}</span>
+            altSatir && <span className={`block truncate text-gray-600 ${kulupte || yazili ? 'text-[13px]' : 'text-xs'}`}>{altSatir}</span>
           )}
         </div>
 
@@ -288,6 +338,15 @@ export const AkisKarti: React.FC<Props> = ({
             <Pin aria-hidden className="h-4 w-4" /> {vitrin.etiket}
           </button>
         )}
+        {kulupte && paylasim.tur && (
+          <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-[13px] font-bold text-blue-700">
+            {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
+          </span>
+        )}
+        {yazili && paylasim.yazar.sirketId && (
+          <span className="shrink-0 rounded-full bg-gray-100 px-3 py-0.5 text-[13px] font-semibold text-gray-600">Şirket</span>
+        )}
+        {menu}
       </header>
 
       {/* ------------------------------------------------------- görseller */}
@@ -296,28 +355,29 @@ export const AkisKarti: React.FC<Props> = ({
         kararının yerini aldı). Tür etiketi metnin başında. Yazı paylaşımında
         metin kartın gövdesi; fotoğraflıda uzun açıklama "daha fazla" ile açılıyor.
       */}
-      {(paylasim.tur || paylasim.aciklama) && (
-        <div className={`space-y-1.5 px-4 pb-3${tk('max-lg:px-3.5 max-lg:pb-1')}`}>
-          {paylasim.tur && (
-            <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700">
+      {((paylasim.tur && !kulupte) || paylasim.aciklama) && (
+        <div className={`space-y-1.5 px-4 pb-3${tk('max-lg:px-3.5')}${yazili ? '' : tk('max-lg:pb-1')}`}>
+          {paylasim.tur && !kulupte && (
+            <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[13px] font-bold text-blue-700">
               {PAYLASIM_TURLERI.find((t) => t.deger === paylasim.tur)?.etiket}
             </span>
           )}
           {paylasim.aciklama && paylasim.gorselSayisi === 0 && (
-            <p className={`whitespace-pre-line break-words text-[17px] leading-relaxed text-gray-900${tk('max-lg:text-base max-lg:leading-normal')}`}>{paylasim.aciklama}</p>
+            <p className={`whitespace-pre-line break-words text-gray-900 ${yazili && govde.length <= KISA_YAZI ? 'text-[19px] leading-snug' : `text-[17px] leading-relaxed${tk('max-lg:text-base max-lg:leading-normal')}`}`}>{govde}</p>
           )}
-          {paylasim.aciklama && paylasim.gorselSayisi > 0 && <PaylasimAciklamasi metin={paylasim.aciklama} />}
+          {yanit && paylasim.gorselSayisi === 0 && <SoruAlintisi soru={yanit.soru} onProfilAc={onProfilAc} />}
+          {paylasim.aciklama && paylasim.gorselSayisi > 0 && <PaylasimAciklamasi metin={paylasim.aciklama} onProfilAc={onProfilAc} />}
         </div>
       )}
       {paylasim.gorselSayisi > 0 && (
-      <div className={`relative overflow-hidden sm:mx-4 sm:rounded-xl${tk('max-lg:mx-3.5 max-lg:mt-1 max-lg:rounded-xl')}`}>
+      <div className={`relative overflow-hidden ${yazili ? '' : `sm:mx-4 sm:rounded-xl${tk('max-lg:mx-3.5 max-lg:mt-1 max-lg:rounded-xl')}`}${kulupte ? ' sm:max-w-[520px]' : ''}`}>
         {/*
           Yatay kaydırma ile geziniyor — telefonda parmak zaten bunu
           bekliyor. `snap` sıraya oturtuyor ki iki fotoğrafın arasında
           durulamasın.
         */}
         <div
-          className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth"
+          className="flex snap-x snap-mandatory items-start overflow-x-auto scroll-smooth"
           onScroll={(o) => {
             const k = o.currentTarget;
             setSira(Math.round(k.scrollLeft / Math.max(1, k.clientWidth)));
@@ -325,6 +385,19 @@ export const AkisKarti: React.FC<Props> = ({
         >
           {paylasim.gorseller.map((g) => {
             const adres = adresler.get(g.storageYolu) ?? null;
+            if (yazili) {
+              return (
+                <div key={g.sira} className="w-full shrink-0 snap-center">
+                  <KisalanGorsel
+                    adres={adres}
+                    gorsel={g}
+                    kisalir={paylasim.gorseller.some(gorselKisaltilirMi)}
+                    acik={gorselAcik}
+                    onCevir={() => setGorselAcik((a) => !a)}
+                  />
+                </div>
+              );
+            }
             return (
               <div key={g.sira} className="w-full shrink-0 snap-center">
                 {/*
@@ -347,7 +420,7 @@ export const AkisKarti: React.FC<Props> = ({
         {/* Sıra göstergesi yalnız seri paylaşımda; tek fotoğrafta anlamsız. */}
         {paylasim.gorselSayisi > 1 && (
           <>
-            <span className="absolute right-3 top-3 rounded-full bg-slate-950/60 px-2 py-0.5 text-xs font-semibold text-white">
+            <span className={`absolute right-3 top-3 rounded-full bg-slate-950/60 px-2 py-0.5 font-semibold text-white ${yazili ? 'text-[13px]' : 'text-xs'}`}>
               {Math.min(sira + 1, paylasim.gorselSayisi)}/{paylasim.gorselSayisi}
             </span>
             <div className="flex items-center justify-center gap-1.5 py-2">
@@ -368,6 +441,65 @@ export const AkisKarti: React.FC<Props> = ({
       {/* `px-2.5`: düğmenin kendi 44 piksellik kutusu 6 piksel iç boşluk
           taşıyor; ikonun görsel sol kenarı böylece yazıyla aynı 16
           piksele oturuyor. */}
+      {yazili ? (
+        <div className="border-t border-gray-100 px-3.5 sm:px-4">
+          {/* Dar kartta (1024) ve telefonda dört eylem tek satıra sığsın diye boşluk küçük. */}
+          <div className="-mx-2 flex items-center py-1 sm:-mx-3 xl:gap-2">
+            <button
+              type="button"
+              onClick={begeniDegistir}
+              disabled={!begeni}
+              aria-pressed={begeni?.begendimMi ?? false}
+              className={`${YAZILI_EYLEM} ${begeni?.begendimMi ? 'text-rose-600' : ''}`}
+            >
+              <Heart aria-hidden className={`h-5 w-5 ${begeni?.begendimMi ? 'fill-rose-600' : ''}`} />
+              {(begeni?.adet ?? 0) > 0 ? `${begeni!.adet} beğeni` : 'Beğen'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setYorumaOdaklan(telefonKarti && yorumSayisi === 0 && !window.matchMedia(LG_SORGUSU).matches);
+                setYorumlarAcik((a) => !a);
+              }}
+              aria-expanded={yorumlarAcik}
+              className={YAZILI_EYLEM}
+            >
+              <MessageCircle aria-hidden className="h-5 w-5" />
+              {yorumSayisi > 0 ? `${yorumSayisi} yorum` : 'Yorum yap'}
+            </button>
+            {!kulupte && (
+              <button type="button" onClick={paylas} className={YAZILI_EYLEM}>
+                <Send aria-hidden className="h-5 w-5" />
+                <span aria-live="polite">{kopyalandi ? 'Kopyalandı' : 'Gönder'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={kayitDegistir}
+              disabled={kayitBilinmiyor}
+              aria-pressed={kayitliMi}
+              aria-label={kayitliMi ? 'Kaydı kaldır' : 'Kaydet'}
+              className={`${EYLEM} ml-auto shrink-0 ${kayitliMi ? 'text-blue-600' : 'hover:text-blue-600'}`}
+            >
+              <Bookmark aria-hidden className={`h-5 w-5 ${kayitliMi ? 'fill-blue-600' : ''}`} />
+            </button>
+          </div>
+          {/* Telefon kartında yok (kullanıcı tasarımı): üstteki "Yorum yap" aynı işi yapıyor. */}
+          {!yorumlarAcik && (
+            <button
+              type="button"
+              onClick={() => {
+                setYorumaOdaklan(true);
+                setYorumlarAcik(true);
+              }}
+              className={`mb-3 flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-full text-left ${ODAK_HALKASI}${tk('max-lg:hidden')}`}
+            >
+              {benimAvatarim}
+              <span className="flex h-10 flex-1 items-center rounded-full bg-gray-100 px-4 text-sm text-gray-600">Yorum yaz…</span>
+            </button>
+          )}
+        </div>
+      ) : (
       <div className={`flex items-center gap-1 px-2.5 pt-1${tk('max-lg:px-1 max-lg:pt-0')}`}>
         <button
           type="button"
@@ -395,9 +527,12 @@ export const AkisKarti: React.FC<Props> = ({
           <MessageCircle aria-hidden className="h-6 w-6" />
           {yorumSayisi > 0 && <span className="text-sm font-bold">{yorumSayisi}</span>}
         </button>
-        <button type="button" onClick={paylas} aria-label="Paylaş" className={EYLEM}>
-          <Send aria-hidden className="h-6 w-6" />
-        </button>
+        {/* Kulüp paylaşımı dışarı taşınmıyor; bu düğme de yazarın profilini paylaşıyor. */}
+        {!kulupte && (
+          <button type="button" onClick={paylas} aria-label="Paylaş" className={EYLEM}>
+            <Send aria-hidden className="h-6 w-6" />
+          </button>
+        )}
         <button
           type="button"
           onClick={kayitDegistir}
@@ -411,10 +546,16 @@ export const AkisKarti: React.FC<Props> = ({
           <Bookmark aria-hidden className={`h-6 w-6 ${kayitliMi ? 'fill-blue-600 text-blue-600' : ''}`} />
         </button>
       </div>
+      )}
 
-      <div className={`h-2${tk('max-lg:h-1')}`} aria-hidden />
+      {onAlanaAc && paylasim.kitle === 'baglantilarim' && (
+        <div className="px-3 pt-1">
+          <AlanaAc onAc={onAlanaAc} />
+        </div>
+      )}
+      {!yazili && <div className={`h-2${tk('max-lg:h-1')}`} aria-hidden />}
       {/* YORUMLAR (19 Aralık 2026): yorum + tek seviye yanıt + yorumda kalp. */}
-      {!yorumlarAcik && yorumSayisi > 0 && (
+      {!yazili && !yorumlarAcik && yorumSayisi > 0 && (
         <button
           type="button"
           onClick={() => setYorumlarAcik(true)}
@@ -425,7 +566,7 @@ export const AkisKarti: React.FC<Props> = ({
         </button>
       )}
       {yorumlarAcik && (
-        <YorumBolumu postId={paylasim.id} onProfilAc={onProfilAc} onSayiDegisti={setYorumSayisi} />
+        <YorumBolumu postId={paylasim.id} onProfilAc={onProfilAc} onSayiDegisti={setYorumSayisi} odakla={yorumaOdaklan} />
       )}
     </article>
   );

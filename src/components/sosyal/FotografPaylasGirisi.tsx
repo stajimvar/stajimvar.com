@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { ImagePlus, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import type { PaylasimTuru, SirketKitlesi } from '../../lib/queries/sosyal';
@@ -57,8 +58,6 @@ interface GirisProps {
    * bu yüzden çağıranların hepsi veriyor.
    */
   onOnKosulEksik?: () => void;
-  /** Besteci içindeki "Alan toplulukları" bağlantısı için. */
-  onNavigate: (yol: string) => void;
   /** Paylaşım tamamlandıktan SONRA; akışı tazelemek ya da akışa dönmek. */
   onTamamlandi: () => void;
   /** Simge ölçüsü çağırandan: Ağım'ın çubuğu ile site çubuğu aynı değil. */
@@ -79,8 +78,14 @@ interface GirisProps {
   erisilebilirAd?: string;
   /** Şirket sayfası: besteciye sabit kitle geçiyor, seçici çizilmiyor (bkz. PaylasimOlustur). */
   sabitKitle?: SirketKitlesi;
-  /** Besteci bu türle açılıyor (Deneyim / Soru / Proje kısayolları). */
+  /** Kulüp sayfası: fotoğraflı paylaşım da kulübe gidiyor. */
+  kulupId?: string;
+  /** Besteci bu türle açılıyor (Deneyim / Soru kısayolları). */
   varsayilanTur?: PaylasimTuru | null;
+  /** Yazı kutusundaki yarım yazı; açıklama bununla açılıyor. */
+  baslangicAciklama?: string;
+  /** Alıntılanan günün sorusu; ekranda kart, metinde ilk satır. */
+  alinti?: string | null;
   /** Varsayılan fotoğraf simgesi yerine başka simge (kısayol düğmeleri). */
   ikon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
 }
@@ -102,14 +107,16 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
   hazirMi,
   paylasabilirMi,
   onOnKosulEksik,
-  onNavigate,
   onTamamlandi,
   dugmeSinifi,
   etiket,
   ikonSinifi = 'h-6 w-6',
   erisilebilirAd = 'Fotoğraf paylaş',
   sabitKitle,
+  kulupId,
   varsayilanTur = null,
+  baslangicAciklama,
+  alinti = null,
   ikon: Ikon = ImagePlus,
 }, kol) => {
   const dosyaGirdisi = React.useRef<HTMLInputElement>(null);
@@ -175,14 +182,26 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
 
         `z-40`: alt menü 50'de kalıyor, yani bulunulan sekme seçili
         GÖRÜNMEYE devam ediyor — kullanıcı bir yere gitmiş olmuyor.
+
+        `body`YE ÇİZİLİYOR: giriş yazı kutusunun `<form>`u içinde. Besteci de
+        orada dururken iç içe iki form oluyordu; Chromium iç formun `submit`ini
+        dıştakinde durduruyor, React görmüyor ve sayfa yenileniyordu: fotoğraf
+        gitmiyor, yazı siliniyordu (ölçüldü, 28 Aralık 2026). Olaylar portaldan
+        React ağacında yine yukarı çıktığı için `submit` burada kesiliyor;
+        kesilmeseydi yarım yazı ayrıca paylaşılırdı.
       */}
-      {olusturDosyalari && (
-        <div className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white">
+      {olusturDosyalari && createPortal(
+        <div
+          data-fotograf-ekrani
+          onSubmit={(olay) => olay.stopPropagation()}
+          onKeyDown={(olay) => olay.stopPropagation()}
+          className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white"
+        >
           {/*
             KAPATMA YOLU TEPEDE
 
             Ekranın kendi "Vazgeç" düğmesi formun ALTINDA: telefonda
-            fotoğraf, açıklama ve kitle kartlarının arkasında kalıyor.
+            fotoğraf ve açıklama kartlarının arkasında kalıyor.
             Üst çubuk sayfanın geri kalanıyla aynı ölçüde (`h-15`,
             `px-2.5`, 44 piksellik ikon düğmesi).
 
@@ -217,9 +236,11 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
             <PaylasimOlustur
               baslangicDosyalari={olusturDosyalari}
               sabitKitle={sabitKitle}
+              kulupId={kulupId}
               baslangicTuru={varsayilanTur}
+              baslangicAciklama={baslangicAciklama}
+              alinti={alinti}
               onMesgulDegisti={setBesteciMesgul}
-              onNavigate={onNavigate}
               onVazgec={() => setOlusturDosyalari(null)}
               onTamamlandi={() => {
                 /*
@@ -233,7 +254,8 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
             />
             </React.Suspense>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

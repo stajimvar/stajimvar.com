@@ -63,9 +63,49 @@ def _load_skill_patterns() -> list[tuple[str, re.Pattern[str]]]:
 SKILL_PATTERNS = _load_skill_patterns()
 
 
+# "Go" Ingilizce gundelik bir fiil ("go the extra mile"). 28 Aralik 2026'da
+# yayindaki 19 ilanin 14'unde "Go (Golang)" becerisi bu yuzden yanlisti.
+# Kural arayuzdekiyle ayni: src/lib/go-dili.mjs. Kucuk harfe cevrilmemis
+# metinde araniyor, cunku dil adi buyuk harfle yaziliyor.
+_GO_DILI = (
+    r"(?:Python|Java|JavaScript|Javascript|TypeScript|Rust|C\+\+|C#|C|Kotlin"
+    r"|Ruby|PHP|Scala|Swift|Elixir|Perl|Node(?:\.js)?)"
+)
+_GO_AYIRICI = r"\s*(?:(?:[,、/|•·]|&)\s*(?:and|or|ve|veya)?|\b(?:and|or|ve|veya|ya da)\b)\s*"
+_GO = r"(?<![\w-])Go(?![\w-])"
+_GO_KALIPLARI = [
+    re.compile(r"\bgolang\b", re.I),
+    re.compile(
+        r"(?<![\w-])go[ -]?(?:programming|programlama|language|lang|dili|dilinde"
+        r"|diliyle|developer|geliştirici|backend|microservices?|mikroservis)\b",
+        re.I,
+    ),
+    re.compile(rf"(?<!\w){_GO_DILI}{_GO_AYIRICI}{_GO}"),
+    re.compile(rf"{_GO}{_GO_AYIRICI}{_GO_DILI}(?!\w)"),
+    re.compile(
+        rf"(?:languages?|diller|dilleri|skills|beceriler|yetenekler)[^:\n]{{0,20}}:[^\n]*{_GO}",
+        re.I,
+    ),
+    re.compile(
+        rf"{_GO}\s*[-–:(]\s*(?:beginner|basic|intermediate|advanced|temel|başlangıç|orta|ileri)",
+        re.I,
+    ),
+    re.compile(r"^[ \t]*[-•*▪]?[ \t]*Go[ \t]*$", re.M),
+]
+
+
+def _go_dili_geciyor_mu(metin: str) -> bool:
+    return any(k.search(metin) for k in _GO_KALIPLARI)
+
+
 def extract_skills(*texts: str | None) -> list[str]:
+    ham = "\n".join(t for t in texts if t)
     haystack = _fold(" ".join(t for t in texts if t))
-    return [name for name, pattern in SKILL_PATTERNS if pattern.search(haystack)]
+    return [
+        name
+        for name, pattern in SKILL_PATTERNS
+        if (_go_dili_geciyor_mu(ham) if name == "Go (Golang)" else pattern.search(haystack))
+    ]
 
 
 # --- Sigorta / ücret sinyalleri ---------------------------------------------

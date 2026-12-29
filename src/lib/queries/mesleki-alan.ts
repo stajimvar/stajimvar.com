@@ -19,6 +19,7 @@
  */
 
 import { supabase } from '../supabase';
+import { bellektenSil } from '../oturum-bellegi.mjs';
 import { baglantiEngeli, type SosyalAramaSonucu } from './sosyal';
 import { gruplaSec } from '../oneri-secimi.mjs';
 
@@ -143,25 +144,6 @@ export async function alanUyeleri(alanIdleri: string[]): Promise<Map<string, Ala
 }
 
 /**
- * Alan üyelerinin GÖREBİLDİĞİN yayındaki paylaşım sayısı: toplam ve son 30 gün.
- * Sayıyı sunucu veriyor (`count: exact`, RLS'ten geçerek); istemci saymıyor.
- */
-export async function alanPaylasimSayilari(uyeIdleri: string[]): Promise<{ toplam: number; son30: number }> {
-  if (uyeIdleri.length === 0) return { toplam: 0, son30: 0 };
-  const sorgu = () =>
-    db
-      .from('posts')
-      .select('id', { count: 'exact', head: true })
-      .in('author_id', uyeIdleri)
-      .eq('durum', 'hazir')
-      .is('archived_at', null);
-  const otuzGunOnce = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const [t, s] = await Promise.all([sorgu(), sorgu().gte('created_at', otuzGunOnce)]);
-  if (t.error || s.error) throw new Error('Paylaşım sayısı alınamadı');
-  return { toplam: t.count ?? 0, son30: s.count ?? 0 };
-}
-
-/**
  * Bağlantı önerileri: hariç tutulanlar (kendin, bağlantıların, bekleyen
  * isteklerin) çıkarılıyor, kalanlar sunucunun bağlantı kuralına
  * soruluyor ve yalnız istek atılabilenler dönüyor. En çok `adet` kişi.
@@ -248,6 +230,7 @@ function secimHatasi(error: { message?: string; details?: string; detail?: strin
 export async function sosyalBolumSec(bolumSlug: string): Promise<string | null> {
   const { data, error } = await rpcDb.rpc('sosyal_bolum_sec', { p_bolum_slug: bolumSlug });
   if (error) throw secimHatasi(error);
+  bellektenSil();
   return (data as string | null) ?? null;
 }
 
@@ -255,5 +238,6 @@ export async function sosyalBolumSec(bolumSlug: string): Promise<string | null> 
 export async function meslekiAlanSec(alanSlug: string): Promise<string> {
   const { data, error } = await rpcDb.rpc('mesleki_alan_sec', { p_alan_slug: alanSlug });
   if (error) throw secimHatasi(error);
+  bellektenSil();
   return String(data);
 }

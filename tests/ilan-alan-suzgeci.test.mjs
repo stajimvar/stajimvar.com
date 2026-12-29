@@ -145,7 +145,7 @@ test('süzme istemcide kesişimle, sayılar sunucu dağılımından', () => {
 
 test('App alan dağılımını ülke dağılımı gibi indiriyor', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
-  assert.match(app, /alanFacets=\{globalListings\.page\.facets\.alanlar\}/);
+  assert.match(app, /alanFacets=\{listeSayfasi\.facets\.alanlar\}/);
 });
 
 test('alan seçiliyken kalan sayfalar yükleniyor', () => {
@@ -179,7 +179,7 @@ test('toplu davranışlar alanı da kapsıyor: sayaç, temizle, boş sonuç çip
 });
 
 test('alan seçiliyken "Bu aramayı kaydet" çizilmiyor (sözleşme alanı taşımıyor)', () => {
-  assert.match(gorunum, /\{onToast && seciliAlanlar\.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && \(/);
+  assert.match(gorunum, /\{onToast && \(anaGiris \|\| !genisEkran\) && seciliAlanlar\.length === 0 && sonBasvuruSecimi === 'all' && !uygunAcik && \(/);
 });
 
 test('eski "sektör verimiz yok" gerekçesi kaldırıldı', () => {

@@ -39,7 +39,7 @@ test('ücret rozeti üç değeri ayırıyor', () => {
   /* Kartta ücret rozeti YOK (tek tip kart); karar detay sayfasında ve
      ortak dosyada. Üç değer ayrımı burada gerçekten çalıştırılıyor. */
   assert.ok(!/stipend\.isPaid/.test(yorumsuz(KART)), 'kart ücret rozeti taşımıyor');
-  assert.match(ILAN_DETAYI, /ucretMetni && \(/);
+  assert.match(ILAN_DETAYI, /ucret: ucretMetni,/);
   assert.equal(ucretMetniHesapla({ isPaid: false }), 'Ücretsiz');
   assert.equal(ucretMetniHesapla({ isPaid: null }), null, 'bilinmeyen ücret metin üretmiyor');
 });
@@ -47,7 +47,7 @@ test('ücret rozeti üç değeri ayırıyor', () => {
 test('sigorta sağlayanı yalnız biliniyorsa görünüyor', () => {
   /* Sigorta kartta değil, detayda: kart tek tip. */
   assert.ok(!/insuranceProvider/.test(yorumsuz(KART)), 'kart sigorta rozeti taşımıyor');
-  assert.match(ILAN_DETAYI, /sigorta && \(/);
+  assert.match(ILAN_DETAYI, /const sigorta = sigortaMetni\(listing\?\.insuranceProvider\);/);
   assert.equal(sigortaMetni('yok'), 'Sigorta yok');
   assert.equal(sigortaMetni(undefined), null, 'bilinmeyen sağlayıcı metin üretmiyor');
   /* Tanınmayan değer `undefined`a düşüyor: uydurma etiket yok. */
@@ -94,7 +94,8 @@ test('zorunlu ve gönüllü birlikte true olduğunda ikisi de kaybolmuyor', () =
   assert.deepEqual(stajTuruSatirlari({}), []);
   /* Kart tek kompakt rozet çiziyor. */
   /* Rozet kartta değil; kural ortak dosyada ve yukarıda çalıştırıldı. */
-  assert.match(ILAN_DETAYI, /stajTuru\.map\(/);
+  assert.match(ILAN_DETAYI, /const stajTuru = stajTuruSatirlari\(listing \?\? \{\}\);/);
+  assert.match(oku('src/lib/ilan-bilgi-cipleri.mjs'), /\.\.\.stajTuru\.map\(/);
 });
 
 test('doğrulama bilgisi source_verified_at üzerinden', () => {

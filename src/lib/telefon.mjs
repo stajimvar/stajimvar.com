@@ -1,7 +1,7 @@
 /**
  * TELEFON NUMARASINI OKUNUR YAZAR
  *
- * İletişim kartında numara ham geliyordu: `+905323311338`. Ekranda
+ * İletişim kartında numara ham geliyordu: `+905550000000`. Ekranda
  * okunması zor ve elle karşılaştırması yorucu.
  *
  * KÖRLEMESİNE TÜRKİYE BİÇİMİ UYGULANMIYOR

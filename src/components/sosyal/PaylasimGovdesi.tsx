@@ -19,6 +19,9 @@ import { gezinmeKarari, parmakKaymasi, yonuBelirle } from '../../lib/kaydirma-ge
 import { tarihMetni } from '../../lib/tarih.mjs';
 import { useGorselAdresleri } from './useGorselAdresleri';
 import { PaylasimAciklamasi } from './PaylasimAciklamasi';
+import { SoruAlintisi } from './SoruAlintisi';
+import { sorudanAyir } from '../../lib/gunun-sorusu.mjs';
+import { AlanaAc } from './AlanaAc';
 import { useOneCikar } from './OneCikarma';
 
 /**
@@ -79,7 +82,7 @@ import { useOneCikar } from './OneCikarma';
  *
  * GÖRÜNÜRLÜK BİLGİSİ YALNIZ SAHİBİNE
  * ----------------------------------
- * "Bağlantılarım" satırı yazarın kendi ayarı. Ziyaretçiye gösterilseydi,
+ * "Kimler görebilir" satırı yazarın kendi ayarı. Ziyaretçiye gösterilseydi,
  * karşısındaki kişinin bağlantı listesinde olup olmadığını bu satırdan
  * çıkarırdı — kitle kuralının kendisi bir bilgi sızıntısına dönerdi.
  */
@@ -165,11 +168,15 @@ const etkilesimSinifi = (basili: boolean) =>
   yalnız resmî hesap paylaşabiliyor (`paylasim_kitlesi_kilidi`).
 */
 const KITLE_METNI: Record<SosyalPaylasim['kitle'], string> = {
-  baglantilarim: 'Bağlantılarım',
-  'alan-toplulugum': 'Alan grubum',
+  profil: 'Alanındakiler ve bağlantıların',
+  kulup: 'Yalnız kulüp üyeleri',
+  /* Eski paylaşımların iki kitlesi (28 Aralık 2026'dan beri yenisi açılmıyor). */
+  baglantilarim: 'Yalnız bağlantıların',
+  'alan-toplulugum': 'Yalnız alanındakiler',
   resmi: 'Resmî içerik — herkes',
   /* Şirket sayfasının tek kitlesi (20261014010000): giriş yapmış herkes. */
   sirket: 'Şirket paylaşımı — herkes',
+  bilinmiyor: 'Bilinmiyor',
 };
 
 /** Sahibin öne çıkarma eylemi; ızgaradan gövdeye aynı nesne iniyor. */
@@ -198,6 +205,8 @@ interface GovdeProps {
   onArsivlendi: (paylasimId: string) => void;
   /** Yalnız sahibin kendi profil listesinde; arşiv ve kayıt listelerinde verilmiyor. */
   oneCikarma?: OneCikarmaEylemi;
+  /** Yalnız sahibinde: eski "bağlantılarım" paylaşımını alanındakilere de aç. */
+  onAlanaAc?: (postId: string) => Promise<void>;
 }
 
 export const PaylasimGovdesi: React.FC<GovdeProps> = ({
@@ -207,6 +216,7 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
   aktif,
   onArsivlendi,
   oneCikarma,
+  onAlanaAc,
 }) => {
   const oneCikanMi = oneCikarma?.oneCikanId === paylasim.id;
   const vitrin = useOneCikar(
@@ -497,6 +507,7 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
     }
   };
 
+  const yanit = sorudanAyir(paylasim.aciklama);
   const tarih = tarihMetni(paylasim.olusturmaAni);
 
   return (
@@ -596,9 +607,12 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
 
         {gorselDurumu === 'hazir' && toplam === 0 && (
           /* Yazı paylaşımı (19 Aralık 2026): görsel alanında metnin kendisi. */
-          <p className="flex h-full w-full items-center justify-center whitespace-pre-line break-words px-8 text-center text-xl font-semibold leading-relaxed text-white">
-            {paylasim.aciklama ?? 'Bu paylaşımda görsel yok.'}
-          </p>
+          <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-8">
+            <p className="max-w-full whitespace-pre-line break-words text-center text-xl font-semibold leading-relaxed text-white">
+              {yanit?.cevap ?? paylasim.aciklama ?? 'Bu paylaşımda görsel yok.'}
+            </p>
+            {yanit && <SoruAlintisi soru={yanit.soru} className="w-full max-w-md" />}
+          </div>
         )}
 
         {/*
@@ -833,6 +847,10 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
               </button>
             )}
           </div>
+
+          {sahibiMi && onAlanaAc && paylasim.kitle === 'baglantilarim' && (
+            <AlanaAc onAc={() => onAlanaAc(paylasim.id)} />
+          )}
 
           {/* Kendi satırında: "Öne çıkarmayı kaldır" yukarıdaki satıra sığmayıp Arşivle'yi kırardı. */}
           {sahibiMi && oneCikarma && (

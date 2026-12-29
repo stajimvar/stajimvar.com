@@ -6,6 +6,8 @@ import { tarihMetni } from '../../lib/tarih.mjs';
 import { IKON_TONU } from '../../ui/tokens';
 import { PaylasimDetayi } from './PaylasimDetayi';
 import type { OneCikarmaEylemi } from './PaylasimGovdesi';
+import { SoruAlintisi } from './SoruAlintisi';
+import { sorudanAyir } from '../../lib/gunun-sorusu.mjs';
 import { useGorselAdresleri } from './useGorselAdresleri';
 
 /**
@@ -76,6 +78,7 @@ interface IzgaraProps {
   onArsivlendi?: () => void;
   /** Sahibin öne çıkarma eylemi; ayrıntı katmanındaki düğme. */
   oneCikarma?: OneCikarmaEylemi;
+  onAlanaAc?: (postId: string) => Promise<void>;
   /**
    * Boş listenin cümlesi.
    *
@@ -216,6 +219,7 @@ const PaylasimKarti: React.FC<KartProps> = ({
   sade,
   galeri = false,
 }) => {
+  const yanit = sorudanAyir(paylasim.aciklama);
   const tarih = tarihMetni(paylasim.arsivAni ?? paylasim.olusturmaAni);
 
   /*
@@ -302,10 +306,11 @@ const PaylasimKarti: React.FC<KartProps> = ({
 
         {/* Yazı paylaşımı (19 Aralık 2026): kapakta metnin kendisi. */}
         {!paylasim.kapakYolu && paylasim.aciklama && (
-          <span className="flex h-full w-full items-center justify-center bg-blue-50 p-3 text-center">
-            <span className="line-clamp-6 break-words text-xs font-semibold leading-snug text-gray-900 sm:text-sm">
-              {paylasim.aciklama}
+          <span className={`flex h-full w-full items-center justify-center bg-blue-50 text-center ${yanit ? 'flex-col gap-1.5 p-2' : 'p-3'}`}>
+            <span className={`${yanit ? 'line-clamp-2 text-[13px] sm:line-clamp-4' : 'line-clamp-6 text-xs'} break-words font-semibold leading-snug text-gray-900 sm:text-sm`}>
+              {yanit?.cevap ?? paylasim.aciklama}
             </span>
+            {yanit && <SoruAlintisi soru={yanit.soru} dar />}
           </span>
         )}
         {!paylasim.kapakYolu && !paylasim.aciklama && (
@@ -347,12 +352,15 @@ const PaylasimKarti: React.FC<KartProps> = ({
         <>
           {paylasim.aciklama ? (
             <p className="text-[13px] leading-snug text-gray-900 break-words line-clamp-3 sm:text-sm">
-              {paylasim.aciklama}
+              {yanit?.cevap ?? paylasim.aciklama}
             </p>
           ) : (
             /* Açıklama boş olabilir; uydurma başlık üretilmiyor. */
             <p className="text-[13px] italic leading-snug text-gray-500 sm:text-sm">Açıklama yok</p>
           )}
+
+          {/* Yazı paylaşımında soru zaten kapakta; altta ikinci kez çizilmiyor. */}
+          {yanit && paylasim.kapakYolu && <SoruAlintisi soru={yanit.soru} dar />}
 
           {tarih && <span className="mt-auto pt-1 text-[11px] text-gray-600">{tarih}</span>}
         </>
@@ -417,6 +425,7 @@ export const PaylasimIzgarasi: React.FC<IzgaraProps> = ({
   sahibiMi = false,
   onArsivlendi,
   oneCikarma,
+  onAlanaAc,
   bosMetni,
   onGeriYukle,
   geriYuklenenId = null,
@@ -482,6 +491,7 @@ export const PaylasimIzgarasi: React.FC<IzgaraProps> = ({
       onArsivlendi={onArsivlendi}
       kullaniciAdi={kullaniciAdi}
       oneCikarma={oneCikarma}
+      onAlanaAc={onAlanaAc}
     />
   );
 

@@ -97,9 +97,9 @@ export async function baglantiYenidenBaslat(hedefId: string, istemci: SupabaseCl
 /* Web BaglantiDugmesi'nin cümleleri; kaynak denetimi iki metnin aynı kaldığını sınıyor. */
 export const ENGEL_CUMLELERI: Partial<Record<BaglantiEngeli, string>> = {
   'farkli-alan':
-    'Bu kişiyle şu anda bağlantı kuramazsın: alanlarınız bağlantı kuralına uymuyor. Keşfet’te bağlantı kurabileceğin kişileri görebilirsin.',
-  'alani-yok': 'Bu kişinin alanı henüz belli değil. Profilinde bölümünü girdiğinde bağlantı kurabilirsin.',
-  'alanim-yok': 'Bağlantı kurmak için önce profiline bölümünü gir.',
+    'Bağlantı kurmak için aynı ya da yakın alanda olmanız ya da ortak bir kulübünüz olması gerekiyor.',
+  'alani-yok': 'Bu kişinin alanı henüz belli değil. Ortak bir kulübünüz olursa bağlantı kurabilirsin.',
+  'alanim-yok': 'Bağlantı kurmak için profiline bölümünü gir ya da onunla ortak bir kulübe katıl.',
 };
 
 export type BaglantiGorunumu =

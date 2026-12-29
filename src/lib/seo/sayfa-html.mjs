@@ -8,7 +8,8 @@
  */
 import { kacir } from './metin.mjs';
 import { SITE } from './ilan-sayfasi.mjs';
-import { rehberBannerHtml, rehberBannerOnYukle, rehberKapagi, rehberKapakGovdeHtml } from '../lcp-gorselleri.mjs';
+import { panoGorseli, panoOnYukle, rehberBannerHtml, rehberBannerOnYukle, rehberKapagi, rehberKapakGovdeHtml } from '../lcp-gorselleri.mjs';
+import { ANASAYFA_PANOSU } from '../anasayfa-panosu.mjs';
 import { gosterilecekBannerlar } from '../rehber-bannerlari.mjs';
 
 /*
@@ -20,7 +21,15 @@ import { gosterilecekBannerlar } from '../rehber-bannerlari.mjs';
   HTML'de, uygulamadaki yerinde (başlık ve özetin altında) duruyor; adresler
   React'tekiyle aynı, ikinci kez inmiyor.
 */
-function rehberIlkGorseli(yol, s) {
+function ilkGorsel(yol, s) {
+  /*
+    ANA SAYFA PANOSU: telefonun fotoğrafı ayrı dosya. Derleme betiği yalnız
+    geniş görseli veriyor; `media`sız kalsaydı telefon hiç çizmediği görseli
+    en yüksek öncelikle indirirdi.
+  */
+  if (yol === '/' && s.onYukle?.some((g) => g.srcset === panoGorseli(ANASAYFA_PANOSU[0].id).avifSrcset)) {
+    return { ...s, onYukle: panoOnYukle(ANASAYFA_PANOSU[0].id) };
+  }
   if (!s.govde) return s;
   if (yol === '/rehber') {
     const [ilk] = gosterilecekBannerlar();
@@ -161,7 +170,7 @@ export const ONRENDER_ALT_BILGI =
  * @param {object} o       { iskelet } — gövde yoksa çizilecek açılış iskeleti
  */
 export function sayfaHtml(kabuk, yol, sayfa, o = {}) {
-  const s = rehberIlkGorseli(yol, sayfa);
+  const s = ilkGorsel(yol, sayfa);
   let html = kabuk;
   const tamAdres = SITE + yol;
 

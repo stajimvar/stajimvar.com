@@ -171,7 +171,7 @@ test('istek bandının iki hâli: alıcıya kabul/sil, başlatana sınır bilgis
   assert.match(ekran, /const baslatanimIstekte = ozet\?\.durum === 'istek' && ozet\.benBaslattim;/);
   assert.match(ekran, /Mesaj isteğin iletildi\. Kabul edilene kadar en çok \{ISTEK_MESAJ_SINIRI\} mesaj gönderebilirsin/);
   assert.match(ekran, /const kutuKapali = baslatanimIstekte && kalanHak === 0/);
-  assert.match(ekran, /<MesajYazmaKutusu onGonder=\{gonder\} kapali=\{kutuKapali\} \/>/);
+  assert.match(ekran, /<MesajYazmaKutusu\s+onGonder=\{gonder\}\s+kapali=\{kutuKapali\}/);
 });
 
 test('şikâyet akışı: yalnız karşının mesajında, dört sebep, dürüst onay cümlesi', () => {

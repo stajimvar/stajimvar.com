@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { konuEylemi } from '../src/lib/rehber-eylemleri.mjs';
 
 /*
   ÖĞRENCİ REHBERİ İŞVEREN REHBERİ DÜZENİNDE (kullanıcı isteği, 12 Aralık 2026)
@@ -21,7 +22,6 @@ const oku = (p) => fs.readFileSync(path.join(KOK, p), 'utf8').replace(/\r\n/g, '
 
 const REHBER = oku('src/components/RehberMerkezi.tsx');
 const YOLCULUK = oku('src/components/RehberYolculugu.tsx');
-const ISVEREN = oku('src/sirket/IsverenRehberi.tsx');
 
 function mevcutSluglar() {
   const bulunan = new Set();
@@ -69,23 +69,18 @@ test('her öğrenci yazısının konusu menüde: hiçbir rehber sayfadan erişil
   assert.deepEqual(eksik, [], 'Bu konuların yazılarına menüden yol yok: ' + eksik.join(', '));
 });
 
-test('kartlar işveren rehberiyle aynı ızgarayı ve ölçüyü kullanıyor', () => {
-  const izgara = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3';
-  assert.ok(ISVEREN.includes(izgara), 'işveren rehberinin ızgarası değişmiş; ikisi birlikte güncellenmeli');
-  assert.ok(YOLCULUK.includes(izgara));
-  /* 19 Aralık 2026: yatay kart — fotoğraf solda sabit oranlı sütun, kart satırda eşit yükseklikte. */
-  assert.match(YOLCULUK, /w-\[38%\] max-w-\[200px\] shrink-0/);
-  assert.match(YOLCULUK, /flex h-full min-w-0 overflow-hidden/);
-  /* Fotoğraf bağlantısı ikinci kopya: odak sırasında ve ekran okuyucuda yok. */
-  assert.match(YOLCULUK, /tabIndex=\{-1\}\s*aria-hidden="true"/);
+test('kart ızgarası telefonda tek, tablet ve bilgisayarda iki sütun; tek kalan kart yayılıyor', () => {
+  assert.ok(YOLCULUK.includes('"grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3"'));
+  assert.match(YOLCULUK, /i === kartlar\.length - 1 && i % 2 === 0 \? 'sm:col-span-2' : ''/);
+  assert.match(YOLCULUK, /relative flex h-full overflow-hidden/);
+  /* `block` iki satırlık kesmeyi iptal ediyordu. */
+  assert.doesNotMatch(YOLCULUK, /className="[^"]*line-clamp-2[^"]*\bblock\b/);
   assert.match(YOLCULUK, /md:grid-cols-5/);
-  /* Numaralı adımda ekran okuyucu da sırayı duyuyor. */
-  assert.match(YOLCULUK, /sr-only">Adım \{adim\.no\}/);
 });
 
 test('kartlar düğme değil gerçek bağlantı', () => {
   /* Orta tuş, yeni sekme ve arama motorları için gerçek <a href> şart. */
-  assert.match(YOLCULUK, /<a href=\{yol\} onClick=\{icTiklama\(onNavigate, yol\)\}/);
+  assert.match(YOLCULUK, /<a\s+href=\{yol\}\s+onClick=\{icTiklama\(onNavigate, yol\)\}/);
   assert.match(YOLCULUK, /if \(olay\.metaKey \|\| olay\.ctrlKey \|\| olay\.shiftKey \|\| olay\.altKey \|\| olay\.button !== 0\) return;/);
   /* Kategori menüsü de adresli: ?konu= yeni sekmede aynı listeyi açıyor. */
   assert.match(REHBER, /href=\{adres\}/);
@@ -95,4 +90,20 @@ test('sayfanın tek h1i ve metni değişmedi', () => {
   /* Tasarım değişti, arama motorunun gördüğü başlık değişmedi. */
   assert.equal((REHBER.match(/<h1\b/g) ?? []).length, 1);
   assert.match(REHBER, /<h1[^>]*>\s*Öğrenci rehberleri, tek listede\.\s*<\/h1>/);
+});
+
+test('bilgisayarda pano çizilmiyor; konular solda, araçlar tek yerde', () => {
+  /* Pano yalnız dar dalda: gizlemek yetmez, gizli görsel yine iniyor. */
+  const dar = REHBER.slice(REHBER.indexOf('{genis ? (\n          /* Konu'));
+  const [genisDal, darDal] = dar.split(') : (\n          <>');
+  assert.doesNotMatch(genisDal, /<RehberBannerPanosu/);
+  assert.match(genisDal, /<YanAraclar onNavigate=\{onNavigate\} \/>/);
+  assert.match(darDal, /<RehberBannerPanosu onNavigate=\{onNavigate\} \/>/);
+  assert.match(REHBER, /<YolHaritasi [^>]*araclarYanda=\{genis\} \/>/);
+});
+
+test('konu kısayolu yalnız karşılığı olan konuda', () => {
+  assert.equal(konuEylemi('cv').yol, '/cv');
+  assert.equal(konuEylemi('kariyer'), null);
+  assert.equal(konuEylemi('isveren'), null);
 });

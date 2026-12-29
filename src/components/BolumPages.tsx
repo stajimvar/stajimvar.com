@@ -87,7 +87,7 @@ const Kart: React.FC<{ bolum: Bolum; onNavigate?: (p: string) => void }> = ({
     <span className="flex flex-col gap-1.5 min-w-0 flex-1 h-full">
       <span className="block font-bold text-gray-900 leading-snug">{bolum.ad}</span>
       <span className="block text-sm text-gray-500 leading-relaxed">{bolum.ozet}</span>
-      <span className="mt-auto pt-3 flex items-center gap-1.5 text-xs font-bold text-blue-600">
+      <span className="mt-auto pt-3 flex items-center gap-1.5 text-[13px] leading-[18px] font-bold text-blue-600">
         İncele
         <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
       </span>
@@ -159,7 +159,7 @@ export const BolumHub: React.FC<HubProps> = ({ onBack, onNavigate }) => {
 
         <BolumListesi onNavigate={onNavigate} />
 
-        <p className="text-xs text-gray-400 leading-relaxed max-w-2xl">
+        <p className="text-[13px] text-gray-400 leading-relaxed max-w-2xl">
           Bölümün burada yok mu? Sürekli ekliyoruz. Hangi bölümü istediğini bize yazarsan
           sıraya alırız.
         </p>

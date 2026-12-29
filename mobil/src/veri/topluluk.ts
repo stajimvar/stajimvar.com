@@ -13,9 +13,11 @@
  * sunucunun verdiğini çiziyor.
  *
  * YAZMA YOLLARI web'in kullandıklarıyla sınırlı: `posts` yalnız RPC'den
- * (sosyal_paylasim_baslat / _tamamla / _iptal); tek istisna kendi
+ * (sosyal_paylasim_baslat, sosyal_kulup_paylasimi_baslat, _tamamla,
+ * _iptal); üç istisna var, üçü de kendi satırına: kendi
  * taslağının tür etiketi (`tur` sütununa verilen güncelleme izni,
- * 20270320010000 — web de böyle yazıyor). Beğeni/kayıt kendi
+ * 20270320010000 — web de böyle yazıyor) ve eski "bağlantılarım"
+ * paylaşımını sahibinin açması (paylasimiAlanaAc), kulüpten kaldırma (paylasimiArsivle). Beğeni/kayıt kendi
  * satırına insert/delete, engel `blocks`, şikâyet `reports` insert.
  *
  * YORUMLAR ayrı dosyada (yorum.ts), bağlantı düğmesi baglanti.ts'te.
@@ -63,9 +65,16 @@ export function ekranHataTuru(e: unknown): 'baglanti' | 'sunucu' | 'zaman-asimi'
 
 /* ------------------------------------------------------ paylaşım tipleri */
 
-export type PaylasimKitlesi = 'baglantilarim' | 'alan-toplulugum';
+/*
+  KİTLE SEÇİMİ YOK (28 Aralık 2026, kullanıcı kararı): öğrencinin her yeni
+  profil paylaşımı 'profil'. Eski iki kitle yalnız okunuyor. Tanınmayan
+  değer 'bilinmiyor': eskiden "bağlantılarım" sayılıyordu, yani sonradan
+  eklenen her kitle (kulüp dahil) yanlış kitleyle anlatılırdı.
+*/
+export type PaylasimKitlesi = 'profil';
 export type SirketKitlesi = 'sirket';
-export type OkunanKitle = PaylasimKitlesi | 'resmi' | SirketKitlesi;
+const OKUNAN_KITLELER = ['profil', 'kulup', 'baglantilarim', 'alan-toplulugum', 'resmi', 'sirket'] as const;
+export type OkunanKitle = (typeof OKUNAN_KITLELER)[number] | 'bilinmiyor';
 
 export interface PaylasimGorseli {
   sira: number;
@@ -103,6 +112,8 @@ export interface SosyalPaylasim {
   olusturmaAni: string;
   arsivAni: string | null;
   kitle: OkunanKitle;
+  /** Yalnız kulüp paylaşımında dolu (`posts.kulup_id`). */
+  kulupId: string | null;
   gorselSayisi: number;
   gorseller: PaylasimGorseli[];
   kapakYolu: string | null;
@@ -127,7 +138,7 @@ export interface AkisPaylasimi extends SosyalPaylasim {
 }
 
 export const PAYLASIM_ALANLARI =
-  'id, aciklama, kitle, tur, created_at, archived_at, post_media ( sira, storage_path, alt, genislik, yukseklik )';
+  'id, aciklama, kitle, kulup_id, tur, created_at, archived_at, post_media ( sira, storage_path, alt, genislik, yukseklik )';
 export const YAZAR_ALANLARI =
   'profile_id, username, gorunen_ad, avatar_path, resmi_mi, sirket_id, departments ( ad ), sectors!social_profiles_sector_id_fkey ( ad ), companies!social_profiles_sirket_id_fkey ( logo_url )';
 
@@ -148,8 +159,8 @@ export function paylasimSatiriCevir(satir: any): SosyalPaylasim {
     aciklama: satir.aciklama ?? null,
     olusturmaAni: satir.created_at,
     arsivAni: satir.archived_at ?? null,
-    kitle:
-      satir.kitle === 'alan-toplulugum' || satir.kitle === 'resmi' || satir.kitle === 'sirket' ? satir.kitle : 'baglantilarim',
+    kitle: OKUNAN_KITLELER.includes(satir.kitle) ? satir.kitle : 'bilinmiyor',
+    kulupId: satir.kulup_id ?? null,
     gorselSayisi: gorseller.length,
     gorseller,
     kapakYolu: kapak?.storageYolu ?? null,
@@ -284,6 +295,12 @@ export async function akisiGetir(
   const satirlar = sessiz ? tum.filter((s) => s.kitle !== 'resmi') : tum;
   if (!satirlar.length) return { paylasimlar: [], imlec, sonMu, sessiz };
 
+  return { paylasimlar: await yazarlarlaEsle(satirlar, istemci), imlec, sonMu, sessiz };
+}
+
+/** Ana akış ve kulüp akışı ortak: gövde satırları + yazarların profili. */
+async function yazarlarlaEsle(satirlar: any[], istemci: SupabaseClient): Promise<AkisPaylasimi[]> {
+  if (!satirlar.length) return [];
   const yazarIdler = [...new Set(satirlar.map((s) => String(s.author_id)))];
   const { data: profiller, error: profilHatasi } = await istemci.from('social_profiles').select(YAZAR_ALANLARI).in('profile_id', yazarIdler);
   if (profilHatasi) throw genelHata('Akıştaki profiller alınamadı', profilHatasi);
@@ -291,14 +308,13 @@ export async function akisiGetir(
   for (const p of (profiller ?? []) as any[]) harita.set(String(p.profile_id), yazarCevir(p));
 
   /* Profili gelmeyen satır çizilmiyor: kime ait olduğu bilinmeyen gönderi yayımlanmaz (web). */
-  const paylasimlar = satirlar
+  return satirlar
     .map((s): AkisPaylasimi | null => {
       const yazar = harita.get(String(s.author_id));
       if (!yazar) return null;
       return { ...paylasimSatiriCevir(s), yazarId: String(s.author_id), resmiMi: s.kitle === 'resmi', yazar };
     })
     .filter((x): x is AkisPaylasimi => x !== null);
-  return { paylasimlar, imlec, sonMu, sessiz };
 }
 
 /** Tek paylaşım (web'in paylasimiGetir'i). Satır ya da yazarı gelmezse null: "ulaşılamıyor". */
@@ -582,13 +598,15 @@ export interface KendiSosyalProfilim {
   sektorId: string | null;
   yayindaMi: boolean;
   sirketId: string | null;
+  /** Resmî hesap kulübe katılamıyor (web'in katilabilirMi kapısı). */
+  resmiMi: boolean;
 }
 
 /** Paylaş düğmesinin ön koşulu için kendi satırım. Satır yoksa null ("henüz kurulmamış"). */
 export async function kendiSosyalProfilimiGetir(kullaniciId: string, istemci: SupabaseClient = supabaseAl()): Promise<KendiSosyalProfilim | null> {
   const { data, error } = await istemci
     .from('social_profiles')
-    .select('profile_id, username, gorunen_ad, avatar_path, department_id, sector_id, yayinda_mi, sirket_id')
+    .select('profile_id, username, gorunen_ad, avatar_path, department_id, sector_id, yayinda_mi, sirket_id, resmi_mi')
     .eq('profile_id', kullaniciId)
     .maybeSingle();
   if (error) throw genelHata('Sosyal profil alınamadı', error);
@@ -602,6 +620,7 @@ export async function kendiSosyalProfilimiGetir(kullaniciId: string, istemci: Su
     sektorId: d.sector_id ?? null,
     yayindaMi: d.yayinda_mi === true,
     sirketId: d.sirket_id ?? null,
+    resmiMi: d.resmi_mi === true,
   };
 }
 
@@ -613,6 +632,25 @@ export async function kendiSosyalProfilimiGetir(kullaniciId: string, istemci: Su
  */
 export function paylasabilirMi(p: Partial<KendiSosyalProfilim> | null): boolean {
   return Boolean(p?.yayindaMi && p?.sektorId);
+}
+
+/**
+ * Kulüpte paylaşım kapısı (web TopluluklarSayfasi). Alan şartı YOK: kulüp
+ * ucu yalnız kullanıcı adı istiyor. Yayında olma şartı kalıyor, çünkü gizli
+ * profilin yazısını kulüpte kimse göremiyor.
+ */
+export function kulupteYazabilirMi(p: Partial<KendiSosyalProfilim> | null): boolean {
+  return Boolean(p?.yayindaMi && p?.kullaniciAdi && !p?.sirketId);
+}
+
+/**
+ * Kulübe katılma düğmesi çizilir mi (web'in katilabilirMi'si): şirkette
+ * hayır, resmî hesapta evet (28 Aralık 2026, kullanıcı kararı). `undefined` (profil daha okunmadı) da hayır: düğme
+ * görünüp kaybolurdu. Profili olmayan ya da okunamayan (null) öğrencide
+ * evet; kararı sunucu veriyor ve reddi cümleyle dönüyor.
+ */
+export function kulubeKatilabilirMi(rol: string | null, p: KendiSosyalProfilim | null | undefined): boolean {
+  return rol !== 'company' && p !== undefined && !p?.sirketId;
 }
 
 /* ------------------------------------------------------ paylaşım oluştur */
@@ -636,8 +674,10 @@ export function uzantiCevir(tur: string | null | undefined): string | null {
 
 export const PAYLASIM_CUMLELERI: Record<string, string> = {
   'toplulukta-degil': 'Paylaşım açmak için profilinin herkese açık olması ve bölümünün bir alana bağlı olması gerekiyor.',
-  'topluluk-uyeligi-yok': 'Alan grubuna katılmadan "Alan grubum" kitlesiyle paylaşamazsın.',
-  'gecersiz-kitle': 'Paylaşımın kimlere görüneceği seçilmeden gönderilemiyor.',
+  /* Üyelik ekran açıkken web'den bitmiş olabilir; 42501 ile geliyor, cümlesi olmasaydı "Oturumun kapanmış" denirdi. */
+  'kulup-uyeligi-yok': 'Bu kulübün üyesi görünmüyorsun. Katılmadan kulüpte paylaşamazsın.',
+  'kulup-gerekli': 'Hangi kulüpte paylaşacağın belli olmadı. Sayfayı yenileyip yeniden dene.',
+  'gecersiz-kitle': 'Paylaşım gönderilemedi. Sayfayı yenileyip yeniden dene.',
   'anahtar-kullanilmis': 'Bu paylaşım zaten tamamlanmış. Yeni bir paylaşım başlatman gerekiyor.',
   'istemci-anahtari-gerekli': 'Paylaşım başlatılamadı. Sayfayı yenileyip yeniden dene.',
   'fotograf-sayisi-1-10': 'Bir paylaşımda en az 1, en çok 10 fotoğraf olabilir.',
@@ -650,6 +690,8 @@ export const PAYLASIM_CUMLELERI: Record<string, string> = {
   'yazi-280': 'Yazı paylaşımı en çok 280 karakter olabilir.',
   'paylasim-uygunsuz': 'Paylaşımında uygunsuz bir ifade var. Düzeltip yeniden gönder.',
   'yayimlanmis-paylasim-iptal-edilemez': 'Tamamlanmış paylaşım iptal edilemiyor; onun yolu arşivlemek.',
+  /* Sunucu kodu değil: kulüpte paylaşımın ekrandaki ön koşulu (kulupteYazabilirMi). */
+  'kulup-profil-eksik': 'Kulüpte paylaşmak için kullanıcı adının olması ve profilinin herkese açık olması gerekiyor.',
   /*
     MOBİL EKİ: web'in sözlüğünde bu kod yok ve genel cümleye düşüyor.
     `sosyal_paylasim_baslat` (20261014010000) kullanıcı adı olmayan ya da
@@ -725,7 +767,10 @@ export interface PaylasimGirdisi {
   /** Ekran ömrü boyunca TEK; çift dokunuş ikinci satır açmasın (web). */
   istemciAnahtari: string;
   aciklama: string;
+  /** Kulüp paylaşımında kullanılmıyor: kitleyi kulüp ucu kendisi yazıyor. */
   kitle: PaylasimKitlesi | SirketKitlesi;
+  /** Verilirse paylaşım bu kulübe gidiyor, profile değil. */
+  kulupId?: string;
   /** Şirket sayfasında verilmez: tür, öğrenci akışının süzgeci (web). */
   tur?: PaylasimTuru | null;
   dosyalar: SecilenGorsel[];
@@ -772,6 +817,16 @@ async function gorselleriDenetle(dosyalar: SecilenGorsel[], denetle: GorselDenet
   }
 }
 
+/** Taslağı açan çağrı: profil ve kulüp paylaşımının ayrıldığı TEK yer (web taslakAc). */
+function taslakAc(
+  g: { istemciAnahtari: string; aciklama: string | null; kitle: PaylasimKitlesi | SirketKitlesi; kulupId?: string },
+  istemci: SupabaseClient,
+) {
+  return g.kulupId
+    ? istemci.rpc('sosyal_kulup_paylasimi_baslat', { p_istemci_anahtari: g.istemciAnahtari, p_kulup: g.kulupId, p_aciklama: g.aciklama })
+    : istemci.rpc('sosyal_paylasim_baslat', { p_istemci_anahtari: g.istemciAnahtari, p_aciklama: g.aciklama, p_kitle: g.kitle });
+}
+
 /**
  * Paylaşım oluşturma — web'in paylasimOlustur'u: denetle → baslat → yükle → tamamla.
  *
@@ -801,11 +856,10 @@ export async function paylasimOlustur(
   if (girdi.denetle) await gorselleriDenetle(girdi.dosyalar, girdi.denetle, baytOku);
   girdi.denetimBitti?.();
 
-  const { data: taslak, error: baslatHatasi } = await istemci.rpc('sosyal_paylasim_baslat', {
-    p_istemci_anahtari: girdi.istemciAnahtari,
-    p_aciklama: aciklama === '' ? null : aciklama,
-    p_kitle: girdi.kitle,
-  });
+  const { data: taslak, error: baslatHatasi } = await taslakAc(
+    { istemciAnahtari: girdi.istemciAnahtari, aciklama: aciklama === '' ? null : aciklama, kitle: girdi.kitle, kulupId: girdi.kulupId },
+    istemci,
+  );
   if (baslatHatasi) throw paylasimHatasi('Paylaşım başlatılamadı', baslatHatasi);
   const satir: any = Array.isArray(taslak) ? taslak[0] : taslak;
   if (!satir?.id || !satir?.author_id) throw new SosyalHata('Paylaşım başlatılamadı; sunucu taslağı döndürmedi.', 'taslak-yok');
@@ -860,17 +914,16 @@ export const YAZI_EN_FAZLA = 280;
  * boş. Denetimler istekten önce; sunucu aynı kuralları ayrıca uyguluyor.
  */
 export async function yaziPaylas(
-  girdi: { istemciAnahtari: string; metin: string; kitle: PaylasimKitlesi; tur?: PaylasimTuru | null },
+  girdi: { istemciAnahtari: string; metin: string; kitle: PaylasimKitlesi; kulupId?: string; tur?: PaylasimTuru | null },
   istemci: SupabaseClient = supabaseAl(),
 ): Promise<string> {
   const metin = girdi.metin.trim();
   const kod = !metin ? 'yazi-bos' : metin.length > YAZI_EN_FAZLA ? 'yazi-280' : uygunsuzMetinMi(metin) ? 'paylasim-uygunsuz' : null;
   if (kod) throw new SosyalHata(PAYLASIM_CUMLELERI[kod], kod);
-  const { data: taslak, error: baslatHatasi } = await istemci.rpc('sosyal_paylasim_baslat', {
-    p_istemci_anahtari: girdi.istemciAnahtari,
-    p_aciklama: metin,
-    p_kitle: girdi.kitle,
-  });
+  const { data: taslak, error: baslatHatasi } = await taslakAc(
+    { istemciAnahtari: girdi.istemciAnahtari, aciklama: metin, kitle: girdi.kitle, kulupId: girdi.kulupId },
+    istemci,
+  );
   if (baslatHatasi) throw paylasimHatasi('Paylaşım başlatılamadı', baslatHatasi);
   const satir: any = Array.isArray(taslak) ? taslak[0] : taslak;
   if (!satir?.id) throw new SosyalHata('Paylaşım başlatılamadı; sunucu taslağı döndürmedi.', 'taslak-yok');
@@ -914,7 +967,51 @@ export const akisEskiMi = (): boolean => {
   return e;
 };
 
-/* ------------------------------------------------------- alan grupları */
+/* Aynı işaret kulüp için: başka kulübün paylaşımı bu ekranı baştan okutmasın. */
+let eskiKulup: string | null = null;
+export const kulubuEskit = (kulupId: string) => {
+  eskiKulup = kulupId;
+};
+export const kulupEskiMi = (kulupId: string): boolean => {
+  if (eskiKulup !== kulupId) return false;
+  eskiKulup = null;
+  return true;
+};
+
+/**
+ * "Alanındakilere de aç" (web paylasimiAlanaAc): yalnız kendi eski
+ * 'baglantilarim' paylaşımı 'profil' oluyor. Kitle şartı sorguda da var:
+ * başka bir kitle bu yolla değişmiyor. Sıfır satır sessiz başarı değil.
+ */
+export async function paylasimiAlanaAc(postId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { data, error } = await istemci
+    .from('posts')
+    .update({ kitle: 'profil' })
+    .eq('id', postId)
+    .eq('kitle', 'baglantilarim')
+    .select('id');
+  if (error || !(data as unknown[] | null)?.length) {
+    throw new SosyalHata('Paylaşım açılamadı; hâlâ yalnız bağlantılarına açık. Yeniden deneyebilirsin.', 'satir-yok');
+  }
+}
+
+/**
+ * "Kulüpten kaldır" (web paylasimiArsivle, aynı sorgu): kendi kulüp
+ * gönderisi arşivleniyor, satır silinmiyor. Yazarlığı `posts` politikası
+ * denetliyor. Sıfır satır sessiz başarı değil.
+ */
+export async function paylasimiArsivle(postId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
+  const { data, error } = await istemci
+    .from('posts')
+    .update({ archived_at: new Date().toISOString() })
+    .eq('id', postId)
+    .is('archived_at', null)
+    .select('id');
+  if (error) throw genelHata('Paylaşım kaldırılamadı', error);
+  if (!(data as unknown[] | null)?.length) throw new SosyalHata('Paylaşım kaldırılamadı; kulüpte duruyor.', 'satir-yok');
+}
+
+/* ------------------------------------------------------------ kulüpler */
 
 export interface AlanToplulugu {
   sektorId: string;
@@ -928,7 +1025,7 @@ export interface AlanToplulugu {
 
 export async function topluluklariGetir(istemci: SupabaseClient = supabaseAl()): Promise<AlanToplulugu[]> {
   const { data, error } = await istemci.rpc('sosyal_topluluklar', {});
-  if (error) throw genelHata('Alan grupları alınamadı', error);
+  if (error) throw genelHata('Kulüpler alınamadı', error);
   return ((data ?? []) as any[]).map((s) => ({
     sektorId: String(s.sector_id),
     slug: String(s.slug),
@@ -939,17 +1036,28 @@ export async function topluluklariGetir(istemci: SupabaseClient = supabaseAl()):
   }));
 }
 
-/** Kurucu üyesi olduğum kulüpler (web'in kurucuDurumumuGetir'i); "Kurucu üyesin" yalnız bundan. */
-export async function kurucuKuluplerim(istemci: SupabaseClient = supabaseAl()): Promise<Set<string>> {
-  const { data, error } = await istemci.rpc('kurucu_durumum', {});
-  if (error) throw genelHata('Kurucu üye durumu alınamadı', error);
-  return new Set(((data ?? []) as any[]).filter((s) => s.kurucu_miyim === true).map((s) => String(s.sector_id)));
+export interface KurucuDurumu {
+  kurucuMuyum: boolean;
+  /** İlk 50 kontenjanı; söz yalnız açıkken veriliyor. */
+  kontenjanAcik: boolean;
 }
 
-/* Web'in toplulukHatasi'yla aynı: ayrım `details`ten. */
+/** Kulüp başına kurucu durumum (web'in kurucuDurumumuGetir'i); "Kurucu üyesin" yalnız bundan. */
+export async function kurucuDurumumuGetir(istemci: SupabaseClient = supabaseAl()): Promise<Map<string, KurucuDurumu>> {
+  const { data, error } = await istemci.rpc('kurucu_durumum', {});
+  if (error) throw genelHata('Kurucu üye durumu alınamadı', error);
+  return new Map(((data ?? []) as any[]).map((s) => [String(s.sector_id), { kurucuMuyum: s.kurucu_miyim === true, kontenjanAcik: s.kontenjan_acik === true }]));
+}
+
+/*
+  Web'in toplulukHatasi'yla aynı: ayrım `details`ten. Bölüm şartı kalktı
+  (28 Aralık 2026): 'topluluk-uygun-degil' artık şirket/resmî hesap ya da
+  öğrenci profili hiç açılmamış demek; cümle bölümden söz etmiyor.
+*/
 const TOPLULUK_CUMLELERI: Record<string, string> = {
-  'bolum-alani-tanimsiz': 'Bölümün için grup henüz tanımlı değil.',
-  'topluluk-uygun-degil': 'Bu grup senin bölümüne açık değil.',
+  'bolum-alani-tanimsiz': 'Kulübe şu an katılamadın. Daha sonra yeniden dene.',
+  'topluluk-uygun-degil': 'Kulüplere yalnız öğrenci profiliyle katılabilirsin. Profilin yoksa önce onu oluştur.',
+  'topluluk-yok': 'Bu kulüp artık açık değil.',
   'oturum-yok': 'Oturumun kapanmış görünüyor. Yeniden giriş yap.',
 };
 export function toplulukHatasi(error: SunucuHatasi): SosyalHata {
@@ -958,7 +1066,7 @@ export function toplulukHatasi(error: SunucuHatasi): SosyalHata {
   return new SosyalHata('İşlem tamamlanamadı. Yeniden deneyebilirsin.', 'sunucu');
 }
 
-/** `sektorId` bir istek; sunucu uygun alanı kendisi okuyup karşılaştırıyor. */
+/** `sektorId` bir istek, yetki değil: kimin katılabileceğine sunucu karar veriyor. */
 export async function toplulugaKatil(sektorId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
   const { error } = await istemci.rpc('sosyal_topluluga_katil', { p_sector_id: sektorId });
   if (error) throw toplulukHatasi(error);
@@ -967,6 +1075,80 @@ export async function toplulugaKatil(sektorId: string, istemci: SupabaseClient =
 export async function topluluktanAyril(sektorId: string, istemci: SupabaseClient = supabaseAl()): Promise<void> {
   const { error } = await istemci.rpc('sosyal_topluluktan_ayril', { p_sector_id: sektorId });
   if (error) throw toplulukHatasi(error);
+}
+
+/** Kulüp akışında bir seferde gelen paylaşım (web KULUP_SAYFA_BOYU). */
+export const KULUP_SAYFA_BOYU = 20;
+
+/**
+ * KULÜP AKIŞI (web kulupAkisiGetir): yalnız bu kulüpte yapılmış
+ * paylaşımlar, en yeni önce. Okuma kuralı sunucuda; üye olmayana boş döner,
+ * ekran da o durumda bunu hiç çağırmıyor. `yonetici_kaldirdi_at` ayrıca
+ * süzülüyor: politika yazara kendi satırını her durumda veriyor,
+ * kaldırılmış paylaşım ona yayındaymış gibi görünürdü. İmleç HAM satırdan.
+ */
+export async function kulupAkisiGetir(
+  kulupId: string,
+  secenek: { oncesi?: string | null } = {},
+  istemci: SupabaseClient = supabaseAl(),
+): Promise<{ paylasimlar: AkisPaylasimi[]; imlec: string | null }> {
+  let sorgu = istemci
+    .from('posts')
+    .select(`author_id, ${PAYLASIM_ALANLARI}`)
+    .eq('kitle', 'kulup')
+    .eq('kulup_id', kulupId)
+    .eq('durum', 'hazir')
+    .is('archived_at', null)
+    .is('yonetici_kaldirdi_at', null);
+  if (secenek.oncesi) sorgu = sorgu.lt('created_at', secenek.oncesi);
+  const { data, error } = await sorgu.order('created_at', { ascending: false }).limit(KULUP_SAYFA_BOYU);
+  if (error) throw genelHata('Kulüp paylaşımları alınamadı', error);
+  const satirlar = (data ?? []) as any[];
+  return {
+    paylasimlar: await yazarlarlaEsle(satirlar, istemci),
+    imlec: satirlar.length === KULUP_SAYFA_BOYU ? String(satirlar[satirlar.length - 1].created_at) : null,
+  };
+}
+
+export interface KulupUyesi {
+  profilId: string;
+  kullaniciAdi: string;
+  gorunenAd: string | null;
+  avatarYolu: string | null;
+  /** Resmî hesapta hep null: öğrenci kimliği orada çizilmiyor (web). */
+  bolumEtiketi: string | null;
+  resmiMi: boolean;
+  kurucuMu: boolean;
+}
+
+/**
+ * KULÜP ÜYELERİ (web kulupUyeleriGetir). Satırı yalnız kulübün üyesi
+ * okuyor. Kurucu bayrağı okunamazsa liste yine geliyor, rozet çizilmiyor.
+ * Sayı hiçbir yerde yazılmıyor (kullanıcı kararı).
+ */
+export async function kulupUyeleriGetir(kulupId: string, istemci: SupabaseClient = supabaseAl()): Promise<KulupUyesi[]> {
+  const { data: uyeler, error } = await istemci
+    .from('community_members')
+    .select('profile_id, katilma_ani')
+    .eq('sector_id', kulupId)
+    .order('katilma_ani', { ascending: true })
+    .limit(200);
+  if (error) throw genelHata('Üyeler alınamadı', error);
+  const idler = ((uyeler ?? []) as any[]).map((u) => String(u.profile_id));
+  if (!idler.length) return [];
+  const [{ data: profiller, error: profilHatasi }, { data: kurucular }] = await Promise.all([
+    istemci.from('social_profiles').select('profile_id, username, gorunen_ad, avatar_path, bolum_etiketi, resmi_mi').in('profile_id', idler),
+    istemci.from('kurucu_uyeler').select('profile_id').eq('sector_id', kulupId),
+  ]);
+  if (profilHatasi) throw genelHata('Üyeler alınamadı', profilHatasi);
+  const kurucuSeti = new Set(((kurucular ?? []) as any[]).map((k) => String(k.profile_id)));
+  const harita = new Map(((profiller ?? []) as any[]).map((p) => [String(p.profile_id), p]));
+  return idler.flatMap((id): KulupUyesi[] => {
+    const p = harita.get(id);
+    /* Profili okunamayan üye satırı çizilmiyor: ad uydurulmaz (web). */
+    if (!p?.username) return [];
+    return [{ profilId: id, kullaniciAdi: p.username, gorunenAd: p.gorunen_ad ?? null, avatarYolu: p.avatar_path ?? null, bolumEtiketi: p.resmi_mi === true ? null : (p.bolum_etiketi ?? null), resmiMi: p.resmi_mi === true, kurucuMu: kurucuSeti.has(id) }];
+  });
 }
 
 /* ------------------------------------------------------------ engel */

@@ -36,14 +36,15 @@ test('vitrin yüklenirken alt bilgi ekrana girmiyor; kategori satırlarının ye
 });
 
 test('pano: ilk slayt hemen, ötekiler sonra; görseli gelmeyen slayta geçilmiyor', () => {
-  assert.match(PANO, /\{\(i === 0 \|\| digerleri\) && <picture>/);
+  assert.match(PANO, /\{\(i === 0 \|\| digerleri\) && <picture /);
   assert.match(PANO, /if \(gelenler\.has\(sira\)\) setGorunen\(sira\);/);
   assert.match(PANO, /const gorunur = i === gorunen;/);
   assert.match(PANO, /onError=\{\(\) => geldi\(i\)\}/, 'bozuk görsel panoyu kilitlemiyor');
   assert.match(PANO, /onTouchStart=\{\(\) => setDigerleri\(true\)\}/);
 });
 
-test('/firsatlar: kategori şeridinin yeri yüklenirken ayrılı, ölçüler şeritle aynı belirteçten', () => {
+test('/firsatlar: yüklenirken başlık altı ve satırların yeri ayrılı', () => {
   const sayfa = oku('src/components/OpportunitiesPage.tsx');
-  assert.match(sayfa, /listeDurumu === 'loading' && \(\s*<div aria-hidden data-iskelet="kategori-seridi" className=\{SERIT\.kabuk\}>/);
+  assert.match(sayfa, /listeDurumu === 'loading' \? \(\s*<div aria-hidden className="mt-2 h-5/);
+  assert.match(sayfa, /h-\[90px\] animate-pulse rounded-2xl bg-gray-100 sm:h-\[98px\]/);
 });

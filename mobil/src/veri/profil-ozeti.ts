@@ -167,8 +167,9 @@ export async function profilSayaclariGetir(kullaniciId: string, istemci: Supabas
  * paylasimlariGetir'i, profil ızgarası). Taslak (`durum != 'hazir'`)
  * ızgaraya girmiyor: yükleme yarıda kalırsa boş bir kare "var olmayan
  * paylaşım" olurdu (web'in gerekçesi). Başkasının profilinde görünürlük
- * RLS'te; istemci kitle süzgeci eklemiyor (web de eklemiyor). Sınır yok:
- * FlatList yalnız ekrandakileri bağlıyor.
+ * RLS'te. Tek kitle süzgeci kulüp (28 Aralık 2026): RLS o satırı yazarın
+ * kendisine ve aynı kulübün üyesine veriyor, süzgeç olmasa kulüpte yazılan
+ * profilde görünürdü. Sınır yok: FlatList yalnız ekrandakileri bağlıyor.
  */
 export async function paylasimlariGetir(
   yazarId: string,
@@ -180,6 +181,7 @@ export async function paylasimlariGetir(
     .select(PAYLASIM_ALANLARI)
     .eq('author_id', yazarId)
     .eq('durum', 'hazir')
+    .neq('kitle', 'kulup')
     .is('archived_at', null)
     .order('created_at', { ascending: false });
   if (error) {

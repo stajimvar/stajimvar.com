@@ -122,7 +122,7 @@ test('null hiçbir ekranda "Ücretsiz" görünmüyor', () => {
     ihtimali de yok — kontrol bunu bağlıyor.
   */
   assert.ok(!/stipend\.isPaid/.test(KART), 'kart ücret rozeti taşımıyor');
-  assert.match(DETAY, /ucretMetni && \(/);
+  assert.match(DETAY, /ucret: ucretMetni,/);
 });
 
 test('ürün tipi üç değeri taşıyor', () => {

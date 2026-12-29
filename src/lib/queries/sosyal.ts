@@ -25,7 +25,10 @@
  * çevriliyor. Şema uygulandığında yapılacak tek iş bu daraltmayı silmek.
  */
 
+import { yalnizSektorler } from '../kulup-kategorileri.mjs';
 import { UYGUNSUZ_GORSEL_MESAJI, gorselUygunsuzMu } from '../gorsel-suzgeci';
+import { RESMI_HESAP_ADI } from '../gunun-sorusu.mjs';
+import { hesapAdi, ogrenciKimligiGorunurMu } from '../sosyal-profil-kimligi.mjs';
 import { vitrinHataCumlesi } from '../profil-vitrini.mjs';
 import { UYGUNSUZ_METIN_MESAJI, uygunsuzMetinMi } from '../uygunsuz-ad.mjs';
 import { supabase } from '../supabase';
@@ -34,6 +37,8 @@ import {
   kullaniciAdiNormalize,
 } from '../sosyal-kullanici-adi.mjs';
 import { ucustaPaylas } from '../ucusta-paylas.mjs';
+import { sorudanAyir } from '../gunun-sorusu.mjs';
+import { bellektenSil } from '../oturum-bellegi.mjs';
 
 /* Yalnız burada kullanılan dar erişim; bkz. yukarıdaki gerekçe. */
 interface SosyalIstemci {
@@ -147,7 +152,7 @@ export async function sektorleriGetir(): Promise<SosyalSektor[]> {
     .order('sira', { ascending: true });
 
   if (error) hata('Alan listesi alınamadı', error);
-  return (data ?? []).map((satir: any) => ({
+  return yalnizSektorler<any>(data).map((satir: any) => ({
     id: satir.id,
     slug: satir.slug,
     ad: satir.ad,
@@ -308,7 +313,7 @@ function profileCevir(satir: any): SosyalProfil {
     sektorAdi: satir.sectors?.ad ?? null,
     bolumAdi: satir.departments?.ad ?? null,
     bolumId: satir.department_id ?? null,
-    gorunenAd: satir.gorunen_ad ?? null,
+    gorunenAd: hesapAdi(satir.gorunen_ad, satir.resmi_mi),
     biyografi: satir.biyografi ?? null,
     bolumEtiketi: satir.bolum_etiketi ?? null,
     sinifEtiketi: satir.sinif_etiketi ?? null,
@@ -429,7 +434,10 @@ export async function kendiSosyalProfiliGetir(kullaniciId: string): Promise<Sosy
  */
 export async function sosyalProfilimiTamamla(): Promise<void> {
   const { error } = await db.rpc('sosyal_profilimi_tamamla', {});
-  if (!error) return;
+  if (!error) {
+    bellektenSil();
+    return;
+  }
   throw tamamlamaHatasi(error);
 }
 
@@ -508,7 +516,10 @@ export async function sosyalProfilGorunurluguAyarla(
     .update({ yayinda_mi: yayindaMi })
     .eq('profile_id', kullaniciId);
 
-  if (!error) return;
+  if (!error) {
+    bellektenSil();
+    return;
+  }
   /*
     `yayin_icin_kimlik_sart` CHECK'i yayınlı satırda kullanıcı adı ve alan
     istiyor; cümleyi kısıt ADI belirliyor, tek başına 23514 değil.
@@ -549,7 +560,10 @@ export async function sosyalProfilGuncelle(
     })
     .eq('profile_id', kullaniciId);
 
-  if (!error) return;
+  if (!error) {
+    bellektenSil();
+    return;
+  }
   /* Cümle kısıt ADINDAN; 23514 tek başına hangi alan olduğunu söylemiyor. */
   if (error.code === '23514') throw kisitHatasi(error);
   hata('Profil güncellenemedi', error);
@@ -707,7 +721,10 @@ export async function takipEdiyorMuyum(hedefId: string): Promise<boolean> {
 
 export async function takipEt(kullaniciId: string, hedefId: string): Promise<void> {
   const { error } = await db.from('takipler').insert({ takipci_id: kullaniciId, hedef_id: hedefId });
-  if (!error) return;
+  if (!error) {
+    bellektenSil('akis');
+    return;
+  }
   /* Çift tıklama ya da iki sekme: satır zaten var, ekran "takip ediliyor" demeli; hata değil. */
   if (error.code === '23505') return;
   if (error.code === '42501') {
@@ -732,6 +749,7 @@ export async function takibiBirak(kullaniciId: string, hedefId: string): Promise
   if (!data || data.length === 0) {
     throw new SosyalHata('Takip bırakılamadı; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('akis');
 }
 
 /** `takipcilerim` / `takip_ettiklerim` satırı — ikisi aynı biçimde dönüyor. */
@@ -799,31 +817,34 @@ export async function takipEttiklerimiGetir(offset = 0, limit = TAKIP_SAYFA_BOYU
 
 // --------------------------------------------------------------- Paylaşımlar
 
-/** Şemadaki `posts.kitle` CHECK'inin iki değeri; üçüncüsü yok. */
 /**
- * Kullanıcının SEÇEBİLECEĞİ kitleler.
+ * Kişinin PROFİL paylaşımının tek kitlesi (28 Aralık 2026, kullanıcı kararı).
  *
- * `resmi` bilerek burada YOK: onu yalnız resmî hesap kullanıyor ve
- * seçimi bir ekrandan geçmiyor (aktarım betiğinden geliyor). Bu tipe
- * eklenseydi besteci onu bir seçenek olarak çizmeye aday olurdu;
- * sunucu da reddederdi (`paylasim_kitlesi_kilidi`).
+ * Kitle artık seçilmiyor: profil paylaşımını aynı mesleki alandakiler ve
+ * bağlantıların görüyor (`paylasim_gorunur`, 20270412010000). `resmi`
+ * burada YOK: onu yalnız resmî hesap kullanıyor ve aktarım betiğinden
+ * geliyor. Kulüp paylaşımının kendi ucu var (`kulupId`).
  */
-export type PaylasimKitlesi = 'baglantilarim' | 'alan-toplulugum';
+export type PaylasimKitlesi = 'profil';
 
 /**
  * ŞİRKET SAYFASININ TEK KİTLESİ
  *
- * `PaylasimKitlesi`ne EKLENMEDİ: o tip öğrencinin seçtiği iki seçeneği
- * çiziyor ve buraya girseydi radyo listesine üçüncü bir satır olarak
- * düşerdi — sunucu da öğrencide reddederdi. Şirket sayfası kitle
- * SEÇMİYOR: `paylasim_kitlesi_kilidi` (20261014010000) şirkete başka
+ * `PaylasimKitlesi`ne EKLENMEDİ: o kişinin profil paylaşımı ve sunucu
+ * 'sirket'i öğrencide reddediyor. Şirket sayfası da kitle SEÇMİYOR: `paylasim_kitlesi_kilidi` (20261014010000) şirkete başka
  * kitle, başkasına bu kitleyi yasaklıyor. Oluşturma ekranı bu değeri
- * sabit olarak alıyor (`sabitKitle`), seçici çizmiyor.
+ * sabit olarak alıyor (`sabitKitle`).
  */
 export type SirketKitlesi = 'sirket';
 
-/** Okunan bir satırın kitlesi — `resmi` ve `sirket` DAHİL. */
-export type OkunanKitle = PaylasimKitlesi | 'resmi' | SirketKitlesi;
+/**
+ * Okunan bir satırın kitlesi. `baglantilarim` ve `alan-toplulugum` ESKİ
+ * paylaşımlarda duruyor (toplu değiştirilmedi); yeni paylaşım onlarla
+ * açılmıyor. Tanınmayan değer `bilinmiyor`: başka bir kitle sanılırsa
+ * sahibine yanlış cümle ve yanlış "alanına aç" düğmesi çizilirdi.
+ */
+export const OKUNAN_KITLELER = ['profil', 'kulup', 'baglantilarim', 'alan-toplulugum', 'resmi', 'sirket'] as const;
+export type OkunanKitle = (typeof OKUNAN_KITLELER)[number] | 'bilinmiyor';
 
 export interface PaylasimGorseli {
   /** 1..10; kapak `sira = 1`. Şemadaki PK(post_id, sira) bunu garantiliyor. */
@@ -871,12 +892,11 @@ export interface SosyalPaylasim {
    * Ziyaretçiye "bu paylaşım yalnız bağlantılarına açık" demek, ona
    * karşı tarafın bağlantı listesi hakkında bir çıkarım yaptırırdı.
    *
-   * OKUNAN kitle, yazılabilen kitleden geniş: `resmi` de buraya
-   * düşebiliyor (bkz. `OkunanKitle`). Dar tipte kalsaydı çevirici
-   * resmî satırı "bağlantılarım" diye okurdu — kimsenin görmediği ama
-   * yanlış olan bir değer.
+   * OKUNAN kitle, yazılabilen kitleden geniş (bkz. `OkunanKitle`).
    */
   kitle: OkunanKitle;
+  /** Yalnız kulüp paylaşımında: hangi kulübün. */
+  kulupId?: string | null;
   /** Seri paylaşımda kaç görsel olduğu; `post_media` satır sayısı. */
   gorselSayisi: number;
   /** Sırasına göre dizilmiş bütün görseller; ayrıntı görünümü bunu geziyor. */
@@ -905,6 +925,10 @@ export interface SosyalPaylasim {
  * süzgeç olmasaydı ızgarada boş bir kart olarak çizilirdi — kullanıcıya
  * var olmayan bir paylaşım göstermek olurdu. Ziyaretçi için süzgeç
  * zaten etkisiz: ona taslak hiçbir koşulda gelmiyor.
+ *
+ * KULÜP PAYLAŞIMI PROFİLDE YOK (28 Aralık 2026), arşivde de: aynı kulübün
+ * üyesi olan ziyaretçiye ve yazarın kendisine RLS o satırı veriyor, yani
+ * süzgeç burada olmazsa kulüpte yazılan profilde görünürdü.
  */
 export async function paylasimlariGetir(
   yazarId: string,
@@ -915,6 +939,7 @@ export async function paylasimlariGetir(
     .select(PAYLASIM_ALANLARI)
     .eq('author_id', yazarId)
     .eq('durum', 'hazir')
+    .neq('kitle', 'kulup')
     .order('created_at', { ascending: false });
 
   sorgu = secenek.arsiv ? sorgu.not('archived_at', 'is', null) : sorgu.is('archived_at', null);
@@ -934,7 +959,7 @@ export async function paylasimlariGetir(
  * bir şey iddia etmek.
  */
 const PAYLASIM_ALANLARI =
-  'id, aciklama, tur, kitle, created_at, archived_at, post_media ( sira, storage_path, alt, genislik, yukseklik )';
+  'id, aciklama, tur, kitle, kulup_id, created_at, archived_at, post_media ( sira, storage_path, alt, genislik, yukseklik )';
 
 /** Ham satır → `SosyalPaylasim`. Çeviri TEK yerde; bkz. `PAYLASIM_ALANLARI`. */
 function paylasimSatiriCevir(satir: any): SosyalPaylasim {
@@ -954,12 +979,8 @@ function paylasimSatiriCevir(satir: any): SosyalPaylasim {
     aciklama: satir.aciklama ?? null,
     olusturmaAni: satir.created_at,
     arsivAni: satir.archived_at ?? null,
-    /* Tanınmayan bir değer DAR olana düşüyor; şema varsayılanıyla aynı yön. */
-    /* Üç değer de olduğu gibi okunuyor; bilinmeyen bir değer dar olana düşüyor. */
-    kitle:
-      satir.kitle === 'alan-toplulugum' || satir.kitle === 'resmi' || satir.kitle === 'sirket'
-        ? satir.kitle
-        : 'baglantilarim',
+    kitle: (OKUNAN_KITLELER as readonly string[]).includes(satir.kitle) ? satir.kitle : 'bilinmiyor',
+    kulupId: satir.kulup_id ?? null,
     gorselSayisi: gorseller.length,
     gorseller,
     kapakYolu: kapak?.storageYolu ?? null,
@@ -1066,16 +1087,16 @@ const PAYLASIM_CUMLELERI: Record<string, string> = {
   */
   'toplulukta-degil':
     'Paylaşım açmak için profilinin herkese açık olması ve bölümünün bir alana bağlı olması gerekiyor.',
+  'sosyal-profil-eksik':
+    'Paylaşım açmak için profilinin herkese açık olması ve bölümünün bir alana bağlı olması gerekiyor.',
   /*
-    Bu KOD AYRI: `paylasim_kitlesi_kilidi` (20260926040000) tetikleyicisi
-    yalnız "Alan topluluğum" kitlesi seçildiğinde ve üyelik yokken
-    çalışıyor. Yukarıdakiyle tek cümlede birleştirilmedi: biri profilin
-    durumunu, öteki seçilen kitleyi anlatıyor ve kullanıcının yapacağı iş
-    farklı.
+    Kulüp uçları (20270412010000). Üyelik sayfa açıkken başka sekmede
+    bitmiş olabilir; kod 42501 ile geliyor ve cümlesi olmasaydı "Oturumun
+    kapanmış" denirdi.
   */
-  'topluluk-uyeligi-yok':
-    'Alan grubuna katılmadan "Alan grubum" kitlesiyle paylaşamazsın.',
-  'gecersiz-kitle': 'Paylaşımın kimlere görüneceği seçilmeden gönderilemiyor.',
+  'kulup-uyeligi-yok': 'Bu kulübün üyesi görünmüyorsun. Katılmadan kulüpte paylaşamazsın.',
+  'kulup-gerekli': 'Hangi kulüpte paylaşacağın belli olmadı. Sayfayı yenileyip yeniden dene.',
+  'gecersiz-kitle': 'Paylaşım gönderilemedi. Sayfayı yenileyip yeniden dene.',
   'anahtar-kullanilmis': 'Bu paylaşım zaten tamamlanmış. Yeni bir paylaşım başlatman gerekiyor.',
   'istemci-anahtari-gerekli': 'Paylaşım başlatılamadı. Sayfayı yenileyip yeniden dene.',
   'fotograf-sayisi-1-10': 'Bir paylaşımda en az 1, en çok 10 fotoğraf olabilir.',
@@ -1137,10 +1158,36 @@ export interface PaylasimGirdisi {
   aciklama: string;
   /** İsteğe bağlı tür etiketi; boşsa yazılmıyor. */
   tur?: PaylasimTuru | null;
+  /** Kulüp paylaşımında kullanılmıyor: kitleyi kulüp ucu kendisi yazıyor. */
   kitle: PaylasimKitlesi | SirketKitlesi;
+  /** Verilirse paylaşım bu kulübe gidiyor, profile değil. */
+  kulupId?: string;
   dosyalar: YuklenecekGorsel[];
   /** Yüklenen dosya sayısı; ekrandaki ilerleme satırı bunu yazıyor. */
   ilerleme?: (yuklenen: number, toplam: number) => void;
+}
+
+/**
+ * Taslağı açan çağrı — profil ve kulüp paylaşımının ayrıldığı TEK yer.
+ * Sonraki adımlar (yükleme, tür, tamamla, iptal) ikisinde de aynı.
+ */
+function taslakAc(girdi: {
+  istemciAnahtari: string;
+  aciklama: string | null;
+  kitle: PaylasimKitlesi | SirketKitlesi;
+  kulupId?: string;
+}) {
+  return girdi.kulupId
+    ? db.rpc('sosyal_kulup_paylasimi_baslat', {
+        p_istemci_anahtari: girdi.istemciAnahtari,
+        p_kulup: girdi.kulupId,
+        p_aciklama: girdi.aciklama,
+      })
+    : db.rpc('sosyal_paylasim_baslat', {
+        p_istemci_anahtari: girdi.istemciAnahtari,
+        p_aciklama: girdi.aciklama,
+        p_kitle: girdi.kitle,
+      });
 }
 
 /** Sunucudaki `fotograf-sayisi-1-10` kuralının istemci tarafı. */
@@ -1150,7 +1197,7 @@ export const EN_FAZLA_FOTOGRAF = 10;
 /**
  * Paylaşım oluşturma — üç adım, tek fonksiyon.
  *
- *   1) `sosyal_paylasim_baslat`  taslak satırı açılıyor
+ *   1) `taslakAc`                taslak satırı açılıyor (profil ya da kulüp)
  *   2) Storage                   her dosya kendi klasörüne yazılıyor
  *   3) `sosyal_paylasim_tamamla` satır 'hazir' oluyor
  *
@@ -1198,11 +1245,7 @@ export async function paylasimOlustur(girdi: PaylasimGirdisi): Promise<string> {
   /* Uygunsuz görsel süzgeci (20 Aralık 2026): taslak açılmadan, hiçbir dosya yüklenmeden. */
   await gorselleriDenetle(girdi.dosyalar.map((d) => d.veri));
 
-  const { data: taslak, error: baslatHatasi } = await db.rpc('sosyal_paylasim_baslat', {
-    p_istemci_anahtari: girdi.istemciAnahtari,
-    p_aciklama: bosNull(girdi.aciklama),
-    p_kitle: girdi.kitle,
-  });
+  const { data: taslak, error: baslatHatasi } = await taslakAc({ ...girdi, aciklama: bosNull(girdi.aciklama) });
   if (baslatHatasi) throw paylasimHatasi('Paylaşım başlatılamadı', baslatHatasi);
 
   const satir = Array.isArray(taslak) ? taslak[0] : taslak;
@@ -1274,6 +1317,7 @@ export async function paylasimOlustur(girdi: PaylasimGirdisi): Promise<string> {
     });
     if (tamamlaHatasi) throw paylasimHatasi('Paylaşım tamamlanamadı', tamamlaHatasi);
 
+    bellektenSil('akis', 'kulup:');
     return postId;
   } catch (sorun) {
     await paylasimTemizle(yuklenenler, postId);
@@ -1303,6 +1347,8 @@ export async function yaziPaylas(girdi: {
   istemciAnahtari: string;
   metin: string;
   kitle: PaylasimKitlesi;
+  /** Verilirse yazı bu kulübe gidiyor, profile değil. */
+  kulupId?: string;
   tur?: PaylasimTuru | null;
 }): Promise<string> {
   const metin = girdi.metin.trim();
@@ -1311,11 +1357,7 @@ export async function yaziPaylas(girdi: {
   /* Küfür süzgeci (20270329040000); sunucu aynı kuralla reddediyor. */
   if (uygunsuzMetinMi(metin)) throw new SosyalHata(PAYLASIM_CUMLELERI['paylasim-uygunsuz'], 'paylasim-uygunsuz');
 
-  const { data: taslak, error: baslatHatasi } = await db.rpc('sosyal_paylasim_baslat', {
-    p_istemci_anahtari: girdi.istemciAnahtari,
-    p_aciklama: metin,
-    p_kitle: girdi.kitle,
-  });
+  const { data: taslak, error: baslatHatasi } = await taslakAc({ ...girdi, aciklama: metin });
   if (baslatHatasi) throw paylasimHatasi('Paylaşım başlatılamadı', baslatHatasi);
   const satir = Array.isArray(taslak) ? taslak[0] : taslak;
   if (!satir?.id) throw new SosyalHata('Paylaşım başlatılamadı; sunucu taslağı döndürmedi.', 'taslak-yok');
@@ -1334,6 +1376,7 @@ export async function yaziPaylas(girdi: {
     }
     const { error } = await db.rpc('sosyal_paylasim_tamamla', { p_post_id: postId, p_medya: [] });
     if (error) throw paylasimHatasi('Paylaşım tamamlanamadı', error);
+    bellektenSil('akis', 'kulup:');
     return postId;
   } catch (sorun) {
     await paylasimTemizle([], postId);
@@ -1392,6 +1435,7 @@ export async function paylasimiArsivle(postId: string): Promise<void> {
   if (!data || data.length === 0) {
     throw new SosyalHata('Paylaşım arşivlenemedi; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('akis', 'kulup:');
 }
 
 /**
@@ -1425,6 +1469,47 @@ export async function paylasimiGeriYukle(postId: string): Promise<void> {
   if (!data || data.length === 0) {
     throw new SosyalHata('Paylaşım geri yüklenemedi; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('akis', 'kulup:');
+}
+
+/**
+ * Eski "yalnız bağlantılarım" paylaşımını alanındakilere de aç.
+ *
+ * Tek tek ve sahibin onayıyla: toplu değişiklik yok (kullanıcı kararı,
+ * 28 Aralık 2026). Koşullar `where`de de duruyor; başka kitledeki satır
+ * bu yolla değişmiyor. Sıfır satır yine sessiz başarı değil.
+ */
+export async function paylasimiAlanaAc(postId: string): Promise<void> {
+  const { data, error } = await db
+    .from('posts')
+    .update({ kitle: 'profil' })
+    .eq('id', postId)
+    .eq('kitle', 'baglantilarim')
+    .select('id');
+  if (error || !data || data.length === 0) {
+    throw new SosyalHata('Paylaşım açılamadı; hâlâ yalnız bağlantılarına açık. Yeniden deneyebilirsin.', 'satir-yok');
+  }
+  bellektenSil('akis', 'kulup:');
+}
+
+/**
+ * Paylaşımı şikâyet et — mevcut `reports` tablosu, `hedef_tur = 'paylasim'`.
+ * Yönetim kuyruğu bu türü zaten okuyor (20270317010000).
+ */
+export async function paylasimiSikayetEt(
+  kullaniciId: string,
+  postId: string,
+  sebep: string,
+  aciklama?: string,
+): Promise<void> {
+  const { error } = await db.from('reports').insert({
+    reporter_id: kullaniciId,
+    hedef_tur: 'paylasim',
+    hedef_id: postId,
+    sebep,
+    aciklama: aciklama?.trim() || null,
+  });
+  if (error) throw new SosyalHata('Şikâyet gönderilemedi. Yeniden deneyebilirsin.', 'sunucu');
 }
 
 // ----------------------------------------------------- Beğeni ve kaydetme
@@ -1725,6 +1810,7 @@ export async function profilFotografiYukle(kullaniciId: string, gorsel: Yuklenec
       /* Eski dosya kalırsa kimseye görünmüyor; yeni yol zaten yazıldı. */
     }
   }
+  bellektenSil();
   return yeniYol;
 }
 
@@ -1756,6 +1842,7 @@ export async function profilFotografiKaldir(kullaniciId: string): Promise<void> 
 
   const eskiYol: string | null = mevcut?.avatar_path ?? null;
   /* Zaten yoksa istek atılmıyor: olmayan bir şeyi kaldırmak bir işlem değil. */
+  bellektenSil();
   if (!eskiYol) return;
 
   const { data: yazilan, error: yazmaHatasi } = await db
@@ -2100,7 +2187,10 @@ export async function baglantiKur(kullaniciId: string, hedefId: string): Promise
     .from('connections')
     .insert({ requester_id: kullaniciId, addressee_id: hedefId });
 
-  if (!error) return;
+  if (!error) {
+    bellektenSil('baglantilar', 'alan');
+    return;
+  }
   if (error.code === '23505') {
     throw new SosyalHata('Bu kişiyle zaten bir bağlantı kaydın var.', 'kayit-var');
   }
@@ -2138,6 +2228,7 @@ export async function baglantiYenidenGonder(
   if (!data || data.length === 0) {
     throw new SosyalHata('İstek yeniden gönderilemedi; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('baglantilar', 'alan');
 }
 
 /**
@@ -2149,7 +2240,10 @@ export async function baglantiYenidenGonder(
  */
 export async function baglantiYenidenBaslat(hedefId: string): Promise<void> {
   const { error } = await db.rpc('baglanti_yeniden_baslat', { hedef: hedefId });
-  if (!error) return;
+  if (!error) {
+    bellektenSil('baglantilar', 'alan');
+    return;
+  }
   if (error.code === '42501') {
     throw new SosyalHata('Bu kullanıcıya istek gönderilemiyor.', 'izin-yok');
   }
@@ -2185,6 +2279,7 @@ export async function baglantiYanitla(
   if (!data || data.length === 0) {
     throw new SosyalHata('İstek yanıtlanamadı; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('baglantilar', 'alan', 'akis');
 }
 
 /**
@@ -2207,6 +2302,7 @@ export async function baglantiKaldir(kullaniciId: string, hedefId: string): Prom
   if (!data || data.length === 0) {
     throw new SosyalHata('Bağlantı kaldırılamadı; kayıt değişmedi.', 'satir-yok');
   }
+  bellektenSil('baglantilar', 'alan', 'akis');
 }
 
 export interface BaglantiKisisi {
@@ -2330,7 +2426,7 @@ export async function baglantilarimiGetir(kullaniciId: string): Promise<Baglanti
     for (const satir of profilVeri ?? []) {
       profiller.set(satir.profile_id, {
         kullaniciAdi: satir.username ?? null,
-        gorunenAd: satir.gorunen_ad ?? null,
+        gorunenAd: hesapAdi(satir.gorunen_ad, satir.resmi_mi),
         sektorAdi: satir.sectors?.ad ?? null,
         avatarYolu: satir.avatar_path ?? null,
         resmiMi: satir.resmi_mi === true,
@@ -2544,6 +2640,7 @@ export async function sosyalKullaniciAdiDegistir(yeni: string): Promise<string> 
     demek, kaydedilmemiş bir adresi kullanıcıya vermek olurdu.
   */
   if (!ad) throw new SosyalHata('Kullanıcı adı değiştirilemedi. Yeniden deneyebilirsin.', 'sunucu');
+  bellektenSil();
   return String(ad);
 }
 
@@ -2620,7 +2717,7 @@ export async function sosyalKullaniciAra(sorgu: string): Promise<SosyalAramaSonu
 
   return (data ?? []).map((satir: any) => ({
     kullaniciAdi: String(satir.username),
-    gorunenAd: satir.gorunen_ad ?? null,
+    gorunenAd: hesapAdi(satir.gorunen_ad, satir.resmi_mi),
     avatarYolu: satir.avatar_path ?? null,
     bolumEtiketi: satir.bolum_etiketi ?? null,
     sehir: satir.sehir ?? null,
@@ -2675,7 +2772,7 @@ export async function alanindakiKisiler(
 
   return (data ?? []).map((satir: any) => ({
     kullaniciAdi: String(satir.username),
-    gorunenAd: satir.gorunen_ad ?? null,
+    gorunenAd: hesapAdi(satir.gorunen_ad, satir.resmi_mi),
     avatarYolu: satir.avatar_path ?? null,
     bolumEtiketi: satir.bolum_etiketi ?? null,
     sehir: satir.sehir ?? null,
@@ -2765,6 +2862,18 @@ export async function kurucuDurumumuGetir(): Promise<KurucuDurumu[]> {
   }));
 }
 
+/** Üye olduğun kulüplerde son bakıştan beri başkalarının yazdıkları (20270417010000); en çok 10. */
+export async function kulupHareketleriGetir(): Promise<{ sektorId: string; adet: number }[]> {
+  const { data, error } = await db.rpc('kulup_hareketleri', {});
+  if (error) hata('Kulüp hareketleri alınamadı', error);
+  return ((data ?? []) as any[]).map((s) => ({ sektorId: String(s.sector_id), adet: Number(s.adet) || 0 }));
+}
+
+export async function kulupBakildiBildir(sektorId: string): Promise<void> {
+  const { error } = await db.rpc('kulup_bakildi', { p_sector_id: sektorId });
+  if (error) hata('Kulübe bakış kaydedilemedi', error);
+}
+
 /**
  * Bir profilin kurucu rozetleri (kulüp adıyla). Görünürlük RLS'te:
  * kişinin kendisi ve o kulübün üyeleri görür; başkası boş liste alır.
@@ -2785,17 +2894,16 @@ export async function kurucuRozetleriGetir(profilId: string): Promise<{ sektorAd
 /**
  * Topluluk katıl/ayrıl hatasını cümleye çeviriyor.
  *
- * 'bolum-alani-tanimsiz' ile 'topluluk-uygun-degil' aynı ekranda çok
- * farklı iki durum: birincisinde kullanıcının bölümü katalogla
- * eşleşmemiş, ikincisinde başka bir alanın topluluğuna katılmaya
- * çalışılmış. Tek cümle olsaydı ilk durumdaki kullanıcı sorunun kendinde
- * olduğunu sanırdı.
+ * Bölüm şartı kalktı (28 Aralık 2026). Sunucu 'topluluk-uygun-degil'
+ * dönerse sebep bölüm değil: şirket ya da resmî hesap, ya da öğrenci
+ * profili hiç açılmamış (20270413010000). Cümle bölümden söz etseydi kullanıcı profilini boşuna değiştirirdi.
  */
 function toplulukHatasi(error: { code?: string; message?: string; details?: string }): SosyalHata {
   const detay = (error?.details ?? '').trim();
   const cumleler: Record<string, string> = {
-    'bolum-alani-tanimsiz': 'Bölümün için grup henüz tanımlı değil.',
-    'topluluk-uygun-degil': 'Bu grup senin bölümüne açık değil.',
+    'bolum-alani-tanimsiz': 'Kulübe şu an katılamadın. Daha sonra yeniden dene.',
+    'topluluk-uygun-degil': 'Kulüplere yalnız öğrenci profiliyle katılabilirsin. Profilin yoksa önce onu oluştur.',
+    'topluluk-yok': 'Bu kulüp artık açık değil.',
     'oturum-yok': 'Oturumun kapanmış görünüyor. Yeniden giriş yap.',
   };
   if (cumleler[detay]) return new SosyalHata(cumleler[detay], detay);
@@ -2805,25 +2913,26 @@ function toplulukHatasi(error: { code?: string; message?: string; details?: stri
 /**
  * Topluluğa katıl.
  *
- * `sektorId` bir İSTEK, yetki değil: sunucu çağıranın bölümünden uygun
- * alanı kendisi okuyup karşılaştırıyor. Arayüzün "Katıl" düğmesini
- * yalnız `uygunMu` satırında çizmesi ikinci kapı, tek kapı değil.
+ * `sektorId` bir İSTEK, yetki değil: kimin katılabileceğine sunucu karar
+ * veriyor. Arayüzün düğmeyi gizlemesi ikinci kapı, tek kapı değil.
  */
 export async function sosyalToplulugaKatil(sektorId: string): Promise<void> {
   const { error } = await db.rpc('sosyal_topluluga_katil', { p_sector_id: sektorId });
   if (error) throw toplulukHatasi(error);
+  bellektenSil('kulupler', 'kurucu', 'kulup:');
 }
 
 /**
  * Topluluktan ayrıl.
  *
- * PROFİLE DOKUNMUYOR: görünürlük, kullanıcı adı, bağlantılar ve
- * "Bağlantılarım" kitlesindeki paylaşımlar aynen kalıyor. Tek etki, o
- * topluluğun içeriğine erişimin kapanması.
+ * PROFİLE DOKUNMUYOR: görünürlük, kullanıcı adı, bağlantılar ve profil
+ * paylaşımları aynen kalıyor. Tek etki, o kulübün paylaşımlarına ve üye
+ * listesine erişimin kapanması.
  */
 export async function sosyalTopluluktanAyril(sektorId: string): Promise<void> {
   const { error } = await db.rpc('sosyal_topluluktan_ayril', { p_sector_id: sektorId });
   if (error) throw toplulukHatasi(error);
+  bellektenSil('kulupler', 'kurucu', 'kulup:');
 }
 
 /* ====================================================================== */
@@ -2941,6 +3050,7 @@ export async function resmiSessizYaz(kullaniciId: string, sessiz: boolean): Prom
     const { error } = await db.from('sosyal_resmi_sessiz').delete().eq('profile_id', kimlik);
     if (error) hata('Sesi açılamadı', error);
   }
+  bellektenSil('akis', 'resmi');
 }
 
 export async function akisiGetir(
@@ -3025,7 +3135,7 @@ async function satirlariYazarlaEsle(satirlar: any[]): Promise<AkisPaylasimi[]> {
   for (const p of profiller ?? []) {
     profilHaritasi.set(String((p as any).profile_id), {
       kullaniciAdi: (p as any).username ?? null,
-      gorunenAd: (p as any).gorunen_ad ?? null,
+      gorunenAd: hesapAdi((p as any).gorunen_ad, (p as any).resmi_mi),
       sektorAdi: (p as any).sectors?.ad ?? null,
       bolumAdi: (p as any).departments?.ad ?? null,
       avatarYolu: (p as any).avatar_path ?? null,
@@ -3055,7 +3165,9 @@ export interface KulupUyesi {
   kullaniciAdi: string | null;
   gorunenAd: string | null;
   avatarYolu: string | null;
+  /** Resmî hesapta hep null: öğrenci kimliği orada çizilmiyor (profildeki kural). */
   bolumEtiketi: string | null;
+  resmiMi: boolean;
   kurucuMu: boolean;
 }
 
@@ -3078,7 +3190,7 @@ export async function kulupUyeleriGetir(sektorId: string): Promise<KulupUyesi[]>
   const [{ data: profiller, error: pHata }, { data: kurucular }] = await Promise.all([
     db
       .from('social_profiles')
-      .select('profile_id, username, gorunen_ad, avatar_path, bolum_etiketi, yayinda_mi')
+      .select('profile_id, username, gorunen_ad, avatar_path, bolum_etiketi, yayinda_mi, resmi_mi')
       .in('profile_id', idler),
     db.from('kurucu_uyeler').select('profile_id').eq('sector_id', sektorId),
   ]);
@@ -3092,33 +3204,90 @@ export async function kulupUyeleriGetir(sektorId: string): Promise<KulupUyesi[]>
       return {
         profilId: id,
         kullaniciAdi: p.username ?? null,
-        gorunenAd: p.gorunen_ad ?? null,
+        gorunenAd: hesapAdi(p.gorunen_ad, p.resmi_mi),
         avatarYolu: p.avatar_path ?? null,
-        bolumEtiketi: p.bolum_etiketi ?? null,
+        bolumEtiketi: ogrenciKimligiGorunurMu(p.resmi_mi) ? (p.bolum_etiketi ?? null) : null,
+        resmiMi: p.resmi_mi === true,
         kurucuMu: kurucuSeti.has(id),
       };
     })
     .filter((x): x is KulupUyesi => x !== null);
 }
 
+/** Kulüp akışında bir seferde gelen paylaşım. */
+export const KULUP_SAYFA_BOYU = 20;
+
 /**
- * KULÜP AKIŞI: kulüp üyelerinin yayındaki paylaşımları, en yeni önce.
- * Hangi satırın geleceğine yine `posts` okuma politikası karar veriyor;
- * burada ikinci bir görünürlük kuralı yok. Resmî ve şirket kitlesi dışarıda.
+ * KULÜP AKIŞI: yalnız BU KULÜPTE yapılmış paylaşımlar, en yeni önce.
+ * Üyelerin profil paylaşımları buraya girmiyor (28 Aralık 2026). Kimin
+ * okuyacağına `posts` politikası karar veriyor; üye olmayana boş döner.
+ *
+ * `yonetici_kaldirdi_at` ayrıca süzülüyor: politika yazara kendi satırını
+ * her durumda veriyor, kaldırılmış paylaşım ona yayındaymış gibi görünürdü.
+ * `oncesi`: son satırın zamanı; sonraki sayfa ondan eskileri getiriyor.
  */
-export async function kulupAkisiGetir(uyeIdleri: string[], limit = 20): Promise<AkisPaylasimi[]> {
-  if (!uyeIdleri.length) return [];
+export async function kulupAkisiGetir(
+  kulupId: string,
+  secenek: { oncesi?: string; yalnizMedya?: boolean } = {},
+): Promise<{ paylasimlar: AkisPaylasimi[]; sonrakiOncesi: string | null }> {
+  /* Medyada iç birleşim: fotoğrafsız satır hiç gelmiyor, sayfa eksik dolmuyor. */
+  const alanlar = secenek.yalnizMedya
+    ? PAYLASIM_ALANLARI.replace('post_media (', 'post_media!inner (')
+    : PAYLASIM_ALANLARI;
+  let sorgu = db
+    .from('posts')
+    .select(`author_id, ${alanlar}`)
+    .eq('kitle', 'kulup')
+    .eq('kulup_id', kulupId)
+    .eq('durum', 'hazir')
+    .is('archived_at', null)
+    .is('yonetici_kaldirdi_at', null);
+  if (secenek.oncesi) sorgu = sorgu.lt('created_at', secenek.oncesi);
+  const { data, error } = await sorgu.order('created_at', { ascending: false }).limit(KULUP_SAYFA_BOYU);
+  if (error) hata('Kulüp akışı alınamadı', error);
+  const satirlar = data ?? [];
+  /* İmleç HAM satırdan: profili okunamayan yazar listeden düşse de sayfa ilerliyor. */
+  return {
+    paylasimlar: await satirlariYazarlaEsle(satirlar),
+    sonrakiOncesi: satirlar.length === KULUP_SAYFA_BOYU ? String(satirlar[satirlar.length - 1].created_at) : null,
+  };
+}
+
+/** Bir soruda en çok bu kadar cevap okunuyor; dolarsa ekran "50+" yazıyor. */
+export const SORU_CEVABI_SINIRI = 50;
+
+/**
+ * GÜNÜN SORUSUNUN CEVAPLARI, en yeni önce (28 Aralık 2026).
+ *
+ * Kimin neyi göreceğine `posts` politikası karar veriyor; burada ikinci bir
+ * kural yok. Akışın sayfasından sayılmıyor: orası ilk 20 paylaşım, eski
+ * cevaplar dışarıda kalırdı. Kulüp paylaşımı akışa karışmadığı için burada da
+ * yok. `like` yalnız ön süzgeç; cevabı `sorudanAyir` tanıyor.
+ */
+export async function soruCevaplariniGetir(soru: string): Promise<AkisPaylasimi[]> {
   const { data, error } = await db
     .from('posts')
     .select(`author_id, ${PAYLASIM_ALANLARI}`)
-    .in('author_id', uyeIdleri)
+    .like('aciklama', `${soru.replace(/[\\%_]/g, '\\$&')}%`)
+    .neq('kitle', 'kulup')
     .eq('durum', 'hazir')
     .is('archived_at', null)
-    .in('kitle', ['baglantilarim', 'alan-toplulugum'])
+    .is('yonetici_kaldirdi_at', null)
     .order('created_at', { ascending: false })
-    .limit(limit);
-  if (error) hata('Kulüp akışı alınamadı', error);
-  return satirlariYazarlaEsle(data ?? []);
+    .limit(SORU_CEVABI_SINIRI);
+  if (error) hata('Cevaplar alınamadı', error);
+  const satirlar = await satirlariYazarlaEsle(data ?? []);
+  return satirlar.filter((p) => sorudanAyir(p.aciklama)?.soru === soru);
+}
+
+/** Kulüp paylaşımının kulübü (ad ve adres); okunamazsa null, ad uydurulmuyor. */
+export async function kulupBilgisiGetir(kulupId: string): Promise<{ ad: string; slug: string } | null> {
+  /* `sectors` okunmuyor: okuma kuralı ilgi kulüplerini vermiyor (20270414010000). */
+  const kulup = await sosyalTopluluklariGetir().then(
+    (l) => l.find((k) => k.sektorId === kulupId),
+    () => undefined,
+  );
+  return kulup ? { ad: kulup.ad, slug: kulup.slug } : null;
 }
 
 /**
@@ -3191,7 +3360,7 @@ export async function paylasimiGetir(postId: string): Promise<AkisPaylasimi | nu
     resmiMi: satir.kitle === 'resmi',
     yazar: {
       kullaniciAdi: p.username ?? null,
-      gorunenAd: p.gorunen_ad ?? null,
+      gorunenAd: hesapAdi(p.gorunen_ad, p.resmi_mi),
       sektorAdi: p.sectors?.ad ?? null,
       bolumAdi: p.departments?.ad ?? null,
       avatarYolu: p.avatar_path ?? null,
@@ -3264,11 +3433,11 @@ export async function bildirimKisileriniGetir(
   if (temiz.length === 0) return sonuc;
   const { data, error } = await db
     .from('social_profiles')
-    .select('profile_id, username, gorunen_ad, avatar_path')
+    .select('profile_id, username, gorunen_ad, avatar_path, resmi_mi')
     .in('profile_id', temiz);
   if (error) hata('Bildirim kişileri alınamadı', error);
   for (const satir of (data ?? []) as any[]) {
-    const ad = satir.gorunen_ad || (satir.username ? `@${satir.username}` : null);
+    const ad = hesapAdi(satir.gorunen_ad, satir.resmi_mi) || (satir.username ? `@${satir.username}` : null);
     if (!ad) continue;
     sonuc.set(satir.profile_id, { ad, avatarYolu: satir.avatar_path ?? null });
   }
@@ -3292,6 +3461,7 @@ export interface PaylasimYorumu {
   kullaniciAdi: string | null;
   gorunenAd: string | null;
   avatarYolu: string | null;
+  resmiMi: boolean;
   begeniAdedi: number;
   begendim: boolean;
   silebilir: boolean;
@@ -3313,15 +3483,28 @@ function yorumHatasi(baglam: string, error: { code?: string; message?: string } 
 export async function paylasimYorumlariGetir(postId: string): Promise<PaylasimYorumu[]> {
   const { data, error } = await db.rpc('paylasim_yorumlari', { p_post: postId });
   if (error) throw yorumHatasi('Yorumlar alınamadı', error);
-  return ((data ?? []) as any[]).map((r) => ({
+  const satirlar = (data ?? []) as any[];
+  /*
+    RPC resmî bayrağını döndürmüyor. Ad yalnız SORMAYA değer mi diye bakılıyor
+    (her yorum açılışına bir istek eklenmesin); işareti tablodaki bayrak
+    veriyor. Okunamazsa işaret yok.
+  */
+  const aday = satirlar.find((r) => r.kullanici_adi === RESMI_HESAP_ADI)?.author_id;
+  let resmiYazar: string | null = null;
+  if (aday) {
+    const { data: p } = await db.from('social_profiles').select('resmi_mi').eq('profile_id', aday).maybeSingle();
+    if (p?.resmi_mi === true) resmiYazar = String(aday);
+  }
+  return satirlar.map((r) => ({
     id: String(r.id),
     ustId: r.parent_id ? String(r.parent_id) : null,
     yazarId: String(r.author_id),
     metin: String(r.metin ?? ''),
     olusturmaAni: String(r.created_at),
     kullaniciAdi: r.kullanici_adi ?? null,
-    gorunenAd: r.gorunen_ad ?? null,
+    gorunenAd: hesapAdi(r.gorunen_ad, String(r.author_id) === resmiYazar),
     avatarYolu: r.avatar_path ?? null,
+    resmiMi: String(r.author_id) === resmiYazar,
     begeniAdedi: Number(r.begeni_adedi ?? 0),
     begendim: r.begendim === true,
     silebilir: r.silebilir === true,

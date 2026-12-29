@@ -35,5 +35,5 @@ test('panel fotoğrafı yalnız bilinen kişide çiziyor', () => {
   assert.match(merkez, /<ProfilFotografi/);
   const sorgu = fs.readFileSync('src/lib/queries/sosyal.ts', 'utf8');
   assert.match(sorgu, /export async function bildirimKisileriniGetir/);
-  assert.match(sorgu, /\.from\('social_profiles'\)\s*\.select\('profile_id, username, gorunen_ad, avatar_path'\)/);
+  assert.match(sorgu, /\.from\('social_profiles'\)\s*\.select\('profile_id, username, gorunen_ad, avatar_path, resmi_mi'\)/);
 });

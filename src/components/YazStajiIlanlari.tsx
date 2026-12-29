@@ -1,3 +1,4 @@
+import { yalnizSektorler } from '../lib/kulup-kategorileri.mjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -78,7 +79,7 @@ async function veriGetir(): Promise<Veri> {
     /* `sectors` üretilmiş tiplerde yok; queries/index.ts ile aynı köprü. */
     (supabase as unknown as { from: (tablo: string) => any })
       .from('sectors')
-      .select('id,ad')
+      .select('id,ad,slug')
       .eq('aktif', true)
       .order('sira', { ascending: true }),
   ]);
@@ -86,7 +87,7 @@ async function veriGetir(): Promise<Veri> {
   return {
     ilanlar: sehirIlanlari((ilan.data ?? []) as unknown[], listeSecicisi(SLUG)) as YazIlani[],
     /* Alan adları gelmezse liste yine açılıyor; yalnız o süzgeç çizilmiyor. */
-    alanlar: alan.error ? [] : ((alan.data ?? []) as Alan[]),
+    alanlar: alan.error ? [] : yalnizSektorler<Alan & { slug: string }>(alan.data),
   };
 }
 
@@ -121,7 +122,7 @@ const SecimKutusu: React.FC<{
       </select>
       <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-700" />
     </div>
-    {not && <p id={`${id}-not`} className="mt-2 text-xs leading-5 text-gray-600">{not}</p>}
+    {not && <p id={`${id}-not`} className="mt-2 text-[13px] leading-5 text-gray-600">{not}</p>}
   </div>
 );
 

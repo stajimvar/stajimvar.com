@@ -62,36 +62,34 @@ test('kırılım kancası oturum kapısının üstünde: /agim doğrudan açıl�
 });
 
 test('telefonda akışın başında alan kartı ve iskeleti yok; alanı olmayana tamamlama kartı kalıyor', () => {
-  assert.match(AGIM, /const alanKartiVar = bolum !== 'akis' \|\| !alanVerisi\.alan;/);
+  /* Alan belli olana kadar yer de açılmıyor: iskelet sayfayı aşağı itip geri zıplatıyordu (28 Aralık 2026). */
+  assert.match(AGIM, /alanVerisi\.durum === 'yukleniyor' \? !genisEkran && bolum !== 'akis' : bolum !== 'akis' \|\| !alanVerisi\.alan\);/);
   assert.match(AGIM, /\{alanKartiVar && \(/);
-  assert.match(AGIM, /bolum === 'akis' && alanVerisi\.durum === 'yukleniyor' \? 'max-lg:hidden' : ''/);
   assert.match(PARCA, /if \(!veri\.alan && kullaniciId && onAlanDegisti\) \{[\s\S]*?<AlanTamamlamaKarti/);
   assert.doesNotMatch(PARCA, /\bsade\?: boolean/);
 });
 
-test('Alanım ve Keşfet telefonda Bağlantılar sayfasının başında; üst çubuktaki zil oraya gidiyor', () => {
+test('Üyeler telefonda Bağlantılar sayfasının başında; üst çubuktaki zil oraya gidiyor', () => {
   const sayfa = oku('src/components/sosyal/BaglantilarSayfasi.tsx');
   const nav = sayfa.slice(sayfa.indexOf('<nav aria-label="Topluluk sayfaları"'), sayfa.indexOf('</nav>'));
   assert.match(nav, /lg:hidden/);
-  assert.match(nav, /yol: '\/agim\/alanim'/);
-  assert.match(nav, /yol: '\/agim\/kesfet'/);
-  assert.match(nav, /href=\{yol\}/);
+  assert.match(nav, /href="\/agim\/alanim"/);
   assert.match(nav, /min-h-11/);
   assert.match(AGIM, /onNavigate\('\/agim\/baglantilar'\)\}\s*aria-label="Bildirimler"/);
 });
 
-test('sıkı paylaşım kutusu Topluluk ve kendi profilinde, yalnız telefonda; metin varken kitle hep görünür', () => {
+test('telefonda kutu dokununca açılıyor, Topluluk akışında sade; metin varken kimin göreceği hep yazıyor', () => {
   const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
-  assert.match(kutu, /const secimlerGorunur = !siki \|\| acildi \|\| metin\.length > 0;/);
+  assert.match(kutu, /const secimlerGorunur = acildi \|\| metin\.length > 0;/);
   assert.match(kutu, /onFocus=\{\(\) => setAcildi\(true\)\}/);
-  assert.match(kutu, /\{secimlerGorunur && \(\s*<div className="flex items-center gap-1\.5">\s*\{secimler\}\s*\{paylasDugmesi\}/);
-  assert.match(kutu, /useState<PaylasimKitlesi>\('baglantilarim'\)/);
-  assert.equal(AGIM.match(/^\s+siki$/gm)?.length, 1);
-  /* 23 Aralık 2026: profil aynı kutuyu kullanıyor, tek örnek; kulüp sayfası eski hâlinde. */
+  assert.match(kutu, /\{!secimlerGorunur && fotograf\}[\s\S]*?\{secimlerGorunur && altSatir\}/);
+  assert.match(kutu, /\{secimlerGorunur && gorunurluk\}/);
+  assert.equal(AGIM.match(/^\s+sade$/gm)?.length, 1);
+  assert.match(kutu, /\{acik \? \(\s*<>\s*\{soruKarti\}[\s\S]*?\{gorunurluk\}/);
+  /* Profil ve kulüp sayfası aynı kutuyu kullanıyor, tek örnek; genişliğe kutu kendi karar veriyor. */
   const profil = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
-  assert.match(profil, /siki=\{!genisEkran\}/);
   assert.equal(profil.match(/<YaziPaylasimKutusu/g)?.length, 1);
-  assert.doesNotMatch(oku('src/components/sosyal/KulupSayfasi.tsx'), /\bsiki\b/);
+  assert.doesNotMatch(kutu, /siki|tekSatir\?/);
 });
 
 test('telefon kartı Topluluk akışında ve profil listesinde; ek sınıfların hepsi lg altında', () => {
@@ -107,7 +105,7 @@ test('telefon kartı Topluluk akışında ve profil listesinde; ek sınıfların
 
 test('bağlantı şeridi okunurken yeri iskeletle tutuluyor', () => {
   const serit = oku('src/components/sosyal/BaglantiSeridi.tsx');
-  assert.match(AGIM, /baglantilar\.length === 0 && haric === null \? \(\s*<BaglantiSeridiIskeleti \/>/);
+  assert.match(AGIM, /baglantilar\.length === 0 && haric === null\) \|\|[\s\S]{0,140}?kulupVerisi\.durum === 'yukleniyor'\) \? \(\s*<BaglantiSeridiIskeleti \/>/);
   const iskelet = serit.slice(serit.indexOf('BaglantiSeridiIskeleti'), serit.indexOf('export const BaglantiSeridi:'));
   for (const olcu of ['SERIT_KABI', 'OGE', 'KURE', 'AD']) assert.ok(iskelet.includes(olcu), olcu);
 });
@@ -118,6 +116,8 @@ test('öneri şeridi: bağlantı modeli, kimse yoksa çizilmiyor, sorgu sürerke
   assert.doesNotMatch(serit, /Takip et/);
   assert.match(serit, /if \(!yukleniyor && kisiler\.length === 0\) return null;/);
   assert.match(serit, /snap-x snap-mandatory/);
-  assert.match(serit, /href="\/agim\/kesfet"/);
+  /* Uzun alan adı iki satır; yer sabit, düğmeler hizalı (28 Aralık 2026). */
+  assert.match(serit, /line-clamp-2 h-9 /);
+  assert.match(serit, /href="\/agim\/alanim"/);
   assert.match(PARCA, /\) : !veri\.oneriHazir \? \(/);
 });

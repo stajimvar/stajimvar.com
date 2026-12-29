@@ -758,7 +758,7 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
   const eylemSatiri = (kaynak) => kaynak.slice(kaynak.search(/className=\{(OGRENCI_)?SAYAC_SATIRI\}/));
   assert.match(
     eylemSatiri(gorunum),
-    /\{!sahibiMi && bakanId && \(\s*<div className=\{`flex items-start gap-2 [^`]*`\}>\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} etiket=\{mesajEtiketi\} \/>\}\s*<BaglantiDugmesi/,
+    /\{!sahibiMi && bakanId && \(\s*<div className=\{`flex items-start gap-2 [^`]*`\}>\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{mesajBekliyor \? \([\s\S]*?animate-pulse[\s\S]*?\) : \(\s*onMesaj && mesaj\?\.etiket && <MesajHapi onMesaj=\{onMesaj\} etiket=\{mesaj\.etiket\} \/>\s*\)\}\s*<BaglantiDugmesi/,
   );
   /* ENGELLE (20270225010000): öğrenci profilinde eylem satırının sağında "⋯". */
   assert.match(eylemSatiri(gorunum), /<BaglantiDugmesi[^]*?<\/div>\s*<div className="mt-3 shrink-0">\s*<EngelMenusu/);
@@ -827,7 +827,8 @@ test('dişli menüsünde topluluğa katılma/ayrılma eylemi YOK', () => {
   /* Katıl/ayrıl çağrıları yalnız o ekranda. */
   assert.doesNotMatch(menu, /sosyalToplulugaKatil|sosyalTopluluktanAyril/);
   assert.match(topluluklar, /sosyalToplulugaKatil/);
-  assert.match(topluluklar, /sosyalTopluluktanAyril/);
+  /* Ayrılmak Ayarlar → Topluluk ve kulüpler'de. */
+  assert.match(oku('src/components/sosyal/KuluplerimSayfasi.tsx'), /sosyalTopluluktanAyril/);
 });
 
 test('kullanıcıya basılan metinde "yayımla" ve "yayından" kalmadı', () => {
@@ -1654,7 +1655,7 @@ test('sahibe özel her şey sahibiMi koşulunun içinde, bağlantı düğmesi d�
   */
   assert.match(gorunum, /\{!sahibiMi && bakanId && \(/);
   const ziyaretciDali = govdeAl(gorunum, '{!sahibiMi && bakanId && (', '{sahibiMi &&');
-  assert.match(ziyaretciDali, /<BaglantiDugmesi bakanId=\{bakanId\} hedefId=\{profil\.profilId\} \/>/);
+  assert.match(ziyaretciDali, /<BaglantiDugmesi bakanId=\{bakanId\} hedefId=\{profil\.profilId\} bekle=\{mesajBekliyor\} \/>/);
 });
 
 test('görünmeyen, olmayan ve farklı alandaki profil aynı güvenli ekranı veriyor', () => {
@@ -2596,41 +2597,22 @@ test('üye sayısı NULL iken hiçbir sayı çizilmiyor', () => {
     sayı uydurmak olurdu. Veri katmanı da `Number(null)`ı sıfıra
     çevirmiyor.
   */
-  /* 19 Aralık 2026: kulüp ızgarasında üye sayısı yok. 24 Aralık 2026 (kullanıcı isteği): telefon kartı
-     sayıyı yalnız sunucu verdiğinde (üye olunan kulüp) çiziyor; bkz. kulupler-mobil.test.mjs. */
+  /* 28 Aralık 2026 (kullanıcı kararı): sayı üyeye de yazılmıyor. */
   assert.doesNotMatch(yorumsuz(topluluklar), /\{topluluk\.uyeSayisi\}/);
   assert.match(sorgular, /satir\.uye_sayisi === null \|\| satir\.uye_sayisi === undefined\n?\s*\? null/);
   /* Üye olmayana boş liste + "içerik yok" DEĞİL, sebep yazılıyor. */
   assert.match(
     readFileSync(new URL('../src/components/sosyal/KulupSayfasi.tsx', import.meta.url), 'utf8'),
-    /Kulübün akışı ve üyeleri üye olunca görünür\./,
+    /Paylaşımlar kulüp üyelerine özel/,
   );
   assert.doesNotMatch(yorumsuz(topluluklar), /henüz içerik yok/i);
 });
 
-test('"Alan topluluğum" kitlesi yalnız üyede açılıyor', () => {
-  /*
-    Sunucu tarafı da aynı sınırı çiziyor (`paylasim_kitlesi_kilidi`,
-    20260926040000); buradaki kapı ikinci kapı. Seçenek açık kalsaydı
-    kullanıcı fotoğraflarını yükledikten SONRA reddedilirdi.
-
-    Üyelik OKUNAMADIYSA da kapalı ve "üye değilsin" denmiyor: bilinmeyen
-    bir yetkiyi bilinen gibi yazmak, kullanıcıya kendi üyeliği hakkında
-    yanlış bilgi vermek olurdu.
-
-    Varsayılan yine DAR olan: `useState<PaylasimKitlesi>('baglantilarim')`.
-  */
-  assert.match(olustur, /const pasif = kilitli \|\| \(uyelikSarti && !uyeMiyim\);/);
-  assert.match(olustur, /disabled=\{pasif\}/);
-  assert.match(olustur, /uyeMiyim/);
-  assert.match(olustur, /setUyeMiyim\(liste\.some\(\(topluluk\) => topluluk\.uyeMiyim\)\)/);
-  /* Sebep ve açan adres yazılı; bağlantı etiketin DIŞINDA. */
-  assert.match(olustur, /alan grubuna katılınca açılıyor/);
-  assert.match(olustur, /href=\{TOPLULUKLAR_YOLU\}/);
-  assert.match(olustur, /aria-describedby=\{uyelikSarti && !uyeMiyim \? 'kitle-uyelik-sebebi' : undefined\}/);
-  assert.match(olustur, /React\.useState<PaylasimKitlesi>\('baglantilarim'\)/);
-  /* Sunucunun tetikleyici hatası yutulmuyor, Türkçe cümleye çevriliyor. */
-  assert.match(sorgular, /'topluluk-uyeligi-yok':/);
+test('kitle seçimi yok: profil paylaşımı tek kitleyle gidiyor', () => {
+  /* 28 Aralık 2026, kullanıcı kararı; ayrıntı kulup-ve-profil-paylasimi.test.mjs. */
+  assert.doesNotMatch(yorumsuz(olustur), /baglantilarim|alan-toplulugum|name="paylasim-kitlesi"/);
+  /* Üyelik hatası yutulmuyor, Türkçe cümleye çevriliyor. */
+  assert.match(sorgular, /'kulup-uyeligi-yok':/);
 });
 
 test('/topluluklar rotası App içinde tek dala bağlı', () => {

@@ -380,7 +380,8 @@ test('null ücret için metin ya da rozet çıkmıyor', () => {
     !/'Ödeme bilgisi resmî kaynakta açıklanmamış\.'/.test(DETAY),
     'ödeme notu üretilmemeli'
   );
-  assert.match(DETAY, /const eksikBilgiNotu = !sureMetni \?/);
+  /* 28 Aralık 2026: bilinmeyenler tek satırda (kural lib/ilan-bilgi-cipleri). */
+  assert.match(DETAY, /ucret: ucretMetni,/);
   /* Kart da null için rozet çizmiyor. */
   const KART = oku('src/components/InternshipCard.tsx');
   assert.ok(!/\{listing\.stipend\.isPaid && \(/.test(KART));

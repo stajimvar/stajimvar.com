@@ -1,6 +1,6 @@
 import React from 'react';
 import { ProfilListeBasligi } from './ProfilListeBasligi';
-import { Compass, Search, Users } from 'lucide-react';
+import { Search, Users } from 'lucide-react';
 import { YUZEY } from '../../ui/tokens';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { KullaniciAramaSonuclari } from './KullaniciArama';
@@ -371,29 +371,22 @@ export const BaglantilarSayfasi: React.FC<BaglantilarProps> = ({
         <ProfilListeBasligi kullaniciId={kullaniciId} aktif="baglanti" onNavigate={onNavigate} />
 
         {/*
-          ALANIM VE KEŞFET, YALNIZ TELEFONDA (22 Aralık 2026): akışın başındaki
-          alan kartı kalktı ve bu iki sayfaya giden tek yol oydu. Geniş ekranda
-          sol menüde duruyorlar. Bu sayfa üst çubuktaki zilden her zaman açılıyor.
+          ÜYELER, YALNIZ TELEFONDA: geniş ekranda sol menüde duruyor. Alanım ve
+          Keşfet diye iki düğmeydi; 28 Aralık 2026'da ikisi tek sayfa oldu.
         */}
-        <nav aria-label="Topluluk sayfaları" className="grid grid-cols-2 gap-2.5 lg:hidden">
-          {[
-            { ad: 'Alanım', yol: '/agim/alanim', Ikon: Users },
-            { ad: 'Keşfet', yol: '/agim/kesfet', Ikon: Compass },
-          ].map(({ ad, yol, Ikon }) => (
-            <a
-              key={yol}
-              href={yol}
-              onClick={(olay) => {
-                if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
-                olay.preventDefault();
-                onNavigate(yol);
-              }}
-              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-sm font-bold text-gray-800 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
-            >
-              <Ikon aria-hidden className="h-4 w-4 text-blue-600" />
-              {ad}
-            </a>
-          ))}
+        <nav aria-label="Topluluk sayfaları" className="lg:hidden">
+          <a
+            href="/agim/alanim"
+            onClick={(olay) => {
+              if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
+              olay.preventDefault();
+              onNavigate('/agim/alanim');
+            }}
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 text-sm font-bold text-gray-800 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
+          >
+            <Users aria-hidden className="h-4 w-4 text-blue-600" />
+            Üyeler
+          </a>
         </nav>
 
         {/*

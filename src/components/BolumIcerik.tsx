@@ -361,7 +361,7 @@ export const BolumIcerik: React.FC<{ bolum: Bolum }> = ({ bolum }) => {
                   className="block px-4 py-3.5 hover:bg-blue-50/60 transition-colors"
                 >
                   <span className="block font-bold text-gray-900 text-sm">{b.ad}</span>
-                  <span className="block text-xs text-gray-500 mt-0.5">{b.ozet}</span>
+                  <span className="block text-[13px] leading-[18px] text-gray-500 mt-0.5">{b.ozet}</span>
                 </a>
               </li>
             ))}
@@ -393,7 +393,7 @@ export const BolumIcerik: React.FC<{ bolum: Bolum }> = ({ bolum }) => {
       </section>
 
       {bolum.guncelleme && (
-        <p className="text-xs text-gray-600">
+        <p className="text-[13px] leading-[18px] text-gray-600">
           Son gözden geçirme:{' '}
           {tarihMetni(bolum.guncelleme)}
         </p>

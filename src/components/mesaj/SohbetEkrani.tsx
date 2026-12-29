@@ -5,11 +5,13 @@ import { ayniGunMu, gorulduMu, gunAyraci, istekHakki, kutuYolu, saatMetni } from
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import { SosyalHata, sosyalProfilKimligiGetir, sosyalProfiliGetir } from '../../lib/queries/sosyal';
 import {
+  FARKLI_ALAN_CUMLESI,
   ISTEK_MESAJ_SINIRI,
   istegiKabulEt,
   gorusmeDavetineYanit,
   istegiSil,
   mesajGonder,
+  mesajIstegiAcikMi,
   mesajlariGetir,
   okunduIsaretle,
   sohbetKimligiGetir,
@@ -24,6 +26,8 @@ import { sohbeteAbone, yerelDegisiklikBildir } from './mesajDinleme';
 import { MesajYazmaKutusu } from './MesajYazmaKutusu';
 import { MesajEylemMenusu } from './MesajSikayet';
 import { EngelMenusu } from '../sosyal/EngelMenusu';
+import type { PencereKisisi } from '../../lib/mesaj-pencereleri.mjs';
+import { taslakOku, taslakYaz } from '../../lib/mesaj-pencere-deposu';
 
 /**
  * SOHBET EKRANI — /mesajlar/:kullaniciadi
@@ -69,7 +73,7 @@ interface Ozet {
   karsiOkunduAni: string | null;
 }
 
-type Asama = 'yukleniyor' | 'hazir' | 'yok' | 'kendin' | 'sirket' | 'hata';
+type Asama = 'yukleniyor' | 'hazir' | 'yok' | 'kendin' | 'sirket' | 'farkliAlan' | 'hata';
 
 /** Açık bir sohbetin durumu: iki kutunun listesinden, sohbet kimliğiyle. */
 async function ozetGetir(sohbetId: string): Promise<Ozet | null> {
@@ -107,7 +111,17 @@ export const SohbetEkrani: React.FC<{
   onNavigate: (yol: string) => void;
   /** Liste ve rozet tazelensin (gönderim, kabul, silme, okundu). */
   onDegisti: () => void;
-}> = ({ benId, kullaniciAdi, onNavigate, onDegisti }) => {
+  /**
+   * Sağ alttaki küçük pencere (`MesajPencereleri`). Verilmezse tam sayfa.
+   * Kurallar aynı; değişen yalnız başlık (küçült, kapat) ve odak.
+   */
+  pencere?: {
+    dugmeler: React.ReactNode;
+    odakIste: boolean;
+    onKisi: (kisi: PencereKisisi) => void;
+    onOdaklandi: () => void;
+  };
+}> = ({ benId, kullaniciAdi, onNavigate, onDegisti, pencere }) => {
   const [asama, setAsama] = React.useState<Asama>('yukleniyor');
   const [karsi, setKarsi] = React.useState<Karsi | null>(null);
   const [sohbetId, setSohbetId] = React.useState<string | null>(null);
@@ -187,6 +201,19 @@ export const SohbetEkrani: React.FC<{
       */
       if (profil.sirketId && !sid) return setAsama('sirket');
 
+      /*
+        Ne alanı ne kulübü ortak: gönderilemeyecek bir kutu çizilmiyor.
+        RPC öğrenci kuralını söylüyor, işverenin adaya yazması ondan
+        bağımsız; "hayır" gelince önce bakanın şirket olmadığına bakılıyor.
+        Bu okunamazsa kutu açık, kararı sunucu veriyor.
+      */
+      if (!sid && !(await mesajIstegiAcikMi(id))) {
+        const ben = await sosyalProfiliGetir(benId).catch(() => undefined);
+        if (iptal) return;
+        if (ben !== undefined && !ben?.sirketId) return setAsama('farkliAlan');
+      }
+      if (iptal) return;
+
       setKarsi({
         id,
         ad: profil.gorunenAd ?? `@${profil.kullaniciAdi ?? kullaniciAdi}`,
@@ -217,6 +244,12 @@ export const SohbetEkrani: React.FC<{
       iptal = true;
     };
   }, [kullaniciAdi, benId, deneme]);
+
+  /* Küçültülen pencere adı, fotoğrafı ve sohbeti buradan biliyor. */
+  const onKisiRef = React.useRef(pencere?.onKisi);
+  React.useEffect(() => {
+    if (karsi) onKisiRef.current?.({ ad: karsi.ad, avatarYolu: karsi.avatarYolu, logoAdresi: karsi.logoAdresi, sohbetId });
+  }, [karsi, sohbetId]);
 
   /* ------------------------------------------------ kaydırma */
   React.useLayoutEffect(() => {
@@ -377,7 +410,7 @@ export const SohbetEkrani: React.FC<{
   /* ------------------------------------------------ çizim */
   /* Alıcısı olduğum istekten dönüş istekler kutusuna; ötekiler sohbetlere. */
   const donusYolu = kutuYolu(ozet?.durum === 'istek' && !ozet.benBaslattim ? 'istekler' : 'gelen');
-  const geriSatiri = (
+  const geriSatiri = pencere ? null : (
     /* Dar ekranda listeye dönüş; geniş ekranda liste zaten solda. */
     <a
       href={donusYolu}
@@ -398,12 +431,21 @@ export const SohbetEkrani: React.FC<{
       yukleniyor: '',
       yok: 'Bu profil bulunamadı ya da şu anda mesaj almıyor.',
       kendin: 'Kendine mesaj gönderemezsin.',
+      farkliAlan: FARKLI_ALAN_CUMLESI,
       sirket: 'Şirket sayfalarına buradan mesaj gönderilemiyor; yazışmayı şirket başlatıyor.',
       hata: 'Sohbet açılamadı. Bağlantını kontrol edip yeniden dene.',
     };
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <div className="flex items-center gap-2 border-b border-gray-200 px-2 py-2">{geriSatiri}</div>
+        <div className="flex items-center gap-2 border-b border-gray-200 px-2 py-2">
+          {geriSatiri}
+          {pencere && (
+            <>
+              <span className="min-w-0 flex-1 truncate pl-1 text-sm font-extrabold text-gray-900">@{kullaniciAdi}</span>
+              <div className="flex shrink-0">{pencere.dugmeler}</div>
+            </>
+          )}
+        </div>
         {asama === 'yukleniyor' ? (
           <div aria-busy="true" className="flex-1 space-y-3 p-4">
             <span aria-hidden className="block h-10 w-2/3 animate-pulse rounded-2xl bg-gray-100" />
@@ -438,7 +480,7 @@ export const SohbetEkrani: React.FC<{
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* ------------------------------------------ başlık */}
-      <header className="flex items-center gap-2 border-b border-gray-200 px-2 py-2 lg:px-4">
+      <header className={`flex items-center gap-2 border-b border-gray-200 px-2 py-2 ${pencere ? '' : 'lg:px-4'}`}>
         {geriSatiri}
         <a
           href={profilAdresi}
@@ -447,20 +489,20 @@ export const SohbetEkrani: React.FC<{
             olay.preventDefault();
             onNavigate(profilAdresi);
           }}
-          className={`flex min-h-11 min-w-0 items-center gap-3 rounded-xl pr-2 hover:bg-gray-50 ${ODAK_HALKASI}`}
+          className={`flex min-h-11 min-w-0 items-center ${pencere ? 'gap-2 pl-1' : 'gap-3'} rounded-xl pr-2 hover:bg-gray-50 ${ODAK_HALKASI}`}
         >
           <ProfilFotografi
             ad={karsi.ad}
             yol={karsi.avatarYolu}
             yedekAdres={karsi.logoAdresi}
-            className="h-10 w-10 shrink-0 rounded-full text-sm"
+            className={`${pencere ? 'h-9 w-9' : 'h-10 w-10'} shrink-0 rounded-full text-sm`}
           />
           <span className="min-w-0">
             <span className="flex min-w-0 items-center gap-1">
               <span className="truncate text-sm font-extrabold text-gray-900">{karsi.ad}</span>
               <ResmiTik resmiMi={karsi.resmiMi} className="h-3.5 w-3.5" />
             </span>
-            <span className="block truncate text-xs text-gray-500">@{karsi.kullaniciAdi}</span>
+            <span className="block truncate text-[13px] leading-[18px] text-gray-500">@{karsi.kullaniciAdi}</span>
           </span>
         </a>
         {/*
@@ -468,7 +510,7 @@ export const SohbetEkrani: React.FC<{
           iki taraf için de kapanıyor (`sohbet_uyesi_mi`) ve listeden
           düşüyor (`sohbetlerim`); ekran mesaj kutusuna dönüyor.
         */}
-        <div className="ml-auto">
+        <div className="ml-auto flex shrink-0">
           <EngelMenusu
             benId={benId}
             hedefId={karsi.id}
@@ -479,6 +521,7 @@ export const SohbetEkrani: React.FC<{
               onNavigate(kutuYolu('gelen'));
             }}
           />
+          {pencere?.dugmeler}
         </div>
       </header>
 
@@ -565,7 +608,7 @@ export const SohbetEkrani: React.FC<{
           className="h-full overflow-y-auto overscroll-contain px-3 py-4 sm:px-4"
         >
           {eskiYukleniyor && (
-            <p role="status" className="pb-3 text-center text-xs text-gray-500">
+            <p role="status" className="pb-3 text-center text-[13px] leading-[18px] text-gray-500">
               Eski mesajlar yükleniyor…
             </p>
           )}
@@ -583,12 +626,12 @@ export const SohbetEkrani: React.FC<{
               return (
                 <li key={m.id}>
                   {ayrac && (
-                    <p className="py-3 text-center text-xs font-semibold text-gray-500">{gunAyraci(m.olusturmaAni)}</p>
+                    <p className="py-3 text-center text-[13px] leading-[18px] font-semibold text-gray-500">{gunAyraci(m.olusturmaAni)}</p>
                   )}
                   <div className={`group flex items-center gap-1 ${benim ? 'justify-end' : 'justify-start'}`}>
                     <div className={benim ? BALON_BENIM : BALON_KARSI}>
                       {m.davetDurumu && (
-                        <p className={`mb-1 text-[11px] font-bold uppercase tracking-wide ${benim ? 'text-white' : 'text-blue-700'}`}>
+                        <p className={`mb-1 text-[13px] font-bold uppercase tracking-wide ${benim ? 'text-white' : 'text-blue-700'}`}>
                           Görüşme daveti
                         </p>
                       )}
@@ -620,7 +663,7 @@ export const SohbetEkrani: React.FC<{
                         </div>
                       )}
                       {m.davetDurumu && (m.davetDurumu !== 'bekliyor' || benim) && (
-                        <p className={`mt-1.5 text-xs font-semibold ${benim ? 'text-white' : 'text-gray-700'}`}>
+                        <p className={`mt-1.5 text-[13px] leading-[18px] font-semibold ${benim ? 'text-white' : 'text-gray-700'}`}>
                           {m.davetDurumu === 'kabul'
                             ? 'Davet kabul edildi'
                             : m.davetDurumu === 'red'
@@ -629,7 +672,7 @@ export const SohbetEkrani: React.FC<{
                         </p>
                       )}
                       {davetHatasi?.id === m.id && (
-                        <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-700">
+                        <p role="alert" className="mt-1.5 text-[13px] leading-[18px] font-semibold text-rose-700">
                           {davetHatasi.metin}
                         </p>
                       )}
@@ -638,14 +681,14 @@ export const SohbetEkrani: React.FC<{
                         zeminde ~4.4:1, blue-100 mavi-600 zeminde eşiğin altında
                         (hesaplandı); gray-600 ~6.9:1, beyaz ~5.2:1.
                       */}
-                      <p className={`mt-0.5 text-right text-[11px] ${benim ? 'text-white' : 'text-gray-600'}`}>
+                      <p className={`mt-0.5 text-right text-[13px] ${benim ? 'text-white' : 'text-gray-600'}`}>
                         <time dateTime={m.olusturmaAni}>{saatMetni(m.olusturmaAni)}</time>
                       </p>
                     </div>
                     {!benim && <MesajEylemMenusu kullaniciId={benId} mesajId={m.id} />}
                   </div>
                   {goruldu && sonKendi?.id === m.id && (
-                    <p className="mt-0.5 pr-1 text-right text-[11px] font-semibold text-gray-500">Görüldü</p>
+                    <p className="mt-0.5 pr-1 text-right text-[13px] font-semibold text-gray-500">Görüldü</p>
                   )}
                 </li>
               );
@@ -668,7 +711,13 @@ export const SohbetEkrani: React.FC<{
         )}
       </div>
 
-      <MesajYazmaKutusu onGonder={gonder} kapali={kutuKapali} />
+      <MesajYazmaKutusu
+        onGonder={gonder}
+        kapali={kutuKapali}
+        taslak={pencere && { ilk: taslakOku(kullaniciAdi), yaz: (metin) => taslakYaz(kullaniciAdi, metin) }}
+        odakIste={pencere?.odakIste}
+        onOdaklandi={pencere?.onOdaklandi}
+      />
     </div>
   );
 };

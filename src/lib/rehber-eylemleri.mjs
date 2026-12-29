@@ -123,6 +123,8 @@ const ESLEME = {
   'stajyerin-gorev-ve-sorumluluklari': ['bolumler'],
   'kotu-gecen-stajda-ne-yapilir': ['kariyerMerkezleri'],
   'stajin-ilk-haftasi': ['kariyerMerkezleri'],
+  'kis-staji': ['ilanlar'],
+  'staj-yeri-bulamazsam': ['ilanlar', 'kariyerMerkezleri'],
   'universite-kariyer-merkezi': ['kariyerMerkezleri', 'ilanlar'],
   'ogrenci-isleri-hangi-islemler': ['kariyerMerkezleri'],
   'yaz-okulu-ve-staj': ['kariyerMerkezleri', 'ilanlar'],
@@ -162,6 +164,21 @@ export function rehberEylemleri(slug) {
   /* Üç sınırı burada uygulanıyor: eşlemede fazlası yazılsa bile kesiliyor. */
   return anahtarlar.slice(0, 3).map((a) => EYLEM[a]).filter(Boolean);
 }
+
+/**
+ * Konu sayfasının üstündeki tek kısayol; karşılığı olmayan konuda yok.
+ * @type {Record<string, {baslik: string, yol: string} | undefined>}
+ */
+const KONU_EYLEMI = {
+  cv: EYLEM.cv,
+  burs: EYLEM.burslar,
+  yurtdisi: EYLEM.yurtdisi,
+  yurt: EYLEM.kyk,
+  universite: EYLEM.kariyerMerkezleri,
+};
+
+/** @param {string} konu */
+export const konuEylemi = (konu) => KONU_EYLEMI[konu] ?? null;
 
 /** Şirket sayfalarının kullandığı ortak hazırlık eylemleri. */
 export function basvuruHazirligiEylemleri() {

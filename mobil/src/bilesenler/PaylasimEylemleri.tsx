@@ -4,6 +4,7 @@ import { bosluk, kose, yazi } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import {
   kullaniciyiEngelle,
+  paylasimiArsivle,
   paylasimiSikayetEt,
   paylasimMenusu,
   resmiSessizeAl,
@@ -37,8 +38,10 @@ export function engelOnayi(benId: string, hedefId: string, ad: string, onEngelle
 /*
   PAYLAŞIM ⋯ MENÜSÜ (mobil B6-5): "Şikâyet et" ve "Kullanıcıyı engelle".
 
-  · Yalnız BAŞKASININ paylaşımında açılır; kart kendi paylaşımında ⋯
-    düğmesini hiç çizmiyor.
+  · BAŞKASININ paylaşımında açılır. Tek istisna kendi KULÜP gönderin: orada
+    yalnız "Kulüpten kaldır" var (web KulupPaylasimMenusu). Kulüp gönderisi
+    profilde görünmediği için kaldırmanın başka yolu yok; geri alma da yok,
+    onay cümlesi bunu söylüyor.
   · Şikâyet kısa bir form (Alert değil): web'in tek şikâyet formundaki
     sebepler (MesajSikayet.tsx) + isteğe bağlı açıklama (500).
   · Engel onaylı (Alert): onay cümlesi web EngelMenusu'nun cümlesi; tek
@@ -54,11 +57,14 @@ export function usePaylasimEylemleri({
   onEngellendi,
   onSikayetEdildi,
   onSessizeAlindi,
+  onKaldirildi,
 }: {
   kullaniciId: string | null;
   onEngellendi: (yazarId: string) => void;
   onSikayetEdildi?: (postId: string) => void;
   onSessizeAlindi?: () => void;
+  /** Sunucu kaldırmayı KABUL ETTİKTEN sonra. */
+  onKaldirildi?: (p: AkisPaylasimi) => void;
 }) {
   const [menu, setMenu] = useState<AkisPaylasimi | null>(null);
   const [sikayet, setSikayet] = useState<AkisPaylasimi | null>(null);
@@ -75,24 +81,55 @@ export function usePaylasimEylemleri({
     );
   };
 
-  const secenekler = menu ? paylasimMenusu(menu) : [];
+  const kaldir = (p: AkisPaylasimi) =>
+    Alert.alert('Paylaşımı kulüpten kaldır?', 'Kulüpte kimse göremez ve geri getiremezsin.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Kaldır',
+        style: 'destructive',
+        onPress: () => {
+          paylasimiArsivle(p.id).then(
+            () => onKaldirildi?.(p),
+            (e) => Alert.alert('Kaldırılamadı', e instanceof SosyalHata && e.kod === 'satir-yok' ? e.message : 'Paylaşım kaldırılamadı. Yeniden deneyebilirsin.'),
+          );
+        },
+      },
+    ]);
+
+  const benimMi = menu !== null && menu.yazarId === kullaniciId;
+  const secenekler = menu && !benimMi ? paylasimMenusu(menu) : [];
 
   const katman = (
     <>
       <Modal visible={menu !== null} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
         <Pressable style={s.perde} onPress={() => setMenu(null)} accessibilityLabel="Menüyü kapat">
           <Pressable style={s.tabaka} onPress={() => undefined}>
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [s.menuSatiri, pressed && s.basili]}
-              onPress={() => {
-                const p = menu;
-                setMenu(null);
-                if (p) setSikayet(p);
-              }}
-            >
-              <Text style={yazi.govde}>Şikâyet et</Text>
-            </Pressable>
+            {benimMi && menu?.kitle === 'kulup' ? (
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [s.menuSatiri, pressed && s.basili]}
+                onPress={() => {
+                  const p = menu;
+                  setMenu(null);
+                  kaldir(p);
+                }}
+              >
+                <Text style={[yazi.govde, s.tehlike]}>Kulüpten kaldır</Text>
+              </Pressable>
+            ) : null}
+            {secenekler.includes('sikayet') ? (
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [s.menuSatiri, pressed && s.basili]}
+                onPress={() => {
+                  const p = menu;
+                  setMenu(null);
+                  if (p) setSikayet(p);
+                }}
+              >
+                <Text style={yazi.govde}>Şikâyet et</Text>
+              </Pressable>
+            ) : null}
             {secenekler.includes('engelle') ? (
               <Pressable
                 accessibilityRole="button"

@@ -75,6 +75,8 @@ interface BaglantiDugmesiProps {
   bakanId: string;
   /** Profili görüntülenen kişinin kimliği. */
   hedefId: string;
+  /** Yandaki "Mesaj" hücresi belli olana kadar iskelet: satır iki kez yerleşmesin. */
+  bekle?: boolean;
 }
 
 /*
@@ -157,18 +159,17 @@ const CERCEVELI = `${HAP} w-full disabled:cursor-default disabled:opacity-40`;
 function engelCumlesi(engel: BaglantiEngeli | null): string | null {
   if (engel === 'farkli-alan') {
     /*
-      ESKİ CÜMLE KALKTI (8 Aralık 2026, kullanıcı kararı): "yalnız aynı
-      alandaki kişiler" 24 ilan alanına göre yazılmıştı. Mesleki alan
-      mimarisinde kural aynı ya da ilişkili alan olacak (Faz B-3); cümle
-      bugünkü sunucu kuralını da gelecektekini de yanlış anlatmıyor.
+      ORTAK KULÜP DE YETİYOR (28 Aralık 2026, kullanıcı kararı;
+      20270418010000): cümle iki yolu da söylüyor, kişi ne yapabileceğini
+      bilsin.
     */
-    return 'Bu kişiyle şu anda bağlantı kuramazsın: alanlarınız bağlantı kuralına uymuyor. Keşfet’te bağlantı kurabileceğin kişileri görebilirsin.';
+    return 'Bağlantı kurmak için aynı ya da yakın alanda olmanız ya da ortak bir kulübünüz olması gerekiyor.';
   }
   if (engel === 'alani-yok') {
-    return 'Bu kişinin alanı henüz belli değil. Profilinde bölümünü girdiğinde bağlantı kurabilirsin.';
+    return 'Bu kişinin alanı henüz belli değil. Ortak bir kulübünüz olursa bağlantı kurabilirsin.';
   }
   if (engel === 'alanim-yok') {
-    return 'Bağlantı kurmak için önce profiline bölümünü gir.';
+    return 'Bağlantı kurmak için profiline bölümünü gir ya da onunla ortak bir kulübe katıl.';
   }
   return null;
 }
@@ -209,7 +210,7 @@ const EngelSatiri: React.FC<{ engel: BaglantiEngeli | null; cumle: string }> = (
   </div>
 );
 
-export const BaglantiDugmesi: React.FC<BaglantiDugmesiProps> = ({ bakanId, hedefId }) => {
+export const BaglantiDugmesi: React.FC<BaglantiDugmesiProps> = ({ bakanId, hedefId, bekle = false }) => {
   const [bilgi, setBilgi] = React.useState<BaglantiBilgisi | null>(null);
   /** `null` = sebep bilinmiyor; o dalda düğme bugünkü gibi çiziliyor. */
   const [engel, setEngel] = React.useState<BaglantiEngeli | null>(null);
@@ -294,7 +295,7 @@ export const BaglantiDugmesi: React.FC<BaglantiDugmesiProps> = ({ bakanId, hedef
     }
   };
 
-  if (durum === 'yukleniyor') {
+  if (bekle || durum === 'yukleniyor') {
     return (
       <div aria-busy="true" className={`${YARIM_HUCRE} flex`}>
         <span aria-hidden className="h-11 w-full animate-pulse rounded-full bg-gray-100" />

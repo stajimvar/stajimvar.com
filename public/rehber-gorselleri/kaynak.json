@@ -19,6 +19,11 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "bolum-bolum-staj-rehberi": {
+    "kaynak": "higgsfield:nano_banana_3:523e65b4-c4fe-40ee-8012-17a3868ecef9#1",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "burs-basvuru-takvimi-takibi": {
     "kaynak": "openai-imagegen:exec-f0687b1b-77d6-419b-a23d-7e8f7d23c68b.png",
     "lisans": "generated",
@@ -119,8 +124,23 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "isletmede-mesleki-egitim": {
+    "kaynak": "higgsfield:nano_banana_3:523e65b4-c4fe-40ee-8012-17a3868ecef9#2",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "iyi-staj-ilani-nasil-yazilir": {
+    "kaynak": "openai-imagegen:exec-8db48dda-5783-47bd-bf0b-978fe6f8530f.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "karsiliksiz-ve-geri-odemeli-burs-farki": {
     "kaynak": "openai-imagegen:exec-454a3ccc-b6a3-4539-b73e-62c6dd38ec6e.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "kis-staji": {
+    "kaynak": "openai-imagegen:exec-104a7805-9147-47ae-bd5f-e92a17320f8c.png",
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
@@ -214,8 +234,18 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "sahte-staj-ilanlari": {
+    "kaynak": "higgsfield:nano_banana_3:523e65b4-c4fe-40ee-8012-17a3868ecef9#3",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "staj-basvuru-epostasi": {
     "kaynak": "openai-imagegen:exec-e299d25b-62a5-48f4-bb48-488b50c90041.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "staj-basvurularini-degerlendirme": {
+    "kaynak": "openai-imagegen:exec-3c641d3d-3ff0-475c-ab25-9ac688cb8c33.png",
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
@@ -234,6 +264,16 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "staj-kabul-edilmezse": {
+    "kaynak": "openai-imagegen:exec-adcb1102-284a-4fef-b3d5-b9017529e630.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "staj-kabul-yazisi": {
+    "kaynak": "higgsfield:nano_banana_3:523e65b4-c4fe-40ee-8012-17a3868ecef9#4",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "staj-mulakati": {
     "kaynak": "openai-imagegen:exec-4c325113-788b-4e1c-a3b8-f0c4792cf64a.png",
     "lisans": "generated",
@@ -244,8 +284,33 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "staj-programi-secim-asamalari": {
+    "kaynak": "higgsfield:nano_banana_3:d351ac2e-6073-4b01-b3ff-80b5d75f2314#1",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "staj-sigortasi-emeklilige-sayilir-mi": {
+    "kaynak": "higgsfield:nano_banana_3:d993a2ae-ef6a-440d-8c94-03b388a54878#3",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "staj-sigortasi-kim-yapar": {
     "kaynak": "openai-imagegen:exec-7c7cd75e-b51d-4edb-96fd-75cb76dd651a.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "staj-sonu-referans-teklif-geri-bildirim": {
+    "kaynak": "openai-imagegen:exec-89a5b5eb-c7b2-467c-8e29-45f3d26a0db3.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "staj-sunumu": {
+    "kaynak": "openai-imagegen:exec-0de517af-2494-4b1c-9230-3d84991ff80b.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "staj-teklifi-kabul-ve-ret": {
+    "kaynak": "higgsfield:nano_banana_3:d351ac2e-6073-4b01-b3ff-80b5d75f2314#3",
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
@@ -254,8 +319,23 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "staj-yeri-bulamazsam": {
+    "kaynak": "openai-imagegen:exec-2f855a36-b655-4ad2-b602-cb65008a1041.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "stajda-is-yeri-iletisimi": {
+    "kaynak": "higgsfield:nano_banana_3:d351ac2e-6073-4b01-b3ff-80b5d75f2314#4",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "stajda-izin-ve-devamsizlik": {
     "kaynak": "openai-imagegen:exec-e94c37d0-267f-4d20-9c7d-641591e6e338.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "stajda-yapay-zeka-kullanimi": {
+    "kaynak": "higgsfield:nano_banana_3:d993a2ae-ef6a-440d-8c94-03b388a54878#1",
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
@@ -269,8 +349,23 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
+  "stajin-ilk-haftasi": {
+    "kaynak": "higgsfield:nano_banana_3:d993a2ae-ef6a-440d-8c94-03b388a54878#2",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
   "stajyerin-gorev-ve-sorumluluklari": {
     "kaynak": "openai-imagegen:exec-3ca6bd3e-46e0-449a-a2ca-6952bb576395.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "stajyerin-ilk-gunu-oryantasyon": {
+    "kaynak": "openai-imagegen:exec-2edb26c3-f396-4e06-a6a3-85217347e90e.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "ulusal-staj-programi": {
+    "kaynak": "higgsfield:nano_banana_3:d351ac2e-6073-4b01-b3ff-80b5d75f2314#2",
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
@@ -296,6 +391,11 @@
   },
   "yaz-okulu-ve-staj": {
     "kaynak": "openai-imagegen:exec-f2da5981-a575-4830-a0e7-ede19417b954.png",
+    "lisans": "generated",
+    "tur": "ai-photorealistic"
+  },
+  "yaz-staji-ne-zaman-basvurulur": {
+    "kaynak": "higgsfield:nano_banana_3:d993a2ae-ef6a-440d-8c94-03b388a54878#4",
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
@@ -349,33 +449,13 @@
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
-  "zorunlu-staj-rehberi": {
-    "kaynak": "openai-imagegen:exec-3f123bc8-4d52-4134-bffe-7fc438eef3e0.png",
-    "lisans": "generated",
-    "tur": "ai-photorealistic"
-  },
-  "iyi-staj-ilani-nasil-yazilir": {
-    "kaynak": "openai-imagegen:exec-8db48dda-5783-47bd-bf0b-978fe6f8530f.png",
-    "lisans": "generated",
-    "tur": "ai-photorealistic"
-  },
   "zorunlu-staj-isverenin-yukumlulukleri": {
     "kaynak": "openai-imagegen:exec-67c7c7b6-cbaf-4c0f-94ff-1d131fbed157.png",
     "lisans": "generated",
     "tur": "ai-photorealistic"
   },
-  "staj-basvurularini-degerlendirme": {
-    "kaynak": "openai-imagegen:exec-3c641d3d-3ff0-475c-ab25-9ac688cb8c33.png",
-    "lisans": "generated",
-    "tur": "ai-photorealistic"
-  },
-  "stajyerin-ilk-gunu-oryantasyon": {
-    "kaynak": "openai-imagegen:exec-2edb26c3-f396-4e06-a6a3-85217347e90e.png",
-    "lisans": "generated",
-    "tur": "ai-photorealistic"
-  },
-  "staj-sonu-referans-teklif-geri-bildirim": {
-    "kaynak": "openai-imagegen:exec-89a5b5eb-c7b2-467c-8e29-45f3d26a0db3.png",
+  "zorunlu-staj-rehberi": {
+    "kaynak": "openai-imagegen:exec-3f123bc8-4d52-4134-bffe-7fc438eef3e0.png",
     "lisans": "generated",
     "tur": "ai-photorealistic"
   }

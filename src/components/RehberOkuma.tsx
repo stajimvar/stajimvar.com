@@ -87,11 +87,11 @@ export const IcindekilerYan: React.FC<{
   return (
     <nav aria-label="İçindekiler" className="rounded-3xl border border-gray-200 bg-white p-5">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-gray-500">
+        <p className="flex items-center gap-1.5 text-[13px] leading-[18px] font-bold uppercase tracking-wide text-gray-500">
           <List aria-hidden className="h-4 w-4" />
           İçindekiler
         </p>
-        <span className="text-xs font-semibold tabular-nums text-gray-500">
+        <span className="text-[13px] leading-[18px] font-semibold tabular-nums text-gray-500">
           {sira + 1}/{basliklar.length}
         </span>
       </div>
@@ -117,7 +117,7 @@ export const IcindekilerYan: React.FC<{
                 {!kendiNumarasiVar && (
                   <span
                     aria-hidden
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${
                       aktif ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'
                     }`}
                   >
@@ -157,7 +157,7 @@ export const IcindekilerMobil: React.FC<{ basliklar: RehberBasligi[]; kendiNumar
               className="flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 text-sm text-gray-700 hover:bg-gray-50"
             >
               {!kendiNumarasiVar && (
-                <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[11px] font-bold text-blue-700">
+                <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[13px] font-bold text-blue-700">
                   {i + 1}
                 </span>
               )}

@@ -104,7 +104,7 @@ test('logo kabı yuvarlak değil ve oranı logodan alıyor', () => {
   assert.ok(!/(?<![\w-])(sm:)?w-(14|11)\b/.test(logo), 'logo kabına sabit genişlik verilmiş');
   assert.match(logo, /min-w-14 [^"]*sm:min-w-11/, 'kare logo simge genişliğinde kalmalı');
   const img = logo.match(/<img[\s\S]*?\/>/)?.[0] ?? '';
-  assert.match(img, /className="block h-full w-auto max-w-\[86px\] object-contain/, 'oran korunmalı, üst sınır olmalı');
+  assert.match(img, /className=\{`block h-full w-auto max-w-\[86px\] object-contain/, 'oran korunmalı, üst sınır olmalı');
   assert.ok(!/object-cover/.test(img), 'logo kırpılıyor');
   assert.match(img, /alt=""/, 'ad metinde yazıyor; görsel ikinci kez okutmamalı');
   /* Rozet kabın köşesinde, merkezi köşede: logo iç boşlukla rozetten ayrık. */

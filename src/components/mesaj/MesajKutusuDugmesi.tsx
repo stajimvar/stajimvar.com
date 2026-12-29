@@ -3,6 +3,12 @@ import { MessageCircle } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { BildirimRozeti, YAZILI_DUGME, YaziliDugmeIci } from '../BildirimMerkezi';
 import { useMesajSayaclari } from './mesajDinleme';
+import { pencereGizliMi } from '../../lib/mesaj-pencereleri.mjs';
+import { useGenisEkran } from '../sosyal/useGenisEkran';
+
+/* Panel ilk tıklamada iniyor (fare üstüne gelince önden); ilk yük büyümüyor. */
+const paneliIndir = () => import('./MesajPaneli');
+const MesajPaneli = React.lazy(() => paneliIndir().then((m) => ({ default: m.MesajPaneli })));
 
 /**
  * ÜST ÇUBUKTAKİ MESAJ İKONU — zilin yanında
@@ -11,6 +17,10 @@ import { useMesajSayaclari } from './mesajDinleme';
  * sol tık uygulama içi gezinme. Kendi sayısını kendisi okuyor: aynı düğme
  * sitenin üst çubuğunda ve Ağım'ın telefondaki kompakt çubuğunda duruyor;
  * sayıyı çağıranlardan taşımak iki ayrı veri yolu demekti.
+ *
+ * GENİŞ EKRANDA PANEL (28 Aralık 2026, kullanıcı isteği): sol tık sayfa
+ * değiştirmiyor, `MesajPaneli`ni açıyor. Dar ekranda ve zaten /mesajlar'dayken
+ * bağlantı eskisi gibi sayfaya gidiyor.
  *
  * ROZET: `okunmamisSohbet + bekleyenIstek`. Sayılar alınamadıysa (`null`)
  * rozet ÇİZİLMİYOR — 0 uydurulmuyor; `BildirimRozeti` sıfırda da çizmiyor.
@@ -31,15 +41,26 @@ export const MesajKutusuDugmesi: React.FC<{
   yazili?: boolean;
 }> = ({ onNavigate, renk = '#2563EB', className, yazili = false }) => {
   const sayac = useMesajSayaclari(true);
+  const [acik, setAcik] = React.useState(false);
+  const dugmeRef = React.useRef<HTMLAnchorElement>(null);
+  const genis = useGenisEkran();
+  const panelli = genis && !pencereGizliMi(window.location.pathname);
   const toplam = sayac ? sayac.okunmamisSohbet + sayac.bekleyenIstek : null;
   return (
+    <>
     <a
+      ref={dugmeRef}
+      data-mesaj-dugmesi
       href="/mesajlar"
       onClick={(olay) => {
         if (olay.metaKey || olay.ctrlKey || olay.shiftKey || olay.altKey || olay.button !== 0) return;
         olay.preventDefault();
-        onNavigate('/mesajlar');
+        if (panelli) setAcik((a) => !a);
+        else onNavigate('/mesajlar');
       }}
+      onPointerEnter={panelli ? () => void paneliIndir().catch(() => {}) : undefined}
+      aria-haspopup={panelli ? 'dialog' : undefined}
+      aria-expanded={panelli ? acik : undefined}
       aria-label={toplam && toplam > 0 ? `Mesajlar, ${toplam} yeni` : 'Mesajlar'}
       /*
         Köşe taban dizede YOK, çağırandan: üst çubuk `rounded-xl` (zille
@@ -59,5 +80,18 @@ export const MesajKutusuDugmesi: React.FC<{
         </>
       )}
     </a>
+    {acik && panelli && (
+      <React.Suspense fallback={null}>
+        <MesajPaneli
+          bekleyenIstek={sayac ? sayac.bekleyenIstek : null}
+          onNavigate={onNavigate}
+          onKapat={(odagiDondur) => {
+            setAcik(false);
+            if (odagiDondur) dugmeRef.current?.focus();
+          }}
+        />
+      </React.Suspense>
+    )}
+    </>
   );
 };

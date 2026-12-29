@@ -59,15 +59,43 @@ test('telefon üstü yatay kaymıyor ve yalnız sm altında', () => {
 });
 
 test('sayı kesin toplamdan; varsayılan sıranın adı uygulanan sırayı söylüyor', () => {
-  assert.match(LISTE, /sayi=\{uygunAcik && !uygunluk \? undefined : sonucSayisi\}/);
+  assert.match(LISTE, /sayi=\{\(uygunAcik && !uygunluk\) \|\| \(sonucBekleniyor && okumaHatasi\) \? undefined : sonucSayisi\}/);
   assert.match(LISTE, /varsayilanAdi=\{uygunAcik \? 'Sana uygun' : acikBolumler\.length > 0 \? 'Bölüme uygun' : 'En yeni'\}/);
 });
 
 test('tik companies.verified sorgusundan, Başvuruldu ortak kuraldan', () => {
   assert.match(LISTE, /onayliSirketler\.has\(ilan\.companyId\)/);
-  assert.match(LISTE, /basvuruldu=\{!anaGiris && basvurulduMu\(listing, student\?\.id, applications\)\}/);
+  assert.match(LISTE, /basvuruldu=\{!anaGiris && basvurdun\(listing\)\}/);
+  assert.match(LISTE, /basvurulduMu\(ilan, student\?\.id, applications\) \|\| disBasvurular\.has\(ilan\.id\)/);
   const blok = KART.slice(KART.indexOf('data-telefon-haplari'), KART.indexOf('data-sade-satir="bilgi"'));
   assert.match(blok, /flex-wrap/);
-  assert.match(blok, /\{basvuruldu && \(/);
+  assert.match(blok, /\{durum && \(/);
   assert.doesNotMatch(blok.slice(0, blok.indexOf('</ul>')), /İlanı İncele|<a /);
+});
+
+test('telefon hapları masaüstü kuralıyla: düz "Staj" yok, kalan gün ya da "Son gün", boşsa satır yok', () => {
+  assert.match(KART, /telefonHaplari = sadeBilgiler\.filter\(\(b\) => b\.Ikon !== Layers \|\| listing\.ilanTipi !== 'staj'\)/);
+  assert.match(KART, /telefonSonu = sade \? sonBasvuruDurumu\(listing\.applicationDeadline\) : null/);
+  assert.match(KART, /\{sade && \(telefonHaplari\.length > 0 \|\| telefonSonu \|\| durum\) && \(/);
+  assert.match(KART, /telefonSonu\.yakin \? 'bg-rose-50 text-rose-700' : 'bg-blue-100 text-blue-800'/);
+  assert.match(KART, /Son gün: \{telefonSonu\.metin\}/);
+  /* Renkler masaüstü kartıyla aynı kalsın. */
+  assert.match(oku('src/components/IlanYanAyrinti.tsx'), /son\.yakin \? `\$\{HAP\} bg-rose-50 text-rose-700` : son\.kalanMetni \? `\$\{HAP\} bg-blue-100 text-blue-800`/);
+});
+
+test('telefonda kısa üst alan, kartlar kutularla aynı hizada', () => {
+  assert.doesNotMatch(UST, /part-time ve yeni mezun/);
+  assert.doesNotMatch(LISTE, /max-sm:-mx-1\.5/);
+});
+
+test('bilgi bölümü: telefonda kapalı <details>, geniş ekranda açık kart; metin hep HTML içinde', () => {
+  const b = oku('src/components/StajIlanlariIcerik.tsx');
+  assert.match(b, /const genis = useGenisEkran\('\(min-width: 640px\)'\);\s*if \(genis\) \{/);
+  assert.match(b, /<details\s/);
+  assert.doesNotMatch(b, /<details[^>]*\sopen/);
+  /* İçerik açılınca eklenmiyor: koşulsuz çocuk. */
+  assert.match(b, /<\/summary>\s*<div className="px-4 pb-4 sm:p-0">\{children\}<\/div>/);
+  assert.match(b, /min-h-13 cursor-pointer/);
+  assert.match(b, /sm:\[&::details-content\]:\[content-visibility:visible\]/);
+  assert.equal((b.match(/<Kart\s/g) ?? []).length, 6);
 });

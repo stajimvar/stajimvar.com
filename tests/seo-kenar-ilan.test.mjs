@@ -168,3 +168,17 @@ test('ilan haritası: lastmod içerik tarihinden (content_updated_at), günlük 
   assert.match(xml, /<lastmod>2026-10-08<\/lastmod>/);
   assert.doesNotMatch(xml, /2026-12-16/);
 });
+
+test('ilan haritası: StajımVar özeti daha yeniyse lastmod özetin yazıldığı gün (28 Aralık 2026)', async () => {
+  const satir = { ...ILAN, updated_at: '2026-12-27T03:00:00Z', content_updated_at: '2026-10-08T10:00:00Z' };
+  const getir = async (adres) =>
+    String(adres).includes('/ilan_ozetleri')
+      ? jsonCevap([{ listing_id: ILAN.id, yazildi_at: '2026-12-22T09:00:00Z' }])
+      : jsonCevap([satir]);
+  const xml = await ilanHaritasiUret({ ayar: AYAR, getir, simdi: Date.parse('2026-12-28T12:00:00Z') });
+  assert.match(xml, /<lastmod>2026-12-22<\/lastmod>/);
+  /* Özet okunamazsa harita yine çıkıyor, ilan tarihiyle. */
+  const getir2 = async (adres) => (String(adres).includes('/ilan_ozetleri') ? jsonCevap({}, 503) : jsonCevap([satir]));
+  const xml2 = await ilanHaritasiUret({ ayar: AYAR, getir: getir2, simdi: Date.parse('2026-12-28T12:00:00Z') });
+  assert.match(xml2, /<lastmod>2026-10-08<\/lastmod>/);
+});

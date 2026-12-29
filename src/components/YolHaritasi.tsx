@@ -3,6 +3,8 @@ import { Building2, CalendarDays, Calculator, MapPin, TrendingUp, Wallet } from 
 import { STAJ_PROGRAMLARI } from '../data/stajProgramlari';
 import { KARIYER_MERKEZLERI } from '../data/kariyerMerkezleri';
 import { profilMerkezi } from '../lib/rehber-arama.mjs';
+import { ODAK_HALKASI } from '../lib/renk-token';
+import { icTiklama } from './RehberYolculugu';
 import type { StudentProfile } from '../types';
 
 /**
@@ -34,16 +36,20 @@ import type { StudentProfile } from '../types';
  * başında duruyor.
  */
 
-/* Logosu indirilebilmiş, tanınırlığı yüksek işverenler önizlemede. */
+/*
+  Logosu indirilebilmiş, tanınırlığı yüksek işverenler önizlemede.
+  TUSAŞ çıktı (29 Aralık 2026): dosyası saydam zeminde BEYAZ logo, beyaz
+  kutuda boş kare gibi duruyordu. Buraya eklenen logo beyazda okunmalı.
+*/
 const ONIZLEME_ISVERENLER = [
   'aselsan',
-  'tusas',
   'turkcell',
   'tupras',
   'bosch-turkiye',
   'arcelik',
   'turk-telekom',
   'is-bankasi',
+  'garanti-bbva',
 ];
 
 const ONIZLEME_UNIVERSITELER: [string, string][] = [
@@ -55,19 +61,13 @@ const ONIZLEME_UNIVERSITELER: [string, string][] = [
   ['sabanci-universitesi', 'Sabancı Üniversitesi'],
 ];
 
-const ARAC_IKONLARI: Record<string, React.ReactNode> = {
-  'staj-ucreti-hesaplama': <Wallet className="h-4 w-4" />,
-  'staj-gunu-hesaplama': <CalendarDays className="h-4 w-4" />,
-  'net-hesaplama': <Calculator className="h-4 w-4" />,
-  'siralama-tahmini': <TrendingUp className="h-4 w-4" />,
-};
-
-const ARAC_EYLEMLERI: Record<string, string> = {
-  'staj-ucreti-hesaplama': 'Staj ücretini hesapla',
-  'staj-gunu-hesaplama': 'Bitiş tarihini bul',
-  'net-hesaplama': 'Netini hesapla',
-  'siralama-tahmini': 'Sıralamanı tahmin et',
-};
+/** Telefonda aşağıdaki blokta, bilgisayarda sol sütunda (RehberMasaustu). */
+export const HESAPLAMA_ARACLARI = [
+  { yol: '/araclar/staj-ucreti-hesaplama', ad: 'Staj ücretini hesapla', ikon: Wallet },
+  { yol: '/araclar/staj-gunu-hesaplama', ad: 'Bitiş tarihini bul', ikon: CalendarDays },
+  { yol: '/araclar/net-hesaplama', ad: 'Netini hesapla', ikon: Calculator },
+  { yol: '/araclar/siralama-tahmini', ad: 'Sıralamanı tahmin et', ikon: TrendingUp },
+];
 
 /**
  * Logo şeridi.
@@ -80,12 +80,13 @@ const LogoSeridi: React.FC<{ klasor: string; kodlar: string[]; adlar: string[] }
   kodlar,
   adlar,
 }) => (
-  <div className="flex flex-wrap items-center gap-1.5">
+  /* Tek satır: kutular dar kartta küçülüyor, sekizinci logo alta düşmüyor. */
+  <span className="flex items-center gap-1 sm:gap-1.5">
     {kodlar.map((kod, i) => (
       <span
         key={kod}
         title={adlar[i]}
-        className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white p-1"
+        className="flex aspect-square min-w-0 max-w-9 flex-1 items-center justify-center rounded-xl border border-gray-200 bg-white p-1"
       >
         <img
           src={`/${klasor}/${kod}.png`}
@@ -98,17 +99,19 @@ const LogoSeridi: React.FC<{ klasor: string; kodlar: string[]; adlar: string[] }
             const kap = e.currentTarget.parentElement;
             if (kap) kap.style.display = 'none';
           }}
-          className="h-7 w-7 object-contain"
+          className="h-full w-full object-contain"
         />
       </span>
     ))}
-  </div>
+  </span>
 );
 
 export const YolHaritasi: React.FC<{
   onNavigate: (yol: string) => void;
   ogrenci?: StudentProfile | null;
-}> = ({ onNavigate, ogrenci = null }) => {
+  /** Araçlar sol sütundaysa burada tekrar edilmiyor. */
+  araclarYanda?: boolean;
+}> = ({ onNavigate, ogrenci = null, araclarYanda = false }) => {
   const merkez = profilMerkezi(ogrenci?.university, KARIYER_MERKEZLERI) as
     | { universite: string; sehir: string; url: string }
     | null;
@@ -121,13 +124,8 @@ export const YolHaritasi: React.FC<{
     []
   );
 
-  const araclar = React.useMemo(
-    () => Object.keys(ARAC_EYLEMLERI).filter((s) => ARAC_IKONLARI[s]),
-    []
-  );
-
   return (
-    <section className="space-y-4">
+    <section className="space-y-3">
       {/*
         SAYFANIN H1'İ
 
@@ -174,8 +172,9 @@ export const YolHaritasi: React.FC<{
           üç şeyi sayıyor.
         */}
         <p className="text-center text-sm leading-relaxed text-gray-600 lg:text-left">
-          Doğrulanmış işverenler, üniversitelerin kariyer merkezleri ve hesaplama araçları — hepsi
-          burada.
+          {araclarYanda
+            ? 'Doğrulanmış işverenler ve üniversitelerin kariyer merkezleri.'
+            : 'Doğrulanmış işverenler, üniversitelerin kariyer merkezleri ve hesaplama araçları — hepsi burada.'}
         </p>
       </div>
 
@@ -187,28 +186,15 @@ export const YolHaritasi: React.FC<{
         başına yiyordu ve asıl liste — öne çıkan rehberler — onun altına
         düşüyordu.
 
-        DİKKAT: BU SAYFADAN /bolumler'E ARTIK YOL YOK
-
-        Ölçüldü — kart kalkınca /rehber üzerinde /bolumler ya da /bolum/<slug>
-        adresine giden tek bir bağlantı kalmıyor. "Bölüme göre staj" listesi
-        `RehberBaglantilari` içinde ve o bileşen TEK REHBER sayfasının
-        (/rehber/<slug>) altında çiziliyor, bu merkez sayfasında değil.
-        Altbilgi de bu sayfada render edilmiyor.
-
-        Tarayıcı tarafında bir kayıp yok: kart bir <button> idi, `href`
-        taşımadığı için ön render çıktısına zaten hiç girmiyordu
-        (dist/rehber.html içinde /bolum/ geçmiyor).
-
-        Yani kaybolan şey kullanıcının bu sayfadan bölüm rehberlerine geçme
-        yolu. Kart bilerek kaldırıldı; yolun geri istenmesi hâlinde küçük bir
-        bağlantı yeter, aynı boyda bir kart değil.
+        Bölümlere yol 29 Aralık 2026'da geri geldi: konu menüsünün
+        sekizinci kutusu ("Bölümler", RehberMerkezi) /bolumler'e gidiyor.
       */}
       <div className="grid gap-3 sm:grid-cols-2">
         {/* İŞVERENLER */}
-        <button
-          type="button"
-          onClick={() => onNavigate('/staj-programlari')}
-          className="group flex cursor-pointer flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 text-left transition-colors hover:border-blue-300"
+        <a
+          href="/staj-programlari"
+          onClick={icTiklama(onNavigate, '/staj-programlari')}
+          className={`flex flex-col gap-2.5 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:border-blue-300 ${ODAK_HALKASI}`}
         >
           <span className="flex items-center gap-2">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
@@ -216,7 +202,7 @@ export const YolHaritasi: React.FC<{
             </span>
             <span className="min-w-0">
               <span className="block font-bold text-gray-900">Büyük işverenler</span>
-              <span className="block text-xs font-semibold text-indigo-700">
+              <span className="block text-[13px] leading-[18px] font-semibold text-indigo-700">
                 {STAJ_PROGRAMLARI.length} doğrulanmış işveren
               </span>
             </span>
@@ -224,16 +210,16 @@ export const YolHaritasi: React.FC<{
 
           <LogoSeridi klasor="isveren-logolari" kodlar={ONIZLEME_ISVERENLER} adlar={isverenAdlari} />
 
-          <span className="text-xs leading-relaxed text-gray-600">
+          <span className="text-[13px] leading-relaxed text-gray-600">
             Başvurular şirketin kendi kariyer sayfasından alınıyor; adresleri biz doğruladık.
           </span>
-        </button>
+        </a>
 
         {/* KARİYER MERKEZLERİ */}
-        <button
-          type="button"
-          onClick={() => onNavigate('/universite-kariyer-merkezleri')}
-          className="group flex cursor-pointer flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 text-left transition-colors hover:border-blue-300"
+        <a
+          href="/universite-kariyer-merkezleri"
+          onClick={icTiklama(onNavigate, '/universite-kariyer-merkezleri')}
+          className={`flex flex-col gap-2.5 rounded-2xl border border-gray-200 bg-white p-4 transition-colors hover:border-blue-300 ${ODAK_HALKASI}`}
         >
           <span className="flex items-center gap-2">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
@@ -241,7 +227,7 @@ export const YolHaritasi: React.FC<{
             </span>
             <span className="min-w-0">
               <span className="block font-bold text-gray-900">Kariyer merkezleri</span>
-              <span className="block text-xs font-semibold text-amber-700">
+              <span className="block text-[13px] leading-[18px] font-semibold text-amber-700">
                 {merkez ? merkez.universite : `${KARIYER_MERKEZLERI.length} üniversite`}
               </span>
             </span>
@@ -253,12 +239,12 @@ export const YolHaritasi: React.FC<{
             adlar={ONIZLEME_UNIVERSITELER.map((u) => u[1])}
           />
 
-          <span className="text-xs leading-relaxed text-gray-600">
+          <span className="text-[13px] leading-relaxed text-gray-600">
             {merkez
               ? 'Kariyer merkezine, staj yönergesine ve gerekli belgelere buradan ulaş.'
               : 'Üniversiteni bul: staj formu, sigorta yazısı ve onay imzası oradan geçiyor.'}
           </span>
-        </button>
+        </a>
       </div>
 
       {/*
@@ -268,23 +254,25 @@ export const YolHaritasi: React.FC<{
         değil ne yaptığı: "Staj ücreti hesaplama" bir raf etiketi,
         "Staj ücretini hesapla" ise kullanıcının yapmak istediği şey.
       */}
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {araclar.map((slug) => (
-          <button
-            key={slug}
-            type="button"
-            onClick={() => onNavigate(`/araclar/${slug}`)}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-left transition-colors hover:border-blue-300"
+      {!araclarYanda && (
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        {HESAPLAMA_ARACLARI.map(({ yol, ad, ikon: Ikon }) => (
+          <a
+            key={yol}
+            href={yol}
+            onClick={icTiklama(onNavigate, yol)}
+            className={`flex min-h-13 items-center gap-2 rounded-2xl border border-gray-200 bg-white px-3 py-2 transition-colors hover:border-blue-300 ${ODAK_HALKASI}`}
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-              {ARAC_IKONLARI[slug]}
+              <Ikon aria-hidden className="h-4 w-4" />
             </span>
-            <span className="min-w-0 truncate text-xs font-bold text-gray-900">
-              {ARAC_EYLEMLERI[slug]}
+            <span className="min-w-0 text-[13px] leading-[18px] font-bold text-gray-900">
+              {ad}
             </span>
-          </button>
+          </a>
         ))}
       </div>
+      )}
     </section>
   );
 };

@@ -14,6 +14,7 @@ import {
   gorunenYetenekleriKaydet,
   kendiSosyalProfiliGetir,
   oneCikanPaylasimiKaydet,
+  paylasimiAlanaAc,
   paylasimlariGetir,
   profilFotografiKaldir,
   profilKapagiKaldir,
@@ -39,7 +40,6 @@ import { PaylasimOlustur } from './PaylasimOlustur';
 import type { ProfilAyarMenusuProps } from './ProfilAyarMenusu';
 import { FotografKimligi } from '../profil/FotografKimligi';
 import { ProfilFotografi } from './ProfilFotografi';
-import { useGenisEkran } from './useGenisEkran';
 import { ProfilFotografiYukleme } from './ProfilFotografiYukleme';
 import { KapakFotografi } from './KapakFotografi';
 import { KapakFotografiYukleme } from './KapakFotografiYukleme';
@@ -322,6 +322,8 @@ export interface PortfolyoSatiri {
   kapakFotografiYolu: string | null;
   /** `social_profiles.created_at` (ISO); null ise katılma satırı yok. */
   katilmaAni: string | null;
+  /** Resmî ya da şirket hesabı değil; şirket izni ayarı yalnız öğrencide. */
+  ogrenciMi: boolean;
   /** Profilde görünen yetenekler; `null` okunamadı. */
   yetenekler: string[] | null;
   /** Yazma iyimser; hata olursa seçim geri alınıp fırlatılıyor. */
@@ -582,7 +584,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const [sayacDeneme, setSayacDeneme] = React.useState(0);
 
   const [paylasimlar, setPaylasimlar] = React.useState<SosyalPaylasim[]>([]);
-  const genisEkran = useGenisEkran();
   const [profilSekmesi, setProfilSekmesi] = React.useState<'liste' | 'medya' | 'hakkinda'>('liste');
   const hakkindaIcerigi = React.useContext(ProfilHakkindaIcerigi);
   const [paylasimDurumu, setPaylasimDurumu] = React.useState<Durum>('yukleniyor');
@@ -1088,6 +1089,12 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     setSayacDeneme((sayi) => sayi + 1);
   };
 
+  /** Eski paylaşımı alanındakilere de aç; satır ancak sunucu kabul edince değişiyor. */
+  const alanaAc = async (postId: string) => {
+    await paylasimiAlanaAc(postId);
+    setPaylasimlar((onceki) => onceki.map((p) => (p.id === postId ? { ...p, kitle: 'profil' as const } : p)));
+  };
+
   /**
    * Profil bağlantısını paylaş.
    *
@@ -1244,6 +1251,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       biyografi: profil?.biyografi ?? null,
       kapakFotografiYolu: profil?.kapakFotografiYolu ?? null,
       katilmaAni: profil?.katilmaAni ?? null,
+      ogrenciMi: Boolean(profil && !profil.resmiMi && !profil.sirketId),
       yetenekler: gosterilenVitrin?.yetenekler ?? null,
       onYeteneklerKaydet: sabitEylemler.yetenekleriKaydet,
       sayaclar,
@@ -1272,6 +1280,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     profil?.biyografi,
     profil?.kapakFotografiYolu,
     profil?.katilmaAni,
+    profil?.resmiMi,
+    profil?.sirketId,
     gosterilenVitrin?.yetenekler,
     sayaclar,
     sayacDurumu,
@@ -2074,13 +2084,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   if (gorunum === 'paylasimOlustur') {
     return kabuk(
       <PaylasimOlustur
-          /*
-            Ekran, üyeliği olmayan kullanıcıya "Alan topluluğum" kitlesini
-            açmıyor ve sebebini yazarken `/topluluklar` bağlantısı veriyor.
-            Gezinme burada zaten var; ikinci bir gezinme kanalı açmak
-            yerine aynı fonksiyon geçiyor.
-          */
-          onNavigate={onNavigate}
           onVazgec={() => setGorunum('profil')}
           onTamamlandi={() => {
             /*
@@ -2237,14 +2240,11 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         genişlikte TEK örnek: ekran dönünce yazılan metin kaybolmuyor.
       */}
       <div className={`flex items-start gap-3 bg-white sm:rounded-2xl sm:border sm:border-gray-200 sm:p-3 lg:p-4 ${profilSekmesi === 'hakkinda' ? 'hidden xl:flex' : ''}`}>
-        {genisEkran && kutuAvatari}
         <YaziPaylasimKutusu
-          siki={!genisEkran}
           avatar={kutuAvatari}
           hazirMi
           paylasabilirMi={Boolean(yayindaMi && alaniVarMi)}
           onOnKosulEksik={sabitEylemler.paylasimOlustur}
-          onNavigate={onNavigate}
           onTamamlandi={paylasimlariTazele}
           yerTutucu="Ne paylaşmak istersin?"
           metinId="profil-paylasim-metni"
@@ -2302,6 +2302,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
             oneCikanId={gosterilenVitrin?.oneCikanId ?? null}
             /* Durum okunamadıysa düğme yok: neyin öne çıktığı bilinmeden değiştirilemez. */
             onOneCikar={gosterilenVitrin ? oneCikar : undefined}
+            onAlanaAc={alanaAc}
           />
         </div>
       )}
@@ -2314,6 +2315,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           sahibiMi
           onArsivlendi={paylasimlariTazele}
           oneCikarma={gosterilenVitrin ? { oneCikanId: gosterilenVitrin.oneCikanId, onOneCikar: oneCikar } : undefined}
+          onAlanaAc={alanaAc}
           gorunum="galeri"
           kullaniciAdi={profil?.kullaniciAdi ?? null}
         />

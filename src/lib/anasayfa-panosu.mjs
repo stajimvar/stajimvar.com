@@ -5,6 +5,10 @@
  * bannerlar sırayla dönüyor. Görseller site sahibinin 19 Aralık 2026'da
  * gönderdiği 2000×667 (3:1) dosyalar; yazı görselin içinde.
  *
+ * TELEFONDA (28 Aralık 2026, kullanıcı onaylı görsel) yazı HTML: basılı yazı
+ * o genişlikte okunmayacak kadar küçülüyordu. `telBaslik` ve `telDugme` o
+ * afişin yazısı, fotoğrafı pano-tel-<id>-516.{avif,webp}.
+ *
  * "Bizi sosyal medyada takip et" bannerı bilerek YOK: görseldeki telefon
  * ekranında gerçek olmayan sayılar var (1.256 gönderi, 24,8B takipçi).
  * Düzeltilmiş görsel gelince eklenir.
@@ -12,11 +16,11 @@
  * Dosyalar: public/anasayfa-gorselleri/pano-<dosya>-{1000,2000}.{avif,webp}
  */
 export const ANASAYFA_PANOSU = [
-  { id: 'staj-ilanlari', tema: 'koyu', href: '/staj-ilanlari', alt: 'Senin için seçilen güncel staj fırsatları. Staj İlanlarını Gör' },
-  { id: 'kulupler', tema: 'acik', href: '/topluluklar', alt: 'Sektörüne uygun toplulukta yerini al! Kulüpleri Keşfet' },
-  { id: 'rehber', tema: 'koyu', href: '/rehber', alt: 'Kariyer yolculuğunda sana rehberlik eder. Rehber İçeriklerini İncele' },
-  { id: 'firsatlar', tema: 'acik', href: '/firsatlar', alt: 'Sana uygun fırsatları keşfet! Fırsatları Keşfet' },
-  { id: 'topluluk', tema: 'koyu', href: '/agim', alt: 'Henüz öğrenci iken sektörle tanış, ağını genişlet. Topluluğu Keşfet' },
+  { id: 'staj-ilanlari', tema: 'koyu', href: '/staj-ilanlari', telBaslik: 'Senin için seçilen staj ilanları', telDugme: 'İlanları gör', alt: 'Senin için seçilen güncel staj fırsatları. Staj İlanlarını Gör' },
+  { id: 'kulupler', tema: 'acik', href: '/topluluklar', telBaslik: 'Alanına uygun kulüpte yerini al', telDugme: 'Kulüpleri gör', alt: 'Sektörüne uygun toplulukta yerini al! Kulüpleri Keşfet' },
+  { id: 'rehber', tema: 'koyu', href: '/rehber', telBaslik: 'Kariyer yolunda sana rehberlik eder', telDugme: 'Rehberleri gör', alt: 'Kariyer yolculuğunda sana rehberlik eder. Rehber İçeriklerini İncele' },
+  { id: 'firsatlar', tema: 'acik', href: '/firsatlar', telBaslik: 'Sana uygun fırsatları keşfet', telDugme: 'Fırsatları gör', alt: 'Sana uygun fırsatları keşfet! Fırsatları Keşfet' },
+  { id: 'topluluk', tema: 'koyu', href: '/agim', telBaslik: 'Sektörle tanış, ağını genişlet', telDugme: 'Topluluğa git', alt: 'Henüz öğrenci iken sektörle tanış, ağını genişlet. Topluluğu Keşfet' },
 ];
 
 /** Koyu ve açık sırayla dönüyor mu (art arda aynı tema yok). */

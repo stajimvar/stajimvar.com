@@ -62,7 +62,9 @@ const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   // "E-posta göndermiyoruz" ve "teklif kabulünde iletişim açılır" ifadeleri
   // artık doğru değildi.
   // 21 Aralık 2026: AdSense reklam çerezi açıklamaları ve Google bağlantıları.
-  gizlilik: '21 Aralık 2026',
+  // 28 Aralık 2026: paylaşımların kime göründüğü (profil, kulüp, şirket izni),
+  // kulübe son bakış anı.
+  gizlilik: '28 Aralık 2026',
   'kvkk-aydinlatma-metni': '24 Kasım 2026',
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
   guvenlik: '26 Kasım 2026',
@@ -350,6 +352,11 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 yalnızca siz oluşturursanız işleriz.
               </p>
               <p>
+                <strong>Kulübe son bakış:</strong> Üye olduğunuz her kulübe en son ne zaman
+                baktığınız. Yalnızca size &quot;yeni gönderi ve yorum&quot; sayısını göstermek
+                için kullanılır; diğer üyeler görmez.
+              </p>
+              <p>
                 <strong>Bildirim ve e-posta tercihleri:</strong> Hangi bildirimleri e-posta
                 ile almak istediğiniz; kaydettiğiniz aramalar ve takip ettiğiniz şirketler.
               </p>
@@ -384,9 +391,11 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 yapmış kullanıcılara ve başvurduğunuz şirkete görünür.
               </p>
               <p>
-                <strong>Paylaşımlarınız</strong> varsayılan olarak yalnızca
-                bağlantılarınıza, isterseniz alan topluluğunuza görünür. Mesajlarınızı
-                yalnızca konuştuğunuz kişi görür.
+                <strong>Profil paylaşımlarınızı</strong> alanınızdaki üyeler ve
+                bağlantılarınız görür. Kulüp paylaşımlarınızı yalnızca o kulübün üyeleri
+                görür. İsterseniz Ayarlar&apos;dan, site üzerinden başvurduğunuz ve
+                kaydettiğiniz doğrulanmış şirketlere de açabilirsiniz; bu ayar başlangıçta
+                kapalıdır. Mesajlarınızı yalnızca konuştuğunuz kişi görür.
               </p>
               <p>
                 <strong>Başvurduğunuz şirket</strong> başvuru anındaki profil ve özgeçmiş

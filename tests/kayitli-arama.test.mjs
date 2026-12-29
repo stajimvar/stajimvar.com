@@ -181,7 +181,7 @@ test('boş filtre kaydedilmiyor', () => {
   assert.equal(filtreBosMu({}), true);
   assert.equal(filtreBosMu({ q: 'staj' }), false);
   /* Bileşen boş filtrede kendini çizmiyor. */
-  assert.match(KAYDET, /if \(filtreBosMu\(filtreler\)\) return null;/);
+  assert.match(KAYDET, /if \(filtreBosMu\(filtreler\) && !\(hap && kaydedilemeyen\.length > 0\)\) return null;/);
 });
 
 test('adres sözleşmesi gidiş-dönüş tutarlı', () => {

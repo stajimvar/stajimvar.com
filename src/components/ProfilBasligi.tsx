@@ -39,6 +39,7 @@ import {
 } from './sosyal/ProfilKimlikKalibi';
 import { katilmaMetni } from '../lib/tarih.mjs';
 import { profilAyarOgeleri } from './sosyal/ProfilAyarMenusu';
+import { SirketIzniAyari } from './SirketIzniAyari';
 import { ProfilAyarlarSayfasi, type AyarBolumu } from './ProfilAyarlarSayfasi';
 import type { PortfolyoSatiri } from './sosyal/SosyalProfilSayfasi';
 import { profilYolu } from '../lib/sosyal-kullanici-adi.mjs';
@@ -461,6 +462,10 @@ export const ProfilBasligi: React.FC<Props> = ({
           pasif: o.pasif,
           onClick: menudenGit(o.calistir),
         })),
+        /* Görünürlük satırının hemen altında: ikisi de "kim görür" sorusu. */
+        ...(satir?.ogrenciMi
+          ? [{ anahtar: 'sirket-izni', etiket: '', ikon: null, onClick: () => {}, ozel: <SirketIzniAyari /> }]
+          : []),
       ],
     },
     {

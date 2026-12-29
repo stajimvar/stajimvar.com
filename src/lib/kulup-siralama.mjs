@@ -1,6 +1,6 @@
 /**
- * Sektör kulübü sırası (Topluluk sol sütunu, 19 Aralık 2026): üye olunan
- * kulüpler, sonra bölüme açık kulüp, sonra sunucunun katalog sırası.
+ * Kulüp sırası (Topluluk sol sütunu, 19 Aralık 2026): üye olunan
+ * kulüpler, sonra sana uygun kulüp, sonra sunucunun katalog sırası.
  */
 export function kulupSirala(liste) {
   const puan = (k) => (k.uyeMiyim ? 0 : k.uygunMu ? 1 : 2);
