@@ -9,7 +9,6 @@ import {
 import { ProfilHakkinda, ProfilKulupleri } from './ProfilYanParcalari';
 import { ProfilOnerileri } from './ProfilOnerileri';
 import { SutunYerTutucu } from './ProfilSayfaDuzeni';
-import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
 
 /**
  * BAŞKASININ PROFİLİNDE SAĞ SÜTUN (20 Aralık 2026, kullanıcı isteği:
@@ -29,8 +28,6 @@ export interface HakkindaEki {
 export const ZiyaretciYanSutun: React.FC<{
   profil: SosyalProfil;
   onNavigate: (yol: string) => void;
-  /** Yalnız kişinin profilinde göstermeyi seçtikleri. */
-  yetenekler?: string[];
   /**
    * Bakan öğrenciyse, yalnız sağ sütunda (29 Aralık 2026, kullanıcı onayı):
    * boş Hakkında kartı yerine bakanın kişi önerileri. "Hakkında" sekmesinde
@@ -40,7 +37,7 @@ export const ZiyaretciYanSutun: React.FC<{
   hakkindaEki?: HakkindaEki;
   /** Rozetler zaten okunduysa (telefon başlığı); verilirse burada sorulmuyor. */
   kurucuAdlari?: string[];
-}> = ({ profil, onNavigate, yetenekler = [], bakan, hakkindaEki, kurucuAdlari }) => {
+}> = ({ profil, onNavigate, bakan, hakkindaEki, kurucuAdlari }) => {
   const [kulupler, setKulupler] = React.useState<AlanToplulugu[] | null>(null);
   /* Kulüp okuması bitti mi — hata da bitiş: öneriler sonsuza dek beklemesin. */
   const [kulupBitti, setKulupBitti] = React.useState(false);
@@ -65,7 +62,7 @@ export const ZiyaretciYanSutun: React.FC<{
 
   return (
     <>
-      {(!bakan || profil.sehir || yetenekler.length > 0) && <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} katilma={hakkindaEki?.katilma} ekSatirlar={hakkindaEki?.satirlar} yetenekBolumu={yetenekler.length > 0 ? <ZiyaretciYetenekleri yetenekler={yetenekler} /> : undefined} />}
+      {(!bakan || profil.sehir) && <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} katilma={hakkindaEki?.katilma} ekSatirlar={hakkindaEki?.satirlar} />}
       {!kulupBitti && <SutunYerTutucu />}
       <ProfilKulupleri
         kulupler={kulupler}

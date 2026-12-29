@@ -123,17 +123,13 @@ export const ProfilHakkinda: React.FC<{
   sehir: string | null;
   linkedin: string | null;
   portfolyo: string | null;
-  /** Yalnız kendi profilinde: boşsa "Ekle". Başkasının profilinde verilmiyor. */
-  onDuzenle?: () => void;
   /** Başkasının profilinde ek satırlar (mesleki alan gibi). */
   ekSatirlar?: string[];
-  /** Satır yokken yazılan cümle; şehir orta sütundaysa yalnız bağlantıdan söz ediyor. */
-  bosMetin?: string;
   /** "Aralık 2026'da katıldı"; telefonda başlıktan buraya indi. */
   katilma?: string | null;
-  /** Kutunun altındaki yetenek bölümü (`ProfilYetenekleri`); boşsa bölüm hiç yok. */
-  yetenekBolumu?: React.ReactNode;
-}> = ({ sehir, linkedin, portfolyo, onDuzenle, yetenekBolumu, ekSatirlar = [], katilma = null, bosMetin = 'Şehir ve bağlantı eklemedin.' }) => {
+  /** Kendi profilinde boş kart çizilmiyor; başkasınınkinde sekme boş kalmasın diye cümle duruyor. */
+  bossaYok?: boolean;
+}> = ({ sehir, linkedin, portfolyo, ekSatirlar = [], katilma = null, bossaYok = false }) => {
   const baglanti = (adres: string) => adres.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
   const satirlar = [
     sehir ? { ikon: MapPin, metin: sehir, href: null as string | null } : null,
@@ -142,6 +138,7 @@ export const ProfilHakkinda: React.FC<{
     katilma ? { ikon: CalendarDays, metin: katilma, href: null as string | null } : null,
     ...ekSatirlar.map((m) => ({ ikon: Users, metin: m, href: null as string | null })),
   ].filter(Boolean) as { ikon: typeof MapPin; metin: string; href: string | null }[];
+  if (bossaYok && satirlar.length === 0) return null;
   return (
     <section aria-labelledby="profil-hakkinda" className={KART}>
       <div className="flex items-center justify-between">
@@ -166,22 +163,8 @@ export const ProfilHakkinda: React.FC<{
             );
           })}
         </ul>
-      ) : !onDuzenle && yetenekBolumu ? null : (
-        <p className="mt-2 text-sm text-gray-600">
-          {onDuzenle ? (
-            <>
-              {bosMetin}{' '}
-              <button type="button" onClick={onDuzenle} className="cursor-pointer font-bold text-blue-700 hover:underline">
-                Ekle
-              </button>
-            </>
-          ) : (
-            'Henüz bilgi eklenmemiş.'
-          )}
-        </p>
-      )}
-      {yetenekBolumu && (
-        <div className={satirlar.length > 0 || onDuzenle ? 'mt-4 border-t border-gray-100 pt-3' : 'mt-3'}>{yetenekBolumu}</div>
+      ) : (
+        <p className="mt-2 text-sm text-gray-600">Henüz bilgi eklenmemiş.</p>
       )}
     </section>
   );
@@ -194,9 +177,11 @@ export const ProfilKulupleri: React.FC<{
   /** Başkasının profilinde "Ortak kulüpler": üyelik yalnız aynı kulübün üyesine okunuyor. */
   baslik?: string;
   bosMetin?: string;
-  /** Telefonda sayfa sonunda en çok bu kadar kulüp; gerisi "Tümünü gör"de. */
+  /** En çok bu kadar kulüp; gerisi "Tümünü gör"de. */
   enCok?: number;
-}> = ({ kulupler, kurucuAdlari, onNavigate, enCok, baslik = 'Kulüpler', bosMetin = 'Henüz bir kulübe katılmadın.' }) => {
+  /** Telefon satırı: "Kurucu" adın altında değil sağında. */
+  kurucuYanda?: boolean;
+}> = ({ kulupler, kurucuAdlari, onNavigate, enCok, kurucuYanda = false, baslik = 'Kulüpler', bosMetin = 'Henüz bir kulübe katılmadın.' }) => {
   if (kulupler === null) return null;
   const uyesi = kulupler.filter((k) => k.uyeMiyim);
   return (
@@ -204,7 +189,7 @@ export const ProfilKulupleri: React.FC<{
       <div className="flex items-center justify-between gap-2">
         <h2 id="profil-kulupler" className="text-lg font-extrabold text-gray-900">{baslik}</h2>
         <a href="/topluluklar" onClick={git(onNavigate, '/topluluklar')} className={`inline-flex min-h-9 items-center gap-1 text-sm font-bold text-blue-700 hover:underline max-sm:min-h-11 ${ODAK_HALKASI}`}>
-          {enCok ? 'Tümünü gör' : 'Tümünü Gör'} <ChevronRight aria-hidden className="h-4 w-4" />
+          Tümünü gör <ChevronRight aria-hidden className="h-4 w-4" />
         </a>
       </div>
       {uyesi.length === 0 ? (
@@ -216,7 +201,7 @@ export const ProfilKulupleri: React.FC<{
             const yol = `/topluluklar/${k.slug}`;
             const kurucu = kurucuAdlari.includes(k.ad);
             const kurucuHapi = (
-              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 ${enCok ? '' : 'mt-0.5'}`}>
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 ${kurucuYanda ? '' : 'mt-0.5'}`}>
                 <Crown aria-hidden className="h-3 w-3" /> Kurucu
               </span>
             );
@@ -233,12 +218,12 @@ export const ProfilKulupleri: React.FC<{
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold text-gray-900 group-hover:text-blue-700">{k.ad}</span>
                     {kurucu ? (
-                      !enCok && kurucuHapi
+                      !kurucuYanda && kurucuHapi
                     ) : (
                       <span className="block text-xs text-gray-500">Üye</span>
                     )}
                   </span>
-                  {enCok && kurucu && kurucuHapi}
+                  {kurucuYanda && kurucu && kurucuHapi}
                   <ChevronRight aria-hidden className="h-4 w-4 text-gray-400" />
                 </a>
               </li>

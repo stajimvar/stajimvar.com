@@ -1,37 +1,7 @@
 /**
- * PROFİL VİTRİNİ: profilde görünen yetenekler ve öne çıkan paylaşım
- * (20270408010000). Saf kararlar burada; sınırların asıl sahibi sunucudaki
- * `profil_vitrini_kontrol`. Arayüz aynı kuralı önden uyguluyor ki kullanıcı
- * her basışta reddedilen bir seçim yapmasın.
+ * PROFİL VİTRİNİ: öne çıkan paylaşım (20270408010000). Saf kararlar burada;
+ * kuralın asıl sahibi sunucudaki `profil_vitrini_kontrol`.
  */
-
-/** Sunucudaki 'yetenek-en-cok-6' sınırı. */
-export const EN_COK_YETENEK = 6;
-
-/**
- * CV'deki yeteneklerin seçilebilir adları. Ad KIRPILMIYOR: sunucu
- * `student_skills.name` ile birebir eşitlik arıyor. Aynı ad iki kez
- * sunulmuyor ('yetenek-tekrar').
- *
- * @param {{ name: string }[] | null | undefined} yetenekler
- * @returns {string[]}
- */
-export function secilebilirYetenekler(yetenekler) {
-  return [...new Set((yetenekler ?? []).map((y) => y.name).filter((ad) => ad && ad.trim()))];
-}
-
-/**
- * Seçimde bir adı aç/kapat. Sınır doluyken yeni ad eklenmiyor, listedeki ad
- * her zaman kaldırılabiliyor.
- *
- * @param {string[]} secili
- * @param {string} ad
- * @returns {string[]}
- */
-export function yetenekCevir(secili, ad) {
-  if (secili.includes(ad)) return secili.filter((y) => y !== ad);
-  return secili.length >= EN_COK_YETENEK ? secili : [...secili, ad];
-}
 
 /**
  * Öne çıkan paylaşımı listenin başına alır; liste AYNI satırlardan oluşuyor,
@@ -52,10 +22,6 @@ export function oneCikaniBasaAl(paylasimlar, oneCikanId) {
 }
 
 const CUMLELER = {
-  'yetenek-en-cok-6': 'En çok 6 yetenek seçebilirsin.',
-  'yetenek-tekrar': 'Aynı yetenek iki kez seçilemez.',
-  'yetenek-cvde-yok': 'Seçtiğin yeteneklerden biri artık CV’nde yok. Sayfayı yenileyip yeniden seç.',
-  'yetenek-uygunsuz': 'Seçtiğin yeteneklerden birinin adı profilde gösterilemez.',
   'one-cikan-kendi-paylasimin-olmali': 'Yalnız profilinde duran kendi paylaşımını öne çıkarabilirsin.',
 };
 
