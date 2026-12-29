@@ -1,4 +1,4 @@
--- PAYLAŞIMLAR BAŞVURULAN VE KAYDEDİLEN ŞİRKETE AÇIK (20270416010000)
+-- FOTOĞRAFLAR BAŞVURULAN VE KAYDEDİLEN ŞİRKETE AÇIK, YAZI KAPALI (20270419010000)
 --
 -- Yerel test veritabanında koşuyor. ÜRETİME UYGULANMIYOR.
 
@@ -39,13 +39,24 @@ grant usage on schema psi to authenticated, anon;
 grant execute on all functions in schema psi to authenticated, anon;
 
 
-/* Şirket üyesi bu paylaşımı okuyabiliyor mu (kendi oturumuyla, RLS'ten geçerek)? */
-create or replace function psi.gorur(kim uuid, post uuid) returns boolean
+/* Fotoğraf kapısı (depolama politikasının çağırdığı fonksiyon), kendi oturumuyla. */
+create or replace function psi.foto(kim uuid, post uuid) returns boolean
 language plpgsql as $$
 declare s boolean;
 begin
   perform psi.kimlik(kim);
-  select exists (select 1 from public.posts where id = post) into s;
+  select sosyal_gizli.basvuru_paylasimi_gorunur(post) into s;
+  perform set_config('role', 'postgres', true);
+  return s;
+end $$;
+/* Satır (yazı) RLS'ten geçerek okunabiliyor mu? */
+create or replace function psi.satir(kim uuid, post uuid) returns boolean
+language plpgsql as $$
+declare s boolean;
+begin
+  perform psi.kimlik(kim);
+  select exists (select 1 from public.posts where id = post)
+      or exists (select 1 from public.post_media where post_id = post) into s;
   perform set_config('role', 'postgres', true);
   return s;
 end $$;
@@ -84,43 +95,44 @@ insert into public.saved_listings (user_id, listing_id)
 values ('b4f00002-0000-4000-8000-000000000001', 'b4d00000-0000-4000-8000-000000000003');
 insert into public.saved_employers (user_id, employer_slug)
 values ('b4f00002-0000-4000-8000-000000000001', 'psi-sirket-4');
+/* 1 fotoğraflı profil; 2 kulüp; 3 yalnız yazı; 4 eski "Bağlantılarım" fotoğrafı. */
 insert into public.posts (id, author_id, aciklama, kitle, durum, kulup_id)
-values ('b4a00000-0000-4000-8000-000000000001', 'b4f00002-0000-4000-8000-000000000001', 'profil', 'profil', 'hazir', null),
-       ('b4a00000-0000-4000-8000-000000000002', 'b4f00002-0000-4000-8000-000000000001', 'kulup', 'kulup', 'hazir',
-        (select id from public.sectors where aktif order by sira limit 1));
+select ('b4a00000-0000-4000-8000-00000000000' || n)::uuid, 'b4f00002-0000-4000-8000-000000000001', 'gizli yazi', k, 'hazir',
+       case when k = 'kulup' then (select id from public.sectors where aktif order by sira limit 1) end
+  from (values (1, 'profil'), (2, 'kulup'), (3, 'profil'), (4, 'baglantilarim')) v(n, k);
+insert into public.post_media (post_id, sira, storage_path, alt, genislik, yukseklik)
+select ('b4a00000-0000-4000-8000-00000000000' || n)::uuid, 1,
+       'b4f00002-0000-4000-8000-000000000001/psi' || n || '.jpg', 'gizli alt', 100, 100
+  from unnest(array[1, 2, 4]) n;
 set local session_replication_role = origin;
 
-select psi.ok(not psi.gorur(('b4f00002-0000-4000-8000-00000000000' || n)::uuid, 'b4a00000-0000-4000-8000-000000000001'),
-              'izin yokken sirket ' || n || ' gormuyor') from generate_series(2, 6) n;
+select psi.ok(psi.foto(('b4f00002-0000-4000-8000-00000000000' || n)::uuid, 'b4a00000-0000-4000-8000-000000000001') = (n in (2, 3, 4)),
+              'sirket ' || n || ': fotograf yalniz basvurulan ve kaydedilen dogrulanmis sirkete acik') from generate_series(2, 6) n;
+select psi.ok(not psi.satir(('b4f00002-0000-4000-8000-00000000000' || n)::uuid, 'b4a00000-0000-4000-8000-000000000001'),
+              'sirket ' || n || ' paylasimin yazisini okuyamiyor') from generate_series(2, 6) n;
+select psi.ok(not psi.foto('b4f00002-0000-4000-8000-000000000002', 'b4a00000-0000-4000-8000-000000000002'), 'kulup fotografi kapali');
+select psi.ok(not psi.foto('b4f00002-0000-4000-8000-000000000002', 'b4a00000-0000-4000-8000-000000000004'), 'eski Baglantilarim fotografi kendiliginden acilmiyor');
 
 select psi.kimlik('b4f00002-0000-4000-8000-000000000002');
-select psi.reddeder($q$insert into public.paylasim_sirket_izinleri (profile_id) values ('b4f00002-0000-4000-8000-000000000001')$q$,
-  'new row violates row-level security policy for table "paylasim_sirket_izinleri"', 'baskasi adina izin verilemez');
-select psi.kimlik('b4f00002-0000-4000-8000-000000000001');
-insert into public.paylasim_sirket_izinleri (profile_id) values ('b4f00002-0000-4000-8000-000000000001');
-select set_config('role', 'postgres', true);
-
-select psi.ok(psi.gorur(('b4f00002-0000-4000-8000-00000000000' || n)::uuid, 'b4a00000-0000-4000-8000-000000000001') = (n in (2, 3, 4)),
-              'izin varken sirket ' || n || ': yalniz basvurulan ve kaydedilen goruyor') from generate_series(2, 6) n;
-select psi.ok(not psi.gorur('b4f00002-0000-4000-8000-000000000002', 'b4a00000-0000-4000-8000-000000000002'),
-              'kulup paylasimi sirkete acilmiyor');
-
-select psi.kimlik('b4f00002-0000-4000-8000-000000000002');
-select psi.ok((select count(*) from public.paylasim_sirket_izinleri) = 0, 'sirket izin kaydini okuyamiyor');
-select psi.ok((public.basvuru_aday_paylasimlari('b4e00000-0000-4000-8000-000000000002') ->> 'izin')::boolean,
-              'aday panelinde paylasimlar acik');
+with y as (select public.basvuru_aday_paylasimlari('b4e00000-0000-4000-8000-000000000002') j)
+select psi.ok((j ->> 'izin')::boolean and jsonb_array_length(j -> 'paylasimlar') = 1
+              and j #>> '{paylasimlar,0,id}' = 'b4a00000-0000-4000-8000-000000000001', 'panelde yalniz fotografli profil paylasimi') from y;
+select psi.ok(public.basvuru_aday_paylasimlari('b4e00000-0000-4000-8000-000000000002')::text not like '%gizli%', 'panele yazi donmuyor');
 select psi.reddeder($q$insert into public.post_comments (post_id, metin) values
   ('b4a00000-0000-4000-8000-000000000001', 'x')$q$,
   'new row violates row-level security policy for table "post_comments"', 'sirket yorum yazamiyor');
 
+/* Başvuruda ayrıca verilmiş izin eski kitleyi de kapsıyor. */
 select set_config('role', 'postgres', true);
+set local session_replication_role = replica;
+update public.applications set paylasim_izni_at = now() where id = 'b4e00000-0000-4000-8000-000000000002';
+select psi.ok(psi.foto('b4f00002-0000-4000-8000-000000000002', 'b4a00000-0000-4000-8000-000000000004'), 'ayrica izin verilmis basvuruda eski fotograf acik');
+update public.applications set paylasim_izni_at = null, status = 'withdrawn' where id = 'b4e00000-0000-4000-8000-000000000002';
+set local session_replication_role = origin;
+select psi.ok(not psi.foto('b4f00002-0000-4000-8000-000000000002', 'b4a00000-0000-4000-8000-000000000001'), 'geri cekilen basvuru acmiyor');
+
 insert into public.blocks (blocker_id, blocked_id)
 values ('b4f00002-0000-4000-8000-000000000001', 'b4f00002-0000-4000-8000-000000000003');
-select psi.ok(not psi.gorur('b4f00002-0000-4000-8000-000000000003', 'b4a00000-0000-4000-8000-000000000001'), 'engellenen sirket uyesi gormuyor');
-
-select psi.kimlik('b4f00002-0000-4000-8000-000000000001');
-delete from public.paylasim_sirket_izinleri where profile_id = 'b4f00002-0000-4000-8000-000000000001';
-select set_config('role', 'postgres', true);
-select psi.ok(not psi.gorur('b4f00002-0000-4000-8000-000000000002', 'b4a00000-0000-4000-8000-000000000001'), 'izin geri alininca gormuyor');
+select psi.ok(not psi.foto('b4f00002-0000-4000-8000-000000000003', 'b4a00000-0000-4000-8000-000000000001'), 'engellenen sirket uyesi gormuyor');
 rollback;
 drop schema psi cascade;
