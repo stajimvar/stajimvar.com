@@ -23,7 +23,7 @@ export const YanAraclar: React.FC<{ onNavigate: (yol: string) => void }> = ({ on
           <a
             href={yol}
             onClick={icTiklama(onNavigate, yol)}
-            className={`flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-bold leading-[18px] text-gray-900 hover:bg-gray-50 ${ODAK_HALKASI}`}
+            className={`flex min-h-[calc(44px+var(--satir-payi,0px))] items-center gap-2 rounded-xl px-2 text-sm font-bold leading-[18px] text-gray-900 hover:bg-gray-50 ${ODAK_HALKASI}`}
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
               <Ikon aria-hidden className="h-4 w-4" />

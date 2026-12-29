@@ -5,12 +5,16 @@ import { ArrowRight, BedDouble, ChevronDown, Briefcase, FileText, GraduationCap,
 import { RehberBannerPanosu } from './RehberBannerPanosu';
 import { SayfaKabugu } from './SayfaKabugu';
 import { icTiklama, RehberYolKarti, YolculukIzgarasi } from './RehberYolculugu';
+import { IlanKutusu, RehberAltBolum } from './RehberAltBolum';
 import { MaviAlan, YanAraclar } from './RehberMasaustu';
-import { StajAsamalari } from './StajAsamalari';
+import { StajAsamalari, type AsamaId } from './StajAsamalari';
 import { YolHaritasi } from './YolHaritasi';
 import { useGenisEkran } from './sosyal/useGenisEkran';
 import { useOkunanSayisi } from '../lib/okunan-rehberler';
 import { konuEylemi } from '../lib/rehber-eylemleri.mjs';
+import { ARAMADA_EN_FAZLA_ONERI, EN_FAZLA_ONERI, onerilenRehberler } from '../lib/rehber-onerileri.mjs';
+import { asamalaraAyir } from '../lib/staj-asamalari.mjs';
+import { useSutunDengesi } from '../lib/useSutunDengesi';
 import { RehberSonuclari } from './RehberSonuclari';
 import { REHBERLER, KONULAR, konuEtiketi, type KonuId, type Rehber } from '../data/rehberler';
 import { BOLUMLER } from '../data/bolumler';
@@ -84,7 +88,7 @@ const KONU_KUTUSU =
   'flex h-full min-h-17 flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-2 text-center text-[13px] font-bold leading-4 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-600';
 /* Bilgisayarda aynı bağlantılar sol sütunda menü satırı. */
 const KONU_SATIRI =
-  'flex min-h-11 items-center gap-3 rounded-xl px-2.5 text-sm font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600';
+  'flex min-h-[calc(44px+var(--satir-payi,0px))] items-center gap-3 rounded-xl px-2.5 text-sm font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600';
 const konuSinifi = (genis: boolean, aktif: boolean) => {
   const taban = genis ? KONU_SATIRI : KONU_KUTUSU;
   if (genis) return `${taban} ${aktif ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50 hover:text-blue-700'}`;
@@ -547,9 +551,10 @@ export const RehberMerkezi: React.FC<{
     konuyu seçiyor. Öğrencide sayfanın sonunda, şirket hesabında başında.
     Yazılar veriden kalkarsa kart çizilmiyor.
   */
+  const isverenKonuYolu = `/rehber?${KONU_PARAMETRESI}=isveren`;
   const sirketRehberKarti = isverenKonusuAcik
     ? isverenGecisKarti(
-        `/rehber?${KONU_PARAMETRESI}=isveren`,
+        isverenKonuYolu,
         'Şirketler için rehber',
         'Stajyer nasıl alınır: sigorta, ücret, evrak',
         'rehber-sirketler-icin',
@@ -571,6 +576,35 @@ export const RehberMerkezi: React.FC<{
     /* Düğme yok oluyor; odak boşa düşmesin, ilk yeni karta geçsin. */
     listeRef.current?.querySelectorAll<HTMLAnchorElement>('h3 a')[TELEFONDA_ILK]?.focus({ preventScroll: true });
   };
+
+  /*
+    BİLGİSAYARDA KISA LİSTENİN ALTI (29 Aralık 2026, kullanıcı onaylı
+    görsel): sol sütunun yanında boş kalan yeri yakın konudan rehberler
+    dolduruyor. Konunun sayısına ve "okundu"ya katılmıyorlar.
+  */
+  const [asama, setAsama] = React.useState<AsamaId | null>(null);
+  const acikAsama = seciliKonu === 'staj' ? asama : null;
+  const ekrandakiler = React.useMemo(
+    () => (acikAsama ? (asamalaraAyir(sonuclar).find((a) => a.id === acikAsama)?.rehberler ?? sonuclar) : sonuclar),
+    [acikAsama, sonuclar],
+  );
+  const oneriler = React.useMemo(
+    () =>
+      onerilenRehberler(REHBERLER, {
+        konu: seciliKonu ?? sonuclar[0]?.konu ?? VARSAYILAN_KONU,
+        asama: acikAsama,
+        ekrandakiler,
+        enFazla: terim ? ARAMADA_EN_FAZLA_ONERI : EN_FAZLA_ONERI,
+      }),
+    [seciliKonu, acikAsama, sonuclar, ekrandakiler, terim],
+  );
+  const solRef = React.useRef<HTMLDivElement>(null);
+  const sagRef = React.useRef<HTMLDivElement>(null);
+  const oneriAdedi = useSutunDengesi(genis, solRef, sagRef, {
+    anahtar: `${terim}|${seciliKonu}|${acikAsama}|${sirketHesabi}`,
+    kartSatiri: terim ? 0 : Math.ceil(ekrandakiler.length / 2),
+    oneriVar: oneriler.length,
+  });
 
   /* Tek liste, iki görünüş: dar ekranda kutu ızgarası, bilgisayarda sol sütunda menü. */
   const konuMenusu = (
@@ -644,7 +678,7 @@ export const RehberMerkezi: React.FC<{
           kartOzellikleri={kartOzellikleri}
         />
       ) : sonuclar.length === 0 ? (
-        <section className="space-y-3 rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center">
+        <section className="space-y-3 rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center lg:grow lg:content-center">
           <p className="font-bold text-gray-900">
             {terim
               ? `“${arama.trim()}” için sonuç bulunamadı`
@@ -670,6 +704,7 @@ export const RehberMerkezi: React.FC<{
           sirketHesabi={sirketHesabi}
           genis={genis}
           kartOzellikleri={kartOzellikleri}
+          onAsama={setAsama}
         />
       ) : seciliKonu ? (
         /* --------------------------------------------- tek konunun tamamı */
@@ -679,7 +714,11 @@ export const RehberMerkezi: React.FC<{
           üstteki menünün "Tümü"sünde. Başlık menüdeki adla tek satır, kartlar
           menünün hemen altında.
         */
-        <section aria-labelledby="rehber-konu" className="space-y-3">
+        <section
+          aria-labelledby="rehber-konu"
+          className={genis ? 'flex flex-auto flex-col gap-3' : 'space-y-3'}
+          style={genis ? { flexGrow: Math.ceil(sonuclar.length / 2) } : undefined}
+        >
           {genis ? (
             <MaviAlan
               baslikId="rehber-konu"
@@ -710,8 +749,8 @@ export const RehberMerkezi: React.FC<{
               'Sigorta, ücret ve okulla imzalanan evrak: baştan sona süreç',
               'rehber-stajyer-nasil-alinir',
             )}
-          <div ref={listeRef}>
-            <YolculukIzgarasi telefondaIlk={kisaltilmis ? TELEFONDA_ILK : undefined}>
+          <div ref={listeRef} className={genis ? 'flex flex-1 flex-col' : undefined}>
+            <YolculukIzgarasi gerilen={genis} telefondaIlk={kisaltilmis ? TELEFONDA_ILK : undefined}>
               {sonuclar.map((r) => (
                 <RehberYolKarti key={r.slug} {...kartOzellikleri(r)} />
               ))}
@@ -728,20 +767,37 @@ export const RehberMerkezi: React.FC<{
           )}
         </section>
       ) : null}
+    </>
+  );
 
-      <YolHaritasi onNavigate={onNavigate} ogrenci={ogrenci} araclarYanda={genis} />
+  const oneriBolumu = oneriAdedi > 0 && (
+    <section aria-labelledby="rehber-oneriler" className="flex flex-auto flex-col gap-3" style={{ flexGrow: Math.ceil(oneriAdedi / 2) }}>
+      <h2 id="rehber-oneriler" className="text-lg font-extrabold leading-6 text-gray-900">
+        Bunlar da işine yarar
+      </h2>
+      <YolculukIzgarasi gerilen>
+        {oneriler.slice(0, oneriAdedi).map((r) => (
+          <RehberYolKarti key={r.slug} {...kartOzellikleri(r)} />
+        ))}
+      </YolculukIzgarasi>
+    </section>
+  );
+
+  /* Telefon ve tablet; bilgisayarda yerinde RehberAltBolum. */
+  const darAltBolum = (
+    <>
+      <YolHaritasi onNavigate={onNavigate} ogrenci={ogrenci} />
 
       {/*
         Sayaçlar kalktı, not kapalı açılıyor (29 Aralık 2026, kullanıcı
-        onaylı görsel). Söylediği şey değişmedi. Geniş ekranda şirket
-        kartıyla yan yana: ikisi de tek satırlık iş.
+        onaylı görsel). Söylediği şey değişmedi.
       */}
       <section
         aria-label="Rehber hakkında"
-        className={`grid items-start gap-3 ${sirketHesabi ? '' : 'lg:grid-cols-2'}`}
+        className="grid items-start gap-3"
       >
         <details className="group rounded-2xl border border-gray-200 bg-white">
-          <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 text-sm font-bold text-gray-900 outline-none focus-visible:ring-2 focus-visible:ring-blue-600 lg:min-h-[68px] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 text-sm font-bold text-gray-900 outline-none focus-visible:ring-2 focus-visible:ring-blue-600 [&::-webkit-details-marker]:hidden">
             Rehberler nasıl yazılıyor?
             <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180" />
           </summary>
@@ -763,7 +819,7 @@ export const RehberMerkezi: React.FC<{
         İKİ DÜZEN, TEK İÇERİK (29 Aralık 2026, kullanıcı onaylı görsel)
         Dar ekran: pano, konu kutuları, liste. Bilgisayar: solda konular ve
         araçlar, sağda mavi alan ve liste; pano orada hiç çizilmiyor, görseli
-        de istenmiyor. `govde` ikisinde aynı.
+        de istenmiyor. `govde` ikisinde aynı; altındaki bölüm ayrı.
       */}
       <section aria-label="Rehberler" className="min-w-0 space-y-5">
         {sirketHesabi && sirketRehberKarti}
@@ -777,14 +833,32 @@ export const RehberMerkezi: React.FC<{
         <h1 className="sr-only">Öğrenci rehberleri, tek listede.</h1>
         {genis ? (
           /* Konu değişince buraya dönülüyor; menünün kendisi yapışkan olduğu için hedef olamaz. */
-          <div ref={sekmelerRef} className="grid scroll-mt-[85px] grid-cols-[210px_minmax(0,1fr)] items-start gap-4 xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-5">
-            {/* Yapışkan yalnız ekrana sığınca; alçak pencerede alt satırlar ulaşılamaz kalmasın. */}
-            <div className="space-y-3.5 top-[85px] [@media(min-height:800px)]:sticky">
-              {konuMenusu}
-              <YanAraclar onNavigate={onNavigate} />
+          <>
+            <div ref={sekmelerRef} className="grid scroll-mt-[85px] grid-cols-[210px_minmax(0,1fr)] gap-4 xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-5">
+              <div>
+                {/* Yapışma yeri ve kutunun boyu useSutunDengesi'nden. */}
+                <div ref={solRef} className="sticky space-y-3.5">
+                  {konuMenusu}
+                  <YanAraclar onNavigate={onNavigate} />
+                  {/* Şirket hesabı staj aramıyor. */}
+                  {!sirketHesabi && <IlanKutusu onNavigate={onNavigate} />}
+                </div>
+              </div>
+              <div ref={sagRef} className="flex min-w-0 flex-col gap-5">
+                {govde}
+                {oneriBolumu}
+              </div>
             </div>
-            <div className="min-w-0 space-y-5">{govde}</div>
-          </div>
+            <RehberAltBolum
+              onNavigate={onNavigate}
+              ogrenci={ogrenci}
+              sirketKarti={
+                isverenKonusuAcik && !sirketHesabi && seciliKonu !== 'isveren'
+                  ? { yol: isverenKonuYolu, ac: () => tumunuGor('isveren') }
+                  : null
+              }
+            />
+          </>
         ) : (
           <>
             <div className="space-y-4 pt-4 sm:pt-0">
@@ -792,6 +866,7 @@ export const RehberMerkezi: React.FC<{
               {konuMenusu}
             </div>
             {govde}
+            {darAltBolum}
           </>
         )}
       </section>

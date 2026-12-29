@@ -65,10 +65,12 @@ export const YolculukIzgarasi: React.FC<{
   children: React.ReactNode;
   /** Telefonda yalnız ilk bu kadarı görünüyor; gerisi HTML'de ama gizli. */
   telefondaIlk?: number;
-}> = ({ children, telefondaIlk }) => {
+  /** Bilgisayarda kapsayıcının boş kalan boyunu satırlara paylaştırıyor. */
+  gerilen?: boolean;
+}> = ({ children, telefondaIlk, gerilen = false }) => {
   const kartlar = React.Children.toArray(children);
   return (
-    <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
+    <ul className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 ${gerilen ? 'flex-1' : ''}`}>
       {kartlar.map((kart, i) => (
         <li
           key={React.isValidElement(kart) ? kart.key : i}

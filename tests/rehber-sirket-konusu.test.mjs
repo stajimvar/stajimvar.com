@@ -33,7 +33,8 @@ test('kart pazarlama sayfasına değil, sayfa içi konuya gidiyor', () => {
   const kart = kod.slice(kod.indexOf('const sirketRehberKarti'));
   const govde = kart.slice(0, kart.indexOf('return ('));
   /* Hedef gerçek bir adres: orta tuş ve "yeni sekmede aç" aynı listeyi açmalı. */
-  assert.match(govde, /`\/rehber\?\$\{KONU_PARAMETRESI\}=isveren`/);
+  assert.match(kod, /const isverenKonuYolu = `\/rehber\?\$\{KONU_PARAMETRESI\}=isveren`;/);
+  assert.match(govde, /isverenGecisKarti\(\s*isverenKonuYolu,/);
   assert.match(govde, /data-testid="rehber-sirketler-icin"|'rehber-sirketler-icin'/);
   /* Sol tık sayfada kalıyor: konu seçiliyor ve göz şeride dönüyor. */
   assert.match(govde, /\(\) => tumunuGor\('isveren'\)/);
@@ -52,6 +53,8 @@ test('kart pazarlama sayfasına değil, sayfa içi konuya gidiyor', () => {
   /* Kartın iki konumu değişmedi: şirkette listenin başı, öğrencide sonu. */
   assert.match(REHBER, /<section aria-label="Rehberler"[^>]*>\s*\{sirketHesabi && sirketRehberKarti\}/);
   assert.match(REHBER, /\{!sirketHesabi && sirketRehberKarti\}\s*<\/section>/);
+  /* Bilgisayarda aynı hedef fotoğraflı kartta; konu zaten açıkken ve şirket hesabında yok. */
+  assert.match(kod, /isverenKonusuAcik && !sirketHesabi && seciliKonu !== 'isveren'\s*\? \{ yol: isverenKonuYolu, ac: \(\) => tumunuGor\('isveren'\) \}\s*: null/);
 });
 
 test('seçili konu adreste duruyor: yenileme ve yeni sekme aynı listeyi açıyor', () => {

@@ -8,7 +8,8 @@ import { icTiklama } from './RehberYolculugu';
 import type { StudentProfile } from '../types';
 
 /**
- * Staj yol haritası — rehber girişinin ana bölümü.
+ * Staj yol haritası — rehber girişinin ana bölümü. Yalnız telefon ve
+ * tablet; bilgisayarda yerinde RehberAltBolum var.
  *
  * NEDEN DEĞİŞTİ
  * -------------
@@ -41,7 +42,7 @@ import type { StudentProfile } from '../types';
   TUSAŞ çıktı (29 Aralık 2026): dosyası saydam zeminde BEYAZ logo, beyaz
   kutuda boş kare gibi duruyordu. Buraya eklenen logo beyazda okunmalı.
 */
-const ONIZLEME_ISVERENLER = [
+export const ONIZLEME_ISVERENLER = [
   'aselsan',
   'turkcell',
   'tupras',
@@ -52,7 +53,7 @@ const ONIZLEME_ISVERENLER = [
   'garanti-bbva',
 ];
 
-const ONIZLEME_UNIVERSITELER: [string, string][] = [
+export const ONIZLEME_UNIVERSITELER: [string, string][] = [
   ['bogazici-universitesi', 'Boğaziçi Üniversitesi'],
   ['yildiz-teknik-universitesi', 'Yıldız Teknik Üniversitesi'],
   ['hacettepe-universitesi', 'Hacettepe Üniversitesi'],
@@ -109,9 +110,7 @@ const LogoSeridi: React.FC<{ klasor: string; kodlar: string[]; adlar: string[] }
 export const YolHaritasi: React.FC<{
   onNavigate: (yol: string) => void;
   ogrenci?: StudentProfile | null;
-  /** Araçlar sol sütundaysa burada tekrar edilmiyor. */
-  araclarYanda?: boolean;
-}> = ({ onNavigate, ogrenci = null, araclarYanda = false }) => {
+}> = ({ onNavigate, ogrenci = null }) => {
   const merkez = profilMerkezi(ogrenci?.university, KARIYER_MERKEZLERI) as
     | { universite: string; sehir: string; url: string }
     | null;
@@ -161,7 +160,7 @@ export const YolHaritasi: React.FC<{
           Cümle de değişti: bu blok bir dizin, listenin devamı değil.
           "Başka nereye bakabilirsin" sorusunu cevaplıyor.
         */}
-        <h2 className="min-w-0 text-center lg:text-left [font-size:clamp(1.125rem,2vw,1.5rem)] font-extrabold leading-tight tracking-tight text-gray-950">
+        <h2 className="min-w-0 text-center [font-size:clamp(1.125rem,2vw,1.5rem)] font-extrabold leading-tight tracking-tight text-gray-950">
           Başka nereye <span className="text-blue-600">bakabilirsin</span>?
         </h2>
         {/*
@@ -171,10 +170,8 @@ export const YolHaritasi: React.FC<{
           olmayan bir şeye işaret ediyordu. Şimdi altında gerçekten duran
           üç şeyi sayıyor.
         */}
-        <p className="text-center text-sm leading-relaxed text-gray-600 lg:text-left">
-          {araclarYanda
-            ? 'Doğrulanmış işverenler ve üniversitelerin kariyer merkezleri.'
-            : 'Doğrulanmış işverenler, üniversitelerin kariyer merkezleri ve hesaplama araçları — hepsi burada.'}
+        <p className="text-center text-sm leading-relaxed text-gray-600">
+          Doğrulanmış işverenler, üniversitelerin kariyer merkezleri ve hesaplama araçları — hepsi burada.
         </p>
       </div>
 
@@ -254,7 +251,6 @@ export const YolHaritasi: React.FC<{
         değil ne yaptığı: "Staj ücreti hesaplama" bir raf etiketi,
         "Staj ücretini hesapla" ise kullanıcının yapmak istediği şey.
       */}
-      {!araclarYanda && (
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {HESAPLAMA_ARACLARI.map(({ yol, ad, ikon: Ikon }) => (
           <a
@@ -272,7 +268,6 @@ export const YolHaritasi: React.FC<{
           </a>
         ))}
       </div>
-      )}
     </section>
   );
 };
