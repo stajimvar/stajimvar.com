@@ -8,7 +8,7 @@ import type { InternshipListing, StudentProfile } from '../../types';
 import { CompanyLogo } from '../CompanyLogo';
 
 /**
- * SANA UYGUN İLANLAR — kendi profilinde sol menünün altında.
+ * SANA UYGUN İLANLAR — profilin sol sütununda (kendi profilinde tek kutu).
  *
  * Seçim ana sayfadaki "Senin İçin" ile aynı kural ve aynı kayıtlar:
  * App'in her rotada zaten okuduğu katalog sayfası. Yeni istek yok, bu
@@ -22,6 +22,18 @@ import { CompanyLogo } from '../CompanyLogo';
 const ADET = 3;
 const HEDEF = '/staj-ilanlari';
 
+function uygunIlanlar(ogrenci: StudentProfile, ilanlar: InternshipListing[] | undefined): InternshipListing[] {
+  const olc = uygunlukOlcer(ogrenci);
+  const secim = ilanlar && olc ? seninIcinSec(ilanlar, ogrenci, { adet: ADET }) : null;
+  return ((secim?.kayitlar ?? []) as InternshipListing[]).filter((i) => (olc?.(i)?.kademe ?? 3) < 3);
+}
+
+/** Kutu çizilecek mi; katalog inene kadar (`undefined`) "belki" yerine yeri ayrılıyor. */
+export function uygunIlanKutusuVar(ogrenci: StudentProfile, ilanlar: InternshipListing[] | undefined): boolean {
+  if (!uygunlukOlcer(ogrenci)) return false;
+  return ilanlar === undefined || uygunIlanlar(ogrenci, ilanlar).length > 0;
+}
+
 export const ProfilUygunIlanlar: React.FC<{
   ogrenci: StudentProfile;
   ilanlar: InternshipListing[] | undefined;
@@ -29,11 +41,7 @@ export const ProfilUygunIlanlar: React.FC<{
   /** Telefonda "Tümünü gör" başlığın sağında: alttaki satır sayfayı bir boy uzatıyordu. */
   ustteTumu?: boolean;
 }> = ({ ogrenci, ilanlar, onNavigate, ustteTumu = false }) => {
-  const secilenler = React.useMemo(() => {
-    const olc = uygunlukOlcer(ogrenci);
-    const secim = ilanlar && olc ? seninIcinSec(ilanlar, ogrenci, { adet: ADET }) : null;
-    return ((secim?.kayitlar ?? []) as InternshipListing[]).filter((i) => (olc?.(i)?.kademe ?? 3) < 3);
-  }, [ilanlar, ogrenci]);
+  const secilenler = React.useMemo(() => uygunIlanlar(ogrenci, ilanlar), [ilanlar, ogrenci]);
   if (secilenler.length === 0) return null;
 
   const git = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => {

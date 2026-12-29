@@ -317,7 +317,7 @@ interface Props {
   /**
    * ÜÇ SÜTUNLU MASAÜSTÜ (28 Aralık 2026, kullanıcı onayı): fotoğraf 112
    * piksel solda, kimlik yanında, sağ üstte yalnız "Profili düzenle".
-   * "Ayarlar" sol menüde, "Özgeçmiş" CV & Kariyer kutusunda; ikisi de
+   * "Ayarlar" üst çubuktaki hesap menüsünde, "Özgeçmiş" CV & Kariyer kutusunda; ikisi de
    * aynı ekranda durduğu için kartta ikinci kez çizilmiyor. Verilmezse
    * kart eskisi gibi.
    */
@@ -425,14 +425,54 @@ export const ProfilBasligi: React.FC<Props> = ({
     sağındaki ☰ açıyor (Header `stajimvar:profil-menusu` olayı), geniş
     ekranda kartın sağ üstündeki ☰.
   */
-  const [menuAcik, setMenuAcik] = React.useState(false);
-  const menuKapat = React.useCallback(() => setMenuAcik(false), []);
+  /*
+    `/cv#ayarlar` (29 Aralık 2026): üst çubuktaki hesap menüsü başka sayfadan
+    da ayarları doğrudan açıyor. Yenilemede açık kalıyor, geri tuşu kapatıyor.
+    Karttaki "Ayarlar" düğmesi adrese dokunmuyor, eskisi gibi.
+  */
+  const adresteMi = () => typeof window !== 'undefined' && window.location.hash === '#ayarlar';
+  const [menuAcik, setMenuAcik] = React.useState(adresteMi);
+  const adrestenAcik = React.useRef(menuAcik);
+  /* Kaydı profil açıkken mi ekledik: kapatırken geri mi alınacak, yerine mi yazılacak. */
+  const ayarlarEklendi = React.useRef(false);
+  const ayarlarAdresiniSil = () => {
+    if (adresteMi()) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    adrestenAcik.current = false;
+    ayarlarEklendi.current = false;
+  };
+  const menuKapat = React.useCallback(() => {
+    if (adresteMi() && ayarlarEklendi.current) {
+      window.history.back();
+      return;
+    }
+    ayarlarAdresiniSil();
+    setMenuAcik(false);
+  }, []);
   React.useEffect(() => {
     const ac = () => setMenuAcik(true);
+    const adresten = () => {
+      if (!adresteMi()) return;
+      adrestenAcik.current = true;
+      ayarlarEklendi.current = true;
+      setMenuAcik(true);
+    };
+    const geri = () => {
+      if (!adresteMi() && !adrestenAcik.current) return;
+      adrestenAcik.current = adresteMi();
+      ayarlarEklendi.current = false;
+      setMenuAcik(adresteMi());
+    };
     window.addEventListener('stajimvar:profil-menusu', ac);
-    return () => window.removeEventListener('stajimvar:profil-menusu', ac);
+    window.addEventListener('stajimvar:cv-adresi', adresten);
+    window.addEventListener('popstate', geri);
+    return () => {
+      window.removeEventListener('stajimvar:profil-menusu', ac);
+      window.removeEventListener('stajimvar:cv-adresi', adresten);
+      window.removeEventListener('popstate', geri);
+    };
   }, []);
   const menudenGit = (eylem?: () => void) => () => {
+    ayarlarAdresiniSil();
     setMenuAcik(false);
     eylem?.();
   };

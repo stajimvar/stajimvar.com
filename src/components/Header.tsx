@@ -34,6 +34,7 @@ import { useSayfaAramasi } from '../lib/sayfa-aramasi';
 import { aramaAdresi } from '../lib/arama-url.mjs';
 import { KullaniciAramaSonuclari } from './sosyal/KullaniciArama';
 import { ProfilFotografi } from './sosyal/ProfilFotografi';
+import { HesapMenusu, type HesapMenusuEylemleri } from './HesapMenusu';
 
 interface HeaderProps {
   /**
@@ -79,6 +80,8 @@ interface HeaderProps {
    * prop unutulduğunda menü çalışmaz hâle gelmesin.
    */
   onOpenProfilVeCv?: () => void;
+  /** Masaüstünde profil resminin altındaki menünün satırları. */
+  hesapMenusu?: HesapMenusuEylemleri;
   /*
     ÜST ÇUBUKTAKİ AVATAR DA ORTAK KAYNAKTAN
 
@@ -254,6 +257,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenRegister,
   onLogout,
   onOpenProfilVeCv,
+  hesapMenusu,
   sosyalAvatarYolu = null,
   onOpenGuides,
   onOpenOpportunities,
@@ -1709,87 +1713,38 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
 
                 {/*
-                  HESAP DÜĞMESİ MENÜ AÇMIYOR, DOĞRUDAN /cv'YE GİDİYOR
+                  HESAP DÜĞMESİ MENÜ AÇIYOR (29 Aralık 2026, kullanıcı isteği)
 
-                  Burada bir açılır menü vardı: "Profilim ve CV",
-                  "Başvurularım (n)", "Rozetler ve testler", "Yönetim
-                  paneli", "Çıkış Yap". Beş satırın beşinin de karşılığı
-                  zaten birleşik profil ekranında (/cv) duruyor: sayfanın
-                  kendisi, sol karttaki başvuru sayacı, "Yetkinlik
-                  testleri" kartı ve sayfanın altındaki iki düğme
-                  (StudentProfileView, yönetim paneli yalnız yöneticide).
-                  Menü, her satırı için bir sayfa ileride bir kez daha
-                  gösterilen bir ara duraktı.
+                  Bir süre doğrudan /cv'ye giden bağlantıydı ve menü /cv'nin
+                  sol sütununda sürekli duruyordu; kaydedilenlere, ayarlara
+                  ya da çıkışa başka sayfadan ulaşmak için önce profile
+                  gitmek gerekiyordu. Artık aynı satırlar her sayfada
+                  buradan açılıyor, ilk satır profilin kendisi.
 
-                  YALNIZCA MASAÜSTÜNDE: alt gezinme çubuğu `lg:hidden`,
-                  yani geniş ekranda hiç çizilmiyor. Bu bağlantı oradaki tek
-                  profil kapısı; çıkış ve yönetim paneli de o sayfada.
-                  Dar ekranda alt çubuktaki "Profil" aynı adrese gidiyor.
-
-                  GERÇEK BAĞLANTI: üst sekmelerle aynı gerekçe — orta tuş,
-                  "yeni sekmede aç" ve ekran okuyucunun "bağlantı" demesi
-                  bir <button> ile çalışmıyor. Ok simgesi de gitti: aşağı
-                  bakan ok "altında bir menü var" der, artık yok.
+                  YALNIZCA MASAÜSTÜNDE (`lg`): alt gezinme çubuğu
+                  `lg:hidden`; dar ekranda profil oradaki "Profil" sekmesi
+                  ve bu düğme çizilmiyor.
 
                   YALNIZ İLK AD (28 Aralık 2026, onaylanan tasarım): hesap
-                  türü satırı öğrencide kalktı. İşveren niyetli hesapta
-                  duruyor: onay beklediğini başka yerden göremez. 1280 px
-                  altında yalnız son parçası, arama kutusuna yer kalsın.
+                  türü satırı öğrencide yok, işveren niyetli hesapta duruyor;
+                  onay beklediğini başka yerden göremez.
                 */}
                 {userRole === 'student' && activeStudent && (
-                  <a
-                    href="/cv"
-                    id="user-profile-menu-btn"
-                    data-testid="header-hesap-baglantisi"
-                    aria-label={`Profilim ve CV — ${adYazimi(activeStudent.fullName)}, ${hesapEtiketi}`}
-                    aria-current={cvEkranindaMi ? 'page' : undefined}
-                    title={`Profilim ve CV · ${hesapEtiketi}`}
-                    onClick={baglantiTiklamasi(() => {
-                      if (onOpenProfilVeCv) {
-                        onOpenProfilVeCv();
-                        return;
+                  <HesapMenusu
+                    ad={activeStudent.fullName}
+                    hesapEtiketi={hesapEtiketi}
+                    avatarYolu={sosyalAvatarYolu}
+                    yedekAdres={activeStudent.avatarUrl || null}
+                    profildeMi={cvEkranindaMi}
+                    bulunulanYol={bulunulanYol}
+                    eylemler={
+                      hesapMenusu ?? {
+                        /* Prop verilmezse eski sekme davranışı yedekte. */
+                        profil: onOpenProfilVeCv ?? (() => { setActiveTab('profile'); setActiveSubTab('all'); }),
                       }
-                      /* Prop verilmezse eski sekme davranışı yedekte. */
-                      setActiveTab('profile');
-                      setActiveSubTab('all');
-                    })}
-                    className={`hidden min-h-11 shrink-0 select-none items-center gap-2 rounded-2xl border px-2 py-1.5 text-left text-gray-800 transition-all duration-200 sm:gap-2.5 sm:px-3 lg:flex ${ODAK_HALKASI} ${
-                      cvEkranindaMi
-                        ? 'border-blue-200 bg-blue-50'
-                        : 'border-gray-200 hover:bg-gray-50'
-                    }`}
-                  >
-                    {/*
-                      AVATARDAKİ YEŞİL SAYI KALDIRILDI
-
-                      Orada basvuru sayisi duruyordu ve bildirim rozeti gibi
-                      goruunuyordu. Arayuzde avatarin kosesindeki sayi belirli
-                      bir sey soyler: "senin gormedigin yeni bir sey var".
-                      Başvuru sayısı ogrencinin kendi bildigi, okunacak bir
-                      sey olmayan bir sayiydi; her acilista bosuna dikkat
-                      cekiyordu.
-
-                      Sayi kaybolmadi: profil ekraninin ust istatistiginde
-                      duruyor.
-                    */}
-                    <ProfilFotografi
-                      ad={activeStudent.fullName}
-                      yol={sosyalAvatarYolu}
-                      yedekAdres={activeStudent.avatarUrl || null}
-                      className="h-8 w-8 shrink-0 rounded-full text-xs ring-1 ring-gray-200 sm:h-9 sm:w-9"
-                    />
-                    <span className="flex min-w-0 flex-col leading-tight">
-                      <span className="max-w-[7rem] truncate text-sm font-bold text-gray-900">
-                        {adYazimi(activeStudent.fullName).split(' ')[0]}
-                      </span>
-                      {hesapEtiketi !== 'Öğrenci hesabı' && (
-                        <>
-                          <span className="hidden max-w-[13rem] truncate text-[13px] text-gray-600 xl:block">{hesapEtiketi}</span>
-                          <span className="max-w-[7rem] truncate text-[13px] text-gray-600 xl:hidden">{hesapEtiketi.split(' · ').pop()}</span>
-                        </>
-                      )}
-                    </span>
-                  </a>
+                    }
+                    onCikis={onLogout}
+                  />
                 )}
 
                 {/*

@@ -2099,7 +2099,8 @@ test('CV eylemi yazdırılabilir belgeye gidiyor, birleşik ekrana değil', () =
     değil, `/cv`deki "Öğrenci profilini oluştur" adımına gidiyor
     (lib/basvuru-devam.mjs, tests/basvuru-uc-durum.test.mjs).
   */
-  assert.equal((app.match(/navigate\('\/cv'\)/g) ?? []).length, 5);
+  /* Altıncı çağrı Aktivite ve Kaydedilenler'in "Profilime dön" bağlantısı (29 Aralık 2026). */
+  assert.equal((app.match(/navigate\('\/cv'\)/g) ?? []).length, 6);
 });
 
 test('Başvurularım sağ sütundan kalktı ama yolu duruyor', () => {

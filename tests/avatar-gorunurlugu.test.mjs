@@ -99,7 +99,7 @@ test('üst çubuktaki avatar da ortak kaynaktan okuyor', () => {
     (ölçüldü: @stajimvar'da `avatar_url` null, `avatar_path` dolu).
   */
   const header = oku('src/components/Header.tsx');
-  assert.match(header, /<ProfilFotografi\s+ad=\{activeStudent\.fullName\}\s+yol=\{sosyalAvatarYolu\}/);
+  assert.match(header, /<HesapMenusu\s+ad=\{activeStudent\.fullName\}\s+hesapEtiketi=\{hesapEtiketi\}\s+avatarYolu=\{sosyalAvatarYolu\}/);
   /* Eski alan yedek olarak duruyor: iki kaynaklı hesapta fotoğraf kaybolmasın. */
   assert.match(header, /yedekAdres=\{activeStudent\.avatarUrl \|\| null\}/);
   assert.doesNotMatch(header, /url=\{activeStudent\.avatarUrl \|\| undefined\}/, 'eski tek kaynak geri gelmiş');
@@ -126,7 +126,7 @@ test('bütün kullanıcı yüzeyleri ortak avatar bileşenini kullanıyor', () =
     kaldırılmıştı), `ProfilFotografi` ise zaten `Avatar`ı sarıyor.
   */
   for (const dosya of [
-    'src/components/Header.tsx',
+    'src/components/HesapMenusu.tsx',
     'src/components/ProfilBasligi.tsx',
     'src/components/sosyal/AgimSayfasi.tsx',
     'src/components/sosyal/AkisKarti.tsx',

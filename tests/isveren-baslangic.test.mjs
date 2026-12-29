@@ -115,10 +115,13 @@ test('onay bekleyen işverende öğrenci profili açılmıyor; üst çubuk işve
   const header = oku('src/components/Header.tsx');
   assert.match(header, /hesapEtiketi = 'Öğrenci hesabı',/);
   /* Görünen satır öğrencide yok (28 Aralık 2026); işveren niyetli hesapta duruyor. */
-  assert.match(header, /\{hesapEtiketi !== 'Öğrenci hesabı' && \(/);
-  assert.match(header, /\{hesapEtiketi\}<\/span>/);
-  assert.match(header, /aria-label=\{`Profilim ve CV — [^`]*, \$\{hesapEtiketi\}`\}/);
-  assert.match(header, /title=\{`Profilim ve CV · \$\{hesapEtiketi\}`\}/);
+  const menu = oku('src/components/HesapMenusu.tsx');
+  assert.match(menu, /\{hesapEtiketi !== 'Öğrenci hesabı' && \(/);
+  assert.match(menu, /\{hesapEtiketi\}<\/span>/);
+  assert.match(menu, /aria-label=\{`Hesap menüsü — [^`]*, \$\{hesapEtiketi\}`\}/);
+  assert.match(menu, /title=\{`Hesap menüsü · \$\{hesapEtiketi\}`\}/);
+  /* Öğrenci satırları bekleyen işverende yok. */
+  assert.match(app, /\.\.\.\(bekleyenIsveren\s*\? \{\}\s*: \{\s*aktivite:/);
 });
 
 test('şirket profili gönderilince niyet hesaba yazılıyor; yönetici yeni şirketi onaylayabiliyor', () => {
