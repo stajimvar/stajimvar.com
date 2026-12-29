@@ -110,6 +110,27 @@ export const KULUP_GORSELI_OLANLAR = new Set([
   'kulup-kitap-edebiyat', 'kulup-gonulluluk', 'kulup-oyun-espor', 'kulup-gezi-doga',
 ]);
 
+/* Adı görselin sağ yarısına kadar uzananlar: yazısız yer yalnız sağ üst köşe. */
+const UZUN_YAZILI_GORSELLER = new Set([
+  'cevre-surdurulebilirlik', 'ekonomi-isletme-yonetim', 'endustri-operasyon-yonetimi', 'finans-bankacilik-sigorta',
+  'is-sagligi-guvenligi-kalite', 'kamu-siyaset-uluslararasi-iliskiler', 'kimya-malzeme-maden',
+  'lojistik-havacilik-denizcilik', 'medya-iletisim-yaratici', 'mekatronik-otomasyon', 'saglik-ilac',
+  'ticaret-pazarlama-eticaret',
+]);
+
+/**
+ * KARE KÜÇÜK RESİM (29 Aralık 2026): kulübün adı görselin solunda yazılı;
+ * ortadan kırpılınca harfler yarım kalıyordu ("ma", "şimcilik"). Kare, sağdaki
+ * yazısız kısma yaklaşıyor. Ad zaten yanında metin olarak duruyor.
+ *
+ * @param {string} slug
+ */
+export function kulupKucukGorselStili(slug) {
+  const uzun = UZUN_YAZILI_GORSELLER.has(slug);
+  const olcek = uzun ? 2.3 : slug.startsWith('kulup-') ? 1.15 : 1.6;
+  return { objectPosition: '100% 50%', transform: `scale(${olcek})`, transformOrigin: uzun ? '100% 0%' : '100% 50%' };
+}
+
 /**
  * KULÜP KISA AÇIKLAMALARI (24 Aralık 2026, mobil kulüpler sayfası):
  * kartta kulüp adının altındaki tek satır. Veritabanında açıklama alanı

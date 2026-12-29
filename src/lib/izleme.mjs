@@ -86,7 +86,8 @@ export function olayGonder(tur, ek = {}) {
     oturum,
     tur,
     yol,
-    baslik: ek.baslik ?? document.title ?? null,
+    /* Profilde sekme başlığı kişinin adı; ölçüme ad yazılmıyor. */
+    baslik: ek.baslik ?? (/^\/profil\//.test(yol) ? 'Profil | StajımVar' : document.title) ?? null,
     referrer: document.referrer || null,
     kullanici: ek.kullanici ?? null,
   });

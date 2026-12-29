@@ -21,7 +21,7 @@ import {
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
 import { AkisIskeleti } from './AkisIskeleti';
-import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
+import { bellegeYaz, bellektenOku, bellektenSil } from '../../lib/oturum-bellegi.mjs';
 import { GununSorusu } from './GununSorusu';
 import { SoruCevaplari } from './SoruCevaplari';
 import { KulupAkisBasligi, KulupleriKesfet, Kuluplerim, useToplulukKulupleri } from './ToplulukKulupleri';
@@ -29,7 +29,7 @@ import { KulupAkisPaneli } from './KulupAkisi';
 import { ToplulukMenusu } from './ToplulukMenusu';
 import { MesajKutusuDugmesi } from '../mesaj/MesajKutusuDugmesi';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
-import { gununSorusu } from '../../lib/gunun-sorusu.mjs';
+import { SORU_CEVAPLA, gununSorusu } from '../../lib/gunun-sorusu.mjs';
 import { BaglantiSeridi, BaglantiSeridiIskeleti } from './BaglantiSeridi';
 import { YaziPaylasimKutusu, type YaziTaslagi } from './YaziPaylasimKutusu';
 import { ProfilFotografi } from './ProfilFotografi';
@@ -236,6 +236,12 @@ const AgimIcerigi: React.FC<Props> = ({
   };
   /* Günün sorusu kutuyu açıyor; `no` aynı soruya ikinci basışı da ayırt ediyor. */
   const [soruIstegi, setSoruIstegi] = React.useState<{ soru: string; no: number } | null>(null);
+  /* Profildeki "Cevapla"dan gelindi: kutu aynı soruyla açılıyor, kayıt bir kez okunuyor. */
+  React.useEffect(() => {
+    if (!oturumHazir || !bellektenOku(kullaniciId, SORU_CEVAPLA)) return;
+    bellektenSil(SORU_CEVAPLA);
+    setSoruIstegi((o) => ({ soru: gununSorusu(), no: (o?.no ?? 0) + 1 }));
+  }, [oturumHazir, kullaniciId]);
 
   React.useEffect(() => {
     if (!oturumHazir || !kullaniciId) return;

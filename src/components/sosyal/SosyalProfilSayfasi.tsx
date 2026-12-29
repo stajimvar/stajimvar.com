@@ -1,4 +1,8 @@
 import { ProfilMenusu } from './ProfilYanParcalari';
+import { ProfilUygunIlanlar } from './ProfilUygunIlanlar';
+import { ProfildeTopluluk } from './ProfildeTopluluk';
+import { GENEL_BASLIK, profilSekmeBasligi } from '../../lib/sekme-basligi.mjs';
+import type { InternshipListing, StudentProfile } from '../../types';
 import { ZiyaretciYanSutun } from './ZiyaretciYanSutun';
 import { Image as ImageIcon, Info, SquarePen } from 'lucide-react';
 import { ProfilHakkindaIcerigi } from './ProfilYanParcalari';
@@ -148,6 +152,9 @@ interface SayfaProps {
   /** `degistir` geçmişe kayıt eklemeden adresi değiştiriyor; bkz. App.tsx. */
   onNavigate: (yol: string, secenek?: { degistir?: boolean }) => void;
   onGirisGerekli?: () => void;
+  /** Bakan öğrencinin kaydı ve App'in zaten okuduğu katalog: "Sana uygun ilanlar". Öğrenci değilse null. */
+  bakanKaydi?: StudentProfile | null;
+  katalogIlanlari?: InternshipListing[];
   /**
    * GÖMÜLÜ KİP — BİRLEŞİK EKRANIN (`/cv`) SAĞ SÜTUNU
    *
@@ -543,6 +550,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   oturumHazir,
   onNavigate,
   onGirisGerekli,
+  bakanKaydi = null,
+  katalogIlanlari,
   gomulu = false,
   gomuluKip = 'portfolyo',
   duzenlemeParcasi = 'tumu',
@@ -587,6 +596,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const [profilSekmesi, setProfilSekmesi] = React.useState<'liste' | 'medya' | 'hakkinda'>('liste');
   const hakkindaIcerigi = React.useContext(ProfilHakkindaIcerigi);
   const [paylasimDurumu, setPaylasimDurumu] = React.useState<Durum>('yukleniyor');
+  /* Liste kimin: profil değişince ilk karede önceki kişinin boş listesi "paylaşımı yok" sayılmasın. */
+  const [paylasimSahibi, setPaylasimSahibi] = React.useState<string | null>(null);
   const [paylasimDeneme, setPaylasimDeneme] = React.useState(0);
 
   /* Tek durum, iki yön: yayımlama ve yayından kaldırma aynı isteği atıyor. */
@@ -953,6 +964,26 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   }, [ziyaretciYolu, rotaAdi]);
 
   /*
+    SEKME BAŞLIĞI: ad yalnız adresteki profil gerçekten okununca. Çıkarken
+    önceki sayfanın başlığı değil genel başlık yazılıyor; geri konsaydı
+    kendi başlığı olmayan sayfada "Öğrenci rehberi" kalırdı.
+  */
+  const basliktakiAd =
+    ziyaretciYolu && ziyaretciDurumu === 'hazir' && ziyaretciProfili?.kullaniciAdi === rotaAdi
+      ? (ziyaretciProfili.gorunenAd ?? `@${ziyaretciProfili.kullaniciAdi}`)
+      : null;
+  React.useEffect(() => {
+    if (gomulu) return;
+    document.title = profilSekmeBasligi(basliktakiAd);
+  }, [gomulu, basliktakiAd]);
+  React.useEffect(() => {
+    if (gomulu) return;
+    return () => {
+      document.title = GENEL_BASLIK;
+    };
+  }, [gomulu]);
+
+  /*
     ZİYARET EDİLEN ÖĞRENCİNİN OKULU — TEK KİMLİKLE TEK ÇAĞRI
 
     Kullanıcı kararı (24 Eylül 2026): okul profili görebilen herkese
@@ -1016,6 +1047,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       .then((liste) => {
         if (iptal) return;
         setPaylasimlar(liste);
+        setPaylasimSahibi(gosterilenProfil.profilId);
         setPaylasimDurumu('hazir');
       })
       .catch(() => {
@@ -1578,6 +1610,14 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       );
     }
     if (ziyaretciDurumu === 'hazir' && ziyaretciProfili) {
+      /*
+        EK KUTULAR YALNIZ ÖĞRENCİYE (29 Aralık 2026): ilanlar, öneriler ve
+        topluluk bakanın kendi alanından. Şirkette ve resmî hesapta alan yok.
+      */
+      const bakan =
+        kullaniciId && bakanKaydi && profil && !profil.sirketId && !profil.resmiMi
+          ? { kullaniciId, bolumId: profil.bolumId }
+          : undefined;
       return (
         /*
           ZİYARETÇİ PROFİLİ SİTE GENİŞLİĞİNDE
@@ -1612,6 +1652,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           <ProfilSayfaDuzeni
             solSutun={
               kullaniciId && profil ? (
+                <div className="space-y-4">
                 <ProfilMenusu
                   ad={profil.gorunenAd ?? (profil.kullaniciAdi ? `@${profil.kullaniciAdi}` : 'Profilim')}
                   kullaniciAdi={profil.kullaniciAdi}
@@ -1622,9 +1663,12 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
                   onAyarlar={() => onNavigate('/cv')}
                   onPaylasimYap={() => onNavigate('/agim')}
                 />
+                {bakan && bakanKaydi && <ProfilUygunIlanlar ogrenci={bakanKaydi} ilanlar={katalogIlanlari} onNavigate={onNavigate} />}
+                </div>
               ) : undefined
             }
-            yanSutun={kullaniciId ? <ZiyaretciYanSutun profil={ziyaretciProfili} onNavigate={onNavigate} yetenekler={gosterilenVitrin?.yetenekler} /> : undefined}
+            yanSutunUzun={Boolean(bakan)}
+            yanSutun={kullaniciId ? <ZiyaretciYanSutun profil={ziyaretciProfili} onNavigate={onNavigate} yetenekler={gosterilenVitrin?.yetenekler} bakan={bakan} /> : undefined}
           >
           <SosyalProfilGorunumu
             profil={ziyaretciProfili}
@@ -1673,6 +1717,15 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
             paylasimlar={paylasimlar}
             paylasimDurumu={paylasimDurumu}
             onPaylasimlariYenile={() => setPaylasimDeneme((sayi) => sayi + 1)}
+            topluluktan={
+              bakan && paylasimSahibi === ziyaretciProfili.profilId ? (
+                <ProfildeTopluluk
+                  kullaniciId={bakan.kullaniciId}
+                  ogrenciAvatarAdresi={bakanKaydi?.avatarUrl ?? null}
+                  onNavigate={onNavigate}
+                />
+              ) : undefined
+            }
           />
           </ProfilSayfaDuzeni>
         </SayfaKabugu>
