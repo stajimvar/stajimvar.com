@@ -21,7 +21,7 @@ import { sorudanAyir } from '../../lib/gunun-sorusu.mjs';
 import { ogrenciKimligiGorunurMu } from '../../lib/sosyal-profil-kimligi.mjs';
 import { gecenSure } from '../../lib/gecen-sure.mjs';
 import { YorumBolumu } from './YorumBolumu';
-import { KisalanGorsel, gorselKisaltilirMi } from './KisalanGorsel';
+import { PaylasimFotograflari } from './PaylasimFotograflari';
 import { useOneCikar } from './OneCikarma';
 import { PaylasimSecenekleri } from './PaylasimSecenekleri';
 import { PaylasimSilOnayi } from './PaylasimSil';
@@ -98,7 +98,7 @@ interface Props {
   /**
    * Topluluk akışının görünümü (28 Aralık 2026, kullanıcı tasarımı): eylemler
    * yazılı, geniş ekranda altta "Yorum yaz…" satırı, kısa yazı daha büyük, fotoğraf kartın
-   * tam genişliğinde ve uzunsa kısaltılmış, şirkette "Şirket" etiketi. Öteki
+   * tam genişliğinde, şirkette "Şirket" etiketi. Öteki
    * sayfalar vermiyor; onların kartı değişmedi.
    */
   yazili?: boolean;
@@ -110,8 +110,8 @@ interface Props {
   onOneCikar?: () => Promise<void>;
   /** Yalnız sahibin kendi listesinde; kart onu eski "bağlantılarım" paylaşımında çiziyor. */
   onAlanaAc?: () => Promise<void>;
-  /** Yalnız sahibin kendi listesinde: ⋯ menüsünde "Sil". Sunucu sildikten sonra çağrılıyor. */
-  onSilindi?: (postId: string) => void;
+  /** Yalnız sahibin kendi listesinde: ⋯ menüsünde "Arşivle" ve "Sil". Sunucu kabul ettikten sonra çağrılıyor. */
+  onKaldirildi?: (postId: string, eylem: 'sil' | 'arsivle') => void;
   /** Başlığın sağındaki ⋯ menüsü (kulüp paylaşımı). */
   menu?: React.ReactNode;
 }
@@ -144,18 +144,13 @@ export const AkisKarti: React.FC<Props> = ({
   oneCikan = false,
   onOneCikar,
   onAlanaAc,
-  onSilindi,
+  onKaldirildi,
   menu,
 }) => {
   const vitrin = useOneCikar(oneCikan, onOneCikar);
   const secenekRef = React.useRef<HTMLButtonElement>(null);
-  const [silAcik, setSilAcik] = React.useState(false);
-  /*
-    PROFİLDEKİ KART TELEFONDA (29 Aralık 2026, kullanıcı onaylı görsel):
-    fotoğraf kartın iki kenarına yaslı. 4:5 çerçevede `contain` dik fotoğrafın
-    yanlarında gri şerit bırakıyordu; Topluluk'taki kısalan görsel burada da,
-    dokununca tamamı açılıyor.
-  */
+  const [onay, setOnay] = React.useState<'sil' | 'arsivle' | null>(null);
+  /* Profildeki kart telefonda (29 Aralık 2026): "Öne çıkar" ⋯ menüsünde. */
   const genisEkran = useGenisEkran(SM_SORGUSU);
   const telefonda = telefonKarti && !yazili && !genisEkran;
   const tk = (sinif: string) => (telefonKarti ? ` ${sinif}` : '');
@@ -166,14 +161,12 @@ export const AkisKarti: React.FC<Props> = ({
   */
   const [yorumaOdaklan, setYorumaOdaklan] = React.useState(false);
   const [kopyalandi, setKopyalandi] = React.useState(false);
-  const [gorselAcik, setGorselAcik] = React.useState(false);
   const [yorumSayisi, setYorumSayisi] = React.useState(yorumAdedi);
   React.useEffect(() => setYorumSayisi(yorumAdedi), [yorumAdedi]);
   const { adresler } = useGorselAdresleri(
     SOSYAL_PAYLASIM_KOVASI,
     paylasim.gorseller.map((g) => g.storageYolu),
   );
-  const [sira, setSira] = React.useState(0);
   const [islemde, setIslemde] = React.useState(false);
 
   const ad = paylasim.yazar.gorunenAd ?? (paylasim.yazar.kullaniciAdi ? `@${paylasim.yazar.kullaniciAdi}` : 'Kişi');
@@ -361,15 +354,16 @@ export const AkisKarti: React.FC<Props> = ({
         {yazili && paylasim.yazar.sirketId && (
           <span className="shrink-0 rounded-full bg-gray-100 px-3 py-0.5 text-[13px] font-semibold text-gray-600">Şirket</span>
         )}
-        {onSilindi && (
+        {onKaldirildi && (
           <PaylasimSecenekleri
             oneCikar={onOneCikar && telefonda ? { etiket: vitrin.etiket, onSec: () => void vitrin.cevir() } : undefined}
             dugmeRef={telefonda ? vitrin.dugmeRef : secenekRef}
-            onSil={() => setSilAcik(true)}
+            onArsivle={() => setOnay('arsivle')}
+            onSil={() => setOnay('sil')}
           />
         )}
-        {onSilindi && silAcik && (
-          <PaylasimSilOnayi postId={paylasim.id} onSilindi={onSilindi} onKapat={() => setSilAcik(false)} />
+        {onKaldirildi && onay && (
+          <PaylasimSilOnayi postId={paylasim.id} eylem={onay} onSilindi={(id) => onKaldirildi(id, onay)} onKapat={() => setOnay(null)} />
         )}
         {menu}
       </header>
@@ -395,71 +389,12 @@ export const AkisKarti: React.FC<Props> = ({
         </div>
       )}
       {paylasim.gorselSayisi > 0 && (
-      <div className={`relative overflow-hidden ${yazili ? '' : `sm:mx-4 sm:rounded-xl${tk('max-lg:mt-1')}`}${kulupte ? ' sm:max-w-[520px]' : ''}`}>
-        {/*
-          Yatay kaydırma ile geziniyor — telefonda parmak zaten bunu
-          bekliyor. `snap` sıraya oturtuyor ki iki fotoğrafın arasında
-          durulamasın.
-        */}
-        <div
-          className="flex snap-x snap-mandatory items-start overflow-x-auto scroll-smooth"
-          onScroll={(o) => {
-            const k = o.currentTarget;
-            setSira(Math.round(k.scrollLeft / Math.max(1, k.clientWidth)));
-          }}
-        >
-          {paylasim.gorseller.map((g) => {
-            const adres = adresler.get(g.storageYolu) ?? null;
-            if (yazili || telefonda) {
-              return (
-                <div key={g.sira} className="w-full shrink-0 snap-center">
-                  <KisalanGorsel
-                    adres={adres}
-                    gorsel={g}
-                    kisalir={paylasim.gorseller.some(gorselKisaltilirMi)}
-                    acik={gorselAcik}
-                    onCevir={() => setGorselAcik((a) => !a)}
-                  />
-                </div>
-              );
-            }
-            return (
-              <div key={g.sira} className="w-full shrink-0 snap-center">
-                {/*
-                  KIRPMA YOK: portfolyo ve atölye fotoğrafı kenarından
-                  kesilmesin diye `object-contain`; çerçeve 4:5 kalıyor ki
-                  seri paylaşımda fotoğraflar arasında yükseklik zıplamasın.
-                */}
-                <div className="aspect-[4/5] w-full overflow-hidden bg-gray-50">
-                  {adres ? (
-                    <img src={adres} alt={g.alt ?? ''} loading="lazy" className="h-full w-full object-contain" />
-                  ) : (
-                    <span className="block h-full w-full animate-pulse bg-gray-100" />
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Sıra göstergesi yalnız seri paylaşımda; tek fotoğrafta anlamsız. */}
-        {paylasim.gorselSayisi > 1 && (
-          <>
-            <span className={`absolute right-3 top-3 rounded-full bg-slate-950/60 px-2 py-0.5 font-semibold text-white ${yazili ? 'text-[13px]' : 'text-xs'}`}>
-              {Math.min(sira + 1, paylasim.gorselSayisi)}/{paylasim.gorselSayisi}
-            </span>
-            <div className="flex items-center justify-center gap-1.5 py-2">
-              {paylasim.gorseller.map((g, i) => (
-                <span
-                  key={g.sira}
-                  aria-hidden
-                  className={`h-1.5 w-1.5 rounded-full ${i === sira ? 'bg-blue-600' : 'bg-gray-300'}`}
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+        <PaylasimFotograflari
+          gorseller={paylasim.gorseller}
+          adresler={adresler}
+          buyukSayac={yazili}
+          className={yazili ? '' : `sm:mx-4 sm:rounded-xl${tk('max-lg:mt-1')}`}
+        />
       )}
 
       {/* --------------------------------------------------- eylem satırı */}

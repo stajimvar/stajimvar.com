@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Trash2 } from 'lucide-react';
-import { paylasimSil, SosyalHata } from '../../lib/queries/sosyal';
+import { Archive, Trash2 } from 'lucide-react';
+import { paylasimiArsivle, paylasimSil, SosyalHata } from '../../lib/queries/sosyal';
 import { ODAK_HALKASI } from '../../lib/renk-token';
 import { HAP } from './ProfilKimlikKalibi';
 
@@ -19,11 +19,37 @@ export const SilMenuSatiri: React.FC<{ onSec: () => void; autoFocus?: boolean }>
   </button>
 );
 
+const EYLEMLER = {
+  sil: {
+    soru: 'Bu paylaşım silinsin mi?',
+    metin: 'Fotoğrafları, beğenileri ve yorumlarıyla birlikte kalıcı olarak silinir. Geri alınamaz.',
+    dugme: 'Sil',
+    surerken: 'Siliniyor…',
+    hata: 'Paylaşım silinemedi. Yeniden deneyebilirsin.',
+    ikon: Trash2,
+    sinif: 'bg-rose-600 hover:bg-rose-700',
+    yap: paylasimSil,
+  },
+  arsivle: {
+    soru: 'Bu paylaşım arşivlensin mi?',
+    metin: 'Profilinden kalkar ve kimseye görünmez. Arşivinden geri getirebilirsin.',
+    dugme: 'Arşivle',
+    surerken: 'Arşivleniyor…',
+    hata: 'Paylaşım arşivlenemedi. Yeniden deneyebilirsin.',
+    ikon: Archive,
+    sinif: 'bg-blue-600 hover:bg-blue-700',
+    yap: paylasimiArsivle,
+  },
+} as const;
+
 /**
  * PAYLAŞIMI KALICI SİLME ONAYI (29 Aralık 2026, kullanıcı isteği)
  *
  * Arşivleme gizliyordu, silmiyordu; paylaşımı ortadan kaldırmanın yolu
  * yoktu. Yalnız sahip dallarında çiziliyor; asıl kapı sunucudaki politika.
+ *
+ * Profil kartında arşivleme de buradan (`eylem`): yazı paylaşımı "Medya"
+ * ızgarasından kalkınca arşivlemesine giden tek yol da kalkıyordu.
  *
  * İyimser gizleme yok: `onSilindi` ancak sunucu satırı sildikten sonra.
  *
@@ -36,7 +62,10 @@ export const PaylasimSilOnayi: React.FC<{
   postId: string;
   onSilindi: (postId: string) => void;
   onKapat: () => void;
-}> = ({ postId, onSilindi, onKapat }) => {
+  eylem?: keyof typeof EYLEMLER;
+}> = ({ postId, onSilindi, onKapat, eylem = 'sil' }) => {
+  const e = EYLEMLER[eylem];
+  const Ikon = e.ikon;
   const [siliniyor, setSiliniyor] = React.useState(false);
   const [hata, setHata] = React.useState<string | null>(null);
   const kilit = React.useRef(false);
@@ -85,11 +114,11 @@ export const PaylasimSilOnayi: React.FC<{
     setSiliniyor(true);
     setHata(null);
     try {
-      await paylasimSil(postId);
+      await e.yap(postId);
     } catch (sorun) {
       kilit.current = false;
       setSiliniyor(false);
-      setHata(sorun instanceof SosyalHata ? sorun.message : 'Paylaşım silinemedi. Yeniden deneyebilirsin.');
+      setHata(eylem === 'sil' && sorun instanceof SosyalHata ? sorun.message : e.hata);
       return;
     }
     onSilindi(postId);
@@ -108,9 +137,9 @@ export const PaylasimSilOnayi: React.FC<{
         tabIndex={-1}
         className="relative w-full space-y-3 rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl outline-none sm:max-w-sm sm:rounded-2xl sm:pb-5"
       >
-        <h2 id={baslikId} className="text-base font-extrabold text-gray-900">Bu paylaşım silinsin mi?</h2>
+        <h2 id={baslikId} className="text-base font-extrabold text-gray-900">{e.soru}</h2>
         <p id={metinId} className="text-sm leading-relaxed text-gray-600">
-          Fotoğrafları, beğenileri ve yorumlarıyla birlikte kalıcı olarak silinir. Geri alınamaz.
+          {e.metin}
         </p>
         {hata && <p role="alert" className="text-sm font-semibold text-rose-700">{hata}</p>}
         <div className="flex justify-end gap-2">
@@ -121,10 +150,10 @@ export const PaylasimSilOnayi: React.FC<{
             type="button"
             onClick={() => void sil()}
             disabled={siliniyor}
-            className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-700 disabled:cursor-default disabled:opacity-60 ${ODAK_HALKASI}`}
+            className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold text-white ${e.sinif} disabled:cursor-default disabled:opacity-60 ${ODAK_HALKASI}`}
           >
-            <Trash2 aria-hidden className="h-4 w-4" />
-            {siliniyor ? 'Siliniyor…' : 'Sil'}
+            <Ikon aria-hidden className="h-4 w-4" />
+            {siliniyor ? e.surerken : e.dugme}
           </button>
         </div>
       </div>

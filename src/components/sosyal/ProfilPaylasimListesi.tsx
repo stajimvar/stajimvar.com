@@ -15,8 +15,8 @@ import { AkisKarti } from './AkisKarti';
 /**
  * PROFİLDE PAYLAŞIM LİSTESİ (20 Aralık 2026, kullanıcı tasarımı)
  *
- * "Paylaşımlar" sekmesi X gibi alt alta kartlar; fotoğraf ızgarası
- * "Medya" sekmesinde aynen duruyor (arşivleme orada). Kart akıştaki
+ * "Paylaşımlar" sekmesi X gibi alt alta kartlar; fotoğraflar ayrıca
+ * "Medya" sekmesindeki ızgarada. Kart akıştaki
  * `AkisKarti`nin kendisi: beğeni, yorum ve kaydetme aynı yoldan; durumlar
  * toplu okunuyor.
  *
@@ -35,9 +35,9 @@ export const ProfilPaylasimListesi: React.FC<{
   onOneCikar?: (postId: string | null) => Promise<void>;
   /** Yalnız sahibinde: eski paylaşımı alanındakilere de aç. */
   onAlanaAc?: (postId: string) => Promise<void>;
-  /** Yalnız sahibinde: paylaşım kalıcı silindikten sonra. */
-  onSilindi?: (postId: string) => void;
-}> = ({ paylasimlar: gelen, profil, onNavigate, oneCikanId = null, onOneCikar, onAlanaAc, onSilindi, bosMetin = 'Henüz paylaşımın yok. Yukarıdaki kutudan ilk paylaşımını yap.' }) => {
+  /** Yalnız sahibinde: paylaşım silindikten ya da arşivlendikten sonra. */
+  onKaldirildi?: (postId: string, eylem: 'sil' | 'arsivle') => void;
+}> = ({ paylasimlar: gelen, profil, onNavigate, oneCikanId = null, onOneCikar, onAlanaAc, onKaldirildi, bosMetin = 'Henüz paylaşımın yok. Yukarıdaki kutudan ilk paylaşımını yap.' }) => {
   const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(new Set());
   const [yorumlar, setYorumlar] = React.useState<Map<string, number>>(new Map());
@@ -96,7 +96,7 @@ export const ProfilPaylasimListesi: React.FC<{
           oneCikan={p.id === basta}
           onOneCikar={onOneCikar ? () => onOneCikar(p.id === basta ? null : p.id) : undefined}
           onAlanaAc={onAlanaAc ? () => onAlanaAc(p.id) : undefined}
-          onSilindi={onSilindi}
+          onKaldirildi={onKaldirildi}
           onProfilAc={(ad) => onNavigate(profilYolu(ad))}
           onBegeniDegisti={(id, yeni) => setBegeniler((o) => new Map(o).set(id, yeni))}
           onKayitDegisti={(id, k) =>

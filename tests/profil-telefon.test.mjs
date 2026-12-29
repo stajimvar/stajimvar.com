@@ -89,9 +89,8 @@ test('"Öne çıkar" telefonda ⋯ menüsünde; durum etiketi kartta kalıyor', 
   assert.match(secenek, /addEventListener\('mousedown', disari\)/);
 });
 
-test('fotoğraf telefonda kartın kenarına yaslı ve dokununca tamamı açılıyor', () => {
+test('fotoğraf telefonda kartın kenarına yaslı', () => {
   assert.match(akis, /const telefonda = telefonKarti && !yazili && !genisEkran;/);
-  assert.match(akis, /if \(yazili \|\| telefonda\) \{/);
   assert.doesNotMatch(akis, /tk\('max-lg:mx-3\.5 max-lg:mt-1/);
 });
 
