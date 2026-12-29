@@ -106,16 +106,17 @@ test('"Sil" yalnız sahip dallarında', () => {
   assert.match(oku(`${S}KulupPaylasimMenusu.tsx`), /\{benimMi && \(\s*<SilMenuSatiri/);
   assert.match(oku(`${S}KulupPaylasimMenusu.tsx`), /\{silAcik && benimMi && <PaylasimSilOnayi/);
   assert.match(oku(`${S}SahipListesi.tsx`), /onSil=\{kip === 'arsiv' \?/);
-  assert.match(oku(`${S}AkisKarti.tsx`), /\{onSilindi && \(\s*<PaylasimSecenekleri/);
+  assert.match(oku(`${S}AkisKarti.tsx`), /\{onKaldirildi && \(\s*<PaylasimSecenekleri/);
   /* Ziyaretçi görünümü ve "başkası gibi gör" silme çağrısını hiç vermiyor. */
-  for (const d of ['SosyalProfilGorunumu', 'DisaridanProfil', 'ProfildeTopluluk']) assert.doesNotMatch(oku(`${S}${d}.tsx`), /onSilindi/);
+  for (const d of ['SosyalProfilGorunumu', 'DisaridanProfil', 'ProfildeTopluluk']) assert.doesNotMatch(oku(`${S}${d}.tsx`), /onSilindi|onKaldirildi/);
 });
 
 test('silinince liste, öne çıkan ve sayaç birlikte değişiyor', () => {
   const sayfa = oku(`${S}SosyalProfilSayfasi.tsx`);
-  const g = sayfa.slice(sayfa.indexOf('const paylasimSilindi ='), sayfa.indexOf('const paylasimSilindi =') + 900);
+  const g = sayfa.slice(sayfa.indexOf('const paylasimKaldirildi ='), sayfa.indexOf('const paylasimKaldirildi =') + 900);
   assert.match(g, /setPaylasimlar\(\(onceki\) => onceki\.filter/);
   assert.match(g, /oneCikanId === postId \? \{ \.\.\.v, oneCikanId: null \}/);
   assert.match(g, /setSayacDeneme/);
-  assert.equal((sayfa.match(/onSilindi=\{paylasimSilindi\}/g) ?? []).length, 2);
+  assert.match(sayfa, /onKaldirildi=\{paylasimKaldirildi\}/);
+  assert.match(sayfa, /onSilindi=\{\(id\) => paylasimKaldirildi\(id, 'sil'\)\}/);
 });

@@ -1,20 +1,21 @@
 import React from 'react';
-import { MoreHorizontal, Pin } from 'lucide-react';
+import { Archive, MoreHorizontal, Pin } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { SilMenuSatiri } from './PaylasimSil';
 
 /**
  * KENDİ PAYLAŞIMININ ⋯ MENÜSÜ — telefonda "Öne çıkar" burada (29 Aralık
  * 2026, kullanıcı onaylı görsel): kart başlığındaki yazılı düğme ada yer
- * bırakmıyordu. Geniş ekranda o düğme kartta kalıyor, menüde yalnız "Sil" var.
+ * bırakmıyordu. Geniş ekranda o düğme kartta kalıyor, menüde "Arşivle" ve "Sil" var.
  */
 export const PaylasimSecenekleri: React.FC<{
   /** Verilmezse "Öne çıkar" satırı yok. */
   oneCikar?: { etiket: string; onSec: () => void };
   /** Öne çıkarınca kart yer değiştiriyor; odak bu düğmeye dönüyor (`useOneCikar`). */
   dugmeRef: React.RefObject<HTMLButtonElement | null>;
+  onArsivle: () => void;
   onSil: () => void;
-}> = ({ oneCikar, dugmeRef, onSil }) => {
+}> = ({ oneCikar, dugmeRef, onArsivle, onSil }) => {
   const [acik, setAcik] = React.useState(false);
   const kap = React.useRef<HTMLDivElement>(null);
 
@@ -72,8 +73,21 @@ export const PaylasimSecenekleri: React.FC<{
             <Pin aria-hidden className="h-4 w-4 text-gray-600" />
             {oneCikar.etiket}
           </button>}
-          <SilMenuSatiri
+          <button
+            type="button"
+            role="menuitem"
             autoFocus={!oneCikar}
+            onClick={() => {
+              setAcik(false);
+              dugmeRef.current?.focus();
+              onArsivle();
+            }}
+            className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold text-gray-800 hover:bg-gray-100 ${ODAK_HALKASI}`}
+          >
+            <Archive aria-hidden className="h-4 w-4 text-gray-600" />
+            Arşivle
+          </button>
+          <SilMenuSatiri
             onSec={() => {
               setAcik(false);
               dugmeRef.current?.focus();

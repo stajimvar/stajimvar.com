@@ -154,6 +154,13 @@ interface IzgaraProps {
   kullaniciAdi?: string | null;
 }
 
+/**
+ * Profildeki "Medya" yalnız fotoğraflı paylaşımlar (29 Aralık 2026, kullanıcı
+ * isteği). Süzgeç çağıranda: arşiv ve şirket sayfası yazıyı da çiziyor, orada
+ * paylaşıma giden başka liste yok.
+ */
+export const fotografliMi = (paylasim: SosyalPaylasim) => paylasim.gorselSayisi > 0;
+
 const KART_KABI = 'rounded-2xl border border-gray-200 bg-white p-2.5 sm:p-3.5';
 
 /**

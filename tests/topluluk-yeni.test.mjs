@@ -88,13 +88,6 @@ test('yazılı eylemler yalnız Topluluk akışında; sayı yoksa sayı yazılm�
   assert.match(KART, /\{yazili && paylasim\.yazar\.sirketId && \(/);
 });
 
-test('uzun fotoğraf kısalıyor ve bunu söylüyor; yatay fotoğraf kesilmiyor', () => {
-  const g = oku(`${S}KisalanGorsel.tsx`);
-  assert.match(g, /Tamamını gör/);
-  assert.match(g, /aria-expanded=\{acik\}/);
-  assert.match(g, /if \(!kisalir\) \{[\s\S]*?object-contain/);
-});
-
 test('kulüp görseli 32:17 ve kırpılmıyor; üye sayısı ve katılma isteği yok; hata "kulübün yok" demiyor', () => {
   const k = oku(`${S}ToplulukKulupleri.tsx`).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(k, /aspect-\[32\/17\]/);

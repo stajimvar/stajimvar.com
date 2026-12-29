@@ -20,7 +20,7 @@ const GOVDE = yorumsuz(oku('src/components/sosyal/PaylasimGovdesi.tsx'));
 const ACIKLAMA = oku('src/components/sosyal/PaylasimAciklamasi.tsx');
 
 test('akış kartında metin görselin ÜSTÜNDE, tek yerde (20 Aralık 2026 tasarımı)', () => {
-  const gorsel = KART.indexOf('{paylasim.gorseller.map((g) => {');
+  const gorsel = KART.indexOf('<PaylasimFotograflari');
   const aciklama = KART.indexOf('<PaylasimAciklamasi');
   assert.ok(aciklama > 0 && gorsel > aciklama, `${aciklama} < ${gorsel}`);
   assert.equal((KART.match(/<PaylasimAciklamasi/g) ?? []).length, 1);

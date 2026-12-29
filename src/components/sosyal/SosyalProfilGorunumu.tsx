@@ -7,7 +7,7 @@ import type { SosyalPaylasim, SosyalProfil, SosyalSayaclar } from '../../lib/que
 import { ogrenciKimligiGorunurMu } from '../../lib/sosyal-profil-kimligi.mjs';
 import { katilmaMetni } from '../../lib/tarih.mjs';
 import { BaglantiDugmesi } from './BaglantiDugmesi';
-import { PaylasimIzgarasi } from './PaylasimIzgarasi';
+import { fotografliMi, PaylasimIzgarasi } from './PaylasimIzgarasi';
 import { ProfilFotografi } from './ProfilFotografi';
 import {
   BIYOGRAFI,
@@ -392,6 +392,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
     ikinci kez yazmak (@stajimvar / @stajimvar) tekrar oluyordu.
   */
   const adAyri = Boolean(profil.gorunenAd);
+  const fotograflilar = React.useMemo(() => paylasimlar.filter(fotografliMi), [paylasimlar]);
   /*
     YATAY SIKI KİMLİK (28 Aralık 2026, kullanıcı onayı): üç sütunlu genişlikte
     kendi profilindeki kartın geniş düzeniyle aynı ızgara:
@@ -952,7 +953,8 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
         )}
         <div className={(sekme === 'liste' && paylasimDurumu === 'hazir') || sekme === 'hakkinda' ? 'hidden' : ''}>
         <PaylasimIzgarasi
-          paylasimlar={paylasimlar}
+          paylasimlar={fotograflilar}
+          bosMetni="Henüz fotoğraf yok."
           durum={paylasimDurumu}
           onYenidenDene={onPaylasimlariYenile}
           sahibiMi={sahibiMi}

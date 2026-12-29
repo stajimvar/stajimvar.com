@@ -43,7 +43,7 @@ import { profilFotografi } from '../../lib/profil-fotografi';
 import { kullaniciAdiNormalize, profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import { ogrenciKimligiGorunurMu } from '../../lib/sosyal-profil-kimligi.mjs';
 import { BolumTalebi, type TalepKipi } from './BolumTalebi';
-import { PaylasimIzgarasi } from './PaylasimIzgarasi';
+import { fotografliMi, PaylasimIzgarasi } from './PaylasimIzgarasi';
 import { PaylasimOlustur } from './PaylasimOlustur';
 import type { ProfilAyarMenusuProps } from './ProfilAyarMenusu';
 import { FotografKimligi } from '../profil/FotografKimligi';
@@ -1045,15 +1045,16 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   }, [paylasimlar]);
 
   /**
-   * Kalıcı silinen paylaşım listeden, ızgaradan ve öne çıkandan birlikte
-   * düşüyor. Liste yeniden okunmuyor (sunucu silmeyi onayladı); sayaç
-   * arşivlemedeki gibi sunucudan geliyor.
+   * Silinen ya da kartından arşivlenen paylaşım listeden, ızgaradan ve öne çıkandan birlikte
+   * düşüyor. Liste yeniden okunmuyor (sunucu onayladı); sayaç
+   * sunucudan geliyor.
    */
-  const paylasimSilindi = (postId: string) => {
+  const paylasimKaldirildi = (postId: string, eylem: 'sil' | 'arsivle') => {
     setPaylasimlar((onceki) => onceki.filter((p) => p.id !== postId));
-    setVitrin((v) => (v?.oneCikanId === postId ? { ...v, oneCikanId: null } : v));
+    /* Arşivlenen, geri getirilince yeniden öne çıksın: seçim sunucuda duruyor. */
+    if (eylem === 'sil') setVitrin((v) => (v?.oneCikanId === postId ? { ...v, oneCikanId: null } : v));
     setSayacDeneme((sayi) => sayi + 1);
-    setBildirim('Paylaşımın silindi.');
+    setBildirim(eylem === 'sil' ? 'Paylaşımın silindi.' : 'Paylaşımın arşivlendi.');
     window.setTimeout(() => setBildirim(null), 2500);
     silindiRef.current = true;
   };
@@ -1120,6 +1121,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     setPaylasimDeneme((sayi) => sayi + 1);
     setSayacDeneme((sayi) => sayi + 1);
   };
+
+  const fotograflilar = React.useMemo(() => paylasimlar.filter(fotografliMi), [paylasimlar]);
 
   /** Eski paylaşımı alanındakilere de aç; satır ancak sunucu kabul edince değişiyor. */
   const alanaAc = async (postId: string) => {
@@ -2216,8 +2219,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       */}
       {/*
         SEKMELER VE PAYLAŞIM KUTUSU (20 Aralık 2026, kullanıcı tasarımı):
-        "Paylaşımlar" alt alta kartlar, "Medya" fotoğraf ızgarası (arşivleme
-        orada). Kutu akıştakiyle aynı (`YaziPaylasimKutusu`; fotoğraf düğmesi
+        "Paylaşımlar" alt alta kartlar, "Medya" yalnız fotoğraflılar
+        (29 Aralık 2026). Kutu akıştakiyle aynı (`YaziPaylasimKutusu`; fotoğraf düğmesi
         içinde). Kaydedilenler soldaki profil menüsünde.
       */}
       <h2 id="portfolyo-basligi" tabIndex={-1} className="sr-only">Paylaşımlar</h2>
@@ -2294,19 +2297,20 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
             /* Durum okunamadıysa düğme yok: neyin öne çıktığı bilinmeden değiştirilemez. */
             onOneCikar={gosterilenVitrin ? oneCikar : undefined}
             onAlanaAc={alanaAc}
-            onSilindi={paylasimSilindi}
+            onKaldirildi={paylasimKaldirildi}
           />
         </div>
       )}
       {/* Telefonda ızgara Instagram'daki gibi ekranın iki kenarına yaslı. */}
       <div className={`-mx-4 sm:mx-0 ${(profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir') || profilSekmesi === 'hakkinda' ? 'hidden' : ''}`}>
         <PaylasimIzgarasi
-          paylasimlar={paylasimlar}
+          paylasimlar={fotograflilar}
+          bosMetni="Henüz fotoğraf yok."
           durum={paylasimDurumu}
           onYenidenDene={() => setPaylasimDeneme((sayi) => sayi + 1)}
           sahibiMi
           onArsivlendi={paylasimlariTazele}
-          onSilindi={paylasimSilindi}
+          onSilindi={(id) => paylasimKaldirildi(id, 'sil')}
           oneCikarma={gosterilenVitrin ? { oneCikanId: gosterilenVitrin.oneCikanId, onOneCikar: oneCikar } : undefined}
           onAlanaAc={alanaAc}
           gorunum="galeri"
