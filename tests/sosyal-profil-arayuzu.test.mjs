@@ -710,32 +710,35 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
     assert.match(kaynak, /from '[./]+(components\/)?sosyal\/ProfilKimlikKalibi';|from '\.\/ProfilKimlikKalibi';/, `${ad}: kalıp içe aktarılmıyor`);
     for (const kap of ['KIMLIK_BANDI', 'AVATAR_SATIRI', 'HAP_SIRASI', 'META_SATIRI', 'SAYAC_SATIRI']) {
       const beklenen = ad === 'sirket' ? kap : `OGRENCI_${kap}`;
-      assert.ok(kaynak.includes(`className={${beklenen}}`), `${ad}: ${beklenen} kullanılmıyor`);
+      /* Ziyaretçide sayaç satırı bir değişkende: telefonda ortak başlığın sınıfı (29 Aralık 2026). */
+      const kullaniliyor = kaynak.includes(`className={${beklenen}}`) || (ad === 'ziyaretci' && kap === 'SAYAC_SATIRI' && /const sayacSinifi = telefonda \? SAYAC_SATIRI : OGRENCI_SAYAC_SATIRI;/.test(kaynak));
+      assert.ok(kullaniliyor, `${ad}: ${beklenen} kullanılmıyor`);
     }
     assert.match(kaynak, /className=\{HAP\}|className=\{`\$\{HAP\} /, `${ad}: çerçeveli hap yok`);
-    /* Kapak/bant kimlik bandından ÖNCE. */
-    const bant = Math.max(kaynak.indexOf('<KapakFotografi'), kaynak.indexOf('${KAPAK_SINIFI}'));
-    assert.ok(bant > 0 && bant < kaynak.indexOf(ad === 'sirket' ? 'className={KIMLIK_BANDI}' : 'className={OGRENCI_KIMLIK_BANDI}'), `${ad}: bant kimliğin üstünde değil`);
+    /* Şirkette kapak/bant kimlik bandından ÖNCE; öğrencide kapak yok (29 Aralık 2026). */
+    if (ad === 'sirket') {
+      const bant = Math.max(kaynak.indexOf('<KapakFotografi'), kaynak.indexOf('${KAPAK_SINIFI}'));
+      assert.ok(bant > 0 && bant < kaynak.indexOf('className={KIMLIK_BANDI}'), 'sirket: bant kimliğin üstünde değil');
+    } else {
+      assert.ok(!yorumsuz(kaynak).includes('KapakFotografi'), `${ad}: öğrenci kapağı çiziliyor`);
+    }
     /* 3. Kendi kopyası yok: eski 48 piksellik blok düğme ve ortalı sütun kalktı. */
     assert.doesNotMatch(yorumsuz(kaynak), /^const (BIRINCIL|HAP|HAP_BIRINCIL|IKON_HAP) = /m, `${ad}: kalıbın dizesi yerelde yeniden yazılmış`);
     assert.doesNotMatch(yorumsuz(kaynak), /mx-auto flex max-w-2xl flex-col/, `${ad}: ortalanmış sütun geri gelmiş`);
     assert.doesNotMatch(yorumsuz(kaynak), /grid-cols-3 border-t border-gray-100 pt-3/, `${ad}: eski sayaç ızgarası geri gelmiş`);
     /* Daire ölçüsü: şirkette 80/112/144, öğrencide ortak sabit. */
     assert.ok(
-      ad === 'sirket' ? /h-20 w-20[^"']*sm:h-28 sm:w-28[^"']*lg:h-36 lg:w-36/.test(kaynak) : kaynak.includes('${OGRENCI_AVATAR_OLCUSU}'),
+      ad === 'sirket' ? /h-20 w-20[^"']*sm:h-28 sm:w-28[^"']*lg:h-36 lg:w-36/.test(kaynak) : /[{(]OGRENCI_AVATAR_OLCUSU[},]/.test(kaynak),
       `${ad}: daire ölçüsü ayrışmış`,
     );
-    /* Avatar/logo banda beyaz ayraçla biniyor. */
+    /* Avatar/logo banda beyaz ayraçla biniyor (öğrencide yalnız telefon başlığında). */
     assert.match(kaynak, /ring-4 ring-white/, `${ad}: beyaz halka yok`);
   }
   /*
-    Ortak binme payı; öğrenci ekranlarında yalnız kapak VARSA (25 Eylül
-    2026: kapaksız profilde bant yok, avatar binecek bir şey bulmuyor).
-    /cv'nin halkası da kalktı, o yüzden kendi binme değeri yok.
+    Binme payı yalnız şirkette: öğrenci kapağı kalktı (29 Aralık 2026),
+    telefondaki marka bandının payı `ProfilTelefonBasligi`nde.
   */
-  assert.ok(gorunum.includes('className={profil.kapakFotografiYolu ? OGRENCI_AVATAR_BINMESI :'));
   assert.ok(sirket.includes('className={AVATAR_BINMESI}'));
-  assert.ok(cvKarti.includes('className={kapakYolu ? OGRENCI_AVATAR_BINMESI :'));
 
   /*
     ZİYARETÇİ EYLEMLERİ — X mobil kalıbı (kullanıcı ekran görüntüsü, 24
@@ -755,13 +758,17 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
   assert.match(hapSirasi(sirket), /\{!sahip && onPaylas && <PaylasIkonDugmesi onPaylas=\{onPaylas\} \/>\}/);
   assert.doesNotMatch(hapSirasi(gorunum), /<BaglantiDugmesi/);
   assert.doesNotMatch(hapSirasi(sirket), /ziyaretciEylemi/);
-  const eylemSatiri = (kaynak) => kaynak.slice(kaynak.search(/className=\{(OGRENCI_)?SAYAC_SATIRI\}/));
+  const eylemSatiri = (kaynak) => kaynak.slice(Math.max(kaynak.lastIndexOf('{sayacSatiri}'), kaynak.search(/className=\{(OGRENCI_)?SAYAC_SATIRI\}/)));
   assert.match(
     eylemSatiri(gorunum),
-    /\{!sahibiMi && bakanId && \(\s*<div className=\{`flex items-start gap-2 [^`]*`\}>\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{mesajBekliyor \? \([\s\S]*?animate-pulse[\s\S]*?\) : \(\s*onMesaj && mesaj\?\.etiket && <MesajHapi onMesaj=\{onMesaj\} etiket=\{mesaj\.etiket\} \/>\s*\)\}\s*<BaglantiDugmesi/,
+    /\{!sahibiMi && bakanId && \(\s*<div className=\{`flex items-start gap-2 [^`]*`\}>\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{eylemHucreleri\}/,
+  );
+  assert.match(
+    gorunum,
+    /const eylemHucreleri = \(\s*<>\s*\{mesajBekliyor \? \([\s\S]*?animate-pulse[\s\S]*?\) : \(\s*onMesaj && mesaj\?\.etiket && <MesajHapi onMesaj=\{onMesaj\} etiket=\{mesaj\.etiket\} \/>\s*\)\}\s*\{bakanId && <BaglantiDugmesi/,
   );
   /* ENGELLE (20270225010000): öğrenci profilinde eylem satırının sağında "⋯". */
-  assert.match(eylemSatiri(gorunum), /<BaglantiDugmesi[^]*?<\/div>\s*<div className="mt-3 shrink-0">\s*<EngelMenusu/);
+  assert.match(eylemSatiri(gorunum), /\{eylemHucreleri\}\s*<\/div>\s*<div className="mt-3 shrink-0">\s*\{engelMenusu\}/);
   assert.match(
     eylemSatiri(sirket),
     /\{!sahip && ziyaretciEylemi && \(\s*<div className=\{ZIYARETCI_EYLEMLERI\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} \/>\}\s*\{ziyaretciEylemi\}/,
@@ -927,7 +934,9 @@ test('bildirim kibar canlı bölgeden okunuyor', () => {
     Aynı kalıp gömülü portfolyo dalında da geçerli: orada `SosyalProfilGorunumu`
     çizilmediği için bildirimi sayfanın kendisi basıyor.
   */
-  assert.match(gorunum, /\{bildirim && \(\n\s*<p role="status"/);
+  assert.match(gorunum, /const bildirimSatiri = bildirim && \(\n\s*<p role="status"/);
+  /* Telefon başlığı ve geniş başlık: aynı satır, aynı anda yalnız biri çiziliyor. */
+  assert.equal((gorunum.match(/\{bildirimSatiri\}/g) ?? []).length, 2);
   assert.match(sayfa, /\{bildirim && \(\n\s*<p role="status"/);
   assert.doesNotMatch(gorunum, /aria-live/);
   assert.doesNotMatch(sayfa, /aria-live/);
@@ -969,9 +978,10 @@ test('üç sayaç var (paylaşım, bağlantı, takip); "Bağlantıda" yok; ayra�
     satır kabını taşıyor, yani satır yüklenirken ya da hata alınca
     zıplamıyor; sayaçlar arasında dikey çizgi yok.
   */
-  assert.match(gorunum, /<dl className=\{OGRENCI_SAYAC_SATIRI\}>/);
-  assert.match(gorunum, /<div aria-busy="true" className=\{OGRENCI_SAYAC_SATIRI\}>/);
-  assert.match(gorunum, /className=\{`\$\{OGRENCI_SAYAC_SATIRI\} \$\{SAYAC_ETIKETI\} min-h-11 text-sm`\}>Sayaçlar şu anda alınamadı\./);
+  assert.match(gorunum, /const sayacSinifi = telefonda \? SAYAC_SATIRI : OGRENCI_SAYAC_SATIRI;/);
+  assert.match(gorunum, /<dl className=\{sayacSinifi\}>/);
+  assert.match(gorunum, /<div aria-busy="true" className=\{sayacSinifi\}>/);
+  assert.match(gorunum, /className=\{`\$\{sayacSinifi\} \$\{SAYAC_ETIKETI\} min-h-11 text-sm`\}>Sayaçlar şu anda alınamadı\./);
   assert.doesNotMatch(yorumsuz(gorunum), /border-t border-gray-100 pt-3/);
   assert.doesNotMatch(gorunum, /divide-x/);
   /* Şema da aynı gerekçeyi yazıyor. */
@@ -1043,7 +1053,7 @@ test('ikon tek başına bilgi taşımıyor', () => {
   */
   const ithal = gorunum.match(/import \{([^}]+)\} from 'lucide-react';/);
   assert.ok(ithal, 'görünümde lucide içe aktarması bulunamadı');
-  const adlar = ithal[1].split(',').map((ad) => ad.trim()).filter(Boolean);
+  const adlar = ithal[1].split(',').map((ad) => ad.trim().replace(/^\w+ as /, '')).filter(Boolean);
   assert.ok(adlar.length >= 1, 'en az bir ikon bekleniyordu');
   /*
     META SATIRI İKONLARI PROP OLARAK GİDİYOR (X kalıbı, 24 Eylül 2026):
@@ -1655,7 +1665,8 @@ test('sahibe özel her şey sahibiMi koşulunun içinde, bağlantı düğmesi d�
   */
   assert.match(gorunum, /\{!sahibiMi && bakanId && \(/);
   const ziyaretciDali = govdeAl(gorunum, '{!sahibiMi && bakanId && (', '{sahibiMi &&');
-  assert.match(ziyaretciDali, /<BaglantiDugmesi bakanId=\{bakanId\} hedefId=\{profil\.profilId\} bekle=\{mesajBekliyor\} \/>/);
+  assert.match(ziyaretciDali, /\{eylemHucreleri\}/);
+  assert.match(gorunum, /\{bakanId && <BaglantiDugmesi bakanId=\{bakanId\} hedefId=\{profil\.profilId\} bekle=\{mesajBekliyor\} \/>\}/);
 });
 
 test('görünmeyen, olmayan ve farklı alandaki profil aynı güvenli ekranı veriyor', () => {

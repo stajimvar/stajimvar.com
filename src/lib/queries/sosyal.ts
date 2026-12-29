@@ -1925,42 +1925,6 @@ export async function profilKapagiYukle(kullaniciId: string, gorsel: YuklenecekG
   return yeniYol;
 }
 
-/**
- * Kapak fotoğrafını kaldır: `kapak_path` → null, SONRA dosya.
- *
- * `profilFotografiKaldir` ile aynı sıra: dosya önce silinip satır
- * yazılamasaydı profilde var olmayan bir dosyanın yolu kalırdı. Dosya
- * silme hatası yutuluyor — satır zaten null ve dosya kimseye görünmüyor.
- */
-export async function profilKapagiKaldir(kullaniciId: string): Promise<void> {
-  const { data: mevcut, error: okumaHatasi } = await db
-    .from('social_profiles')
-    .select('kapak_path')
-    .eq('profile_id', kullaniciId)
-    .maybeSingle();
-  if (okumaHatasi) hata('Kapak fotoğrafı okunamadı', okumaHatasi);
-
-  const eskiYol: string | null = mevcut?.kapak_path ?? null;
-  if (!eskiYol) return;
-
-  const { data: yazilan, error: yazmaHatasi } = await db
-    .from('social_profiles')
-    .update({ kapak_path: null })
-    .eq('profile_id', kullaniciId)
-    .select('profile_id');
-
-  if (yazmaHatasi) hata('Kapak fotoğrafı kaldırılamadı', yazmaHatasi);
-  if (!yazilan || yazilan.length === 0) {
-    throw new SosyalHata('Kapak fotoğrafın kaldırılamadı; kapağın duruyor.', 'satir-yok');
-  }
-
-  try {
-    await db.storage.from(SOSYAL_KAPAK_KOVASI).remove([eskiYol]);
-  } catch {
-    /* Satır null, dosya sahipsiz ve görünmez. */
-  }
-}
-
 // ------------------------------------------------------------ Bölüm talebi
 
 export type BolumTalepDurumu = 'bekliyor' | 'incelendi' | 'reddedildi' | 'eklendi';

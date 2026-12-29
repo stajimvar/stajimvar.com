@@ -1,7 +1,7 @@
 import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
-import { BookOpen, Briefcase, CalendarDays, GraduationCap, ImagePlus, Images, Info, Layers, MapPin, PenLine, SquarePen } from 'lucide-react';
-import { ZiyaretciYanSutun } from './ZiyaretciYanSutun';
+import { BookOpen, Briefcase, CalendarDays, GraduationCap, Image as ImageIcon, ImagePlus, Images, Info, Layers, MapPin, MessageCircle, PenLine, Share, SquarePen } from 'lucide-react';
+import { ZiyaretciYanSutun, type HakkindaEki } from './ZiyaretciYanSutun';
 import { ODAK_HALKASI } from '../../lib/renk-token';
 import type { SosyalPaylasim, SosyalProfil, SosyalSayaclar } from '../../lib/queries/sosyal';
 import { ogrenciKimligiGorunurMu } from '../../lib/sosyal-profil-kimligi.mjs';
@@ -9,7 +9,6 @@ import { katilmaMetni } from '../../lib/tarih.mjs';
 import { BaglantiDugmesi } from './BaglantiDugmesi';
 import { PaylasimIzgarasi } from './PaylasimIzgarasi';
 import { ProfilFotografi } from './ProfilFotografi';
-import { KapakFotografi } from './KapakFotografi';
 import {
   BIYOGRAFI,
   HAP,
@@ -22,7 +21,6 @@ import {
   MetaOgesi,
   OGRENCI_AD,
   OGRENCI_AD_BLOGU,
-  OGRENCI_AVATAR_BINMESI,
   OGRENCI_AVATAR_OLCUSU,
   OGRENCI_AVATAR_SATIRI,
   OGRENCI_HAP_SIRASI,
@@ -33,6 +31,7 @@ import {
   OkulKampusBaglantisi,
   SAYAC_ETIKETI,
   SAYAC_OGESI,
+  SAYAC_SATIRI,
   SAYAC_SAYISI,
 } from './ProfilKimlikKalibi';
 import { ResmiTik } from './ResmiTik';
@@ -40,7 +39,11 @@ import { useSolSutunAcik } from './ProfilSayfaDuzeni';
 import { ProfilAyarMenusu } from './ProfilAyarMenusu';
 import { EngelMenusu } from './EngelMenusu';
 import { profilinMeslekiAlani } from '../../lib/queries/mesleki-alan';
-import { baglantiDurumu } from '../../lib/queries/sosyal';
+import { baglantiDurumu, kurucuRozetleriGetir } from '../../lib/queries/sosyal';
+import { adYazimi } from '../../lib/ad';
+import { BANT_DUGMESI, ProfilTelefonBasligi } from '../ProfilTelefonBasligi';
+import { CUBUK_DUGMESI, ProfilYapiskanCubuk, cubugunAltinaKaydir } from './ProfilYapiskanCubuk';
+import { SM_SORGUSU, useGenisEkran } from './useGenisEkran';
 import { mesajIstegiAcikMi } from '../../lib/queries/mesajlasma';
 
 /**
@@ -103,6 +106,9 @@ import { mesajIstegiAcikMi } from '../../lib/queries/mesajlasma';
  * Yazma yetkisi 20260924040000 ile geldi (`grant update (avatar_path)` +
  * `avatar_yolu_kilidi`).
  */
+
+/* Sabit kimlik: rozet yokken her çizimde yeni dizi üretilmesin. */
+const ROZET_YOK: string[] = [];
 
 interface GorunumProps {
   profil: SosyalProfil;
@@ -209,7 +215,7 @@ interface GorunumProps {
   /** Öne çıkan paylaşım; bakanın listesinde yoksa hiçbir iz bırakmıyor. */
   oneCikanId?: string | null;
   /** "Başkası gibi gör"de Hakkında sekmesinin içeriği: orada bakan kimliği yok. */
-  hakkindaIcerigi?: React.ReactNode;
+  hakkindaIcerigi?: (ek: HakkindaEki) => React.ReactNode;
   /** Bakan öğrenciyken, paylaşımı olmayan profilde boş cümlenin altındaki bölüm. */
   topluluktan?: React.ReactNode;
 }
@@ -406,6 +412,145 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
   */
   const katilma = katilmaMetni(profil.katilmaAni);
 
+  const buyutme = {
+    onPaylas,
+    kullaniciAdi: profil.yayindaMi ? profil.kullaniciAdi : null,
+    onFotografDegistir: sahibiMi ? onFotografDegistir : undefined,
+  };
+
+  /*
+    TELEFONDA KENDİ PROFİLİYLE AYNI BAŞLIK (29 Aralık 2026, kullanıcı kararı):
+    `ProfilTelefonBasligi` ortak, farklı olan yalnız yuvalar. Burada zaten
+    ziyaretçiye açık olan bilgiler yazıyor; başlıkta yeri olmayanlar (alan,
+    eğitim notu, katılma) kaybolmuyor, kendi profilindeki gibi "Hakkında"da.
+  */
+  const telefonda = !useGenisEkran(SM_SORGUSU) && !sahibiMi;
+  const hakkindaEki: HakkindaEki = telefonda
+    ? {
+        katilma,
+        satirlar: ogrenciKimligiGorunur
+          ? [
+              meslekiAlanAdi && `${meslekiAlanAdi}${alanSecilmis ? ' (seçilen alan)' : ''}`,
+              profil.bolumEtiketi && `Eğitim notu: ${profil.bolumEtiketi}`,
+            ].filter((m): m is string => Boolean(m))
+          : [],
+      }
+    : {};
+  /*
+    KURUCU ROZETİ: yan sütunun okuduğu aynı satırlar, telefonda bir kez burada
+    okunup "Hakkında"ya veriliyor. Kimin göreceği RLS'te (aynı kulübün üyesi);
+    "Başkası gibi gör"de okunmuyor, sahibin gördüğü rozeti başkası görmeyebilir.
+  */
+  const [rozetler, setRozetler] = React.useState<{ kisi: string; adlar: string[] } | null>(null);
+  const kurucuRozetleri = rozetler?.kisi === profil.profilId ? rozetler.adlar : ROZET_YOK;
+  const rozetSorulacak = telefonda && Boolean(bakanId);
+  React.useEffect(() => {
+    if (!rozetSorulacak) return;
+    let iptal = false;
+    kurucuRozetleriGetir(profil.profilId)
+      .then((r) => !iptal && setRozetler({ kisi: profil.profilId, adlar: r.map((x) => x.sektorAdi).filter(Boolean) }))
+      .catch(() => undefined);
+    return () => {
+      iptal = true;
+    };
+  }, [rozetSorulacak, profil.profilId]);
+  const sekmeCapasi = React.useRef<HTMLDivElement>(null);
+  const sekmeSec = (id: 'liste' | 'medya' | 'hakkinda') => {
+    setSekme(id);
+    if (telefonda) cubugunAltinaKaydir(sekmeCapasi);
+  };
+
+  /* Telefonda kendi profilindeki satırla aynı boşluk. */
+  const sayacSinifi = telefonda ? SAYAC_SATIRI : duzen(OGRENCI_SAYAC_SATIRI, 'col-span-3 mt-3 flex flex-wrap items-center gap-x-5');
+  const sayacSatiri = (
+    <>
+      {sayacDurumu === 'yukleniyor' && (
+        <div aria-busy="true" className={sayacSinifi}>
+          <span aria-hidden className={SAYAC_OGESI}>
+            <span className="h-4 w-5 animate-pulse rounded bg-gray-100" />
+            <span className="h-4 w-14 animate-pulse rounded bg-gray-100" />
+          </span>
+          <span aria-hidden className={SAYAC_OGESI}>
+            <span className="h-4 w-5 animate-pulse rounded bg-gray-100" />
+            <span className="h-4 w-14 animate-pulse rounded bg-gray-100" />
+          </span>
+          <span aria-hidden className={SAYAC_OGESI}>
+            <span className="h-4 w-5 animate-pulse rounded bg-gray-100" />
+            <span className="h-4 w-14 animate-pulse rounded bg-gray-100" />
+          </span>
+        </div>
+      )}
+      {sayacDurumu === 'hazir' && sayaclar && (
+        <dl className={sayacSinifi}>
+          <Sayac etiket="paylaşım" deger={sayaclar.paylasim} />
+          <BaglantiSayaci deger={sayaclar.baglanti} sahibiMi={sahibiMi} onNavigate={onNavigate} />
+          <Sayac etiket="takip" deger={sayaclar.takip} />
+        </dl>
+      )}
+      {(sayacDurumu === 'hata' || (sayacDurumu === 'hazir' && !sayaclar)) && (
+        <p className={`${sayacSinifi} ${SAYAC_ETIKETI} min-h-11 text-sm`}>Sayaçlar şu anda alınamadı.</p>
+      )}
+    </>
+  );
+  const eylemHucreleri = (
+    <>
+      {mesajBekliyor ? (
+        <span aria-hidden className={`${YARIM_HUCRE} h-11 animate-pulse rounded-full bg-gray-100`} />
+      ) : (
+        onMesaj && mesaj?.etiket && <MesajHapi onMesaj={onMesaj} etiket={mesaj.etiket} />
+      )}
+      {bakanId && <BaglantiDugmesi bakanId={bakanId} hedefId={profil.profilId} bekle={mesajBekliyor} />}
+    </>
+  );
+  const engelMenusu = bakanId && (
+    <EngelMenusu
+      benId={bakanId}
+      hedefId={profil.profilId}
+      ad={baslik}
+      onEngellendi={() => onNavigate?.('/ayarlar/engellenenler')}
+    />
+  );
+  const bildirimSatiri = bildirim && (
+    <p role="status" className={`mt-3 text-sm font-semibold text-gray-700 ${duzen('', 'col-span-3')}`}>
+      {bildirim}
+    </p>
+  );
+  const sekmeler = (
+    <div role="tablist" aria-label="Profil içerikleri" className={telefonda ? 'flex' : 'flex border-b border-gray-200'}>
+      {(
+        [
+          { id: 'liste', etiket: 'Paylaşımlar' },
+          { id: 'medya', etiket: 'Medya' },
+          ...((bakanId || hakkindaIcerigi) && !sahibiMi ? [{ id: 'hakkinda', etiket: 'Hakkında' }] : []),
+        ] as const
+      ).map((t) => {
+        const secili = sekme === t.id;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={secili}
+            onClick={() => sekmeSec(t.id as 'liste' | 'medya' | 'hakkinda')}
+            className={`-mb-px inline-flex min-h-12 max-lg:min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
+              t.id === 'hakkinda' ? 'xl:hidden' : ''
+            } ${secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
+          >
+            {t.id === 'liste' ? (
+              <SquarePen aria-hidden className="h-5 w-5" />
+            ) : t.id === 'medya' ? (
+              telefonda ? <ImageIcon aria-hidden className="h-5 w-5" /> : <Images aria-hidden className="h-5 w-5" />
+            ) : (
+              <Info aria-hidden className="h-5 w-5" />
+            )}{' '}
+            {t.etiket}
+          </button>
+        );
+      })}
+    </div>
+  );
+  const telefonAdi = adAyri ? adYazimi(baslik) : baslik;
+
   return (
     /*
       ÖĞRENCİ PROFİLİ X WEB PROFİLİNİN KALIBINDA (kullanıcı kararı, 24
@@ -433,58 +578,93 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
       kimlik bandının `px-4`ünde.
     */
     <div className="space-y-0 sm:space-y-6">
+      {telefonda ? (
+        <header>
+          <ProfilTelefonBasligi
+            ad={telefonAdi}
+            tik={<ResmiTik resmiMi={profil.resmiMi} />}
+            avatar={
+              <ProfilFotografi
+                ad={baslik}
+                yol={profil.avatarYolu}
+                className="h-23 w-23 rounded-full text-3xl ring-4 ring-white"
+                buyutme={buyutme}
+              />
+            }
+            bantEylemi={
+              onPaylas && (
+                <button type="button" onClick={onPaylas} aria-label="Profili paylaş" className={BANT_DUGMESI}>
+                  <Share aria-hidden className="h-5 w-5" />
+                </button>
+              )
+            }
+            kurucuRozetleri={kurucuRozetleri}
+            kullaniciAdi={adAyri ? profil.kullaniciAdi : null}
+            biyografi={profil.biyografi}
+            okul={ogrenciKimligiGorunur ? gelenOkul : null}
+            okulYolu={`/kampusum/${profil.kullaniciAdi}`}
+            okulBekliyor={ogrenciKimligiGorunur && okulBekliyor}
+            bilgiler={[...(ogrenciKimligiGorunur ? [profil.bolumAdi, profil.sinifEtiketi] : []), profil.sehir]}
+            sayaclar={sayacSatiri}
+            eylemler={
+              bakanId && (
+                <div className="flex items-start gap-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap gap-2">{eylemHucreleri}</div>
+                  {engelMenusu}
+                </div>
+              )
+            }
+            onNavigate={onNavigate}
+          >
+            {bildirimSatiri}
+          </ProfilTelefonBasligi>
+          <ProfilYapiskanCubuk
+            ad={telefonAdi}
+            avatar={<ProfilFotografi ad={baslik} yol={profil.avatarYolu} className="h-9 w-9 shrink-0 rounded-full text-xs" />}
+            sekmeler={sekmeler}
+            capa={sekmeCapasi}
+            /*
+              Yalnız "Mesaj": bağlantı düğmesi kendi durumunu sunucudan okuyor,
+              ikinci bir örneği aynı iki sorguyu tekrar atardı.
+            */
+            eylem={
+              onMesaj &&
+              !mesajBekliyor &&
+              mesaj?.etiket && (
+                <button type="button" onClick={onMesaj} className={CUBUK_DUGMESI}>
+                  <MessageCircle aria-hidden className="h-4 w-4" /> Mesaj
+                </button>
+              )
+            }
+          />
+        </header>
+      ) : (
       <header className="border-gray-200 bg-white sm:rounded-2xl sm:border">
         {/*
-          KAPAK BANDI — başlığın en üstünde, 3:1 (lg'de 5:1; oran kararı
-          `KapakFotografi` içinde). Sahipte de ziyaretçide de aynı bant:
-          okuma kapısı avatarınkiyle aynı fonksiyon (20261105010000). Kapak
-          yoksa ya da inemediyse nötr bant; sahte görsel yok.
-
-          `sm:rounded-t-[15px]`: başlığın köşesi 16, kenarı 1 piksel.
-          Başlığa `overflow-hidden` verilmedi — dişli menüsü başlığın
-          içinden açılıyor ve kesilirdi.
+          KAPAK YOK (29 Aralık 2026, kullanıcı kararı); marka bandı yalnız
+          telefon başlığında (`ProfilTelefonBasligi`).
         */}
-        {/* Kapak yoksa bant yok; varsa telefonda 112 px (/cv kartıyla aynı kural, 25 Eylül 2026). */}
-        {profil.kapakFotografiYolu && (
-          <KapakFotografi
-            ad={baslik}
-            yol={profil.kapakFotografiYolu}
-            className="h-28 w-full sm:h-auto sm:rounded-t-[15px]"
-          />
-        )}
-
         {/* ------------------------------------------- kimlik bandı */}
-        {/* Kapak yokken kimlik bandının üst boşluğu (avatar binmediği için). */}
-        {!profil.kapakFotografiYolu && <div aria-hidden className="h-3 sm:h-4 lg:h-6" />}
+        <div aria-hidden className="h-3 sm:h-4 lg:h-6" />
         <div className={duzen(OGRENCI_KIMLIK_BANDI, 'grid grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_1fr] gap-x-5 px-6 pb-5')}>
           <div className={duzen(OGRENCI_KIMLIK_IZGARASI, 'contents')}>
           <div className={duzen(OGRENCI_AVATAR_SATIRI, 'contents')}>
             {/*
-              FOTOĞRAF KAPAĞA YARI YARIYA BİNİYOR (`AVATAR_BINMESI`: 40 / 56
-              / 72). `relative` kap kapağın ÜSTÜNDE çizdiriyor. Halka
-              `ring-4 ring-white`: X'teki beyaz ayraç.
-
               BÜYÜTME (kullanıcı isteği, 17 Eylül 2026): dokununca tam ekran
               görüntüleyici. Kalem `sahibiMi` kapısının arkasında:
               ziyaretçide prop hiç gitmiyor, DOM'a girmiyor.
             */}
             <div
               className={duzen(
-                profil.kapakFotografiYolu ? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start',
-                `relative row-span-2 self-start ${profil.kapakFotografiYolu ? '-mt-14' : ''}`,
+                'relative shrink-0 self-start',
+                'relative row-span-2 self-start',
               )}
             >
               <ProfilFotografi
                 ad={baslik}
                 yol={profil.avatarYolu}
-                className={`${duzen(OGRENCI_AVATAR_OLCUSU, 'h-35 w-35 rounded-full text-4xl')} shrink-0 ${
-                  profil.kapakFotografiYolu ? 'ring-4 ring-white' : ''
-                }`}
-                buyutme={{
-                  onPaylas,
-                  kullaniciAdi: profil.yayindaMi ? profil.kullaniciAdi : null,
-                  onFotografDegistir: sahibiMi ? onFotografDegistir : undefined,
-                }}
+                className={`${duzen(OGRENCI_AVATAR_OLCUSU, 'h-35 w-35 rounded-full text-4xl')} shrink-0`}
+                buyutme={buyutme}
               />
             </div>
 
@@ -512,7 +692,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
               CSS ile gizleme yok: sahibe özel her düğme `sahibiMi`
               koşulunun İÇİNDE; ziyaretçide DOM'a girmiyor.
             */}
-            <div className={duzen(OGRENCI_HAP_SIRASI, `col-start-3 row-start-1 self-start ${profil.kapakFotografiYolu ? 'pt-3' : ''}`)}>
+            <div className={duzen(OGRENCI_HAP_SIRASI, 'col-start-3 row-start-1 self-start')}>
               {sahibiMi && onPaylas && onGorunurluk && (
                 <ProfilAyarMenusu
                   onPaylas={onPaylas}
@@ -554,7 +734,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             dar ekranda alt satıra iniyor, kırpılmıyor. Tik kardeş düğüm ve
             `shrink-0` (ResmiTik): ad sarsa da yerinde duruyor.
           */}
-          <div className={duzen(OGRENCI_AD_BLOGU, `col-start-2 row-start-1 min-w-0 ${profil.kapakFotografiYolu ? 'pt-3' : ''}`)}>
+          <div className={duzen(OGRENCI_AD_BLOGU, 'col-start-2 row-start-1 min-w-0')}>
           <div className={`flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 ${duzen('lg:mt-3', '')}`}>
             <h1 className={OGRENCI_AD}>
               {baslik}
@@ -687,32 +867,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             sayılar, alınamadığında cümle — sıfır uydurulmuyor. Üçü de aynı
             `min-h-11` yükseklikte, sayı gelince altı zıplamıyor.
           */}
-          {sayacDurumu === 'yukleniyor' && (
-            <div aria-busy="true" className={duzen(OGRENCI_SAYAC_SATIRI, 'col-span-3 mt-3 flex flex-wrap items-center gap-x-5')}>
-              <span aria-hidden className={SAYAC_OGESI}>
-                <span className="h-4 w-5 animate-pulse rounded bg-gray-100" />
-                <span className="h-4 w-14 animate-pulse rounded bg-gray-100" />
-              </span>
-              <span aria-hidden className={SAYAC_OGESI}>
-                <span className="h-4 w-5 animate-pulse rounded bg-gray-100" />
-                <span className="h-4 w-14 animate-pulse rounded bg-gray-100" />
-              </span>
-              <span aria-hidden className={SAYAC_OGESI}>
-                <span className="h-4 w-5 animate-pulse rounded bg-gray-100" />
-                <span className="h-4 w-14 animate-pulse rounded bg-gray-100" />
-              </span>
-            </div>
-          )}
-          {sayacDurumu === 'hazir' && sayaclar && (
-            <dl className={duzen(OGRENCI_SAYAC_SATIRI, 'col-span-3 mt-3 flex flex-wrap items-center gap-x-5')}>
-              <Sayac etiket="paylaşım" deger={sayaclar.paylasim} />
-              <BaglantiSayaci deger={sayaclar.baglanti} sahibiMi={sahibiMi} onNavigate={onNavigate} />
-              <Sayac etiket="takip" deger={sayaclar.takip} />
-            </dl>
-          )}
-          {(sayacDurumu === 'hata' || (sayacDurumu === 'hazir' && !sayaclar)) && (
-            <p className={`${duzen(OGRENCI_SAYAC_SATIRI, 'col-span-3 mt-3 flex flex-wrap items-center gap-x-5')} ${SAYAC_ETIKETI} min-h-11 text-sm`}>Sayaçlar şu anda alınamadı.</p>
-          )}
+          {sayacSatiri}
 
           {/*
             ZİYARETÇİ EYLEM SATIRI — X mobil kalıbı (kullanıcı ekran
@@ -736,20 +891,10 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
           {!sahibiMi && bakanId && (
             <div className={`flex items-start gap-2 ${duzen('', 'col-span-3')}`}>
               <div className={`${ZIYARETCI_EYLEMLERI} min-w-0 flex-1`}>
-                {mesajBekliyor ? (
-                  <span aria-hidden className={`${YARIM_HUCRE} h-11 animate-pulse rounded-full bg-gray-100`} />
-                ) : (
-                  onMesaj && mesaj?.etiket && <MesajHapi onMesaj={onMesaj} etiket={mesaj.etiket} />
-                )}
-                <BaglantiDugmesi bakanId={bakanId} hedefId={profil.profilId} bekle={mesajBekliyor} />
+                {eylemHucreleri}
               </div>
               <div className="mt-3 shrink-0">
-                <EngelMenusu
-                  benId={bakanId}
-                  hedefId={profil.profilId}
-                  ad={baslik}
-                  onEngellendi={() => onNavigate?.('/ayarlar/engellenenler')}
-                />
+                {engelMenusu}
               </div>
             </div>
           )}
@@ -765,13 +910,10 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
               Profil fotoğrafın kaldırılamadı; fotoğrafın duruyor. Yeniden deneyebilirsin.
             </p>
           )}
-          {bildirim && (
-            <p role="status" className={`mt-3 text-sm font-semibold text-gray-700 ${duzen('', 'col-span-3')}`}>
-              {bildirim}
-            </p>
-          )}
+          {bildirimSatiri}
         </div>
       </header>
+      )}
 
       {kampusPaneli}
 
@@ -783,41 +925,12 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
       <section aria-labelledby="ziyaretci-paylasimlar" className="min-w-0 space-y-4 max-sm:pt-1 max-lg:space-y-2.5">
         {/* 20 Aralık 2026: kendi profilindeki gibi "Paylaşımlar" (kartlar) / "Medya" (ızgara). */}
         <h2 id="ziyaretci-paylasimlar" className="sr-only">Paylaşımlar</h2>
-        <div role="tablist" aria-label="Profil içerikleri" className="flex border-b border-gray-200 max-sm:mx-4">
-          {(
-            [
-              { id: 'liste', etiket: 'Paylaşımlar' },
-              { id: 'medya', etiket: 'Medya' },
-              ...((bakanId || hakkindaIcerigi) && !sahibiMi ? [{ id: 'hakkinda', etiket: 'Hakkında' }] : []),
-            ] as const
-          ).map((t) => {
-            const secili = sekme === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={secili}
-                onClick={() => setSekme(t.id as 'liste' | 'medya' | 'hakkinda')}
-                className={`-mb-px inline-flex min-h-12 max-lg:min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
-                  t.id === 'hakkinda' ? 'xl:hidden' : ''
-                } ${secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
-              >
-                {t.id === 'liste' ? (
-                  <SquarePen aria-hidden className="h-5 w-5" />
-                ) : t.id === 'medya' ? (
-                  <Images aria-hidden className="h-5 w-5" />
-                ) : (
-                  <Info aria-hidden className="h-5 w-5" />
-                )}{' '}
-                {t.etiket}
-              </button>
-            );
-          })}
-        </div>
+        {telefonda ? <div ref={sekmeCapasi} className="mx-4 border-b border-gray-200">{sekmeler}</div> : sekmeler}
         {sekme === 'hakkinda' && (bakanId || hakkindaIcerigi) && (
-          <div className="space-y-4 px-4 sm:px-0 xl:hidden">
-            {hakkindaIcerigi ?? <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} yetenekler={yetenekler} />}
+          <div className="space-y-4 px-4 max-sm:pb-4 sm:px-0 xl:hidden">
+            {hakkindaIcerigi?.(hakkindaEki) ?? (
+              <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} yetenekler={yetenekler} hakkindaEki={hakkindaEki} kurucuAdlari={telefonda ? kurucuRozetleri : undefined} />
+            )}
           </div>
         )}
         {/*

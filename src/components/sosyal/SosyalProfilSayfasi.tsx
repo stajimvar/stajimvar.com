@@ -9,7 +9,7 @@ import { Image as ImageIcon, Info, SquarePen } from 'lucide-react';
 import { ProfilHakkindaIcerigi, ProfilSayfaSonu } from './ProfilYanParcalari';
 import { adYazimi } from '../../lib/ad';
 import { SM_SORGUSU, useGenisEkran } from './useGenisEkran';
-import { ProfilYapiskanCubuk } from './ProfilYapiskanCubuk';
+import { CUBUK_DUGMESI, ProfilYapiskanCubuk, cubugunAltinaKaydir } from './ProfilYapiskanCubuk';
 import { TamEkranKatman } from './TamEkranKatman';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
@@ -27,7 +27,6 @@ import {
   paylasimiAlanaAc,
   paylasimlariGetir,
   profilFotografiKaldir,
-  profilKapagiKaldir,
   profilVitriniGetir,
   sosyalKullaniciAdiCoz,
   sosyalOkullariniGetir,
@@ -51,8 +50,7 @@ import type { ProfilAyarMenusuProps } from './ProfilAyarMenusu';
 import { FotografKimligi } from '../profil/FotografKimligi';
 import { ProfilFotografi } from './ProfilFotografi';
 import { ProfilFotografiYukleme } from './ProfilFotografiYukleme';
-import { KapakFotografi } from './KapakFotografi';
-import { KapakFotografiYukleme } from './KapakFotografiYukleme';
+import { ProfilTelefonIskeleti } from '../ProfilTelefonBasligi';
 import { SahipListesi } from './SahipListesi';
 import { SosyalProfilDuzenleme } from './SosyalProfilDuzenleme';
 import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
@@ -136,8 +134,6 @@ type Gorunum =
   | 'profil'
   | 'paylasimOlustur'
   | 'fotograf'
-  /* Kapak yükleme — fotoğraf ekranının kardeşi, aynı katmanda açılıyor. */
-  | 'kapak'
   /*
     Bölüm/alan talebi AYRI bir görünüm, formun içinde bir blok değil:
     `BolumTalebi` kendi `<form>`unu taşıyor ve düzenleme bölümünün formu
@@ -206,13 +202,13 @@ interface SayfaProps {
   /**
    * DÜZENLEME KİPİNİN HANGİ PARÇASI (6 Ekim 2026, sade "Profilini düzenle")
    *
-   *   'tumu'     fotoğraf + kapak + sosyal alanlar (önceki davranış)
+   *   'tumu'     fotoğraf + sosyal alanlar (önceki davranış)
    *   'fotograf' yalnız üstteki fotoğraf kartı: fotoğraf, ad, "Fotoğrafı
    *              değiştir"; yükleme ekranı aynı kartın yerinde açılıyor
-   *   'sosyal'   kapak + kullanıcı adı, görünen ad, biyografi — fotoğraf YOK
+   *   'sosyal'   kullanıcı adı, görünen ad, biyografi — fotoğraf YOK
    *
-   * Fotoğraf sayfada yalnız BİR KEZ düzenleniyor (üstteki kart); kapak ve
-   * sosyal alanlar kendi "Sosyal profil" satırında, her bölümün altında
+   * Fotoğraf sayfada yalnız BİR KEZ düzenleniyor (üstteki kart); sosyal alanlar
+   * kendi "Sosyal profil" satırında, her bölümün altında
    * tekrarlanmıyor. İki parça aynı sahiplik ve yükleme dallarından geçiyor.
    */
   duzenlemeParcasi?: 'tumu' | 'fotograf' | 'sosyal';
@@ -315,24 +311,11 @@ export interface PortfolyoSatiri {
   /** Kişi önerileri mesleki alanı bölümden buluyor. */
   bolumId: string | null;
   /*
-    KAPAK, BİYOGRAFİ VE KATILMA TARİHİ — AYNI NESNEDE
-
-    `/cv`nin kimlik kartı üçünü de çiziyor ve üçü de bu panelin
-    zaten okuduğu satırda. Ayrı bir `onKapakYolu` kanalı açılmadı:
-    avatar yolu (`onAvatarYolu`) App'e çıkıyor çünkü üst çubuk da onu
-    çiziyor; bu üçünü kartın dışında çizen yer yok, App'e bir state daha
-    eklemek yalnız taşıma yükü olurdu. Nesne `undefined`ken kart kapak
-    iskeleti çiziyor; `null` (satır gelmedi) iken nötr bant.
-
-    Düzenlemede yeni kapak yüklenince bu nesne o an güncellenmiyor —
-    düzenleme kipinde panel bu effect'i çalıştırmıyor. Gerek de yok:
-    `/cv` düzenlemeden dönerken portfolyo panelini yeniden kuruyor ve
-    satır sunucudan tazeleniyor.
+    BİYOGRAFİ VE KATILMA TARİHİ — AYNI NESNEDE: `/cv`nin kimlik kartı ikisini
+    de çiziyor ve ikisi de bu panelin zaten okuduğu satırda.
   */
   /** `social_profiles.biyografi`; boşsa kart paragrafı çizmiyor. */
   biyografi: string | null;
-  /** `social_profiles.kapak_path` — adres değil YOL; `KapakFotografi` indiriyor. */
-  kapakFotografiYolu: string | null;
   /** `social_profiles.created_at` (ISO); null ise katılma satırı yok. */
   katilmaAni: string | null;
   /** Resmî ya da şirket hesabı değil; şirket izni ayarı yalnız öğrencide. */
@@ -343,8 +326,6 @@ export interface PortfolyoSatiri {
   onYeteneklerKaydet: (yetenekler: string[]) => Promise<void>;
   sayaclar: SosyalSayaclar | null;
   sayacDurumu: 'yukleniyor' | 'hazir' | 'hata';
-  /** Kapak yükleme ekranını açar; telefon başlığındaki düğme (29 Aralık 2026). */
-  onKapakDegistir: () => void;
   /** Yalnız iki sunucu önkoşulu sağlanınca var; yoksa kart düğme çizmiyor. */
   onPaylasimOlustur?: () => void;
   /**
@@ -399,6 +380,8 @@ const GERI_SATIRI = `inline-flex min-h-11 cursor-pointer items-center gap-1.5 te
  * ekranları form sayfası ve varsayılan boşlukları koruyor.
  */
 const PROFIL_KABUGU = { mobilKenarsiz: true, ustBosluk: 'pt-0 sm:pt-8' } as const;
+/* Telefonda sayfa sonu kendi profilindeki gibi alt bilgiye bitişik; menü payını alt bilgi bırakıyor. */
+const ZIYARETCI_ALT_BOSLUGU = 'pb-0 sm:pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-10';
 const IKINCIL = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-sm font-bold text-gray-800 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
 /**
@@ -624,21 +607,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     'bekliyor' | 'gonderiliyor' | 'hata'
   >('bekliyor');
 
-  /* Kapak kaldırma — fotoğrafınkinden AYRI: biri beklerken öteki kilitlenmesin. */
-  const [kapakKaldirmaDurumu, setKapakKaldirmaDurumu] = React.useState<
-    'bekliyor' | 'gonderiliyor' | 'hata'
-  >('bekliyor');
-
   const [gorunum, setGorunum] = React.useState<Gorunum>('profil');
   const [bildirim, setBildirim] = React.useState<string | null>(null);
-  /*
-    Kapağın bildirimi AYRI bir durum: ortak `bildirim` "Profil
-    fotoğrafın" bölümünün içinde çiziliyor. Kapak cümlesi orada
-    görünseydi, kullanıcı kapağı değiştirip onayı başka bir bölümün
-    altında okurdu; iki bölümde birden çizilseydi aynı cümle iki kez
-    duyurulurdu.
-  */
-  const [kapakBildirimi, setKapakBildirimi] = React.useState<string | null>(null);
 
   /*
     BÖLÜM TALEBİNİN GİRİŞİ ARTIK DÜZENLEME EKRANINDA
@@ -1212,28 +1182,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     }
   };
 
-  /**
-   * Kapak fotoğrafını kaldır — `kapak_path` → null.
-   *
-   * `fotografiKaldir`ın birebir kalıbı ve aynı gerekçeyle: sıra
-   * (önce satır, sonra dosya) `profilKapagiKaldir` içinde; yerel satır
-   * ANCAK sunucu kabul ettikten sonra null'a çekiliyor. Hata dalında
-   * kapak ekranda duruyor ve cümle de bunu söylüyor.
-   */
-  const kapagiKaldir = async () => {
-    if (!kullaniciId || kapakKaldirmaDurumu === 'gonderiliyor') return;
-    setKapakKaldirmaDurumu('gonderiliyor');
-    try {
-      await profilKapagiKaldir(kullaniciId);
-      setProfil((onceki) => (onceki ? { ...onceki, kapakFotografiYolu: null } : onceki));
-      setKapakKaldirmaDurumu('bekliyor');
-      setKapakBildirimi('Kapak fotoğrafın kaldırıldı.');
-      window.setTimeout(() => setKapakBildirimi(null), 2500);
-    } catch {
-      setKapakKaldirmaDurumu('hata');
-    }
-  };
-
   /*
     EYLEMLERİN KİMLİĞİ SABİT, İÇERİĞİ GÜNCEL
 
@@ -1253,7 +1201,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const sabitEylemler = React.useMemo(
     () => ({
       paylasimOlustur: () => setGorunum('paylasimOlustur'),
-      kapakDegistir: () => setGorunum('kapak'),
       profilBaglantisiPaylas: () => {
         void guncel.current.paylas();
       },
@@ -1302,14 +1249,12 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       sektorId: profil?.sektorId ?? null,
       bolumId: profil?.bolumId ?? null,
       biyografi: profil?.biyografi ?? null,
-      kapakFotografiYolu: profil?.kapakFotografiYolu ?? null,
       katilmaAni: profil?.katilmaAni ?? null,
       ogrenciMi: Boolean(profil && !profil.resmiMi && !profil.sirketId),
       yetenekler: gosterilenVitrin?.yetenekler ?? null,
       onYeteneklerKaydet: sabitEylemler.yetenekleriKaydet,
       sayaclar,
       sayacDurumu,
-      onKapakDegistir: sabitEylemler.kapakDegistir,
       onPaylasimOlustur: yayindaMi && alaniVarMi ? sabitEylemler.paylasimOlustur : undefined,
       onNavigate: sabitEylemler.navigate,
       menu: {
@@ -1332,7 +1277,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     profil?.profilId,
     profil?.sektorId,
     profil?.biyografi,
-    profil?.kapakFotografiYolu,
     profil?.katilmaAni,
     profil?.resmiMi,
     profil?.sirketId,
@@ -1420,16 +1364,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     ÜSTÜNE açıldığı için satırı alıyor: oradan dönülecek yer sayfa
     değil, bir üstteki form.
   */
-  const kapakKaydedildi = (yeniYol: string) => {
-    /* Yerel satır ancak sunucu `kapak_path`i yazdıktan sonra. */
-    setProfil((onceki) => (onceki ? { ...onceki, kapakFotografiYolu: yeniYol } : onceki));
-    /* Eski kaldırma hatası artık başka bir kapağı anlatırdı; siliniyor. */
-    setKapakKaldirmaDurumu('bekliyor');
-    setGorunum('profil');
-    setKapakBildirimi('Kapak fotoğrafın güncellendi.');
-    window.setTimeout(() => setKapakBildirimi(null), 2500);
-  };
-
   const kabuk = (icerik: React.ReactNode, onBack?: () => void) =>
     gomulu ? (
       /*
@@ -1514,12 +1448,10 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     hatta gelip gelmeyeceği burada bilinmiyor: iskelet her ad için aynı.
   */
   const ziyaretciIskeleti = () => (
-    <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} {...PROFIL_KABUGU}>
+    <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} {...PROFIL_KABUGU} altBosluk={ZIYARETCI_ALT_BOSLUGU}>
       <ProfilSayfaDuzeni solSutun={bakaninSolSutunu ?? <SutunYerTutucu />} yanSutun={<SutunYerTutucu />} yukleniyor>
-        {/* Telefonda kap kenarsız; iskelet kartları kenara yapışmasın. */}
-        <div className="max-sm:px-4 max-sm:pt-6">
-          <ProfilIskeleti />
-        </div>
+        {/* Telefonda gelecek başlığın yeri: bant ve avatar ilk çizimden ayrılı. */}
+        {telefonda ? <ProfilTelefonIskeleti /> : <ProfilIskeleti />}
       </ProfilSayfaDuzeni>
     </SayfaKabugu>
   );
@@ -1703,7 +1635,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           sütunun sıkışmasını önlüyor; `PROFIL_KABUGU` telefonda yan
           boşluğu kaldırıp üst bloğu ekranın kenarına yaslıyor.
         */
-        <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} {...PROFIL_KABUGU}>
+        <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} {...PROFIL_KABUGU} altBosluk={ZIYARETCI_ALT_BOSLUGU}>
           {/*
             BAŞKASININ PROFİLİNDE BAKANIN KAMPÜSÜ YOK (8 Aralık 2026, kullanıcı
             kararı): sol sütundaki "Üniversiten" paneli bakanın kendi okulunu
@@ -1915,24 +1847,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     }
 
     /*
-      KAPAK YÜKLEME — fotoğraf ekranıyla aynı katman, aynı geri satırı.
-      Tek giriş düzenleme ekranındaki "Kapak fotoğrafın" bölümü; dişli
-      menüsünde ya da görüntüleyicide ikinci bir kapı yok.
-    */
-    if (gorunum === 'kapak') {
-      return kabuk(
-        <KapakFotografiYukleme
-          kullaniciId={kullaniciId}
-          ad={profil!.gorunenAd ?? `@${profil!.kullaniciAdi}`}
-          mevcutYol={profil!.kapakFotografiYolu}
-          onVazgec={() => setGorunum('profil')}
-          onKaydedildi={kapakKaydedildi}
-        />,
-        () => setGorunum('profil'),
-      );
-    }
-
-    /*
       BÖLÜM / ALAN TALEBİ — FORMUN ÜSTÜNDE, KENDİ KATMANINDA
 
       Formun içine gömülemezdi: `BolumTalebi` kendi `<form>`unu taşıyor ve
@@ -2088,57 +2002,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         </section>
         )}
 
-        {/*
-          KAPAK FOTOĞRAFIN — "Profil fotoğrafın" bölümünün kalıbı
-
-          Aynı sıra: önizleme, "ekle/değiştir", yalnız `kapak_path` varken
-          "kaldır", hata ve bildirim bloğun içinde. Önizleme gerçek kapak
-          (`KapakFotografi`); kapak yoksa nötr bant ve yanındaki düğme
-          "Kapak ekle" diyor — yer tutucu bir görsel çizilmiyor.
-
-          Önizleme dar (`w-40`, 160×53): bu blok yalnız neyin kayıtlı
-          olduğunu hatırlatıyor, kırpma ve büyük önizleme yükleme
-          ekranında.
-        */}
-        <section aria-labelledby="sosyal-kapak-basligi" className={`${KART} space-y-3`}>
-          <h2 id="sosyal-kapak-basligi" className="text-base font-extrabold tracking-tight text-gray-900">
-            Kapak fotoğrafın
-          </h2>
-          <div className="flex flex-wrap items-center gap-3">
-            <KapakFotografi
-              ad={profil!.gorunenAd ?? `@${profil!.kullaniciAdi}`}
-              yol={profil!.kapakFotografiYolu}
-              className="w-40 shrink-0 rounded-lg"
-            />
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setGorunum('kapak')} className={IKINCIL}>
-                {profil!.kapakFotografiYolu ? 'Kapağı değiştir' : 'Kapak ekle'}
-              </button>
-              {/* Olmayan bir dosyayı silen düğme çizilmiyor — fotoğraftaki kuralın aynısı. */}
-              {profil!.kapakFotografiYolu && (
-                <button
-                  type="button"
-                  onClick={kapagiKaldir}
-                  disabled={kapakKaldirmaDurumu === 'gonderiliyor'}
-                  className={`${IKINCIL} disabled:opacity-40`}
-                >
-                  {kapakKaldirmaDurumu === 'gonderiliyor' ? 'Kaldırılıyor…' : 'Kapağı kaldır'}
-                </button>
-              )}
-            </div>
-          </div>
-          {kapakKaldirmaDurumu === 'hata' && (
-            <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">
-              Kapak fotoğrafın kaldırılamadı; kapağın duruyor. Yeniden deneyebilirsin.
-            </p>
-          )}
-          {kapakBildirimi && (
-            <p role="status" className="text-sm font-semibold text-gray-700">
-              {kapakBildirimi}
-            </p>
-          )}
-        </section>
-
         <SosyalProfilDuzenleme
           kullaniciId={kullaniciId}
           profil={profil as SosyalProfil}
@@ -2277,20 +2140,9 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       className="h-11 w-11 shrink-0 rounded-full text-sm"
     />
   );
-  /*
-    Yapışkan çubuktan sekme değişince içerik çubuğun hemen altından başlıyor.
-    Yukarı kayınca site başlığı da geri geliyor; hesap onun boyunu katıyor.
-  */
   const sekmeSec = (id: 'liste' | 'medya' | 'hakkinda') => {
     setProfilSekmesi(id);
-    const kok = document.documentElement;
-    if (!telefonda || !kok.style.getPropertyValue('--site-basligi')) return;
-    window.requestAnimationFrame(() => {
-      const capa = sekmeCapasi.current?.getBoundingClientRect();
-      const cubuk = document.querySelector('[data-profil-cubugu] [role="tablist"]')?.parentElement?.offsetTop ?? 0;
-      const baslik = parseFloat(kok.style.getPropertyValue('--site-basligi-boyu')) || 0;
-      if (capa) window.scrollTo(0, window.scrollY + capa.top - cubuk - baslik + 1);
-    });
+    if (telefonda) cubugunAltinaKaydir(sekmeCapasi);
   };
   /*
     YAPIŞKAN ÇUBUKTAKİ "+ PAYLAŞ" YAZI KUTUSUNU AÇIYOR (29 Aralık 2026,
@@ -2428,13 +2280,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         </p>
       )}
 
-      {/* Kapak telefonda bu ekrandan da değişiyor; düzenleme ekranı kendi satırında yazıyor. */}
-      {kapakBildirimi && (
-        <p role="status" className="text-sm font-semibold text-gray-700">
-          {kapakBildirimi}
-        </p>
-      )}
-
       {profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir' && (
         <div className="-mx-4 sm:mx-0">
           <ProfilPaylasimListesi
@@ -2478,19 +2323,12 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           }
           sekmeler={sekmeler}
           capa={sekmeCapasi}
-          onPaylas={yaziKutusunuAc}
+          eylem={
+            <button type="button" onClick={yaziKutusunuAc} className={CUBUK_DUGMESI}>
+              <Plus aria-hidden className="h-4 w-4" /> Paylaş
+            </button>
+          }
         />
-      )}
-      {telefonda && gorunum === 'kapak' && (
-        <TamEkranKatman ad="Kapak fotoğrafı" onKapat={() => setGorunum('profil')}>
-          <KapakFotografiYukleme
-            kullaniciId={kullaniciId}
-            ad={profil!.gorunenAd ?? `@${profil!.kullaniciAdi}`}
-            mevcutYol={profil!.kapakFotografiYolu}
-            onVazgec={() => setGorunum('profil')}
-            onKaydedildi={kapakKaydedildi}
-          />
-        </TamEkranKatman>
       )}
       {telefonda && gorunum === 'paylasimOlustur' && (
         <TamEkranKatman ad="Paylaşım oluştur" kilitli={besteciMesgul} onKapat={() => setGorunum('profil')}>

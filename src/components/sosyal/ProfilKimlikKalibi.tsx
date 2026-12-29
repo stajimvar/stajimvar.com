@@ -113,8 +113,6 @@ export const OGRENCI_KIMLIK_BANDI = `${KIMLIK_BANDI} max-sm:pb-1`;
 export const OGRENCI_KIMLIK_IZGARASI = 'max-lg:grid max-lg:grid-cols-[auto_minmax(0,1fr)_auto] max-lg:gap-x-3';
 export const OGRENCI_AVATAR_SATIRI = `${AVATAR_SATIRI} max-lg:contents`;
 export const OGRENCI_AVATAR_OLCUSU = 'h-18 w-18 rounded-full text-2xl lg:h-36 lg:w-36 lg:text-4xl';
-/* Kapak varken dairenin yarısı banda biniyor: 36 / 72 piksel. */
-export const OGRENCI_AVATAR_BINMESI = 'relative shrink-0 self-start -mt-9 lg:-mt-18';
 export const OGRENCI_HAP_SIRASI = `${HAP_SIRASI} max-lg:col-start-3 max-lg:row-start-1 max-lg:self-start max-lg:pt-0`;
 export const OGRENCI_AD_BLOGU = 'min-w-0 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center';
 export const OGRENCI_AD = 'min-w-0 max-w-full break-words text-lg font-extrabold leading-tight tracking-tight text-gray-900 lg:text-2xl';
@@ -214,6 +212,13 @@ export const PaylasIkonDugmesi: React.FC<{ onPaylas: () => void }> = ({ onPaylas
 export const MesajHapi: React.FC<{ onMesaj: () => void; etiket?: string }> = ({ onMesaj, etiket = 'Mesaj' }) => (
   <button type="button" onClick={onMesaj} className={`${HAP} ${YARIM_HUCRE} max-lg:px-2.5 max-lg:leading-tight`}>
     <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />
-    {etiket}
+    {etiket === 'Mesaj isteği gönder' ? (
+      /* Telefonda iki satıra kırılıp yandaki düğmeden ayrışıyordu; adı ekran okuyucuda tam. */
+      <span className="relative">
+        Mesaj isteği<span className="max-sm:sr-only"> gönder</span>
+      </span>
+    ) : (
+      etiket
+    )}
   </button>
 );

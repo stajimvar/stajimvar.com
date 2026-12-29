@@ -112,7 +112,7 @@ interface Props {
   fotografVar?: boolean;
   /** Fotoğraf yüklemeyi açar (tamamlanma kartındaki "profil fotoğrafı ekle"). */
   onFotografEkle?: () => void;
-  /** Sosyal profil satırının içeriği: kapak, kullanıcı adı, görünen ad, biyografi. */
+  /** Sosyal profil satırının içeriği: kullanıcı adı, görünen ad, biyografi. */
   sosyalProfilDuzenleme?: React.ReactNode;
   /** "Profilimden CV oluştur": profildeki bilgilerle yazdırılabilir CV. */
   onCvOlustur?: () => void;
@@ -144,7 +144,7 @@ const BOLUM_BILGISI: Record<Bolum, { baslik: string; aciklama: string; ikon: Rea
   baglanti: { baslik: 'Bağlantılar', aciklama: 'İsteğe bağlı. Boş bağlantı CV’de görünmez.', ikon: <Link2 /> },
   tercih: { baslik: 'Tercihler', aciklama: 'Hedef pozisyon ve şehir; eşleşmeler buna göre.', ikon: <Target /> },
   rozet: { baslik: 'Testler', aciklama: 'İstersen kısa testlerle yeteneğini doğrula.', ikon: <BadgeCheck /> },
-  sosyal: { baslik: 'Sosyal Profil', aciklama: 'Kullanıcı adı, görünen ad, biyografi ve kapak.', ikon: <AtSign /> },
+  sosyal: { baslik: 'Sosyal Profil', aciklama: 'Kullanıcı adı, görünen ad ve biyografi.', ikon: <AtSign /> },
 };
 const BOLUMLER = Object.keys(BOLUM_BILGISI) as Bolum[];
 
@@ -489,7 +489,7 @@ export const ProfilDuzenleme: React.FC<Props> = ({
     rozet: student.earnedBadges?.length
       ? `${student.earnedBadges.length} rozet kazandın`
       : 'Kısa testlerle yeteneğini doğrula',
-    sosyal: 'Kullanıcı adı, biyografi ve kapak',
+    sosyal: 'Kullanıcı adı ve biyografi',
   };
   /* İçeriği verilmeyen bölüm menüde de yok. */
   const menuBolumleri = BOLUMLER.filter(

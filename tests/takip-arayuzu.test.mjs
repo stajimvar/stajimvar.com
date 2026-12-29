@@ -150,7 +150,7 @@ test('öğrenci profili: "takip" sayacı sahipte ve ziyaretçide, üç eşit sü
     şey buydu.
   */
   /* 24 Eylül 2026: satır içi sayaç (X kalıbı); ızgara ve çizgi kalktı, ayraçsızlık duruyor. */
-  assert.match(OGRENCI_GORUNUM, /<dl className=\{OGRENCI_SAYAC_SATIRI\}>/);
+  assert.match(OGRENCI_GORUNUM, /<dl className=\{sayacSinifi\}>/);
   /*
     DÖRDÜNCÜ SAYAÇ HÂLÂ YOK: `sosyal_sayaclar` `takipci` de veriyor ama
     hedefi şirket olmayan bir profilde o sayı hep sıfır olurdu. Şirket

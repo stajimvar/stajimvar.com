@@ -721,7 +721,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
 
   if (disaridan) {
     return (
-      <div className="w-full pb-16">
+      <div className="w-full pb-16 max-sm:-mb-8 max-sm:pb-0">
         <DisaridanProfil
           kullaniciId={student.id}
           onKapat={disaridanKapat}

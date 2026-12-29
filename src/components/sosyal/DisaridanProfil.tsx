@@ -16,6 +16,7 @@ import { profilinMeslekiAlani } from '../../lib/queries/mesleki-alan';
 import { useSirketIzni } from '../../lib/useSirketIzni';
 import { disaridanGorunenler } from '../../lib/disaridan-gorunum.mjs';
 import { ProfilHakkinda } from './ProfilYanParcalari';
+import type { HakkindaEki } from './ZiyaretciYanSutun';
 import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
 import { ProfilSayfaDuzeni } from './ProfilSayfaDuzeni';
 import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
@@ -204,8 +205,10 @@ export const DisaridanProfil: React.FC<{
   );
 
   const yetenekler = veri?.vitrin?.yetenekler ?? [];
-  const hakkinda = veri && (
+  const hakkinda = (ek: HakkindaEki = {}) => veri && (
     <ProfilHakkinda
+      katilma={ek.katilma}
+      ekSatirlar={ek.satirlar}
       sehir={veri.profil.sehir ?? null}
       linkedin={null}
       portfolyo={null}
@@ -241,6 +244,8 @@ export const DisaridanProfil: React.FC<{
     );
   } else {
     govde = (
+      /* Telefonda başlık ekranın iki kenarına yaslı; `/cv`nin yan dolgusu geri alınıyor. */
+      <div className="max-sm:-mx-4">
       <SosyalProfilGorunumu
         /* Bakış değişince sekme başa dönüyor ve kart durumları taşınmıyor. */
         key={secilen}
@@ -258,6 +263,7 @@ export const DisaridanProfil: React.FC<{
         onPaylasimlariYenile={() => setDeneme((n) => n + 1)}
         onNavigate={onNavigate}
       />
+      </div>
     );
   }
 
@@ -266,7 +272,7 @@ export const DisaridanProfil: React.FC<{
       solSutun={solSutun}
       yanSutun={
         veri && durum === 'hazir' && !gizliMi ? (
-          hakkinda
+          hakkinda()
         ) : durum === 'yukleniyor' ? (
           /* Sütun sonradan açılsaydı ortadaki profil yana kayardı. */
           <div aria-hidden className="h-[102px] animate-pulse rounded-2xl bg-gray-100" />

@@ -1,11 +1,29 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Plus } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 
+/** Çubuğun sağındaki düğmenin biçimi. */
+export const CUBUK_DUGMESI = `inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 ${RENK_GECISI} ${ODAK_HALKASI}`;
+
 /**
- * KAYDIRINCA ÜSTTE KALAN PROFİL ÇUBUĞU — yalnız telefonda, yalnız kendi
- * profilinde (29 Aralık 2026, kullanıcı onaylı görsel).
+ * Çubuktan sekme değişince içerik çubuğun hemen altından başlıyor. Yukarı
+ * kayınca site başlığı da geri geliyor; hesap onun boyunu katıyor. Çubuk
+ * kapalıysa sayfa yerinde kalıyor.
+ */
+export function cubugunAltinaKaydir(capa: React.RefObject<HTMLElement | null>): void {
+  const kok = document.documentElement;
+  if (!kok.style.getPropertyValue('--site-basligi')) return;
+  window.requestAnimationFrame(() => {
+    const kutu = capa.current?.getBoundingClientRect();
+    const cubuk = document.querySelector('[data-profil-cubugu] [role="tablist"]')?.parentElement?.offsetTop ?? 0;
+    const baslik = parseFloat(kok.style.getPropertyValue('--site-basligi-boyu')) || 0;
+    if (kutu) window.scrollTo(0, window.scrollY + kutu.top - cubuk - baslik + 1);
+  });
+}
+
+/**
+ * KAYDIRINCA ÜSTTE KALAN PROFİL ÇUBUĞU — yalnız telefonda; kendi profilinde
+ * ve başkasınınkinde aynı (29 Aralık 2026, kullanıcı onaylı görsel).
  *
  * SİTE BAŞLIĞIYLA TEK KARAR: başlığın gizlenip gelmesini Header veriyor
  * (alt menüyle aynı kaydırma kuralı) ve yerini `--site-basligi`ne yazıyor.
@@ -21,8 +39,9 @@ export const ProfilYapiskanCubuk: React.FC<{
   sekmeler: React.ReactNode;
   /** Sayfadaki sekme satırı: ölçü oradan alınıyor. */
   capa: React.RefObject<HTMLElement | null>;
-  onPaylas: () => void;
-}> = ({ ad, avatar, sekmeler, capa, onPaylas }) => {
+  /** Sağdaki tek düğme; verilmezse yeri de yok. */
+  eylem?: React.ReactNode;
+}> = ({ ad, avatar, sekmeler, capa, eylem }) => {
   const [acik, setAcik] = React.useState(false);
   const sekmeRef = React.useRef<HTMLDivElement>(null);
 
@@ -64,13 +83,7 @@ export const ProfilYapiskanCubuk: React.FC<{
       <div className="flex h-14 items-center gap-3">
         {avatar}
         <p className="min-w-0 flex-1 truncate text-base font-extrabold text-gray-900">{ad}</p>
-        <button
-          type="button"
-          onClick={onPaylas}
-          className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 ${RENK_GECISI} ${ODAK_HALKASI}`}
-        >
-          <Plus aria-hidden className="h-4 w-4" /> Paylaş
-        </button>
+        {eylem}
       </div>
       <div ref={sekmeRef}>{sekmeler}</div>
     </div>,

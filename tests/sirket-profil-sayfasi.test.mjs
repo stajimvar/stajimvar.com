@@ -386,7 +386,8 @@ test('tanım listesi düğmeyle değiştirildi, ÖĞRENCİ tarafı bozulmadı', 
   assert.match(GORUNUM, /<div className=\{SAYAC_SATIRI\}>/);
   assert.doesNotMatch(GORUNUM, /<dl className=\{SAYAC_SATIRI\}>/);
   const ogrenci = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
-  assert.match(ogrenci, /<dl className=\{OGRENCI_SAYAC_SATIRI\}>/);
+  assert.match(ogrenci, /<dl className=\{sayacSinifi\}>/);
+  assert.match(ogrenci, /const sayacSinifi = telefonda \? SAYAC_SATIRI : OGRENCI_SAYAC_SATIRI;/);
 });
 
 test('ALT MENÜ DÖRT SEKME; takipçi listesi kaybolmadı', () => {
