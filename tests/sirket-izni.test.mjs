@@ -35,7 +35,7 @@ test('kimin göreceği: yazı, fotoğraf ve kulüp ayrı cümle', () => {
   assert.match(kod('src/components/sosyal/YaziPaylasimKutusu.tsx'), /kulupId \? KULUP_GORUNURLUK_NOTU : YAZI_GORUNURLUK_NOTU/);
   const dis = kod('src/components/sosyal/DisaridanProfil.tsx');
   assert.match(dis, /profil paylaşımlarındaki fotoğrafları görebilir\. Yazdıklarını ve kulüp paylaşımlarını göremezler\./);
-  assert.match(dis, /!veri\.profil\.resmiMi && !veri\.profil\.sirketId \? \[\{ id: 'sirket' as const, etiket: 'Başvurduğum şirket' \}\]/);
+  assert.match(dis, /!veri\.profil\.resmiMi && !veri\.profil\.sirketId \? \[\{ id: 'sirket' as const, etiket: 'Başvurduğum şirket', kisa: 'Şirket' \}\]/);
 });
 
 test('eski paylaşımı açarken fotoğraflıysa şirketler de söyleniyor', () => {

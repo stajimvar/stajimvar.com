@@ -1043,7 +1043,7 @@ test('paylaşım girişi TEK bileşen; besteci ana pakete binmiyor', () => {
     ancak dosya SEÇİLDİKTEN sonra çiziliyor; parça tam o anda iniyor.
   */
   const giris = oku('src/components/sosyal/FotografPaylasGirisi.tsx');
-  assert.match(giris, /const PaylasimOlustur = React\.lazy\(/);
+  assert.match(giris, /const PaylasimOlustur = gecikmeli\(/);
   assert.doesNotMatch(giris, /^import \{ PaylasimOlustur \}/m);
   assert.match(giris, /<React\.Suspense/);
 

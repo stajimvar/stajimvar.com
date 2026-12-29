@@ -1,3 +1,4 @@
+import { ayniKokenAdresi } from '../lib/ayni-koken.mjs';
 import * as React from 'react';
 import { fetchPublishedListingsCatalog, type PublishedListingsCatalogPage } from '../lib/queries';
 import { ilkKatalogOku } from '../lib/ilk-katalog';
@@ -163,7 +164,7 @@ export function useGlobalListingPreferences(accountCountries: string[] = []) {
     const sorgu=new URLSearchParams(window.location.search);
     if(secenek?.yurtdisi===true)sorgu.set('bolge','yurtdisi');
     if(secenek?.yurtdisi===false)sorgu.delete('bolge');
-    const adres=writeCountryQuery(window.location.pathname,sorgu.size?`?${sorgu}`:'',selected);
+    const adres=ayniKokenAdresi(writeCountryQuery(window.location.pathname,sorgu.size?`?${sorgu}`:'',selected));
     if(secenek?.degistir)window.history.replaceState(window.history.state,'',adres);
     else window.history.pushState({},'',adres);
     setCountryState(selected);

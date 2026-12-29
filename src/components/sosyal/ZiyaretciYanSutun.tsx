@@ -30,14 +30,15 @@ export const ZiyaretciYanSutun: React.FC<{
   onNavigate: (yol: string) => void;
   /**
    * Bakan öğrenciyse, yalnız sağ sütunda (29 Aralık 2026, kullanıcı onayı):
-   * boş Hakkında kartı yerine bakanın kişi önerileri. "Hakkında" sekmesinde
-   * verilmiyor; orada kart duruyor ki sekme boş kalmasın.
+   * bakanın kişi önerileri. "Hakkında" sekmesinde verilmiyor.
    */
   bakan?: { kullaniciId: string; bolumId: string | null };
   hakkindaEki?: HakkindaEki;
+  /** "Hakkında" sekmesinin içeriği (sağ sütun değil). */
+  sekmede?: boolean;
   /** Rozetler zaten okunduysa (telefon başlığı); verilirse burada sorulmuyor. */
   kurucuAdlari?: string[];
-}> = ({ profil, onNavigate, bakan, hakkindaEki, kurucuAdlari }) => {
+}> = ({ profil, onNavigate, bakan, hakkindaEki, sekmede = false, kurucuAdlari }) => {
   const [kulupler, setKulupler] = React.useState<AlanToplulugu[] | null>(null);
   /* Kulüp okuması bitti mi — hata da bitiş: öneriler sonsuza dek beklemesin. */
   const [kulupBitti, setKulupBitti] = React.useState(false);
@@ -62,7 +63,15 @@ export const ZiyaretciYanSutun: React.FC<{
 
   return (
     <>
-      {(!bakan || profil.sehir) && <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} katilma={hakkindaEki?.katilma} ekSatirlar={hakkindaEki?.satirlar} />}
+      {/* Boş kart yok; yalnız kulüpler okunamadıysa duruyor ki "Hakkında" sekmesi bomboş kalmasın. */}
+      <ProfilHakkinda
+        sehir={profil.sehir ?? null}
+        linkedin={null}
+        portfolyo={null}
+        katilma={hakkindaEki?.katilma}
+        ekSatirlar={hakkindaEki?.satirlar}
+        bossaYok={!(sekmede && kulupBitti && kulupler === null)}
+      />
       {!kulupBitti && <SutunYerTutucu />}
       <ProfilKulupleri
         kulupler={kulupler}

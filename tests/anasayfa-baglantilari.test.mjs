@@ -235,3 +235,24 @@ test('dist: ilan kartlarında ülke adı şehir gibi yok; işveren satırında k
     }
   }
 });
+
+test('"İl (İlçe)" → "İlçe, İl"; ilçe olmayan parantez yere dönüşmüyor', () => {
+  const beklenen = {
+    'İstanbul (Şişli)': 'Şişli, İstanbul',
+    'İstanbul (Kartal)': 'Kartal, İstanbul',
+    'İstanbul (Kurtköy)': 'Kurtköy, İstanbul',
+    'Turkey - Istanbul (Şişli)': 'Şişli, İstanbul',
+    'İstanbul (Şişli, Kartal)': 'Şişli, Kartal, İstanbul',
+    'Kocaeli (Gebze OSB)': 'Gebze OSB, Kocaeli',
+    'Şişli (İstanbul)': 'Şişli, İstanbul',
+    'Şişli, İstanbul': 'Şişli, İstanbul',
+    'İstanbul': 'İstanbul',
+    'İstanbul (Remote)': 'İstanbul',
+    'İstanbul (Avrupa)': 'İstanbul',
+    /* Başka ilin ilçesi de uydurma yer olmuyor. */
+    'İstanbul (Çankaya)': 'İstanbul',
+    'London (UK)': 'London (UK)',
+  };
+  for (const [ham, etiket] of Object.entries(beklenen)) assert.equal(konumEtiketi(ham), etiket, ham);
+  assert.equal(ilanKonumEtiketi({ il: 'İstanbul', city: 'İstanbul (Şişli)' }), 'Şişli, İstanbul');
+});

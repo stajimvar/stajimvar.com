@@ -1,4 +1,5 @@
 import { ProfilMenusu } from './ProfilYanParcalari';
+import { gecikmeli } from '../../lib/gecikmeli';
 import { BakaninUygunIlanlari } from './ProfilUygunIlanlar';
 import { ProfildeTopluluk } from './ProfildeTopluluk';
 import { GENEL_BASLIK, profilSekmeBasligi } from '../../lib/sekme-basligi.mjs';
@@ -61,7 +62,7 @@ import { AgimYanSutun } from './AgimYanSutun';
   çekiyor; öğrenci profilini açan herkesin indirmesi gerekmiyor. Parça
   yalnız ziyaret edilen satırın `sirket_id`si doluysa iniyor.
 */
-const SirketSayfasi = React.lazy(() =>
+const SirketSayfasi = gecikmeli(() =>
   import('../../sirket/SirketSayfasi').then((m) => ({ default: m.SirketSayfasi })),
 );
 
@@ -310,6 +311,8 @@ export interface PortfolyoSatiri {
   sektorId: string | null;
   /** Kişi önerileri mesleki alanı bölümden buluyor. */
   bolumId: string | null;
+  /** Başkasına açık şehir; "Başkası gibi gör" yan sütunun yerini buna göre ayırıyor. */
+  sehir: string | null;
   /*
     BİYOGRAFİ VE KATILMA TARİHİ — AYNI NESNEDE: `/cv`nin kimlik kartı ikisini
     de çiziyor ve ikisi de bu panelin zaten okuduğu satırda.
@@ -1268,6 +1271,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       kullaniciAdi: profil?.kullaniciAdi ?? null,
       profilId: profil?.profilId ?? null,
       sektorId: profil?.sektorId ?? null,
+      sehir: profil?.sehir ?? null,
       bolumId: profil?.bolumId ?? null,
       biyografi: profil?.biyografi ?? null,
       katilmaAni: profil?.katilmaAni ?? null,

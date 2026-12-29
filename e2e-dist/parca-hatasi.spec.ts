@@ -56,13 +56,16 @@ function anaPaketSayaci(page: Page) {
   return durumlar;
 }
 
-/** Sayfa yerleşene kadar bekle: belge sayısı 3 sn değişmesin. */
+/* Gelmeyen parça yaklaşık 10 sn yoklanıyor (src/lib/parca-bekle); yenileme ondan sonra. */
+test.setTimeout(150_000);
+
+/** Sayfa yerleşene kadar bekle: belge sayısı 14 sn değişmesin. */
 async function yerles(page: Page, belgeler: string[]) {
   await page.waitForLoadState('load');
   let onceki = -1;
   for (let i = 0; i < 20 && onceki !== belgeler.length; i++) {
     onceki = belgeler.length;
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(14_000);
     await page.waitForLoadState('load');
   }
 }

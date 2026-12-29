@@ -5,6 +5,7 @@
  * hata mesajlarını Türkçeleştiriyoruz, rol ve KVKK onayı tek yerden yönetiliyor.
  */
 
+import { ayniKokenAdresi } from './ayni-koken.mjs';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { bellekTemizle } from './oturum-bellegi.mjs';
@@ -647,7 +648,7 @@ export async function adrestekiEpostaBaglantisi(): Promise<string | null> {
   arama.delete('token_hash');
   arama.delete('type');
   const kuyruk = arama.toString();
-  window.history.replaceState({}, '', window.location.pathname + (kuyruk ? `?${kuyruk}` : ''));
+  window.history.replaceState({}, '', ayniKokenAdresi(window.location.pathname + (kuyruk ? `?${kuyruk}` : '')));
 
   const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: tur });
   return error ? translateError(error.message) : null;
@@ -672,7 +673,7 @@ export function adrestekiOAuthHatasi(): string | null {
     window.history.replaceState(
       {},
       '',
-      window.location.pathname + (kuyruk ? `?${kuyruk}` : '')
+      ayniKokenAdresi(window.location.pathname + (kuyruk ? `?${kuyruk}` : ''))
     );
 
     return translateError(`${kod} ${aciklama}`);

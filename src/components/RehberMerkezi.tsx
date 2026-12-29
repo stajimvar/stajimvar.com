@@ -1,4 +1,5 @@
 import { useSayfaAramasiKaydet } from '../lib/sayfa-aramasi';
+import { gecikmeli } from '../lib/gecikmeli';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowRight, BedDouble, ChevronDown, Briefcase, FileText, GraduationCap, Landmark, Layers, LayoutGrid, Plane } from 'lucide-react';
@@ -41,7 +42,7 @@ import type { StudentProfile } from '../types';
   de ancak o anda devreye giriyor; ön render ziyaretçi olarak çizdiği
   için o dala hiç girmiyor.
 */
-const KullaniciAramaSonuclari = React.lazy(() =>
+const KullaniciAramaSonuclari = gecikmeli(() =>
   import('./sosyal/KullaniciArama').then((m) => ({ default: m.KullaniciAramaSonuclari }))
 );
 

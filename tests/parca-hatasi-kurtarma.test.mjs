@@ -28,6 +28,7 @@ test('parça hatası tanıma: tarayıcıların mesajları evet, gerçek uygulama
     new TypeError('Failed to fetch dynamically imported module: https://stajimvar.com/assets/GuidePages-BXpk7mqa.js'),
     new TypeError('error loading dynamically imported module: https://stajimvar.com/assets/x.js'),
     new TypeError('Importing a module script failed.'),
+    new TypeError("'text/html' is not a valid JavaScript MIME type."),
     new Error('Unable to preload CSS for /assets/GuidePages-abc.css'),
     Object.assign(new Error('x'), { name: 'ChunkLoadError' }),
   ]) assert.equal(parcaYuklemeHatasiMi(h), true, h.message);
@@ -47,8 +48,9 @@ test('D1 sınırı: yalnız parça hatasını yakalıyor, gerisini yeniden fırl
   assert.match(s, /if \(onRenderKopyasiKullanilabilir\(\)\) return <OnRenderYedegi kalici \/>;/);
   assert.match(s, /window\.svVarlikKurtar\?\.\(\)/);
   assert.match(s, /console\.error\('\[parca-hatasi\]/);
-  /* Kopya yoksa boş değil: gerçek bir yenileme bağlantısı. */
-  assert.match(s, /<a href=\{[^}]*location\.pathname/);
+  /* Kopya yoksa boş değil: mesaj ve yenileme düğmesi. */
+  assert.match(s, /Sayfa yüklenemedi\. Yenileyip tekrar dene\./);
+  assert.match(s, /onClick=\{tazeYenile\}/);
   const m = oku('src/main.tsx');
   assert.match(m, /<ParcaHatasiSiniri>\s*<Suspense fallback=\{<OnRenderYedegi \/>\}>[\s\S]*?<\/Suspense>\s*<\/ParcaHatasiSiniri>/);
   /* Bekleme yedeği eskisi gibi aria-busy taşıyor; kalıcı kopya taşımıyor. */
@@ -64,7 +66,7 @@ test('D2: vite:preloadError ve sınır index.html\'deki AYNI tek seferlik kurtar
   assert.equal((betik.match(/sessionStorage\.setItem\(ANAHTAR, String\(simdi\)\)/g) || []).length, 1, 'tek bayrak');
   assert.match(betik, /var BEKLEME_MS = 60000;/);
   assert.equal((betik.match(/location\.replace\(/g) || []).length, 1, 'tek yenileme noktası');
-  assert.match(betik, /window\.addEventListener\('vite:preloadError', function \(\) \{\s*kurtar\(\);\s*\}\);/);
+  assert.match(betik, /if \(!olay\.payload \|\| !olay\.payload\.svBekleniyor\) kurtar\(\);/);
   assert.match(betik, /window\.svVarlikKurtar = kurtar;/);
   /* Hata uygulamaya ulaşmaya devam etmeli (sınır kopyayı göstersin). */
   assert.doesNotMatch(betik, /\.preventDefault\(/);
@@ -74,7 +76,7 @@ test('D2: kurtarma işlevi davranışı — dakikada en fazla bir yenileme, depo
   const h = oku('index.html');
   const bas = h.indexOf('(function () {', h.indexOf('BAYAT HTML KURTARMASI'));
   const kod = h.slice(bas, h.indexOf('})();', bas) + 5);
-  const calistir = ({ depolamaKapali = false, onceki = null } = {}) => {
+  const calistir = ({ depolamaKapali = false, onceki = null, href = 'https://stajimvar.com/rehber/burs-cakisma' } = {}) => {
     const depo = new Map(onceki === null ? [] : [['sv-varlik-yenilendi', String(onceki)]]);
     const yenilemeler = [];
     const dinleyiciler = {};
@@ -83,8 +85,8 @@ test('D2: kurtarma işlevi davranışı — dakikada en fazla bir yenileme, depo
       getItem: (k) => { if (depolamaKapali) throw new Error('kapalı'); return depo.get(k) ?? null; },
       setItem: (k, v) => { if (depolamaKapali) throw new Error('kapalı'); depo.set(k, v); },
     };
-    const location = { pathname: '/rehber/burs-cakisma', search: '', hash: '', replace: (a) => yenilemeler.push(a) };
-    new Function('window', 'sessionStorage', 'location', kod)(pencere, sessionStorage, location);
+    const location = { href, replace: (a) => yenilemeler.push(a) };
+    new Function('window', 'sessionStorage', 'location', 'setTimeout', kod)(pencere, sessionStorage, location, (f) => f());
     return { pencere, dinleyiciler, yenilemeler };
   };
   const { pencere, dinleyiciler, yenilemeler } = calistir();
@@ -93,7 +95,18 @@ test('D2: kurtarma işlevi davranışı — dakikada en fazla bir yenileme, depo
   dinleyiciler['vite:preloadError']({});
   pencere.svVarlikKurtar();
   assert.equal(yenilemeler.length, 1);
-  assert.match(yenilemeler[0], /^\/rehber\/burs-cakisma\?sv=\d+$/);
+  assert.match(yenilemeler[0], /^https:\/\/stajimvar\.com\/rehber\/burs-cakisma\?sv=\d+$/);
+  /* Yol "//" ile başlasa da site aynı; sorgu ve hash duruyor, eski sv yenileniyor. */
+  const cift = calistir({ href: 'https://stajimvar.com//kotu.com/?a=1&sv=5#x' });
+  cift.pencere.svVarlikKurtar();
+  assert.match(cift.yenilemeler[0], /^https:\/\/stajimvar\.com\/\/kotu\.com\/\?a=1&sv=\d{13}#x$/);
+  /* Önden yükleme bağlantısı ve bekletilen parça yenileme başlatmıyor. */
+  const sessiz = calistir();
+  sessiz.dinleyiciler.error({ target: { tagName: 'LINK', rel: 'modulepreload', href: 'https://stajimvar.com/assets/x.js' } });
+  sessiz.dinleyiciler['vite:preloadError']({ payload: { svBekleniyor: true } });
+  assert.equal(sessiz.yenilemeler.length, 0);
+  assert.equal(sessiz.pencere.svVarlikKurtar(), true, 'yenileme başladığını söylüyor');
+  assert.equal(sessiz.pencere.svVarlikKurtar(), false);
   /* /assets dışındaki öğe hatası yenileme başlatmıyor. */
   const ikinci = calistir();
   ikinci.dinleyiciler.error({ target: { tagName: 'IMG', src: 'https://stajimvar.com/logo.png' } });

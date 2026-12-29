@@ -169,7 +169,7 @@ test('sayfa gecikmeli yükleniyor: bolumler.ts ana pakete binmiyor', () => {
   */
   const app = oku('src/App.tsx');
   /* 14 Ekim 2026: liste altındaki bilgi bölümü gecikmeli; h1 metni küçük, bağımsız modülden. */
-  assert.match(app, /const StajIlanlariIcerik = React\.lazy\(/);
+  assert.match(app, /const StajIlanlariIcerik = gecikmeli\(/);
   assert.doesNotMatch(app, /^import \{ StajIlanlariIcerik \}/m);
   assert.doesNotMatch(oku('src/lib/staj-ilanlari-metni.mjs'), /^import /m);
 });

@@ -142,7 +142,7 @@ test('sol aksiyon: ilanlarda süzgeç, Ana Sayfa, Ağım ve mesajlarda mesaj, ba
 });
 
 test('/kampusum rotası: /takip kalıbı, bakanın profili, onUniversiteEkle yok, gecikmeli yükleme', () => {
-  assert.match(APP, /const KampusumSayfasi = React\.lazy\(\(\) =>\s*import\('\.\/components\/kampus\/KampusumSayfasi'\)/);
+  assert.match(APP, /const KampusumSayfasi = gecikmeli\(\(\) =>\s*import\('\.\/components\/kampus\/KampusumSayfasi'\)/);
   assert.doesNotMatch(APP, /^import \{ KampusumSayfasi \}/m);
 
   const bas = APP.indexOf("if (temizYol === '/kampusum' || kampusKisisi) {");

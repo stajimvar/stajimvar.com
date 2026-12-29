@@ -1,3 +1,4 @@
+import { ayniKokenAdresi } from '../lib/ayni-koken.mjs';
 import { useSayfaAramasiKaydet } from '../lib/sayfa-aramasi';
 import { cvCagrisiKapatildiMi, cvCagrisiniKapat, cvVarMi, profilDolulugu } from '../lib/cv-hazirlik.mjs';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -612,7 +613,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     if (acik) params.set('bolge', 'yurtdisi');
     else params.delete('bolge');
     const sorgu = params.toString();
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${sorgu ? `?${sorgu}` : ''}`);
+    window.history.replaceState(window.history.state, '', ayniKokenAdresi(`${window.location.pathname}${sorgu ? `?${sorgu}` : ''}`));
     setYurtdisiDurumu(acik);
   };
   useEffect(() => {
@@ -710,7 +711,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     const adres = new URL(window.location.href);
     if (!adres.searchParams.has('suzgec')) return;
     adres.searchParams.delete('suzgec');
-    window.history.replaceState(window.history.state, '', adres.pathname + adres.search + adres.hash);
+    window.history.replaceState(window.history.state, '', adres.href);
   }, [filtreAcik]);
   /*
     SÜZGEÇ PANELİ GÖRÜNÜRKEN KATALOĞUN TAMAMI (30 Kasım 2026)
@@ -1377,7 +1378,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     if (slug) params.set('bolum', slug);
     else params.delete('bolum');
     const sorgu = params.toString();
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${sorgu ? `?${sorgu}` : ''}`);
+    window.history.replaceState(window.history.state, '', ayniKokenAdresi(`${window.location.pathname}${sorgu ? `?${sorgu}` : ''}`));
     setAcikBolumler(slug ? [slug] : []);
   };
   const paidCount = matchedData.filter((item) => item.listing.stipend.isPaid).length;

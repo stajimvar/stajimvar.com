@@ -1,10 +1,11 @@
 import React from 'react';
+import { gecikmeli } from '../../lib/gecikmeli';
 import { pencereGizliMi } from '../../lib/mesaj-pencereleri.mjs';
 import { useGenisEkran } from '../sosyal/useGenisEkran';
 import { usePencereDurumu } from '../../lib/mesaj-pencere-deposu';
 
 /* Ekran kodu ilk pencerede iniyor; ilk yük büyümüyor. */
-const MesajPencereleri = React.lazy(() =>
+const MesajPencereleri = gecikmeli(() =>
   import('./MesajPencereleri').then((m) => ({ default: m.MesajPencereleri })),
 );
 

@@ -129,10 +129,26 @@ function ulkesizParca(parca: string, ulkeler: string[]): string {
   return kelimeler.join(' ');
 }
 
+/**
+ * "İl (İlçe)" biçimi (29 Aralık 2026): "İstanbul (Şişli)" kartta ve
+ * JSON-LD'de "(Şişli), İstanbul" çıkıyordu. Parantezin içi ancak O İLİN
+ * bilinen bir ilçesi ya da semtiyse yere dönüşüyor. Tanınmayan not
+ * ("Avrupa") atılıyor: ilçe diye yazmak uydurma olurdu, il tek başına doğru.
+ * İl bulunamayan metne ("London (UK)") dokunulmuyor.
+ */
+function parantezCoz(metin: string): string {
+  const il = ilBul(metin);
+  if (!il) return metin;
+  return metin.replace(/\s*\(([^()]*)\)/g, (_, ic: string) => {
+    const yerler = ic.split(PARCA_AYRACI).filter((p) => ilBul(p) === il);
+    return yerler.length ? `, ${yerler.join(', ')}` : '';
+  });
+}
+
 export function konumEtiketi(ham: string | null | undefined): string {
   if (!ham) return 'Konum belirtilmemiş';
 
-  const temiz = String(ham).replace(ONEK, '').trim();
+  const temiz = parantezCoz(String(ham).replace(ONEK, '').trim());
   const ulkeler: string[] = [];
   const parcalar: string[] = [];
   for (const parca of temiz.split(PARCA_AYRACI)) {

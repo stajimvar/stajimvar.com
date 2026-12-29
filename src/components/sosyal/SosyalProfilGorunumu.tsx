@@ -41,6 +41,7 @@ import { EngelMenusu } from './EngelMenusu';
 import { profilinMeslekiAlani } from '../../lib/queries/mesleki-alan';
 import { baglantiDurumu, kurucuRozetleriGetir } from '../../lib/queries/sosyal';
 import { adYazimi } from '../../lib/ad';
+import { bolumGorunenAdi } from '../../lib/bolum-gorunen-ad.mjs';
 import { BANT_DUGMESI, MarkaBandi, ProfilTelefonBasligi } from '../ProfilTelefonBasligi';
 import { CUBUK_DUGMESI, ProfilYapiskanCubuk, cubugunAltinaKaydir } from './ProfilYapiskanCubuk';
 import { SM_SORGUSU, useGenisEkran } from './useGenisEkran';
@@ -593,7 +594,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             okul={ogrenciKimligiGorunur ? gelenOkul : null}
             okulYolu={`/kampusum/${profil.kullaniciAdi}`}
             okulBekliyor={ogrenciKimligiGorunur && okulBekliyor}
-            bilgiler={[...(ogrenciKimligiGorunur ? [profil.bolumAdi, profil.sinifEtiketi] : []), profil.sehir]}
+            bilgiler={[...(ogrenciKimligiGorunur ? [bolumGorunenAdi(profil.bolumAdi), profil.sinifEtiketi] : []), profil.sehir]}
             sayaclar={sayacSatiri}
             eylemler={
               bakanId && (
@@ -784,7 +785,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
               */}
               {ogrenciKimligiGorunur && profil.bolumAdi && (
                 <MetaOgesi ikon={BookOpen} etiket="Bölüm">
-                  {profil.bolumAdi}
+                  {bolumGorunenAdi(profil.bolumAdi)}
                 </MetaOgesi>
               )}
               {ogrenciKimligiGorunur && profil.sinifEtiketi && (
@@ -886,7 +887,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
         {sekme === 'hakkinda' && (bakanId || hakkindaIcerigi) && (
           <div className="space-y-4 px-4 max-sm:pb-4 sm:rounded-b-2xl sm:bg-gray-50 sm:py-4 xl:hidden">
             {hakkindaIcerigi?.(hakkindaEki) ?? (
-              <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} hakkindaEki={hakkindaEki} kurucuAdlari={telefonda ? kurucuRozetleri : undefined} />
+              <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} sekmede hakkindaEki={hakkindaEki} kurucuAdlari={telefonda ? kurucuRozetleri : undefined} />
             )}
           </div>
         )}

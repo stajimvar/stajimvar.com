@@ -66,6 +66,8 @@ interface HeaderProps {
   applicationsCount?: number;
   isLoggedIn?: boolean;
   onOpenLogin?: () => void;
+  /** Oturum izi var ama oturum henüz okunmadı: alt menüde Profil'in yeri korunuyor. */
+  oturumOkunuyor?: boolean;
   onOpenRegister?: () => void;
   onLogout?: () => void;
   /**
@@ -254,6 +256,7 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectCompany,
   isLoggedIn = true,
   onOpenLogin,
+  oturumOkunuyor = false,
   onOpenRegister,
   onLogout,
   onOpenProfilVeCv,
@@ -1581,13 +1584,12 @@ export const Header: React.FC<HeaderProps> = ({
                       onClick={onOpenLogin}
                       aria-label="Giriş Yap"
                       /*
-                        TELEFONDA SİMGE: yazılı düğme (69 px) ile arama simgesi
-                        sağda ortadaki markaya çarpıyordu. `sm:` üstünde yazı.
+                        TELEFONDA YOK (29 Aralık 2026): aynı pencereyi alt
+                        menüdeki "Giriş yap" açıyor, köşedeki simge ikinci kapıydı.
                       */
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-gray-800 hover:bg-gray-100 transition-all cursor-pointer whitespace-nowrap sm:h-auto sm:w-auto sm:rounded-full sm:px-4 sm:py-1.5 sm:text-xs sm:font-bold sm:text-gray-700 sm:hover:text-blue-600"
+                      className="hidden sm:inline-flex items-center justify-center text-gray-700 hover:text-blue-600 hover:bg-gray-100 transition-all cursor-pointer whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold"
                     >
-                      <UserRound aria-hidden className="h-6 w-6 sm:hidden" />
-                      <span className="hidden sm:inline">Giriş Yap</span>
+                      Giriş Yap
                     </button>
                     <button
                       id="header-register-btn"
@@ -2063,28 +2065,27 @@ export const Header: React.FC<HeaderProps> = ({
         </a>
 
         {/*
-          İŞVEREN KAPISI (yalnızca giriş yapılmamışken)
-
-          Telefonda şirket tarafına giden tek bağlantı alt bilginin dibindeydi.
-          Üst çubuktaki "İşveren misiniz?" düğmesi dar ekranda gizli olduğu
-          için mobil ziyaretçi hiç göremiyordu. Giriş yapılınca yerini Profil
-          alıyor: alt barda dörtten fazla öğe sıkışık duruyor.
+          GİRİŞ KAPISI (29 Aralık 2026; önce "İşveren"di): misafirin çoğu
+          öğrenci. Giriş yapınca aynı yerde Profil. İşveren yolu pencerenin
+          altındaki satırda ve alt bilgide. Pencere bir sayfa değil: hiç yanmıyor.
         */}
-        {!isLoggedIn && (
+        {!isLoggedIn && !oturumOkunuyor && onOpenLogin && (
           <button
-            id="mobil-isveren-btn"
-            aria-label="İşveren tarafı"
-            onClick={() => onOpenEmployer?.()}
-            className={altMenuOgesi(isverendeMi)}
+            id="mobil-giris-btn"
+            type="button"
+            aria-label="Giriş yap"
+            aria-haspopup="dialog"
+            onClick={() => onOpenLogin()}
+            className={altMenuOgesi(false)}
           >
-            <span className={altMenuIkonu(isverendeMi)}>
-              <Building2 className="h-5 w-5" />
+            <span className={altMenuIkonu(false)}>
+              <UserRound className="h-5 w-5" />
             </span>
-            <span className={altMenuYazisi(isverendeMi)}>İşveren</span>
+            <span className={altMenuYazisi(false)}>Giriş yap</span>
           </button>
         )}
 
-        {isLoggedIn && (
+        {(isLoggedIn || oturumOkunuyor) && (
           <>
         {/*
           PROFİL DOĞRUDAN AÇILIYOR

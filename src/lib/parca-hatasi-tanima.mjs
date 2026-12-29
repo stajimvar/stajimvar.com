@@ -8,10 +8,11 @@
  *   Chromium  "Failed to fetch dynamically imported module: …"
  *   Firefox   "error loading dynamically imported module"
  *   Safari    "Importing a module script failed."
+ *             "'text/html' is not a valid JavaScript MIME type." (200 + HTML; ölçüldü)
  *   Vite      "Unable to preload CSS for …" (vite:preloadError)
  */
 const PARCA_HATASI =
-  /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS|ChunkLoadError|Loading chunk [\w-]+ failed/i;
+  /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|is not a valid JavaScript MIME type|Unable to preload CSS|ChunkLoadError|Loading chunk [\w-]+ failed/i;
 
 export function parcaYuklemeHatasiMi(hata) {
   if (!hata) return false;
