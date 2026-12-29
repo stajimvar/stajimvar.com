@@ -103,7 +103,7 @@ export const ProfildeTopluluk: React.FC<{
         </a>
       </div>
       {/* `sm`-`lg` arası kap, kartın kendi yan boşluğunu geri alıyor (ProfilPaylasimListesi'ndeki kural). */}
-      <div className="space-y-2.5 max-sm:bg-gray-50 max-sm:py-2.5 sm:max-lg:-mx-2.5 lg:space-y-4">
+      <div className="space-y-2.5 max-sm:bg-gray-50 max-sm:py-2.5 sm:max-md:-mx-2.5 md:max-lg:mx-auto md:max-lg:max-w-[560px] lg:space-y-4">
       <GununSorusu
         soru={gununSorusu()}
         onProfilAc={profilAc}

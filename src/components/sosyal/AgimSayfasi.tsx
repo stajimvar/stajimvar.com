@@ -871,21 +871,27 @@ const AgimIcerigi: React.FC<Props> = ({
         `SAYFA_GENISLIGI` ve aynı yan boşluklar; akış ortada genişliyor,
         sağ sütunda öneriler, yeni ilanlar ve rehberler.
       */}
-      <div className={`mx-auto w-full ${SAYFA_GENISLIGI} gap-6 px-0 lg:flex lg:items-start lg:px-8 lg:pt-6 xl:px-10`}>
+      <div className={`mx-auto w-full ${SAYFA_GENISLIGI} px-0 lg:flex lg:items-start lg:justify-center lg:gap-6 lg:px-8 lg:pt-6 xl:px-10 2xl:gap-10`}>
         {/*
           YAN SÜTUNLAR YAPIŞKAN (88 = üst çubuk 72 + 16 aralık): akış uzarken
           menü ve kişi önerileri elinin altında kalıyor. 1024'te ikisi de
           daralıyor; eski 260 + 320'de orta sütuna 332 piksel kalıyordu.
           Sol sütunun yeri `useYapiskanUst`tan: ekrandan uzunsa sayfayla akıyor.
+
+          AKIŞ EN ÇOK 540, YERİ YANLAR ALIYOR (29 Aralık 2026, kullanıcı:
+          "Instagram gibi"): fotoğraf kartı kapladığı için boyunu sütun
+          belirliyor, 540'ta 3:4 fotoğraf 720 piksel. Yan sütunlar kalan yeri
+          340'a 400 payla bölüşüyor, uzun kulüp ve alan adları daha az
+          kesiliyor. Tablette de aynı genişlik (560 = kart + yan boşlukları).
         */}
         {genisEkran && (
-          <aside aria-label="Topluluk menüsü" ref={setSolSutun} style={{ top: solUst }} className="sticky w-[220px] shrink-0 space-y-3 xl:w-[260px]">
+          <aside aria-label="Topluluk menüsü" ref={setSolSutun} style={{ top: solUst }} className="sticky min-w-[220px] max-w-[340px] flex-[340] space-y-3">
             <ToplulukMenusu bolum={kulupte ? 'kulup' : bolum} onNavigate={onNavigate} />
             {!benim?.sirketId && <Kuluplerim veri={kulupVerisi} hareketler={kulupHareketleri} seciliSlug={seciliKulup?.slug ?? null} onNavigate={onNavigate} />}
           </aside>
         )}
 
-        <main className="min-w-0 flex-1">
+        <main className="min-w-0 md:max-lg:mx-auto md:max-lg:max-w-[560px] lg:flex-[0_1_540px]">
           {!genisEkran && <ToplulukMenusu bolum={kulupte ? 'kulup' : bolum} onNavigate={onNavigate} kisa />}
           {/*
             MESLEKİ ALAN KARTI (Faz C, 8 Aralık 2026) — "Topluluğunu burada
@@ -1007,7 +1013,7 @@ const AgimIcerigi: React.FC<Props> = ({
           şirket) öneri yok; boş sütun yer tutmasın diye hiç çizilmiyor.
         */}
         {genisEkran && (alanVerisi.durum === 'yukleniyor' || (alanVerisi.durum === 'hazir' && alanVerisi.alan)) && (
-          <aside aria-label="Kişi önerileri" className="sticky top-[88px] w-[280px] shrink-0 space-y-4 xl:w-[320px]">
+          <aside aria-label="Kişi önerileri" className="sticky top-[88px] min-w-[280px] max-w-[400px] flex-[400] space-y-4">
             <TaniyorOlabilecegin veri={alanVerisi} benId={kullaniciId} onNavigate={onNavigate} />
           </aside>
         )}
