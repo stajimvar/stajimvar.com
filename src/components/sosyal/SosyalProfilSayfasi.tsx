@@ -1,5 +1,5 @@
 import { ProfilMenusu } from './ProfilYanParcalari';
-import { ProfilUygunIlanlar } from './ProfilUygunIlanlar';
+import { BakaninUygunIlanlari } from './ProfilUygunIlanlar';
 import { ProfildeTopluluk } from './ProfildeTopluluk';
 import { GENEL_BASLIK, profilSekmeBasligi } from '../../lib/sekme-basligi.mjs';
 import type { InternshipListing, StudentProfile } from '../../types';
@@ -1451,7 +1451,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           onAyarlar={() => onNavigate('/cv')}
           onPaylasimYap={() => onNavigate('/agim')}
         />
-        {bakan && bakanKaydi && <ProfilUygunIlanlar ogrenci={bakanKaydi} ilanlar={katalogIlanlari} onNavigate={onNavigate} />}
+        {bakan && bakanKaydi && <BakaninUygunIlanlari ogrenci={bakanKaydi} katalog={katalogIlanlari} sektorId={profil.sektorId} onNavigate={onNavigate} />}
       </div>
     ) : undefined;
   /*

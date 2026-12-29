@@ -1,6 +1,7 @@
 import React from 'react';
-import type { InternshipListing, StudentProfile } from '../../types';
-import { ILAN_ARALIGI, ILK_ADET, sutunDengesi } from '../../lib/sutun-dengesi.mjs';
+import type { StudentProfile } from '../../types';
+import type { UygunIlan } from '../../lib/queries/anasayfa';
+import { ILK_ADET, sutunDengesi } from '../../lib/sutun-dengesi.mjs';
 import { ProfilOnerileri } from './ProfilOnerileri';
 import { ProfilUygunIlanlar } from './ProfilUygunIlanlar';
 
@@ -15,7 +16,7 @@ import { ProfilUygunIlanlar } from './ProfilUygunIlanlar';
  */
 export const ProfilSolSutunu: React.FC<{
   ogrenci: StudentProfile;
-  ilanlar: InternshipListing[] | undefined;
+  ilanlar: UygunIlan[] | undefined;
   bolumId: string | null;
   onNavigate: (yol: string) => void;
   /** Ne ilan ne kişi varsa sütunun tek kartı; 330 piksellik yer boş kalmasın. */
@@ -71,8 +72,8 @@ export const ProfilSolSutunu: React.FC<{
     /* Sağ sütunla aynı en küçük yazı. */
     <div ref={kutu} className="space-y-4 [&_.text-xs]:text-[13px]">
       {bosKart}
-      <ProfilUygunIlanlar ogrenci={ogrenci} ilanlar={ilanlar} onNavigate={onNavigate} adet={adet.ilan} enCok={ILAN_ARALIGI[1]} />
-      {/* Katalog inmeden çizilseydi ilan kutusu gelince aşağı kayardı. */}
+      <ProfilUygunIlanlar ilanlar={ilanlar} onNavigate={onNavigate} adet={adet.ilan} />
+      {/* İlanlar belli olmadan çizilseydi ilan kutusu gelince aşağı kayardı. */}
       {ilanlar !== undefined && (
         <ProfilOnerileri kullaniciId={ogrenci.id} bolumId={bolumId} onNavigate={onNavigate} adet={adet.kisi} onBitti={bitti} />
       )}

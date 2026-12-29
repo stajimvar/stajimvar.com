@@ -103,7 +103,7 @@ test('fotoğraf telefonda kartın kenarına yaslı', () => {
 
 test('sayfa sonu: ilanlar ve en çok üç kulüp, aynı veriyle; kulüpler Hakkında’da tekrar etmiyor', () => {
   const son = gorunum.slice(gorunum.indexOf('const sayfaSonu ='), gorunum.indexOf('if (duzenleme) {', gorunum.indexOf('const sayfaSonu =')));
-  assert.match(son, /<ProfilUygunIlanlar ogrenci=\{student\} ilanlar=\{katalogIlanlari\}/);
+  assert.match(son, /<ProfilUygunIlanlar ilanlar=\{uygunIlanlar\}/);
   assert.match(son, /baslik="Kulüplerin"\n\s*enCok=\{3\}/);
   assert.match(gorunum, /\{!telefonda && \(\n\s*<ProfilKulupleri/);
   assert.match(gorunum, /max-sm:-mb-8 max-sm:pb-0/);

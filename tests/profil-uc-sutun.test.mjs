@@ -68,13 +68,13 @@ test('kendi profilinde sol menü yok, sütunda uygun ilanlar ve kişiler; başka
   assert.doesNotMatch(parcalar, /onBaskasiGibi/);
 });
 
-test('uygun ilanlar: ortak kural, App kataloğu, eşleşmeyen ilan yok; öneriler boşsa kutu yok', () => {
+test('uygun ilanlar: kural `uygun-ilanlar`da, istek yalnız kutu çizilecekken; öneriler boşsa kutu yok', () => {
   const ilanlar = kod('src/components/sosyal/ProfilUygunIlanlar.tsx');
-  assert.match(ilanlar, /seninIcinSec\(ilanlar, ogrenci, \{ adet \}\)/);
+  assert.match(ilanlar, /profilUygunIlanlari<UygunIlan>\(/);
+  assert.match(ilanlar, /if \(!etkin \|\| !sektorId\) return;/);
+  assert.match(cv, /\(solAcik \|\| telefonda\) && !duzenleme && Boolean\(sosyalPortfolyoSatiri\?\.profilId\)/);
   assert.match(ilanlar, /const ADET = 3;/);
-  assert.match(ilanlar, /kademe \?\? 3\) < 3/);
   assert.match(ilanlar, /if \(secilenler\.length === 0\) return null;/);
-  assert.doesNotMatch(ilanlar, /supabase|fetch|lib\/queries/);
   assert.match(kod('src/components/sosyal/MeslekiAlanParcalari.tsx'), /if \(profilde && kisiler\.length === 0\) return null;/);
 });
 

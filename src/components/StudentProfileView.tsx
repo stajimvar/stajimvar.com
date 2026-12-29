@@ -22,7 +22,7 @@ import { ayrilmaOnayi } from '../lib/kaydedilmemis-degisiklik.mjs';
 import { fetchOpenSavedListingCount } from '../lib/opportunities';
 import { useModalErisim } from '../lib/modal-erisim';
 import { ProfilSayfaDuzeni, SutunYerTutucu, useSolSutunAcik } from './sosyal/ProfilSayfaDuzeni';
-import { ProfilUygunIlanlar, uygunIlanKutusuVar } from './sosyal/ProfilUygunIlanlar';
+import { ProfilUygunIlanlar, useUygunIlanlar, uygunIlanKutusuVar } from './sosyal/ProfilUygunIlanlar';
 import { OGRENCI_SUTUNU } from './sosyal/ProfilKimlikKalibi';
 import { ProfilSolSutunu } from './sosyal/ProfilSolSutunu';
 import { ProfilOnerileri } from './sosyal/ProfilOnerileri';
@@ -557,7 +557,14 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
   const ucSutun = solAcik && sosyalPortfolyoSatiri !== null;
   /* Sağ sütunun kutusu: sol sütun satır sayısını onun boyuna göre seçiyor. */
   const [sagKutu, setSagKutu] = useState<HTMLElement | null>(null);
-  const solSutunVar = useMemo(() => uygunIlanKutusuVar(student, katalogIlanlari), [student, katalogIlanlari]);
+  /* Kutu 1440 ve üstünde solda, telefonda sayfa sonunda; aradaki genişlikte yok, istek de yok. */
+  const uygunIlanlar = useUygunIlanlar(
+    student,
+    katalogIlanlari,
+    sosyalPortfolyoSatiri?.sektorId ?? null,
+    (solAcik || telefonda) && !duzenleme && Boolean(sosyalPortfolyoSatiri?.profilId),
+  );
+  const solSutunVar = uygunIlanKutusuVar(uygunIlanlar);
 
   /*
     "BAŞKASI GİBİ GÖR" geçmişe `#disaridan` ekliyor (`#duzenle` kalıbı):
@@ -658,11 +665,11 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
   /*
     TELEFONDA SAYFA SONU (29 Aralık 2026, kullanıcı onaylı görsel): son
     paylaşımın altında sayfa boş bitiyordu. İki kutu da geniş ekrandakinin
-    aynısı ve aynı veriyle; yeni istek yok.
+    aynısı ve aynı veriyle.
   */
   const sayfaSonu = telefonda && sosyalPortfolyoSatiri?.profilId ? (
     <>
-      <ProfilUygunIlanlar ogrenci={student} ilanlar={katalogIlanlari} onNavigate={sosyalPortfolyoSatiri.onNavigate} ustteTumu />
+      <ProfilUygunIlanlar ilanlar={uygunIlanlar} onNavigate={sosyalPortfolyoSatiri.onNavigate} ustteTumu />
       <ProfilKulupleri
         kulupler={kulupler}
         kurucuAdlari={kurucuRozetleri}
@@ -706,7 +713,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
   const solSutun = sosyalPortfolyoSatiri?.profilId ? (
     <ProfilSolSutunu
       ogrenci={student}
-      ilanlar={katalogIlanlari}
+      ilanlar={uygunIlanlar}
       bolumId={sosyalPortfolyoSatiri.bolumId}
       onNavigate={sosyalPortfolyoSatiri.onNavigate}
       bosKart={solIlkKart}
@@ -725,7 +732,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
           onKapat={disaridanKapat}
           solSutun={
             sosyalPortfolyoSatiri?.profilId
-              ? (solIlkKart ?? <ProfilUygunIlanlar ogrenci={student} ilanlar={katalogIlanlari} onNavigate={sosyalPortfolyoSatiri.onNavigate} />)
+              ? (solIlkKart ?? <ProfilUygunIlanlar ilanlar={uygunIlanlar} onNavigate={sosyalPortfolyoSatiri.onNavigate} />)
               : undefined
           }
           /* Doğrudan `#disaridan` ile açılınca portfolyo paneli hiç kurulmuyor ve gezinme de gelmiyor. */
