@@ -15,7 +15,7 @@ import {
   guncellik,
 } from '../lib/arayis-tercihleri.mjs';
 import { HEDEF_POZISYONLAR } from '../lib/pozisyonlar.mjs';
-import { useGenisEkran } from './sosyal/useGenisEkran';
+import { SM_SORGUSU, useGenisEkran } from './sosyal/useGenisEkran';
 
 /**
  * İŞ ARIYORUM / STAJ ARIYORUM
@@ -406,7 +406,7 @@ export const ArayisKartlari: React.FC<{
   telefonda?: boolean;
 }> = ({ ogrenciId, isArayan, stajArayan, onDegisti, tercihler, guncellikDamgalari, kompakt = false, telefonda = false }) => {
   const [ayrintiAcik, setAyrintiAcik] = React.useState(false);
-  const genisEkran = useGenisEkran();
+  const genisEkran = useGenisEkran(SM_SORGUSU);
   const [bekliyor, setBekliyor] = React.useState<'is' | 'staj' | null>(null);
   const [hata, setHata] = React.useState<string | null>(null);
   const [damga, setDamga] = React.useState<ArayisGuncelligi>(guncellikDamgalari ?? {});
@@ -483,7 +483,7 @@ export const ArayisKartlari: React.FC<{
 
   if (kompakt) {
     /*
-      TEK DÜĞME, İKİ YER: geniş ekranda anahtarların satırında; `lg` altında
+      TEK DÜĞME, İKİ YER: `sm` ve üstünde anahtarların satırında; altında
       görünürlük cümlesinin sonunda, çünkü iki eşit sütunda üçüncü bir öğe
       boş bir satır açıyordu (23 Aralık 2026). `after` kutusu satır içindeki
       düğmeyi 44 piksellik dokunma alanına tamamlıyor.
@@ -503,7 +503,7 @@ export const ArayisKartlari: React.FC<{
       </button>
     );
     const anahtarlar = (
-        <div className="grid grid-cols-2 gap-2 sm:max-w-md lg:flex lg:max-w-none lg:flex-wrap lg:items-center">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <KucukAnahtar acik={stajArayan} bekliyor={bekliyor === 'staj'} etiket="Staj arıyorum" degistir={() => void degistir('staj')} />
           <KucukAnahtar acik={isArayan} bekliyor={bekliyor === 'is'} etiket="İş arıyorum" degistir={() => void degistir('is')} />
           {genisEkran && ayrintiDugmesi}

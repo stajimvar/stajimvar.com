@@ -11,6 +11,7 @@ import {
 import { profilYolu } from '../../lib/sosyal-kullanici-adi.mjs';
 import { oneCikaniBasaAl } from '../../lib/profil-vitrini.mjs';
 import { AkisKarti } from './AkisKarti';
+import { OGRENCI_PAYLASIM_AKISI } from './ProfilKimlikKalibi';
 
 /**
  * PROFİLDE PAYLAŞIM LİSTESİ (20 Aralık 2026, kullanıcı tasarımı)
@@ -77,14 +78,14 @@ export const ProfilPaylasimListesi: React.FC<{
 
   if (!paylasimlar.length) {
     return (
-      <p className="rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600 max-sm:mx-2.5">
+      <p className="rounded-2xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-600 max-sm:mx-2.5 sm:border-0">
         {bosMetin}
       </p>
     );
   }
 
   return (
-    <div className="space-y-2.5 max-sm:bg-gray-50 max-sm:py-2.5 max-sm:[&_.text-xs]:text-[13px] sm:max-md:-mx-2.5 md:max-lg:mx-auto md:max-lg:max-w-[560px] lg:space-y-4">
+    <div className={`max-sm:space-y-2.5 max-sm:bg-gray-50 max-sm:py-2.5 max-sm:[&_.text-xs]:text-[13px] ${OGRENCI_PAYLASIM_AKISI}`}>
       {paylasimlar.map((p) => (
         <AkisKarti
           key={p.id}

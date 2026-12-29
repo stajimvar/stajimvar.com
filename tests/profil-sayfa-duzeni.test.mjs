@@ -63,7 +63,7 @@ test('/cv ana görünümü kapta; düzenleme kendi tek sütununda; yan sütun sa
   assert.doesNotMatch(cv, /<AgimYanSutun|<KampusumPaneli/);
   /* İçerideki 12'lik iskelet aynen: kap onu sarıyor, değiştirmiyor. */
   const kapBasi = cv.indexOf('<ProfilSayfaDuzeni');
-  const izgara = cv.indexOf('<div className="grid grid-cols-1 gap-0 sm:gap-6 lg:grid-cols-12 items-start">');
+  const izgara = cv.indexOf('<div className={`grid grid-cols-1 gap-0 lg:grid-cols-12 items-start ${OGRENCI_SUTUNU}`}>');
   assert.ok(kapBasi > 0 && izgara > kapBasi);
   /* Kimlik ve alan panelden taşınıyor, tahmin edilmiyor. */
   assert.match(sayfa, /profilId: profil\?\.profilId \?\? null,\n\s*sektorId: profil\?\.sektorId \?\? null,/);

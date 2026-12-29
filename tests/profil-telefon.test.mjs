@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 /*
   PROFİLİN TELEFON DÜZENİ (29 Aralık 2026, kullanıcı onaylı görsel).
   Yalnız 640 pikselin altı; kendi profilin ve başkasınınki aynı başlığı
-  paylaşıyor. Geniş ekran eski düzeninde.
+  paylaşıyor. Geniş ekran: `profil-x-duzeni`.
 */
 const oku = (y) => readFileSync(new URL(`../src/components/${y}`, import.meta.url), 'utf8');
 const baslik = oku('ProfilTelefonBasligi.tsx');
@@ -29,8 +29,8 @@ test('telefon başlığı yalnız sm altında; kendi profilin ve ziyaretçi AYNI
 
 test('marka bandı: beyaz zemin, sitenin yazılı logosu, dekoratif; kapak düğmesi yok', () => {
   assert.match(baslik, /import \{ Logo \} from '\.\/Logo';/);
-  assert.match(baslik, /border-b border-gray-200 bg-white \$\{KAPAK_SINIFI\}/);
-  assert.match(baslik, /<div ref=\{logoRef\} aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center [^"]*">\n\s*<Logo \/>/);
+  assert.match(baslik, /border-b border-gray-200 bg-white \$\{BANT_OLCUSU\[/);
+  assert.match(baslik, /<div ref=\{logoRef\} aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">\n\s*<Logo \/>/);
   /* Tam orta: görünen harfler ölçülüyor, sabit üst pay geri gelmesin. */
   assert.match(baslik, /useLayoutEffect\(\(\) => gorunenYaziyiOrtala\(logoRef\.current\), \[\]\)/);
   assert.doesNotMatch(baslik, /top-\[33%\]/);
@@ -47,7 +47,7 @@ test('marka bandı: beyaz zemin, sitenin yazılı logosu, dekoratif; kapak düğ
 });
 
 test('ziyaretçinin telefon başlığında sahibe özel hiçbir şey yok, eylemler duruyor', () => {
-  const dal = ziyaretci.slice(ziyaretci.indexOf('{telefonda ? ('), ziyaretci.indexOf('<header className="border-gray-200'));
+  const dal = ziyaretci.slice(ziyaretci.indexOf('{telefonda ? ('), ziyaretci.indexOf('<MarkaBandi genis />'));
   assert.ok(dal.length > 0);
   assert.doesNotMatch(dal, /Telefon(Ayar|Sahip|Kisayol)|onDuzenle|onCv|arayis|onGorunurluk/);
   assert.match(dal, /\{eylemHucreleri\}/);

@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { darHali } from './profil-karti-kaynagi.mjs';
 import fs from 'node:fs';
 
 /**
@@ -31,7 +30,7 @@ const card = oku('src/ui/Card.tsx');
 const tokens = oku('src/ui/tokens.ts');
 const ogrenciProfili = oku('src/components/StudentProfileView.tsx');
 const profilBasligi = oku('src/components/ProfilBasligi.tsx');
-const sosyalGorunum = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
+const sosyalGorunum = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
 const kabuk = oku('src/components/SayfaKabugu.tsx');
 
 /* --------------------------------------------------------------- zemin */
@@ -118,7 +117,6 @@ test('mobilYuzey köşesi KOSE.kart ile aynı değerde', () => {
 });
 
 test('kimlik bloğu ve sosyal başlık sm üstünde kart olmaya devam ediyor', () => {
-  assert.match(profilBasligi, /<Card mobilYuzey className=/);
   /*
     20 Eylül 2026: öğrenci profili şirket profiliyle aynı kalıba geçti
     (kullanıcı isteği). Yüzey kuralı DEĞİŞMEDİ — telefonda tek alt
@@ -127,9 +125,10 @@ test('kimlik bloğu ve sosyal başlık sm üstünde kart olmaya devam ediyor', (
     eylemler`) kendi `px-4`ünde. Şirket profilindeki kap sınıfı da
     birebir böyle; iddia o yüzden `px-4 py-5` aramıyor.
   */
-  assert.match(sosyalGorunum, /<header className="border-gray-200 bg-white sm:rounded-2xl sm:border">/);
-  /* 23 Aralık 2026: telefonda alt çizgi de yok; hemen altındaki sekme çizgisi ayırıyor. */
-  assert.match(profilBasligi, /<Card mobilYuzey className=\{`max-sm:border-b-0 /);
+  /* 29 Aralık 2026 (X düzeni): çerçeve kimlik kartında değil, sütunun tamamında ve TEK. */
+  assert.match(oku('src/components/sosyal/ProfilKimlikKalibi.tsx'), /OGRENCI_SUTUNU = '[^']*sm:rounded-2xl sm:border sm:border-gray-200 sm:bg-white'/);
+  for (const k of [sosyalGorunum, ogrenciProfili]) assert.match(k, /OGRENCI_SUTUNU\}/);
+  assert.doesNotMatch(profilBasligi, /<Card/);
   /*
     Boşluk kayboldu sanılmasın: kimlik bloğu telefonda px-4 taşıyor.
     24 Eylül 2026 (X kalıbı): iki iç blok (kimlik + sayaç/eylem) teke
@@ -164,6 +163,6 @@ test('iki ekran aynı düzende: üstte yatay kart, altında galeri', () => {
     görünümü de kart + "Paylaşımlar" + aynı galeri ızgarası.
   */
   assert.ok(ogrenciProfili.includes('className="contents lg:block lg:col-span-12"'));
-  assert.match(sosyalGorunum, /<div className="space-y-0 sm:space-y-6">/);
+  assert.match(sosyalGorunum, /<div className=\{OGRENCI_SUTUNU\}>/);
   assert.match(sosyalGorunum, /gorunum="galeri"/);
 });

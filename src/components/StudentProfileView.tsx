@@ -23,6 +23,7 @@ import { fetchOpenSavedListingCount } from '../lib/opportunities';
 import { useModalErisim } from '../lib/modal-erisim';
 import { ProfilSayfaDuzeni, SutunYerTutucu, useSolSutunAcik } from './sosyal/ProfilSayfaDuzeni';
 import { ProfilUygunIlanlar, uygunIlanKutusuVar } from './sosyal/ProfilUygunIlanlar';
+import { OGRENCI_SUTUNU } from './sosyal/ProfilKimlikKalibi';
 import { ProfilSolSutunu } from './sosyal/ProfilSolSutunu';
 import { ProfilOnerileri } from './sosyal/ProfilOnerileri';
 import { DisaridanProfil } from './sosyal/DisaridanProfil';
@@ -830,7 +831,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
           )
         }
       >
-      <div className="grid grid-cols-1 gap-0 sm:gap-6 lg:grid-cols-12 items-start">
+      <div className={`grid grid-cols-1 gap-0 lg:grid-cols-12 items-start ${OGRENCI_SUTUNU}`}>
 
         {/*
           ---------------- ÜST / SOL: profil başlığı ----------------

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { darHali } from './profil-karti-kaynagi.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,8 +36,8 @@ const kapak = oku('src/components/sosyal/KapakFotografi.tsx');
 const yukleme = oku('src/components/sosyal/KapakFotografiYukleme.tsx');
 const avatarYukleme = oku('src/components/sosyal/ProfilFotografiYukleme.tsx');
 const sayfa = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
-const gorunum = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
-const baslik = darHali(oku('src/components/ProfilBasligi.tsx'));
+const gorunum = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
+const baslik = oku('src/components/ProfilBasligi.tsx');
 const sirket = oku('src/sirket/SirketProfilGorunumu.tsx');
 const oranlar = oku('src/lib/kapak-orani.ts');
 
@@ -177,8 +176,10 @@ test('ayarlar açıkça "Ayarlar" yazan tek düğmede; üst çubukta ☰ yok', (
     avatar satırının sağında "Ayarlar" yazan hap; menünün satırları aynı.
     23 Aralık 2026: `lg` altında aynı düğme yalnız ikon (44 piksel), adı
     `aria-label`da — ad artık avatarın yanında.
+    29 Aralık 2026 (X düzeni): `sm` üstünde de ikon; Özgeçmiş ve Profili
+    düzenle aynı satırda. 1440'ta Ayarlar hesap menüsünde.
   */
-  assert.match(baslik, /onClick=\{\(\) => setMenuAcik\(true\)\}\s*aria-haspopup="dialog"\s*aria-label="Ayarlar"\s*className=\{`\$\{HAP\} [^`]*max-lg:w-11[^\n]*\s*>\s*<Settings[^>]*\/>\s*<span className="max-lg:hidden">Ayarlar<\/span>/);
+  assert.match(baslik, /onClick=\{\(\) => setMenuAcik\(true\)\}\s*aria-haspopup="dialog"\s*aria-label="Ayarlar"\s*className=\{IKON_HAP\}>\s*<Settings/);
   assert.doesNotMatch(baslik, /hidden lg:block/);
   assert.doesNotMatch(yorumsuz(baslik), /absolute right-3 top-3/);
   const header = oku('src/components/Header.tsx');

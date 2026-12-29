@@ -49,9 +49,10 @@ import type { ProfilAyarMenusuProps } from './ProfilAyarMenusu';
 import { FotografKimligi } from '../profil/FotografKimligi';
 import { ProfilFotografi } from './ProfilFotografi';
 import { ProfilFotografiYukleme } from './ProfilFotografiYukleme';
-import { ProfilTelefonIskeleti } from '../ProfilTelefonBasligi';
+import { ProfilGenisIskeleti, ProfilTelefonIskeleti } from '../ProfilTelefonBasligi';
 import { SahipListesi } from './SahipListesi';
 import { SosyalProfilDuzenleme } from './SosyalProfilDuzenleme';
+import { OGRENCI_SUTUNU } from './ProfilKimlikKalibi';
 import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
 import { ProfilSayfaDuzeni, SutunYerTutucu } from './ProfilSayfaDuzeni';
 import { AgimYanSutun } from './AgimYanSutun';
@@ -494,8 +495,9 @@ const SosyalProfilHazirDegil: React.FC<{
  * dolusu giriş kutusu. Aynı iskeleti kullansaydık kullanıcı bir kare
  * boyunca gelmeyecek bir kare ızgara görürdü.
  */
-const ProfilIskeleti: React.FC<{ kip?: 'sayfa' | 'panel' | 'form' }> = ({ kip = 'sayfa' }) =>
-  kip === 'form' ? (
+const ProfilIskeleti: React.FC<{ kip?: 'sayfa' | 'panel' | 'form' }> = ({ kip = 'sayfa' }) => {
+  const genis = useGenisEkran(SM_SORGUSU);
+  return kip === 'form' ? (
     <div aria-busy="true" className="space-y-4">
       {[0, 1, 2].map((sira) => (
         <div key={sira} className={`${KART} space-y-2.5`}>
@@ -506,6 +508,12 @@ const ProfilIskeleti: React.FC<{ kip?: 'sayfa' | 'panel' | 'form' }> = ({ kip = 
     </div>
   ) : kip === 'panel' ? (
     <div aria-busy="true">
+      <PaylasimIzgarasi paylasimlar={[]} durum="yukleniyor" gorunum="galeri" />
+    </div>
+  ) : genis ? (
+    /* Gelecek profilin ölçüleri: kart gelince ne bant ne sekme satırı oynuyor. */
+    <div aria-busy="true" className={OGRENCI_SUTUNU}>
+      <ProfilGenisIskeleti />
       <PaylasimIzgarasi paylasimlar={[]} durum="yukleniyor" gorunum="galeri" />
     </div>
   ) : (
@@ -527,6 +535,7 @@ const ProfilIskeleti: React.FC<{ kip?: 'sayfa' | 'panel' | 'form' }> = ({ kip = 
     <PaylasimIzgarasi paylasimlar={[]} durum="yukleniyor" gorunum="galeri" />
   </div>
   );
+};
 
 export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   rotaKullaniciAdi,
@@ -1375,15 +1384,12 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const kabuk = (icerik: React.ReactNode, onBack?: () => void) =>
     gomulu ? (
       /*
-        ALT EKRANLAR ESKİ GENİŞLİKTE (17 Eylül 2026)
-
-        Birleşik ekranın ana görünümü tek sütuna indi; panel artık sayfanın
-        tam genişliğinde. Arşiv, Beğendiklerim, Kaydedilenler ve paylaşım
-        oluşturma ekranları önceki sağ sütun genişliğinde (12'de 8) ve
-        ortada kalıyor — düzenleri bu iş kapsamında değişmesin. Düzenleme
-        kipi zaten kendi iki sütunlu iskeletinde; orada daraltılmıyor.
+        PANEL PROFİL KARTININ İÇİNDE (29 Aralık 2026): alt ekranlar (arşiv,
+        kaydedilenler…) kartın kenarından içeride; tek kutuluk durumlar
+        (yüklenemedi) kartın içinde ikinci bir çerçeve çizmiyor. Düzenleme
+        kipi kendi iskeletinde, ikisi de ona uygulanmıyor.
       */
-      <div className={`min-w-0 space-y-3 ${onBack && !duzenlemeKipi ? 'lg:mx-auto lg:w-2/3' : ''}`}>
+      <div className={`min-w-0 space-y-3 ${duzenlemeKipi ? '' : onBack ? 'sm:p-4' : 'sm:[&>.rounded-2xl]:border-0'}`}>
         {onBack && (
           <button type="button" onClick={onBack} className={GERI_SATIRI}>
             <ArrowLeft aria-hidden className="h-4 w-4 shrink-0" />
@@ -2199,7 +2205,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     </div>
   );
   return kabuk(
-    <section aria-labelledby="portfolyo-basligi" className="min-w-0 space-y-4 px-4 pt-1 sm:px-0 sm:pt-0 max-lg:space-y-2.5">
+    <section aria-labelledby="portfolyo-basligi" className="min-w-0 px-4 pt-1 max-sm:space-y-2.5 sm:px-0 sm:pt-0">
       {/*
         BAŞLIK SATIRI GÖRÜNÜR (17 Eylül 2026 tasarımı)
 
@@ -2225,7 +2231,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       */}
       <h2 id="portfolyo-basligi" tabIndex={-1} className="sr-only">Paylaşımlar</h2>
       <div ref={sekmeCapasi} className="border-b border-gray-200">{sekmeler}</div>
-      {profilSekmesi === 'hakkinda' && <div className="space-y-4 xl:hidden">{hakkindaIcerigi}</div>}
+      {profilSekmesi === 'hakkinda' && <div className="space-y-4 sm:rounded-b-2xl sm:bg-gray-50 sm:p-4 xl:hidden">{hakkindaIcerigi}</div>}
       {/*
         TELEFONDA TOPLULUK'TAKİ SIKI KUTU (23 Aralık 2026, kullanıcı isteği):
         düğmeler üç satıra kırılıyor ve kutu ilk gönderiyi ekrandan
@@ -2233,7 +2239,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         360 pikselde seçim satırına ancak öyle yer kalıyor. Kutu iki
         genişlikte TEK örnek: ekran dönünce yazılan metin kaybolmuyor.
       */}
-      <div className={`flex items-start gap-3 bg-white sm:rounded-2xl sm:border sm:border-gray-200 sm:p-3 lg:p-4 ${profilSekmesi === 'hakkinda' ? 'hidden xl:flex' : ''}`}>
+      <div className={`flex items-start gap-3 bg-white sm:border-b sm:border-gray-200 sm:p-4 ${profilSekmesi === 'hakkinda' ? 'hidden xl:flex' : ''}`}>
         <YaziPaylasimKutusu
           avatar={kutuAvatari}
           hazirMi
@@ -2264,7 +2270,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         bildiriliyor — sessiz başarısızlık başarı gibi okunurdu.
       */}
       {gorunurlukDurumu === 'hata' && (
-        <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700">
+        <p role="alert" className="text-xs font-semibold leading-relaxed text-rose-700 sm:border-b sm:border-gray-200 sm:px-4 sm:py-3">
           Profilinin görünürlüğü değiştirilemedi; eski ayarın duruyor. Yeniden deneyebilirsin.
         </p>
       )}
@@ -2276,13 +2282,13 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         bir şeyi yanlış yapmış değil.
       */}
       {paylasimEngeli && (
-        <p ref={engelRef} tabIndex={-1} role="status" className={`${KART} text-sm leading-relaxed text-gray-600`}>
+        <p ref={engelRef} tabIndex={-1} role="status" className={`${KART} text-sm leading-relaxed text-gray-600 sm:rounded-t-none sm:border-x-0 sm:border-t-0 sm:px-4 ${profilSekmesi === 'hakkinda' ? 'sm:border-b-0' : 'sm:rounded-b-none'}`}>
           {paylasimEngeli}
         </p>
       )}
 
       {bildirim && (
-        <p role="status" className="text-sm font-semibold text-gray-700">
+        <p role="status" className="text-sm font-semibold text-gray-700 sm:border-b sm:border-gray-200 sm:px-4 sm:py-3">
           {bildirim}
         </p>
       )}
@@ -2302,7 +2308,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         </div>
       )}
       {/* Telefonda ızgara Instagram'daki gibi ekranın iki kenarına yaslı. */}
-      <div className={`-mx-4 sm:mx-0 ${(profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir') || profilSekmesi === 'hakkinda' ? 'hidden' : ''}`}>
+      <div className={`-mx-4 sm:mx-0 ${(profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir') || profilSekmesi === 'hakkinda' ? 'hidden' : 'sm:overflow-hidden sm:rounded-b-[15px]'}`}>
         <PaylasimIzgarasi
           paylasimlar={fotograflilar}
           bosMetni="Henüz fotoğraf yok."
