@@ -17,6 +17,20 @@ export function sekmeBasligi(yol) {
   return null;
 }
 
+/** index.html'deki başlık: kendi başlığını yazmayan sayfalarda duran. */
+export const GENEL_BASLIK = 'StajımVar - Staj Bulmanın En Akıllı Yolu';
+
+/**
+ * `/profil/<ad>`: ad ancak profil okununca biliniyor. Erişilemeyen profilde
+ * hep genel başlık; adresteki ad da yazılmıyor, var/yok ayrımı sızmasın.
+ *
+ * @param {string | null | undefined} ad
+ * @returns {string}
+ */
+export function profilSekmeBasligi(ad) {
+  return ad ? `${ad} | StajımVar` : 'Profil | StajımVar';
+}
+
 /**
  * Kulüp sayfasının başlığı. Adresteki slug'dan ad türetilmiyor: ad yalnız
  * kulüp listesi okununca biliniyor, o ana kadar genel başlık kalıyor.

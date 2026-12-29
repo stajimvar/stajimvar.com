@@ -1,6 +1,6 @@
 import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
-import { BookOpen, Briefcase, CalendarDays, GraduationCap, ImagePlus, Images, Info, Layers, MapPin, SquarePen } from 'lucide-react';
+import { BookOpen, Briefcase, CalendarDays, GraduationCap, ImagePlus, Images, Info, Layers, MapPin, PenLine, SquarePen } from 'lucide-react';
 import { ZiyaretciYanSutun } from './ZiyaretciYanSutun';
 import { ODAK_HALKASI } from '../../lib/renk-token';
 import type { SosyalPaylasim, SosyalProfil, SosyalSayaclar } from '../../lib/queries/sosyal';
@@ -185,6 +185,8 @@ interface GorunumProps {
    * girilmemiş ya da alınamadı — öğe çizilmiyor, profil yine çiziliyor.
    */
   okul?: string | null;
+  /** Okul soruldu, cevabı henüz gelmedi. */
+  okulBekliyor?: boolean;
   /**
    * Mesaj ekranını açar — ZİYARETÇİ DALI, isteğe bağlı.
    *
@@ -208,6 +210,8 @@ interface GorunumProps {
   oneCikanId?: string | null;
   /** "Başkası gibi gör"de Hakkında sekmesinin içeriği: orada bakan kimliği yok. */
   hakkindaIcerigi?: React.ReactNode;
+  /** Bakan öğrenciyken, paylaşımı olmayan profilde boş cümlenin altındaki bölüm. */
+  topluluktan?: React.ReactNode;
 }
 
 /*
@@ -299,12 +303,14 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
   bildirim,
   bakanId,
   onNavigate,
-  okul = null,
+  okul: gelenOkul = null,
+  okulBekliyor = false,
   onMesaj,
   kampusPaneli,
   yetenekler,
   oneCikanId = null,
   hakkindaIcerigi,
+  topluluktan,
 }) => {
   /*
     Başlıkta görünen ad yoksa kullanıcı adı geçiyor. Uydurma bir ad
@@ -319,12 +325,14 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
     artık profilde yazılmıyor. Alan bölümden türüyor; resmî hesap ve şirket
     sayfasında sorulmuyor. Alınamazsa öğe çizilmiyor, tahmin yok.
   */
-  const [meslekiAlanAdi, setMeslekiAlanAdi] = React.useState<string | null>(null);
+  const [gelenAlanAdi, setMeslekiAlanAdi] = React.useState<string | null>(null);
   /* B-2: ortak program öğrencisinin alanı bölümden değil, kendi seçimi. */
   const [alanSecilmis, setAlanSecilmis] = React.useState(false);
+  const [alanBitti, setAlanBitti] = React.useState(false);
   React.useEffect(() => {
     if (!ogrenciKimligiGorunur || profil.sirketId || !profil.bolumId) {
       setMeslekiAlanAdi(null);
+      setAlanBitti(true);
       return;
     }
     let iptal = false;
@@ -334,11 +342,20 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
         setMeslekiAlanAdi(s?.alan.ad ?? null);
         setAlanSecilmis(s?.kaynak === 'secim');
       })
-      .catch(() => !iptal && setMeslekiAlanAdi(null));
+      .catch(() => !iptal && setMeslekiAlanAdi(null))
+      .finally(() => !iptal && setAlanBitti(true));
     return () => {
       iptal = true;
     };
   }, [ogrenciKimligiGorunur, profil.sirketId, profil.bolumId, profil.profilId]);
+  /*
+    OKUL VE ALAN BİRLİKTE GÖRÜNÜYOR (başkasının profilinde): ikisi ayrı
+    istekte geliyor ve satır sardığı için tek tek gelince altlarındaki her
+    şey iki kez oynuyordu. İkisi de bitene kadar yerlerini iskelet tutuyor.
+  */
+  const metaBekliyor = !sahibiMi && ogrenciKimligiGorunur && (okulBekliyor || !alanBitti);
+  const okul = metaBekliyor ? null : gelenOkul;
+  const meslekiAlanAdi = metaBekliyor ? null : gelenAlanAdi;
 
   /*
     MESAJ DÜĞMESİNİN METNİ ERİŞİME GÖRE: bağlantılıysan sohbet doğrudan
@@ -575,7 +592,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             (`ogrenciKimligiGorunur`); şehir ve katılma kurum kimliğinin de
             parçası, onlar kalıyor.
           */}
-          {((ogrenciKimligiGorunur && (okul || meslekiAlanAdi || profil.bolumAdi || profil.sinifEtiketi)) ||
+          {((ogrenciKimligiGorunur && (okul || metaBekliyor || meslekiAlanAdi || profil.bolumAdi || profil.sinifEtiketi)) ||
             profil.sehir ||
             katilma) && (
             <div className={duzen(OGRENCI_META_SATIRI, 'col-span-2 col-start-2 row-start-2 mt-2 flex flex-wrap content-start items-center gap-x-4 gap-y-1 text-sm text-gray-600')}>
@@ -593,7 +610,10 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
                   />
                 </MetaOgesi>
               )}
-              {ogrenciKimligiGorunur && okul && satirSonu}
+              {metaBekliyor && (
+                <span aria-hidden className="flex h-5 w-40 items-center"><span className="h-4 w-full animate-pulse rounded bg-gray-100" /></span>
+              )}
+              {ogrenciKimligiGorunur && (okul || metaBekliyor) && satirSonu}
               {/*
                 BÖLÜM VE SINIF İKİ AYRI ÖĞE, "·" İLE BİRLEŞMİYOR: bölüm adı
                 katalogdan (`departments`), sınıf etiketi kullanıcının
@@ -620,6 +640,9 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
                 bölümle aynı satıra düşüyordu; iki ekranda aynı bilgiler
                 farklı sırada okunuyordu.
               */}
+              {metaBekliyor && profil.bolumId && (
+                <span aria-hidden className="flex h-5 w-36 items-center"><span className="h-4 w-full animate-pulse rounded bg-gray-100" /></span>
+              )}
               {ogrenciKimligiGorunur && meslekiAlanAdi && (
                 <MetaOgesi ikon={Briefcase} etiket="Mesleki alan">
                   {meslekiAlanAdi}
@@ -797,7 +820,24 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
             {hakkindaIcerigi ?? <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} yetenekler={yetenekler} />}
           </div>
         )}
-        {sekme === 'liste' && paylasimDurumu === 'hazir' && (
+        {/*
+          Cümle, saklanan bir paylaşım olabileceğini hiç söylemiyor (gerekçe
+          PaylasimIzgarasi'nin boş durumunda).
+        */}
+        {sekme === 'liste' && paylasimDurumu === 'hazir' && paylasimlar.length === 0 && topluluktan ? (
+          <>
+            <div className="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5 max-sm:mx-2.5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-700">
+                <PenLine aria-hidden className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-bold text-gray-900">Henüz paylaşım yok.</span>
+                <span className="mt-0.5 block text-sm text-gray-600">Paylaşım yaptığında burada göreceksin.</span>
+              </span>
+            </div>
+            {topluluktan}
+          </>
+        ) : sekme === 'liste' && paylasimDurumu === 'hazir' && (
           <ProfilPaylasimListesi paylasimlar={paylasimlar} profil={profil} onNavigate={onNavigate} oneCikanId={oneCikanId} bosMetin="Henüz paylaşım yok." />
         )}
         <div className={(sekme === 'liste' && paylasimDurumu === 'hazir') || sekme === 'hakkinda' ? 'hidden' : ''}>

@@ -4196,7 +4196,9 @@ function Uygulama({
         oturumHazir={sessionReady}
         onNavigate={navigate}
         onGirisGerekli={AUTH_ENABLED ? handleOpenLogin : undefined}
-        /* Kampüsüm'ün burs uygunluğu BAKANIN profiliyle (Fırsatlar'a giden aynı `student`). */
+        /* "Sana uygun ilanlar" BAKANIN kaydıyla; katalog zaten okunmuş, yeni istek yok. */
+        bakanKaydi={session?.role === 'student' ? student : null}
+        katalogIlanlari={katalogIlanlari}
       />,
       /*
         Zemin `/cv` ile BİREBİR AYNI: telefonda beyaz yüzey, `sm:`
@@ -4372,7 +4374,7 @@ function Uygulama({
     25 Eylül 2026). Telefonda başlığın sol üstündeki Kampüsüm düğmesinin
     gittiği yer. `/takip` ile aynı prop dörtlüsü ve aynı oturumsuz
     davranış (giriş kartı + `handleOpenLogin`); ayrıca şirket kabuğu ve
-    bakanın profili (`student`, profil sayfalarındaki `bakanOgrenci` ile
+    bakanın profili (`student`, profil sayfalarındaki `bakanKaydi` ile
     aynı kaynak). Adres kimlik taşımıyor: okul sunucuda `auth.uid()`den
     çözülüyor. `onUniversiteEkle` verilmiyor — panel o durumda
     `/cv#universite`e gidiyor.

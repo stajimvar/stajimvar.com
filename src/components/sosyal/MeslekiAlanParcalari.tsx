@@ -74,7 +74,7 @@ const BOS: MeslekiAlanVerisi = {
  * TAZELEMEDE İSKELET YOK (28 Aralık 2026): elde veri varsa (oturum belleği ya
  * da önceki okuma) ekranda duruyor, yenisi hepsi okununca tek seferde yazılıyor.
  */
-interface AlanBellegi {
+export interface AlanBellegi {
   veri: MeslekiAlanVerisi;
   haricAnahtari: string | null;
 }
@@ -671,10 +671,12 @@ export const TaniyorOlabilecegin: React.FC<{
    * bilinmiyorsa kutu yok: profil Üyeler'in kapısı değil.
    */
   profilde?: boolean;
-}> = ({ veri, benId, onNavigate, profilde = false }) => {
+  /** Başkasının profilinde: bakılan kişi. Sorguya değil listeye uygulanıyor; bellekteki öneriler geçerli kalsın. */
+  gizliId?: string;
+}> = ({ veri, benId, onNavigate, profilde = false, gizliId }) => {
   const okunuyor = veri.durum === 'yukleniyor';
   if (okunuyor ? profilde : veri.durum !== 'hazir' || !veri.alan) return null;
-  const kisiler = oneriKisileri(veri).slice(0, profilde ? PROFILDE_ONERI_SINIRI : TANIYOR_OLABILECEGIN_SINIRI);
+  const kisiler = oneriKisileri(veri).filter((k) => k.profilId !== gizliId).slice(0, profilde ? PROFILDE_ONERI_SINIRI : TANIYOR_OLABILECEGIN_SINIRI);
   if (profilde && kisiler.length === 0) return null;
   return (
     <section

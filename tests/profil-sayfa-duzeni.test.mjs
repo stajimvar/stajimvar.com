@@ -81,21 +81,21 @@ test('/profil/:ad ve şirket sayfası aynı kapta; yan sütun BAKAN için, oturu
   */
   /* 8 Aralık 2026: ziyaretçi dalında bakanın kampüsü (sol sütun) yok; iki dal aynı kalıpta. */
   /* 20 Aralık 2026: şirket dalı aynı kalıpta; öğrenci ziyaretçi dalı kendi profilinin düzeninde (sol menü + ZiyaretciYanSutun). */
-  assert.equal((sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>/g) ?? []).length, 1);
-  assert.match(sayfa, /yanSutun=\{kullaniciId \? <ZiyaretciYanSutun profil=\{ziyaretciProfili\} onNavigate=\{onNavigate\} yetenekler=\{gosterilenVitrin\?\.yetenekler\} \/> : undefined\}/);
+  assert.equal((sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\} yukleniyor=/g) ?? []).length, 1);
+  assert.match(sayfa, /yanSutun=\{kullaniciId \? <ZiyaretciYanSutun profil=\{ziyaretciProfili\} onNavigate=\{onNavigate\} yetenekler=\{gosterilenVitrin\?\.yetenekler\} bakan=\{bakan\} \/> : undefined\}/);
   assert.doesNotMatch(sayfa, /solSutun=\{bakanKampusu/);
   /* Şirket dalı ve ziyaretçi dalı ayrı ayrı sarılı. */
   const sirketDali = sayfa.slice(sayfa.indexOf('<SirketSayfasi'), sayfa.indexOf('</React.Suspense>'));
   assert.ok(sirketDali.length > 0);
-  assert.ok(sayfa.lastIndexOf('<ProfilSayfaDuzeni yanSutun={bakaninYanSutunu}>', sayfa.indexOf('<SirketSayfasi')) > 0);
+  assert.ok(sayfa.lastIndexOf('<ProfilSayfaDuzeni yanSutun={bakaninYanSutunu} yukleniyor=', sayfa.indexOf('<SirketSayfasi')) > 0);
   assert.ok(
     sayfa.lastIndexOf(
-      '<ProfilSayfaDuzeni yanSutun={bakaninYanSutunu}>',
+      '<ProfilSayfaDuzeni yanSutun={bakaninYanSutunu} yukleniyor=',
       sayfa.indexOf('profil={ziyaretciProfili}\n            sahibiMi={false}'),
     ) > 0,
   );
   /* İskelet de aynı sütunda: profil gelince genişlik zıplamıyor. */
-  assert.match(sayfa, /<ProfilSayfaDuzeni>\s*<ProfilIskeleti \/>\s*<\/ProfilSayfaDuzeni>/);
+  assert.match(sayfa, /<ProfilSayfaDuzeni solSutun=\{bakaninSolSutunu \?\? <SutunYerTutucu \/>\} yanSutun=\{<SutunYerTutucu \/>\} yukleniyor>/);
 });
 
 test('Ağım değişmedi: kendi yan sütununu kendi iskeletinde çiziyor', () => {

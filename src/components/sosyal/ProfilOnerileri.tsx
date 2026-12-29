@@ -1,6 +1,7 @@
 import React from 'react';
 import { baglantilarimiGetir } from '../../lib/queries/sosyal';
-import { TaniyorOlabilecegin, useMeslekiAlan } from './MeslekiAlanParcalari';
+import { bellektenOku } from '../../lib/oturum-bellegi.mjs';
+import { TaniyorOlabilecegin, useMeslekiAlan, type AlanBellegi } from './MeslekiAlanParcalari';
 
 /**
  * KENDİ PROFİLİNDE KİŞİ ÖNERİLERİ — sağ sütunun son kutusu.
@@ -13,14 +14,24 @@ import { TaniyorOlabilecegin, useMeslekiAlan } from './MeslekiAlanParcalari';
  * sunucuya soruyor. Profilin kendi verisiyle yarışmasın diye tarayıcının
  * boş anını bekliyor. Sütunun sonunda olduğu için geç gelmesi hiçbir
  * kutuyu kaydırmıyor; bu yüzden yer tutucu da çizilmiyor.
+ *
+ * BAŞKASININ PROFİLİNDE (`bakilanId`, 29 Aralık 2026) aynı kutu, bakanın
+ * önerileri; bakılan kişi listeden çıkıyor. Orada oturum belleğindeki hazır
+ * liste yeterli: profilden profile gezerken aynı zincir her seferinde
+ * baştan sorulmasın. Bağlantı işlemleri o kaydı zaten düşürüyor.
  */
 export const ProfilOnerileri: React.FC<{
   kullaniciId: string;
   bolumId: string | null;
   onNavigate: (yol: string) => void;
-}> = ({ kullaniciId, bolumId, onNavigate }) => {
+  bakilanId?: string;
+}> = ({ kullaniciId, bolumId, onNavigate, bakilanId }) => {
+  const [bellekYeter] = React.useState(
+    () => Boolean(bakilanId) && Boolean((bellektenOku(kullaniciId, 'alan') as AlanBellegi | undefined)?.veri.oneriHazir),
+  );
   const [haric, setHaric] = React.useState<Set<string> | null>(null);
   React.useEffect(() => {
+    if (bellekYeter) return;
     let iptal = false;
     const getir = () => {
       baglantilarimiGetir(kullaniciId)
@@ -37,8 +48,8 @@ export const ProfilOnerileri: React.FC<{
       if (bosta) window.cancelIdleCallback(z as number);
       else window.clearTimeout(z as number);
     };
-  }, [kullaniciId]);
+  }, [kullaniciId, bellekYeter]);
   /* `undefined` bölüm: kanca hariç listesi gelene kadar istek atmıyor. */
   const veri = useMeslekiAlan(kullaniciId, haric ? bolumId : undefined, haric);
-  return <TaniyorOlabilecegin profilde veri={veri} benId={kullaniciId} onNavigate={onNavigate} />;
+  return <TaniyorOlabilecegin profilde gizliId={bakilanId} veri={veri} benId={kullaniciId} onNavigate={onNavigate} />;
 };

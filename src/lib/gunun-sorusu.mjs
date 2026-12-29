@@ -78,6 +78,9 @@ export const GUNUN_SORULARI = [
 /** Sorunun sahibi: StajımVar resmî hesabının kullanıcı adı (28 Aralık 2026'da canlıda doğrulandı). */
 export const RESMI_HESAP_ADI = 'stajimvar';
 
+/** Oturum belleğindeki kayıt: Topluluk açılınca kutu günün sorusuyla açılsın. */
+export const SORU_CEVAPLA = 'soru-cevapla';
+
 const GUN = 86400000;
 /* Türkiye yıl boyu UTC+3; yaz saati yok. */
 const TR_FARKI = 3 * 3600000;

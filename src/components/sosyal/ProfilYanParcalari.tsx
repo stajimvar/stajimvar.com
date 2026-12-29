@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import type { AlanToplulugu } from '../../lib/queries/sosyal';
-import { KULUP_GORSELI_OLANLAR } from '../../lib/kulup-kategorileri.mjs';
+import { KULUP_GORSELI_OLANLAR, kulupKucukGorselStili } from '../../lib/kulup-kategorileri.mjs';
 import { KULUP_IKONLARI } from './SektorKulupleri';
 import { ProfilFotografi } from './ProfilFotografi';
 
@@ -225,7 +225,7 @@ export const ProfilKulupleri: React.FC<{
                 <a href={yol} onClick={git(onNavigate, yol)} className={`group flex items-center gap-3 py-3 ${ODAK_HALKASI}`}>
                   <span aria-hidden className="block h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-slate-800">
                     {KULUP_GORSELI_OLANLAR.has(k.slug) ? (
-                      <img src={`/kulup-gorselleri/kart-${k.slug}.webp`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <img src={`/kulup-gorselleri/kart-${k.slug}.webp`} alt="" loading="lazy" style={kulupKucukGorselStili(k.slug)} className="h-full w-full object-cover" />
                     ) : (
                       <span className="grid h-full w-full place-items-center text-white"><Ikon className="h-5 w-5" /></span>
                     )}

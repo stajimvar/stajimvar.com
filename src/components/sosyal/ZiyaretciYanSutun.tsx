@@ -7,6 +7,8 @@ import {
   type SosyalProfil,
 } from '../../lib/queries/sosyal';
 import { ProfilHakkinda, ProfilKulupleri } from './ProfilYanParcalari';
+import { ProfilOnerileri } from './ProfilOnerileri';
+import { SutunYerTutucu } from './ProfilSayfaDuzeni';
 import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
 
 /**
@@ -23,8 +25,16 @@ export const ZiyaretciYanSutun: React.FC<{
   onNavigate: (yol: string) => void;
   /** Yalnız kişinin profilinde göstermeyi seçtikleri. */
   yetenekler?: string[];
-}> = ({ profil, onNavigate, yetenekler = [] }) => {
+  /**
+   * Bakan öğrenciyse, yalnız sağ sütunda (29 Aralık 2026, kullanıcı onayı):
+   * boş Hakkında kartı yerine bakanın kişi önerileri. "Hakkında" sekmesinde
+   * verilmiyor; orada kart duruyor ki sekme boş kalmasın.
+   */
+  bakan?: { kullaniciId: string; bolumId: string | null };
+}> = ({ profil, onNavigate, yetenekler = [], bakan }) => {
   const [kulupler, setKulupler] = React.useState<AlanToplulugu[] | null>(null);
+  /* Kulüp okuması bitti mi — hata da bitiş: öneriler sonsuza dek beklemesin. */
+  const [kulupBitti, setKulupBitti] = React.useState(false);
   const [kurucular, setKurucular] = React.useState<string[]>([]);
 
   React.useEffect(() => {
@@ -33,7 +43,8 @@ export const ZiyaretciYanSutun: React.FC<{
       .then(([hepsi, ortak]) => {
         if (!iptal) setKulupler(hepsi.filter((k) => ortak.has(k.sektorId)).map((k) => ({ ...k, uyeMiyim: true })));
       })
-      .catch(() => !iptal && setKulupler(null));
+      .catch(() => !iptal && setKulupler(null))
+      .finally(() => !iptal && setKulupBitti(true));
     kurucuRozetleriGetir(profil.profilId)
       .then((r) => !iptal && setKurucular(r.map((x) => x.sektorAdi).filter(Boolean)))
       .catch(() => undefined);
@@ -44,7 +55,8 @@ export const ZiyaretciYanSutun: React.FC<{
 
   return (
     <>
-      <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} yetenekBolumu={yetenekler.length > 0 ? <ZiyaretciYetenekleri yetenekler={yetenekler} /> : undefined} />
+      {(!bakan || profil.sehir || yetenekler.length > 0) && <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} yetenekBolumu={yetenekler.length > 0 ? <ZiyaretciYetenekleri yetenekler={yetenekler} /> : undefined} />}
+      {!kulupBitti && <SutunYerTutucu />}
       <ProfilKulupleri
         kulupler={kulupler}
         kurucuAdlari={kurucular}
@@ -52,6 +64,8 @@ export const ZiyaretciYanSutun: React.FC<{
         baslik="Ortak kulüpler"
         bosMetin="Ortak bir kulübünüz yok."
       />
+      {/* Kulüpler bitmeden çizilseydi, kulüp kartı gelince aşağı kayardı. */}
+      {bakan && kulupBitti && <ProfilOnerileri kullaniciId={bakan.kullaniciId} bolumId={bakan.bolumId} bakilanId={profil.profilId} onNavigate={onNavigate} />}
     </>
   );
 };
