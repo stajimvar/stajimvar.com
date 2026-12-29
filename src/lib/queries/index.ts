@@ -370,7 +370,7 @@ export async function fetchCompanyPage(slug: string): Promise<{
              yanHaklar?: string[]; linkedinUrl?: string; instagramUrl?: string; videoUrl?: string;
              /* Kuruluş yılı, kültür, faaliyet şehirleri (20270207010000). */
              kurulusYili?: number; kultur?: string; faaliyetSehirleri?: string[];
-             /* Staj bilgileri (20270412010000). */
+             /* Staj bilgileri (20270419010000). */
              zorunluStajKabul?: boolean | null; stajyereUcret?: boolean | null };
   listings: InternshipListing[];
   /** Aynı sektör ya da aynı şehirdeki, yayında ilanı olan şirketler. */

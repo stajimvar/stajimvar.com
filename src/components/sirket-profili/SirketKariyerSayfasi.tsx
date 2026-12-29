@@ -551,7 +551,7 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
     kimlik.konum && ['Merkez', kimlik.konum],
     kimlik.faaliyetSehirleri?.length && ['Faaliyet gösterilen şehirler', kimlik.faaliyetSehirleri.join(', ')],
     ilanSehirleri.length > 0 && ['İlan verilen şehirler', ilanSehirleri.join(', ')],
-    /* Staj bilgileri (20270412010000): şirketin kendi beyanı; belirtilmediyse satır yok. */
+    /* Staj bilgileri (20270419010000): şirketin kendi beyanı; belirtilmediyse satır yok. */
     stajBilgisi.length > 0 && ['Staj', stajBilgisi.map((b) => b.metin).join(' · ')],
     site && ['Web sitesi', <a key="s" href={site} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold text-blue-700 hover:underline">{site.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>],
     linkedin && ['LinkedIn', <a key="l" href={linkedin} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">Şirket sayfası</a>],

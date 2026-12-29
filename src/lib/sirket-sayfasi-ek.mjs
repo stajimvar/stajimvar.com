@@ -136,7 +136,7 @@ export function kulturHatasi(metin) {
 }
 
 /*
-  STAJ BİLGİLERİ (20270412010000): şirket künyesinde iki bilgi.
+  STAJ BİLGİLERİ (20270419010000): şirket künyesinde iki bilgi.
   Zorunlu staj üç durumlu: formdaki seçim ('' | 'evet' | 'hayir')
   kayıtta null | true | false; null "belirtilmedi", sayfada çizilmiyor.
   Ücret İKİ durumlu (true | null): zorunlu stajda ücret yasal zorunluluk

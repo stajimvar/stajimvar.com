@@ -444,7 +444,7 @@ export const SirketProfilFormu: React.FC<{
                 </Alan>
                 {ekHatalar.kultur && <p role="alert" className="mt-1 text-xs font-semibold text-rose-700">{ekHatalar.kultur}</p>}
               </div>
-              {/* Staj bilgileri (20270412010000): şirket sayfasının künyesinde; belirtilmeyen çizilmiyor. */}
+              {/* Staj bilgileri (20270419010000): şirket sayfasının künyesinde; belirtilmeyen çizilmiyor. */}
               <div>
                 <Alan etiket="Zorunlu staj kabul ediyor musunuz?" htmlFor={`${kimlik}-zorunlu`}>
                   <select

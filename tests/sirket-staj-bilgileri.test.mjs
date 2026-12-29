@@ -19,7 +19,7 @@ test('zorunlu staj üç durumlu, ücret yalnız olumlu bilgi', () => {
 });
 
 test('göç ücret için "ödemiyor" tutmuyor ve iki sütunu herkese açıyor', () => {
-  const goc = readFileSync(new URL('../supabase/migrations/20270412010000_sirket_staj_bilgileri.sql', import.meta.url), 'utf8');
+  const goc = readFileSync(new URL('../supabase/migrations/20270419010000_sirket_staj_bilgileri.sql', import.meta.url), 'utf8');
   assert.match(goc, /stajyere_ucret is null or stajyere_ucret/);
   assert.match(goc, /grant select \(zorunlu_staj_kabul, stajyere_ucret\)\s+on public\.companies to anon, authenticated/);
 });

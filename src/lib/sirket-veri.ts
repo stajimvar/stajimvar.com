@@ -868,7 +868,7 @@ export interface SirketProfilDegeri {
   kultur: string;
   /** Virgül ya da satır sonuyla ayrılmış (kayıtta text[]). */
   faaliyetSehirleri: string;
-  /** Staj bilgileri (20270412010000). '' belirtilmedi, 'evet' / 'hayir' (kayıtta null | true | false). */
+  /** Staj bilgileri (20270419010000). '' belirtilmedi, 'evet' / 'hayir' (kayıtta null | true | false). */
   zorunluStaj: '' | 'evet' | 'hayir';
   /** İşaretliyse true, değilse null; "ödemiyor" tutulmuyor (bkz. göç notu). */
   stajyereUcret: boolean;
@@ -1035,7 +1035,7 @@ export interface SirketAcikKimlik {
   kurulusYili?: number | null;
   kultur?: string | null;
   faaliyetSehirleri?: string[];
-  /** 20270412010000; yoksa künye satırı çizilmiyor. */
+  /** 20270419010000; yoksa künye satırı çizilmiyor. */
   zorunluStajKabul?: boolean | null;
   stajyereUcret?: boolean | null;
 }
