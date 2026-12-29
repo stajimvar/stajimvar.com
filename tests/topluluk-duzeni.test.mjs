@@ -94,9 +94,9 @@ test('tür seçici yok; türü kısayol veriyor, fotoğraflı besteciye geçiyor
   assert.match(OLUSTUR, /Paylaşım için en az bir fotoğraf seçmen gerekiyor\./);
 });
 
-test('kaydet belirgin; süzgeç ile ilk paylaşım arası açıldı', () => {
+test('kaydet belirgin; paylaşım kutusunun altı kart arası boşlukla aynı', () => {
   assert.match(KART, /fill-blue-600 text-blue-600/);
-  assert.match(AGIM, /aria-label="Paylaşım türü"\s*className="mb-4 flex /);
+  assert.match(AGIM, /\$\{seciliKulup \? 'lg:mb-3' : 'lg:mb-4'\}/);
 });
 
 test('geniş ekranda bağlantı şeridi ve Bağlantılar düğmesi yok; öneri kartı boşken de çiziliyor', () => {
