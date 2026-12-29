@@ -22,19 +22,101 @@ import { Skeleton } from '../ui';
 export const BANT_DUGMESI = `inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-gray-200 bg-white text-sm font-bold text-gray-900 shadow-sm hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
 /*
-  Logo bandın ortasında değil biraz üstünde: altta avatar banda biniyor.
-  Punto genişlikle büyüyor ki 320 pikselde avatara ve sağdaki düğmeye değmesin.
+  BANDIN DUVAR KÂĞIDI (29 Aralık 2026, kullanıcının seçtiği görsel): arkada
+  öğrencinin eksikleri akıyor, önlerinde duran "StajımVar" onların cevabı.
+  Yazılar logonun, avatarın ve düğmelerin arkasından geçiyor, kenarda
+  bilerek kesiliyor. Kaydırma (em) satır başlarının alt alta dizilmesini
+  önlüyor. Dekoratif: okunmuyor, seçilmiyor, arama özetine girmiyor.
 */
-const MarkaBandi: React.FC<{ logosuz?: boolean; children?: React.ReactNode }> = ({ logosuz = false, children }) => (
-  <div className={`relative w-full border-b border-gray-200 bg-white ${KAPAK_SINIFI}`}>
-    {!logosuz && (
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[33%] flex -translate-y-1/2 justify-center [--logo-punto:11vw]">
-        <Logo />
+const DUVAR_SATIRLARI: { kayma: number; metinler: string[] }[] = [
+  { kayma: -5.19, metinler: ['Mentorum yok', 'Yardım eden yok', 'Çevrem yok', 'Nereden başlasam?', 'İş ilanı yok'] },
+  { kayma: -8.58, metinler: ['Tanıdığım yok', 'Nereye başvursam?', 'Fikrim yok', 'Referansım yok', 'Kime sorsam?'] },
+  { kayma: -6.42, metinler: ['Referansım yok', 'Rehberim yok', 'İlan bulamıyorum', 'Yol gösteren yok', 'Çevrem yok'] },
+  { kayma: -9.62, metinler: ['Rehberim yok', 'İş ilişkim yok', 'Mentorum yok', 'İlan bulamıyorum', 'Fikrim yok'] },
+  { kayma: -7.26, metinler: ['Çevrem yok', 'Staj bulamıyorum', 'Bağlantım yok', 'Yolumu bilmiyorum', 'Tanıdığım yok'] },
+  { kayma: -5.66, metinler: ['Yolumu bilmiyorum', 'Kime sorsam?', 'İş ilişkim yok', 'Nasıl başvursam?', 'Mentorum yok'] },
+];
+
+/* Logonun çevresinde yazılar silikleşiyor; ölçü logonun puntosuna (11vw) bağlı ki her genişlikte onu sarsın. */
+const LOGO_BOSLUGU = 'radial-gradient(ellipse 31.3vw 8.4vw at center, transparent 78%, #000 125%)';
+
+/*
+  Punto ve satır aralığı bantla birlikte büyüyor, yani desen her telefonda
+  aynı; yalnız 393 pikselin altında punto inmiyor. Cümleler iki kez yazılı:
+  tek tur, satırın sağını her genişlikte doldurmuyor.
+*/
+const DuvarKagidi: React.FC = () => (
+  <div
+    aria-hidden
+    data-nosnippet
+    className="pointer-events-none absolute inset-0 select-none overflow-hidden text-[length:max(10.6px,2.7vw)] font-semibold leading-none tracking-[-0.01em]"
+    style={{ maskImage: LOGO_BOSLUGU, WebkitMaskImage: LOGO_BOSLUGU }}
+  >
+    {DUVAR_SATIRLARI.map(({ kayma, metinler }, i) => (
+      <div
+        key={i}
+        className={`absolute flex -translate-y-1/2 gap-[1.8em] whitespace-nowrap ${i % 2 ? 'text-[#b3bac8]' : 'text-[#98a1b5]'}`}
+        style={{ top: `${9.9 + i * 16.27}%`, left: `${kayma}em` }}
+      >
+        {[...metinler, ...metinler].map((metin, k) => (
+          <span key={k}>{metin}</span>
+        ))}
       </div>
-    )}
-    {children && <div className="absolute right-3 top-3 flex gap-2">{children}</div>}
+    ))}
   </div>
 );
+
+/*
+  LOGO TAM ORTADA — satır kutusu değil, GÖRÜNEN harfler. "j"nin kuyruğu ve
+  harf aralığı kutuyu kaydırıyor; pay yazı tipine bağlı ve logo sistem yazı
+  tipinde (telefondan telefona değişiyor). O yüzden sabit sayı yok, tarayıcıya
+  soruluyor. Boyamadan önce ve `transform` ile: hiçbir şey yerinden oynamıyor.
+*/
+function gorunenYaziyiOrtala(kap: HTMLElement | null) {
+  const yazi = kap?.querySelector<HTMLElement>('.font-black');
+  const kalem = document.createElement('canvas').getContext('2d');
+  if (!kap || !yazi || !kalem) return;
+  const stil = getComputedStyle(yazi);
+  const punto = parseFloat(stil.fontSize);
+  /* Büyük puntoda: küçükte piksel yuvarlaması sonucu oynatıyor. */
+  const P = 200;
+  kalem.font = `${stil.fontWeight} ${P}px ${stil.fontFamily}`;
+  const o = kalem.measureText(yazi.textContent ?? '');
+  /*
+    Taban çizgisi hesaplanmıyor, sıfır boyutlu bir işaretle okunuyor: tarayıcı
+    satır payını tam piksele yuvarlıyor ve hesap 390 pikselde 1,5 piksel şaşıyordu.
+  */
+  const isaret = document.createElement('span');
+  isaret.style.display = 'inline-block';
+  yazi.append(isaret);
+  const taban = isaret.getBoundingClientRect().bottom;
+  isaret.remove();
+  const kutu = kap.getBoundingClientRect();
+  if (!punto || !kutu.height) return;
+  const aralik = ((parseFloat(stil.letterSpacing) || 0) / punto) * P;
+  const x = (o.width - o.actualBoundingBoxRight + aralik + o.actualBoundingBoxLeft) / 2 / P;
+  const y = (o.actualBoundingBoxAscent - o.actualBoundingBoxDescent) / 2 / P - (taban - kutu.top - kutu.height / 2) / punto;
+  kap.style.transform = `translate(calc(${x} * var(--logo-punto)), calc(${y} * var(--logo-punto)))`;
+}
+
+/* Logonun puntosu genişlikle büyüyor ki 320 pikselde sağdaki düğmeye değmesin. */
+const MarkaBandi: React.FC<{ logosuz?: boolean; children?: React.ReactNode }> = ({ logosuz = false, children }) => {
+  const logoRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => gorunenYaziyiOrtala(logoRef.current), []);
+  return (
+    <div className={`relative w-full border-b border-gray-200 bg-white ${KAPAK_SINIFI}`}>
+      {!logosuz && (
+        <>
+          <DuvarKagidi />
+          <div ref={logoRef} aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center [--logo-punto:11vw]">
+            <Logo />
+          </div>
+        </>
+      )}
+      {children && <div className="absolute right-3 top-3 flex gap-2">{children}</div>}
+    </div>
+  );
+};
 
 /** Profil okunurken başlığın yeri. Logo yok: gelen sayfa kendi kapağı olan bir şirket olabilir. */
 export const ProfilTelefonIskeleti: React.FC = () => (

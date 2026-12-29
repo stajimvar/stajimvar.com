@@ -30,7 +30,14 @@ test('telefon başlığı yalnız sm altında; kendi profilin ve ziyaretçi AYNI
 test('marka bandı: beyaz zemin, sitenin yazılı logosu, dekoratif; kapak düğmesi yok', () => {
   assert.match(baslik, /import \{ Logo \} from '\.\/Logo';/);
   assert.match(baslik, /border-b border-gray-200 bg-white \$\{KAPAK_SINIFI\}/);
-  assert.match(baslik, /<div aria-hidden className="pointer-events-none [^"]*">\n\s*<Logo \/>/);
+  assert.match(baslik, /<div ref=\{logoRef\} aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center [^"]*">\n\s*<Logo \/>/);
+  /* Tam orta: görünen harfler ölçülüyor, sabit üst pay geri gelmesin. */
+  assert.match(baslik, /useLayoutEffect\(\(\) => gorunenYaziyiOrtala\(logoRef\.current\), \[\]\)/);
+  assert.doesNotMatch(baslik, /top-\[33%\]/);
+  /* Arkadaki yazılar gerçek metin ama dekoratif; taşan kısım bantta kesiliyor. */
+  assert.match(baslik, /aria-hidden\n\s*data-nosnippet\n\s*className="pointer-events-none absolute inset-0 select-none overflow-hidden /);
+  assert.equal(baslik.match(/\{ kayma: -/g)?.length, 6);
+  assert.match(baslik, /maskImage: LOGO_BOSLUGU, WebkitMaskImage: LOGO_BOSLUGU/);
   assert.doesNotMatch(baslik, /bg-blue-50" \/>|apak ekle|<img/);
   /* Logo iskelette yok (gelen sayfa şirket olabilir) ama bandın yeri var. */
   assert.match(baslik, /<MarkaBandi logosuz \/>/);
