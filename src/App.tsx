@@ -3749,7 +3749,7 @@ function Uygulama({
                 */
                 /*
                   "PROFİLİNİ DÜZENLE" İKİ PARÇA (6 Ekim 2026): fotoğraf
-                  sayfanın üstündeki kartta, kapak ve sosyal alanlar
+                  sayfanın üstündeki kartta, sosyal alanlar
                   kendi "Sosyal profil" satırında. İkisi de aynı bileşen
                   ve aynı sahiplik dalı; yalnız çizdikleri parça farklı.
                 */

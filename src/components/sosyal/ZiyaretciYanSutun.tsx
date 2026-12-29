@@ -20,6 +20,12 @@ import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
  *   · Ortak kulüpler: üyelik yalnız aynı kulübün üyesine okunuyor.
  *   · CV & Kariyer kartı yok (kişiye özel).
  */
+/** Telefonda başlıkta yeri olmayan, "Hakkında" kartına inen satırlar. */
+export interface HakkindaEki {
+  katilma?: string | null;
+  satirlar?: string[];
+}
+
 export const ZiyaretciYanSutun: React.FC<{
   profil: SosyalProfil;
   onNavigate: (yol: string) => void;
@@ -31,10 +37,14 @@ export const ZiyaretciYanSutun: React.FC<{
    * verilmiyor; orada kart duruyor ki sekme boş kalmasın.
    */
   bakan?: { kullaniciId: string; bolumId: string | null };
-}> = ({ profil, onNavigate, yetenekler = [], bakan }) => {
+  hakkindaEki?: HakkindaEki;
+  /** Rozetler zaten okunduysa (telefon başlığı); verilirse burada sorulmuyor. */
+  kurucuAdlari?: string[];
+}> = ({ profil, onNavigate, yetenekler = [], bakan, hakkindaEki, kurucuAdlari }) => {
   const [kulupler, setKulupler] = React.useState<AlanToplulugu[] | null>(null);
   /* Kulüp okuması bitti mi — hata da bitiş: öneriler sonsuza dek beklemesin. */
   const [kulupBitti, setKulupBitti] = React.useState(false);
+  const rozetHazir = kurucuAdlari !== undefined;
   const [kurucular, setKurucular] = React.useState<string[]>([]);
 
   React.useEffect(() => {
@@ -45,21 +55,21 @@ export const ZiyaretciYanSutun: React.FC<{
       })
       .catch(() => !iptal && setKulupler(null))
       .finally(() => !iptal && setKulupBitti(true));
-    kurucuRozetleriGetir(profil.profilId)
+    if (!rozetHazir) kurucuRozetleriGetir(profil.profilId)
       .then((r) => !iptal && setKurucular(r.map((x) => x.sektorAdi).filter(Boolean)))
       .catch(() => undefined);
     return () => {
       iptal = true;
     };
-  }, [profil.profilId]);
+  }, [profil.profilId, rozetHazir]);
 
   return (
     <>
-      {(!bakan || profil.sehir || yetenekler.length > 0) && <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} yetenekBolumu={yetenekler.length > 0 ? <ZiyaretciYetenekleri yetenekler={yetenekler} /> : undefined} />}
+      {(!bakan || profil.sehir || yetenekler.length > 0) && <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} katilma={hakkindaEki?.katilma} ekSatirlar={hakkindaEki?.satirlar} yetenekBolumu={yetenekler.length > 0 ? <ZiyaretciYetenekleri yetenekler={yetenekler} /> : undefined} />}
       {!kulupBitti && <SutunYerTutucu />}
       <ProfilKulupleri
         kulupler={kulupler}
-        kurucuAdlari={kurucular}
+        kurucuAdlari={kurucuAdlari ?? kurucular}
         onNavigate={onNavigate}
         baslik="Ortak kulüpler"
         bosMetin="Ortak bir kulübünüz yok."

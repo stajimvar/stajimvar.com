@@ -16,8 +16,7 @@ import { katilmaMetni, yilBulunmaEki } from '../src/lib/tarih.mjs';
 
     1. Kapak avatarın indirme yolundan geçiyor (private kova, oturumla
        indirme); imzalı ya da herkese açık adres üretilmiyor.
-    2. Yükleme ve kaldırma sonrası yerel satır ANCAK sunucu kabul ettikten
-       sonra güncelleniyor.
+    2. Kapak yalnız şirketin; öğrenci ekranları onu çizmiyor ve değiştirmiyor.
     3. Katılma satırı Türkçe ekiyle doğru yazılıyor ve tarih yoksa hiç
        çizilmiyor.
     4. Sahibin `/cv` kartı biyografiyi ziyaretçi profiliyle aynı sınıflarla
@@ -40,8 +39,6 @@ const avatarYukleme = oku('src/components/sosyal/ProfilFotografiYukleme.tsx');
 const sayfa = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
 const gorunum = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
 const baslik = darHali(oku('src/components/ProfilBasligi.tsx'));
-const menu = oku('src/components/sosyal/ProfilAyarMenusu.tsx');
-const goruntuleyici = oku('src/components/sosyal/ProfilFotografiGoruntuleyici.tsx');
 const sirket = oku('src/sirket/SirketProfilGorunumu.tsx');
 const oranlar = oku('src/lib/kapak-orani.ts');
 
@@ -153,31 +150,24 @@ test('kapağın dört durumu: iskelet, nötr bant, iniyor, görsel — sahte gö
   assert.match(kapak, /alt=\{`\$\{ad\} kapak fotoğrafı`\}/);
 });
 
-test('iki öğrenci ekranı kapak VARSA bandı çiziyor ve avatar ona biniyor; yoksa bant yok', () => {
+test('öğrenci kapağı hiçbir yerde çizilmiyor ve değiştirilemiyor (29 Aralık 2026)', () => {
   /*
-    Mobil sadeleştirme (25 Eylül 2026): kapaksız profilde boş gri bant
-    kalktı; kapak varsa telefonda 112 px (`h-28`), `sm:` üstünde eski oran.
-    Avatar yalnız kapak varken binmiyor ve beyaz ayraç halkası da yalnız
-    o zaman.
+    KULLANICI KARARI: kapak eklenemiyor, değiştirilemiyor; yüklenmiş olan da
+    çizilmiyor. Dosyalar ve `kapak_path` duruyor (göç yok), okuyan ekran yok.
+    Şirketin kapağı ayrı: aynı bileşen `src/sirket`te kullanılmaya devam ediyor.
   */
-  for (const [ad, kaynak] of Object.entries({ baslik, gorunum })) {
-    const kapakYeri = kaynak.indexOf('<KapakFotografi');
-    const bantYeri = kaynak.indexOf('className={OGRENCI_KIMLIK_BANDI}');
-    assert.ok(kapakYeri > 0 && kapakYeri < bantYeri, `${ad}: kapak kimlik bandının üstünde olmalı`);
-    assert.match(kaynak, /'ring-4 ring-white'/, `${ad}: avatarı kapaktan ayıran beyaz halka`);
-    assert.match(kaynak, /className="h-28 w-full sm:h-auto sm:rounded-t-\[1[59]px\]"/, `${ad}: kapak 112 px`);
+  for (const y of [
+    'src/components/ProfilBasligi.tsx',
+    'src/components/ProfilTelefonBasligi.tsx',
+    'src/components/ProfilDuzenleme.tsx',
+    'src/components/StudentProfileView.tsx',
+    'src/components/sosyal/SosyalProfilSayfasi.tsx',
+    'src/components/sosyal/SosyalProfilGorunumu.tsx',
+    'src/components/sosyal/DisaridanProfil.tsx',
+  ]) {
+    assert.doesNotMatch(yorumsuz(oku(y)), /KapakFotografi|kapakFotografiYolu|onKapak|Kapak ekle|Kapağı değiştir|Kapağı kaldır|biyografi ve kapak/, y);
   }
-  assert.match(baslik, /\{kapakYolu && \(\s*<KapakFotografi/);
-  assert.match(gorunum, /\{profil\.kapakFotografiYolu && \(\s*<KapakFotografi/);
-  assert.match(baslik, /className=\{kapakYolu \? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start'\}/);
-  assert.match(gorunum, /className=\{profil\.kapakFotografiYolu \? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start'\}/);
-});
-
-test('/cv kartında kapak yolunun üç hâli: okunmadı → iskelet, yok → nötr bant', () => {
-  assert.match(
-    baslik,
-    /const kapakYolu: string \| null \| undefined = !portfolyo\n\s*\? null\n\s*: portfolyo\.satir === undefined\n\s*\? undefined\n\s*: \(portfolyo\.satir\?\.kapakFotografiYolu \?\? null\);/,
-  );
+  assert.doesNotMatch(oku('src/lib/queries/sosyal.ts'), /profilKapagiKaldir/);
 });
 
 test('ayarlar açıkça "Ayarlar" yazan tek düğmede; üst çubukta ☰ yok', () => {
@@ -231,16 +221,15 @@ test('sahibin /cv kartı biyografiyi ziyaretçi profiliyle AYNI sınıflarla çi
   assert.doesNotMatch(yorumsuz(baslik), /line-clamp/);
 });
 
-test('biyografi, kapak ve katılma portfolyo satırıyla taşınıyor — ikinci sorgu yok', () => {
+test('biyografi ve katılma portfolyo satırıyla taşınıyor — ikinci sorgu yok', () => {
   assert.match(sayfa, /biyografi: string \| null;/);
-  assert.match(sayfa, /kapakFotografiYolu: string \| null;/);
   assert.match(sayfa, /katilmaAni: string \| null;/);
   assert.match(
     sayfa,
-    /biyografi: profil\?\.biyografi \?\? null,\n\s*kapakFotografiYolu: profil\?\.kapakFotografiYolu \?\? null,\n\s*katilmaAni: profil\?\.katilmaAni \?\? null,/,
+    /biyografi: profil\?\.biyografi \?\? null,\n\s*katilmaAni: profil\?\.katilmaAni \?\? null,/,
   );
   /* Bağımlılıkta da: satır değişince kart tazeleniyor. */
-  assert.match(sayfa, /profil\?\.biyografi,\n\s*profil\?\.kapakFotografiYolu,\n\s*profil\?\.katilmaAni,/);
+  assert.match(sayfa, /profil\?\.biyografi,\n\s*profil\?\.katilmaAni,/);
   /* Kart sosyal veri çekmiyor. */
   assert.doesNotMatch(yorumsuz(baslik), /kendiSosyalProfiliGetir|gorselIndir/);
 });
@@ -300,38 +289,6 @@ test('kaydet yalnız GÜNCEL kadrajla; başarı yalnız profilKapagiYukle dönd�
   /* Vazgeç gönderim sırasında kilitli. */
   assert.match(yukleme, /onClick=\{onVazgec\} disabled=\{kilitli\}/);
   assert.match(yukleme, /'Kaydediliyor…' : 'Kapağı kaydet'/);
-});
-
-test('düzenleme ekranında "Kapak fotoğrafın" bölümü fotoğraf bölümünün hemen altında', () => {
-  const fotograf = sayfa.indexOf('id="sosyal-fotograf-basligi"');
-  const kapakBolumu = sayfa.indexOf('id="sosyal-kapak-basligi"');
-  const form = sayfa.indexOf('<SosyalProfilDuzenleme', kapakBolumu);
-  assert.ok(fotograf > 0 && kapakBolumu > fotograf && form > kapakBolumu);
-  assert.match(sayfa, /\{profil!\.kapakFotografiYolu \? 'Kapağı değiştir' : 'Kapak ekle'\}/);
-  /* Kaldır yalnız yol varken. */
-  assert.match(sayfa, /\{profil!\.kapakFotografiYolu && \(\n\s*<button\n\s*type="button"\n\s*onClick=\{kapagiKaldir\}/);
-  assert.match(sayfa, /Kapak fotoğrafın kaldırılamadı; kapağın duruyor\./);
-});
-
-test('kaldırma ve yükleme sonrası yerel satır ancak sunucu kabul edince değişiyor', () => {
-  const kaldir = sayfa.slice(sayfa.indexOf('const kapagiKaldir = async'));
-  const cagri = kaldir.indexOf('await profilKapagiKaldir(kullaniciId);');
-  const yerel = kaldir.indexOf('setProfil((onceki) => (onceki ? { ...onceki, kapakFotografiYolu: null } : onceki));');
-  const hataDali = kaldir.indexOf("setKapakKaldirmaDurumu('hata');");
-  assert.ok(cagri > 0 && yerel > cagri && hataDali > yerel, 'setProfil ancak await sonrası, hata dalında değil');
-
-  assert.match(sayfa, /if \(gorunum === 'kapak'\) \{\n\s*return kabuk\(\n\s*<KapakFotografiYukleme/);
-  assert.match(sayfa, /setProfil\(\(onceki\) => \(onceki \? \{ \.\.\.onceki, kapakFotografiYolu: yeniYol \} : onceki\)\);/);
-  assert.match(sayfa, /setKapakBildirimi\('Kapak fotoğrafın güncellendi\.'\);/);
-});
-
-test('kapak için dişli menüsünde ya da görüntüleyicide ikinci giriş yok', () => {
-  for (const kaynak of [menu, goruntuleyici, gorunum]) {
-    assert.doesNotMatch(yorumsuz(kaynak), /setGorunum\('kapak'\)|Kapağı değiştir|Kapak ekle|KapakFotografiYukleme/);
-  }
-  /* İki giriş: düzenleme bloğundaki düğme ve telefonda kapağın üstündeki düğme (29 Aralık 2026). */
-  assert.equal((yorumsuz(sayfa).match(/setGorunum\('kapak'\)/g) ?? []).length, 2);
-  assert.match(sayfa, /kapakDegistir: \(\) => setGorunum\('kapak'\)/);
 });
 
 /* ------------------------------------------------------------------ */

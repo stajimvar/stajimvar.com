@@ -14,14 +14,12 @@ import {
 } from 'lucide-react';
 import { adYazimi } from '../lib/ad';
 import { ProfilFotografi } from './sosyal/ProfilFotografi';
-import { KapakFotografi } from './sosyal/KapakFotografi';
 import {
   BIYOGRAFI,
   HAP,
   MetaOgesi,
   OGRENCI_AD,
   OGRENCI_AD_BLOGU,
-  OGRENCI_AVATAR_BINMESI,
   OGRENCI_AVATAR_OLCUSU,
   OGRENCI_AVATAR_SATIRI,
   OGRENCI_HAP_SIRASI,
@@ -40,7 +38,7 @@ import {
 import { katilmaMetni } from '../lib/tarih.mjs';
 import { profilAyarOgeleri } from './sosyal/ProfilAyarMenusu';
 import { SirketIzniAyari } from './SirketIzniAyari';
-import { ProfilTelefonBasligi } from './ProfilTelefonBasligi';
+import { ProfilTelefonBasligi, TelefonAyarDugmesi, TelefonKisayollari, TelefonSahipEylemleri } from './ProfilTelefonBasligi';
 import { SM_SORGUSU, useGenisEkran } from './sosyal/useGenisEkran';
 import { ProfilAyarlarSayfasi, type AyarBolumu } from './ProfilAyarlarSayfasi';
 import type { PortfolyoSatiri } from './sosyal/SosyalProfilSayfasi';
@@ -397,22 +395,6 @@ export const ProfilBasligi: React.FC<Props> = ({
         : 'alinamadi';
   const satir = portfolyo?.satir ?? null;
 
-  /*
-    KAPAK YOLUNUN ÜÇ HÂLİ — `sosyalAvatarYolu` ile aynı sözleşme
-
-      undefined  panel satırı HENÜZ OKUNMADI → iskelet bant
-      null       panel yok, satır gelmedi ya da kapak yok → nötr bant
-      yol        kapağın kendisi
-
-    Panel hiç verilmediyse (`portfolyo` yok) kapak bilinemiyor; iskelet
-    sonsuza kadar yanıp sönerdi. O durumda nötr bant — "bilinmiyor"u
-    "yükleniyor" gibi göstermiyoruz.
-  */
-  const kapakYolu: string | null | undefined = !portfolyo
-    ? null
-    : portfolyo.satir === undefined
-      ? undefined
-      : (portfolyo.satir?.kapakFotografiYolu ?? null);
   /* Tarih okunamadıysa satır YOK; uydurulmuş bir ay yazılmıyor. */
   const katilma = katilmaMetni(satir?.katilmaAni ?? null);
 
@@ -608,13 +590,12 @@ export const ProfilBasligi: React.FC<Props> = ({
               buyutme={buyutme}
             />
           }
-          kapakYolu={kapakYolu}
-          onKapak={satir?.onKapakDegistir}
-          onAyarlar={() => setMenuAcik(true)}
+          bantEylemi={<TelefonAyarDugmesi onAyarlar={() => setMenuAcik(true)} />}
           kurucuRozetleri={kurucuRozetleri}
           kullaniciAdi={portfolyo && portfolyo.satir === undefined ? undefined : satir?.kullaniciAdi}
           biyografi={satir?.biyografi}
           okul={okul}
+          okulYolu="/kampusum"
           bilgiler={[bolum, sinif, konum]}
           sayaclar={
             sosyalHucre !== 'yok' && (
@@ -623,14 +604,12 @@ export const ProfilBasligi: React.FC<Props> = ({
               </div>
             )
           }
-          arayis={arayisAlani}
-          onDuzenle={onDuzenle}
-          onCv={onCv}
-          onBasvurular={onBasvurulara}
-          onKaydettiklerim={onKaydedilenlere}
-          onBaskasiGibi={onBaskasiGibi}
+          eylemler={<TelefonSahipEylemleri onDuzenle={onDuzenle} onCv={onCv} />}
           onNavigate={satir?.onNavigate}
-        />
+        >
+          {arayisAlani && <div className="mt-3">{arayisAlani}</div>}
+          <TelefonKisayollari onBasvurular={onBasvurulara} onKaydettiklerim={onKaydedilenlere} onBaskasiGibi={onBaskasiGibi} />
+        </ProfilTelefonBasligi>
       </>
     );
   }
@@ -665,40 +644,15 @@ export const ProfilBasligi: React.FC<Props> = ({
       {ayarlarSayfasi}
 
       {/*
-        KAPAK BANDI — kartın en üstünde, 3:1 (lg'de 5:1; oran kararı
-        `KapakFotografi` içinde). Telefonda kart `-mx-4` ile kenardan
-        kenara; `sm:` üstünde kartın köşesi 20, kenarı 1 piksel, bandın üst
-        köşesi 19. Kartın kendisine `overflow-hidden` verilmedi: ayar
-        sayfası ve fotoğraf görüntüleyici kartın içinden açılıyor.
+        KAPAK YOK (29 Aralık 2026, kullanıcı kararı): kapak yüklenemiyor ve
+        yüklenmiş olan da çizilmiyor. Marka bandı yalnız telefon başlığında.
       */}
-      {/*
-        KAPAK YOKSA BANT YOK (mobil sadeleştirme, 25 Eylül 2026): kapaksız
-        profilde boş gri bant ekranın üçte birini kaplıyordu. Kapak varsa
-        telefonda 112 px, `sm:` üstünde eski oran.
-      */}
-      {kapakYolu && (
-        <KapakFotografi ad={adYazimi(ad)} yol={kapakYolu} className="h-28 w-full sm:h-auto sm:rounded-t-[19px]" />
-      )}
-
       {/* ------------------------------------------- kimlik bandı */}
-      {/* Kapak yokken kimlik bandının üst boşluğu (avatar binmediği için). */}
-      {!kapakYolu && <div aria-hidden className="h-3 sm:h-4 lg:h-6" />}
+      <div aria-hidden className="h-3 sm:h-4 lg:h-6" />
       <div className={duzen(OGRENCI_KIMLIK_BANDI, 'grid grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_1fr] gap-x-5 px-6 pb-5')}>
         <div className={duzen(OGRENCI_KIMLIK_IZGARASI, 'contents')}>
         <div className={duzen(OGRENCI_AVATAR_SATIRI, 'contents')}>
           {/*
-            FOTOĞRAF KAPAĞA YARI YARIYA BİNİYOR. Doluluk halkası daireye
-            2×6 piksel ekliyor (92 / 124 / 156), bu yüzden ortak
-            `AVATAR_BINMESI` (40 / 56 / 72) değil, halkalı dairenin yarısı:
-            46 / 62 / 78. İçteki `relative` kap okul rozetinin konum kabı
-            (rozet testinde kilitli) ve kapağın ÜSTÜNDE çizilmeyi de o
-            sağlıyor (konumlu öğe, konumsuz kapak görselinin üstüne
-            boyanıyor). `ring-4 ring-white` fotoğrafı kapaktan ayırıyor.
-
-            HALKA ŞİRKETTE YOK, BURADA KALIYOR: profilin tamamlanma
-            oranını anlatan tek görsel gösterge. "Şirkette olmayanı sil"
-            değil, "olmayanı UYDURMA" kuralı geçerli.
-
             OKUL ROZETİ — okulunu girenlerde, fotoğrafın sağ alt köşesinde.
             Amblemi olan okullarda üniversitenin KENDİ logosu
             (`public/universite-logolari`); listede olmayan okulda
@@ -709,12 +663,12 @@ export const ProfilBasligi: React.FC<Props> = ({
           {/*
             HALKA KALKTI (25 Eylül 2026): avatarın çevresindeki halka hikâye
             demek ve burada hikâye yok; tamamlanma oranı ayarların ilk
-            satırında duruyor. Fotoğraf yalnız kapak VARSA ona biniyor.
+            satırında duruyor.
           */}
           <div
             className={duzen(
-              kapakYolu ? OGRENCI_AVATAR_BINMESI : 'relative shrink-0 self-start',
-              `relative row-span-2 self-start ${kapakYolu ? '-mt-14' : ''}`,
+              'relative shrink-0 self-start',
+              'relative row-span-2 self-start',
             )}
           >
           <div className="relative">
@@ -727,9 +681,7 @@ export const ProfilBasligi: React.FC<Props> = ({
               ad={ad}
               yol={sosyalAvatarYolu}
               yedekAdres={avatarUrl}
-              className={`${duzen(OGRENCI_AVATAR_OLCUSU, 'h-28 w-28 rounded-full text-3xl')} ${
-                kapakYolu ? 'ring-4 ring-white' : ''
-              }`}
+              className={duzen(OGRENCI_AVATAR_OLCUSU, 'h-28 w-28 rounded-full text-3xl')}
               buyutme={buyutme}
             />
             {/*
@@ -768,7 +720,7 @@ export const ProfilBasligi: React.FC<Props> = ({
             Ad `aria-label`da; `lg` ve üstünde yazı görünüyor.
           */}
           {genisDuzen ? (
-            <button type="button" onClick={onDuzenle} className={`${HAP} col-start-3 row-start-1 self-start ${kapakYolu ? 'mt-3' : ''}`}>
+            <button type="button" onClick={onDuzenle} className={`${HAP} col-start-3 row-start-1 self-start`}>
               <Pencil aria-hidden className="h-4 w-4 shrink-0" />
               Profili düzenle
             </button>
@@ -779,7 +731,7 @@ export const ProfilBasligi: React.FC<Props> = ({
               onClick={() => setMenuAcik(true)}
               aria-haspopup="dialog"
               aria-label="Ayarlar"
-              className={`${HAP} max-lg:-mr-2.5 max-lg:w-11 max-lg:border-transparent max-lg:bg-transparent max-lg:px-0 ${kapakYolu ? '' : 'max-lg:-mt-1'}`}
+              className={`${HAP} max-lg:-mr-2.5 max-lg:w-11 max-lg:border-transparent max-lg:bg-transparent max-lg:px-0 max-lg:-mt-1`}
             >
               <Settings aria-hidden className="h-4 w-4 shrink-0 max-lg:h-5.5 max-lg:w-5.5" strokeWidth={1.75} />
               <span className="max-lg:hidden">Ayarlar</span>
@@ -792,7 +744,7 @@ export const ProfilBasligi: React.FC<Props> = ({
           ROZET YOK — UYDURULMADI: bu kart `resmi_mi`yi görmüyor (panel
           satırı taşımıyor); olmayan veriyle tik çizilmiyor.
         */}
-        <div className={duzen(OGRENCI_AD_BLOGU, `col-start-2 row-start-1 min-w-0 ${kapakYolu ? 'pt-3' : ''}`)}>
+        <div className={duzen(OGRENCI_AD_BLOGU, 'col-start-2 row-start-1 min-w-0')}>
         <h1 className={duzen(`${OGRENCI_AD} lg:mt-3`, OGRENCI_AD)}>
           {adYazimi(ad)}
         </h1>

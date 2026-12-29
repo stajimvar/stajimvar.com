@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 /*
-  KENDİ PROFİLİN TELEFON DÜZENİ (29 Aralık 2026, kullanıcı onaylı görsel).
-  Yalnız 640 pikselin altı; geniş ekran ve ziyaretçi eski düzeninde.
+  PROFİLİN TELEFON DÜZENİ (29 Aralık 2026, kullanıcı onaylı görsel).
+  Yalnız 640 pikselin altı; kendi profilin ve başkasınınki aynı başlığı
+  paylaşıyor. Geniş ekran eski düzeninde.
 */
 const oku = (y) => readFileSync(new URL(`../src/components/${y}`, import.meta.url), 'utf8');
 const baslik = oku('ProfilTelefonBasligi.tsx');
@@ -15,21 +16,40 @@ const ust = oku('Header.tsx');
 const sayfa = oku('sosyal/SosyalProfilSayfasi.tsx');
 const gorunum = oku('StudentProfileView.tsx');
 const akis = oku('sosyal/AkisKarti.tsx');
+const ziyaretci = oku('sosyal/SosyalProfilGorunumu.tsx');
 const secenek = oku('sosyal/PaylasimSecenekleri.tsx');
 
-test('telefon başlığı yalnız sm altında ve yalnız sahibin kartında', () => {
+test('telefon başlığı yalnız sm altında; kendi profilin ve ziyaretçi AYNI bileşen', () => {
   assert.match(kart, /const telefonda = !useGenisEkran\(SM_SORGUSU\);/);
   assert.match(kart, /if \(telefonda\) \{\n\s*return \(/);
-  assert.doesNotMatch(oku('sosyal/SosyalProfilGorunumu.tsx'), /ProfilTelefonBasligi|ProfilYapiskanCubuk/);
+  assert.match(ziyaretci, /const telefonda = !useGenisEkran\(SM_SORGUSU\) && !sahibiMi;/);
+  assert.match(ziyaretci, /\{telefonda \? \(\n\s*<header>\n\s*<ProfilTelefonBasligi/);
+  assert.match(ziyaretci, /<ProfilYapiskanCubuk/);
 });
 
-test('kapak: yokken düz zemin ve "Kapak ekle", varken adlı düğme; satır okunmadan düğme yok', () => {
-  assert.match(baslik, /kapakYolu === null \? \(\n\s*<div aria-hidden className="aspect-\[3\/1\] w-full bg-blue-50" \/>/);
-  assert.match(baslik, /onKapak && kapakYolu !== undefined &&/);
-  assert.match(baslik, /Kapak ekle/);
-  assert.match(baslik, /aria-label="Kapağı değiştir"/);
+test('marka bandı: beyaz zemin, sitenin yazılı logosu, dekoratif; kapak düğmesi yok', () => {
+  assert.match(baslik, /import \{ Logo \} from '\.\/Logo';/);
+  assert.match(baslik, /border-b border-gray-200 bg-white \$\{KAPAK_SINIFI\}/);
+  assert.match(baslik, /<div aria-hidden className="pointer-events-none [^"]*">\n\s*<Logo \/>/);
+  assert.doesNotMatch(baslik, /bg-blue-50" \/>|apak ekle|<img/);
+  /* Logo iskelette yok (gelen sayfa şirket olabilir) ama bandın yeri var. */
+  assert.match(baslik, /<MarkaBandi logosuz \/>/);
+  assert.match(sayfa, /\{telefonda \? <ProfilTelefonIskeleti \/> : <ProfilIskeleti \/>\}/);
   assert.match(baslik, /aria-label="Ayarlar"/);
   assert.match(baslik, /min-h-11 min-w-11/);
+});
+
+test('ziyaretçinin telefon başlığında sahibe özel hiçbir şey yok, eylemler duruyor', () => {
+  const dal = ziyaretci.slice(ziyaretci.indexOf('{telefonda ? ('), ziyaretci.indexOf('<header className="border-gray-200'));
+  assert.ok(dal.length > 0);
+  assert.doesNotMatch(dal, /Telefon(Ayar|Sahip|Kisayol)|onDuzenle|onCv|arayis|onGorunurluk/);
+  assert.match(dal, /\{eylemHucreleri\}/);
+  assert.match(dal, /\{engelMenusu\}/);
+  /* Başlıkta yeri olmayan bilgi kaybolmuyor, "Hakkında"ya iniyor. */
+  assert.match(ziyaretci, /hakkindaEki=\{hakkindaEki\}/);
+  /* Rozet yalnız oturumlu bakana soruluyor ve "Hakkında" ikinci kez sormuyor. */
+  assert.match(ziyaretci, /const rozetSorulacak = telefonda && Boolean\(bakanId\);/);
+  assert.match(oku('sosyal/ZiyaretciYanSutun.tsx'), /if \(!rozetHazir\) kurucuRozetleriGetir\(profil\.profilId\)/);
 });
 
 test('üç karo var olan eylemler; eylemi olmayan karo çizilmiyor, takipçi yok', () => {
@@ -91,5 +111,5 @@ test('"+ Paylaş" yazı kutusunu dokunuşun içinde açıp odaklıyor; paylaşı
   assert.match(ac, /hedef\.focus\(\{ preventScroll: true \}\);/);
   /* iOS klavyesi: odak bir sonraki kareye ya da zamanlayıcıya bırakılmıyor. */
   assert.doesNotMatch(ac, /requestAnimationFrame|setTimeout|await /);
-  assert.match(sayfa, /onPaylas=\{yaziKutusunuAc\}/);
+  assert.match(sayfa, /onClick=\{yaziKutusunuAc\} className=\{CUBUK_DUGMESI\}/);
 });
