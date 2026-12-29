@@ -4,12 +4,17 @@
  * kopyalanıyor. Kopyalandıysa `true` dönüyor: düğme yalnız o zaman
  * "Kopyalandı" diyor.
  */
-export async function ilaniPaylas(ilan: { title: string; companyName: string }, adres: string): Promise<boolean> {
+export async function ilaniPaylas(
+  ilan: { title: string; companyName: string },
+  adres: string,
+  /* Fırsatlar'ın yan kutusu "fırsatına" diyor (29 Aralık 2026). */
+  ne = 'ilanına',
+): Promise<boolean> {
   const metin = `${ilan.title} — ${ilan.companyName}`;
 
   if (navigator.share) {
     try {
-      await navigator.share({ title: metin, text: `${metin} ilanına bak:`, url: adres });
+      await navigator.share({ title: metin, text: `${metin} ${ne} bak:`, url: adres });
       return false;
     } catch {
       // Kullanıcı vazgeçti veya paylaşım reddedildi; kopyalamaya düş.

@@ -55,6 +55,9 @@ import {
 import { kisaTarihMetni, tarihMetni } from '../lib/tarih.mjs';
 import { SON_GUNLER, firsatGruplari } from '../lib/firsat-gruplari.mjs';
 import { KALAN_GUN_PENCERESI } from '../lib/ilan-kart-etiketleri.mjs';
+import { useCokGenisEkran } from '../lib/ekran-genisligi';
+import { useIlanSecimi } from '../lib/ilan-secimi-kancasi';
+import { FirsatYanAyrinti, KompaktFirsatKarti } from './FirsatYanAyrinti';
 
 /**
  * Fırsatlar — burs, öğrenci programı, yarışma ve kariyer etkinliği.
@@ -309,7 +312,8 @@ export const OpportunitiesPage: React.FC<{
   /* Süzgeçlerin tek gerçek kaynağı adres: paylaşılabilir ve yenilemeye dayanıklı. */
   React.useEffect(() => {
     const sorgu = serializeOpportunityFilters(filters);
-    if (window.location.search !== sorgu) window.history.replaceState({}, '', `${path}${sorgu}`);
+    /* Geçmiş kaydı korunuyor: seçili fırsat (lib/ilan-secimi) orada; fırsattan geri dönünce aynı kart seçili. */
+    if (window.location.search !== sorgu) window.history.replaceState(window.history.state, '', `${path}${sorgu}`);
   }, [filters, path]);
 
   React.useEffect(
@@ -411,8 +415,11 @@ export const OpportunitiesPage: React.FC<{
   */
   const modVar = React.useMemo(() => taban.some((item) => Boolean(item.eventMode)), [taban]);
 
-  /* Kategori dışındaki bütün süzgeçler. Tür sayıları bunun üstünde. */
-  const kategoriDisiSuzgec = React.useCallback(
+  /*
+    Bölge dışındaki bütün süzgeçler. Geniş ekrandaki Türkiye / Yurt Dışı
+    haplarının sayıları bunun üstünde (29 Aralık 2026, İlanlar düzeni).
+  */
+  const bolgeDisiSuzgec = React.useCallback(
     (item: Opportunity) => {
       if (filters.kaydedilen && !saved.includes(item.id)) return false;
       if (filters.sonGun) {
@@ -426,8 +433,6 @@ export const OpportunitiesPage: React.FC<{
         )
       )
         return false;
-      if (filters.bolge === 'yurtdisi' && !yurtDisiMi(item)) return false;
-      if (filters.bolge === 'turkiye' && yurtDisiMi(item)) return false;
       if (
         filters.mod === 'yuz-yuze' &&
         !(item.eventMode === 'in_person' || item.eventMode === 'hybrid')
@@ -448,6 +453,16 @@ export const OpportunitiesPage: React.FC<{
       return true;
     },
     [filters, saved, student]
+  );
+
+  /* Kategori dışındaki bütün süzgeçler. Tür sayıları bunun üstünde. */
+  const kategoriDisiSuzgec = React.useCallback(
+    (item: Opportunity) => {
+      if (filters.bolge === 'yurtdisi' && !yurtDisiMi(item)) return false;
+      if (filters.bolge === 'turkiye' && yurtDisiMi(item)) return false;
+      return bolgeDisiSuzgec(item);
+    },
+    [filters.bolge, bolgeDisiSuzgec]
   );
 
   const sayimTabani = React.useMemo(
@@ -498,6 +513,20 @@ export const OpportunitiesPage: React.FC<{
       diger: burslar.filter((item) => item.opportunityType !== 'kyk').length,
     };
   }, [sayimTabani]);
+
+  /*
+    BÖLGE HAPLARININ SAYILARI listeyle aynı tabandan: bölge dışındaki bütün
+    süzgeçler ve seçili tür (İlanlar'daki "Türkiye (313)" gibi). Tıklanınca
+    tutmayan sayı gösterilmiyor.
+  */
+  const bolgeSayilari = React.useMemo(() => {
+    let liste = taban.filter(bolgeDisiSuzgec);
+    if (filters.kategori) liste = liste.filter((item) => firsatKategorisi(item.opportunityType) === filters.kategori);
+    if (filters.kaynak === 'kyk') liste = liste.filter((item) => item.opportunityType === 'kyk');
+    if (filters.kaynak === 'diger') liste = liste.filter((item) => item.opportunityType !== 'kyk');
+    const yurtdisi = liste.filter(yurtDisiMi).length;
+    return { turkiye: liste.length - yurtdisi, yurtdisi };
+  }, [taban, bolgeDisiSuzgec, filters.kategori, filters.kaynak]);
 
   const filtered = React.useMemo(() => {
     let liste = sayimTabani;
@@ -581,6 +610,32 @@ export const OpportunitiesPage: React.FC<{
   */
   const listeDurumu = filters.arsiv ? (arsivDurumu === 'kapali' ? 'loading' : arsivDurumu) : state;
 
+  /*
+    GENİŞ EKRANDA İLANLAR DÜZENİ (29 Aralık 2026, kullanıcı isteği: "burs,
+    program ve yarışmalar sayfalarında ilanlar sayfası gibi olsun")
+
+    1280 px ve üstünde /staj-ilanlari'nın düzeni: solda süzgeç, ortada
+    kompakt kartlar, sağda seçili fırsat (FirsatYanAyrinti). Bölge seçimi
+    listenin üstündeki haplarda, sıralama simgede. Altında 28 Aralık'ta
+    onaylanan satır kartları olduğu gibi. Seçim deposu ve geri dönüş kuralı
+    İlanlar'ınkiyle aynı (lib/ilan-secimi-kancasi).
+  */
+  const yanAyrinti = useCokGenisEkran();
+  const listeGorunur =
+    listeDurumu === 'ready' &&
+    filtered.length > 0 &&
+    !(filters.kaydedilen && !userId) &&
+    !(filters.banaUygun && (!student || profilEksik || hazirSayisi === 0));
+  const gorunenler = React.useMemo(
+    () => (listeGorunur ? gruplar.flatMap((grup) => grup.items as Opportunity[]) : []),
+    [listeGorunur, gruplar],
+  );
+  const gorunenIdler = React.useMemo(() => gorunenler.map((item) => item.id), [gorunenler]);
+  const { secim, sec: firsatSec, yeriniYaz } = useIlanSecimi(gorunenIdler, yanAyrinti, false);
+  const kayitliMi = React.useCallback((id: string) => saved.includes(id), [saved]);
+  const bulFirsat = React.useCallback((id: string) => taban.find((item) => item.id === id), [taban]);
+  const yanPanel = yanAyrinti && listeGorunur;
+
   const suzgecler = (
     <Suzgecler
       filters={filters}
@@ -593,6 +648,7 @@ export const OpportunitiesPage: React.FC<{
       modVar={modVar}
       banaUygunVar={!saltOkunur && hazirSayisi > 0}
       kaydedilenVar={!saltOkunur && Boolean(userId)}
+      bolgeUstte={yanAyrinti}
     />
   );
 
@@ -600,14 +656,112 @@ export const OpportunitiesPage: React.FC<{
     <main
       className={`w-full ${SAYFA_GENISLIGI} mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-0 sm:pt-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-10`}
     >
-      <div className="grid grid-cols-1 items-start gap-0 lg:grid-cols-12 lg:gap-6">
+      <div
+        className={
+          yanAyrinti
+            ? `grid items-start gap-4 ${yanPanel ? 'grid-cols-[15rem_26.875rem_minmax(0,1fr)]' : 'grid-cols-[15rem_minmax(0,1fr)]'}`
+            : 'grid grid-cols-1 items-start gap-0 lg:grid-cols-12 lg:gap-6'
+        }
+      >
         {/* Sol: süzgeç. Telefonda alttan açılan panelde (aynı bileşen). */}
-        <div className="hidden lg:sticky lg:top-[88px] lg:col-span-3 lg:block lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:[scrollbar-width:thin]">
+        <div
+          className={
+            yanAyrinti
+              ? 'sticky top-[88px] max-h-[calc(100vh-104px)] overflow-y-auto pt-2 [scrollbar-width:thin]'
+              : 'hidden lg:sticky lg:top-[88px] lg:col-span-3 lg:block lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:[scrollbar-width:thin]'
+          }
+        >
           {suzgecler}
         </div>
 
-        <div className="min-w-0 lg:col-span-9">
+        <div className={yanAyrinti ? 'min-w-0' : 'min-w-0 lg:col-span-9'}>
           <div className="space-y-3">
+          {yanAyrinti ? (
+            /*
+              İLANLAR'IN ÜST SATIRI: bölge hapları sayılarıyla, "Sana Uygun" ve
+              yalnız simge sıralama (MatchedInternshipsView ile aynı ölçüler).
+              Sayfa başlığı ve sayı ekran okuyucuda duruyor; tür sol panelde.
+            */
+            <div className="pt-2">
+              <h1 className="sr-only">{baslik}</h1>
+              {listeDurumu === 'ready' && (
+                <p className="sr-only">
+                  {filtered.length.toLocaleString('tr-TR')} {filters.arsiv ? 'süresi dolmuş' : 'açık'} {birim}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-1">
+                <ul aria-label="Bölge" className="flex flex-wrap items-center gap-1">
+                  {(
+                    [
+                      ['', 'Tümü', null],
+                      ['turkiye', 'Türkiye', bolgeSayilari.turkiye],
+                      ['yurtdisi', 'Yurt Dışı', bolgeSayilari.yurtdisi],
+                    ] as const
+                  ).map(([id, ad, sayi]) => {
+                    const aktif = filters.bolge === id;
+                    const sayiGoster = sayi !== null && listeDurumu === 'ready';
+                    return (
+                      <li key={id || 'tumu'}>
+                        <button
+                          type="button"
+                          aria-pressed={aktif}
+                          aria-label={sayiGoster ? `${ad}, ${sayi} ${birim}` : ad}
+                          onClick={() => set({ bolge: id })}
+                          className={`inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors ${ODAK_HALKASI} ${
+                            aktif ? 'bg-slate-900 text-white' : 'border border-gray-200 bg-white text-slate-900 shadow-xs hover:bg-gray-50'
+                          }`}
+                        >
+                          {ad}
+                          {sayiGoster && (
+                            <span aria-hidden className="text-xs tabular-nums">
+                              ({sayi.toLocaleString('tr-TR')})
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="flex min-w-0 grow items-center justify-end gap-1">
+                  {!saltOkunur && hazirSayisi > 0 && (
+                    <button
+                      type="button"
+                      aria-pressed={filters.banaUygun}
+                      title="Sana uygun fırsatlar: profilindeki bölüm, sınıf ve şehre uyanlar"
+                      onClick={() => set({ banaUygun: !filters.banaUygun })}
+                      className={`mr-auto inline-flex min-h-11 cursor-pointer items-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors ${ODAK_HALKASI} ${
+                        filters.banaUygun ? 'bg-slate-900 text-white' : 'border border-gray-200 bg-white text-slate-900 shadow-xs hover:bg-gray-50'
+                      }`}
+                    >
+                      Sana Uygun
+                    </button>
+                  )}
+                  {/* Yalnız simge (İlanlar gibi); seçili sıra etikette ve `title`da, varsayılan dışındaki mavi. */}
+                  <div
+                    className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border shadow-xs focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 ${
+                      filters.siralama ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 bg-white text-slate-800'
+                    }`}
+                  >
+                    <label htmlFor="firsat-siralama-genis" className="sr-only">
+                      {`Sırala: ${filters.siralama === 'yeni' ? 'En yeni' : filters.siralama === 'son-tarih' ? 'Son başvuru' : 'Varsayılan'}`}
+                    </label>
+                    <ArrowUpDown aria-hidden className="h-4 w-4" />
+                    <select
+                      id="firsat-siralama-genis"
+                      value={filters.siralama}
+                      onChange={(e) => set({ siralama: e.target.value as typeof filters.siralama })}
+                      title={`Sırala: ${filters.siralama === 'yeni' ? 'En yeni' : filters.siralama === 'son-tarih' ? 'Son başvuru' : 'Varsayılan'}`}
+                      className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                    >
+                      <option value="">Varsayılan</option>
+                      <option value="yeni">En yeni</option>
+                      <option value="son-tarih">Son başvuru</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pt-4 sm:pt-2">
             <div className="min-w-0">
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-gray-950 sm:text-3xl">{baslik}</h1>
@@ -638,6 +792,7 @@ export const OpportunitiesPage: React.FC<{
               </label>
             )}
           </div>
+          )}
 
           {/*
             ARŞİV ŞERİDİ — TARAFSIZ
@@ -717,7 +872,7 @@ export const OpportunitiesPage: React.FC<{
 
           </div>
 
-          <div className="pt-5 lg:pt-4">
+          <div className={yanAyrinti ? 'pt-3' : 'pt-5 lg:pt-4'}>
           {/* ----------------------------------------------- dört durum --- */}
           {listeDurumu === 'loading' ? (
             <ListeIskeleti />
@@ -775,13 +930,28 @@ export const OpportunitiesPage: React.FC<{
               {gruplar.map((grup) => (
                 <section key={grup.id} aria-labelledby={grup.baslik ? `grup-${grup.id}` : undefined}>
                   {grup.baslik && (
-                    <h2 id={`grup-${grup.id}`} className="mb-2.5 text-lg font-extrabold tracking-tight text-gray-950">
+                    <h2
+                      id={`grup-${grup.id}`}
+                      className={yanAyrinti ? 'mb-2 text-[15px] font-bold text-slate-900' : 'mb-2.5 text-lg font-extrabold tracking-tight text-gray-950'}
+                    >
                       {grup.baslik}
                     </h2>
                   )}
                   <ul className="space-y-2.5">
                     {grup.items.map((item: Opportunity) => (
                       <li key={item.id}>
+                        {yanAyrinti ? (
+                          <KompaktFirsatKarti
+                            item={item}
+                            secim={secim}
+                            onSec={firsatSec}
+                            kayitli={saved.includes(item.id)}
+                            onKaydet={filters.arsiv || saltOkunur ? undefined : kaydiDegistir}
+                            girisGerekli={!userId}
+                            arsivde={filters.arsiv}
+                            fit={student && !profilEksik ? opportunityFit(item, student) : null}
+                          />
+                        ) : (
                         <Card
                           item={item}
                           arsivde={filters.arsiv}
@@ -792,6 +962,7 @@ export const OpportunitiesPage: React.FC<{
                           kayitli={saved.includes(item.id)}
                           onKaydet={filters.arsiv || saltOkunur ? undefined : () => kaydiDegistir(item)}
                         />
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -862,6 +1033,28 @@ export const OpportunitiesPage: React.FC<{
             </p>
           </aside>
         </div>
+
+        {yanPanel && (
+          /* Kutu listeden uzun olmuyor: `contain: size` (YanAyrintiliIlanlar ile aynı). */
+          <div className="min-h-[32rem] min-w-0 pt-2 [contain:size]">
+            <div className="sticky top-[88px] h-[calc(100vh-104px)] max-h-full [--text-xs:0.8125rem]">
+              <FirsatYanAyrinti
+                secim={secim}
+                bul={bulFirsat}
+                onFirsataGit={(item) => {
+                  yeriniYaz(item.id);
+                  onNavigate(`/firsatlar/${item.slug}`);
+                }}
+                kayitliMi={kayitliMi}
+                onKaydet={filters.arsiv || saltOkunur ? undefined : kaydiDegistir}
+                girisGerekli={!userId}
+                arsivde={filters.arsiv}
+                adaylar={gorunenler}
+                onSec={firsatSec}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* -------- mobil filtre paneli (alt levha) -------- */}
@@ -939,6 +1132,8 @@ const Suzgecler: React.FC<{
   /** Doğrulanmış kısıtı olan kayıt var mı; yoksa "Bana uygun" çizilmiyor. */
   banaUygunVar: boolean;
   kaydedilenVar: boolean;
+  /** Geniş ekranda bölge listenin üstündeki haplarda; panelde ikinci kez yok. */
+  bolgeUstte?: boolean;
 }> = ({
   filters,
   set,
@@ -950,6 +1145,7 @@ const Suzgecler: React.FC<{
   modVar,
   banaUygunVar,
   kaydedilenVar,
+  bolgeUstte = false,
 }) => {
   /* İçinde açık bir süzgeç varsa bölüm açık geliyor: listeyi daraltan şey gizli kalmasın. */
   const digerAcik = Boolean(
@@ -1019,6 +1215,7 @@ const Suzgecler: React.FC<{
         </div>
       </FiltreBlogu>
 
+      {!bolgeUstte && (
       <FiltreBlogu baslik="Nerede">
         <div className="space-y-0.5">
           <SecenekSatiri
@@ -1041,6 +1238,7 @@ const Suzgecler: React.FC<{
           />
         </div>
       </FiltreBlogu>
+      )}
 
       <FiltreBlogu baslik="Son başvuru">
         <div className="space-y-0.5">
