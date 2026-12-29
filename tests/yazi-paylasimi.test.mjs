@@ -20,7 +20,7 @@ test('istemci: yaziPaylas aynı üç adımlı yolu boş medyayla kullanıyor', (
   assert.match(SORGU, /export const YAZI_EN_FAZLA = 280;/);
   assert.match(SORGU, /db\.rpc\('sosyal_paylasim_tamamla', \{ p_post_id: postId, p_medya: \[\] \}\)/);
   assert.match(KUTU, /\{metin\.length\}\/\{sinir\}/);
-  assert.match(KUTU, /etiket=\{siki \|\| kapaliTekSatir \? undefined : 'Fotoğraf'\}/);
+  assert.match(KUTU, /etiket=\{sabit \|\| \(sade && !kapaliTekSatir\) \? 'Fotoğraf' : undefined\}/);
 });
 
 test('akış, profil ızgarası ve paylaşım ayrıntısı metni gösteriyor', () => {

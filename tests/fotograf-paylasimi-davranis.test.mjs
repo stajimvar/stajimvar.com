@@ -176,3 +176,37 @@ test('"Soru sor" + fotoğraf: ekrana tıklamak kutuyu kapatmıyor, tür gidiyor'
   assert.deepEqual((await p.istekler())[1], ['tur', 'soru']);
   assert.equal(await p.kutu.getAttribute('placeholder'), 'Ne düşünüyorsun?');
 });
+
+/* 29 Aralık 2026, kullanıcı isteği: bilgisayarda yazı alanına tıklamak hiçbir şeyi oynatmıyor. */
+test('geniş ekranda kutu sabit: tıklama, tür ve ilk harf kutuyu, düğmeleri ve altını oynatmıyor', async (t) => {
+  const p = await ac(t);
+  if (!p) return;
+  const yerler = () => p.evaluate(() => [...document.querySelectorAll('form, form button, form textarea, form + button')]
+    .map((e) => { const k = e.getBoundingClientRect(); return [k.x, k.y, k.width, k.height].join(' '); }));
+  const paylas = p.getByRole('button', { name: 'Paylaş', exact: true });
+  const ilk = await yerler();
+  assert.equal(ilk.length, 7);
+  await p.getByText('Alanındakiler ve bağlantıların görür.').waitFor();
+  assert.equal(await paylas.isDisabled(), true);
+  await p.kutu.click();
+  assert.deepEqual(await yerler(), ilk);
+  const soru = p.getByRole('button', { name: 'Soru sor' });
+  await soru.click();
+  assert.equal(await soru.getAttribute('aria-pressed'), 'true');
+  assert.equal(await p.kutu.evaluate((e) => e === document.activeElement), true);
+  assert.equal(await p.kutu.getAttribute('placeholder'), 'Sorunu yaz…');
+  assert.deepEqual(await yerler(), ilk);
+  await p.keyboard.type('a');
+  assert.equal(await p.kutu.inputValue(), 'a');
+  assert.equal(await paylas.isDisabled(), false);
+});
+
+test('telefonda kutu eskisi gibi: kapalıyken Paylaş yok, dokununca geliyor', async (t) => {
+  const p = await ac(t);
+  if (!p) return;
+  await p.setViewportSize({ width: 390, height: 800 });
+  const paylas = p.getByRole('button', { name: 'Paylaş', exact: true });
+  await paylas.waitFor({ state: 'detached' });
+  await p.kutu.click();
+  await paylas.waitFor();
+});

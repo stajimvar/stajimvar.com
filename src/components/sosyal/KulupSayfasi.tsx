@@ -18,7 +18,6 @@ import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ResmiTik } from './ResmiTik';
 import { ProfilFotografi } from './ProfilFotografi';
 import { PaylasimIzgarasi } from './PaylasimIzgarasi';
-import { useGenisEkran } from './useGenisEkran';
 import { useKulupBakisi } from './useKulupHareketleri';
 import { ListingLogo } from '../ListingLogo';
 import { listingSlug } from '../../lib/slug';
@@ -71,7 +70,6 @@ export const KulupSayfasi: React.FC<{
   const uye = topluluk.uyeMiyim;
   /* İlgi kulübü bir meslek alanı değil: ilanı, sektör kutusu yok. */
   const ilgi = ilgiKulubuMu(topluluk.slug);
-  const genisEkran = useGenisEkran();
   const [sekme, setSekme] = React.useState<Sekme>('akis');
   const [tazele, setTazele] = React.useState(0);
   const akis = useKulupAkisi(topluluk.sektorId, uye, false, tazele, kullaniciId);
@@ -195,32 +193,23 @@ export const KulupSayfasi: React.FC<{
   ) : sekme === 'akis' ? (
     <>
       <div className={`${KART} flex items-start gap-3 p-3 sm:p-5`}>
-        {(() => {
-          const avatar = (
+        <YaziPaylasimKutusu
+          key={topluluk.sektorId}
+          kulupId={topluluk.sektorId}
+          avatar={
             <ProfilFotografi
               ad={benim?.gorunenAd ?? benim?.kullaniciAdi ?? 'Sen'}
               yol={benim?.avatarYolu ?? null}
               yedekAdres={ogrenciAvatarAdresi}
               className="h-11 w-11 shrink-0 rounded-full text-sm"
             />
-          );
-          return (
-            <>
-              {genisEkran && avatar}
-              <YaziPaylasimKutusu
-                key={topluluk.sektorId}
-                kulupId={topluluk.sektorId}
-                siki={!genisEkran}
-                avatar={avatar}
-                hazirMi={benim !== undefined}
-                paylasabilirMi={paylasabilirMi}
-                onOnKosulEksik={() => onNavigate('/cv')}
-                onTamamlandi={() => setTazele((n) => n + 1)}
-                yerTutucu="Kulübe bir şey yaz…"
-              />
-            </>
-          );
-        })()}
+          }
+          hazirMi={benim !== undefined}
+          paylasabilirMi={paylasabilirMi}
+          onOnKosulEksik={() => onNavigate('/cv')}
+          onTamamlandi={() => setTazele((n) => n + 1)}
+          yerTutucu="Kulübe bir şey yaz…"
+        />
       </div>
       {akis.liste === null ? (
         akis.durum === 'hata' ? hataKutusu('Kulüp paylaşımları alınamadı.', akis.yenidenDene) : iskelet
