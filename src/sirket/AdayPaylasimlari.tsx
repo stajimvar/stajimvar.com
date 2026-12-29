@@ -28,7 +28,7 @@ import type { AdayPaylasimi } from '../lib/sirket-veri';
  *   paylasimlar: []        → şirkete açık fotoğraf yok
  *   paylasimlar: [...]     → ızgara
  * İlk ikisi yetki durumu, üçüncüsü içerik bilgisi; cümleleri ayrı.
- * `izinTarihi` yalnız eski, başvuruya özel izinlerde dolu.
+ * `izinTarihi` artık hep boş: başvuruya özel izin kalktı.
  *
  * GÖRSEL İMZALI ADRESLE DEĞİL, İNDİRMEYLE
  * ---------------------------------------

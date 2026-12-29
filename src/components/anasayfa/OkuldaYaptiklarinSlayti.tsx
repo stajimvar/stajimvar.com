@@ -2,7 +2,10 @@ import React from 'react';
 import { Briefcase, Image as ImageIcon, Users } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 
-/* Site sahibinin kendi işleri; izniyle kullanılıyor (29 Aralık 2026). */
+/*
+  Site sahibinin kendi tasarımının önü, yanı ve arkası; izniyle (29 Aralık
+  2026). Kırpma hep üstten hizalı: tasarımın üstü kesilmesin.
+*/
 const FOTOGRAFLAR = [1, 2, 3].map((n) => `/anasayfa-gorselleri/okulda-${n}.webp`);
 
 const FAYDALAR = [
@@ -16,7 +19,7 @@ const Fotograf: React.FC<{ adres: string; sinif: string }> = ({ adres, sinif }) 
   const [hata, setHata] = React.useState(false);
   return (
     <span className={`block min-h-0 min-w-0 overflow-hidden rounded-xl bg-blue-100 ${sinif}`}>
-      {!hata && <img src={adres} alt="" decoding="async" onError={() => setHata(true)} className="h-full w-full object-cover" />}
+      {!hata && <img src={adres} alt="" decoding="async" onError={() => setHata(true)} className="h-full w-full object-cover object-top" />}
     </span>
   );
 };
@@ -40,7 +43,7 @@ export const OkuldaYaptiklarinSlayti: React.FC<{ gorunur: boolean; etiket: strin
   >
     <div className="flex h-full gap-3 pb-[34px] pl-4 pr-3 pt-3 @min-[560px]:gap-5 @min-[560px]:py-5 @min-[560px]:pl-14 @min-[560px]:pr-5">
       <div className="flex min-w-0 flex-1 flex-col items-start justify-center">
-        <p className="text-[clamp(18px,5.8cqw,23px)] font-extrabold leading-[1.12] tracking-tight text-gray-900 @min-[560px]:text-[clamp(23px,3.7cqw,38px)]">
+        <p className="text-[clamp(16px,5.8cqw,23px)] font-extrabold leading-[1.12] tracking-tight text-gray-900 @min-[560px]:text-[clamp(23px,3.7cqw,38px)]">
           Okulda yaptıkların
           <br />
           <span className="text-blue-600">galeride kaybolmasın</span>
@@ -67,7 +70,7 @@ export const OkuldaYaptiklarinSlayti: React.FC<{ gorunur: boolean; etiket: strin
           Yaptığını paylaş
         </button>
       </div>
-      <div className="grid w-[27%] shrink-0 grid-cols-2 grid-rows-[1.7fr_1fr] gap-1.5 @min-[560px]:w-[33%] @min-[560px]:grid-cols-[1.25fr_1fr] @min-[560px]:grid-rows-2 @min-[560px]:gap-2">
+      <div className="grid w-[25%] shrink-0 grid-cols-2 grid-rows-[1.7fr_1fr] gap-1.5 @min-[560px]:w-[35%] @min-[560px]:grid-cols-[1.6fr_1fr] @min-[560px]:grid-rows-2 @min-[560px]:gap-2">
         <Fotograf adres={FOTOGRAFLAR[0]} sinif="col-span-2 @min-[560px]:col-span-1 @min-[560px]:row-span-2" />
         <Fotograf adres={FOTOGRAFLAR[1]} sinif="" />
         <Fotograf adres={FOTOGRAFLAR[2]} sinif="" />

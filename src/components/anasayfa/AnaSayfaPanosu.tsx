@@ -135,6 +135,8 @@ export const AnaSayfaPanosu: React.FC<{
       */
       onTouchStart={() => setDigerleri(true)}
       {...kaydirma}
+      /* Koyu zemin yuvarlak köşelerden açık afişin çevresine sızıyordu (ince koyu çizgi). */
+      style={gorunen === TESVIK ? { backgroundColor: '#edf3ff' } : undefined}
       className="relative aspect-[20/7] w-full touch-pan-y overflow-hidden rounded-2xl bg-blue-900 shadow-sm lg:aspect-[3/1] max-sm:aspect-auto max-sm:h-[188px] max-sm:bg-[#10203f]"
     >
       {liste.map((b, i) => {

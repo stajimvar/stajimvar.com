@@ -68,14 +68,6 @@ interface ApplicationsTrackerViewProps {
   /* Kabul edilmiş teklifte şirket yetkilisinin iletişim satırı. */
   onFetchContact?: (applicationId: string) => Promise<Iletisim | null>;
   /*
-    BU ŞİRKET PAYLAŞIMLARIMI GÖREBİLİR (20261121010000)
-
-    Başvuru başına, isteğe bağlı ve geri alınabilir izin. Dönen değer
-    sunucunun yazdığı an ya da null (kapalı). Verilmezse anahtar hiç
-    çizilmiyor.
-  */
-  onPaylasimIzni?: (applicationId: string, acik: boolean) => Promise<string | null>;
-  /*
     İLETİŞİM PAYLAŞIMI — AÇILABİLİR VE GERİ ALINABİLİR
 
     KAPSAM DÜRÜST YAZIYOR: tek rıza damgası hem profili hem iletişimi
