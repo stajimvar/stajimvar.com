@@ -730,8 +730,9 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         <DisaridanProfil
           kullaniciId={student.id}
           onKapat={disaridanKapat}
+          sehirVar={Boolean(sosyalPortfolyoSatiri?.sehir)}
           solSutun={
-            sosyalPortfolyoSatiri?.profilId
+            sosyalPortfolyoSatiri?.profilId && (solIlkKart || solSutunVar)
               ? (solIlkKart ?? <ProfilUygunIlanlar ilanlar={uygunIlanlar} onNavigate={sosyalPortfolyoSatiri.onNavigate} />)
               : undefined
           }

@@ -38,6 +38,7 @@ import { MarkaBandi, ProfilTelefonBasligi, TelefonAyarDugmesi, TelefonKisayollar
 import { SM_SORGUSU, useGenisEkran } from './sosyal/useGenisEkran';
 import { ProfilAyarlarSayfasi, type AyarBolumu } from './ProfilAyarlarSayfasi';
 import type { PortfolyoSatiri } from './sosyal/SosyalProfilSayfasi';
+import { bolumGorunenAdi } from '../lib/bolum-gorunen-ad.mjs';
 import { profilYolu } from '../lib/sosyal-kullanici-adi.mjs';
 import { ODAK_HALKASI } from '../lib/renk-token';
 import { ProfileSectionGroup, ProfileSectionRow, Skeleton } from '../ui';
@@ -581,7 +582,7 @@ export const ProfilBasligi: React.FC<Props> = ({
           biyografi={satir?.biyografi}
           okul={okul}
           okulYolu="/kampusum"
-          bilgiler={[bolum, sinif, konum]}
+          bilgiler={[bolumGorunenAdi(bolum), sinif, konum]}
           sayaclar={
             sosyalHucre !== 'yok' && (
               <div className="mt-1 flex flex-wrap items-center gap-x-5" aria-busy={sosyalHucre === 'yukleniyor' || undefined}>
@@ -748,7 +749,7 @@ export const ProfilBasligi: React.FC<Props> = ({
             )}
             {(bolum || sinif) && (
               <MetaOgesi ikon={BookOpen} etiket="Bölüm">
-                {[bolum, sinif].filter(Boolean).join(' · ')}
+                {[bolumGorunenAdi(bolum), sinif].filter(Boolean).join(' · ')}
               </MetaOgesi>
             )}
             {/* Şehir ve katılma her zaman kendi satırında: okul satırı uzunluğa göre kırılıyor. */}
