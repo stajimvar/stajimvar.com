@@ -83,3 +83,13 @@ test('sayfa sonu: ilanlar ve en çok üç kulüp, aynı veriyle; kulüpler Hakk�
   assert.match(gorunum, /max-sm:-mb-8 max-sm:pb-0/);
   assert.match(sayfa, /sayfaSonu && paylasimDurumu !== 'yukleniyor'/);
 });
+
+test('"+ Paylaş" yazı kutusunu dokunuşun içinde açıp odaklıyor; paylaşım kapalıysa açıklamaya gidiyor', () => {
+  const ac = sayfa.slice(sayfa.indexOf('const yaziKutusunuAc = '), sayfa.indexOf('const sekmeler = ('));
+  assert.match(ac, /flushSync\(\(\) => setProfilSekmesi\('liste'\)\);/);
+  assert.match(ac, /engelRef\.current \?\? metin/);
+  assert.match(ac, /hedef\.focus\(\{ preventScroll: true \}\);/);
+  /* iOS klavyesi: odak bir sonraki kareye ya da zamanlayıcıya bırakılmıyor. */
+  assert.doesNotMatch(ac, /requestAnimationFrame|setTimeout|await /);
+  assert.match(sayfa, /onPaylas=\{yaziKutusunuAc\}/);
+});

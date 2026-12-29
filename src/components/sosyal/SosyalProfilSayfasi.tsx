@@ -14,6 +14,7 @@ import { TamEkranKatman } from './TamEkranKatman';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { SayfaKabugu } from '../SayfaKabugu';
 import { SAYFA_GENISLIGI } from '../../lib/duzen';
@@ -605,6 +606,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const sayfaSonu = React.useContext(ProfilSayfaSonu);
   const telefonda = !useGenisEkran(SM_SORGUSU);
   const sekmeCapasi = React.useRef<HTMLDivElement>(null);
+  const engelRef = React.useRef<HTMLParagraphElement>(null);
   /* Yükleme sürerken tam ekran katman kapanmıyor. */
   const [besteciMesgul, setBesteciMesgul] = React.useState(false);
   const [paylasimDurumu, setPaylasimDurumu] = React.useState<Durum>('yukleniyor');
@@ -2290,6 +2292,25 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       if (capa) window.scrollTo(0, window.scrollY + capa.top - cubuk - baslik + 1);
     });
   };
+  /*
+    YAPIŞKAN ÇUBUKTAKİ "+ PAYLAŞ" YAZI KUTUSUNU AÇIYOR (29 Aralık 2026,
+    kullanıcı onayı): fotoğraf ekranı yalnız yazı paylaşmak isteyene uymuyordu.
+
+    HER ŞEY DOKUNUŞUN İÇİNDE, EŞZAMANLI: iOS klavyeyi yalnız dokunma olayının
+    içinde verilen odakta açıyor. Kutu "Hakkında" sekmesinde gizli ve gizli öğe
+    odak almıyor; sekme bu yüzden `flushSync` ile hemen çiziliyor.
+  */
+  const yaziKutusunuAc = () => {
+    flushSync(() => setProfilSekmesi('liste'));
+    const metin = document.getElementById('profil-paylasim-metni');
+    const hedef = engelRef.current ?? metin;
+    const cubuk = document.querySelector<HTMLElement>('[data-profil-cubugu]');
+    if (!hedef) return;
+    const baslik = parseFloat(document.documentElement.style.getPropertyValue('--site-basligi-boyu')) || 0;
+    const ust = hedef.getBoundingClientRect().top - (cubuk?.offsetHeight ?? 0) - baslik - 8;
+    window.scrollTo({ top: window.scrollY + ust, behavior: 'instant' });
+    hedef.focus({ preventScroll: true });
+  };
   const sekmeler = (
     <div role="tablist" aria-label="Profil içerikleri" className="flex">
       {(
@@ -2396,7 +2417,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         bir şeyi yanlış yapmış değil.
       */}
       {paylasimEngeli && (
-        <p role="status" className={`${KART} text-sm leading-relaxed text-gray-600`}>
+        <p ref={engelRef} tabIndex={-1} role="status" className={`${KART} text-sm leading-relaxed text-gray-600`}>
           {paylasimEngeli}
         </p>
       )}
@@ -2457,7 +2478,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           }
           sekmeler={sekmeler}
           capa={sekmeCapasi}
-          onPaylas={sabitEylemler.paylasimOlustur}
+          onPaylas={yaziKutusunuAc}
         />
       )}
       {telefonda && gorunum === 'kapak' && (
