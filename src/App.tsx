@@ -1,3 +1,4 @@
+import { ayniKokenAdresi } from './lib/ayni-koken.mjs';
 import { sekmeBasligi } from './lib/sekme-basligi.mjs';
 import React, { useState, useRef, Suspense } from 'react';
 import { cvVarMi, karsilamaGosterilsinMi, karsilamaIsaretle } from './lib/cv-hazirlik.mjs';
@@ -815,7 +816,7 @@ function Uygulama({
     const yeniAdres = aramaAdresi(window.location.pathname, window.location.search, aramaTerimi);
     if (yeniAdres !== window.location.pathname + window.location.search) {
       /* Durum korunuyor: ilan listesinin süzgeçleri bu kayıtta. */
-      window.history.replaceState(window.history.state, '', yeniAdres);
+      window.history.replaceState(window.history.state, '', ayniKokenAdresi(yeniAdres));
     }
   }, [aramaTerimi]);
 

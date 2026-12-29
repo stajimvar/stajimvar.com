@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { tazeAdres } from './ayni-koken.mjs';
 import { parcaYuklemeHatasiMi } from './parca-hatasi-tanima.mjs';
 import { basariliYukleme, beklemeyeAl, parcaAdi, parcalariBekle } from './parca-bekle.mjs';
 
@@ -25,9 +26,7 @@ function yaziVar(): boolean {
 
 /** Taze belge: adres damgası bayat HTML'i aşıyor (index.html · kurtar ile aynı). */
 export function tazeYenile(): void {
-  const u = new URL(window.location.href);
-  u.searchParams.set('sv', String(Date.now()));
-  window.location.replace(u.pathname + u.search + u.hash);
+  window.location.replace(tazeAdres(window.location.href, Date.now()));
 }
 
 /** Aynı anda düşen parçalar tek beklemeyi paylaşıyor. */

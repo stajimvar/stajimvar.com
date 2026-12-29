@@ -14,6 +14,8 @@
  * Sekmedeki sürüm eskiyse index.html'in kendi kurtarması (dakikada en fazla
  * bir) çalışıyor. İkisi de tükendiyse hata sınıra gidiyor: mesaj ve düğme.
  */
+import { tazeAdres } from './ayni-koken.mjs';
+
 export const HAZIR_ANAHTARI = 'sv-parca-hazir-yenilendi';
 /** Denemeler arası bekleme; ilk yoklama hemen, sonuncusu 10. saniyede. */
 export const BEKLEMELER_MS = [0, 1000, 3000, 6000];
@@ -89,7 +91,7 @@ export async function parcalariBekle(ad, hata, o) {
   /** Sunucudaki sürüm bu sekmedekinden yeni mi? Öyleyse eski adlar hiç gelmeyecek. */
   const surumEski = async () => {
     try {
-      const c = await o.getir(`${o.konum.pathname}?sv=${Date.now()}`, { cache: 'no-store' });
+      const c = await o.getir(tazeAdres(o.konum.href, Date.now()), { cache: 'no-store' });
       if (!c.ok) return false;
       const html = await c.text();
       /* İşaret stil bloğunda da geçiyor; yalnız `#root` içi sayılıyor (onrender-yedek ile aynı). */

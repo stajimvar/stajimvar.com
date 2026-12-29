@@ -76,7 +76,7 @@ test('D2: kurtarma işlevi davranışı — dakikada en fazla bir yenileme, depo
   const h = oku('index.html');
   const bas = h.indexOf('(function () {', h.indexOf('BAYAT HTML KURTARMASI'));
   const kod = h.slice(bas, h.indexOf('})();', bas) + 5);
-  const calistir = ({ depolamaKapali = false, onceki = null } = {}) => {
+  const calistir = ({ depolamaKapali = false, onceki = null, href = 'https://stajimvar.com/rehber/burs-cakisma' } = {}) => {
     const depo = new Map(onceki === null ? [] : [['sv-varlik-yenilendi', String(onceki)]]);
     const yenilemeler = [];
     const dinleyiciler = {};
@@ -85,7 +85,7 @@ test('D2: kurtarma işlevi davranışı — dakikada en fazla bir yenileme, depo
       getItem: (k) => { if (depolamaKapali) throw new Error('kapalı'); return depo.get(k) ?? null; },
       setItem: (k, v) => { if (depolamaKapali) throw new Error('kapalı'); depo.set(k, v); },
     };
-    const location = { pathname: '/rehber/burs-cakisma', search: '', hash: '', replace: (a) => yenilemeler.push(a) };
+    const location = { href, replace: (a) => yenilemeler.push(a) };
     new Function('window', 'sessionStorage', 'location', 'setTimeout', kod)(pencere, sessionStorage, location, (f) => f());
     return { pencere, dinleyiciler, yenilemeler };
   };
@@ -95,7 +95,11 @@ test('D2: kurtarma işlevi davranışı — dakikada en fazla bir yenileme, depo
   dinleyiciler['vite:preloadError']({});
   pencere.svVarlikKurtar();
   assert.equal(yenilemeler.length, 1);
-  assert.match(yenilemeler[0], /^\/rehber\/burs-cakisma\?sv=\d+$/);
+  assert.match(yenilemeler[0], /^https:\/\/stajimvar\.com\/rehber\/burs-cakisma\?sv=\d+$/);
+  /* Yol "//" ile başlasa da site aynı; sorgu ve hash duruyor, eski sv yenileniyor. */
+  const cift = calistir({ href: 'https://stajimvar.com//kotu.com/?a=1&sv=5#x' });
+  cift.pencere.svVarlikKurtar();
+  assert.match(cift.yenilemeler[0], /^https:\/\/stajimvar\.com\/\/kotu\.com\/\?a=1&sv=\d{13}#x$/);
   /* Önden yükleme bağlantısı ve bekletilen parça yenileme başlatmıyor. */
   const sessiz = calistir();
   sessiz.dinleyiciler.error({ target: { tagName: 'LINK', rel: 'modulepreload', href: 'https://stajimvar.com/assets/x.js' } });

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { ayniKokenAdresi, tazeAdres } from '../src/lib/ayni-koken.mjs';
 import { basariliYukleme, beklemeyeAl, HAZIR_ANAHTARI, parcaAdi, parcalariBekle } from '../src/lib/parca-bekle.mjs';
 
 /* YAYIN SONRASI GELMEYEN PARÇA (29 Aralık 2026). Tarayıcı ölçümü ayrıca yapıldı; burada karar kuralları. */
@@ -13,7 +14,7 @@ function ortam({ durum = () => 200, html = '<script src="/assets/index-eski.js">
   const k = { depo, beklenen: 0, yenileme: 0, kurtarma: 0, istek: [] };
   k.o = {
     belge: { querySelectorAll: () => [{ href: ALT }], querySelector: () => ({ getAttribute: () => '/assets/index-eski.js' }) },
-    konum: { pathname: '/cv' },
+    konum: { href: 'https://stajimvar.com/cv' },
     depo: () => ({
       getItem: (a) => depo.get(a) ?? null,
       setItem: (a, d) => { if (depoKapali) throw new Error('kapalı'); depo.set(a, d); },
@@ -101,4 +102,14 @@ test('bütün gecikmeli ekranlar bekleyen yükleyiciden; menü bekleme sınırı
   assert.match(app, /: parcayiGetir\(\(\) => import\('\.\/components\/ListingPage'\)/);
   assert.match(app, /\{ustCubuk\}\s*<SayfaBekleme yol=\{temizYol\}>\{icerik\}<\/SayfaBekleme>\s*\{altBilgi\}/);
   assert.match(oku('lib/parca-hatasi.tsx'), /if \(onRenderKopyasiKullanilabilir\(\)\) return <>\{children\}<\/>;/);
+});
+
+test('"//kotu.com/" yolu bu sitede kalıyor; sorgu ve hash duruyor, sv tek', () => {
+  const a = tazeAdres('https://stajimvar.com//kotu.com/?a=1&sv=5#x', 7);
+  assert.equal(a, 'https://stajimvar.com//kotu.com/?a=1&sv=7#x');
+  assert.equal(new URL(a, 'https://stajimvar.com/').host, 'stajimvar.com');
+  assert.equal(new URL(ayniKokenAdresi('//kotu.com/?q=a', 'https://stajimvar.com')).host, 'stajimvar.com');
+  for (const y of ['lib/gecikmeli.ts', 'lib/parca-bekle.mjs']) {
+    assert.doesNotMatch(fs.readFileSync(new URL(`../src/${y}`, import.meta.url), 'utf8'), /\.pathname/, y);
+  }
 });

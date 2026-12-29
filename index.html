@@ -835,9 +835,10 @@
             HTML taze isteniyor, taze HTML de güncel varlık adlarını
             getiriyor ve bozuk kayıt devre dışı kalıyor.
           */
-          var adres = location.pathname + location.search;
-          adres += (location.search ? '&' : '?') + 'sv=' + Date.now();
-          location.replace(adres + location.hash);
+          /* TAM adres: yol "//baska.com/" ise tek başına yazılınca başka siteye götürürdü. */
+          var adres = new URL(location.href);
+          adres.searchParams.set('sv', String(Date.now()));
+          location.replace(adres.href);
           return true;
         }
         window.addEventListener(
