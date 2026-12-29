@@ -849,7 +849,7 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
           </div>
 
           {sahibiMi && onAlanaAc && paylasim.kitle === 'baglantilarim' && (
-            <AlanaAc onAc={() => onAlanaAc(paylasim.id)} />
+            <AlanaAc onAc={() => onAlanaAc(paylasim.id)} fotografli={paylasim.gorselSayisi > 0} />
           )}
 
           {/* Kendi satırında: "Öne çıkarmayı kaldır" yukarıdaki satıra sığmayıp Arşivle'yi kırardı. */}

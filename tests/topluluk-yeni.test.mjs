@@ -73,7 +73,7 @@ test('kutu: soru metne yazılmıyor, kart kaldırılabiliyor, gönderirken eklen
 });
 
 test('paylaşım metninin çizildiği her yerde aynı alıntı kartı', () => {
-  for (const y of [`${S}AkisKarti`, `${S}PaylasimAciklamasi`, `${S}PaylasimGovdesi`, `${S}PaylasimIzgarasi`, 'src/sirket/AdayPaylasimlari']) {
+  for (const y of [`${S}AkisKarti`, `${S}PaylasimAciklamasi`, `${S}PaylasimGovdesi`, `${S}PaylasimIzgarasi`]) {
     const k = oku(`${y}.tsx`);
     assert.match(k, /sorudanAyir\(/, y);
     assert.match(k, /<SoruAlintisi soru=\{yanit\.soru\}/, y);

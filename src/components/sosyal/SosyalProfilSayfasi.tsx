@@ -317,8 +317,6 @@ export interface PortfolyoSatiri {
   biyografi: string | null;
   /** `social_profiles.created_at` (ISO); null ise katılma satırı yok. */
   katilmaAni: string | null;
-  /** Resmî ya da şirket hesabı değil; şirket izni ayarı yalnız öğrencide. */
-  ogrenciMi: boolean;
   sayaclar: SosyalSayaclar | null;
   sayacDurumu: 'yukleniyor' | 'hazir' | 'hata';
   /** Yalnız iki sunucu önkoşulu sağlanınca var; yoksa kart düğme çizmiyor. */
@@ -1235,7 +1233,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       bolumId: profil?.bolumId ?? null,
       biyografi: profil?.biyografi ?? null,
       katilmaAni: profil?.katilmaAni ?? null,
-      ogrenciMi: Boolean(profil && !profil.resmiMi && !profil.sirketId),
       sayaclar,
       sayacDurumu,
       onPaylasimOlustur: yayindaMi && alaniVarMi ? sabitEylemler.paylasimOlustur : undefined,

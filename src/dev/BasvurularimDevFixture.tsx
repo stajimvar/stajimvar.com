@@ -210,8 +210,8 @@ export const BasvurularimDevFixture: React.FC = () => {
             listing={{ ...ILANLAR[0], applicationMethod: 'internal' } as InternshipListing}
             alreadyApplied={false}
             onClose={() => setPencere(false)}
-            onSubmit={async (riza, paylasimIzni) => {
-              setGonderilen(`riza=${riza} paylasimIzni=${paylasimIzni}`);
+            onSubmit={async (riza) => {
+              setGonderilen(`riza=${riza}`);
               setPencere(false);
             }}
             /*
@@ -303,11 +303,6 @@ export const BasvurularimDevFixture: React.FC = () => {
             })
           }
           /*
-            Paylaşım izni: gerçek kapı sunucuda (public.basvuru_paylasim_izni,
-            yalnız öğrencinin kendi `internal` başvurusu). b3 her zaman hata
-            veriyor: satır içi hata ve kilitli anahtar görülebilsin.
-          */
-          /*
             İLETİŞİM PAYLAŞIMI: gerçek kapı sunucuda
             (public.ogrenci_paylasimi_ac, yalnız öğrencinin kendisi).
             Kapatınca şirketin erişimi sunucuda kesiliyor; fikstür
@@ -326,19 +321,6 @@ export const BasvurularimDevFixture: React.FC = () => {
                 );
                 coz(an);
               }, 180);
-            })
-          }
-          onPaylasimIzni={(id, acik) =>
-            new Promise<string | null>((coz, red) => {
-              window.setTimeout(() => {
-                if (id === 'b3') {
-                  red(new Error('Fikstür: izin kaydı hatası taklit ediliyor.'));
-                  return;
-                }
-                const an = acik ? new Date().toISOString() : null;
-                setKayitlar((o) => o.map((a) => (a.id === id ? { ...a, paylasimIzniAt: an ?? undefined } : a)));
-                coz(an);
-              }, 400);
             })
           }
           onWithdraw={(id) =>

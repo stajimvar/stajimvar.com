@@ -32,7 +32,7 @@ test('hiçbir ekranda kitle seçilmiyor ve eski kitle adları yazmıyor', () => 
   }
   assert.match(oku(`${S}YaziPaylasimKutusu.tsx`), /kitle: 'profil', kulupId/);
   assert.match(PROFIL_GORUNURLUK_NOTU, /Alanındakiler ve bağlantıların/);
-  assert.match(KULUP_GORUNURLUK_NOTU, /Yalnız bu kulübün üyeleri/);
+  assert.match(KULUP_GORUNURLUK_NOTU, /Yalnız kulüp üyeleri görür/);
 });
 
 test('yazı da fotoğraf da taslağı aynı yerden açıyor; kulüp kendi ucuna gidiyor', () => {

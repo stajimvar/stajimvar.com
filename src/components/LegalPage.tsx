@@ -64,7 +64,8 @@ const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   // 21 Aralık 2026: AdSense reklam çerezi açıklamaları ve Google bağlantıları.
   // 28 Aralık 2026: paylaşımların kime göründüğü (profil, kulüp, şirket izni),
   // kulübe son bakış anı.
-  gizlilik: '28 Aralık 2026',
+  // 29 Aralık 2026: şirketler profil paylaşımlarındaki fotoğrafları görebiliyor.
+  gizlilik: '29 Aralık 2026',
   'kvkk-aydinlatma-metni': '24 Kasım 2026',
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
   guvenlik: '26 Kasım 2026',
@@ -393,9 +394,10 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
               <p>
                 <strong>Profil paylaşımlarınızı</strong> alanınızdaki üyeler ve
                 bağlantılarınız görür. Kulüp paylaşımlarınızı yalnızca o kulübün üyeleri
-                görür. İsterseniz Ayarlar&apos;dan, site üzerinden başvurduğunuz ve
-                kaydettiğiniz doğrulanmış şirketlere de açabilirsiniz; bu ayar başlangıçta
-                kapalıdır. Mesajlarınızı yalnızca konuştuğunuz kişi görür.
+                görür. Profil paylaşımlarınızdaki fotoğrafları, site üzerinden başvurduğunuz ve
+                kaydettiğiniz doğrulanmış şirketler de görebilir; yazdıklarınızı göremezler.
+                Kulüp paylaşımlarınız ve 29 Aralık 2026&apos;dan önce yalnız bağlantılarınıza
+                açtığınız paylaşımlar şirketlere kendiliğinden açılmaz. Mesajlarınızı yalnızca konuştuğunuz kişi görür.
               </p>
               <p>
                 <strong>Başvurduğunuz şirket</strong> başvuru anındaki profil ve özgeçmiş

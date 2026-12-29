@@ -395,7 +395,7 @@ test('önyargısız kipte paylaşım görselleri ve açıklamaları gizli, inmiy
   assert.match(paylasim, /gizli \|\| yerelGorselAdresi \? \[\] : kapakYollari/);
   /* Görüntüleyici bu kipte çizilmiyor. */
   assert.match(paylasim, /\{acik && !gizli && \(/);
-  assert.match(paylasim, /'Önyargısız incelemede paylaşımlar gizli\.'/);
+  assert.match(paylasim, /'Önyargısız incelemede fotoğraflar gizli\.'/);
   /* Gizli dal ızgaradan önce karar veriyor. */
   assert.ok(paylasim.indexOf('if (gizli) {') < paylasim.indexOf('<ul className="grid grid-cols-2'));
 });
@@ -414,11 +414,14 @@ test('paylaşım görselleri imzalı adresle değil, oturumdan indirmeyle', () =
 });
 
 test('paylaşım bölümünün dört durumu ayrı cümle', () => {
-  assert.match(paylasim, /'Aday bu başvuruda paylaşımlarını göstermeye izin vermedi\.'/);
+  assert.match(paylasim, /'Bu başvuruda adayın fotoğrafları gösterilmiyor\.'/);
   assert.match(paylasim, /'Adayın sosyal profili şu an gizli\.'/);
-  assert.match(paylasim, /'Adayın profilinde henüz paylaşım yok\.'/);
-  assert.match(paylasim, /Paylaşımlar alınamadı\./);
-  assert.match(paylasim, /Paylaşımlar yükleniyor…/);
+  assert.match(paylasim, /'Adayın görebileceğiniz bir fotoğraf paylaşımı yok\.'/);
+  assert.match(paylasim, /Fotoğraflar alınamadı\./);
+  assert.match(paylasim, /Fotoğraflar yükleniyor…/);
+  assert.match(paylasim, /Okulda yaptıkları\s*<\/h3>/);
+  /* Yazı şirkete gelmiyor; çizilecek yeri de yok (29 Aralık 2026). */
+  assert.doesNotMatch(paylasim, /p\.aciklama|gorsel\.aciklama|SoruAlintisi/);
 });
 
 test('görüntüleyici: Escape, ok tuşları, odak tuzağı, odak geri dönüşü, alt metni', () => {
@@ -428,7 +431,6 @@ test('görüntüleyici: Escape, ok tuşları, odak tuzağı, odak geri dönüş�
   }
   assert.match(paylasim, /e\.stopPropagation\(\);/);
   assert.match(paylasim, /if \(tetikleyici\?\.isConnected\) tetikleyici\.focus\(\);/);
-  assert.match(paylasim, /alt=\{gorsel\.alt \?\? ''\}/);
   assert.match(paylasim, /aria-live="polite"/);
   /* Önceki/Sonraki düğmeleri metinli; ikon tek başına değil. */
   assert.match(paylasim, /<ChevronLeft className="h-5 w-5" aria-hidden \/>\s*Önceki/);
@@ -441,72 +443,15 @@ test('şirkete beğeni, kaydetme ya da yorum yüzeyi açılmıyor', () => {
 
 /* ------------------------------------------ 5. başvuru penceresi izni */
 
-test('paylaşım izni ayrı, isteğe bağlı ve varsayılanı kapalı', () => {
-  assert.match(pencere, /const \[paylasimIzni, setPaylasimIzni\] = useState\(false\);/);
-  assert.match(
-    pencere,
-    /Profilimdeki paylaşımlarımın ve görsellerimin bu başvuru kapsamında\{' '\}\s*\{listing\.companyName\} tarafından görülmesine izin veriyorum \(isteğe bağlı,\s*istediğin zaman geri alabilirsin\)\./,
-  );
-  /* KVKK kutusunun ALTINDA, ayrı bir label. */
-  const kvkk = pencere.indexOf('checked={consent}');
-  const izin = pencere.indexOf('checked={paylasimIzni}');
-  assert.ok(kvkk > -1 && izin > kvkk, 'izin kutusu KVKK kutusunun altında değil');
-  /* Gönderim KVKK rızasını ve zorunlu profil bilgisini bekliyor; paylaşım iznini değil. */
+test('başvuruda paylaşım izni sorulmuyor; bilgi yalnız site içi başvuruda (29 Aralık 2026)', () => {
+  assert.match(pencere, /const fotografBilgisi = rizaGerekli && listing\.applicationMethod === 'internal';/);
+  assert.match(pencere, /\{fotografBilgisi && \(\s*<p[^>]*>\s*Profilindeki fotoğraflı paylaşımların bu şirkete görünür\. Yazdıkların görünmez\./);
   assert.match(pencere, /disabled=\{\(rizaGerekli && !consent\) \|\| !cevaplarTamam \|\| profilEksikleri\.length > 0 \|\| busy\}/);
-  assert.doesNotMatch(pencere, /disabled=\{[^}]*paylasimIzni/);
-});
-
-test('izin kutusu yalnız StajımVar üzerinden alınan başvuruda', () => {
-  assert.match(pencere, /const paylasimKutusu = rizaGerekli && listing\.applicationMethod === 'internal';/);
-  assert.match(pencere, /await onSubmit\(\s*consent,\s*paylasimKutusu && paylasimIzni,/);
-});
-
-test('başvurudan sonra izin RPC ile yazılıyor; hata sessiz değil', () => {
-  const gonder = blok(app, 'const submitApplication = async (');
-  assert.match(gonder, /async \(\s*consent: boolean,\s*paylasimIzni = false,/);
-  /*
-    Sıra mobil A2'den beri ortak işlevde (lib/basvuru-gonder.ts ·
-    basvuruGonder); davranışı tests/basvuru-gonder.test.mjs çalıştırarak
-    sınıyor. Burada metin olarak da bağlanıyor: kayıt → izin.
-  */
-  const ortak = oku('src/lib/basvuru-gonder.ts');
-  const govde = ortak.slice(ortak.indexOf('export async function basvuruGonder('));
-  const olustur = govde.indexOf('await basvuruKaydiOlustur(client,');
-  const izin = govde.indexOf('await basvuruPaylasimIzniIstemciyle(client, created.id, true)');
-  assert.ok(olustur > -1 && izin > olustur, 'izin başvurudan önce ya da hiç yazılmıyor');
-  assert.match(govde, /if \(!created\?\.id\) throw/);
-  assert.match(govde, /paylasimIzniKaydedilemedi = true;/);
-  /* App sonucu okuyor ve öğrenciye söylüyor. */
-  assert.match(gonder, /await basvuruyuGonder\(\{/);
-  assert.match(gonder, /izinKaydedilemedi = sonuc\.paylasimIzniKaydedilemedi;/);
-  assert.match(gonder, /Paylaşım iznin kaydedilemedi/);
-  /* İzin hatası başvuruyu geri almıyor: başvuru listeye yine giriyor. */
-  assert.ok(gonder.indexOf('setApplications((prev) => [created, ...prev]);') > gonder.indexOf('await basvuruyuGonder('));
-});
-
-/* ---------------------------------------------- 6. Başvurularım anahtarı */
-
-test('Başvurularım: erişilebilir, kilitlenen, hatası görünen anahtar', () => {
-  assert.match(takip, /role="switch"/);
-  assert.match(takip, /aria-checked=\{Boolean\(app\.paylasimIzniAt\)\}/);
-  assert.match(takip, /disabled=\{izinIslemde === app\.id\}/);
-  assert.match(takip, /Paylaşımlarımı bu şirket görebilir/);
-  assert.match(takip, /Paylaşım iznin kaydedilemedi\. Bağlantını kontrol edip tekrar dene\./);
-  assert.match(takip, /min-h-11 min-w-11/);
-  /* Durum metinle de söyleniyor: "Açık" / "Kapalı". */
-  assert.match(takip, /`Açık: /);
-  assert.match(takip, /`Kapalı: /);
-});
-
-test('anahtar yalnız StajımVar üzerinden yapılan başvuruda; eskiler kapalı', () => {
-  assert.match(takip, /\{onPaylasimIzni && app\.applicationMethod === 'internal' && \(/);
-  /* Kapalı başlangıç: değer yalnız sunucudaki damgadan. */
-  assert.match(oku('src/lib/queries/mappers.ts'), /paylasimIzniAt: \(\(row as unknown as \{ paylasim_izni_at\?: string \| null \}\)\.paylasim_izni_at\) \?\? undefined/);
-});
-
-test('App anahtarı RPC\'ye bağlıyor ve sunucunun dönüşünü yazıyor', () => {
-  assert.match(app, /onPaylasimIzni=\{async \(id, acik\) => \{\s*const izinAni = await basvuruPaylasimIzni\(id, acik\);/);
-  assert.match(app, /paylasimIzniAt: izinAni \?\? undefined/);
+  for (const k of [pencere, takip, app, oku('src/lib/basvuru-gonder.ts'), oku('src/lib/queries/index.ts')]) {
+    assert.doesNotMatch(k, /basvuru_paylasim_izni|onPaylasimIzni|setPaylasimIzni/);
+  }
+  /* Eski kayıt okunuyor. */
+  assert.match(oku('src/lib/queries/mappers.ts'), /paylasimIzniAt: /);
 });
 
 /*

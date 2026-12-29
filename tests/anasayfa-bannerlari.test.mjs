@@ -107,7 +107,7 @@ test('her bannerın avif ve webp dosyaları depoda ve kaynak.json kaydında', ()
 test('vitrin bannerları sahte sayı göstermez; pano koyu/açık dönüşümlü, sosyal medya bannerı (uydurma sayılar) yok', async () => {
   const kaynak = fs.readFileSync('src/components/anasayfa/AnaSayfaVitrini.tsx', 'utf8');
   assert.match(kaynak, /anaSayfaBannerlari\(/);
-  assert.match(kaynak, /<AnaSayfaPanosu tik=\{tik\} \/>/);
+  assert.match(kaynak, /<AnaSayfaPanosu tik=\{tik\} /);
   assert.doesNotMatch(kaynak, /402|\b120 yurt/);
   const { ANASAYFA_PANOSU, temalarDonusumlu } = await import('../src/lib/anasayfa-panosu.mjs');
   assert.ok(temalarDonusumlu());

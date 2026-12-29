@@ -1,7 +1,5 @@
 import React from 'react';
 import { CircleHelp, Image as ImageIcon, Loader2, Lock, PenLine, Users } from 'lucide-react';
-import { SIRKETE_ACIK_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
-import { useSirketIzni } from '../../lib/useSirketIzni';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   SosyalHata,
@@ -12,7 +10,7 @@ import {
 import { FotografPaylasGirisi } from './FotografPaylasGirisi';
 import { SoruAlintisi } from './SoruAlintisi';
 import { useGenisEkran } from './useGenisEkran';
-import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
+import { KULUP_GORUNURLUK_NOTU, YAZI_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
 import { cevapSiniri, soruylaBirlestir } from '../../lib/gunun-sorusu.mjs';
 
 export interface YaziTaslagi {
@@ -83,7 +81,6 @@ export const YaziPaylasimKutusu: React.FC<{
   taslak?: YaziTaslagi;
 }> = ({ hazirMi, paylasabilirMi, onOnKosulEksik, onTamamlandi, kulupId, yerTutucu = 'Ne düşünüyorsun?', metinId, avatar, sade = false, soruIstegi = null, taslak }) => {
   const sabit = useGenisEkran('(min-width: 640px)');
-  const sirketIzni = useSirketIzni();
   const [metin, setMetin] = React.useState(taslak?.metin ?? '');
   /* Alıntılanan soru kutuya YAZILMIYOR: altında kart olarak duruyor, gönderirken ekleniyor. */
   const [alinti, setAlinti] = React.useState<string | null>(taslak?.alinti ?? null);
@@ -229,7 +226,7 @@ export const YaziPaylasimKutusu: React.FC<{
   const gorunurluk = (
     <p className="flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-gray-600">
       {kulupId ? <Lock aria-hidden className="mt-px h-4 w-4 shrink-0" /> : <Users aria-hidden className="mt-px h-4 w-4 shrink-0" />}
-      {!kulupId && sirketIzni === true ? SIRKETE_ACIK_GORUNURLUK_NOTU : kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}
+      {kulupId ? KULUP_GORUNURLUK_NOTU : YAZI_GORUNURLUK_NOTU}
     </p>
   );
 

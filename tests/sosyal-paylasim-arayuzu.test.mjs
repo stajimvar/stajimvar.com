@@ -102,7 +102,7 @@ const D_BILESENLERI = [olustur, detay, govde, izgara, gorunum, sayfa];
 
 test('kitle seçilmiyor; kimin göreceği tek satırda yazıyor', () => {
   assert.doesNotMatch(yorumsuz(olustur), /<legend[^>]*>Kimler görebilir/);
-  assert.match(olustur, /kulupId \? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU/);
+  assert.match(olustur, /kulupId \? KULUP_GORUNURLUK_NOTU : `\$\{PROFIL_GORUNURLUK_NOTU\} \$\{FOTOGRAF_SIRKET_NOTU\}`/);
 });
 
 test('paylaşım ekranlarında "Takip et" yok; takip yalnız şirket sayfasına', () => {
@@ -944,8 +944,8 @@ test('fotoğraf simgesi telefonun seçicisini doğrudan açıyor', () => {
     (besteci üstte çiziliyor), kaydırma konumu yerinde kalıyor.
   */
   assert.match(agim, /if \(liste\.length === 0\) return;/);
-  assert.match(agim, /\{olusturDosyalari && createPortal\(/);
-  assert.match(agim, /className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white"/);
+  assert.match(agim, /\{olusturDosyalari && \(\s*<PaylasimEkrani/);
+  assert.match(agim, /className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white outline-none"/);
 
   /*
     AĞIM SEÇİLİ KALIYOR: alt menü 50'de, besteci 40'ta. Kullanıcı

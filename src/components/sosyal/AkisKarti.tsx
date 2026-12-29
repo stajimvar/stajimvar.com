@@ -562,7 +562,7 @@ export const AkisKarti: React.FC<Props> = ({
 
       {onAlanaAc && paylasim.kitle === 'baglantilarim' && (
         <div className="px-3 pt-1">
-          <AlanaAc onAc={onAlanaAc} />
+          <AlanaAc onAc={onAlanaAc} fotografli={paylasim.gorselSayisi > 0} />
         </div>
       )}
       {!yazili && <div className={`h-2${tk('max-lg:h-1')}`} aria-hidden />}

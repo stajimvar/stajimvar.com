@@ -900,6 +900,19 @@ export interface SosyalPaylasim {
   kapakAlt: string | null;
 }
 
+/** Kulüp dışında, arşivdekiler dahil, tek bir paylaşımı bile var mı. */
+export async function profilPaylasimiVarMi(yazarId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from('posts')
+    .select('id')
+    .eq('author_id', yazarId)
+    .eq('durum', 'hazir')
+    .neq('kitle', 'kulup')
+    .limit(1);
+  if (error) hata('Paylaşım bilgisi alınamadı', error);
+  return (data ?? []).length > 0;
+}
+
 /**
  * Bir kullanıcının paylaşımları.
  *

@@ -37,7 +37,7 @@ test('vitrin yüklenirken alt bilgi ekrana girmiyor; kategori satırlarının ye
 
 test('pano: ilk slayt hemen, ötekiler sonra; görseli gelmeyen slayta geçilmiyor', () => {
   assert.match(PANO, /\{\(i === 0 \|\| digerleri\) && <picture /);
-  assert.match(PANO, /if \(gelenler\.has\(sira\)\) setGorunen\(sira\);/);
+  assert.match(PANO, /if \(sira === TESVIK \|\| gelenler\.has\(sira\)\) setGorunen\(sira\);/);
   assert.match(PANO, /const gorunur = i === gorunen;/);
   assert.match(PANO, /onError=\{\(\) => geldi\(i\)\}/, 'bozuk görsel panoyu kilitlemiyor');
   assert.match(PANO, /onTouchStart=\{\(\) => setDigerleri\(true\)\}/);

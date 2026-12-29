@@ -5,6 +5,7 @@ import { PANO_BOYUTLARI, PANO_TEL, PANO_TEL_MEDYA, panoGorseli } from '../../lib
 import { useGenisEkran } from '../sosyal/useGenisEkran';
 import { PanoTelefonYazisi } from './PanoTelefonYazisi';
 import { usePanoKaydirma } from '../usePanoKaydirma';
+import { OkuldaYaptiklarinSlayti } from './OkuldaYaptiklarinSlayti';
 
 /**
  * Ana sayfa vitrini yerine dönüşümlü pano (19 Aralık 2026, kullanıcı isteği).
@@ -20,20 +21,33 @@ const OK_GORUNURLUGU =
 
 type Tik = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => void;
 
-export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
+export const AnaSayfaPanosu: React.FC<{
+  tik: Tik;
+  /**
+   * İLK PAYLAŞIM TEŞVİKİ (29 Aralık 2026, kullanıcı kararı): verilirse öteki
+   * afişlerin önünde. Karar oturumdan sonra geliyor; görselli afişlerin
+   * numarası değişmesin diye içeride sonda (`TESVIK`), noktalarda başta.
+   * Sıra döngüsel olduğu için ikisi aynı şey.
+   */
+  onYaptiginiPaylas?: () => void;
+  /** Paylaşım ekranı açıkken afişler dönmüyor: kapanınca düğme yerinde olsun. */
+  beklet?: boolean;
+}> = ({ tik, onYaptiginiPaylas, beklet = false }) => {
   const liste = ANASAYFA_PANOSU;
-  const adet = liste.length;
+  const TESVIK = liste.length;
+  const tesvikVar = Boolean(onYaptiginiPaylas);
+  const adet = liste.length + (tesvikVar ? 1 : 0);
   /* Yalnız erişilebilir ad için: ekranda hangi yazı varsa ad da o olmalı. */
   const telefon = !useGenisEkran('(min-width: 640px)');
   const [sira, setSira] = React.useState(0);
   const [durdu, setDurdu] = React.useState(false);
 
   React.useEffect(() => {
-    if (adet < 2 || durdu) return;
+    if (adet < 2 || durdu || beklet) return;
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const z = window.setTimeout(() => setSira((s) => (s + 1) % adet), ANASAYFA_PANO_ARALIGI);
     return () => window.clearTimeout(z);
-  }, [adet, durdu, sira]);
+  }, [adet, durdu, beklet, sira]);
 
   /*
     GÖRÜNMEYEN SLAYTLAR SONRADAN İNİYOR (22 Aralık 2026)
@@ -71,12 +85,32 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
     return () => window.clearTimeout(z);
   }, [digerleri, ilkGeldi]);
   React.useEffect(() => {
-    if (sira !== 0) setDigerleri(true);
-    if (gelenler.has(sira)) setGorunen(sira);
-  }, [sira, gelenler]);
+    if (sira !== 0 && sira !== TESVIK) setDigerleri(true);
+    if (sira === TESVIK || gelenler.has(sira)) setGorunen(sira);
+  }, [sira, gelenler, TESVIK]);
+  /*
+    Karar gelince öne geçiyor; kullanıcı panoya dokunduysa ya da ilk afiş
+    çoktan döndüyse yerinden edilmiyor, sırası gelince görünüyor. Teşvik
+    kalkınca (ilk paylaşım yapıldı) ilk afişe dönülüyor.
+  */
+  const dokunuldu = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (tesvikVar) setSira((s) => (s === 0 && !dokunuldu.current ? TESVIK : s));
+    else {
+      setSira((s) => (s === TESVIK ? 0 : s));
+      setGorunen((s) => (s === TESVIK ? 0 : s));
+    }
+  }, [tesvikVar, TESVIK]);
+  const no = (i: number) => (tesvikVar ? (i + 1) % adet : i) + 1;
 
-  const git = (yeni: number) => setSira(((yeni % adet) + adet) % adet);
-  const kaydirma = usePanoKaydirma((yon) => setSira((s) => (((s + yon) % adet) + adet) % adet));
+  const git = (yeni: number) => {
+    dokunuldu.current = true;
+    setSira(((yeni % adet) + adet) % adet);
+  };
+  const kaydirma = usePanoKaydirma((yon) => {
+    dokunuldu.current = true;
+    setSira((s) => (((s + yon) % adet) + adet) % adet);
+  });
 
   return (
     <div className="group/pano relative">
@@ -115,7 +149,7 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
             aria-hidden={!gorunur}
             tabIndex={gorunur ? 0 : -1}
             aria-roledescription="slide"
-            aria-label={`${i + 1} / ${adet}: ${telefon ? `${b.telBaslik}. ${b.telDugme}` : b.alt}`}
+            aria-label={`${no(i)} / ${adet}: ${telefon ? `${b.telBaslik}. ${b.telDugme}` : b.alt}`}
             /* Telefonda zemin slaytta da: geçişte alttaki afişin yazısı görünmesin. */
             className={`absolute inset-0 block max-sm:bg-[#10203f] transition-opacity duration-700 ease-out outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
               gorunur ? 'opacity-100' : 'pointer-events-none opacity-0'
@@ -146,6 +180,9 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
           </a>
         );
       })}
+      {onYaptiginiPaylas && (
+        <OkuldaYaptiklarinSlayti gorunur={gorunen === TESVIK} etiket={`1 / ${adet}`} onPaylas={onYaptiginiPaylas} />
+      )}
       {/*
         OKLAR İSTENİNCE (27 Aralık 2026): görselin üstünde sürekli durmuyor;
         fare panoya gelince ya da panoda klavye odağı varken görünüyor.
@@ -176,12 +213,12 @@ export const AnaSayfaPanosu: React.FC<{ tik: Tik }> = ({ tik }) => {
         Afişin yazısı alttan 34 px pay bırakıyor; düğmeye binmiyor.
       */}
       <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 justify-center gap-1 rounded-full bg-black/20 px-1.5">
-        {liste.map((b, i) => (
+        {(tesvikVar ? [TESVIK, ...liste.keys()] : [...liste.keys()]).map((i) => (
           <button
-            key={b.id}
+            key={liste[i]?.id ?? 'okulda'}
             type="button"
             onClick={() => git(i)}
-            aria-label={`${i + 1}. banner`}
+            aria-label={`${no(i)}. banner`}
             aria-current={i === sira ? 'true' : undefined}
             className="grid h-6 w-6 cursor-pointer place-items-center"
           >

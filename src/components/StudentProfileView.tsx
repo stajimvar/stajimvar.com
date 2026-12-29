@@ -24,6 +24,7 @@ import { useModalErisim } from '../lib/modal-erisim';
 import { ProfilSayfaDuzeni, SutunYerTutucu, useSolSutunAcik } from './sosyal/ProfilSayfaDuzeni';
 import { ProfilUygunIlanlar, uygunIlanKutusuVar } from './sosyal/ProfilUygunIlanlar';
 import { ProfilSolSutunu } from './sosyal/ProfilSolSutunu';
+import { ProfilOnerileri } from './sosyal/ProfilOnerileri';
 import { DisaridanProfil } from './sosyal/DisaridanProfil';
 import { kurucuRozetleriGetir } from '../lib/queries/sosyal';
 import { ProfilBasligi, type EksikAdim } from './ProfilBasligi';
@@ -611,21 +612,6 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
   };
 
   /*
-    ÖNİZLEMEDEKİ "AYARLAR'DAN AÇ": ayarlar profil kartında yaşıyor ve kart
-    önizlemede çizilmiyor. Önce profile dönülüyor, kart gelince açılıyor.
-  */
-  const donunceAyarlar = useRef(false);
-  const onizlemedenAyarlara = () => {
-    donunceAyarlar.current = true;
-    disaridanKapat();
-  };
-  useEffect(() => {
-    if (disaridan || !donunceAyarlar.current) return;
-    donunceAyarlar.current = false;
-    window.dispatchEvent(new Event('stajimvar:profil-menusu'));
-  }, [disaridan]);
-
-  /*
     Ne uygun ilan ne önerilecek kişi varsa sol sütuna CV & Kariyer geçiyor:
     330 piksellik yer boş kalmıyor, sağ sütun da tek başına uzamıyor.
   */
@@ -736,7 +722,6 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         <DisaridanProfil
           kullaniciId={student.id}
           onKapat={disaridanKapat}
-          onAyarlar={onizlemedenAyarlara}
           solSutun={
             sosyalPortfolyoSatiri?.profilId
               ? (solIlkKart ?? <ProfilUygunIlanlar ogrenci={student} ilanlar={katalogIlanlari} onNavigate={sosyalPortfolyoSatiri.onNavigate} />)
@@ -833,7 +818,15 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
             </div>
           ) : (
             /* Satır okunurken yeri ayrılı: sütun gelince orta sütun yana kaymasın. */
-            yanKartlar ?? (sosyalPortfolyoSatiri === undefined ? <SutunYerTutucu /> : undefined)
+            yanKartlar ? (
+              <>
+                {yanKartlar}
+                {/* 1280-1439: sol sütun yok, öneriler sağın sonunda. "Hakkında" sekmesine girmiyor, ikinci kez okunmasın. */}
+                {sosyalPortfolyoSatiri?.profilId && (
+                  <ProfilOnerileri kullaniciId={student.id} bolumId={sosyalPortfolyoSatiri.bolumId} onNavigate={sosyalPortfolyoSatiri.onNavigate} />
+                )}
+              </>
+            ) : (sosyalPortfolyoSatiri === undefined ? <SutunYerTutucu /> : undefined)
           )
         }
       >

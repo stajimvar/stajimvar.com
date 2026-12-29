@@ -508,9 +508,8 @@ export interface ApplicationRecord {
   */
   companyFeedback?: string;
   /*
-    Öğrencinin bu başvurunun şirketine sosyal profil paylaşımlarını ve
-    görsellerini gösterme izni (isteğe bağlı, geri alınabilir). Yoksa
-    tanımsız: eski başvurular izinsiz.
+    29 Aralık 2026'dan önce bu başvuruda ayrıca verilmiş paylaşım izni.
+    Artık sorulmuyor ve yazılmıyor; eski kayıt okunuyor.
   */
   paylasimIzniAt?: string;
   /* Başvurunun yolu: yalnız 'internal' başvuru şirkete iletiliyor. */
