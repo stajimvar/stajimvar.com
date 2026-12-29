@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { PaylasimGorseli } from '../../lib/queries/sosyal';
-import { cerceveOrani, cerceveyiDolduruyorMu, fotografOrani, genisCerceveOrani } from '../../lib/fotograf-orani.mjs';
+import { cerceveOrani, fotografOrani, genisCerceveOrani, seriCerceveOrani } from '../../lib/fotograf-orani.mjs';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { useGenisEkran } from './useGenisEkran';
 
@@ -11,23 +11,22 @@ const MD_SORGUSU = '(min-width: 768px)';
 /**
  * AKIŞ KARTININ FOTOĞRAFLARI (29 Aralık 2026, kullanıcı isteği)
  *
- * Çerçeve İLK fotoğrafın oranında ve kartın genişliğinde. SERİDE TEK
- * ÇERÇEVE: kaydırınca kartın yüksekliği değişmesin.
+ * Fotoğraf çerçeveyi her genişlikte kenardan kenara KAPLIYOR; yanında ya da
+ * üstünde şerit yok (kullanıcı isteği). Yükseklik sınırı da yok: o sınır dik
+ * fotoğrafı daraltıp iki yanda şerit açıyordu.
  *
- * GENİŞ EKRAN, INSTAGRAM WEB GİBİ (kullanıcı isteği): oran 3:4 ile 1.91:1
- * arasında, fotoğraf çerçeveyi kaplıyor. Yükseklik sınırı YOK: o sınır dik
- * fotoğrafı daraltıp iki yanda koyu şerit açıyordu. Fotoğrafın boyunu
- * kartın genişliği tutuyor; kartı saran sütun bu yüzden dar.
+ * TEK FOTOĞRAF: geniş ekranda 3:4 ile 1.91:1 arasında (Instagram web),
+ * telefonda kendi oranında.
  *
- * TELEFON: fotoğraf hiç kırpılmıyor. Oranı farklı olan `contain` ile tam
- * görünüyor, kalan yer kendi bulanık kopyası (aynı nesne adresi, ikinci
- * indirme yok).
+ * SERİDE TEK ÇERÇEVE, ÇOĞUNLUĞA GÖRE: kaydırınca kartın yüksekliği
+ * değişmiyor ve toplamda en az kırpan oran seçiliyor (`seriCerceveOrani`).
  *
  * OK DÜĞMELERİ GENİŞ EKRANDA: farede yana kaydırma yok, serinin devamına
  * ulaşan tek görünür yol onlar. Telefonda parmak yetiyor, çizilmiyor.
  *
- * ORAN ÖNCE KAYITTAN: yer fotoğraf inmeden ayrılıyor, kart zıplamıyor.
- * Ölçüsü yazılmamış eski görselde 4:5 ile başlanıp dosyanınkine geçiliyor.
+ * ORAN KAYITTAN: yer fotoğraf inmeden ayrılıyor, dosyalar inerken kart
+ * zıplamıyor. Hiçbirinin ölçüsü yazılmamış eski paylaşımda 4:5 ile başlanıp
+ * bir kez, ilk fotoğraf inince onun oranına geçiliyor; sonrakiler değiştirmiyor.
  */
 export const PaylasimFotograflari: React.FC<{
   gorseller: PaylasimGorseli[];
@@ -38,10 +37,12 @@ export const PaylasimFotograflari: React.FC<{
 }> = ({ gorseller, adresler, className = '', buyukSayac = false }) => {
   const genis = useGenisEkran(MD_SORGUSU);
   const [sira, setSira] = React.useState(0);
-  const [olculen, setOlculen] = React.useState<Record<string, number>>({});
+  const [olculen, setOlculen] = React.useState<{ yol: string; oran: number } | null>(null);
   const seri = gorseller.length > 1;
-  const orani = (g: PaylasimGorseli): number | null => olculen[g.storageYolu] ?? fotografOrani(g.genislik, g.yukseklik);
-  const cerceve = (genis ? genisCerceveOrani : cerceveOrani)(gorseller[0] ? orani(gorseller[0]) : null);
+  const oranlar = gorseller.map((g) => fotografOrani(g.genislik, g.yukseklik));
+  const olcusuz = oranlar.every((o) => o === null);
+  if (olcusuz && olculen && olculen.yol === gorseller[0]?.storageYolu) oranlar[0] = olculen.oran;
+  const cerceve = seri ? seriCerceveOrani(oranlar) : (genis ? genisCerceveOrani : cerceveOrani)(oranlar[0] ?? null);
 
   const serit = React.useRef<HTMLDivElement>(null);
   /* Ok ile gidilen fotoğraf; kayma sürerken sayaç aradaki konumu değil bunu gösteriyor, hızlı tıklama da bundan sayıyor. */
@@ -113,7 +114,7 @@ export const PaylasimFotograflari: React.FC<{
             }, 150);
           }}
         >
-          {gorseller.map((g) => {
+          {gorseller.map((g, i) => {
             const adres = adresler.get(g.storageYolu);
             return (
               <div
@@ -122,28 +123,17 @@ export const PaylasimFotograflari: React.FC<{
                 style={{ aspectRatio: String(cerceve) }}
               >
                 {adres ? (
-                  <>
-                    {!genis && !cerceveyiDolduruyorMu(orani(g), cerceve) && (
-                      <img
-                        src={adres}
-                        alt=""
-                        aria-hidden
-                        loading="lazy"
-                        className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-50"
-                      />
-                    )}
-                    <img
-                      src={adres}
-                      alt={g.alt ?? ''}
-                      loading="lazy"
-                      onLoad={(o) => {
-                        const gercek = fotografOrani(o.currentTarget.naturalWidth, o.currentTarget.naturalHeight);
-                        /* Kayıttaki ölçü doğruysa yazılmıyor: yeniden çizim yok. */
-                        if (gercek && !cerceveyiDolduruyorMu(orani(g), gercek)) setOlculen((e) => ({ ...e, [g.storageYolu]: gercek }));
-                      }}
-                      className={`absolute inset-0 h-full w-full ${genis ? 'object-cover' : 'object-contain'}`}
-                    />
-                  </>
+                  <img
+                    src={adres}
+                    alt={g.alt ?? ''}
+                    loading="lazy"
+                    onLoad={(o) => {
+                      if (i !== 0 || !olcusuz) return;
+                      const oran = fotografOrani(o.currentTarget.naturalWidth, o.currentTarget.naturalHeight);
+                      if (oran) setOlculen({ yol: g.storageYolu, oran });
+                    }}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
                 ) : (
                   <span className="block h-full w-full animate-pulse bg-gray-100" />
                 )}
