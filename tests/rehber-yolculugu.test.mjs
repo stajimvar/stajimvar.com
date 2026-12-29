@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { konuEylemi } from '../src/lib/rehber-eylemleri.mjs';
+import { onerilenRehberler } from '../src/lib/rehber-onerileri.mjs';
 
 /*
   ÖĞRENCİ REHBERİ İŞVEREN REHBERİ DÜZENİNDE (kullanıcı isteği, 12 Aralık 2026)
@@ -70,7 +71,7 @@ test('her öğrenci yazısının konusu menüde: hiçbir rehber sayfadan erişil
 });
 
 test('kart ızgarası telefonda tek, tablet ve bilgisayarda iki sütun; tek kalan kart yayılıyor', () => {
-  assert.ok(YOLCULUK.includes('"grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3"'));
+  assert.ok(YOLCULUK.includes('`grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 ${'));
   assert.match(YOLCULUK, /i === kartlar\.length - 1 && i % 2 === 0 \? 'sm:col-span-2' : ''/);
   assert.match(YOLCULUK, /relative flex h-full overflow-hidden/);
   /* `block` iki satırlık kesmeyi iptal ediyordu. */
@@ -99,11 +100,46 @@ test('bilgisayarda pano çizilmiyor; konular solda, araçlar tek yerde', () => {
   assert.doesNotMatch(genisDal, /<RehberBannerPanosu/);
   assert.match(genisDal, /<YanAraclar onNavigate=\{onNavigate\} \/>/);
   assert.match(darDal, /<RehberBannerPanosu onNavigate=\{onNavigate\} \/>/);
-  assert.match(REHBER, /<YolHaritasi [^>]*araclarYanda=\{genis\} \/>/);
+  /* Aynı kural alt bölümde: fotoğraflı kartlar yalnız geniş dalda. */
+  assert.match(genisDal, /<RehberAltBolum/);
+  assert.match(genisDal, /\{!sirketHesabi && <IlanKutusu /);
+  assert.match(darDal, /\{darAltBolum\}/);
+  assert.equal((REHBER.match(/<RehberAltBolum|<IlanKutusu/g) ?? []).length, 2);
 });
 
 test('konu kısayolu yalnız karşılığı olan konuda', () => {
   assert.equal(konuEylemi('cv').yol, '/cv');
   assert.equal(konuEylemi('kariyer'), null);
   assert.equal(konuEylemi('isveren'), null);
+});
+
+/* 29 Aralık 2026, kullanıcı onaylı görsel: kısa listenin altını yakın konu dolduruyor. */
+test('öneriler gerçek öğrenci rehberi, ekrandakini tekrarlamıyor, sınırı aşmıyor', () => {
+  const r = (slug, konu, kategori = 'ogrenci') => ({ slug, konu, kategori });
+  const hepsi = [
+    ...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((x) => r(`kariyer-${x}`, 'kariyer')),
+    r('cv-a', 'cv'), r('staj-a', 'staj'), r('staj-b', 'staj'), r('burs-a', 'burs'),
+    r('staj-sigortasi-kim-yapar', 'staj'), r('isv-a', 'isveren', 'isveren'),
+  ];
+  const slug = (d) => onerilenRehberler(hepsi, d).map((x) => x.slug);
+  assert.deepEqual(slug({ konu: 'staj', asama: 'bitti', ekrandakiler: [r('staj-a', 'staj')] }),
+    ['a', 'b', 'c', 'd', 'e', 'f'].map((x) => `kariyer-${x}`));
+  assert.equal(slug({ konu: 'staj', asama: 'yer', ekrandakiler: [r('staj-a', 'staj')] })[0], 'cv-a');
+  assert.deepEqual(slug({ konu: 'isveren', ekrandakiler: [r('isv-a', 'isveren')] }), ['staj-sigortasi-kim-yapar']);
+  const arama = slug({ konu: 'staj', ekrandakiler: [r('staj-a', 'staj')], enFazla: 10 });
+  assert.equal(arama[0], 'staj-b');
+  assert.ok(!arama.includes('staj-a') && !arama.includes('isv-a') && arama.length <= 10);
+  /* Bölümde sayaç yok; "x/N okundu" yalnız konunun kendi listesinden. */
+  assert.match(REHBER, /<KonuIlerlemesi rehberler=\{sonuclar\} \/>/);
+});
+
+test('alt bölümün görselleri tembel, ölçülü ve dosyada; metin eksilmedi', () => {
+  const alt = fs.readFileSync(path.join(KOK, 'src/components/RehberAltBolum.tsx'), 'utf8');
+  assert.equal((alt.match(/<img/g) ?? []).length, (alt.match(/loading="lazy"/g) ?? []).length);
+  const tabanlar = [...alt.matchAll(/(?:taban|gorsel)="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(tabanlar.length, 5);
+  for (const t of tabanlar) {
+    for (const uzanti of ['avif', 'webp']) assert.ok(fs.existsSync(path.join(KOK, `public${t}.${uzanti}`)), `${t}.${uzanti}`);
+  }
+  assert.match(alt.replace(/\s+/g, ' '), /yazılmıyor; mekanizma anlatılıp güncel rakam için resmî kaynağa yönlendiriliyor\. Eksik veya hatalı gördüğün bir şey olursa bize yaz\./);
 });

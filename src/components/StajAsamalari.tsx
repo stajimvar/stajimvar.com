@@ -18,7 +18,7 @@ import { icTiklama, RehberYolKarti, YolculukIzgarasi } from './RehberYolculugu';
   geçişte yeni bir şey yüklenmiyor. Veri ve sıra lib/staj-asamalari.
 */
 
-type AsamaId = ReturnType<typeof kayitliAsama>;
+export type AsamaId = ReturnType<typeof kayitliAsama>;
 
 const SIMGELER: Record<AsamaId, typeof Search> = {
   yer: Search,
@@ -77,7 +77,9 @@ export const StajAsamalari: React.FC<{
   /** Bilgisayar düzeni: mavi alanda numaralı adımlar. */
   genis: boolean;
   kartOzellikleri: (r: Rehber) => React.ComponentProps<typeof RehberYolKarti>;
-}> = ({ rehberler, onNavigate, ogrenci, sirketHesabi, genis, kartOzellikleri }) => {
+  /** Açık aşama; liste kısaysa sayfa altına ona göre öneri koyuyor. */
+  onAsama?: (id: AsamaId) => void;
+}> = ({ rehberler, onNavigate, ogrenci, sirketHesabi, genis, kartOzellikleri, onAsama }) => {
   const asamalar = React.useMemo(() => asamalaraAyir(rehberler), [rehberler]);
   const [secili, setSecili] = React.useState<AsamaId>(() => kayitliAsama(depo));
   const dugmeler = React.useRef<(HTMLButtonElement | null)[]>([]);
@@ -102,6 +104,8 @@ export const StajAsamalari: React.FC<{
 
   const aktif = asamalar.find((a) => a.id === secili) ?? asamalar[0];
   const adet = aktif.rehberler.length;
+  /* Çizimden önce: öneri listesi eski aşamayla bir kare görünmesin. */
+  React.useLayoutEffect(() => onAsama?.(aktif.id), [onAsama, aktif.id]);
   const okunan = useOkunanSayisi(aktif.rehberler.map((r) => r.slug));
   const kisayol = kisayolBul(secili, ogrenci, sirketHesabi);
 
@@ -120,7 +124,12 @@ export const StajAsamalari: React.FC<{
   });
 
   return (
-    <section aria-labelledby="staj-asamasi" className="space-y-3 lg:space-y-4">
+    <section
+      aria-labelledby="staj-asamasi"
+      className={genis ? 'flex flex-auto flex-col gap-4' : 'space-y-3'}
+      /* Uzama satır sayısına göre: iki kartlık aşamanın tek satırı payın yarısını almasın. */
+      style={genis ? { flexGrow: Math.ceil(adet / 2) } : undefined}
+    >
       {genis ? (
         <MaviAlan
           baslikId="staj-asamasi"
@@ -233,8 +242,9 @@ export const StajAsamalari: React.FC<{
           id={`staj-asama-${a.id}-liste`}
           aria-labelledby={`staj-asama-${a.id}`}
           hidden={a.id !== aktif.id}
+          className={genis && a.id === aktif.id ? 'flex flex-1 flex-col' : undefined}
         >
-          <YolculukIzgarasi>
+          <YolculukIzgarasi gerilen={genis}>
             {a.rehberler.map((r) => (
               <RehberYolKarti key={r.slug} {...kartOzellikleri(r)} />
             ))}
