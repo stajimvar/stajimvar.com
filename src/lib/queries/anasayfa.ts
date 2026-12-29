@@ -113,3 +113,59 @@ export async function fetchSektorIlanlari(sektorId: string, adet = 3): Promise<I
   if (error || !data) return [];
   return (data as unknown as ListingRowWithCompany[]).map(toInternshipListing);
 }
+
+/** Profildeki "Sana uygun ilanlar" satırı: kutunun yazdığı, bağlantının ve sıranın kullandığı alanlar. */
+export type UygunIlan = Pick<InternshipListing, 'id' | 'title' | 'companyName' | 'companyLogo' | 'applicationDeadline' | 'city' | 'il'>;
+
+const uygunIlanBellegi = new Map<string, Promise<UygunIlan[]>>();
+
+/**
+ * Öğrencinin sektöründeki yayındaki, süresi geçmemiş ilanlar; son başvurusu
+ * yakın olan önce. İki sorgu, birbirini dışlıyor ve toplam en çok 12 satır:
+ * tek sorguda şehirdeki ilan, tarihi daha yakın 12 ilanın arkasında kalırdı.
+ *
+ * Uzun metin çekilmiyor ve aynı sekmede bir kez soruluyor (aktarım kotası).
+ * Hata belleğe yazılmıyor; kutu o açılışta katalogla yetiniyor.
+ */
+export function uygunSektorIlanlari(sektorId: string, iller: readonly string[]): Promise<UygunIlan[]> {
+  const anahtar = [sektorId, ...iller].join('|');
+  const eski = uygunIlanBellegi.get(anahtar);
+  if (eski) return eski;
+  const temel = () =>
+    supabase
+      .from('listings')
+      .select('id, title, city, il, application_deadline, companies ( name, logo_url )')
+      .eq('status', 'published')
+      .contains('alan_idleri', [sektorId])
+      .or(`application_deadline.is.null,application_deadline.gte.${istanbulBugun()}`)
+      .order('application_deadline', { ascending: true, nullsFirst: false })
+      .order('posted_at', { ascending: false, nullsFirst: false });
+  /* İl adları sabit 81'lik listeden (`ogrenciIlleri`); kullanıcı metni sorguya girmiyor. */
+  const sorgular = iller.length
+    ? [temel().in('il', [...iller]).limit(6), temel().or(`il.is.null,il.not.in.(${iller.join(',')})`).limit(6)]
+    : [temel().limit(12)];
+  const soz = Promise.all(sorgular).then((yanitlar) =>
+    yanitlar.flatMap(({ data, error }) => {
+      if (error) throw error;
+      return (data as unknown as Array<{
+        id: string;
+        title: string;
+        city: string | null;
+        il: string | null;
+        application_deadline: string | null;
+        companies: { name: string; logo_url: string | null } | null;
+      }>).map((s) => ({
+        id: s.id,
+        title: s.title,
+        city: s.city ?? '',
+        il: s.il ?? undefined,
+        applicationDeadline: s.application_deadline ?? '',
+        companyName: s.companies?.name ?? 'Bilinmeyen Şirket',
+        companyLogo: s.companies?.logo_url ?? '',
+      }));
+    }),
+  );
+  uygunIlanBellegi.set(anahtar, soz);
+  soz.catch(() => uygunIlanBellegi.delete(anahtar));
+  return soz;
+}

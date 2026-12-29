@@ -4274,7 +4274,7 @@ function Uygulama({
         oturumHazir={sessionReady}
         onNavigate={navigate}
         onGirisGerekli={AUTH_ENABLED ? handleOpenLogin : undefined}
-        /* "Sana uygun ilanlar" BAKANIN kaydıyla; katalog zaten okunmuş, yeni istek yok. */
+        /* "Sana uygun ilanlar" BAKANIN kaydıyla. */
         bakanKaydi={session?.role === 'student' ? student : null}
         katalogIlanlari={katalogIlanlari}
       />,

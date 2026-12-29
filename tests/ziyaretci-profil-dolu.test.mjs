@@ -11,7 +11,7 @@ const topluluk = oku('components/sosyal/ProfildeTopluluk.tsx');
 
 test('ek kutular yalnız bakan öğrenciyken; şirket ve resmî hesap bakınca yok', () => {
   assert.match(sayfa, /kullaniciId && bakanKaydi && profil && !profil\.sirketId && !profil\.resmiMi/);
-  assert.match(sayfa, /\{bakan && bakanKaydi && <ProfilUygunIlanlar /);
+  assert.match(sayfa, /\{bakan && bakanKaydi && <BakaninUygunIlanlari /);
   assert.match(yan, /\{bakan && kulupBitti && <ProfilOnerileri /);
   assert.match(sayfa, /topluluktan=\{\s*bakan && paylasimSahibi === ziyaretciProfili\.profilId \?/);
   assert.match(oku('App.tsx'), /bakanKaydi=\{session\?\.role === 'student' \? student : null\}/);

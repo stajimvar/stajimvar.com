@@ -35,7 +35,7 @@ export const SENIN_ICIN_ADET = 6;
 export const SENIN_ICIN_ADIMI = 6;
 export const SENIN_ICIN_EN_AZ = 3;
 
-function katla(metin) {
+export function katla(metin) {
   return String(metin ?? '')
     .toLocaleLowerCase('tr')
     .normalize('NFD')
@@ -57,7 +57,7 @@ export function ogrenciAlani(ogrenci) {
   return slug ? bolumunAlani(slug) : null;
 }
 
-function sehirUyar(ilan, sehirler) {
+export function sehirUyar(ilan, sehirler) {
   if (!sehirler.length || !ilan) return false;
   const il = katla(ilan.il);
   if (il && sehirler.includes(il)) return true;

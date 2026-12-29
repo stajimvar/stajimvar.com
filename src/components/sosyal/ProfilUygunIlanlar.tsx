@@ -2,50 +2,107 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { ODAK_HALKASI } from '../../lib/renk-token';
 import { listingSlug } from '../../lib/slug';
-import { seninIcinSec, uygunlukOlcer } from '../../lib/senin-icin.mjs';
+import { ogrenciIlleri, profilUygunIlanlari } from '../../lib/uygun-ilanlar.mjs';
+import { uygunSektorIlanlari, type UygunIlan } from '../../lib/queries/anasayfa';
 import { sonBasvuruDurumu } from '../../lib/ilan-kart-etiketleri.mjs';
 import type { InternshipListing, StudentProfile } from '../../types';
 import { CompanyLogo } from '../CompanyLogo';
 
 /**
- * SANA UYGUN İLANLAR — profilin sol sütununda (kendi profilinde tek kutu).
+ * SANA UYGUN İLANLAR — profilin sol sütununda, telefonda sayfa sonunda.
  *
- * Seçim ana sayfadaki "Senin İçin" ile aynı kural ve aynı kayıtlar:
- * App'in her rotada zaten okuduğu katalog sayfası. Yeni istek yok, bu
- * yüzden profil açılışına bir şey eklenmiyor; katalog geç gelirse kutu da
- * geç geliyor ve altında kayacak bir içerik yok.
- *
- * EŞLEŞMEYEN İLAN YOK: ortak kural listeyi en yenilerle doldurabiliyor
- * (kademe 3). Başlık "sana uygun" diyor;
- * bölüme ya da şehre uymayan ilan bu başlığın altına yazılmıyor.
+ * Seçim `lib/uygun-ilanlar` (yalnız öğrencinin alanı). Yüklü katalog sayfası
+ * tek başına yetmiyordu: alanın ilanı ilk sayfada olmayabiliyor. Bu yüzden
+ * öğrencinin sektörü küçük bir sorguyla soruluyor, sekme başına bir kez.
  */
 const ADET = 3;
 const HEDEF = '/staj-ilanlari';
+/* Katalog hiç gelmezse kutu iskelette kalmasın. */
+const KATALOG_BEKLEME_MS = 5000;
 
-function uygunIlanlar(ogrenci: StudentProfile, ilanlar: InternshipListing[] | undefined, adet = ADET): InternshipListing[] {
-  const olc = uygunlukOlcer(ogrenci);
-  const secim = ilanlar && olc ? seninIcinSec(ilanlar, ogrenci, { adet }) : null;
-  return ((secim?.kayitlar ?? []) as InternshipListing[]).filter((i) => (olc?.(i)?.kademe ?? 3) < 3);
+/**
+ * Kutunun ilanları; `undefined` = daha belli değil, yeri ayrılır.
+ * `etkin` yalnız kutu çizilecekken: çizilmeyen kutu için istek atılmıyor.
+ */
+export function useUygunIlanlar(
+  ogrenci: StudentProfile | null,
+  katalog: InternshipListing[] | undefined,
+  sektorId: string | null,
+  etkin = true,
+): UygunIlan[] | undefined {
+  const iller = ogrenciIlleri(ogrenci).join('|');
+  const anahtar = `${sektorId}|${iller}`;
+  const [sunucu, setSunucu] = React.useState<{ anahtar: string; ilanlar: UygunIlan[] } | null>(null);
+  const [beklemeBitti, setBeklemeBitti] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!etkin || !sektorId) return;
+    let iptal = false;
+    const yaz = (ilanlar: UygunIlan[]) => !iptal && setSunucu({ anahtar, ilanlar });
+    uygunSektorIlanlari(sektorId, iller ? iller.split('|') : []).then(yaz, () => yaz([]));
+    return () => {
+      iptal = true;
+    };
+  }, [etkin, sektorId, iller, anahtar]);
+
+  const katalogBekliyor = etkin && katalog === undefined && !beklemeBitti;
+  React.useEffect(() => {
+    if (!katalogBekliyor) return;
+    const sayac = setTimeout(() => setBeklemeBitti(true), KATALOG_BEKLEME_MS);
+    return () => clearTimeout(sayac);
+  }, [katalogBekliyor]);
+
+  return React.useMemo(() => {
+    const sektorIlanlari = !sektorId ? [] : sunucu?.anahtar === anahtar ? sunucu.ilanlar : undefined;
+    if (!sektorIlanlari || katalogBekliyor) return undefined;
+    return profilUygunIlanlari<UygunIlan>({ sektorIlanlari, katalog: katalog ?? [], ogrenci, sektorId });
+  }, [sunucu, anahtar, katalogBekliyor, katalog, ogrenci, sektorId]);
 }
 
-/** Kutu çizilecek mi; katalog inene kadar (`undefined`) "belki" yerine yeri ayrılıyor. */
-export function uygunIlanKutusuVar(ogrenci: StudentProfile, ilanlar: InternshipListing[] | undefined): boolean {
-  if (!uygunlukOlcer(ogrenci)) return false;
-  return ilanlar === undefined || uygunIlanlar(ogrenci, ilanlar).length > 0;
+/** Kutu çizilecek mi; belli olana kadar "belki" yerine yeri ayrılıyor. */
+export function uygunIlanKutusuVar(ilanlar: readonly unknown[] | undefined): boolean {
+  return ilanlar === undefined || ilanlar.length > 0;
 }
+
+/** Başkasının profilinde: istek yalnız sütun çizilip bu öğe kurulunca. */
+export const BakaninUygunIlanlari: React.FC<{
+  ogrenci: StudentProfile;
+  katalog: InternshipListing[] | undefined;
+  sektorId: string | null;
+  onNavigate: (yol: string) => void;
+}> = ({ ogrenci, katalog, sektorId, onNavigate }) => (
+  <ProfilUygunIlanlar ilanlar={useUygunIlanlar(ogrenci, katalog, sektorId)} onNavigate={onNavigate} />
+);
+
+/* Üç satırlık kutunun yeri; ölçüler gerçek satırlarla aynı. */
+const Iskelet: React.FC<{ ustteTumu: boolean }> = ({ ustteTumu }) => (
+  <div aria-hidden className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div className={`flex items-center ${ustteTumu ? 'h-11' : 'h-7'}`}>
+      <span className="h-5 w-40 animate-pulse rounded bg-gray-100" />
+    </div>
+    <div className="mt-2 divide-y divide-gray-100">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex items-center gap-3 py-3">
+          <span className="h-12 w-12 shrink-0 animate-pulse rounded-xl bg-gray-100" />
+          <span className="h-4 w-2/3 animate-pulse rounded bg-gray-100" />
+        </div>
+      ))}
+    </div>
+    {!ustteTumu && <div className="mt-1 h-11" />}
+  </div>
+);
 
 export const ProfilUygunIlanlar: React.FC<{
-  ogrenci: StudentProfile;
-  ilanlar: InternshipListing[] | undefined;
+  /** Seçilmiş ilanlar (`useUygunIlanlar`). */
+  ilanlar: UygunIlan[] | undefined;
   onNavigate: (yol: string) => void;
   /** Telefonda "Tümünü gör" başlığın sağında: alttaki satır sayfayı bir boy uzatıyordu. */
   ustteTumu?: boolean;
-  /** Şu an yazılacak satır; `enCok` seçimin tavanı (sütun dengesi). */
+  /** Şu an yazılacak satır (sütun dengesi). */
   adet?: number;
-  enCok?: number;
-}> = ({ ogrenci, ilanlar, onNavigate, ustteTumu = false, adet = ADET, enCok = ADET }) => {
-  const uygunlar = React.useMemo(() => uygunIlanlar(ogrenci, ilanlar, enCok), [ilanlar, ogrenci, enCok]);
-  const secilenler = uygunlar.slice(0, adet);
+}> = ({ ilanlar, onNavigate, ustteTumu = false, adet = ADET }) => {
+  if (!ilanlar) return <Iskelet ustteTumu={ustteTumu} />;
+  const secilenler = ilanlar.slice(0, adet);
   if (secilenler.length === 0) return null;
 
   const git = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => {
@@ -68,7 +125,7 @@ export const ProfilUygunIlanlar: React.FC<{
         <h2 id="profil-uygun-ilanlar" className="text-lg font-extrabold text-gray-900">Sana uygun ilanlar</h2>
         {ustteTumu && tumu}
       </div>
-      <ul data-denge="ilan" data-toplam={uygunlar.length} className="mt-2 divide-y divide-gray-100">
+      <ul data-denge="ilan" data-toplam={ilanlar.length} className="mt-2 divide-y divide-gray-100">
         {secilenler.map((ilan) => {
           const yol = `/ilan/${listingSlug(ilan)}`;
           const son = sonBasvuruDurumu(ilan.applicationDeadline);
