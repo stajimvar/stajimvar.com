@@ -34,8 +34,7 @@ import {
      public adres değil, oturumla imzalanan geçici adres kullanıyor.
 
   3. Olmayan bir ilişkinin ya da olmayan bir eylemin arayüzde
-     görünmemesi: "takip" diye bir kavram yok, kalıcı silme diye bir
-     RPC yok.
+     görünmemesi: "takip" diye bir kavram yok.
 
   Veritabanı bu arayüz tarafında çalıştırılmadı; ölçülen şey kaynak
   metnin kendisi.
@@ -102,7 +101,7 @@ const D_BILESENLERI = [olustur, detay, govde, izgara, gorunum, sayfa];
 
 test('kitle seçilmiyor; kimin göreceği tek satırda yazıyor', () => {
   assert.doesNotMatch(yorumsuz(olustur), /<legend[^>]*>Kimler görebilir/);
-  assert.match(olustur, /kulupId \? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU/);
+  assert.match(olustur, /kulupId \? KULUP_GORUNURLUK_NOTU : `\$\{PROFIL_GORUNURLUK_NOTU\} \$\{FOTOGRAF_SIRKET_NOTU\}`/);
 });
 
 test('paylaşım ekranlarında "Takip et" yok; takip yalnız şirket sayfasına', () => {
@@ -121,24 +120,18 @@ test('paylaşım ekranlarında "Takip et" yok; takip yalnız şirket sayfasına'
   }
 });
 
-test('kalıcı silme yok; sahibin tek yolu arşiv ve o da sahibiMi dalının içinde', () => {
+test('arşiv ve kalıcı silme sahibiMi dalının içinde', () => {
   assert.match(sorgular, /paylasimiArsivle[\s\S]{0,600}archived_at/);
   assert.match(yorumsuz(govde), /Evet, arşivle/);
-  /* Silme sözcüğü hiçbir düğmede geçmiyor; sunucuda da yalnız taslak siliniyor. */
-  assert.doesNotMatch(yorumsuz(detay) + yorumsuz(govde) + yorumsuz(izgara), /sil(?:<|\b)/i);
   assert.match(rpcGocu, /yayimlanmis-paylasim-iptal-edilemez/);
   /*
-    Gövdede sahibe özel YEDİ parça var (görünürlük satırı, eski paylaşımı
-    alanına açma, eylem satırının sağ ucundaki Arşivle, öne çıkar düğmesi ve hatası, arşiv
-    sorusu, arşiv hatası) ve hepsi
-    koşulun İÇİNDE: ziyaretçide DOM'a hiç girmiyorlar, CSS ile
-    gizlenmiyorlar. Arşivle düğmesi `ml-auto` ile beğen/kaydet satırının
-    sağ ucunda, ayrı bir `order-3` şeridi yok. Katman ve akış `sahibiMi`yi
-    gövdeye olduğu gibi geçiriyor; ne başlık ne blok kabı sahibe özel bir
-    şey çiziyor.
+    Gövdede sahibe özel YEDİ parça var (görünürlük satırı, sahibin düğme
+    satırı, silme onayı, eski paylaşımı alanına açma, öne çıkarma hatası,
+    arşiv sorusu, arşiv hatası) ve hepsi koşulun İÇİNDE: ziyaretçide DOM'a
+    hiç girmiyorlar, CSS ile gizlenmiyorlar. Katman ve akış `sahibiMi`yi
+    gövdeye olduğu gibi geçiriyor. Silmenin kendisi: paylasim-sil.test.mjs.
   */
   assert.equal(govde.split('{sahibiMi && ').length - 1, 7);
-  assert.match(govde, /\{sahibiMi && arsivAsamasi === 'kapali' && \(\s*<button[\s\S]{0,200}?className=\{`\$\{DUGME\} ml-auto`\}/);
   assert.doesNotMatch(govde, /order-3/);
   assert.doesNotMatch(yorumsuz(detay), /sahibiMi &&|sahibiMi \?/);
 });
@@ -738,8 +731,6 @@ test('geri yükleme: kart sunucu kabul ettikten SONRA kalkıyor, odak elle taş�
   assert.match(sahipListesi, /tabIndex=\{-1\}/);
   assert.match(sahipListesi, /data-paylasim-kimligi="\$\{odakHedefi\.id\}"/);
   assert.match(izgara, /data-paylasim-kimligi=\{paylasim\.id\}/);
-  /* Kalıcı silme bu ekranda da yok. */
-  assert.doesNotMatch(yorumsuz(sahipListesi), /sil(?:<|\b)/i);
 });
 
 test('yeni ekranlarda da imzalı ya da kalıcı adres üreten çağrı yok', () => {
@@ -944,8 +935,8 @@ test('fotoğraf simgesi telefonun seçicisini doğrudan açıyor', () => {
     (besteci üstte çiziliyor), kaydırma konumu yerinde kalıyor.
   */
   assert.match(agim, /if \(liste\.length === 0\) return;/);
-  assert.match(agim, /\{olusturDosyalari && createPortal\(/);
-  assert.match(agim, /className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white"/);
+  assert.match(agim, /\{olusturDosyalari && \(\s*<PaylasimEkrani/);
+  assert.match(agim, /className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white outline-none"/);
 
   /*
     AĞIM SEÇİLİ KALIYOR: alt menü 50'de, besteci 40'ta. Kullanıcı

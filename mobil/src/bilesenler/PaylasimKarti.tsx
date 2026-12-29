@@ -457,7 +457,7 @@ export function PaylasimKarti({
         govde
       )}
 
-      {benimMi && onAlanaAc && paylasim.kitle === 'baglantilarim' ? <AlanaAc onAc={onAlanaAc} /> : null}
+      {benimMi && onAlanaAc && paylasim.kitle === 'baglantilarim' ? <AlanaAc onAc={onAlanaAc} fotografli={paylasim.gorselSayisi > 0} /> : null}
 
       <View style={s.eylemler}>
         <Pressable

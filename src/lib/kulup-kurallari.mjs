@@ -13,6 +13,11 @@ export const KULUP_KURALLARI = [
 ];
 
 export const PROFIL_GORUNURLUK_NOTU = 'Alanındakiler ve bağlantıların görür.';
-/** Ayarlar'daki şirket izni açıkken (useSirketIzni). */
-export const SIRKETE_ACIK_GORUNURLUK_NOTU = 'Alanındakiler, bağlantıların, başvurduğun ve kaydettiğin şirketler görür.';
-export const KULUP_GORUNURLUK_NOTU = 'Yalnız bu kulübün üyeleri görür, profilinde çıkmaz.';
+/**
+ * ŞİRKET YALNIZ FOTOĞRAFLARI GÖRÜR (29 Aralık 2026, kullanıcı kararı): ayar
+ * yok, kural bu iki cümleyle baştan söyleniyor. Sunucudaki kural
+ * `sirkete_acik_paylasim` (20270419010000).
+ */
+export const YAZI_GORUNURLUK_NOTU = `${PROFIL_GORUNURLUK_NOTU} Şirketler görmez.`;
+export const FOTOGRAF_SIRKET_NOTU = "Fotoğraflarını, StajımVar'dan başvurduğun ve kaydettiğin şirketler de görebilir. Yazdıklarını göremezler.";
+export const KULUP_GORUNURLUK_NOTU = 'Yalnız kulüp üyeleri görür.';

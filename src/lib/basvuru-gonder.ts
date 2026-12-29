@@ -184,33 +184,15 @@ export async function cvBasvuruKopyasiCikarIstemciyle(
   return hedef;
 }
 
-/** Paylaşım izni (eski adıyla `basvuruPaylasimIzni`); sunucunun yazdığı damgayı döndürür. */
-export async function basvuruPaylasimIzniIstemciyle(
-  client: Istemci,
-  basvuruId: string,
-  acik: boolean
-): Promise<string | null> {
-  const { data, error } = await client.rpc('basvuru_paylasim_izni' as never, {
-    p_basvuru: basvuruId,
-    p_acik: acik,
-  } as never);
-  if (error) fail('Paylaşım izni kaydedilemedi', error);
-  return (data as unknown as string | null) ?? null;
-}
-
 export type BasvuruGirdisi = Omit<BasvuruKaydiGirdisi, 'cvSnapshotPath'> & {
   /** Profildeki CV yolu; varsa başvuru için ayrı kopyası çıkarılıyor. */
   profilCvYolu?: string | null;
-  /** Öğrenci "paylaşımlarımı bu şirket görebilir" dediyse true. */
-  paylasimIzni?: boolean;
 };
 
 export type BasvuruSonucu = {
   basvuru: ApplicationRecord;
   /** CV kopyası çıkarılamadı; başvuru yine gönderildi. */
   cvEklenemedi: boolean;
-  /** Paylaşım izni yazılamadı; başvuru yine geçerli. */
-  paylasimIzniKaydedilemedi: boolean;
 };
 
 /**
@@ -222,13 +204,9 @@ export type BasvuruSonucu = {
  *      yutulmuyor — `cvEklenemedi` ile çağırana söyleniyor.
  *   2. BAŞVURU KAYDI. Hata (ör. "Bu ilana zaten başvurdunuz.") AYNEN
  *      fırlatılıyor; çağıran listeyi tazeleyip mesajı gösteriyor.
- *   3. PAYLAŞIM İZNİ BAŞVURUDAN SONRA, AYRI İSTEKLE (20261121010000). İzin
- *      kolonu yalnız `basvuru_paylasim_izni` ile yazılabiliyor (INSERT onu
- *      boşaltıyor). Başarısız olursa başvuru YİNE geçerli; sonuç
- *      `paylasimIzniKaydedilemedi` ile söyleniyor.
  */
 export async function basvuruGonder(client: Istemci, girdi: BasvuruGirdisi): Promise<BasvuruSonucu> {
-  const { profilCvYolu, paylasimIzni = false, ...kayit } = girdi;
+  const { profilCvYolu, ...kayit } = girdi;
 
   let cvSnapshotPath: string | null = null;
   let cvEklenemedi = false;
@@ -240,18 +218,7 @@ export async function basvuruGonder(client: Istemci, girdi: BasvuruGirdisi): Pro
     }
   }
 
-  let created = await basvuruKaydiOlustur(client, { ...kayit, cvSnapshotPath });
+  const created = await basvuruKaydiOlustur(client, { ...kayit, cvSnapshotPath });
 
-  let paylasimIzniKaydedilemedi = false;
-  if (paylasimIzni) {
-    try {
-      if (!created?.id) throw new Error('Başvuru kimliği dönmedi.');
-      const izinAni = await basvuruPaylasimIzniIstemciyle(client, created.id, true);
-      created = { ...created, paylasimIzniAt: izinAni ?? undefined };
-    } catch {
-      paylasimIzniKaydedilemedi = true;
-    }
-  }
-
-  return { basvuru: created, cvEklenemedi, paylasimIzniKaydedilemedi };
+  return { basvuru: created, cvEklenemedi };
 }

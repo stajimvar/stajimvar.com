@@ -11,7 +11,7 @@ import { Simge } from './Simge';
   sahibi tek tek ve onaylayarak açıyor. Kitle seçimi kalktığı için geri
   daraltma yok, onay cümlesi bunu söylüyor.
 */
-export function AlanaAc({ onAc }: { onAc: () => Promise<void> }) {
+export function AlanaAc({ onAc, fotografli = false }: { onAc: () => Promise<void>; fotografli?: boolean }) {
   const [asama, setAsama] = useState<'kapali' | 'soruluyor' | 'gonderiliyor'>('kapali');
   const [hata, setHata] = useState<string | null>(null);
   const suruyor = asama === 'gonderiliyor';
@@ -40,6 +40,8 @@ export function AlanaAc({ onAc }: { onAc: () => Promise<void> }) {
     <View style={s.kutu}>
       <Text style={s.metin} accessibilityLiveRegion="polite">
         Bu paylaşımı şu an yalnız bağlantıların görüyor. Açarsan alanındaki öğrenciler de görür; sonra yeniden daraltamazsın.
+        {/* Açınca kitle 'profil' oluyor; şirketlerin gördüğü de o kitle. */}
+        {fotografli ? ' Fotoğraflarını, başvurduğun ve kaydettiğin şirketler de görebilir.' : null}
       </Text>
       {hata ? (
         <Text style={s.hata} accessibilityLiveRegion="polite">

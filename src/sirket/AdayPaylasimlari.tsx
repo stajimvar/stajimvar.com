@@ -12,41 +12,37 @@ import {
 } from './renk';
 import { SOSYAL_PAYLASIM_KOVASI } from '../lib/queries/sosyal';
 import { useGorselAdresleri } from '../components/sosyal/useGorselAdresleri';
-import { SoruAlintisi } from '../components/sosyal/SoruAlintisi';
-import { sorudanAyir } from '../lib/gunun-sorusu.mjs';
 import { tarihMetni } from '../lib/tarih.mjs';
 import type { AdayPaylasimi } from '../lib/sirket-veri';
 
 /**
- * ADAYIN PAYLAŞIMLARI — YALNIZ ÖĞRENCİNİN İZİN VERDİĞİ BAŞVURUDA
+ * ADAYIN OKULDA YAPTIKLARI — YALNIZ FOTOĞRAF (29 Aralık 2026, kullanıcı kararı)
  *
  * KAPI SUNUCUDA
  * -------------
- * `basvuru_aday_paylasimlari` (20261121010000) üç cevap veriyor ve
- * ekranın dört cümlesi bunlardan çıkıyor:
- *   izin: false            → öğrenci bu başvuruda izin vermedi (eski
- *                            başvurular dahil; geriye dönük onay yok)
- *   profilGorunur: false   → izin var ama sosyal profil şu an gizli
- *   paylasimlar: []        → izin var, profil açık, gönderi yok
+ * `basvuru_aday_paylasimlari` (20270419010000) profil paylaşımlarının
+ * fotoğraflarını döndürüyor; açıklama, soru ve görselin yazılı açıklaması
+ * şirkete hiç gelmiyor (`null`), bu yüzden burada çizilecek yeri de yok.
+ *   izin: false            → başvuru geri çekilmiş ya da site içi değil
+ *   profilGorunur: false   → adayın sosyal profili gizli
+ *   paylasimlar: []        → şirkete açık fotoğraf yok
  *   paylasimlar: [...]     → ızgara
- * "İzin yok" ile "henüz paylaşım yok" AYRI cümleler: birincisi bir yetki
- * durumu, ikincisi içerik hakkında bir bilgi.
+ * İlk ikisi yetki durumu, üçüncüsü içerik bilgisi; cümleleri ayrı.
+ * `izinTarihi` artık hep boş: başvuruya özel izin kalktı.
  *
  * GÖRSEL İMZALI ADRESLE DEĞİL, İNDİRMEYLE
  * ---------------------------------------
  * Her görsel `useGorselAdresleri` → `gorselIndir` ile şirket üyesinin
  * oturumundan geçerek iniyor ve yalnız bu sekmenin belleğinde bir adrese
  * bağlanıyor. İmzalı adres üretilmiyor: ölçüldü (useGorselAdresleri
- * başlığı), bir kez verilen imza RLS'i yeniden sormuyor — öğrenci izni
- * geri aldığında eski imza ömrü dolana kadar çalışmaya devam ederdi.
- * Depolama izni dar: yalnız izin verilmiş başvurunun yazarının, yayında
- * profilindeki paylaşımın dosyası.
+ * başlığı), bir kez verilen imza RLS'i yeniden sormuyor — öğrenci başvurusunu
+ * geri çektiğinde eski imza ömrü dolana kadar çalışmaya devam ederdi.
+ * Depolama izni dar: yalnız şirkete açık paylaşımın dosyası.
  *
- * ÖNYARGISIZ İNCELEMEDE GÖRSEL DE AÇIKLAMA DA YOK
- * ----------------------------------------------
- * Ad ve fotoğrafın gizlendiği kipte paylaşım görselleri adayın yüzünü,
- * açıklamalar adını ya da çevresini gösterebilir. İkisi de çizilmiyor ve
- * görseller İNDİRİLMİYOR (yol listesi boş geçiyor); liste de bu kipte
+ * ÖNYARGISIZ İNCELEMEDE FOTOĞRAF YOK
+ * ---------------------------------
+ * Ad ve fotoğrafın gizlendiği kipte fotoğraflar adayın yüzünü ya da
+ * çevresini gösterebilir. Çizilmiyor ve İNDİRİLMİYOR (yol listesi boş geçiyor); liste de bu kipte
  * sunucudan istenmiyor. Görmek için önyargısız inceleme kapatılıyor.
  *
  * NEDEN PaylasimIzgarasi/PaylasimDetayi DEĞİL
@@ -80,8 +76,6 @@ const ILK_GOSTERIM = 12;
 type Gorsel = {
   paylasimId: string;
   yol: string;
-  alt: string | null;
-  aciklama: string | null;
   tarih: string;
   sira: number;
   toplam: number;
@@ -171,7 +165,6 @@ const Goruntuleyici: React.FC<{
 
   if (!gorsel) return null;
 
-  const yanit = sorudanAyir(gorsel.aciklama);
   const tarih = tarihMetni(gorsel.tarih);
   const sayac = `Görsel ${sira + 1} / ${gorseller.length}`;
 
@@ -205,12 +198,8 @@ const Goruntuleyici: React.FC<{
           {adres ? (
             <img
               src={adres}
-              /*
-                `alt` yazarın yazdığı metin; yazmadıysa boş. "Paylaşım görseli"
-                gibi bir doldurma içerik hakkında bir şey söylemezdi. Görselin
-                bağlamı altta açıklama ve sayaçla okunuyor.
-              */
-              alt={gorsel.alt ?? ''}
+              /* Yazılı açıklama şirkete gelmiyor; uydurulmuyor. Bağlam sayaç ve tarihte. */
+              alt=""
               onClick={(e) => e.stopPropagation()}
               className="max-h-full max-w-full rounded-lg object-contain"
             />
@@ -225,14 +214,7 @@ const Goruntuleyici: React.FC<{
         </div>
 
         <div className="mx-auto w-full max-w-3xl space-y-2">
-          {yanit && <SoruAlintisi soru={yanit.soru} dar />}
-          {(gorsel.aciklama || tarih) && (
-            <p className="max-h-24 overflow-y-auto break-words text-sm leading-relaxed text-white/90">
-              {yanit?.cevap ?? gorsel.aciklama}
-              {gorsel.aciklama && tarih ? ' · ' : ''}
-              {tarih && <span className="text-white/70">{tarih}</span>}
-            </p>
-          )}
+          {tarih && <p className="text-sm text-white/80">{tarih}</p>}
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -315,8 +297,6 @@ export const AdayPaylasimlari: React.FC<{
         return medya.map((m, i) => ({
           paylasimId: p.id,
           yol: m.yol,
-          alt: m.alt ?? null,
-          aciklama: p.aciklama ?? null,
           tarih: p.tarih,
           sira: i,
           toplam: medya.length,
@@ -342,7 +322,7 @@ export const AdayPaylasimlari: React.FC<{
 
   const baslik = (
     <h3 id="aday-paylasimlari" className="text-base font-extrabold" style={{ color: SIRKET_METIN }}>
-      Paylaşımlar
+      Okulda yaptıkları
     </h3>
   );
 
@@ -371,15 +351,15 @@ export const AdayPaylasimlari: React.FC<{
   if (gizli) {
     govde = bilgi(
       <EyeOff className="h-4 w-4" />,
-      'Önyargısız incelemede paylaşımlar gizli.',
-      'Paylaşım görselleri ve açıklamaları adayın kimliğini açığa çıkarabileceği için bu kipte gösterilmiyor. Görmek için önyargısız incelemeyi kapatın.',
+      'Önyargısız incelemede fotoğraflar gizli.',
+      'Paylaşım fotoğrafları adayın kimliğini açığa çıkarabileceği için bu kipte gösterilmiyor. Görmek için önyargısız incelemeyi kapatın.',
     );
   } else if (durum === 'yukleniyor') {
     govde = (
       <div aria-busy="true" className="space-y-2">
         <p className="flex items-center gap-2 text-sm" style={{ color: SIRKET_METIN_IKINCIL }}>
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          Paylaşımlar yükleniyor…
+          Fotoğraflar yükleniyor…
         </p>
         <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3" aria-hidden>
           {[0, 1, 2].map((i) => (
@@ -394,10 +374,10 @@ export const AdayPaylasimlari: React.FC<{
     govde = (
       <div className="rounded-2xl border p-3.5" style={{ borderColor: SIRKET_KENAR, background: SIRKET_YUZEY }}>
         <p role="alert" className="text-sm font-semibold" style={{ color: '#991B1B' }}>
-          Paylaşımlar alınamadı.
+          Fotoğraflar alınamadı.
         </p>
         <p className="mt-0.5 text-xs" style={{ color: SIRKET_METIN_IKINCIL }}>
-          Bağlantı ya da sunucu kaynaklı olabilir; adayın izin durumu bilinmiyor.
+          Bağlantı ya da sunucu kaynaklı olabilir; adayın fotoğrafı olmadığı anlamına gelmez.
         </p>
         <button
           type="button"
@@ -412,13 +392,13 @@ export const AdayPaylasimlari: React.FC<{
   } else if (!veri?.izin) {
     govde = bilgi(
       <Lock className="h-4 w-4" />,
-      'Aday bu başvuruda paylaşımlarını göstermeye izin vermedi.',
-      'Paylaşım izni isteğe bağlı ve başvuru başına veriliyor; aday dilediğinde Başvurularım sayfasından açabilir.',
+      'Bu başvuruda adayın fotoğrafları gösterilmiyor.',
+      'Fotoğraflar yalnız StajımVar üzerinden yapılan ve geri çekilmemiş başvurularda görünür.',
     );
   } else if (!veri.profilGorunur) {
     govde = bilgi(<Lock className="h-4 w-4" />, 'Adayın sosyal profili şu an gizli.');
   } else if (paylasimlar.length === 0) {
-    govde = bilgi(<ImageOff className="h-4 w-4" />, 'Adayın profilinde henüz paylaşım yok.');
+    govde = bilgi(<ImageOff className="h-4 w-4" />, 'Adayın görebileceğiniz bir fotoğraf paylaşımı yok.');
   } else {
     govde = (
       <>
@@ -427,14 +407,13 @@ export const AdayPaylasimlari: React.FC<{
             const medya = Array.isArray(p.medya) ? p.medya.filter((m) => m && m.yol) : [];
             const kapak = medya[0];
             const adres = kapakAdresi(kapak?.yol);
-            const yanit = sorudanAyir(p.aciklama);
             const tarih = tarihMetni(p.tarih);
             const ilkSira = gorseller.findIndex((g) => g.paylasimId === p.id);
             const icerik = (
               <>
                 <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-gray-100">
                   {kapak && adres ? (
-                    <img src={adres} alt={kapak.alt ?? ''} loading="lazy" className="h-full w-full object-cover" />
+                    <img src={adres} alt="" loading="lazy" className="h-full w-full object-cover" />
                   ) : kapak && kapakDurumu === 'yukleniyor' && !yerelGorselAdresi ? (
                     <span aria-hidden className="block h-full w-full animate-pulse bg-gray-100" />
                   ) : (
@@ -443,12 +422,6 @@ export const AdayPaylasimlari: React.FC<{
                     </span>
                   )}
                 </span>
-                {p.aciklama && (
-                  <span className="line-clamp-3 block break-words text-left text-[13px] leading-snug text-gray-900">
-                    {yanit?.cevap ?? p.aciklama}
-                  </span>
-                )}
-                {yanit && <SoruAlintisi soru={yanit.soru} dar />}
                 <span className="block text-left text-[11px] text-gray-600">
                   {[tarih, medya.length > 1 ? `${medya.length} görsel` : null].filter(Boolean).join(' · ')}
                 </span>
@@ -481,7 +454,7 @@ export const AdayPaylasimlari: React.FC<{
             className={`mt-3 ${IKINCIL_DUGME}`}
             style={ikincilStil}
           >
-            Tüm paylaşımları göster ({paylasimlar.length})
+            Tüm fotoğraflı paylaşımları göster ({paylasimlar.length})
           </button>
         )}
       </>

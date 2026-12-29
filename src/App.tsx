@@ -31,7 +31,6 @@ import {
   respondToOffer,
   respondToInterview,
   fetchApplicationContact,
-  basvuruPaylasimIzni,
   iletisimPaylasimi,
   saveStudentProfile,
   fetchIsAdmin,
@@ -2306,7 +2305,6 @@ function Uygulama({
 
   const submitApplication = async (
     consent: boolean,
-    paylasimIzni = false,
     onElemeCevaplari?: OnElemeCevabi[],
   ) => {
     if (!applyTarget || !activeStudent) return;
@@ -2316,17 +2314,14 @@ function Uygulama({
 
       Sıra `lib/basvuru-gonder.ts · basvuruGonder` içinde ve mobil uygulama
       da aynı işlevi kullanıyor: CV kopyası başvurudan ÖNCE (çıkarılamazsa
-      başvuru yine gider, `cvEklenemedi`), sonra kayıt, sonra paylaşım izni
-      AYRI istekle (yazılamazsa başvuru yine geçerli, `izinKaydedilemedi`).
+      başvuru yine gider, `cvEklenemedi`), sonra kayıt.
       Burada yalnız ekran işleri kalıyor: liste, pencere, mesaj.
     */
     let created: ApplicationRecord;
     let cvEklenemedi = false;
-    let izinKaydedilemedi = false;
     try {
       const sonuc = await basvuruyuGonder({
         profilCvYolu: activeStudent.cvPath ?? null,
-        paylasimIzni,
         listingId: applyTarget.listing.id,
         studentId: activeStudent.id,
         matchScore: applyTarget.matchScore,
@@ -2344,7 +2339,6 @@ function Uygulama({
       });
       created = sonuc.basvuru;
       cvEklenemedi = sonuc.cvEklenemedi;
-      izinKaydedilemedi = sonuc.paylasimIzniKaydedilemedi;
     } catch (hata) {
       /*
         İKİNCİ İSTEK SUNUCUDA DÖNDÜ
@@ -2361,7 +2355,6 @@ function Uygulama({
     }
 
     setApplications((prev) => [created, ...prev]);
-    if (izinKaydedilemedi) void basvurulariTazele(activeStudent.id);
     setApplyTarget(null);
 
     void konfetiAt({ particleCount: 60, spread: 60, origin: { y: 0.7 } });
@@ -2373,12 +2366,9 @@ function Uygulama({
       öğrencinin resmî sayfadan başvurmasını sağlayan tek şey.
     */
     showToast(
-      (cvEklenemedi
+      cvEklenemedi
         ? 'Başvurun kaydedildi ama CV eklenemedi. Profilinden CV dosyanı kontrol edip tekrar deneyebilirsin.'
-        : basvuruSonucMesaji(applyTarget.listing, applyTarget.listing.companyName)) +
-        (izinKaydedilemedi
-          ? ' Paylaşım iznin kaydedilemedi; Başvurularım sayfasından yeniden açabilirsin.'
-          : '')
+        : basvuruSonucMesaji(applyTarget.listing, applyTarget.listing.companyName),
     );
   };
 
@@ -3543,13 +3533,6 @@ function Uygulama({
                     ),
                   );
                   return an;
-                }}
-                onPaylasimIzni={async (id, acik) => {
-                  const izinAni = await basvuruPaylasimIzni(id, acik);
-                  setApplications((prev) =>
-                    prev.map((a) => (a.id === id ? { ...a, paylasimIzniAt: izinAni ?? undefined } : a)),
-                  );
-                  return izinAni;
                 }}
                 /*
                   Kararı SUNUCU veriyor: dönen durum yazılıyor, ekranın
@@ -5202,6 +5185,7 @@ function Uygulama({
                         ? { kullaniciId: session.userId, basvurularHazir: basvurularYuklenen === session.userId }
                         : null
                   }
+                  ogrenciOturumu={session?.role === 'student' && session.kayitNiyeti !== 'isveren' && uyelikOkundu && !sirketUyesi ? session.userId : null}
                   onBasvurulariAc={() => handleTabChange('applications')}
                   onKaydedilenleriAc={kaydedilenleriAc}
                   onNavigate={navigate}

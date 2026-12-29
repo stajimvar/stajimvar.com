@@ -1,5 +1,8 @@
 import React from 'react';
 import { AnaSayfaPanosu } from './AnaSayfaPanosu';
+import { useIlkPaylasimTesviki } from './useIlkPaylasimTesviki';
+import { PaylasimEkrani } from '../sosyal/FotografPaylasGirisi';
+import { kendiSosyalProfiliGetir } from '../../lib/queries/sosyal';
 import {
   ArrowRight,
   BadgeCheck,
@@ -93,6 +96,8 @@ interface AnaSayfaVitriniProps {
   basvurular: ApplicationRecord[];
   /** "Senin için" kutusu: null = misafir / işveren (Duyurular), 'bekliyor' = oturum henüz okunmadı. */
   seninIcin: SeninIcinGirdisi;
+  /** Öğrenci oturumunun kimliği; misafir, şirket ve yöneticide `null` (ilk paylaşım afişi). */
+  ogrenciOturumu: string | null;
   /** Başvurularım ekranının kendi adresi yok; App sekmeyi açıyor. */
   onBasvurulariAc: () => void;
   /** İlan listesinin "Kaydettiklerim" görünümü; onun da kendi adresi yok. */
@@ -179,6 +184,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   katalog,
   basvurular,
   seninIcin,
+  ogrenciOturumu,
   onBasvurulariAc,
   onKaydedilenleriAc,
   onNavigate,
@@ -187,6 +193,22 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
   onAra,
 }) => {
   const tik = useBaglanti(onNavigate);
+  const [tesvikVar, paylasti] = useIlkPaylasimTesviki(ogrenciOturumu);
+  const [paylasimAcik, setPaylasimAcik] = React.useState(false);
+  const aciliyor = React.useRef(false);
+  /*
+    Ön koşul öteki paylaşım girişleriyle aynı: profil yayında ve alan seçili.
+    Eksikse ekran açılmıyor, profile gidiliyor; yoksa kişi fotoğrafını
+    hazırladıktan sonra sunucudan ret alırdı.
+  */
+  const yaptiginiPaylas = async () => {
+    if (!ogrenciOturumu || aciliyor.current) return;
+    aciliyor.current = true;
+    const benim = await kendiSosyalProfiliGetir(ogrenciOturumu).catch(() => null);
+    aciliyor.current = false;
+    if (benim?.yayindaMi && benim.sektorId) setPaylasimAcik(true);
+    else onNavigate('/cv');
+  };
   const [firsatlar, setFirsatlar] = React.useState<Opportunity[] | null>(null);
   const [populer, setPopuler] = React.useState<InternshipListing[] | null>(null);
   const [sonBasvuru, setSonBasvuru] = React.useState<InternshipListing[] | null>(null);
@@ -298,6 +320,17 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         motorunun gördüğü başlık ile tarayıcıdaki başlık ayrışmasın.
       */}
       <h1 className="sr-only">{ANA_SAYFA_H1}</h1>
+      {paylasimAcik && (
+        <PaylasimEkrani
+          okulIsi
+          onKapat={() => setPaylasimAcik(false)}
+          onTamamlandi={() => {
+            paylasti();
+            /* Ana sayfada paylaşımlar yok; yaptığını gördüğü yere gidiyor. */
+            onNavigate('/cv');
+          }}
+        />
+      )}
       {/*
         YERLEŞİM (18 Aralık 2026, site sahibinin istediği görünüm): "ana
         sayfada birçok şeyi görmeli insan, hep aşağı in olmaz." Sol sütunda
@@ -334,7 +367,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
           {/* 19 Aralık 2026 (kullanıcı isteği): vitrin yerine koyu/açık dönüşümlü banner panosu. */}
           <div className="order-1 min-w-0 lg:order-none">
-            <AnaSayfaPanosu tik={tik} />
+            <AnaSayfaPanosu tik={tik} onYaptiginiPaylas={tesvikVar ? yaptiginiPaylas : undefined} beklet={paylasimAcik} />
           </div>
           <div className="order-2 min-w-0 lg:hidden">
             <AramaKutusu onAra={onAra} tik={tik} />

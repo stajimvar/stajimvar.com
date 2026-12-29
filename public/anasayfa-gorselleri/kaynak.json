@@ -11,6 +11,17 @@
       "ogrenciler-664.webp"
     ]
   },
+  "okulda": {
+    "alt": "",
+    "etiket": "Okulda yaptıkların afişi",
+    "tur": "kullanici-gorseli",
+    "kaynak": "Site sahibinin kendi tasarımının önü, yanı ve arkası; 29 Aralık 2026'da izniyle, kendi paylaşımlarından.",
+    "dosyalar": [
+      "okulda-1.webp",
+      "okulda-2.webp",
+      "okulda-3.webp"
+    ]
+  },
   "vitrin-ogrenciler": {
     "alt": "",
     "etiket": "Masaüstü ana sayfa hero fotoğrafı",

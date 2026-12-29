@@ -10,7 +10,7 @@ import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
  */
 const DUGME = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold disabled:cursor-default disabled:opacity-50 ${RENK_GECISI} ${ODAK_HALKASI}`;
 
-export const AlanaAc: React.FC<{ onAc: () => Promise<void> }> = ({ onAc }) => {
+export const AlanaAc: React.FC<{ onAc: () => Promise<void>; fotografli?: boolean }> = ({ onAc, fotografli = false }) => {
   const [asama, setAsama] = React.useState<'kapali' | 'soruluyor' | 'gonderiliyor'>('kapali');
   const [hata, setHata] = React.useState<string | null>(null);
 
@@ -38,6 +38,8 @@ export const AlanaAc: React.FC<{ onAc: () => Promise<void> }> = ({ onAc }) => {
       <p className="text-[13px] leading-relaxed text-gray-800">
         Bu paylaşımı şu an yalnız bağlantıların görüyor. Açarsan alanındaki öğrenciler de görür; sonra yeniden
         daraltamazsın.
+        {/* Açınca kitle 'profil' oluyor; şirketlerin gördüğü de o kitle. */}
+        {fotografli && ' Fotoğraflarını, başvurduğun ve kaydettiğin şirketler de görebilir.'}
       </p>
       {hata && <p role="alert" className="text-[13px] font-semibold text-rose-700">{hata}</p>}
       <div className="flex flex-wrap gap-2">

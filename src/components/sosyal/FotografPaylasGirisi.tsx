@@ -103,6 +103,121 @@ export interface FotografPaylasKolu {
   sec: () => void;
 }
 
+/**
+ * BESTECİ SAYFANIN ÜSTÜNDE, YERİNE DEĞİL
+ *
+ * Altındaki ekran DOM'dan kalkmıyor: kullanıcı vazgeçince tam
+ * bıraktığı yere dönüyor. Sayfayı bestecinin yerine çizmek
+ * kaydırma konumunu sıfırlardı.
+ *
+ * `z-40`: alt menü 50'de kalıyor, yani bulunulan sekme seçili
+ * GÖRÜNMEYE devam ediyor — kullanıcı bir yere gitmiş olmuyor.
+ *
+ * `body`YE ÇİZİLİYOR: giriş yazı kutusunun `<form>`u içinde. Besteci de
+ * orada dururken iç içe iki form oluyordu; Chromium iç formun `submit`ini
+ * dıştakinde durduruyor, React görmüyor ve sayfa yenileniyordu: fotoğraf
+ * gitmiyor, yazı siliniyordu (ölçüldü, 28 Aralık 2026). Olaylar portaldan
+ * React ağacında yine yukarı çıktığı için `submit` burada kesiliyor;
+ * kesilmeseydi yarım yazı ayrıca paylaşılırdı.
+ */
+export const PaylasimEkrani: React.FC<{
+  dosyalar?: File[];
+  sabitKitle?: SirketKitlesi;
+  kulupId?: string;
+  baslangicTuru?: PaylasimTuru | null;
+  baslangicAciklama?: string;
+  alinti?: string | null;
+  /** Ana sayfa afişinden, fotoğraf seçilmeden açılıyor. */
+  okulIsi?: boolean;
+  onKapat: () => void;
+  onTamamlandi: () => void;
+}> = ({ dosyalar, sabitKitle, kulupId, baslangicTuru = null, baslangicAciklama, alinti = null, okulIsi = false, onKapat, onTamamlandi }) => {
+  /*
+    Yükleme sürerken kapatma düğmesi kilitli: yarıda kalmış bir
+    yüklemeyi sessizce çöpe atmamak için. Bilgi bestecinin kendisinden
+    geliyor, burada tahmin edilmiyor.
+  */
+  const [besteciMesgul, setBesteciMesgul] = React.useState(false);
+  const kutu = React.useRef<HTMLDivElement>(null);
+  /* Afişten açılınca odak arkadaki sayfada kalmasın; kapanınca afişteki düğmeye dönsün. */
+  React.useEffect(() => {
+    if (!okulIsi) return;
+    const onceki = document.activeElement as HTMLElement | null;
+    kutu.current?.focus();
+    return () => onceki?.focus?.({ preventScroll: true });
+  }, [okulIsi]);
+  return createPortal(
+      <div
+        ref={kutu}
+        tabIndex={-1}
+        data-fotograf-ekrani
+        onSubmit={(olay) => olay.stopPropagation()}
+        onKeyDown={(olay) => olay.stopPropagation()}
+        className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white outline-none"
+      >
+        {/*
+          KAPATMA YOLU TEPEDE
+
+          Ekranın kendi "Vazgeç" düğmesi formun ALTINDA: telefonda
+          fotoğraf ve açıklama kartlarının arkasında kalıyor.
+          Üst çubuk sayfanın geri kalanıyla aynı ölçüde (`h-15`,
+          `px-2.5`, 44 piksellik ikon düğmesi).
+
+          BAŞLIK YOK: ekran zaten "Fotoğraf paylaş" diye bir `h1`
+          taşıyor. İkincisini yazmak aynı şeyi iki kez söylemek olurdu.
+        */}
+        <div className="sticky top-0 z-10 flex h-15 items-center border-b border-gray-200 bg-white px-2.5">
+          <button
+            type="button"
+            onClick={onKapat}
+            disabled={besteciMesgul}
+            aria-label="Paylaşımdan vazgeç"
+            className={`relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 disabled:cursor-default disabled:opacity-40 ${RENK_GECISI} ${ODAK_HALKASI}`}
+          >
+            <X aria-hidden className="h-6 w-6" />
+          </button>
+        </div>
+
+        <div className="mx-auto w-full max-w-[600px] px-4 pb-24 pt-4">
+          {/*
+            Yedek metin DÜRÜST: ekran henüz inmedi, "fotoğraflar
+            hazırlanıyor" demek yanlış olurdu — o cümle bestecinin
+            kendi durumu ve küçültme başladığında orada yazıyor.
+          */}
+          <React.Suspense
+            fallback={
+              <p role="status" className="text-sm font-semibold text-gray-700">
+                Paylaşım ekranı açılıyor…
+              </p>
+            }
+          >
+          <PaylasimOlustur
+            baslangicDosyalari={dosyalar}
+            sabitKitle={sabitKitle}
+            kulupId={kulupId}
+            baslangicTuru={baslangicTuru}
+            baslangicAciklama={baslangicAciklama}
+            alinti={alinti}
+            okulIsi={okulIsi}
+            onMesgulDegisti={setBesteciMesgul}
+            onVazgec={onKapat}
+            onTamamlandi={() => {
+              /*
+                Sıra önemli: önce kapan, sonra çağırana haber ver.
+                Tersi olsaydı kullanıcı yeni akışı bestecinin arkasında
+                bir an görür, sonra ekran kapanırdı.
+              */
+              onKapat();
+              onTamamlandi();
+            }}
+          />
+          </React.Suspense>
+        </div>
+      </div>,
+    document.body,
+  );
+};
+
 export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisProps>(({
   hazirMi,
   paylasabilirMi,
@@ -122,12 +237,6 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
   const dosyaGirdisi = React.useRef<HTMLInputElement>(null);
   /* `null` = besteci kapalı. Boş dizi diye bir durum yok: seçim olmadan açılmıyor. */
   const [olusturDosyalari, setOlusturDosyalari] = React.useState<File[] | null>(null);
-  /*
-    Yükleme sürerken kapatma düğmesi kilitli: yarıda kalmış bir
-    yüklemeyi sessizce çöpe atmamak için. Bilgi bestecinin kendisinden
-    geliyor, burada tahmin edilmiyor.
-  */
-  const [besteciMesgul, setBesteciMesgul] = React.useState(false);
 
   const fotografSec = () => {
     if (!paylasabilirMi) {
@@ -173,89 +282,17 @@ export const FotografPaylasGirisi = React.forwardRef<FotografPaylasKolu, GirisPr
         {etiket && <span>{etiket}</span>}
       </button>
 
-      {/*
-        BESTECİ SAYFANIN ÜSTÜNDE, YERİNE DEĞİL
-
-        Altındaki ekran DOM'dan kalkmıyor: kullanıcı vazgeçince tam
-        bıraktığı yere dönüyor. Sayfayı bestecinin yerine çizmek
-        kaydırma konumunu sıfırlardı.
-
-        `z-40`: alt menü 50'de kalıyor, yani bulunulan sekme seçili
-        GÖRÜNMEYE devam ediyor — kullanıcı bir yere gitmiş olmuyor.
-
-        `body`YE ÇİZİLİYOR: giriş yazı kutusunun `<form>`u içinde. Besteci de
-        orada dururken iç içe iki form oluyordu; Chromium iç formun `submit`ini
-        dıştakinde durduruyor, React görmüyor ve sayfa yenileniyordu: fotoğraf
-        gitmiyor, yazı siliniyordu (ölçüldü, 28 Aralık 2026). Olaylar portaldan
-        React ağacında yine yukarı çıktığı için `submit` burada kesiliyor;
-        kesilmeseydi yarım yazı ayrıca paylaşılırdı.
-      */}
-      {olusturDosyalari && createPortal(
-        <div
-          data-fotograf-ekrani
-          onSubmit={(olay) => olay.stopPropagation()}
-          onKeyDown={(olay) => olay.stopPropagation()}
-          className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-white"
-        >
-          {/*
-            KAPATMA YOLU TEPEDE
-
-            Ekranın kendi "Vazgeç" düğmesi formun ALTINDA: telefonda
-            fotoğraf ve açıklama kartlarının arkasında kalıyor.
-            Üst çubuk sayfanın geri kalanıyla aynı ölçüde (`h-15`,
-            `px-2.5`, 44 piksellik ikon düğmesi).
-
-            BAŞLIK YOK: ekran zaten "Fotoğraf paylaş" diye bir `h1`
-            taşıyor. İkincisini yazmak aynı şeyi iki kez söylemek olurdu.
-          */}
-          <div className="sticky top-0 z-10 flex h-15 items-center border-b border-gray-200 bg-white px-2.5">
-            <button
-              type="button"
-              onClick={() => setOlusturDosyalari(null)}
-              disabled={besteciMesgul}
-              aria-label="Paylaşımdan vazgeç"
-              className={`relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 disabled:cursor-default disabled:opacity-40 ${RENK_GECISI} ${ODAK_HALKASI}`}
-            >
-              <X aria-hidden className="h-6 w-6" />
-            </button>
-          </div>
-
-          <div className="mx-auto w-full max-w-[600px] px-4 pb-24 pt-4">
-            {/*
-              Yedek metin DÜRÜST: ekran henüz inmedi, "fotoğraflar
-              hazırlanıyor" demek yanlış olurdu — o cümle bestecinin
-              kendi durumu ve küçültme başladığında orada yazıyor.
-            */}
-            <React.Suspense
-              fallback={
-                <p role="status" className="text-sm font-semibold text-gray-700">
-                  Paylaşım ekranı açılıyor…
-                </p>
-              }
-            >
-            <PaylasimOlustur
-              baslangicDosyalari={olusturDosyalari}
-              sabitKitle={sabitKitle}
-              kulupId={kulupId}
-              baslangicTuru={varsayilanTur}
-              baslangicAciklama={baslangicAciklama}
-              alinti={alinti}
-              onMesgulDegisti={setBesteciMesgul}
-              onVazgec={() => setOlusturDosyalari(null)}
-              onTamamlandi={() => {
-                /*
-                  Sıra önemli: önce kapan, sonra çağırana haber ver.
-                  Tersi olsaydı kullanıcı yeni akışı bestecinin arkasında
-                  bir an görür, sonra ekran kapanırdı.
-                */
-                setOlusturDosyalari(null);
-                onTamamlandi();
-              }}
-            />
-            </React.Suspense>
-          </div>
-        </div>,
-        document.body,
+      {olusturDosyalari && (
+        <PaylasimEkrani
+          dosyalar={olusturDosyalari}
+          sabitKitle={sabitKitle}
+          kulupId={kulupId}
+          baslangicTuru={varsayilanTur}
+          baslangicAciklama={baslangicAciklama}
+          alinti={alinti}
+          onKapat={() => setOlusturDosyalari(null)}
+          onTamamlandi={onTamamlandi}
+        />
       )}
     </>
   );

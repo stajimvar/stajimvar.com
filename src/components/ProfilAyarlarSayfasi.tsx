@@ -25,8 +25,6 @@ export interface AyarOgesi {
   pasif?: boolean;
   /** Kırmızı metin (çıkış). */
   tehlike?: boolean;
-  /** Düğme satırı yerine çizilen içerik (anahtarlı ayar). */
-  ozel?: React.ReactNode;
 }
 
 export interface AyarBolumu {
@@ -92,7 +90,7 @@ export const ProfilAyarlarSayfasi: React.FC<{
             <ul>
               {bolum.ogeler.map((oge) => (
                 <li key={oge.anahtar}>
-                  {oge.ozel ?? <button
+                  <button
                     type="button"
                     onClick={oge.onClick}
                     disabled={oge.pasif}
@@ -106,7 +104,7 @@ export const ProfilAyarlarSayfasi: React.FC<{
                     </span>
                     {oge.sag !== undefined && <span className="shrink-0 text-[15px] text-gray-500">{oge.sag}</span>}
                     {!oge.tehlike && <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-gray-400" />}
-                  </button>}
+                  </button>
                 </li>
               ))}
             </ul>

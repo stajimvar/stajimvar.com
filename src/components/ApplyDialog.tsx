@@ -9,7 +9,6 @@ import { AutocompleteField } from './AutocompleteField';
 import { OkulAlani } from './OkulAlani';
 import { dunyaOkullariniYukle } from '../lib/dunyaOkullari';
 import { OKUL_MESAJI, okulDuzelt, okulSorunu } from '../lib/gercek-okul.mjs';
-import { useSirketIzni } from '../lib/useSirketIzni';
 import { useOkulBolumleri } from '../lib/useOkulBolumleri';
 
 /**
@@ -32,12 +31,7 @@ interface ApplyDialogProps {
   /** Zaten başvurulmuşsa diyalog yalnızca durumu gösterir. */
   alreadyApplied: boolean;
   onClose: () => void;
-  /**
-   * `paylasimIzni`: öğrencinin AYRI ve isteğe bağlı paylaşım izni
-   * (20261121010000). Yalnız kutu gösterildiyse ve işaretlendiyse true;
-   * başvuru oluşturulduktan sonra `basvuruPaylasimIzni` ile yazılıyor.
-   */
-  onSubmit: (consent: boolean, paylasimIzni: boolean, onElemeCevaplari?: { soru: string; cevap: string }[]) => Promise<void>;
+  onSubmit: (consent: boolean, onElemeCevaplari?: { soru: string; cevap: string }[]) => Promise<void>;
   /**
    * CV'si olmayan öğrenci için ikincil seçenek. Yalnız şirket sitesinden
    * başvurulan ilanda çiziliyor; birincil eylem yine "Şirket sayfasında
@@ -148,9 +142,6 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
     içine katmak, öğrencinin onaylamadığı bir şeyi onaylamış sayılması
     olurdu. Bu yüzden ikinci, ayrı bir kutu ve başvuru onu beklemiyor.
   */
-  const [paylasimIzni, setPaylasimIzni] = useState(false);
-  /* Genel izin açıkken kutu yok: işaretlemeden göndermek "görmesin" sanılırdı. */
-  const sirketIzni = useSirketIzni();
   /* Telefon eksikse aynı ekranda tamamlanıyor; profil sayfasına gitmeye gerek yok. */
   const [telefon, setTelefon] = useState(paylasilacak?.telefon ?? '');
   const [telefonTaslak, setTelefonTaslak] = useState('');
@@ -162,12 +153,11 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
   const yol = basvuruYolu(listing);
   const rizaGerekli = yol.teslimEdiliyor;
   /*
-    Kutu yalnız StajımVar üzerinden alınan (`internal`) başvuruda. Sunucu
-    izni yalnız o yöntemde yazıyor (`basvuru_paylasim_izni`): e-postayla
-    iletilen başvuruda şirketin paneli yok, orada izin istemek olmayan bir
-    görüntülemeye onay toplamak olurdu.
+    Bilgi yalnız StajımVar üzerinden alınan (`internal`) başvuruda: sunucu
+    fotoğrafları yalnız o yöntemde açıyor; e-postayla iletilen başvuruda
+    şirketin paneli yok.
   */
-  const paylasimKutusu = rizaGerekli && listing.applicationMethod === 'internal';
+  const fotografBilgisi = rizaGerekli && listing.applicationMethod === 'internal';
   /*
     ÖN ELEME SORULARI (20270105010000): yalnız şirkete iletilen başvuruda.
     Hepsi cevaplanmadan gönderilmiyor; cevap 1000 karakterle sınırlı.
@@ -206,7 +196,6 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
     try {
       await onSubmit(
         consent,
-        paylasimKutusu && paylasimIzni,
         sorular.length ? sorular.map((soru, i) => ({ soru, cevap: (cevaplar[i] ?? '').trim() })) : undefined,
       );
     } catch (err) {
@@ -539,30 +528,11 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
               </label>
               )}
 
-              {/*
-                Ayrı kutu, KVKK kutusunun ALTINDA. İşaretlenmeden de başvuru
-                gönderiliyor; gönder düğmesinin `disabled` koşulu yalnız
-                KVKK rızasına bakıyor.
-              */}
-              {paylasimKutusu && sirketIzni === true && (
+              {/* Soru değil bilgi (29 Aralık 2026, kullanıcı kararı): KVKK rızası paylaşımları saymıyor, bu yüzden ayrı yazılıyor. */}
+              {fotografBilgisi && (
                 <p className="rounded-2xl border border-gray-200 p-4 text-sm leading-relaxed text-gray-700">
-                  Paylaşımların bu şirkete açık. Ayarlar'dan değiştirebilirsin.
+                  Profilindeki fotoğraflı paylaşımların bu şirkete görünür. Yazdıkların görünmez.
                 </p>
-              )}
-              {paylasimKutusu && (sirketIzni === false || sirketIzni === null) && (
-              <label className="flex gap-3 items-start cursor-pointer rounded-2xl border border-gray-200 p-4 hover:border-blue-300 transition-colors">
-                <input
-                  type="checkbox"
-                  checked={paylasimIzni}
-                  onChange={(e) => setPaylasimIzni(e.target.checked)}
-                  className="mt-0.5 w-5 h-5 accent-blue-600 shrink-0"
-                />
-                <span className="text-sm text-gray-700 leading-relaxed">
-                  Profilimdeki paylaşımlarımın ve görsellerimin bu başvuru kapsamında{' '}
-                  {listing.companyName} tarafından görülmesine izin veriyorum (isteğe bağlı,
-                  istediğin zaman geri alabilirsin).
-                </span>
-              </label>
               )}
 
               {error && (

@@ -6,7 +6,7 @@ import { BaglantiHatasi } from '../src/bilesenler/BaglantiHatasi';
 import { GorselKontrol, type GorselKontrolKolu } from '../src/bilesenler/GorselKontrol';
 import { BASLIK } from '../src/bilesenler/HesapFormu';
 import { Simge, type SimgeAdi } from '../src/bilesenler/Simge';
-import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../src/ortak/ortak';
+import { FOTOGRAF_SIRKET_NOTU, KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../src/ortak/ortak';
 import { bosluk, kose, yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { useOturum } from '../src/veri/hesap';
@@ -333,7 +333,7 @@ export default function PaylasimOlusturEkrani() {
 
               <View style={s.gorunurluk}>
                 <Simge ad={kulupId ? 'lock' : 'users'} boyut={16} renk={renk.ikincil} />
-                <Text style={[s.gorunurlukMetni, s.esnek]}>{kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}</Text>
+                <Text style={[s.gorunurlukMetni, s.esnek]}>{kulupId ? KULUP_GORUNURLUK_NOTU : `${PROFIL_GORUNURLUK_NOTU} ${FOTOGRAF_SIRKET_NOTU}`}</Text>
               </View>
             </>
           ) : null}

@@ -1,11 +1,11 @@
 import React from 'react';
-import { Camera, Images, Undo2 } from 'lucide-react';
+import { Camera, Images, Trash2, Undo2 } from 'lucide-react';
 import { SOSYAL_PAYLASIM_KOVASI, type SosyalPaylasim } from '../../lib/queries/sosyal';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { tarihMetni } from '../../lib/tarih.mjs';
 import { IKON_TONU } from '../../ui/tokens';
 import { PaylasimDetayi } from './PaylasimDetayi';
-import type { OneCikarmaEylemi } from './PaylasimGovdesi';
+import { SIL_DUGMESI, type OneCikarmaEylemi } from './PaylasimGovdesi';
 import { SoruAlintisi } from './SoruAlintisi';
 import { sorudanAyir } from '../../lib/gunun-sorusu.mjs';
 import { useGorselAdresleri } from './useGorselAdresleri';
@@ -76,6 +76,8 @@ interface IzgaraProps {
   sahibiMi?: boolean;
   /** Arşivleme başarılı olduğunda listeyi tazeleyen çağrı. */
   onArsivlendi?: () => void;
+  /** Ayrıntı katmanında kalıcı silme başarılı olduğunda. */
+  onSilindi?: (paylasimId: string) => void;
   /** Sahibin öne çıkarma eylemi; ayrıntı katmanındaki düğme. */
   oneCikarma?: OneCikarmaEylemi;
   onAlanaAc?: (postId: string) => Promise<void>;
@@ -99,6 +101,8 @@ interface IzgaraProps {
   onGeriYukle?: (paylasim: SosyalPaylasim) => void;
   /** Şu anda geri yüklenen kimlik; o kartın düğmesi kilitli. */
   geriYuklenenId?: string | null;
+  /** Arşiv ekranında kartın altındaki "Sil"; onayı çağıran açıyor. */
+  onSil?: (paylasim: SosyalPaylasim) => void;
   /**
    * Hücrenin ne kadarını çizeceği.
    *
@@ -203,6 +207,7 @@ interface KartProps {
   onAc: (paylasim: SosyalPaylasim, tetikleyici: HTMLElement) => void;
   onGeriYukle?: (paylasim: SosyalPaylasim) => void;
   geriYukleKilidi?: boolean;
+  onSil?: (paylasim: SosyalPaylasim) => void;
   sade: boolean;
   galeri?: boolean;
 }
@@ -216,6 +221,7 @@ const PaylasimKarti: React.FC<KartProps> = ({
   onAc,
   onGeriYukle,
   geriYukleKilidi = false,
+  onSil,
   sade,
   galeri = false,
 }) => {
@@ -391,6 +397,12 @@ const PaylasimKarti: React.FC<KartProps> = ({
           {geriYukleKilidi ? 'Geri yükleniyor…' : 'Profilde yeniden göster'}
         </span>
       </button>
+      {onSil && (
+        <button type="button" onClick={() => onSil(paylasim)} disabled={geriYukleKilidi} className={`${SIL_DUGMESI} w-full disabled:cursor-default disabled:opacity-40`}>
+          <Trash2 aria-hidden className="h-4 w-4 shrink-0" />
+          Sil
+        </button>
+      )}
     </div>
   );
 };
@@ -424,11 +436,13 @@ export const PaylasimIzgarasi: React.FC<IzgaraProps> = ({
   onYenidenDene,
   sahibiMi = false,
   onArsivlendi,
+  onSilindi,
   oneCikarma,
   onAlanaAc,
   bosMetni,
   onGeriYukle,
   geriYuklenenId = null,
+  onSil,
   gorunum = 'ayrintili',
   kullaniciAdi = null,
 }) => {
@@ -489,6 +503,7 @@ export const PaylasimIzgarasi: React.FC<IzgaraProps> = ({
       tetikleyici={tetikRef.current}
       onKapat={() => setAcikId(null)}
       onArsivlendi={onArsivlendi}
+      onSilindi={onSilindi}
       kullaniciAdi={kullaniciAdi}
       oneCikarma={oneCikarma}
       onAlanaAc={onAlanaAc}
@@ -600,6 +615,7 @@ export const PaylasimIzgarasi: React.FC<IzgaraProps> = ({
             }}
             onGeriYukle={onGeriYukle}
             geriYukleKilidi={geriYuklenenId === paylasim.id}
+            onSil={onSil}
             sade={sade}
             galeri={galeri}
           />

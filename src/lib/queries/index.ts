@@ -37,7 +37,6 @@ import {
 import {
   basvuruGonder,
   basvuruKaydiOlustur,
-  basvuruPaylasimIzniIstemciyle,
   type BasvuruGirdisi,
   type BasvuruKaydiGirdisi,
   type BasvuruSonucu,
@@ -786,17 +785,6 @@ export async function iletisimPaylasimi(basvuruId: string, acik: boolean): Promi
   } as never);
   if (error) fail('Paylaşım tercihi kaydedilemedi', error);
   return (data as string | null) ?? null;
-}
-
-/**
- * Başvurunun şirketine paylaşımlarımı göster / gösterme (20261121010000).
- *
- * İsteğe bağlı ve geri alınabilir; yalnız öğrencinin kendisi verebiliyor
- * (sunucu `student_id = auth.uid()` ve yalnız StajımVar üzerinden
- * yapılmış başvuru). Dönen değer iznin zamanı ya da null.
- */
-export async function basvuruPaylasimIzni(basvuruId: string, acik: boolean): Promise<string | null> {
-  return basvuruPaylasimIzniIstemciyle(supabase, basvuruId, acik);
 }
 
 /** Şirketin ilanlarına gelen başvurular. RLS üyelik kontrolünü yapıyor. */

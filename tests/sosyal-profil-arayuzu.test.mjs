@@ -1014,10 +1014,6 @@ test('arşiv arayüze geri geldi; yayındaki liste hâlâ süzülüyor', () => {
   assert.match(sorgular, /secenek\.arsiv/);
   assert.match(sorgular, /is\('archived_at', null\)/);
   assert.match(sorgular, /export async function paylasimiGeriYukle/);
-  /* Kalıcı silme hâlâ yok: ne RPC'si ne düğmesi. */
-  for (const kaynak of SOSYAL_BILESENLER_YORUMSUZ) {
-    assert.doesNotMatch(kaynak, /Kalıcı olarak sil|Paylaşımı sil/);
-  }
 });
 
 test('kullanıcıya görünen metinde "Sektör" geçmiyor', () => {

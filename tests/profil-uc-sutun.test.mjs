@@ -42,7 +42,6 @@ test('dışarıdan görünüm ziyaretçi bileşenini kullanıyor; sahibin sayıs
 });
 
 test('karttan kalkan iki işlev aynı ekranda duruyor: Ayarlar hesap menüsünde, özgeçmiş sağda', () => {
-  assert.match(cv, /onAyarlar=\{onizlemedenAyarlara\}/);
   assert.match(kod('src/components/HesapMenusu.tsx'), /href=\"\/cv#ayarlar\"/);
   assert.match(kart, /addEventListener\('stajimvar:profil-menusu', ac\)/);
   assert.match(cv, /<ProfilCvKarti[\s\S]*?onIndir=\{\s*onOpenCv\s*\? \(\) => \{\s*if \(eksikler\.length > 0\) setCvUyarisi\(true\);\s*else onOpenCv\(\);/);
@@ -56,7 +55,9 @@ test('kendi profilinde sol menü yok, sütunda uygun ilanlar ve kişiler; başka
   assert.match(cv, /const solSutun = sosyalPortfolyoSatiri\?\.profilId \? \(\s*<ProfilSolSutunu/);
   const sol = kod('src/components/sosyal/ProfilSolSutunu.tsx');
   assert.ok(sol.indexOf('<ProfilUygunIlanlar') < sol.indexOf('<ProfilOnerileri') && sol.includes('<ProfilOnerileri'));
-  assert.doesNotMatch(cv, /<ProfilOnerileri/);
+  /* 1280-1439: sol sütun yok; öneriler yalnız o dalda ve bir kez. */
+  assert.equal((cv.match(/<ProfilOnerileri/g) ?? []).length, 1);
+  assert.ok(cv.indexOf('<ProfilOnerileri') > cv.indexOf('ref={setSagKutu}'));
   /* Ne ilan ne kişi varsa sütun boş kalmıyor: CV kartı oraya geçiyor. */
   assert.match(cv, /const cvSolda = ucSutun && !solSutunVar && kisiVar === false;/);
   assert.doesNotMatch(sol, /'scroll'/);

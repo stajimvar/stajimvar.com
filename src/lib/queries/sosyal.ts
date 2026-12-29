@@ -900,6 +900,19 @@ export interface SosyalPaylasim {
   kapakAlt: string | null;
 }
 
+/** Kulüp dışında, arşivdekiler dahil, tek bir paylaşımı bile var mı. */
+export async function profilPaylasimiVarMi(yazarId: string): Promise<boolean> {
+  const { data, error } = await db
+    .from('posts')
+    .select('id')
+    .eq('author_id', yazarId)
+    .eq('durum', 'hazir')
+    .neq('kitle', 'kulup')
+    .limit(1);
+  if (error) hata('Paylaşım bilgisi alınamadı', error);
+  return (data ?? []).length > 0;
+}
+
 /**
  * Bir kullanıcının paylaşımları.
  *
@@ -1408,9 +1421,9 @@ async function paylasimTemizle(yollar: string[], postId: string): Promise<void> 
  * Arşivle — silme değil gizleme.
  *
  * `archived_at` istemciye AÇIK olan üç kolondan biri
- * (`grant update (aciklama, kitle, archived_at)`); `durum` değil. Kalıcı
- * silme D'de ne RPC olarak ne düğme olarak var: arşivlenen paylaşım
- * satırı ve dosyaları duruyor, yalnız kitle kapısı onu eliyor.
+ * (`grant update (aciklama, kitle, archived_at)`); `durum` değil.
+ * Arşivlenen paylaşımın satırı ve dosyaları duruyor, yalnız kitle kapısı
+ * onu eliyor. Kalıcı silme ayrı: `paylasimSil`.
  *
  * Hedef satır `id` ile sınırlanıyor; sahiplik kapısı RLS'te. Sıfır satır
  * SESSİZ BAŞARI DEĞİL: politika isteği durdurduğunda PostgREST hata
@@ -1464,6 +1477,49 @@ export async function paylasimiGeriYukle(postId: string): Promise<void> {
     throw new SosyalHata('Paylaşım geri yüklenemedi; kayıt değişmedi.', 'satir-yok');
   }
   bellektenSil('akis', 'kulup:');
+}
+
+/**
+ * Paylaşımı kalıcı olarak sil.
+ *
+ * SIRA: dosya yolları ÖNCE okunuyor (satır gidince `post_media` da
+ * kademeyle gidiyor), dosyalar satırdan SONRA siliniyor. Tersi olsaydı
+ * reddedilen bir silmede paylaşım fotoğrafsız kalırdı. Yollar okunamazsa
+ * silme hiç başlamıyor: dosyalar sahipsiz kalırdı.
+ *
+ * Sıfır satır HATA: yönetimin kaldırdığı paylaşımı kısıtlayıcı politika
+ * (20270317010000) sessizce eliyor, PostgREST hata dönmüyor.
+ *
+ * Dosya temizliği kullanıcının hatası değil (paylaşım artık yok), ama
+ * yutulmuyor. Depo, politikanın durdurduğu dosyada da hata vermeyip onu
+ * yanıttan düşürüyor; sayı bu yüzden karşılaştırılıyor.
+ */
+export async function paylasimSil(postId: string): Promise<void> {
+  const { data: medya, error: medyaHatasi } = await db.from('post_media').select('storage_path').eq('post_id', postId);
+  if (medyaHatasi) {
+    console.error('Paylaşım silme: dosya yolları okunamadı', medyaHatasi);
+    throw new SosyalHata('Paylaşım silinemedi. Yeniden deneyebilirsin.', 'sunucu');
+  }
+  const { data, error } = await db.from('posts').delete().eq('id', postId).select('id');
+  if (error) {
+    console.error('Paylaşım silinemedi', error);
+    throw new SosyalHata('Paylaşım silinemedi. Yeniden deneyebilirsin.', 'sunucu');
+  }
+  if (!data || data.length === 0) {
+    throw new SosyalHata('Paylaşım silinemedi. StajımVar ekibinin kaldırdığı paylaşımlar silinemez.', 'satir-yok');
+  }
+  bellektenSil('akis', 'kulup:');
+
+  const yollar = (medya ?? []).map((m: { storage_path: string }) => m.storage_path);
+  if (yollar.length === 0) return;
+  try {
+    const { data: silinen, error: depoHatasi } = await db.storage.from(SOSYAL_PAYLASIM_KOVASI).remove(yollar);
+    if (depoHatasi || (silinen?.length ?? 0) < yollar.length) {
+      console.error('Silinen paylaşımın dosyaları depoda kaldı', postId, depoHatasi);
+    }
+  } catch (sorun) {
+    console.error('Silinen paylaşımın dosyaları depoda kaldı', postId, sorun);
+  }
 }
 
 /**

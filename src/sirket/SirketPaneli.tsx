@@ -744,7 +744,7 @@ export const SirketIlanlarSekmesi: React.FC<{
   /*
     İnceleme ekranının güncel profil ve paylaşım okumaları
     (20261121010000). Kapı sunucuda: yalnız o başvurunun ilanının sahibi
-    doğrulanmış şirketin üyesi, yalnız rıza / paylaşım izni varsa.
+    doğrulanmış şirketin üyesi, profil yalnız rıza varsa, fotoğraflar site içi başvuruda.
   */
   onGuncelProfil: GuncelProfilYukleyici;
   onPaylasimlar: PaylasimYukleyici;

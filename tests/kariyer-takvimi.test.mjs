@@ -114,7 +114,7 @@ test('ana sayfa: takvim, rehber kartları ve doğru vitrin metinleri yerinde; ma
   assert.match(vitrin, /<KariyerTakvimi satirlar=\{takvim\}/);
   assert.match(vitrin, /<KariyeriniGelistir tik=\{tik\} \/>/);
   /* 19 Aralık 2026: metinli vitrin yerine dönüşümlü pano (yazılar görselde). */
-  assert.match(vitrin, /<AnaSayfaPanosu tik=\{tik\} \/>/);
+  assert.match(vitrin, /<AnaSayfaPanosu tik=\{tik\} /);
   assert.doesNotMatch(vitrin, /Yurt dışı program/);
   for (const yol of ['/rehber/staj-cv-nasil-yazilir', '/rehber/staj-mulakati', '/rehber/staj-nasil-bulunur', '/rehber/maas-beklentisi-nasil-soylenir']) {
     assert.ok(vitrin.includes(`'${yol}'`), yol);

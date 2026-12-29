@@ -19,26 +19,26 @@ const ilan = { id: 'l1', title: 'Stajyer', companyName: 'Örnek', applicationMet
 beforeEach(() => gonder.mockReset());
 
 test('gönderim web\'in basvuruGonder\'iyle: KVKK sürümü, profil kopyası, mobil kaynak, kendi klasöründeki CV', async () => {
-  gonder.mockResolvedValue({ basvuru: { id: 'b1' }, cvEklenemedi: false, paylasimIzniKaydedilemedi: false });
+  gonder.mockResolvedValue({ basvuru: { id: 'b1' }, cvEklenemedi: false });
   const cevaplar = [{ soru: 'Neden?', cevap: 'Çünkü' }];
-  await basvuruyuGonder({ ilan, profil, riza: true, paylasimIzni: true, cevaplar }, {} as never);
+  await basvuruyuGonder({ ilan, profil, riza: true, cevaplar }, {} as never);
   const girdi = gonder.mock.calls[0][1];
   expect(girdi).toMatchObject({
     listingId: 'l1', studentId: 'u1', applicationMethod: 'internal', contactShareConsent: true,
-    consentVersion: KVKK_VERSION, createdVia: 'mobil', paylasimIzni: true, profilCvYolu: 'u1/profil/cv.pdf', onElemeCevaplari: cevaplar,
+    consentVersion: KVKK_VERSION, createdVia: 'mobil', profilCvYolu: 'u1/profil/cv.pdf', onElemeCevaplari: cevaplar,
   });
   expect(girdi.profileSnapshot).toMatchObject({ ad: 'Ada Test', universite: 'ODTÜ', bolum: 'Bilgisayar' });
   expect(girdi.matchScore).toBe(0);
 
-  await basvuruyuGonder({ ilan, profil: { ...(profil as object), cvPath: 'u2/profil/cv.pdf' } as never, riza: true, paylasimIzni: false }, {} as never);
+  await basvuruyuGonder({ ilan, profil: { ...(profil as object), cvPath: 'u2/profil/cv.pdf' } as never, riza: true }, {} as never);
   expect(gonder.mock.calls[1][1].profilCvYolu).toBeNull();
 });
 
 test('web\'in Türkçe hata mesajları korunur; ham sunucu hatası çevrilir', async () => {
   gonder.mockRejectedValueOnce(new Error('Bu ilana zaten başvurdunuz.'));
-  await expect(basvuruyuGonder({ ilan, profil, riza: true, paylasimIzni: false }, {} as never)).rejects.toThrow('Bu ilana zaten başvurdunuz.');
+  await expect(basvuruyuGonder({ ilan, profil, riza: true }, {} as never)).rejects.toThrow('Bu ilana zaten başvurdunuz.');
   gonder.mockRejectedValueOnce(new Error('Başvuru gönderilemedi: new row violates row-level security policy'));
-  await expect(basvuruyuGonder({ ilan, profil, riza: true, paylasimIzni: false }, {} as never)).rejects.toThrow(/^Başvuru gönderilemedi\. /);
+  await expect(basvuruyuGonder({ ilan, profil, riza: true }, {} as never)).rejects.toThrow(/^Başvuru gönderilemedi\. /);
 });
 
 function hazirlikIstemcisi(p: { sosyal?: unknown; sosyalHata?: boolean; onceki?: unknown; profilSatiri?: unknown }) {

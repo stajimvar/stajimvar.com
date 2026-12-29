@@ -71,6 +71,8 @@ interface DetayProps {
   onKapat: () => void;
   /** Arşivleme başarılı olduğunda listeyi tazeleyen çağrı. */
   onArsivlendi?: () => void;
+  /** Kalıcı silme başarılı olduğunda; verilmezse `onArsivlendi` listeyi tazeliyor. */
+  onSilindi?: (paylasimId: string) => void;
   /**
    * Akış başlığında "@ad" olarak yazılan kullanıcı adı. Listedeki
    * gönderiler tek bir profile aitse çağıran veriyor; Beğendiklerim gibi
@@ -90,6 +92,7 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
   tetikleyici,
   onKapat,
   onArsivlendi,
+  onSilindi,
   kullaniciAdi = null,
   oneCikarma,
   onAlanaAc,
@@ -251,13 +254,18 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
     odak başlığa alınıyor: odak sökülen bloğun "Evet, arşivle" düğmesinde
     kalsaydı tarayıcı onu `body`ye düşürürdü — kapanıştaki ölçümün aynısı.
   */
+  const listedenDus = onSilindi ?? onArsivlendi;
   const diyalogdaArsivlendi = () => {
     onArsivlendi?.();
     kapat();
   };
+  const diyalogdaSilindi = (paylasimId: string) => {
+    listedenDus?.(paylasimId);
+    kapat();
+  };
 
-  const akistaArsivlendi = (paylasimId: string) => {
-    onArsivlendi?.();
+  const akistanDus = (paylasimId: string, bildir?: (paylasimId: string) => void) => {
+    bildir?.(paylasimId);
     const kalan = gorunenler.filter((paylasim) => paylasim.id !== paylasimId);
     if (kalan.length === 0) {
       kapat();
@@ -328,6 +336,7 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
             yerlesim="diyalog"
             aktif
             onArsivlendi={diyalogdaArsivlendi}
+            onSilindi={diyalogdaSilindi}
             oneCikarma={oneCikarma}
             onAlanaAc={onAlanaAc}
           />
@@ -376,7 +385,8 @@ export const PaylasimDetayi: React.FC<DetayProps> = ({
             sahibiMi={sahibiMi}
             kok={akisRef}
             blokRef={paylasim.id === baslangicId ? baslangicRef : null}
-            onArsivlendi={akistaArsivlendi}
+            onArsivlendi={(id) => akistanDus(id, onArsivlendi)}
+            onSilindi={(id) => akistanDus(id, listedenDus)}
             oneCikarma={oneCikarma}
             onAlanaAc={onAlanaAc}
           />
@@ -395,6 +405,7 @@ interface BlokProps {
   /** Dokunulan gönderiyse açılış kaydırması bu ref üzerinden. */
   blokRef: React.RefObject<HTMLElement | null> | null;
   onArsivlendi: (paylasimId: string) => void;
+  onSilindi: (paylasimId: string) => void;
   oneCikarma?: OneCikarmaEylemi;
   onAlanaAc?: (postId: string) => Promise<void>;
 }
@@ -413,7 +424,7 @@ interface BlokProps {
   Gözlemci yoksa (eski tarayıcı) blok hemen aktif: tembel yükleme bir
   iyileştirme, içeriğin ön koşulu değil.
 */
-const AkisBlogu: React.FC<BlokProps> = ({ paylasim, sahibiMi, kok, blokRef, onArsivlendi, oneCikarma, onAlanaAc }) => {
+const AkisBlogu: React.FC<BlokProps> = ({ paylasim, sahibiMi, kok, blokRef, onArsivlendi, onSilindi, oneCikarma, onAlanaAc }) => {
   const yerelRef = React.useRef<HTMLElement>(null);
   const [aktif, setAktif] = React.useState(false);
 
@@ -450,6 +461,7 @@ const AkisBlogu: React.FC<BlokProps> = ({ paylasim, sahibiMi, kok, blokRef, onAr
         yerlesim="akis"
         aktif={aktif}
         onArsivlendi={onArsivlendi}
+        onSilindi={onSilindi}
         oneCikarma={oneCikarma}
         onAlanaAc={onAlanaAc}
       />

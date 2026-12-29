@@ -16,8 +16,11 @@ import { ESLESME_RIZA_METNI_SURUMU } from './eslesme-riza.mjs';
   v1, özgeçmiş dosyası ve platform içi başvuru yokken alınmış bir onaydı.
   İkisi de yayına girince aydınlatma metni yeniden yazıldı; sürüm artmazsa
   kullanıcı, o gün var olmayan bir veri işlemesine onay vermiş sayılırdı.
+
+  v4 (29 Aralık 2026): başvurulan ve kaydedilen şirketler profildeki
+  fotoğrafları görüyor; aydınlatma metni bu aktarımla birlikte değişti.
 */
-export const KVKK_VERSION = '2026-11-v3';
+export const KVKK_VERSION = '2026-12-v4';
 
 /** Şifre kuralı tek yerde: kayıt, sıfırlama ve yenileme aynı şeyi istesin. */
 export const SIFRE_EN_AZ = 8;

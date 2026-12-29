@@ -1,7 +1,5 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, ImagePlus, Lock, Trash2, Users } from 'lucide-react';
-import { SIRKETE_ACIK_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
-import { useSirketIzni } from '../../lib/useSirketIzni';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   EN_FAZLA_FOTOGRAF,
@@ -13,7 +11,7 @@ import {
 import { cevapSiniri, soruylaBirlestir } from '../../lib/gunun-sorusu.mjs';
 import { AciklamaAlani, KayitHatasi } from './SosyalFormAlanlari';
 import { SoruAlintisi } from './SoruAlintisi';
-import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
+import { FOTOGRAF_SIRKET_NOTU, KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../../lib/kulup-kurallari.mjs';
 
 /**
  * PAYLAŞIM OLUŞTURMA
@@ -220,6 +218,8 @@ interface OlusturProps {
   baslangicAciklama?: string;
   /** Alıntılanan günün sorusu; metnin ilk satırına ekleniyor (bkz. gunun-sorusu.mjs). */
   alinti?: string | null;
+  /** Ana sayfadaki "Okulda yaptıkların" afişinden açıldı: başlık ve ipucu okul işini soruyor. */
+  okulIsi?: boolean;
 }
 
 export const PaylasimOlustur: React.FC<OlusturProps> = ({
@@ -232,9 +232,9 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
   baslangicTuru = null,
   baslangicAciklama = '',
   alinti = null,
+  okulIsi = false,
 }) => {
   const [secilenler, setSecilenler] = React.useState<HazirGorsel[]>([]);
-  const sirketIzni = useSirketIzni();
   const [aciklama, setAciklama] = React.useState(baslangicAciklama);
   const [hazirlaniyor, setHazirlaniyor] = React.useState(false);
   const [gonderiliyor, setGonderiliyor] = React.useState(false);
@@ -458,7 +458,7 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
     <div className="space-y-4">
       <header className="space-y-1.5">
         <h1 className="text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">
-          Fotoğraf paylaş
+          {okulIsi ? 'Okulda ne yaptın?' : 'Fotoğraf paylaş'}
         </h1>
       </header>
 
@@ -591,6 +591,7 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
             zorunlu={Boolean(alinti)}
             deger={aciklama}
             onDegis={setAciklama}
+            yerTutucu={okulIsi ? 'Hangi ders, ne yaptın, nasıl yaptın?' : undefined}
             enFazla={cevapSiniri(alinti, ACIKLAMA_SINIRI)}
           />
         </div>
@@ -599,7 +600,7 @@ export const PaylasimOlustur: React.FC<OlusturProps> = ({
         {!sabitKitle && (
           <p className="flex items-start gap-2 text-[13px] leading-relaxed text-gray-600">
             {kulupId ? <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" /> : <Users aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />}
-            {!kulupId && sirketIzni === true ? SIRKETE_ACIK_GORUNURLUK_NOTU : kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}
+            <span>{kulupId ? KULUP_GORUNURLUK_NOTU : `${PROFIL_GORUNURLUK_NOTU} ${FOTOGRAF_SIRKET_NOTU}`}</span>
           </p>
         )}
 

@@ -64,16 +64,13 @@ const TEMEL = {
   profileSnapshot: { ad: 'Ad Soyad' },
 };
 
-test('sıra: CV kopyası → başvuru → paylaşım izni', async () => {
+test('sıra: CV kopyası → başvuru; paylaşım izni istenmiyor', async () => {
   const { client, cagrilar, yazilan } = sahteIstemci();
-  const sonuc = await basvuruGonder(client, { ...TEMEL, profilCvYolu: 'o1/profil/cv.pdf', paylasimIzni: true });
-  assert.deepEqual(cagrilar, ['cv-indir:cvs:o1/profil/cv.pdf', 'cv-yukle:cvs', 'insert:applications', 'rpc:basvuru_paylasim_izni']);
+  const sonuc = await basvuruGonder(client, { ...TEMEL, profilCvYolu: 'o1/profil/cv.pdf' });
+  assert.deepEqual(cagrilar, ['cv-indir:cvs:o1/profil/cv.pdf', 'cv-yukle:cvs', 'insert:applications']);
   assert.match(yazilan.cvYolu, /^o1\/basvurular\//);
   assert.equal(yazilan.satir.cv_snapshot_path, yazilan.cvYolu);
-  assert.deepEqual(yazilan.rpc, { p_basvuru: 'b1', p_acik: true });
-  assert.equal(sonuc.basvuru.paylasimIzniAt, '2026-12-11T10:00:00Z');
   assert.equal(sonuc.cvEklenemedi, false);
-  assert.equal(sonuc.paylasimIzniKaydedilemedi, false);
 });
 
 test('CV kopyası çıkarılamazsa başvuru yine gider', async () => {
@@ -84,9 +81,9 @@ test('CV kopyası çıkarılamazsa başvuru yine gider', async () => {
   assert.equal(sonuc.cvEklenemedi, true);
 });
 
-test('çift başvuru aynen fırlar, paylaşım izni denenmez', async () => {
+test('çift başvuru aynen fırlar', async () => {
   const { client, cagrilar } = sahteIstemci({ insertHata: { code: '23505', message: 'duplicate' } });
-  await assert.rejects(() => basvuruGonder(client, { ...TEMEL, paylasimIzni: true }), /^Error: Bu ilana zaten başvurdunuz\.$/);
+  await assert.rejects(() => basvuruGonder(client, TEMEL), /^Error: Bu ilana zaten başvurdunuz\.$/);
   assert.ok(!cagrilar.some((c) => c.startsWith('rpc:')));
 });
 
@@ -95,14 +92,7 @@ test('profil şartı hatası sunucunun metniyle', async () => {
   await assert.rejects(() => basvuruGonder(client, TEMEL), /Başvuru için profilinde fotoğraf eksik\. Pencerede tamamlayıp yeniden dene\./);
 });
 
-test('paylaşım izni yazılamazsa başvuru geçerli kalır', async () => {
-  const { client } = sahteIstemci({ izinHata: true });
-  const sonuc = await basvuruGonder(client, { ...TEMEL, paylasimIzni: true });
-  assert.equal(sonuc.basvuru.id, 'b1');
-  assert.equal(sonuc.paylasimIzniKaydedilemedi, true);
-});
-
-test('izin istenmediyse ve CV yoksa yalnız kayıt yazılır', async () => {
+test('CV yoksa yalnız kayıt yazılır', async () => {
   const { client, cagrilar } = sahteIstemci();
   await basvuruGonder(client, TEMEL);
   assert.deepEqual(cagrilar, ['insert:applications']);

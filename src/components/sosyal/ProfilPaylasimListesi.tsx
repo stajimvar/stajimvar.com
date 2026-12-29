@@ -35,7 +35,9 @@ export const ProfilPaylasimListesi: React.FC<{
   onOneCikar?: (postId: string | null) => Promise<void>;
   /** Yalnız sahibinde: eski paylaşımı alanındakilere de aç. */
   onAlanaAc?: (postId: string) => Promise<void>;
-}> = ({ paylasimlar: gelen, profil, onNavigate, oneCikanId = null, onOneCikar, onAlanaAc, bosMetin = 'Henüz paylaşımın yok. Yukarıdaki kutudan ilk paylaşımını yap.' }) => {
+  /** Yalnız sahibinde: paylaşım kalıcı silindikten sonra. */
+  onSilindi?: (postId: string) => void;
+}> = ({ paylasimlar: gelen, profil, onNavigate, oneCikanId = null, onOneCikar, onAlanaAc, onSilindi, bosMetin = 'Henüz paylaşımın yok. Yukarıdaki kutudan ilk paylaşımını yap.' }) => {
   const [begeniler, setBegeniler] = React.useState<Map<string, BegeniDurumu>>(new Map());
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(new Set());
   const [yorumlar, setYorumlar] = React.useState<Map<string, number>>(new Map());
@@ -94,6 +96,7 @@ export const ProfilPaylasimListesi: React.FC<{
           oneCikan={p.id === basta}
           onOneCikar={onOneCikar ? () => onOneCikar(p.id === basta ? null : p.id) : undefined}
           onAlanaAc={onAlanaAc ? () => onAlanaAc(p.id) : undefined}
+          onSilindi={onSilindi}
           onProfilAc={(ad) => onNavigate(profilYolu(ad))}
           onBegeniDegisti={(id, yeni) => setBegeniler((o) => new Map(o).set(id, yeni))}
           onKayitDegisti={(id, k) =>

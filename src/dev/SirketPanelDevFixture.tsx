@@ -747,19 +747,18 @@ const fikstürPaylasimlari = (id: string) =>
         red(new Error('Fikstür: paylaşım okuma hatası.'));
         return;
       }
-      const izinli = ORNEK_BASVURULAR.find((s) => s.id === id && 'paylasim_izni_at' in s && s.paylasim_izni_at);
-      if (!izinli) {
+      /* Sunucunun üç cevabı: kapalı (test-2), profil gizli (test-4), fotoğraflar. İzin tarihi yeni başvuruda boş. */
+      if (id === 'test-2') {
         coz({ izin: false, izinTarihi: null, profilGorunur: false, kullaniciAdi: null, paylasimlar: [] });
         return;
       }
-      const izinTarihi = String((izinli as { paylasim_izni_at?: string }).paylasim_izni_at);
       if (id === 'test-4') {
-        coz({ izin: true, izinTarihi, profilGorunur: false, kullaniciAdi: null, paylasimlar: [] });
+        coz({ izin: true, izinTarihi: null, profilGorunur: false, kullaniciAdi: null, paylasimlar: [] });
         return;
       }
       coz({
         izin: true,
-        izinTarihi,
+        izinTarihi: null,
         profilGorunur: true,
         kullaniciAdi: 'ornek-aday',
         paylasimlar: id === 'test-1' ? ORNEK_PAYLASIMLAR : [],

@@ -81,7 +81,7 @@ test('yapışkan çubuk: akışta yeri yok, kapalıyken odak almıyor, site baş
 });
 
 test('"Öne çıkar" telefonda ⋯ menüsünde; durum etiketi kartta kalıyor', () => {
-  assert.match(akis, /\{onOneCikar && telefonda && \(\n\s*<PaylasimSecenekleri/);
+  assert.match(akis, /oneCikar=\{onOneCikar && telefonda \? /);
   assert.match(akis, /onOneCikar && !oneCikan && !telefonda/);
   assert.match(akis, /Öne çıkan paylaşım/);
   assert.match(secenek, /aria-haspopup="menu"/);

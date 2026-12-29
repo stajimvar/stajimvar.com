@@ -317,8 +317,6 @@ export interface PortfolyoSatiri {
   biyografi: string | null;
   /** `social_profiles.created_at` (ISO); null ise katılma satırı yok. */
   katilmaAni: string | null;
-  /** Resmî ya da şirket hesabı değil; şirket izni ayarı yalnız öğrencide. */
-  ogrenciMi: boolean;
   sayaclar: SosyalSayaclar | null;
   sayacDurumu: 'yukleniyor' | 'hazir' | 'hata';
   /** Yalnız iki sunucu önkoşulu sağlanınca var; yoksa kart düğme çizmiyor. */
@@ -1034,6 +1032,32 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     };
   }, [gosterilenProfil, duzenlemeKipi, paylasimDeneme]);
 
+  /*
+    Silinen kartla birlikte odak da `body`ye düşüyor; listenin başlığına
+    alınıyor. Açık fotoğraf akışında odak zaten orada, dokunulmuyor. Kart
+    DOM'dan kalktıktan sonra koşsun diye etki; zamanlayıcı erken koşuyordu.
+  */
+  const silindiRef = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (!silindiRef.current) return;
+    silindiRef.current = false;
+    if (document.activeElement === document.body) document.getElementById('portfolyo-basligi')?.focus({ preventScroll: true });
+  }, [paylasimlar]);
+
+  /**
+   * Kalıcı silinen paylaşım listeden, ızgaradan ve öne çıkandan birlikte
+   * düşüyor. Liste yeniden okunmuyor (sunucu silmeyi onayladı); sayaç
+   * arşivlemedeki gibi sunucudan geliyor.
+   */
+  const paylasimSilindi = (postId: string) => {
+    setPaylasimlar((onceki) => onceki.filter((p) => p.id !== postId));
+    setVitrin((v) => (v?.oneCikanId === postId ? { ...v, oneCikanId: null } : v));
+    setSayacDeneme((sayi) => sayi + 1);
+    setBildirim('Paylaşımın silindi.');
+    window.setTimeout(() => setBildirim(null), 2500);
+    silindiRef.current = true;
+  };
+
   /**
    * Profil görünürlüğünü değiştir — iki yön, tek fonksiyon.
    *
@@ -1235,7 +1259,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       bolumId: profil?.bolumId ?? null,
       biyografi: profil?.biyografi ?? null,
       katilmaAni: profil?.katilmaAni ?? null,
-      ogrenciMi: Boolean(profil && !profil.resmiMi && !profil.sirketId),
       sayaclar,
       sayacDurumu,
       onPaylasimOlustur: yayindaMi && alaniVarMi ? sabitEylemler.paylasimOlustur : undefined,
@@ -2197,7 +2220,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         orada). Kutu akıştakiyle aynı (`YaziPaylasimKutusu`; fotoğraf düğmesi
         içinde). Kaydedilenler soldaki profil menüsünde.
       */}
-      <h2 id="portfolyo-basligi" className="sr-only">Paylaşımlar</h2>
+      <h2 id="portfolyo-basligi" tabIndex={-1} className="sr-only">Paylaşımlar</h2>
       <div ref={sekmeCapasi} className="border-b border-gray-200">{sekmeler}</div>
       {profilSekmesi === 'hakkinda' && <div className="space-y-4 xl:hidden">{hakkindaIcerigi}</div>}
       {/*
@@ -2271,6 +2294,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
             /* Durum okunamadıysa düğme yok: neyin öne çıktığı bilinmeden değiştirilemez. */
             onOneCikar={gosterilenVitrin ? oneCikar : undefined}
             onAlanaAc={alanaAc}
+            onSilindi={paylasimSilindi}
           />
         </div>
       )}
@@ -2282,6 +2306,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           onYenidenDene={() => setPaylasimDeneme((sayi) => sayi + 1)}
           sahibiMi
           onArsivlendi={paylasimlariTazele}
+          onSilindi={paylasimSilindi}
           oneCikarma={gosterilenVitrin ? { oneCikanId: gosterilenVitrin.oneCikanId, onOneCikar: oneCikar } : undefined}
           onAlanaAc={alanaAc}
           gorunum="galeri"

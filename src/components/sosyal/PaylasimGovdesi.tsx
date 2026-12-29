@@ -1,5 +1,5 @@
 import React from 'react';
-import { Archive, Bookmark, ChevronLeft, ChevronRight, Heart, Pin } from 'lucide-react';
+import { Archive, Bookmark, ChevronLeft, ChevronRight, Heart, Pin, Trash2 } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI, RENK_PRIMARY } from '../../lib/renk-token';
 import {
   SOSYAL_PAYLASIM_KOVASI,
@@ -23,6 +23,7 @@ import { SoruAlintisi } from './SoruAlintisi';
 import { sorudanAyir } from '../../lib/gunun-sorusu.mjs';
 import { AlanaAc } from './AlanaAc';
 import { useOneCikar } from './OneCikarma';
+import { PaylasimSilOnayi } from './PaylasimSil';
 
 /**
  * PAYLAŞIM GÖVDESİ — TEK GÖNDERİNİN ŞERİDİ, METNİ VE EYLEMLERİ
@@ -34,7 +35,7 @@ import { useOneCikar } from './OneCikarma';
  *              sabit 26rem ve yalnız o kayıyor.
  *   'akis'     lg altı; aynı katmanın dikey akışı. Bloklar alt alta,
  *              sıra Instagram'ınki: şerit → eylem satırı (beğen/kaydet,
- *              sahipte sağ uçta arşivle) → açıklama. Sıra `order-*` ile
+ *              altında sahibin düğmeleri) → açıklama. Sıra `order-*` ile
  *              veriliyor, JSX ikinci kez yazılmıyor — iki kopya olsaydı
  *              beğeni kilidi ya da arşiv cümlesi birinde değişip ötekinde
  *              kalırdı.
@@ -73,7 +74,6 @@ import { useOneCikar } from './OneCikarma';
  * NE YOK
  * ------
  *   Yorum              tablo yok
- *   Kalıcı silme       D'de ne RPC'si ne düğmesi var; yol arşivlemek
  *   Paylaş / indir     görsellerin paylaşılabilir bir adresi yok; dosya
  *                      yalnız bu sekmenin belleğinde (bkz.
  *                      `useGorselAdresleri`). "İndir" düğmesi kitle
@@ -99,6 +99,11 @@ export const DUGME = `inline-flex min-h-11 min-w-11 cursor-pointer items-center 
   `RENK_PRIMARY` belirteçlerinden geliyor, yeni bir renk üretilmedi.
 */
 const ETKILESIM_TABANI = `inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-bold disabled:cursor-default disabled:opacity-40 ${RENK_GECISI} ${ODAK_HALKASI}`;
+
+/* Sahibin satırı: düğmeler satırı paylaşıyor; sıkı boşluk "Öne çıkarmayı kaldır" da tek satırda kalsın diye. */
+const SAHIP_TABANI = `inline-flex min-h-11 flex-auto cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-gray-200 bg-white px-2 text-[13px] font-bold ${RENK_GECISI} ${ODAK_HALKASI}`;
+const SAHIP_DUGMESI = `${SAHIP_TABANI} text-gray-800 hover:bg-gray-50`;
+export const SIL_DUGMESI = `${SAHIP_TABANI} text-rose-700 hover:bg-rose-50`;
 
 /*
   SERİ OKLARI GÖRSELİN ÜSTÜNDE
@@ -203,6 +208,8 @@ interface GovdeProps {
    * bloğu düşürüp kalıyor.
    */
   onArsivlendi: (paylasimId: string) => void;
+  /** Sunucu paylaşımı SİLDİKTEN sonra; kap `onArsivlendi` gibi davranıyor. */
+  onSilindi: (paylasimId: string) => void;
   /** Yalnız sahibin kendi profil listesinde; arşiv ve kayıt listelerinde verilmiyor. */
   oneCikarma?: OneCikarmaEylemi;
   /** Yalnız sahibinde: eski "bağlantılarım" paylaşımını alanındakilere de aç. */
@@ -215,6 +222,7 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
   yerlesim,
   aktif,
   onArsivlendi,
+  onSilindi,
   oneCikarma,
   onAlanaAc,
 }) => {
@@ -228,6 +236,7 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
   const [arsivAsamasi, setArsivAsamasi] = React.useState<
     'kapali' | 'soruluyor' | 'gonderiliyor'
   >('kapali');
+  const [silAcik, setSilAcik] = React.useState(false);
   const [arsivHatasi, setArsivHatasi] = React.useState<string | null>(null);
 
   /*
@@ -729,31 +738,15 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
         */}
         <div className={`min-w-0 space-y-2 border-t border-gray-100 px-3 py-2 ${diyalog ? '' : 'order-1'}`}>
           {/*
-            TEK EYLEM SATIRI: SOLDA BEĞEN/KAYDET, SAĞ UÇTA ARŞİVLE
+            BEĞEN/KAYDET ÜSTTE, SAHİBİN DÜĞMELERİ KENDİ SATIRINDA
 
-            Arşivle bir süre açıklamanın altında kendi şeridindeydi;
-            telefon ekran görüntüsüyle bildirildi: kullanıcı onu
-            Instagram'daki sağ uç yer imi gibi, beğen/kaydet satırının
-            SAĞINDA bekliyor. Sağa itme `ml-auto` ile; satır `flex-wrap`
-            kalıyor ki dört haneli bir beğeni sayısı gelirse Arşivle
-            kırpılmak yerine alt satıra, yine sağa insin.
+            Arşivle bir süre bu satırın sağ ucundaydı; "Sil" eklenince
+            beşinci düğme satırı kırıyordu ve "Öne çıkar" zaten tek başına
+            alta düşüyordu (29 Aralık 2026). Sahibin üç eylemi artık bir
+            arada ve satırı dolduruyor.
 
-            SIĞIYOR, KISALTILMADI — sınıf değerlerinden hesap: düğme
-            genişliği = 24 (px-3) + 2 (kenar) + 16 (ikon) + 6 (gap-1.5) +
-            metin; text-sm kalın Inter'de ortalama ~8,4 px/harf ile Beğen
-            ≈ 90, Kaydet ≈ 98, Arşivle ≈ 107 px. İki `gap-2` ile 311 px;
-            "99 beğeni" sayısı ve aralığı eklenince ≈ 380 px. Kap 390 px
-            ekranda 366 px, diyalog panelinde (26rem, px-3) 392 px:
-            sayısız hâlde ikisine de sığıyor, sayı gelince 390 px'te
-            `flex-wrap` devreye giriyor. Bu yüzden `sr-only` kısaltma yok:
-            ikonun tek başına bilgi taşımaması kuralı bozulmuyor.
-
-            Arşivle etkileşim durumundan BAĞIMSIZ: beğeni sorgusu hata
-            verdiğinde ya da yüklenirken de duruyor. Eskiden de öyleydi
-            (ayrı şeritteydi); satıra taşınmak sahibin arşivleme
-            yolunu ağ durumuna bağlamamalı. Skelet ve hata cümlesi
-            satırın sol yarısında, Arşivle sağ uçta; yükseklik üç
-            durumda da 44 px, akış zıplamıyor.
+            Satır yüksekliği üç durumda da 44 px: beğeni durumu gelince
+            akış zıplamıyor.
           */}
           <div className="flex flex-wrap items-center gap-2">
             {etkilesimDurumu === 'yukleniyor' && (
@@ -821,44 +814,42 @@ export const PaylasimGovdesi: React.FC<GovdeProps> = ({
                 )}
               </>
             )}
-
-            {/*
-              ARŞİVLEME SAHİBE ÖZEL VE İKİ ADIMLI
-
-              Tek dokunuşla arşivlemek geri dönüşü olmayan bir kaza olurdu:
-              arşivden çıkarma akışı D'de YOK, yani arşivlenen paylaşım
-              arayüzden geri getirilemiyor. İkinci adım bunu bir karara
-              çeviriyor. Cümle de bunu söylüyor — "sonra geri alırsın" gibi
-              bir vaat verilmiyor. Soru açıkken düğme satırdan kalkıyor ve
-              soru aşağıdaki blokta; aynı anda hem "Arşivle" hem "Evet,
-              arşivle" görünseydi ikisi de aynı işi yapan iki düğme olurdu.
-
-              Sahip dalı: ziyaretçide DOM'a hiç girmiyor, CSS ile gizlenmiyor.
-              KALICI SİLME DÜĞMESİ YOK: sunucuda da yalnız taslak silinebiliyor.
-            */}
-            {sahibiMi && arsivAsamasi === 'kapali' && (
-              <button
-                type="button"
-                onClick={() => setArsivAsamasi('soruluyor')}
-                className={`${DUGME} ml-auto`}
-              >
-                <Archive aria-hidden className="h-4 w-4" />
-                Arşivle
-              </button>
-            )}
           </div>
 
-          {sahibiMi && onAlanaAc && paylasim.kitle === 'baglantilarim' && (
-            <AlanaAc onAc={() => onAlanaAc(paylasim.id)} />
+          {/*
+            SAHİBE ÖZEL; ziyaretçide DOM'a hiç girmiyor, CSS ile gizlenmiyor.
+            Beğeni durumundan bağımsız: o sorgu hata verince de duruyor.
+
+            Arşivleme ve silme iki adımlı: bu ekrandan ikisinin de dönüşü
+            yok. Arşiv sorusu açıkken satır kalkıyor; "Arşivle" ile "Evet,
+            arşivle" yan yana aynı işi yapan iki düğme olurdu.
+          */}
+          {sahibiMi && arsivAsamasi === 'kapali' && (
+            <div className="flex flex-wrap gap-2">
+              {oneCikarma && (
+                <button type="button" ref={vitrin.dugmeRef} onClick={() => void vitrin.cevir()} className={SAHIP_DUGMESI}>
+                  <Pin aria-hidden className="h-4 w-4 shrink-0" />
+                  {vitrin.etiket}
+                </button>
+              )}
+              <button type="button" onClick={() => setArsivAsamasi('soruluyor')} className={SAHIP_DUGMESI}>
+                <Archive aria-hidden className="h-4 w-4 shrink-0" />
+                Arşivle
+              </button>
+              <button type="button" onClick={() => setSilAcik(true)} className={SIL_DUGMESI}>
+                <Trash2 aria-hidden className="h-4 w-4 shrink-0" />
+                Sil
+              </button>
+            </div>
+          )}
+          {sahibiMi && silAcik && (
+            <PaylasimSilOnayi postId={paylasim.id} onSilindi={onSilindi} onKapat={() => setSilAcik(false)} />
           )}
 
-          {/* Kendi satırında: "Öne çıkarmayı kaldır" yukarıdaki satıra sığmayıp Arşivle'yi kırardı. */}
-          {sahibiMi && oneCikarma && (
-            <button type="button" ref={vitrin.dugmeRef} onClick={() => void vitrin.cevir()} className={DUGME}>
-              <Pin aria-hidden className="h-4 w-4" />
-              {vitrin.etiket}
-            </button>
+          {sahibiMi && onAlanaAc && paylasim.kitle === 'baglantilarim' && (
+            <AlanaAc onAc={() => onAlanaAc(paylasim.id)} fotografli={paylasim.gorselSayisi > 0} />
           )}
+
           {sahibiMi && vitrin.hata && (
             <p role="alert" className="text-[13px] font-semibold leading-relaxed text-rose-700">
               {vitrin.hata}

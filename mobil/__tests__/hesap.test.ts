@@ -69,7 +69,7 @@ test('kayıt: meta veri web\'le birebir (KVKK damgası dahil), rol student', asy
   expect(signUp).toHaveBeenCalledWith({
     email: 'ada@test.local',
     password: 'gizli123',
-    options: { data: { full_name: 'Ada Yılmaz', role: 'student', kvkk_consent: true, kvkk_consent_version: '2026-11-v3', marketing_consent: false } },
+    options: { data: { full_name: 'Ada Yılmaz', role: 'student', kvkk_consent: true, kvkk_consent_version: '2026-12-v4', marketing_consent: false } },
   });
   expect(sonuc).toEqual({ dogrulamaGerekli: true, mevcutHesapMesaji: null });
 });

@@ -134,6 +134,7 @@ export interface AciklamaAlaniProps {
   yardim?: string;
   /** "(isteğe bağlı)" yazılmıyor. */
   zorunlu?: boolean;
+  yerTutucu?: string;
 }
 
 /**
@@ -153,6 +154,7 @@ export const AciklamaAlani: React.FC<AciklamaAlaniProps> = ({
   enFazla,
   yardim,
   zorunlu = false,
+  yerTutucu,
 }) => {
   const sayacKimlik = `${kimlik}-sayac`;
   const yardimKimlik = `${kimlik}-yardim`;
@@ -167,10 +169,11 @@ export const AciklamaAlani: React.FC<AciklamaAlaniProps> = ({
         id={kimlik}
         rows={3}
         value={deger}
+        placeholder={yerTutucu}
         maxLength={enFazla}
         aria-describedby={[sayacKimlik, yardim ? yardimKimlik : null].filter(Boolean).join(' ')}
         onChange={(olay) => onDegis(olay.target.value)}
-        className={`w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm leading-relaxed text-gray-900 placeholder:text-gray-400 ${RENK_GECISI} ${ODAK_HALKASI}`}
+        className={`w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm leading-relaxed text-gray-900 placeholder:text-gray-500 ${RENK_GECISI} ${ODAK_HALKASI}`}
       />
       {yardim && (
         <p id={yardimKimlik} className="text-xs text-gray-600">

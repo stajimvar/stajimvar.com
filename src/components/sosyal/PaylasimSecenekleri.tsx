@@ -1,18 +1,20 @@
 import React from 'react';
 import { MoreHorizontal, Pin } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
+import { SilMenuSatiri } from './PaylasimSil';
 
 /**
  * KENDİ PAYLAŞIMININ ⋯ MENÜSÜ — telefonda "Öne çıkar" burada (29 Aralık
  * 2026, kullanıcı onaylı görsel): kart başlığındaki yazılı düğme ada yer
- * bırakmıyordu. Geniş ekranda düğme kartta kalıyor.
+ * bırakmıyordu. Geniş ekranda o düğme kartta kalıyor, menüde yalnız "Sil" var.
  */
 export const PaylasimSecenekleri: React.FC<{
-  etiket: string;
+  /** Verilmezse "Öne çıkar" satırı yok. */
+  oneCikar?: { etiket: string; onSec: () => void };
   /** Öne çıkarınca kart yer değiştiriyor; odak bu düğmeye dönüyor (`useOneCikar`). */
   dugmeRef: React.RefObject<HTMLButtonElement | null>;
-  onSec: () => void;
-}> = ({ etiket, dugmeRef, onSec }) => {
+  onSil: () => void;
+}> = ({ oneCikar, dugmeRef, onSil }) => {
   const [acik, setAcik] = React.useState(false);
   const kap = React.useRef<HTMLDivElement>(null);
 
@@ -56,20 +58,28 @@ export const PaylasimSecenekleri: React.FC<{
       </button>
       {acik && (
         <div role="menu" className="absolute right-0 top-12 z-20 w-56 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
-          <button
+          {oneCikar && <button
             type="button"
             role="menuitem"
             autoFocus
             onClick={() => {
               setAcik(false);
               dugmeRef.current?.focus();
-              onSec();
+              oneCikar.onSec();
             }}
             className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold text-gray-800 hover:bg-gray-100 ${ODAK_HALKASI}`}
           >
             <Pin aria-hidden className="h-4 w-4 text-gray-600" />
-            {etiket}
-          </button>
+            {oneCikar.etiket}
+          </button>}
+          <SilMenuSatiri
+            autoFocus={!oneCikar}
+            onSec={() => {
+              setAcik(false);
+              dugmeRef.current?.focus();
+              onSil();
+            }}
+          />
         </div>
       )}
     </div>
