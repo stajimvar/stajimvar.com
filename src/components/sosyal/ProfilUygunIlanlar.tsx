@@ -26,7 +26,9 @@ export const ProfilUygunIlanlar: React.FC<{
   ogrenci: StudentProfile;
   ilanlar: InternshipListing[] | undefined;
   onNavigate: (yol: string) => void;
-}> = ({ ogrenci, ilanlar, onNavigate }) => {
+  /** Telefonda "Tümünü gör" başlığın sağında: alttaki satır sayfayı bir boy uzatıyordu. */
+  ustteTumu?: boolean;
+}> = ({ ogrenci, ilanlar, onNavigate, ustteTumu = false }) => {
   const secilenler = React.useMemo(() => {
     const olc = uygunlukOlcer(ogrenci);
     const secim = ilanlar && olc ? seninIcinSec(ilanlar, ogrenci, { adet: ADET }) : null;
@@ -39,38 +41,50 @@ export const ProfilUygunIlanlar: React.FC<{
     olay.preventDefault();
     onNavigate(yol);
   };
+  const tumu = (
+    <a
+      href={HEDEF}
+      onClick={git(HEDEF)}
+      className={`${ustteTumu ? '' : 'mt-1 '}inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}
+    >
+      Tümünü gör <ChevronRight aria-hidden className="h-4 w-4" />
+    </a>
+  );
   return (
     <section aria-labelledby="profil-uygun-ilanlar" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-      <h2 id="profil-uygun-ilanlar" className="text-lg font-extrabold text-gray-900">Sana uygun ilanlar</h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <h2 id="profil-uygun-ilanlar" className="text-lg font-extrabold text-gray-900">Sana uygun ilanlar</h2>
+        {ustteTumu && tumu}
+      </div>
       <ul className="mt-2 divide-y divide-gray-100">
         {secilenler.map((ilan) => {
           const yol = `/ilan/${listingSlug(ilan)}`;
           const son = sonBasvuruDurumu(ilan.applicationDeadline);
           return (
             <li key={ilan.id}>
-              <a href={yol} onClick={git(yol)} className={`group flex items-start gap-3 rounded-lg py-3 ${ODAK_HALKASI}`}>
+              <a href={yol} onClick={git(yol)} className={`group flex gap-3 rounded-lg py-3 ${ustteTumu ? 'items-center' : 'items-start'} ${ODAK_HALKASI}`}>
                 <CompanyLogo name={ilan.companyName} logoUrl={ilan.companyLogo} className="h-12 w-12 shrink-0 rounded-xl p-1 text-sm" />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-sm font-bold leading-snug text-gray-900 group-hover:text-blue-700">{ilan.title}</span>
                   <span className="mt-0.5 block truncate text-[13px] text-gray-600">{ilan.companyName}</span>
-                  {son?.kalanMetni && (
+                  {!ustteTumu && son?.kalanMetni && (
                     <span className={`mt-0.5 block text-[13px] font-bold ${son.yakin ? 'text-rose-700' : 'text-blue-700'}`}>
                       {son.kalanMetni}
                     </span>
                   )}
                 </span>
+                {ustteTumu &&
+                  (son?.kalanMetni ? (
+                    <span className={`shrink-0 text-[13px] font-bold ${son.yakin ? 'text-rose-700' : 'text-blue-700'}`}>{son.kalanMetni}</span>
+                  ) : (
+                    <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-gray-400" />
+                  ))}
               </a>
             </li>
           );
         })}
       </ul>
-      <a
-        href={HEDEF}
-        onClick={git(HEDEF)}
-        className={`mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}
-      >
-        Tümünü gör <ChevronRight aria-hidden className="h-4 w-4" />
-      </a>
+      {!ustteTumu && tumu}
     </section>
   );
 };

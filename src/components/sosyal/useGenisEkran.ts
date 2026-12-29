@@ -8,6 +8,9 @@ import React from 'react';
  */
 export const LG_SORGUSU = '(min-width: 1024px)';
 
+/** Tailwind `sm` kırılımı; altı telefon. */
+export const SM_SORGUSU = '(min-width: 640px)';
+
 /** Tailwind `xl` kırılımı — profil sayfasının yan sütunu (`ProfilSayfaDuzeni`). */
 export const XL_SORGUSU = '(min-width: 1280px)';
 

@@ -6,7 +6,11 @@ import type { InternshipListing, StudentProfile } from '../../types';
 import { ZiyaretciYanSutun } from './ZiyaretciYanSutun';
 import { oturumIziVar } from '../../lib/ertelenen-istemci.mjs';
 import { Image as ImageIcon, Info, SquarePen } from 'lucide-react';
-import { ProfilHakkindaIcerigi } from './ProfilYanParcalari';
+import { ProfilHakkindaIcerigi, ProfilSayfaSonu } from './ProfilYanParcalari';
+import { adYazimi } from '../../lib/ad';
+import { SM_SORGUSU, useGenisEkran } from './useGenisEkran';
+import { ProfilYapiskanCubuk } from './ProfilYapiskanCubuk';
+import { TamEkranKatman } from './TamEkranKatman';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
 import { ProfilPaylasimListesi } from './ProfilPaylasimListesi';
 import React from 'react';
@@ -338,6 +342,8 @@ export interface PortfolyoSatiri {
   onYeteneklerKaydet: (yetenekler: string[]) => Promise<void>;
   sayaclar: SosyalSayaclar | null;
   sayacDurumu: 'yukleniyor' | 'hazir' | 'hata';
+  /** Kapak yükleme ekranını açar; telefon başlığındaki düğme (29 Aralık 2026). */
+  onKapakDegistir: () => void;
   /** Yalnız iki sunucu önkoşulu sağlanınca var; yoksa kart düğme çizmiyor. */
   onPaylasimOlustur?: () => void;
   /**
@@ -596,6 +602,11 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const [paylasimlar, setPaylasimlar] = React.useState<SosyalPaylasim[]>([]);
   const [profilSekmesi, setProfilSekmesi] = React.useState<'liste' | 'medya' | 'hakkinda'>('liste');
   const hakkindaIcerigi = React.useContext(ProfilHakkindaIcerigi);
+  const sayfaSonu = React.useContext(ProfilSayfaSonu);
+  const telefonda = !useGenisEkran(SM_SORGUSU);
+  const sekmeCapasi = React.useRef<HTMLDivElement>(null);
+  /* Yükleme sürerken tam ekran katman kapanmıyor. */
+  const [besteciMesgul, setBesteciMesgul] = React.useState(false);
   const [paylasimDurumu, setPaylasimDurumu] = React.useState<Durum>('yukleniyor');
   /* Liste kimin: profil değişince ilk karede önceki kişinin boş listesi "paylaşımı yok" sayılmasın. */
   const [paylasimSahibi, setPaylasimSahibi] = React.useState<string | null>(null);
@@ -1240,6 +1251,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   const sabitEylemler = React.useMemo(
     () => ({
       paylasimOlustur: () => setGorunum('paylasimOlustur'),
+      kapakDegistir: () => setGorunum('kapak'),
       profilBaglantisiPaylas: () => {
         void guncel.current.paylas();
       },
@@ -1295,6 +1307,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       onYeteneklerKaydet: sabitEylemler.yetenekleriKaydet,
       sayaclar,
       sayacDurumu,
+      onKapakDegistir: sabitEylemler.kapakDegistir,
       onPaylasimOlustur: yayindaMi && alaniVarMi ? sabitEylemler.paylasimOlustur : undefined,
       onNavigate: sabitEylemler.navigate,
       menu: {
@@ -1405,6 +1418,16 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     ÜSTÜNE açıldığı için satırı alıyor: oradan dönülecek yer sayfa
     değil, bir üstteki form.
   */
+  const kapakKaydedildi = (yeniYol: string) => {
+    /* Yerel satır ancak sunucu `kapak_path`i yazdıktan sonra. */
+    setProfil((onceki) => (onceki ? { ...onceki, kapakFotografiYolu: yeniYol } : onceki));
+    /* Eski kaldırma hatası artık başka bir kapağı anlatırdı; siliniyor. */
+    setKapakKaldirmaDurumu('bekliyor');
+    setGorunum('profil');
+    setKapakBildirimi('Kapak fotoğrafın güncellendi.');
+    window.setTimeout(() => setKapakBildirimi(null), 2500);
+  };
+
   const kabuk = (icerik: React.ReactNode, onBack?: () => void) =>
     gomulu ? (
       /*
@@ -1901,15 +1924,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           ad={profil!.gorunenAd ?? `@${profil!.kullaniciAdi}`}
           mevcutYol={profil!.kapakFotografiYolu}
           onVazgec={() => setGorunum('profil')}
-          onKaydedildi={(yeniYol) => {
-            /* Yerel satır ancak sunucu `kapak_path`i yazdıktan sonra. */
-            setProfil((onceki) => (onceki ? { ...onceki, kapakFotografiYolu: yeniYol } : onceki));
-            /* Eski kaldırma hatası artık başka bir kapağı anlatırdı; siliniyor. */
-            setKapakKaldirmaDurumu('bekliyor');
-            setGorunum('profil');
-            setKapakBildirimi('Kapak fotoğrafın güncellendi.');
-            window.setTimeout(() => setKapakBildirimi(null), 2500);
-          }}
+          onKaydedildi={kapakKaydedildi}
         />,
         () => setGorunum('profil'),
       );
@@ -2161,9 +2176,9 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     girmiyor. Görünürlüğü bir bayrakla gizlemek yetmezdi — gizlenmiş bir
     ekran klavyeyle ve adres durumuyla bulunur.
   */
-  if (gorunum === 'paylasimOlustur') {
-    return kabuk(
+  const paylasimEkrani = (
       <PaylasimOlustur
+          onMesgulDegisti={setBesteciMesgul}
           onVazgec={() => setGorunum('profil')}
           onTamamlandi={() => {
             /*
@@ -2183,9 +2198,10 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
             setBildirim('Paylaşımın eklendi.');
             window.setTimeout(() => setBildirim(null), 2500);
           }}
-      />,
-      () => setGorunum('profil'),
-    );
+      />
+  );
+  if (gorunum === 'paylasimOlustur' && !telefonda) {
+    return kabuk(paylasimEkrani, () => setGorunum('profil'));
   }
 
   /*
@@ -2259,6 +2275,49 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       className="h-11 w-11 shrink-0 rounded-full text-sm"
     />
   );
+  /*
+    Yapışkan çubuktan sekme değişince içerik çubuğun hemen altından başlıyor.
+    Yukarı kayınca site başlığı da geri geliyor; hesap onun boyunu katıyor.
+  */
+  const sekmeSec = (id: 'liste' | 'medya' | 'hakkinda') => {
+    setProfilSekmesi(id);
+    const kok = document.documentElement;
+    if (!telefonda || !kok.style.getPropertyValue('--site-basligi')) return;
+    window.requestAnimationFrame(() => {
+      const capa = sekmeCapasi.current?.getBoundingClientRect();
+      const cubuk = document.querySelector('[data-profil-cubugu] [role="tablist"]')?.parentElement?.offsetTop ?? 0;
+      const baslik = parseFloat(kok.style.getPropertyValue('--site-basligi-boyu')) || 0;
+      if (capa) window.scrollTo(0, window.scrollY + capa.top - cubuk - baslik + 1);
+    });
+  };
+  const sekmeler = (
+    <div role="tablist" aria-label="Profil içerikleri" className="flex">
+      {(
+        [
+          { id: 'liste', etiket: 'Paylaşımlar', ikon: SquarePen },
+          { id: 'medya', etiket: 'Medya', ikon: ImageIcon },
+          ...(hakkindaIcerigi ? [{ id: 'hakkinda', etiket: 'Hakkında', ikon: Info }] : []),
+        ] as const
+      ).map((t) => {
+        const secili = profilSekmesi === t.id;
+        const TIkon = t.ikon;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={secili}
+            onClick={() => sekmeSec(t.id as 'liste' | 'medya' | 'hakkinda')}
+            className={`-mb-px inline-flex min-h-12 max-lg:min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
+              t.id === 'hakkinda' ? 'xl:hidden' : ''
+            } ${secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
+          >
+            <TIkon aria-hidden className="h-5 w-5" /> {t.etiket}
+          </button>
+        );
+      })}
+    </div>
+  );
   return kabuk(
     <section aria-labelledby="portfolyo-basligi" className="min-w-0 space-y-4 px-4 pt-1 sm:px-0 sm:pt-0 max-lg:space-y-2.5">
       {/*
@@ -2285,32 +2344,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         içinde). Kaydedilenler soldaki profil menüsünde.
       */}
       <h2 id="portfolyo-basligi" className="sr-only">Paylaşımlar</h2>
-      <div role="tablist" aria-label="Profil içerikleri" className="flex border-b border-gray-200">
-        {(
-          [
-            { id: 'liste', etiket: 'Paylaşımlar', ikon: SquarePen },
-            { id: 'medya', etiket: 'Medya', ikon: ImageIcon },
-            ...(hakkindaIcerigi ? [{ id: 'hakkinda', etiket: 'Hakkında', ikon: Info }] : []),
-          ] as const
-        ).map((t) => {
-          const secili = profilSekmesi === t.id;
-          const TIkon = t.ikon;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={secili}
-              onClick={() => setProfilSekmesi(t.id as 'liste' | 'medya' | 'hakkinda')}
-              className={`-mb-px inline-flex min-h-12 max-lg:min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 border-b-2 text-[15px] font-bold transition-colors ${
-                t.id === 'hakkinda' ? 'xl:hidden' : ''
-              } ${secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
-            >
-              <TIkon aria-hidden className="h-5 w-5" /> {t.etiket}
-            </button>
-          );
-        })}
-      </div>
+      <div ref={sekmeCapasi} className="border-b border-gray-200">{sekmeler}</div>
       {profilSekmesi === 'hakkinda' && <div className="space-y-4 xl:hidden">{hakkindaIcerigi}</div>}
       {/*
         TELEFONDA TOPLULUK'TAKİ SIKI KUTU (23 Aralık 2026, kullanıcı isteği):
@@ -2373,6 +2407,13 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
         </p>
       )}
 
+      {/* Kapak telefonda bu ekrandan da değişiyor; düzenleme ekranı kendi satırında yazıyor. */}
+      {kapakBildirimi && (
+        <p role="status" className="text-sm font-semibold text-gray-700">
+          {kapakBildirimi}
+        </p>
+      )}
+
       {profilSekmesi === 'liste' && profil && paylasimDurumu === 'hazir' && (
         <div className="-mx-4 sm:mx-0">
           <ProfilPaylasimListesi
@@ -2400,6 +2441,41 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           kullaniciAdi={profil?.kullaniciAdi ?? null}
         />
       </div>
+      {/* Paylaşımlar okunduktan sonra: önce çizilseydi liste gelince aşağı kayardı. */}
+      {sayfaSonu && paylasimDurumu !== 'yukleniyor' && (
+        <div className="-mx-4 -mt-2.5 space-y-2.5 bg-gray-50 px-2.5 py-2.5 [&_.text-xs]:text-[13px]">{sayfaSonu}</div>
+      )}
+      {telefonda && (
+        <ProfilYapiskanCubuk
+          ad={adYazimi(profil?.gorunenAd ?? '') || `@${profil?.kullaniciAdi ?? ''}`}
+          avatar={
+            <ProfilFotografi
+              ad={profil?.gorunenAd ?? profil?.kullaniciAdi ?? 'Sen'}
+              yol={profil?.avatarYolu ?? null}
+              className="h-9 w-9 shrink-0 rounded-full text-xs"
+            />
+          }
+          sekmeler={sekmeler}
+          capa={sekmeCapasi}
+          onPaylas={sabitEylemler.paylasimOlustur}
+        />
+      )}
+      {telefonda && gorunum === 'kapak' && (
+        <TamEkranKatman ad="Kapak fotoğrafı" onKapat={() => setGorunum('profil')}>
+          <KapakFotografiYukleme
+            kullaniciId={kullaniciId}
+            ad={profil!.gorunenAd ?? `@${profil!.kullaniciAdi}`}
+            mevcutYol={profil!.kapakFotografiYolu}
+            onVazgec={() => setGorunum('profil')}
+            onKaydedildi={kapakKaydedildi}
+          />
+        </TamEkranKatman>
+      )}
+      {telefonda && gorunum === 'paylasimOlustur' && (
+        <TamEkranKatman ad="Paylaşım oluştur" kilitli={besteciMesgul} onKapat={() => setGorunum('profil')}>
+          {paylasimEkrani}
+        </TamEkranKatman>
+      )}
     </section>,
   );
 };

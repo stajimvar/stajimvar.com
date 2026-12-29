@@ -1,4 +1,5 @@
 import React from 'react';
+import { Briefcase, ChevronDown } from 'lucide-react';
 import {
   arayisiGuncelle,
   arayisiOnayla,
@@ -397,7 +398,13 @@ export const ArayisKartlari: React.FC<{
    * görünür; rızanın özü tek cümle olarak da her zaman yazıyor.
    */
   kompakt?: boolean;
-}> = ({ ogrenciId, isArayan, stajArayan, onDegisti, tercihler, guncellikDamgalari, kompakt = false }) => {
+  /**
+   * TELEFONDA TEK KART (29 Aralık 2026, kullanıcı onaylı görsel): iki anahtar
+   * ve ayrıntılar karta dokununca aynı yerde açılıyor. Rızanın özü kapalıyken
+   * de kartın üstünde yazıyor; yazma yolu aynı.
+   */
+  telefonda?: boolean;
+}> = ({ ogrenciId, isArayan, stajArayan, onDegisti, tercihler, guncellikDamgalari, kompakt = false, telefonda = false }) => {
   const [ayrintiAcik, setAyrintiAcik] = React.useState(false);
   const genisEkran = useGenisEkran();
   const [bekliyor, setBekliyor] = React.useState<'is' | 'staj' | null>(null);
@@ -495,18 +502,57 @@ export const ArayisKartlari: React.FC<{
         {ayrintiAcik ? 'Tercihleri gizle' : 'Tercihler ve gizlilik'}
       </button>
     );
-    return (
-      <section aria-label="Arayış durumu" className="space-y-2">
+    const anahtarlar = (
         <div className="grid grid-cols-2 gap-2 sm:max-w-md lg:flex lg:max-w-none lg:flex-wrap lg:items-center">
           <KucukAnahtar acik={stajArayan} bekliyor={bekliyor === 'staj'} etiket="Staj arıyorum" degistir={() => void degistir('staj')} />
           <KucukAnahtar acik={isArayan} bekliyor={bekliyor === 'is'} etiket="İş arıyorum" degistir={() => void degistir('is')} />
           {genisEkran && ayrintiDugmesi}
         </div>
+    );
+    const telefonKarti = (
+      <>
+        <button
+          type="button"
+          onClick={() => setAyrintiAcik((a) => !a)}
+          aria-expanded={ayrintiAcik}
+          aria-controls="arayis-ayrintisi"
+          className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+            acikVar ? 'border-emerald-200 bg-emerald-50' : 'border-gray-200 bg-gray-50'
+          }`}
+        >
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white">
+            <Briefcase aria-hidden className={`h-5 w-5 ${acikVar ? 'text-emerald-700' : 'text-gray-600'}`} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-extrabold leading-tight text-gray-900">
+              {stajArayan && isArayan
+                ? 'Staj ve iş arıyorsun'
+                : stajArayan
+                  ? 'Staj arıyorsun'
+                  : isArayan
+                    ? 'İş arıyorsun'
+                    : 'Staj ya da iş arıyor musun?'}
+            </span>
+            {/* Rızanın özü; tamamı kartın altında açılıyor. */}
+            <span className={`mt-1 block text-[13px] leading-snug ${acikVar ? 'text-emerald-900' : 'text-gray-700'}`}>
+              {acikVar ? 'Yalnız' : 'Şirketler şu an seni listede görmüyor. Açarsan yalnız'} StajımVar’ın doğruladığı şirketler seni ilgili listede görür ve sana mesaj atabilir.
+            </span>
+          </span>
+          <ChevronDown aria-hidden className={`h-5 w-5 shrink-0 text-gray-600 transition-transform motion-reduce:transition-none ${ayrintiAcik ? 'rotate-180' : '-rotate-90'}`} />
+        </button>
+        {ayrintiAcik && anahtarlar}
+      </>
+    );
+    return (
+      <section aria-label="Arayış durumu" className={`space-y-2${telefonda ? ' [&_.text-xs]:text-[13px]' : ''}`}>
+        {telefonda ? telefonKarti : anahtarlar}
         {/* Rızanın özü her zaman görünür; tamamı "Tercihler ve gizlilik" altında. */}
+        {!telefonda && (
         <p className="text-xs leading-relaxed text-gray-500">
           {acikVar ? 'Açık: ' : 'Açarsan '}yalnız StajımVar’ın doğruladığı şirketler seni ilgili listede görür ve sana mesaj atabilir.
           {!genisEkran && <> {ayrintiDugmesi}</>}
         </p>
+        )}
         {stajArayan && stajG.durum === 'soru' && (
           <GuncellikSeridi baslik="Hâlâ staj arıyor musun?" sonGun={stajG.sonGun} bekliyor={onayBekliyor === 'staj'} onayla={() => void onayla('staj')} />
         )}
@@ -519,7 +565,8 @@ export const ArayisKartlari: React.FC<{
           <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{hata}</p>
         )}
         {ayrintiAcik && (
-          <div className="space-y-2 pt-1">
+          <div id="arayis-ayrintisi" className="space-y-2 pt-1">
+            {telefonda && <h2 className="text-sm font-bold text-gray-900">Tercihler ve gizlilik</h2>}
             {stajArayan && <TercihFormu tur="staj" ilk={kayitli} kaydet={tercihKaydet} />}
             {isArayan && <TercihFormu tur="is" ilk={kayitli} kaydet={tercihKaydet} />}
             <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm leading-5 text-gray-700">

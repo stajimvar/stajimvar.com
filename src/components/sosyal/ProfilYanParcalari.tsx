@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Bookmark,
+  CalendarDays,
   CheckCircle2,
   ChevronRight,
   Crown,
@@ -42,6 +43,9 @@ const KART = 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm';
  * portfolyo paneli onları bu bağlamdan okuyor.
  */
 export const ProfilHakkindaIcerigi = React.createContext<React.ReactNode>(null);
+
+/** Telefonda son paylaşımın altındaki kutular (uygun ilanlar, kulüpler); aynı yoldan geliyor. */
+export const ProfilSayfaSonu = React.createContext<React.ReactNode>(null);
 
 function git(onNavigate: (yol: string) => void, yol: string) {
   return (olay: React.MouseEvent<HTMLAnchorElement>) => {
@@ -139,14 +143,17 @@ export const ProfilHakkinda: React.FC<{
   ekSatirlar?: string[];
   /** Satır yokken yazılan cümle; şehir orta sütundaysa yalnız bağlantıdan söz ediyor. */
   bosMetin?: string;
+  /** "Aralık 2026'da katıldı"; telefonda başlıktan buraya indi. */
+  katilma?: string | null;
   /** Kutunun altındaki yetenek bölümü (`ProfilYetenekleri`); boşsa bölüm hiç yok. */
   yetenekBolumu?: React.ReactNode;
-}> = ({ sehir, linkedin, portfolyo, onDuzenle, yetenekBolumu, ekSatirlar = [], bosMetin = 'Şehir ve bağlantı eklemedin.' }) => {
+}> = ({ sehir, linkedin, portfolyo, onDuzenle, yetenekBolumu, ekSatirlar = [], katilma = null, bosMetin = 'Şehir ve bağlantı eklemedin.' }) => {
   const baglanti = (adres: string) => adres.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
   const satirlar = [
     sehir ? { ikon: MapPin, metin: sehir, href: null as string | null } : null,
     linkedin ? { ikon: Link2, metin: baglanti(linkedin), href: linkedin } : null,
     portfolyo ? { ikon: Link2, metin: baglanti(portfolyo), href: portfolyo } : null,
+    katilma ? { ikon: CalendarDays, metin: katilma, href: null as string | null } : null,
     ...ekSatirlar.map((m) => ({ ikon: Users, metin: m, href: null as string | null })),
   ].filter(Boolean) as { ikon: typeof MapPin; metin: string; href: string | null }[];
   return (
@@ -201,25 +208,32 @@ export const ProfilKulupleri: React.FC<{
   /** Başkasının profilinde "Ortak kulüpler": üyelik yalnız aynı kulübün üyesine okunuyor. */
   baslik?: string;
   bosMetin?: string;
-}> = ({ kulupler, kurucuAdlari, onNavigate, baslik = 'Kulüpler', bosMetin = 'Henüz bir kulübe katılmadın.' }) => {
+  /** Telefonda sayfa sonunda en çok bu kadar kulüp; gerisi "Tümünü gör"de. */
+  enCok?: number;
+}> = ({ kulupler, kurucuAdlari, onNavigate, enCok, baslik = 'Kulüpler', bosMetin = 'Henüz bir kulübe katılmadın.' }) => {
   if (kulupler === null) return null;
   const uyesi = kulupler.filter((k) => k.uyeMiyim);
   return (
     <section aria-labelledby="profil-kulupler" className={KART}>
       <div className="flex items-center justify-between gap-2">
         <h2 id="profil-kulupler" className="text-lg font-extrabold text-gray-900">{baslik}</h2>
-        <a href="/topluluklar" onClick={git(onNavigate, '/topluluklar')} className={`inline-flex min-h-9 items-center gap-1 text-sm font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}>
-          Tümünü Gör <ChevronRight aria-hidden className="h-4 w-4" />
+        <a href="/topluluklar" onClick={git(onNavigate, '/topluluklar')} className={`inline-flex min-h-9 items-center gap-1 text-sm font-bold text-blue-700 hover:underline max-sm:min-h-11 ${ODAK_HALKASI}`}>
+          {enCok ? 'Tümünü gör' : 'Tümünü Gör'} <ChevronRight aria-hidden className="h-4 w-4" />
         </a>
       </div>
       {uyesi.length === 0 ? (
         <p className="mt-2 text-sm text-gray-600">{bosMetin}</p>
       ) : (
         <ul className="mt-3 divide-y divide-gray-100">
-          {uyesi.map((k) => {
+          {uyesi.slice(0, enCok).map((k) => {
             const Ikon = KULUP_IKONLARI[k.slug] ?? Users;
             const yol = `/topluluklar/${k.slug}`;
             const kurucu = kurucuAdlari.includes(k.ad);
+            const kurucuHapi = (
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 ${enCok ? '' : 'mt-0.5'}`}>
+                <Crown aria-hidden className="h-3 w-3" /> Kurucu
+              </span>
+            );
             return (
               <li key={k.sektorId}>
                 <a href={yol} onClick={git(onNavigate, yol)} className={`group flex items-center gap-3 py-3 ${ODAK_HALKASI}`}>
@@ -233,13 +247,12 @@ export const ProfilKulupleri: React.FC<{
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold text-gray-900 group-hover:text-blue-700">{k.ad}</span>
                     {kurucu ? (
-                      <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
-                        <Crown aria-hidden className="h-3 w-3" /> Kurucu
-                      </span>
+                      !enCok && kurucuHapi
                     ) : (
                       <span className="block text-xs text-gray-500">Üye</span>
                     )}
                   </span>
+                  {enCok && kurucu && kurucuHapi}
                   <ChevronRight aria-hidden className="h-4 w-4 text-gray-400" />
                 </a>
               </li>

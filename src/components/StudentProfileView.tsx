@@ -1,4 +1,6 @@
-import { ProfilCvKarti, ProfilHakkinda, ProfilHakkindaIcerigi, ProfilKulupleri, ProfilMenusu } from './sosyal/ProfilYanParcalari';
+import { SM_SORGUSU, useGenisEkran } from './sosyal/useGenisEkran';
+import { katilmaMetni } from '../lib/tarih.mjs';
+import { ProfilCvKarti, ProfilHakkinda, ProfilHakkindaIcerigi, ProfilKulupleri, ProfilMenusu, ProfilSayfaSonu } from './sosyal/ProfilYanParcalari';
 import { sosyalTopluluklariGetir, type AlanToplulugu } from '../lib/queries/sosyal';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArayisKartlari } from './ArayisKartlari';
@@ -551,6 +553,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
     yoksa kart satır gelince biçim değiştirirdi.
   */
   const solAcik = useSolSutunAcik();
+  const telefonda = !useGenisEkran(SM_SORGUSU);
   const ucSutun = solAcik && sosyalPortfolyoSatiri !== null;
 
   /*
@@ -611,8 +614,9 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
             <>
               <ProfilHakkinda
                 /* Üç sütunda şehir orta kartta yazıyor; iki kez söylenmiyor. */
-                sehir={ucSutun ? null : student.city || null}
-                bosMetin={ucSutun && student.city ? 'Bağlantı eklemedin.' : undefined}
+                sehir={ucSutun || telefonda ? null : student.city || null}
+                katilma={telefonda ? katilmaMetni(sosyalPortfolyoSatiri.katilmaAni) : null}
+                bosMetin={(ucSutun || telefonda) && student.city ? 'Bağlantı eklemedin.' : undefined}
                 linkedin={student.linkedinUrl || null}
                 portfolyo={student.portfolioUrl || null}
                 onDuzenle={kisiselAc}
@@ -625,11 +629,14 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
                   />
                 }
               />
+              {/* Telefonda kulüpler sayfanın sonunda (`sayfaSonu`); aynı liste iki kez yazılmıyor. */}
+              {!telefonda && (
               <ProfilKulupleri
                 kulupler={kulupler}
                 kurucuAdlari={kurucuRozetleri}
                 onNavigate={sosyalPortfolyoSatiri.onNavigate}
               />
+              )}
               <ProfilCvKarti
                 eksikler={eksikler.map((e) => e.etiket)}
                 onDuzenle={kisiselAc}
@@ -643,6 +650,24 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
                 }
               />
             </>
+  ) : null;
+
+  /*
+    TELEFONDA SAYFA SONU (29 Aralık 2026, kullanıcı onaylı görsel): son
+    paylaşımın altında sayfa boş bitiyordu. İki kutu da geniş ekrandakinin
+    aynısı ve aynı veriyle; yeni istek yok.
+  */
+  const sayfaSonu = telefonda && sosyalPortfolyoSatiri?.profilId ? (
+    <>
+      <ProfilUygunIlanlar ogrenci={student} ilanlar={katalogIlanlari} onNavigate={sosyalPortfolyoSatiri.onNavigate} ustteTumu />
+      <ProfilKulupleri
+        kulupler={kulupler}
+        kurucuAdlari={kurucuRozetleri}
+        onNavigate={sosyalPortfolyoSatiri.onNavigate}
+        baslik="Kulüplerin"
+        enCok={3}
+      />
+    </>
   ) : null;
 
   if (duzenleme) {
@@ -742,7 +767,8 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
       ekranı arasında geçerken düzen kayar. `tests/sosyal-profil-arayuzu`
       bunu dize dize karşılaştırıyor.
     */
-    <div className="w-full pb-16 animate-in fade-in duration-200">
+    /* Telefonda alt bilgi son kutunun hemen altında: `-mb-8` kabuğun `pb-8`ini geri alıyor. */
+    <div className="w-full pb-16 animate-in fade-in duration-200 max-sm:-mb-8 max-sm:pb-0">
       {/*
         X SAYFA DÜZENİ (kullanıcı kararı 24 Eylül 2026: X sayfa düzeni, sol
         menü yok): ana görünüm ortada en çok 600 piksellik bir sütunda,
@@ -764,6 +790,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         ve rehberler profilden kalktı.
       */}
       <ProfilHakkindaIcerigi.Provider value={yanKartlar}>
+      <ProfilSayfaSonu.Provider value={sayfaSonu}>
       <ProfilSayfaDuzeni
         solSutun={
           sosyalPortfolyoSatiri?.profilId ? (
@@ -878,6 +905,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
             arayisAlani={
               <ArayisKartlari
                 kompakt
+                telefonda={telefonda}
                 ogrenciId={student.id}
                 isArayan={arayis.isArayan}
                 stajArayan={arayis.stajArayan}
@@ -901,6 +929,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
                 : undefined
             }
             onKaydedilenlere={onKaydedilenlere}
+            onBaskasiGibi={disaridanAc}
             /* Yönetim paneli ve çıkış "Ayarlar ve hareketler" menüsünde (ProfilBasligi). */
             onYonetim={isAdmin && onOpenAdmin ? onOpenAdmin : undefined}
             onCikis={onLogout}
@@ -1067,6 +1096,7 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         </div>
       </div>
       </ProfilSayfaDuzeni>
+      </ProfilSayfaSonu.Provider>
       </ProfilHakkindaIcerigi.Provider>
     </div>
   );

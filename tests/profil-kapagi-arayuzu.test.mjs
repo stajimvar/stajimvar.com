@@ -329,8 +329,9 @@ test('kapak için dişli menüsünde ya da görüntüleyicide ikinci giriş yok'
   for (const kaynak of [menu, goruntuleyici, gorunum]) {
     assert.doesNotMatch(yorumsuz(kaynak), /setGorunum\('kapak'\)|Kapağı değiştir|Kapak ekle|KapakFotografiYukleme/);
   }
-  /* Tek giriş: düzenleme bloğundaki düğme. */
-  assert.equal((yorumsuz(sayfa).match(/setGorunum\('kapak'\)/g) ?? []).length, 1);
+  /* İki giriş: düzenleme bloğundaki düğme ve telefonda kapağın üstündeki düğme (29 Aralık 2026). */
+  assert.equal((yorumsuz(sayfa).match(/setGorunum\('kapak'\)/g) ?? []).length, 2);
+  assert.match(sayfa, /kapakDegistir: \(\) => setGorunum\('kapak'\)/);
 });
 
 /* ------------------------------------------------------------------ */
