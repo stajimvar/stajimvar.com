@@ -11,7 +11,8 @@ const kartinYeri = (id: string) => document.getElementById(`internship-card-${id
  * sayfaları AYNI kuralı kullanıyor. `idler` ekrandaki sırayla ve `useMemo`lu
  * gelmeli; `acik` yan kutunun çizildiği durum.
  */
-export function useIlanSecimi(idler: readonly string[], acik: boolean) {
+/* `bakilanaYaz`: Fırsatlar (29 Aralık 2026) aynı kancayı kullanıyor; "Baktın" yalnız ilanlarda. */
+export function useIlanSecimi(idler: readonly string[], acik: boolean, bakilanaYaz = true) {
   const [donus] = React.useState(() => (typeof window === 'undefined' ? null : secimKaydiOku(window.history.state)));
   const [secim] = React.useState(() => {
     /* Liste dışı ilan ancak satırı eldeyse geri geliyor; yenilemede bellek boş, kutu da boş kalırdı. */
@@ -41,10 +42,10 @@ export function useIlanSecimi(idler: readonly string[], acik: boolean) {
     (id: string) => {
       secim.sec(id);
       /* Yalnız kullanıcının bastığı: kendiliğinden seçilen ilk ilan buradan geçmiyor. */
-      bakilanIlanlar.ekle(id);
+      if (bakilanaYaz) bakilanIlanlar.ekle(id);
       window.history.replaceState(secimKaydiEkle(window.history.state, id, null, secim.disaridaMi()), '');
     },
-    [secim],
+    [secim, bakilanaYaz],
   );
   /** İlan sayfasına geçmeden hemen önce çağrılıyor. */
   const yeriniYaz = React.useCallback((id: string) => {
