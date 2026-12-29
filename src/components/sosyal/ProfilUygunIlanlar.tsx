@@ -16,15 +16,15 @@ import { CompanyLogo } from '../CompanyLogo';
  * geç geliyor ve altında kayacak bir içerik yok.
  *
  * EŞLEŞMEYEN İLAN YOK: ortak kural listeyi en yenilerle doldurabiliyor
- * (kademe 3). Burada en çok üç satır var ve başlık "sana uygun" diyor;
+ * (kademe 3). Başlık "sana uygun" diyor;
  * bölüme ya da şehre uymayan ilan bu başlığın altına yazılmıyor.
  */
 const ADET = 3;
 const HEDEF = '/staj-ilanlari';
 
-function uygunIlanlar(ogrenci: StudentProfile, ilanlar: InternshipListing[] | undefined): InternshipListing[] {
+function uygunIlanlar(ogrenci: StudentProfile, ilanlar: InternshipListing[] | undefined, adet = ADET): InternshipListing[] {
   const olc = uygunlukOlcer(ogrenci);
-  const secim = ilanlar && olc ? seninIcinSec(ilanlar, ogrenci, { adet: ADET }) : null;
+  const secim = ilanlar && olc ? seninIcinSec(ilanlar, ogrenci, { adet }) : null;
   return ((secim?.kayitlar ?? []) as InternshipListing[]).filter((i) => (olc?.(i)?.kademe ?? 3) < 3);
 }
 
@@ -40,8 +40,12 @@ export const ProfilUygunIlanlar: React.FC<{
   onNavigate: (yol: string) => void;
   /** Telefonda "Tümünü gör" başlığın sağında: alttaki satır sayfayı bir boy uzatıyordu. */
   ustteTumu?: boolean;
-}> = ({ ogrenci, ilanlar, onNavigate, ustteTumu = false }) => {
-  const secilenler = React.useMemo(() => uygunIlanlar(ogrenci, ilanlar), [ilanlar, ogrenci]);
+  /** Şu an yazılacak satır; `enCok` seçimin tavanı (sütun dengesi). */
+  adet?: number;
+  enCok?: number;
+}> = ({ ogrenci, ilanlar, onNavigate, ustteTumu = false, adet = ADET, enCok = ADET }) => {
+  const uygunlar = React.useMemo(() => uygunIlanlar(ogrenci, ilanlar, enCok), [ilanlar, ogrenci, enCok]);
+  const secilenler = uygunlar.slice(0, adet);
   if (secilenler.length === 0) return null;
 
   const git = (yol: string) => (olay: React.MouseEvent<HTMLAnchorElement>) => {
@@ -64,7 +68,7 @@ export const ProfilUygunIlanlar: React.FC<{
         <h2 id="profil-uygun-ilanlar" className="text-lg font-extrabold text-gray-900">Sana uygun ilanlar</h2>
         {ustteTumu && tumu}
       </div>
-      <ul className="mt-2 divide-y divide-gray-100">
+      <ul data-denge="ilan" data-toplam={uygunlar.length} className="mt-2 divide-y divide-gray-100">
         {secilenler.map((ilan) => {
           const yol = `/ilan/${listingSlug(ilan)}`;
           const son = sonBasvuruDurumu(ilan.applicationDeadline);

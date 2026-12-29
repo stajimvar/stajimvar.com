@@ -571,16 +571,18 @@ export async function sosyalProfilGuncelle(
 
 // ------------------------------------------------------------------ Vitrin
 
-/** Profilde görünen yetenekler ve öne çıkan paylaşım (20270408010000). */
+/**
+ * Öne çıkan paylaşım (20270408010000). Aynı göçün `gorunen_yetenekler` sütunu
+ * duruyor ama 29 Aralık 2026'dan beri arayüz onu okumuyor ve yazmıyor.
+ */
 export interface ProfilVitrini {
   profilId: string;
-  yetenekler: string[];
   oneCikanId: string | null;
 }
 
 /**
- * Vitrin AYRI okunuyor ve hata FIRLATMIYOR: iki alan `PROFIL_KOLONLARI`na
- * eklenseydi okunamadıkları anda profilin tamamı düşerdi. `null` = okunamadı.
+ * Vitrin AYRI okunuyor ve hata FIRLATMIYOR: alan `PROFIL_KOLONLARI`na
+ * eklenseydi okunamadığı anda profilin tamamı düşerdi. `null` = okunamadı.
  *
  * Paylaşımın kimliği sütundan değil GÖMMEDEN geliyor: gömme `posts`un okuma
  * kuralından geçiyor, yani bakanın göremediği bir paylaşım öne çıkarılmışsa
@@ -590,13 +592,12 @@ export async function profilVitriniGetir(profilId: string): Promise<ProfilVitrin
   try {
     const { data, error } = await db
       .from('social_profiles')
-      .select('gorunen_yetenekler, one_cikan:posts!one_cikan_post_id ( id )')
+      .select('one_cikan:posts!one_cikan_post_id ( id )')
       .eq('profile_id', profilId)
       .maybeSingle();
     if (error || !data) return null;
     return {
       profilId,
-      yetenekler: Array.isArray(data.gorunen_yetenekler) ? data.gorunen_yetenekler : [],
       oneCikanId: data.one_cikan?.id ?? null,
     };
   } catch {
@@ -614,13 +615,6 @@ async function vitrinGuncelle(kullaniciId: string, govde: Record<string, unknown
   /* Sıfır satır sessiz başarı değil (bkz. `paylasimiArsivle`). */
   if (!data?.length) throw new SosyalHata(yedek, 'satir-yok');
 }
-
-export const gorunenYetenekleriKaydet = (kullaniciId: string, yetenekler: string[]) =>
-  vitrinGuncelle(
-    kullaniciId,
-    { gorunen_yetenekler: yetenekler },
-    'Yeteneklerin kaydedilemedi; profilindeki seçimin değişmedi. Yeniden deneyebilirsin.',
-  );
 
 export const oneCikanPaylasimiKaydet = (kullaniciId: string, postId: string | null) =>
   vitrinGuncelle(

@@ -4,7 +4,8 @@ import { bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import { TaniyorOlabilecegin, useMeslekiAlan, type AlanBellegi } from './MeslekiAlanParcalari';
 
 /**
- * KENDİ PROFİLİNDE KİŞİ ÖNERİLERİ — sağ sütunun son kutusu.
+ * PROFİLDE KİŞİ ÖNERİLERİ — yan sütunun son kutusu (kendi profilinde solda,
+ * başkasınınkinde sağda).
  *
  * Kart, sorgu, sunucu kuralı ve bağlantı isteği Topluluk'takinin aynısı;
  * burada yalnız hariç tutulacaklar okunuyor. Bağlantı listesi okunamazsa
@@ -25,10 +26,14 @@ export const ProfilOnerileri: React.FC<{
   bolumId: string | null;
   onNavigate: (yol: string) => void;
   bakilanId?: string;
-}> = ({ kullaniciId, bolumId, onNavigate, bakilanId }) => {
+  adet?: number;
+  /** Öneriler geldi ya da gelmeyeceği belli oldu; boyamadan önce haber veriliyor. */
+  onBitti?: (kisiVar: boolean) => void;
+}> = ({ kullaniciId, bolumId, onNavigate, bakilanId, adet, onBitti }) => {
   const [bellekYeter] = React.useState(
     () => Boolean(bakilanId) && Boolean((bellektenOku(kullaniciId, 'alan') as AlanBellegi | undefined)?.veri.oneriHazir),
   );
+  const [okunamadi, setOkunamadi] = React.useState(false);
   const [haric, setHaric] = React.useState<Set<string> | null>(null);
   React.useEffect(() => {
     if (bellekYeter) return;
@@ -38,7 +43,7 @@ export const ProfilOnerileri: React.FC<{
         .then((b) => {
           if (!iptal) setHaric(new Set([kullaniciId, ...[...b.kabul, ...b.gelen, ...b.giden].map((k) => k.kisiId)]));
         })
-        .catch(() => undefined);
+        .catch(() => !iptal && setOkunamadi(true));
     };
     /* Safari'de requestIdleCallback yok. */
     const bosta = typeof window.requestIdleCallback === 'function';
@@ -51,5 +56,10 @@ export const ProfilOnerileri: React.FC<{
   }, [kullaniciId, bellekYeter]);
   /* `undefined` bölüm: kanca hariç listesi gelene kadar istek atmıyor. */
   const veri = useMeslekiAlan(kullaniciId, haric ? bolumId : undefined, haric);
-  return <TaniyorOlabilecegin profilde gizliId={bakilanId} veri={veri} benId={kullaniciId} onNavigate={onNavigate} />;
+  const bitti = okunamadi || veri.durum === 'hata' || (veri.durum === 'hazir' && (!veri.alan || veri.oneriHazir));
+  const kisiVar = veri.oneriAyni.length + veri.oneriIliskili.length > 0;
+  React.useLayoutEffect(() => {
+    if (bitti) onBitti?.(kisiVar);
+  }, [bitti, kisiVar, onBitti]);
+  return <TaniyorOlabilecegin profilde adet={adet} gizliId={bakilanId} veri={veri} benId={kullaniciId} onNavigate={onNavigate} />;
 };

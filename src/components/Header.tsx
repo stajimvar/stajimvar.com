@@ -1725,9 +1725,7 @@ export const Header: React.FC<HeaderProps> = ({
                   `lg:hidden`; dar ekranda profil oradaki "Profil" sekmesi
                   ve bu düğme çizilmiyor.
 
-                  YALNIZ İLK AD (28 Aralık 2026, onaylanan tasarım): hesap
-                  türü satırı öğrencide yok, işveren niyetli hesapta duruyor;
-                  onay beklediğini başka yerden göremez.
+                  AD YOK, YALNIZ RESİM (29 Aralık 2026): bkz. `HesapMenusu`.
                 */}
                 {userRole === 'student' && activeStudent && (
                   <HesapMenusu

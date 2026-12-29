@@ -17,7 +17,6 @@ import { useSirketIzni } from '../../lib/useSirketIzni';
 import { disaridanGorunenler } from '../../lib/disaridan-gorunum.mjs';
 import { ProfilHakkinda } from './ProfilYanParcalari';
 import type { HakkindaEki } from './ZiyaretciYanSutun';
-import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
 import { ProfilSayfaDuzeni } from './ProfilSayfaDuzeni';
 import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
 
@@ -204,7 +203,6 @@ export const DisaridanProfil: React.FC<{
     </section>
   );
 
-  const yetenekler = veri?.vitrin?.yetenekler ?? [];
   const hakkinda = (ek: HakkindaEki = {}) => veri && (
     <ProfilHakkinda
       katilma={ek.katilma}
@@ -212,7 +210,6 @@ export const DisaridanProfil: React.FC<{
       sehir={veri.profil.sehir ?? null}
       linkedin={null}
       portfolyo={null}
-      yetenekBolumu={yetenekler.length > 0 ? <ZiyaretciYetenekleri yetenekler={yetenekler} /> : undefined}
     />
   );
 

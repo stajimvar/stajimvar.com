@@ -18,9 +18,9 @@ test('ek kutular yalnız bakan öğrenciyken; şirket ve resmî hesap bakınca y
 });
 
 test('Hakkında boşsa sağ sütunda çizilmiyor; sekmede kart kalıyor', () => {
-  assert.match(yan, /\(!bakan \|\| profil\.sehir \|\| yetenekler\.length > 0\) && <ProfilHakkinda/);
+  assert.match(yan, /\(!bakan \|\| profil\.sehir\) && <ProfilHakkinda/);
   /* Sekmedeki kopyaya `bakan` verilmiyor: kart duruyor, öneri isteği de atılmıyor. */
-  assert.match(gorunum, /<ZiyaretciYanSutun profil=\{profil\} onNavigate=\{onNavigate\} yetenekler=\{yetenekler\} hakkindaEki=/);
+  assert.match(gorunum, /<ZiyaretciYanSutun profil=\{profil\} onNavigate=\{onNavigate\} hakkindaEki=/);
 });
 
 test('Topluluktan yalnız hazır ve gerçekten boş listede, Paylaşımlar sekmesinde', () => {

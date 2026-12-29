@@ -78,18 +78,23 @@ export const PROFIL_SOL_SUTUNU = 'w-[330px] min-w-0 sticky';
   `top-4` ile yapışsaydı ekrana sığmayan alt kısmı (burslar) sayfa
   bitene kadar hiç görünmezdi. X'in yan sütunu gibi: sütun sayfayla
   kayıyor ve ALT kenarı pencerenin altına gelince orada duruyor. Sığıyorsa
-  `top` 16 piksel ve eski davranışın aynısı. Boy değişince (bölümler
+  üst çubuğun hemen altında duruyor (`UST_BOSLUK`). Boy değişince (bölümler
   yüklenince) yeniden hesaplanıyor.
 */
 const SOL_BOSLUK = 16;
+/*
+  Üst çubuk geniş ekranda hep yapışkan ve 73 piksel (ölçüldü, 1280 ve 1536):
+  16 ile yapışan sütunun ilk başlığı çubuğun altında kalıyordu.
+*/
+const UST_BOSLUK = 85;
 
 /* Kutu state'te: sağ sütun kırılımda sökülüp takılıyor ve ölçüm yeni kutuya bağlanmalı. */
 function useYapismaUstu(): [(kutu: HTMLElement | null) => void, number] {
   const [kutu, setKutu] = React.useState<HTMLElement | null>(null);
-  const [ust, setUst] = React.useState(SOL_BOSLUK);
+  const [ust, setUst] = React.useState(UST_BOSLUK);
   React.useLayoutEffect(() => {
     if (!kutu) return;
-    const hesapla = () => setUst(Math.min(SOL_BOSLUK, window.innerHeight - kutu.offsetHeight - SOL_BOSLUK));
+    const hesapla = () => setUst(Math.min(UST_BOSLUK, window.innerHeight - kutu.offsetHeight - SOL_BOSLUK));
     hesapla();
     const gozlemci = typeof ResizeObserver === 'function' ? new ResizeObserver(hesapla) : null;
     gozlemci?.observe(kutu);
@@ -169,8 +174,8 @@ export const ProfilSayfaDuzeni: React.FC<{
   devreDisi?: boolean;
   /**
    * Yan sütun ekrandan uzun olabiliyor: sol sütunun yapışma kuralı ona da
-   * uygulansın, alttaki kutu sayfa bitmeden görünsün. Yalnız kendi
-   * profilin üç sütunlu hâli istiyor; öteki sayfaların sütunu aynı.
+   * uygulansın, alttaki kutu sayfa bitmeden görünsün. Kendi profilin
+   * ve başkasınınki istiyor; şirket sayfasının sütunu aynı.
    */
   yanSutunUzun?: boolean;
   /**
