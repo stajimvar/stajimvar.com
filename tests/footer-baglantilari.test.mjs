@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
 import { SEHIR_SAYFALARI, sehirYolu } from '../src/lib/seo/sehir-sayfalari.mjs';
+import { ALT_BILGI_SUTUNLARI, ALT_BILGI_YASAL } from '../src/lib/alt-bilgi-baglantilari.mjs';
+import { ONRENDER_ALT_BILGI_BAGLANTILARI } from '../src/lib/seo/sayfa-html.mjs';
 
 /*
   ALT BİLGİ BAĞLANTILARI (20 Ekim 2026)
@@ -17,7 +19,8 @@ const KOK = path.dirname(path.dirname(url.fileURLToPath(import.meta.url)));
 const oku = (p) => readFileSync(path.join(KOK, p), 'utf8');
 const FOOTER = oku('src/components/Footer.tsx');
 const APP = oku('src/App.tsx');
-const adresler = [...FOOTER.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]);
+const LISTE = oku('src/lib/alt-bilgi-baglantilari.mjs');
+const adresler = [...LISTE.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]);
 
 test('şehir bağlantıları yalnız açık şehir sayfalarına gidiyor', () => {
   const sehirler = adresler.filter((a) => /^\/staj-ilanlari\/[^/]+$/.test(a));
@@ -85,8 +88,8 @@ test('bölüm bağlantıları gerçek bölüm sayfalarına gidiyor', () => {
   }
 });
 
-test('Staj Türleri sütunu istenen sırada; yurt dışı stajı tek yerde', () => {
-  const sutun = FOOTER.slice(FOOTER.indexOf('title: "Staj Türleri"'), FOOTER.indexOf('title: "Bölüme Göre Staj"'));
+test('Staj İlanları sütunu istenen sırada; yurt dışı stajı tek yerde', () => {
+  const sutun = LISTE.slice(LISTE.indexOf('title: "Staj İlanları"'), LISTE.indexOf('title: "Bölüme Göre Staj"'));
   assert.deepEqual([...sutun.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]), [
     '/staj-ilanlari/istanbul', '/rehber/zorunlu-staj-rehberi', '/rehber/gonullu-staj-rehberi',
     '/rehber/uzaktan-staj-kabul-edilir-mi', '/rehber/yurtdisinda-staj', '/rehber/erasmus-staj-hareketliligi',
@@ -98,7 +101,7 @@ test('Staj Türleri sütunu istenen sırada; yurt dışı stajı tek yerde', () 
   assert.ok(APP.includes(String.raw`/^\/staj-ilanlari\/sayfa\/([1-9]\d{0,3})$/`), 'ilan arşivi rotası yok');
 });
 
-test('sosyal hesaplar dolu (Telegram kanalı 27 Aralık 2026); başlık ikonlarla görünüyor', () => {
+test('sosyal hesaplar dolu (Telegram kanalı 27 Aralık 2026)', () => {
   const hesap = (ad) => FOOTER.match(new RegExp(`name: "${ad}", href: "([^"]*)"`))?.[1];
   assert.equal(hesap('Instagram'), 'https://www.instagram.com/stajimvar/');
   assert.equal(hesap('LinkedIn'), 'https://www.linkedin.com/company/stajimvar/');
@@ -109,15 +112,41 @@ test('sosyal hesaplar dolu (Telegram kanalı 27 Aralık 2026); başlık ikonlarl
   assert.match(FOOTER, /target="_blank" rel="noopener noreferrer"/);
 });
 
-test('zorunlu staj rehberi tek yerde (Staj Türleri); Öğrenci Rehberi\'nde ATS CV rehberi', () => {
+test('zorunlu staj rehberi tek yerde (Staj İlanları); Öğrenci Rehberi\'nde ATS CV rehberi', () => {
   assert.equal(adresler.filter((a) => a === '/rehber/zorunlu-staj-rehberi').length, 1);
-  const sutun = FOOTER.slice(FOOTER.indexOf('title: "Öğrenci Rehberi"'), FOOTER.indexOf('title: "Fırsatlar ve Araçlar"'));
-  assert.match(sutun, /\{ label: "ATS uyumlu CV nasıl hazırlanır\?", href: "\/rehber\/ats-uyumlu-cv" \}/);
+  const sutun = LISTE.slice(LISTE.indexOf('title: "Öğrenci Rehberi"'), LISTE.indexOf('title: "Fırsatlar ve Araçlar"'));
+  assert.match(sutun, /\{ label: "ATS uyumlu CV", href: "\/rehber\/ats-uyumlu-cv" \}/);
 });
 
 test('tanıtım cümlesi yurt dışı ilanları ve işveren ilanlarını da söylüyor', () => {
   const metin = FOOTER.replace(/\s+/g, ' ');
-  assert.ok(metin.includes("StajımVar, Türkiye'den ve yurt dışından staj ilanlarını tek listede toplar."));
+  assert.ok(metin.includes("Türkiye'den ve yurt dışından staj ilanları tek listede."));
   assert.ok(metin.includes("bir kısmını işverenler doğrudan StajımVar'da yayımlar."));
   assert.ok(!metin.includes('başvuru şirketin kendi sayfasında tamamlanır'));
+});
+
+/* 29 Aralık 2026, kullanıcının onayladığı düzen. */
+test('altı sütun; adres tekrarı yok; mavi bağlantı sütunun sonunda; yasal satır ayrı', () => {
+  assert.deepEqual(ALT_BILGI_SUTUNLARI.map((s) => s.title),
+    ['Staj İlanları', 'Bölüme Göre Staj', 'Öğrenci Rehberi', 'Fırsatlar ve Araçlar', 'İşverenler İçin', 'StajımVar']);
+  assert.equal(new Set(adresler).size, adresler.length);
+  /* Tasarım değişirken hiçbir adres düşmedi: 60 iç sayfa (ana sayfa Footer.tsx'te). */
+  assert.equal(adresler.length, 60);
+  for (const s of ALT_BILGI_SUTUNLARI) {
+    assert.deepEqual(s.links.flatMap((l, i) => (l.highlight ? [i] : [])), s.title === 'StajımVar' ? [] : [s.links.length - 1], s.title);
+    /* Uzun etiket altı sütunda taşar. */
+    for (const l of s.links) assert.ok(l.label.length <= 25, l.label);
+  }
+  assert.deepEqual(ALT_BILGI_YASAL.map((l) => l.href),
+    ['/gizlilik', '/kvkk-aydinlatma-metni', '/cerez-politikasi', '/kullanim-kosullari', '/hesap-silme']);
+});
+
+test('ön render alt bilgisi aynı listeden; kenarlar üst menüyle aynı kapta', () => {
+  assert.equal(ONRENDER_ALT_BILGI_BAGLANTILARI.length, 6);
+  for (const [yol, ad] of ONRENDER_ALT_BILGI_BAGLANTILARI) {
+    assert.ok(LISTE.includes(`{ label: "${ad}", href: "${yol}" }`), yol);
+  }
+  const kap = 'mx-auto px-4 sm:px-6 lg:px-8 xl:px-10`';
+  assert.ok(FOOTER.includes(kap));
+  assert.ok(oku('src/components/Header.tsx').includes(kap));
 });

@@ -15,7 +15,7 @@ const oku = (p) => readFileSync(path.join(KOK, p), 'utf8');
 
 test('/guvenlik her yere bağlı ve reklamsız', () => {
   assert.match(oku('src/lib/yasal-rotalar.ts'), /'\/guvenlik': 'guvenlik'/);
-  assert.match(oku('src/components/Footer.tsx'), /\{ label: "Güven Merkezi", href: "\/guvenlik" \}/);
+  assert.match(oku('src/lib/alt-bilgi-baglantilari.mjs'), /\{ label: "Güven Merkezi", href: "\/guvenlik" \}/);
   assert.match(oku('src/components/kurumsal/KurumsalKabuk.tsx'), /slug: 'guvenlik', ad: 'Güven Merkezi', yol: '\/guvenlik'/);
   assert.match(oku('scripts/onrender.mjs'), /'\/guvenlik': \[\s*'Güven Merkezi \| StajımVar'/);
   assert.match(oku('src/lib/reklam-kapisi.mjs'), /'\/guvenlik',/);

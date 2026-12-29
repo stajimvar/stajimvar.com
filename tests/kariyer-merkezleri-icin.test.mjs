@@ -20,7 +20,7 @@ const blok = kurumsal.slice(
 test('adres rota haritasında, kurumsal menüde, altbilgide ve ön renderda', () => {
   assert.match(oku('src/lib/yasal-rotalar.ts'), /'\/kariyer-merkezleri-icin': 'kariyer-merkezleri-icin'/);
   assert.match(oku('src/components/kurumsal/KurumsalKabuk.tsx'), /yol: '\/kariyer-merkezleri-icin'/);
-  assert.match(oku('src/components/Footer.tsx'), /href: "\/kariyer-merkezleri-icin"/);
+  assert.match(oku('src/lib/alt-bilgi-baglantilari.mjs'), /href: "\/kariyer-merkezleri-icin"/);
   assert.match(oku('scripts/onrender.mjs'), /'\/kariyer-merkezleri-icin': \[\s*'Kariyer Merkezleri İçin \| StajımVar'/);
   assert.match(oku('src/lib/reklam-kapisi.mjs'), /'\/kariyer-merkezleri-icin',/);
   assert.match(oku('src/components/KariyerMerkezleri.tsx'), /href="\/kariyer-merkezleri-icin"/);

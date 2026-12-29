@@ -11,6 +11,7 @@ import { SITE } from './ilan-sayfasi.mjs';
 import { panoGorseli, panoOnYukle, rehberBannerHtml, rehberBannerOnYukle, rehberKapagi, rehberKapakGovdeHtml } from '../lcp-gorselleri.mjs';
 import { ANASAYFA_PANOSU } from '../anasayfa-panosu.mjs';
 import { gosterilecekBannerlar } from '../rehber-bannerlari.mjs';
+import { ALT_BILGI_SUTUNLARI, ALT_BILGI_YASAL } from '../alt-bilgi-baglantilari.mjs';
 
 /*
   REHBERİN İLK EKRAN GÖRSELİ GÖVDEDE (23 Aralık 2026)
@@ -146,17 +147,13 @@ const koy = (deger) => () => deger;
   tarayıcı (ve AdSense'in site incelemesi) siteyi gizlilik politikası
   olmayan bir site olarak görüyordu.
 
-  Buradaki bağlantılar Footer.tsx'in alt satırındakilerin aynısı: kullanıcı
-  React açılınca aynı bağlantıları görüyor, yani gizleme yok.
+  Ad ve adres Footer.tsx ile aynı listeden (alt-bilgi-baglantilari.mjs):
+  kullanıcı React açılınca aynı bağlantıları görüyor, yani gizleme yok.
 */
+const altBilgiListesi = [...ALT_BILGI_SUTUNLARI.flatMap((s) => s.links), ...ALT_BILGI_YASAL];
 export const ONRENDER_ALT_BILGI_BAGLANTILARI = [
-  ['/hakkimizda', 'Hakkımızda'],
-  ['/iletisim', 'İletişim'],
-  ['/gizlilik', 'Gizlilik Politikası'],
-  ['/cerez-politikasi', 'Çerez Politikası'],
-  ['/kvkk-aydinlatma-metni', 'KVKK Aydınlatma Metni'],
-  ['/kullanim-kosullari', 'Kullanım Koşulları'],
-];
+  '/hakkimizda', '/iletisim', '/gizlilik', '/cerez-politikasi', '/kvkk-aydinlatma-metni', '/kullanim-kosullari',
+].map((yol) => [yol, altBilgiListesi.find((l) => l.href === yol).label]);
 
 export const ONRENDER_ALT_BILGI =
   '<footer class="sv-alt"><nav aria-label="Site bilgileri">' +
