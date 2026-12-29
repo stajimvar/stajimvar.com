@@ -84,7 +84,7 @@ export const ProfilPaylasimListesi: React.FC<{
   }
 
   return (
-    <div className="space-y-2.5 max-sm:bg-gray-50 max-sm:py-2.5 max-sm:[&_.text-xs]:text-[13px] sm:max-lg:-mx-2.5 lg:space-y-4">
+    <div className="space-y-2.5 max-sm:bg-gray-50 max-sm:py-2.5 max-sm:[&_.text-xs]:text-[13px] sm:max-md:-mx-2.5 md:max-lg:mx-auto md:max-lg:max-w-[560px] lg:space-y-4">
       {paylasimlar.map((p) => (
         <AkisKarti
           key={p.id}

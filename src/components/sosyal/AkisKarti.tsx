@@ -393,7 +393,7 @@ export const AkisKarti: React.FC<Props> = ({
           gorseller={paylasim.gorseller}
           adresler={adresler}
           buyukSayac={yazili}
-          className={yazili ? '' : `sm:mx-4 sm:rounded-xl${tk('max-lg:mt-1')}`}
+          className={yazili ? '' : `sm:max-md:mx-4 sm:max-md:rounded-xl${tk('max-lg:mt-1')}`}
         />
       )}
 

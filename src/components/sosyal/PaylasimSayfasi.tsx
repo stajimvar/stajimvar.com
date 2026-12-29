@@ -245,7 +245,7 @@ export const PaylasimSayfasi: React.FC<Props> = ({
       </div>
 
       <div className={`mx-auto w-full ${SAYFA_GENISLIGI} px-0 lg:px-8 lg:pt-6 xl:px-10`}>
-        <div className="mx-auto w-full lg:max-w-[500px]">{govde}</div>
+        <div className="mx-auto w-full md:max-w-[500px]">{govde}</div>
       </div>
     </div>
   );

@@ -16,6 +16,15 @@ export function cerceveOrani(ilkOran) {
   return Math.max(ilkOran ?? VARSAYILAN_ORAN, EN_DIK_ORAN);
 }
 
+/**
+ * Geniş ekranda (`md`) Instagram'ın sınırları: 3:4 ile 1.91:1 arası. Çerçeve
+ * hep kartın genişliğinde, fotoğraf onu kaplıyor; aralığın içindeki tek
+ * fotoğraf bu yüzden hiç kırpılmıyor.
+ */
+export function genisCerceveOrani(ilkOran) {
+  return Math.min(Math.max(ilkOran ?? VARSAYILAN_ORAN, 3 / 4), 1.91);
+}
+
 /** Yüzde birden küçük fark yuvarlama payı: gözle görülen bir boşluk bırakmıyor. */
 export function cerceveyiDolduruyorMu(oran, cerceve) {
   return oran !== null && Math.abs(oran / cerceve - 1) < 0.01;

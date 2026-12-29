@@ -171,7 +171,7 @@ export const KulupKartlari: React.FC<{
   }, [kimlikler, okumaNo]);
 
   return (
-    <div className={`space-y-4 ${className}`}>
+    <div className={`space-y-4 md:max-lg:mx-auto md:max-lg:max-w-[540px] ${className}`}>
       {liste.map((p) => (
         <AkisKarti
           key={p.id}

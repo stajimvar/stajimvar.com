@@ -308,7 +308,8 @@ export const KulupSayfasi: React.FC<{
   );
 
   return (
-    <div className="space-y-3">
+    /* Dar akış, geniş yan sütun ve ikisi birlikte ortada (profil sayfasındaki kalıp): fotoğrafın boyunu sütun belirliyor. */
+    <div className="mx-auto w-full space-y-3 lg:max-w-[960px]">
       <a
         href="/topluluklar"
         onClick={git('/topluluklar')}
@@ -317,7 +318,7 @@ export const KulupSayfasi: React.FC<{
         <ArrowLeft aria-hidden className="h-5 w-5" /> Bütün kulüpler
       </a>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
           <header className={`${KART} overflow-hidden`}>
             <div className="relative isolate flex min-h-[132px] items-center gap-4 overflow-hidden bg-slate-900 px-4 py-5 sm:min-h-[172px] sm:gap-6 sm:px-7">
@@ -341,7 +342,7 @@ export const KulupSayfasi: React.FC<{
               </div>
             </div>
             {uye ? (
-              <div className="flex items-center justify-between gap-3 px-1 sm:px-6">
+              <div className="flex items-center justify-between gap-3 px-1 sm:px-6 lg:px-4">
                 <div role="tablist" aria-label="Kulüp" className="flex min-w-0 flex-1 sm:flex-none">
                   {SEKMELER.map((t) => {
                     const secili = sekme === t.id;
@@ -355,7 +356,7 @@ export const KulupSayfasi: React.FC<{
                           setSekme(t.id);
                           if (t.id === 'medya') setMedyaAcildi(true);
                         }}
-                        className={`min-h-[52px] flex-auto cursor-pointer whitespace-nowrap border-b-[3px] px-2 text-sm font-bold sm:px-5 sm:text-[15px] ${RENK_GECISI} ${ODAK_HALKASI} ${
+                        className={`min-h-[52px] flex-auto cursor-pointer whitespace-nowrap border-b-[3px] px-2 text-sm font-bold sm:px-5 sm:text-[15px] lg:px-3 ${RENK_GECISI} ${ODAK_HALKASI} ${
                           secili ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'
                         }`}
                       >
