@@ -45,7 +45,7 @@ test('karttan kalkan iki işlev aynı ekranda duruyor: Ayarlar hesap menüsünde
   assert.match(kod('src/components/HesapMenusu.tsx'), /href=\"\/cv#ayarlar\"/);
   assert.match(kart, /addEventListener\('stajimvar:profil-menusu', ac\)/);
   assert.match(cv, /<ProfilCvKarti[\s\S]*?onIndir=\{\s*onOpenCv\s*\? \(\) => \{\s*if \(eksikler\.length > 0\) setCvUyarisi\(true\);\s*else onOpenCv\(\);/);
-  assert.match(kart, /\{!genisDuzen && \(\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\}/);
+  assert.match(kart, /\{!genisDuzen && onCv && \(\s*<button type=\"button\" onClick=\{onCv\}/);
   /* Satır gelmediyse sol menü yok; kart eski düzende kalıyor, Ayarlar kaybolmuyor. */
   assert.match(cv, /const ucSutun = solAcik && sosyalPortfolyoSatiri !== null;/);
 });
@@ -76,12 +76,6 @@ test('uygun ilanlar: ortak kural, App kataloğu, eşleşmeyen ilan yok; önerile
   assert.match(ilanlar, /if \(secilenler\.length === 0\) return null;/);
   assert.doesNotMatch(ilanlar, /supabase|fetch|lib\/queries/);
   assert.match(kod('src/components/sosyal/MeslekiAlanParcalari.tsx'), /if \(profilde && kisiler\.length === 0\) return null;/);
-});
-
-test('sıkı yatay kimlik yalnız geniş ekranda ve kişi profilinde; resmî hesap eski düzende', () => {
-  const g = readFileSync(new URL('../src/components/sosyal/SosyalProfilGorunumu.tsx', import.meta.url), 'utf8');
-  assert.match(g, /const yatay = solAcik && !sahibiMi && !profil\.resmiMi;/);
-  assert.match(g, /const duzen = \(eski: string, genis: string\) => \(yatay \? genis : eski\);/);
 });
 
 test('önizlemede dönüş düğmesi her genişlikte, kilit notu gerçek listeden ve sıfırda yok', () => {

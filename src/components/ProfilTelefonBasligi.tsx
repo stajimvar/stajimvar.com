@@ -10,7 +10,7 @@ import { Skeleton } from '../ui';
  * PROFİLİN TELEFON BAŞLIĞI — KENDİ PROFİLİN VE BAŞKASININKİ AYNI BİLEŞEN
  * (29 Aralık 2026, kullanıcı: "ben nasıl görüyorsam başkası da öyle görsün")
  *
- * Yalnız `sm` altında; tablet ve masaüstü eski düzeninde. Burada sorgu da
+ * Yalnız `sm` altında; üstünde aynı bant 600 piksellik sütunda. Burada sorgu da
  * sahiplik kararı da yok: farklı olan her şey (ayarlar/paylaş, düğme sırası,
  * arayış kartı ve kısayollar) çağıranın verdiği yuvalardan geliyor, yani
  * sahibe özel bir öğe ziyaretçide ağaca hiç girmiyor.
@@ -37,8 +37,8 @@ const DUVAR_SATIRLARI: { kayma: number; metinler: string[] }[] = [
   { kayma: -5.66, metinler: ['Yolumu bilmiyorum', 'Kime sorsam?', 'İş ilişkim yok', 'Nasıl başvursam?', 'Mentorum yok'] },
 ];
 
-/* Logonun çevresinde yazılar silikleşiyor; ölçü logonun puntosuna (11vw) bağlı ki her genişlikte onu sarsın. */
-const LOGO_BOSLUGU = 'radial-gradient(ellipse 31.3vw 8.4vw at center, transparent 78%, #000 125%)';
+/* Logonun çevresinde yazılar silikleşiyor; ölçü logonun puntosuna bağlı ki her genişlikte onu sarsın. */
+const LOGO_BOSLUGU = 'radial-gradient(ellipse calc(var(--logo-punto) * 31.3 / 11) calc(var(--logo-punto) * 8.4 / 11) at center, transparent 78%, #000 125%)';
 
 /*
   Punto ve satır aralığı bantla birlikte büyüyor, yani desen her telefonda
@@ -49,7 +49,7 @@ const DuvarKagidi: React.FC = () => (
   <div
     aria-hidden
     data-nosnippet
-    className="pointer-events-none absolute inset-0 select-none overflow-hidden text-[length:max(10.6px,2.7vw)] font-semibold leading-none tracking-[-0.01em]"
+    className="pointer-events-none absolute inset-0 select-none overflow-hidden text-[length:var(--bant-yazi)] font-semibold leading-none tracking-[-0.01em]"
     style={{ maskImage: LOGO_BOSLUGU, WebkitMaskImage: LOGO_BOSLUGU }}
   >
     {DUVAR_SATIRLARI.map(({ kayma, metinler }, i) => (
@@ -99,16 +99,29 @@ function gorunenYaziyiOrtala(kap: HTMLElement | null) {
   kap.style.transform = `translate(calc(${x} * var(--logo-punto)), calc(${y} * var(--logo-punto)))`;
 }
 
-/* Logonun puntosu genişlikle büyüyor ki 320 pikselde sağdaki düğmeye değmesin. */
-const MarkaBandi: React.FC<{ logosuz?: boolean; children?: React.ReactNode }> = ({ logosuz = false, children }) => {
+/*
+  Logonun puntosu genişlikle büyüyor ki 320 pikselde sağdaki düğmeye değmesin.
+
+  GENİŞ EKRAN AYNI BANT, SÜTUNA GÖRE (kullanıcı onaylı görsel, 29 Aralık
+  2026): orada bant pencerede değil 600 piksellik sütunda, ölçüler bu yüzden
+  `vw` değil `cqw`. Yükseklik 160: 3:1 kimliği ekranın altına itiyordu.
+*/
+const BANT_OLCUSU = {
+  telefon: `${KAPAK_SINIFI} [--bant-yazi:max(10.6px,2.7vw)] [--logo-punto:11vw]`,
+  /* Logo bileşeni `sm` üstünde kendi puntosuna dönüyor; burada bandınki geçerli. */
+  genis:
+    'aspect-[598/160] overflow-hidden rounded-t-[15px] [container-type:inline-size] [--bant-yazi:2.41cqw] [--logo-punto:9.46cqw] [&_.font-black]:text-[length:var(--logo-punto)]',
+} as const;
+
+export const MarkaBandi: React.FC<{ logosuz?: boolean; genis?: boolean; children?: React.ReactNode }> = ({ logosuz = false, genis = false, children }) => {
   const logoRef = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => gorunenYaziyiOrtala(logoRef.current), []);
   return (
-    <div className={`relative w-full border-b border-gray-200 bg-white ${KAPAK_SINIFI}`}>
+    <div className={`relative w-full border-b border-gray-200 bg-white ${BANT_OLCUSU[genis ? 'genis' : 'telefon']}`}>
       {!logosuz && (
         <>
           <DuvarKagidi />
-          <div ref={logoRef} aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center [--logo-punto:11vw]">
+          <div ref={logoRef} aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <Logo />
           </div>
         </>
@@ -131,6 +144,23 @@ export const ProfilTelefonIskeleti: React.FC = () => (
       <Skeleton className="mt-3 h-5 w-48" />
       <Skeleton className="mt-4 h-11 w-full rounded-full" />
     </div>
+  </div>
+);
+
+/** Aynı yer tutucunun geniş ekran hâli; ölçüler `OGRENCI_*` kalıbının verdiği satırlarla aynı. */
+export const ProfilGenisIskeleti: React.FC = () => (
+  <div aria-hidden>
+    <MarkaBandi genis logosuz />
+    <div className="px-6 pb-5">
+      <div className="relative -mt-14 h-28 w-28 animate-pulse rounded-full bg-gray-100 ring-4 ring-white" />
+      <Skeleton className="mt-3 h-7.5 w-64" />
+      <Skeleton className="mt-0.5 h-6 w-40" />
+      <Skeleton className="mt-2 h-5 w-96" />
+      <Skeleton className="mt-1 h-5 w-60" />
+      <Skeleton className="mt-1 h-5 w-52" />
+      <Skeleton className="mb-3 mt-4 h-5 w-64" />
+    </div>
+    <div className="h-12 border-b border-gray-200" />
   </div>
 );
 

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { darHali } from './profil-karti-kaynagi.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -68,7 +67,7 @@ const sorgular = oku('src/lib/queries/sosyal.ts');
   Kurulum ekranına bağlı iddialar (kurulum RPC'si, kurulum hata kodları,
   kurulumdaki bölüm listesi) bu dosyadan kalktı. Kalanlar duruyor.
 */
-const gorunum = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
+const gorunum = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
 const menu = oku('src/components/sosyal/ProfilAyarMenusu.tsx');
 const izgara = oku('src/components/sosyal/PaylasimIzgarasi.tsx');
 /*
@@ -97,7 +96,7 @@ const sayacOgesi = oku('src/ui/StatItem.tsx');
 const ogrenciProfili = oku('src/components/StudentProfileView.tsx');
 /* 6 Ekim 2026: "Profilini düzenle" kendi bileşeninde. */
 const duzenlemeEkrani = oku('src/components/ProfilDuzenleme.tsx');
-const profilBasligi = darHali(oku('src/components/ProfilBasligi.tsx'));
+const profilBasligi = oku('src/components/ProfilBasligi.tsx');
 const sayfa = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
 const duzenleme = oku('src/components/sosyal/SosyalProfilDuzenleme.tsx');
 const alanlar = oku('src/components/sosyal/SosyalFormAlanlari.tsx');
@@ -669,7 +668,7 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
     dizesini yazarsa test düşer.
   */
   const sirket = oku('src/sirket/SirketProfilGorunumu.tsx');
-  const cvKarti = darHali(oku('src/components/ProfilBasligi.tsx'));
+  const cvKarti = oku('src/components/ProfilBasligi.tsx');
   const kalip = oku('src/components/sosyal/ProfilKimlikKalibi.tsx');
   const ekranlar = { sirket, ziyaretci: gorunum, cv: cvKarti };
 
@@ -682,17 +681,14 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
   assert.match(kalip, /export const SAYAC_SATIRI = 'mt-1 flex flex-wrap items-center gap-x-5';/);
   assert.match(kalip, /export const SAYAC_OGESI = 'inline-flex min-h-11 items-center gap-1 text-sm';/);
   /*
-    23 Aralık 2026 (kullanıcı isteği): öğrencinin iki ekranı `lg` altında
-    sıkı yerleşimde; ortak dizelerin ÜSTÜNE yalnız `max-lg:`/`max-sm:` ekliyor.
-    Avatar 72 / 144; şirket 80/112/144'te kaldı.
+    29 Aralık 2026 (kullanıcı onaylı X düzeni): öğrencinin iki ekranı kendi
+    sütun ölçülerinde ve ikisi de bu dizeleri kullanıyor; şirket ortak
+    dizelerde, 80/112/144'te kaldı.
   */
-  assert.match(kalip, /export const OGRENCI_AVATAR_SATIRI = `\$\{AVATAR_SATIRI\} max-lg:contents`;/);
-  assert.match(kalip, /export const OGRENCI_AVATAR_OLCUSU = 'h-18 w-18 [^']*lg:h-36 lg:w-36/);
-  for (const ad of ['KIMLIK_BANDI', 'HAP_SIRASI', 'META_SATIRI', 'SAYAC_SATIRI']) {
-    const dize = kalip.match(new RegExp(`export const OGRENCI_${ad} = \`\\$\\{${ad}\\} ([^\`]+)\`;`));
-    assert.ok(dize, `OGRENCI_${ad} ortak dizeden türemeli`);
-    for (const sinif of dize[1].split(' ')) assert.match(sinif, /^max-(lg|sm):/, `${ad}: geniş ekranı değiştiren ek ${sinif}`);
-  }
+  assert.match(kalip, /export const OGRENCI_AVATAR_SATIRI = AVATAR_SATIRI;/);
+  assert.match(kalip, /export const OGRENCI_AVATAR_BINMESI = 'relative -mt-14 shrink-0 self-start';/);
+  assert.match(kalip, /export const OGRENCI_AVATAR_OLCUSU = 'h-28 w-28 rounded-full text-3xl ring-4 ring-white';/);
+  assert.match(kalip, /export const OGRENCI_SAYAC_SATIRI = SAYAC_SATIRI;/);
   /* Haplar X'teki gibi `rounded-full`; dokunma hedefi 44 piksel. */
   for (const ad of ['HAP', 'HAP_BIRINCIL']) {
     const dize = kalip.match(new RegExp(`^export const ${ad} = \`([^\`]+)\`;$`, 'm'));
@@ -759,16 +755,15 @@ test('üç profil ekranı aynı kalıbı paylaşıyor: kap sınıfları birebir'
   assert.doesNotMatch(hapSirasi(gorunum), /<BaglantiDugmesi/);
   assert.doesNotMatch(hapSirasi(sirket), /ziyaretciEylemi/);
   const eylemSatiri = (kaynak) => kaynak.slice(Math.max(kaynak.lastIndexOf('{sayacSatiri}'), kaynak.search(/className=\{(OGRENCI_)?SAYAC_SATIRI\}/)));
-  assert.match(
-    eylemSatiri(gorunum),
-    /\{!sahibiMi && bakanId && \(\s*<div className=\{`flex items-start gap-2 [^`]*`\}>\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\} min-w-0 flex-1`\}>\s*\{eylemHucreleri\}/,
-  );
+  /* 29 Aralık 2026: öğrencide `sm` üstünde eylemler fotoğrafın sağında (X düzeni). */
+  assert.match(hapSirasi(gorunum), /\{!sahibiMi && bakanId && <div className="contents [^"]*">\{eylemHucreleri\}<\/div>\}/);
+  assert.doesNotMatch(eylemSatiri(gorunum), /eylemHucreleri|engelMenusu/);
   assert.match(
     gorunum,
     /const eylemHucreleri = \(\s*<>\s*\{mesajBekliyor \? \([\s\S]*?animate-pulse[\s\S]*?\) : \(\s*onMesaj && mesaj\?\.etiket && <MesajHapi onMesaj=\{onMesaj\} etiket=\{mesaj\.etiket\} \/>\s*\)\}\s*\{bakanId && <BaglantiDugmesi/,
   );
-  /* ENGELLE (20270225010000): öğrenci profilinde eylem satırının sağında "⋯". */
-  assert.match(eylemSatiri(gorunum), /\{eylemHucreleri\}\s*<\/div>\s*<div className="mt-3 shrink-0">\s*\{engelMenusu\}/);
+  /* ENGELLE (20270225010000): "⋯" aynı satırda, yalnız ziyaretçide. */
+  assert.match(hapSirasi(gorunum), /\{!sahibiMi && engelMenusu\}/);
   assert.match(
     eylemSatiri(sirket),
     /\{!sahip && ziyaretciEylemi && \(\s*<div className=\{ZIYARETCI_EYLEMLERI\}>\s*\{onMesaj && <MesajHapi onMesaj=\{onMesaj\} \/>\}\s*\{ziyaretciEylemi\}/,
@@ -1123,7 +1118,7 @@ test('kısa ve tek satırlık alanlar hâlâ truncate ile kesiliyor', () => {
   assert.match(oku('src/components/sosyal/ProfilKimlikKalibi.tsx'), /export const OGRENCI_AD = '[^']*break-words/);
   assert.match(
     gorunum,
-    /<p className="mt-0\.5 min-w-0 max-w-full truncate text-sm text-gray-600 lg:text-base">@\{profil\.kullaniciAdi\}<\/p>/,
+    /<p className="mt-0\.5 min-w-0 max-w-full truncate text-sm text-gray-600 sm:text-base">@\{profil\.kullaniciAdi\}<\/p>/,
   );
   /*
     ALAN ROZETİ KALKTI (X kalıbı, 24 Eylül 2026): mavi kapsül yerine meta
@@ -1659,8 +1654,8 @@ test('sahibe özel her şey sahibiMi koşulunun içinde, bağlantı düğmesi d�
     eylemiyle aynı kap), bu yüzden iddia iki satırda: kapı `!sahibiMi`
     ve kapının içindeki tek şey bağlantı düğmesi.
   */
-  assert.match(gorunum, /\{!sahibiMi && bakanId && \(/);
-  const ziyaretciDali = govdeAl(gorunum, '{!sahibiMi && bakanId && (', '{sahibiMi &&');
+  assert.match(gorunum, /\{!sahibiMi && bakanId && </);
+  const ziyaretciDali = govdeAl(gorunum, '{!sahibiMi && bakanId && <', '{sahibiMi &&');
   assert.match(ziyaretciDali, /\{eylemHucreleri\}/);
   assert.match(gorunum, /\{bakanId && <BaglantiDugmesi bakanId=\{bakanId\} hedefId=\{profil\.profilId\} bekle=\{mesajBekliyor\} \/>\}/);
 });
@@ -2057,8 +2052,8 @@ test('mobilde gönderi alanı kimlik kartının altında; masaüstü iskeleti ay
     dizeleri tek tek: sol yapışık kutu ve sağ `min-w-0` masaüstünde
     değişmedi, gönderi ızgarası sabiti de.
   */
-  /* `gap-0 sm:gap-6`: telefonda kimlik bloğuyla ızgara arasında gri bant kalmıyor. */
-  assert.match(ogrenciProfili, /grid grid-cols-1 gap-0 sm:gap-6 lg:grid-cols-12 items-start/);
+  /* `gap-0`: kimlik ile paylaşımlar arasında gri bant yok; 29 Aralık 2026'dan beri her genişlikte. */
+  assert.match(ogrenciProfili, /grid grid-cols-1 gap-0 lg:grid-cols-12 items-start \$\{OGRENCI_SUTUNU\}/);
   /*
     17 Eylül 2026: ANA GÖRÜNÜM tek sütun (kart üstte tam genişlik, galeri
     altında); DÜZENLEME iki sütun olarak kaldı. Dizeler iki dalda da literal.
@@ -2195,7 +2190,7 @@ test('ziyaretçi görünümü iki sütun, ızgara sahibin ekranıyla aynı ölç
   /*
     Telefonda sütunlar arası boşluk `gap-4`ten `gap-0`a indi: o boşluk
     kimlik bloğuyla ızgara arasında gri bir bant bırakıyordu ve profil
-    tek bir beyaz yüzey olmalı. Geniş ekranda `sm:gap-6` duruyor.
+    tek bir beyaz yüzey olmalı. 29 Aralık 2026: geniş ekranda da öyle.
 
     Testin AMACI değişmedi: iki ekranın iskeleti hâlâ dize dize aynı
     olmak zorunda.
@@ -2205,9 +2200,9 @@ test('ziyaretçi görünümü iki sütun, ızgara sahibin ekranıyla aynı ölç
     sahibin /cv ekranı gibi: üstte yatay kart, altında galeri. Düzenleme
     ekranı iki sütunlu iskeleti kullanmaya devam ediyor.
   */
-  assert.match(ogrenciProfili, /grid grid-cols-1 gap-0 sm:gap-6 lg:grid-cols-12 items-start/);
+  assert.match(ogrenciProfili, /grid grid-cols-1 gap-0 lg:grid-cols-12 items-start \$\{OGRENCI_SUTUNU\}/);
   assert.doesNotMatch(gorunum, /lg:col-span-4 lg:sticky/);
-  assert.match(gorunum, /<div className="space-y-0 sm:space-y-6">/);
+  assert.match(gorunum, /<div className=\{OGRENCI_SUTUNU\}>/);
 
   /*
     Izgara sabiti DEĞİŞMEDİ ve iki ekran da `gorunum="sade"` istiyor: iki

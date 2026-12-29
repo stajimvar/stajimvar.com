@@ -24,7 +24,10 @@ test('Hakkında boşsa sağ sütunda çizilmiyor; sekmede kart kalıyor', () => 
 });
 
 test('Topluluktan yalnız hazır ve gerçekten boş listede, Paylaşımlar sekmesinde', () => {
-  assert.match(gorunum, /sekme === 'liste' && paylasimDurumu === 'hazir' && paylasimlar\.length === 0 && topluluktan \?/);
+  assert.match(gorunum, /const bosVeTopluluk = sekme === 'liste' && paylasimDurumu === 'hazir' && paylasimlar\.length === 0 && Boolean\(topluluktan\);/);
+  /* Telefonda kutunun hemen altında, geniş ekranda kişinin kartının DIŞINDA; ikisi birden değil. */
+  assert.match(gorunum, /\{telefonda && topluluktan\}/);
+  assert.match(gorunum, /\{!telefonda && bosVeTopluluk && <div/);
   assert.match(gorunum, /Henüz paylaşım yok\.<\/span>/);
   assert.match(gorunum, /Paylaşım yaptığında burada göreceksin\./);
   assert.doesNotMatch(gorunum, /[Gg]örebileceğin bir paylaşım/);

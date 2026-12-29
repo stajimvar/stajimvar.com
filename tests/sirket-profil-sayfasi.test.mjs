@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { darHali } from './profil-karti-kaynagi.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -27,7 +26,7 @@ const SOSYAL = oku('src/lib/queries/sosyal.ts');
 const SAYFA = oku('src/components/sosyal/SosyalProfilSayfasi.tsx');
 const OLUSTUR = oku('src/components/sosyal/PaylasimOlustur.tsx');
 const IZGARA = oku('src/components/sosyal/PaylasimIzgarasi.tsx');
-const OGRENCI_GORUNUM = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
+const OGRENCI_GORUNUM = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
 const PANEL = oku('src/sirket/SirketPaneli.tsx');
 const TIPLER = oku('src/lib/database.types.ts');
 
@@ -298,9 +297,9 @@ test('bulanık kimlik bandı: zemin logonun kendisi ve logo yoksa zemin de yok',
   assert.doesNotMatch(kod(GORUNUM), /sm:h-24 sm:w-24/);
   /* Baş harf daireyle birlikte üç basamak. */
   assert.match(GORUNUM, /text-3xl font-black text-blue-900 sm:text-4xl lg:text-5xl/);
-  /* 23 Aralık 2026: öğrenci telefonda 72 piksele indi (kullanıcı isteği); lg ölçüsü ortak, şirket değişmedi. */
-  assert.match(OGRENCI_GORUNUM, /\$\{OGRENCI_AVATAR_OLCUSU\}/);
-  assert.match(oku('src/components/sosyal/ProfilKimlikKalibi.tsx'), /OGRENCI_AVATAR_OLCUSU = 'h-18 w-18 [^']*lg:h-36 lg:w-36/);
+  /* 23 Aralık 2026: öğrenci telefonda 72 piksele indi (kullanıcı isteği); 29 Aralık 2026'da marka bandındaki logoya değmesin diye geniş ekranda 112; şirket değişmedi. */
+  assert.match(OGRENCI_GORUNUM, /\{OGRENCI_AVATAR_OLCUSU\}/);
+  assert.match(oku('src/components/sosyal/ProfilKimlikKalibi.tsx'), /OGRENCI_AVATAR_OLCUSU = 'h-28 w-28 /);
 });
 
 test('sahip: düzenleme ve ilan yolları mevcut akışlara; ilan yönetimi paneldeki geri çağrılarla', () => {
@@ -385,7 +384,7 @@ test('tanım listesi düğmeyle değiştirildi, ÖĞRENCİ tarafı bozulmadı', 
   */
   assert.match(GORUNUM, /<div className=\{SAYAC_SATIRI\}>/);
   assert.doesNotMatch(GORUNUM, /<dl className=\{SAYAC_SATIRI\}>/);
-  const ogrenci = darHali(oku('src/components/sosyal/SosyalProfilGorunumu.tsx'));
+  const ogrenci = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
   assert.match(ogrenci, /<dl className=\{sayacSinifi\}>/);
   assert.match(ogrenci, /const sayacSinifi = telefonda \? SAYAC_SATIRI : OGRENCI_SAYAC_SATIRI;/);
 });
