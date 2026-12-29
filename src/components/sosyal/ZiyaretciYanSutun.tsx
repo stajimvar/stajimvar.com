@@ -8,6 +8,7 @@ import {
 } from '../../lib/queries/sosyal';
 import { ProfilHakkinda, ProfilKulupleri } from './ProfilYanParcalari';
 import { ProfilOnerileri } from './ProfilOnerileri';
+import { SutunYerTutucu } from './ProfilSayfaDuzeni';
 import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
 
 /**
@@ -32,6 +33,8 @@ export const ZiyaretciYanSutun: React.FC<{
   bakan?: { kullaniciId: string; bolumId: string | null };
 }> = ({ profil, onNavigate, yetenekler = [], bakan }) => {
   const [kulupler, setKulupler] = React.useState<AlanToplulugu[] | null>(null);
+  /* Kulüp okuması bitti mi — hata da bitiş: öneriler sonsuza dek beklemesin. */
+  const [kulupBitti, setKulupBitti] = React.useState(false);
   const [kurucular, setKurucular] = React.useState<string[]>([]);
 
   React.useEffect(() => {
@@ -40,7 +43,8 @@ export const ZiyaretciYanSutun: React.FC<{
       .then(([hepsi, ortak]) => {
         if (!iptal) setKulupler(hepsi.filter((k) => ortak.has(k.sektorId)).map((k) => ({ ...k, uyeMiyim: true })));
       })
-      .catch(() => !iptal && setKulupler(null));
+      .catch(() => !iptal && setKulupler(null))
+      .finally(() => !iptal && setKulupBitti(true));
     kurucuRozetleriGetir(profil.profilId)
       .then((r) => !iptal && setKurucular(r.map((x) => x.sektorAdi).filter(Boolean)))
       .catch(() => undefined);
@@ -52,6 +56,7 @@ export const ZiyaretciYanSutun: React.FC<{
   return (
     <>
       {(!bakan || profil.sehir || yetenekler.length > 0) && <ProfilHakkinda sehir={profil.sehir ?? null} linkedin={null} portfolyo={null} yetenekBolumu={yetenekler.length > 0 ? <ZiyaretciYetenekleri yetenekler={yetenekler} /> : undefined} />}
+      {!kulupBitti && <SutunYerTutucu />}
       <ProfilKulupleri
         kulupler={kulupler}
         kurucuAdlari={kurucular}
@@ -59,7 +64,8 @@ export const ZiyaretciYanSutun: React.FC<{
         baslik="Ortak kulüpler"
         bosMetin="Ortak bir kulübünüz yok."
       />
-      {bakan && <ProfilOnerileri kullaniciId={bakan.kullaniciId} bolumId={bakan.bolumId} bakilanId={profil.profilId} onNavigate={onNavigate} />}
+      {/* Kulüpler bitmeden çizilseydi, kulüp kartı gelince aşağı kayardı. */}
+      {bakan && kulupBitti && <ProfilOnerileri kullaniciId={bakan.kullaniciId} bolumId={bakan.bolumId} bakilanId={profil.profilId} onNavigate={onNavigate} />}
     </>
   );
 };

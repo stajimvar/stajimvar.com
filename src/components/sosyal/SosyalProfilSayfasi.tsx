@@ -4,6 +4,7 @@ import { ProfildeTopluluk } from './ProfildeTopluluk';
 import { GENEL_BASLIK, profilSekmeBasligi } from '../../lib/sekme-basligi.mjs';
 import type { InternshipListing, StudentProfile } from '../../types';
 import { ZiyaretciYanSutun } from './ZiyaretciYanSutun';
+import { oturumIziVar } from '../../lib/ertelenen-istemci.mjs';
 import { Image as ImageIcon, Info, SquarePen } from 'lucide-react';
 import { ProfilHakkindaIcerigi } from './ProfilYanParcalari';
 import { YaziPaylasimKutusu } from './YaziPaylasimKutusu';
@@ -50,7 +51,7 @@ import { KapakFotografiYukleme } from './KapakFotografiYukleme';
 import { SahipListesi } from './SahipListesi';
 import { SosyalProfilDuzenleme } from './SosyalProfilDuzenleme';
 import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
-import { ProfilSayfaDuzeni } from './ProfilSayfaDuzeni';
+import { ProfilSayfaDuzeni, SutunYerTutucu } from './ProfilSayfaDuzeni';
 import { AgimYanSutun } from './AgimYanSutun';
 /*
   Şirket sayfası GECİKMELİ: ilan yardımcılarını ve şirket veri katmanını
@@ -649,6 +650,9 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   /* Ziyaret edilen öğrencinin okulu; null = girilmemiş, alınamadı ya da sorulmadı. */
   const [ziyaretciOkulu, setZiyaretciOkulu] = React.useState<string | null>(null);
 
+  /* Okul cevabı hangi kimlik için geldi: gelene kadar meta satırında yeri ayrılıyor. */
+  const [okulCevabi, setOkulCevabi] = React.useState<string | null>(null);
+
   const rotaAdi = rotaKullaniciAdi ? kullaniciAdiNormalize(rotaKullaniciAdi) : null;
 
   /*
@@ -1010,6 +1014,9 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       })
       .catch(() => {
         if (!iptal) setZiyaretciOkulu(null);
+      })
+      .finally(() => {
+        if (!iptal) setOkulCevabi(okulSorulacakKimlik);
       });
     return () => {
       iptal = true;
@@ -1446,7 +1453,59 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     );
   }
 
+  /*
+    EK KUTULAR YALNIZ ÖĞRENCİYE (29 Aralık 2026): ilanlar, öneriler ve
+    topluluk bakanın kendi alanından. Şirkette ve resmî hesapta alan yok.
+  */
+  const bakan =
+    kullaniciId && bakanKaydi && profil && !profil.sirketId && !profil.resmiMi
+      ? { kullaniciId, bolumId: profil.bolumId }
+      : undefined;
+  /*
+    SOL SÜTUN BAKANIN KENDİ MENÜSÜ: bakılan profili beklemiyor, bu yüzden
+    yükleme iskeletiyle hazır görünüm AYNI öğeyi çiziyor ve yeniden kurulmuyor.
+  */
+  const bakaninSolSutunu =
+    kullaniciId && profil ? (
+      <div className="space-y-4">
+        <ProfilMenusu
+          ad={profil.gorunenAd ?? (profil.kullaniciAdi ? `@${profil.kullaniciAdi}` : 'Profilim')}
+          kullaniciAdi={profil.kullaniciAdi}
+          avatarYolu={profil.avatarYolu ?? null}
+          yedekAdres={null}
+          onProfil={() => onNavigate('/cv')}
+          onPaylasimlar={() => onNavigate('/cv')}
+          onAyarlar={() => onNavigate('/cv')}
+          onPaylasimYap={() => onNavigate('/agim')}
+        />
+        {bakan && bakanKaydi && <ProfilUygunIlanlar ogrenci={bakanKaydi} ilanlar={katalogIlanlari} onNavigate={onNavigate} />}
+      </div>
+    ) : undefined;
+  /*
+    BAŞKASININ PROFİLİ YÜKLENİRKEN SÜTUNLARIN YERİ AYRILI (29 Aralık 2026,
+    kullanıcı sayfa oynamasını istemiyor). İskelet ortada tek başınayken
+    profil gelince orta sütun 1280'de 191 piksel sola kayıyordu; iskeletin
+    kabı, dolgusu ve sütunları hazır dalla aynı. Hangi profilin geleceği,
+    hatta gelip gelmeyeceği burada bilinmiyor: iskelet her ad için aynı.
+  */
+  const ziyaretciIskeleti = () => (
+    <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} {...PROFIL_KABUGU}>
+      <ProfilSayfaDuzeni solSutun={bakaninSolSutunu ?? <SutunYerTutucu />} yanSutun={<SutunYerTutucu />} yukleniyor>
+        {/* Telefonda kap kenarsız; iskelet kartları kenara yapışmasın. */}
+        <div className="max-sm:px-4 max-sm:pt-6">
+          <ProfilIskeleti />
+        </div>
+      </ProfilSayfaDuzeni>
+    </SayfaKabugu>
+  );
+
   if (!oturumHazir) {
+    /*
+      Oturum daha okunuyor. Depoda izi varsa bakan büyük olasılıkla
+      oturumlu: sütunlar ilk çizimden ayrılıyor. İz yoksa misafir, ortalı.
+    */
+    if (!gomulu && rotaAdi !== null && oturumIziVar(window.location, () => Object.keys(window.localStorage)))
+      return ziyaretciIskeleti();
     return kabuk(<ProfilIskeleti kip={iskeletKipi} />);
   }
 
@@ -1468,6 +1527,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
   }
 
   if (profilDurumu === 'yukleniyor') {
+    if (!gomulu && rotaAdi !== null) return ziyaretciIskeleti();
     return kabuk(<ProfilIskeleti kip={iskeletKipi} />);
   }
 
@@ -1524,19 +1584,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
 
         Hata kartı bilerek bunun dışında: orada yerini tutacak bir ızgara
         yok, ortalanmış tek bir kart geniş kapta gereksiz yayılırdı.
-
-        X SAYFA DÜZENİ (24 Eylül 2026): hazır dal 600 piksellik ana sütuna
-        indi; iskelet de aynı kapta (`ProfilSayfaDuzeni`), yoksa profil
-        gelince içerik tam genişlikten 600'e daralırdı. Yan sütun iskelette
-        çizilmiyor: kendi verisini kendisi çekiyor ve hazır dalda geliyor.
       */
-      return (
-        <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI}>
-          <ProfilSayfaDuzeni>
-            <ProfilIskeleti />
-          </ProfilSayfaDuzeni>
-        </SayfaKabugu>
-      );
+      return ziyaretciIskeleti();
     }
     if (ziyaretciDurumu === 'hata') {
       return (
@@ -1566,7 +1615,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     if (ziyaretciDurumu === 'hazir' && ziyaretciProfili && ziyaretciProfili.sirketId) {
       return (
         <SayfaKabugu icerikGenisligi={SAYFA_GENISLIGI} {...PROFIL_KABUGU}>
-          <ProfilSayfaDuzeni yanSutun={bakaninYanSutunu}>
+          <ProfilSayfaDuzeni yanSutun={bakaninYanSutunu} yukleniyor={paylasimDurumu === 'yukleniyor'}>
           <React.Suspense fallback={<ProfilIskeleti />}>
             <SirketSayfasi
               profil={ziyaretciProfili}
@@ -1610,14 +1659,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       );
     }
     if (ziyaretciDurumu === 'hazir' && ziyaretciProfili) {
-      /*
-        EK KUTULAR YALNIZ ÖĞRENCİYE (29 Aralık 2026): ilanlar, öneriler ve
-        topluluk bakanın kendi alanından. Şirkette ve resmî hesapta alan yok.
-      */
-      const bakan =
-        kullaniciId && bakanKaydi && profil && !profil.sirketId && !profil.resmiMi
-          ? { kullaniciId, bolumId: profil.bolumId }
-          : undefined;
       return (
         /*
           ZİYARETÇİ PROFİLİ SİTE GENİŞLİĞİNDE
@@ -1650,23 +1691,8 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
             Hakkında ve ortak kulüpleri; içerik sekmeli.
           */}
           <ProfilSayfaDuzeni
-            solSutun={
-              kullaniciId && profil ? (
-                <div className="space-y-4">
-                <ProfilMenusu
-                  ad={profil.gorunenAd ?? (profil.kullaniciAdi ? `@${profil.kullaniciAdi}` : 'Profilim')}
-                  kullaniciAdi={profil.kullaniciAdi}
-                  avatarYolu={profil.avatarYolu ?? null}
-                  yedekAdres={null}
-                  onProfil={() => onNavigate('/cv')}
-                  onPaylasimlar={() => onNavigate('/cv')}
-                  onAyarlar={() => onNavigate('/cv')}
-                  onPaylasimYap={() => onNavigate('/agim')}
-                />
-                {bakan && bakanKaydi && <ProfilUygunIlanlar ogrenci={bakanKaydi} ilanlar={katalogIlanlari} onNavigate={onNavigate} />}
-                </div>
-              ) : undefined
-            }
+            solSutun={bakaninSolSutunu}
+            yukleniyor={paylasimDurumu === 'yukleniyor'}
             yanSutunUzun={Boolean(bakan)}
             yanSutun={kullaniciId ? <ZiyaretciYanSutun profil={ziyaretciProfili} onNavigate={onNavigate} yetenekler={gosterilenVitrin?.yetenekler} bakan={bakan} /> : undefined}
           >
@@ -1700,6 +1726,7 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
                 : undefined
             }
             okul={ziyaretciOkulu}
+            okulBekliyor={okulSorulacakKimlik !== null && okulCevabi !== okulSorulacakKimlik}
             /*
               Fotoğraf görüntüleyicisinin "Paylaş"ı: bakılan profilin
               adresi, sahibin menüsüyle AYNI `paylas`. Yalnız yayındaki

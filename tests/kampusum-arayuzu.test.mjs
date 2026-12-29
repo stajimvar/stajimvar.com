@@ -278,7 +278,7 @@ test('yerleşim: sol 330 yapışkan, orta 600 ve sağ 350 değişmedi; 1024–14
   /* /cv (20 Aralık 2026): Kampüsüm paneli yok. */
   assert.doesNotMatch(CV, /kampusPaneli\('akis'\)/);
   /* Şirket sayfası ve düzenleme kipi değişmedi. */
-  assert.match(SAYFA, /<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\}>\s*<React\.Suspense/);
+  assert.match(SAYFA, /<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\} yukleniyor=\{[^}]+\}>\s*<React\.Suspense/);
   /* Düzenleme kipi kabın DIŞINDA kendi tek sütununda (ProfilDuzenleme, 6 Ekim 2026). */
   assert.match(CV, /<ProfilSayfaDuzeni\s+solSutun=/);
   assert.doesNotMatch(CV, /devreDisi=\{duzenleme\}/);

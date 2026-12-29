@@ -12,7 +12,7 @@ const topluluk = oku('components/sosyal/ProfildeTopluluk.tsx');
 test('ek kutular yalnız bakan öğrenciyken; şirket ve resmî hesap bakınca yok', () => {
   assert.match(sayfa, /kullaniciId && bakanKaydi && profil && !profil\.sirketId && !profil\.resmiMi/);
   assert.match(sayfa, /\{bakan && bakanKaydi && <ProfilUygunIlanlar /);
-  assert.match(yan, /\{bakan && <ProfilOnerileri /);
+  assert.match(yan, /\{bakan && kulupBitti && <ProfilOnerileri /);
   assert.match(sayfa, /topluluktan=\{\s*bakan && paylasimSahibi === ziyaretciProfili\.profilId \?/);
   assert.match(oku('App.tsx'), /bakanKaydi=\{session\?\.role === 'student' \? student : null\}/);
 });
@@ -41,6 +41,16 @@ test('Cevapla, Topluluk kutusunu günün sorusuyla bir kez açıyor', () => {
 test('öneriler: bakılan kişi listeden çıkıyor, bellekteki liste varken yeniden sorulmuyor', () => {
   assert.match(oku('components/sosyal/MeslekiAlanParcalari.tsx'), /oneriKisileri\(veri\)\.filter\(\(k\) => k\.profilId !== gizliId\)/);
   assert.match(oku('components/sosyal/ProfilOnerileri.tsx'), /if \(bellekYeter\) return;/);
+});
+
+test('yükleme iskeleti hazır görünümün kabında; ad var/yok ayrımı taşımıyor', () => {
+  /* Oturum, kendi satırı ve bakılan profil beklenirken AYNI iskelet. */
+  assert.equal((sayfa.match(/return ziyaretciIskeleti\(\);/g) ?? []).length, 3);
+  assert.match(sayfa, /solSutun=\{bakaninSolSutunu\}/);
+  const iskelet = sayfa.slice(sayfa.indexOf('const ziyaretciIskeleti'), sayfa.indexOf('  if (!oturumHazir) {\n    /*'));
+  assert.doesNotMatch(iskelet, /ziyaretciProfili|ziyaretciDurumu/);
+  /* Hata da bitiş: kulüpler okunamazsa öneriler yine geliyor. */
+  assert.match(yan, /\.finally\(\(\) => !iptal && setKulupBitti\(true\)\)/);
 });
 
 test('kulüp küçük resmi her kulüpte sağdaki yazısız kısma yaklaşıyor', () => {

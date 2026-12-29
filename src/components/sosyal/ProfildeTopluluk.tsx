@@ -51,6 +51,7 @@ export const ProfildeTopluluk: React.FC<{
     return eski && Date.now() - eski.an < OMUR ? eski : null;
   });
   const [dolu] = React.useState(kayit !== null);
+  const [alinamadi, setAlinamadi] = React.useState(false);
 
   React.useEffect(() => {
     if (dolu) return;
@@ -72,7 +73,7 @@ export const ProfildeTopluluk: React.FC<{
         if (!iptal) setKayit({ an: Date.now(), liste, begeniler, kayitlilar, yorumlar });
       })
       /* Akış alınamadıysa soru ve "Topluluğa git" yeter; burada ikinci bir hata kutusu yok. */
-      .catch(() => undefined);
+      .catch(() => !iptal && setAlinamadi(true));
     return () => {
       iptal = true;
     };
@@ -84,8 +85,9 @@ export const ProfildeTopluluk: React.FC<{
   }, [kullaniciId, kayit]);
 
   const profilAc = (ad: string) => onNavigate(profilYolu(ad));
+  /* Paylaşımlar gelene kadar ekran boyu ayrılıyor: alt bilgi görünüp aşağı kaçmasın. */
   return (
-    <section aria-labelledby="profilde-topluluk" className="space-y-3 pt-2 sm:space-y-4">
+    <section aria-labelledby="profilde-topluluk" className={`space-y-3 pt-2 sm:space-y-4${kayit || alinamadi ? '' : ' min-h-dvh'}`}>
       <div className="flex items-center justify-between gap-3 max-sm:px-4">
         <h2 id="profilde-topluluk" className="text-lg font-extrabold text-gray-900">Topluluktan</h2>
         <a

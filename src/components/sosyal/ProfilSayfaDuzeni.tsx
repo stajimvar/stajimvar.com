@@ -141,6 +141,15 @@ export function useKampusYerlesimi(): 'sutun' | 'akis' | null {
   return lg ? 'akis' : null;
 }
 
+/**
+ * Yan sütunun içeriği gelene kadar yerini tutan boş kart. Sütunun yeri ilk
+ * çizimden ayrılmasaydı içerik gelince orta sütun yana kayardı (ölçüldü:
+ * 1280'de 340'tan 149'a).
+ */
+export const SutunYerTutucu: React.FC = () => (
+  <div aria-hidden className="h-72 animate-pulse rounded-2xl border border-gray-200 bg-white" />
+);
+
 export const ProfilSayfaDuzeni: React.FC<{
   /**
    * Yan sütunun içeriği. Verilmezse (oturum yok) ana sütun tek başına
@@ -164,8 +173,13 @@ export const ProfilSayfaDuzeni: React.FC<{
    * profilin üç sütunlu hâli istiyor; öteki sayfaların sütunu aynı.
    */
   yanSutunUzun?: boolean;
+  /**
+   * İçerik yüklenirken ana sütun en az ekran boyunda: alt bilgi görünür
+   * alanda belirip içerik gelince aşağı kaçmasın.
+   */
+  yukleniyor?: boolean;
   children: React.ReactNode;
-}> = ({ yanSutun, solSutun, devreDisi = false, yanSutunUzun = false, children }) => {
+}> = ({ yanSutun, solSutun, devreDisi = false, yanSutunUzun = false, yukleniyor = false, children }) => {
   const genis = useGenisEkran(XL_SORGUSU);
   const [yanRef, yanUst] = useYapismaUstu();
   const solAcik = useSolSutunAcik();
@@ -174,7 +188,7 @@ export const ProfilSayfaDuzeni: React.FC<{
   return (
     <div className={PROFIL_SAYFA_DUZENI}>
       {sol && <SolSutun>{sol}</SolSutun>}
-      <div className={sol ? `${PROFIL_ANA_SUTUNU} shrink-0` : PROFIL_ANA_SUTUNU}>{children}</div>
+      <div className={`${PROFIL_ANA_SUTUNU}${sol ? ' shrink-0' : ''}${yukleniyor ? ' min-h-dvh' : ''}`}>{children}</div>
       {genis && yanSutun && (
         <aside
           aria-label="Önerilenler"
