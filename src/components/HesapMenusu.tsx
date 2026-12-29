@@ -9,6 +9,9 @@ import { ProfilFotografi } from './sosyal/ProfilFotografi';
  * kullanıcı isteği). /cv'nin sol sütununda sürekli duran menünün yerine:
  * aynı satırlar artık sitenin her sayfasından açılıyor.
  *
+ * DÜĞMEDE AD YOK (aynı gün, kullanıcı: "ismimi zaten biliyorum, resim yeter"):
+ * resim ve köşesinde küçük ok. Ad menünün ilk satırında ve `aria-label`da.
+ *
  * YALNIZ `lg` VE ÜSTÜ: altında bu düğme hiç yok, profil alt sekme çubuğunda.
  */
 export interface HesapMenusuEylemleri {
@@ -118,26 +121,19 @@ export const HesapMenusu: React.FC<{
         aria-controls={acik ? menuId : undefined}
         title={`Hesap menüsü · ${hesapEtiketi}`}
         onClick={() => setAcik((a) => !a)}
-        className={`flex min-h-11 cursor-pointer select-none items-center gap-2.5 rounded-2xl border px-3 py-1.5 text-left text-gray-800 ${RENK_GECISI} ${ODAK_HALKASI} ${
-          profildeMi ? 'border-blue-200 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'
+        className={`relative grid h-11 w-11 cursor-pointer select-none place-items-center rounded-full ${RENK_GECISI} ${ODAK_HALKASI} ${
+          profildeMi ? 'ring-2 ring-blue-600' : 'hover:ring-4 hover:ring-gray-100'
         }`}
       >
         <ProfilFotografi
           ad={ad}
           yol={avatarYolu}
           yedekAdres={yedekAdres}
-          className="h-9 w-9 shrink-0 rounded-full text-xs ring-1 ring-gray-200"
+          className="h-10 w-10 shrink-0 rounded-full text-sm ring-1 ring-gray-200"
         />
-        <span className="flex min-w-0 flex-col leading-tight">
-          <span className="max-w-[7rem] truncate text-sm font-bold text-gray-900">{adYazimi(ad).split(' ')[0]}</span>
-          {hesapEtiketi !== 'Öğrenci hesabı' && (
-            <>
-              <span className="hidden max-w-[13rem] truncate text-[13px] text-gray-600 xl:block">{hesapEtiketi}</span>
-              <span className="max-w-[7rem] truncate text-[13px] text-gray-600 xl:hidden">{hesapEtiketi.split(' · ').pop()}</span>
-            </>
-          )}
+        <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-gray-200 text-gray-900 ring-2 ring-white">
+          <ChevronDown className={`h-3 w-3 transition-transform ${acik ? 'rotate-180' : ''}`} strokeWidth={2.5} />
         </span>
-        <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 text-gray-600 transition-transform ${acik ? 'rotate-180' : ''}`} />
       </button>
 
       {acik && (
@@ -151,6 +147,8 @@ export const HesapMenusu: React.FC<{
             <ProfilFotografi ad={ad} yol={avatarYolu} yedekAdres={yedekAdres} className="h-12 w-12 shrink-0 rounded-full" />
             <span className="min-w-0">
               <span className="block truncate text-base font-extrabold text-gray-900">{adYazimi(ad)}</span>
+              {/* Öğrenci dışındaki hesap türü (onay bekleyen işveren gibi) düğmeden buraya indi. */}
+              {hesapEtiketi !== 'Öğrenci hesabı' && <span className="block text-[13px] text-gray-600">{hesapEtiketi}</span>}
               <span className="block text-[15px] font-medium text-gray-600">Profilini gör</span>
             </span>
           </a>

@@ -210,8 +210,6 @@ interface GorunumProps {
    * çizilmiyor.
    */
   kampusPaneli?: React.ReactNode;
-  /** Kişinin profilinde göstermeyi seçtiği yetenekler; Hakkında sekmesinde. */
-  yetenekler?: string[];
   /** Öne çıkan paylaşım; bakanın listesinde yoksa hiçbir iz bırakmıyor. */
   oneCikanId?: string | null;
   /** "Başkası gibi gör"de Hakkında sekmesinin içeriği: orada bakan kimliği yok. */
@@ -313,7 +311,6 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
   okulBekliyor = false,
   onMesaj,
   kampusPaneli,
-  yetenekler,
   oneCikanId = null,
   hakkindaIcerigi,
   topluluktan,
@@ -929,7 +926,7 @@ export const SosyalProfilGorunumu: React.FC<GorunumProps> = ({
         {sekme === 'hakkinda' && (bakanId || hakkindaIcerigi) && (
           <div className="space-y-4 px-4 max-sm:pb-4 sm:px-0 xl:hidden">
             {hakkindaIcerigi?.(hakkindaEki) ?? (
-              <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} yetenekler={yetenekler} hakkindaEki={hakkindaEki} kurucuAdlari={telefonda ? kurucuRozetleri : undefined} />
+              <ZiyaretciYanSutun profil={profil} onNavigate={onNavigate} hakkindaEki={hakkindaEki} kurucuAdlari={telefonda ? kurucuRozetleri : undefined} />
             )}
           </div>
         )}

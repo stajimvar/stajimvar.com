@@ -21,7 +21,7 @@ test('Profiller: geniş ekran altında "Hakkında" sekmesi sağ sütun kartları
   assert.match(sahip, /t\.id === 'hakkinda' \? 'xl:hidden' : ''/);
   assert.match(oku('src/components/StudentProfileView.tsx'), /<ProfilHakkindaIcerigi\.Provider value=\{yanKartlar\}>/);
   const ziyaretci = oku('src/components/sosyal/SosyalProfilGorunumu.tsx');
-  assert.match(ziyaretci, /<ZiyaretciYanSutun profil=\{profil\} onNavigate=\{onNavigate\} yetenekler=\{yetenekler\} hakkindaEki=/);
+  assert.match(ziyaretci, /<ZiyaretciYanSutun profil=\{profil\} onNavigate=\{onNavigate\} hakkindaEki=/);
 });
 
 test('Ana sayfa: telefonda da vitrin; tek sütunda sıralı', () => {

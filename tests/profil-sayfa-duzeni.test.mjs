@@ -59,7 +59,7 @@ test('/cv ana görünümü kapta; düzenleme kendi tek sütununda; yan sütun sa
   assert.match(cv, /<ProfilSayfaDuzeni\s+solSutun=/);
   /* 20 Aralık 2026 (kullanıcı tasarımı): solda uygun ilanlar (menü 29 Aralık'ta hesap menüsüne taşındı), sağda Hakkında / Kulüpler / CV & Kariyer. */
   assert.match(cv, /<ProfilSayfaDuzeni\s+solSutun=\{solSutun\}/);
-  assert.match(cv, /<ProfilHakkinda[\s\S]*?<ProfilKulupleri[\s\S]*?<ProfilCvKarti/);
+  assert.match(cv, /<ProfilHakkinda[\s\S]*?<ProfilKulupleri[\s\S]*?\{!cvSolda && cvKarti\}/);
   assert.doesNotMatch(cv, /<AgimYanSutun|<KampusumPaneli/);
   /* İçerideki 12'lik iskelet aynen: kap onu sarıyor, değiştirmiyor. */
   const kapBasi = cv.indexOf('<ProfilSayfaDuzeni');
@@ -82,7 +82,7 @@ test('/profil/:ad ve şirket sayfası aynı kapta; yan sütun BAKAN için, oturu
   /* 8 Aralık 2026: ziyaretçi dalında bakanın kampüsü (sol sütun) yok; iki dal aynı kalıpta. */
   /* 20 Aralık 2026: şirket dalı aynı kalıpta; öğrenci ziyaretçi dalı kendi profilinin düzeninde (sol menü + ZiyaretciYanSutun). */
   assert.equal((sayfa.match(/<ProfilSayfaDuzeni yanSutun=\{bakaninYanSutunu\} yukleniyor=/g) ?? []).length, 1);
-  assert.match(sayfa, /yanSutun=\{kullaniciId \? <ZiyaretciYanSutun profil=\{ziyaretciProfili\} onNavigate=\{onNavigate\} yetenekler=\{gosterilenVitrin\?\.yetenekler\} bakan=\{bakan\} \/> : undefined\}/);
+  assert.match(sayfa, /yanSutun=\{kullaniciId \? <ZiyaretciYanSutun profil=\{ziyaretciProfili\} onNavigate=\{onNavigate\} bakan=\{bakan\} \/> : undefined\}/);
   assert.doesNotMatch(sayfa, /solSutun=\{bakanKampusu/);
   /* Şirket dalı ve ziyaretçi dalı ayrı ayrı sarılı. */
   const sirketDali = sayfa.slice(sayfa.indexOf('<SirketSayfasi'), sayfa.indexOf('</React.Suspense>'));

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, Clock, Compass, UserCheck, UserPlus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, Compass, UserCheck, UserPlus } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { bellegeYaz, bellektenOku } from '../../lib/oturum-bellegi.mjs';
 import {
@@ -666,40 +666,53 @@ export const TaniyorOlabilecegin: React.FC<{
   benId: string;
   onNavigate: (yol: string) => void;
   /**
-   * Kendi profilinde sağ sütunun son kutusu (28 Aralık 2026): en çok üç
-   * kişi, ölçüler o sütunun kartlarıyla aynı. Kimse yoksa ya da henüz
+   * Profilin yan sütununda (28 Aralık 2026): kendi profilinde solda uygun
+   * ilanların altında, başkasınınkinde sağda. Ölçüler o sütunun kartlarıyla aynı. Kimse yoksa ya da henüz
    * bilinmiyorsa kutu yok: profil Üyeler'in kapısı değil.
    */
   profilde?: boolean;
   /** Başkasının profilinde: bakılan kişi. Sorguya değil listeye uygulanıyor; bellekteki öneriler geçerli kalsın. */
   gizliId?: string;
-}> = ({ veri, benId, onNavigate, profilde = false, gizliId }) => {
+  /** Profilde yazılacak kişi sayısı (sütun dengesi). */
+  adet?: number;
+}> = ({ veri, benId, onNavigate, profilde = false, gizliId, adet = PROFILDE_ONERI_SINIRI }) => {
   const okunuyor = veri.durum === 'yukleniyor';
   if (okunuyor ? profilde : veri.durum !== 'hazir' || !veri.alan) return null;
-  const kisiler = oneriKisileri(veri).filter((k) => k.profilId !== gizliId).slice(0, profilde ? PROFILDE_ONERI_SINIRI : TANIYOR_OLABILECEGIN_SINIRI);
+  const adaylar = oneriKisileri(veri).filter((k) => k.profilId !== gizliId);
+  const kisiler = adaylar.slice(0, profilde ? adet : TANIYOR_OLABILECEGIN_SINIRI);
   if (profilde && kisiler.length === 0) return null;
+  const tumu = (
+    <a
+      href="/agim/alanim"
+      onClick={gitme(onNavigate, '/agim/alanim')}
+      className={`inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-blue-700 hover:text-blue-800 ${profilde ? 'mt-1 gap-1' : ''} ${ODAK_HALKASI}`}
+    >
+      {profilde ? (
+        <>
+          Tümünü gör <ChevronRight aria-hidden className="h-4 w-4" />
+        </>
+      ) : (
+        'Tümü'
+      )}
+    </a>
+  );
   return (
     <section
       className={profilde ? 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm' : 'rounded-2xl border border-gray-200 bg-white p-4'}
       aria-labelledby="tanisabilecegin"
     >
-      <div className={`flex justify-between gap-2 ${profilde ? 'items-start' : 'items-center'}`}>
+      <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 id="tanisabilecegin" className={`${profilde ? 'text-lg' : 'text-[17px]'} font-extrabold text-gray-900`}>
             {profilde ? 'Tanıyor olabileceğin kişiler' : 'Tanışabileceğin kişiler'}
           </h2>
           {profilde && <p className="mt-0.5 text-xs text-gray-500">Alanından ve ilişkili alanlardan</p>}
         </div>
-        <a
-          href="/agim/alanim"
-          onClick={gitme(onNavigate, '/agim/alanim')}
-          className={`inline-flex min-h-11 shrink-0 items-center ${profilde ? 'text-xs' : 'text-sm'} font-bold text-blue-700 hover:text-blue-800 ${ODAK_HALKASI}`}
-        >
-          {profilde ? 'Tümünü gör' : 'Tümü'}
-        </a>
+        {/* Profilde altta: başlığın yanında durunca başlık iki satıra kırılıyordu. */}
+        {!profilde && tumu}
       </div>
       {kisiler.length > 0 ? (
-        <ul className={profilde ? 'mt-2 divide-y divide-gray-100' : 'mt-1'}>
+        <ul data-denge={profilde ? 'kisi' : undefined} data-toplam={adaylar.length} className={profilde ? 'mt-2 divide-y divide-gray-100' : 'mt-1'}>
           {kisiler.map((k) => (
             <OneriSatiri key={k.profilId} kisi={k} benId={benId} onNavigate={onNavigate} profilde={profilde} />
           ))}
@@ -719,6 +732,7 @@ export const TaniyorOlabilecegin: React.FC<{
           Şu an bağlantı isteği gönderebileceğin yeni kişi yok. İlgili alanlardaki üyelere “Tümü”nden bakabilirsin.
         </p>
       )}
+      {profilde && tumu}
     </section>
   );
 };

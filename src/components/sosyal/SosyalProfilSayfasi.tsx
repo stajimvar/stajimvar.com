@@ -21,7 +21,6 @@ import { SAYFA_GENISLIGI } from '../../lib/duzen';
 import { BIRINCIL_EYLEM, ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import {
   SosyalHata,
-  gorunenYetenekleriKaydet,
   kendiSosyalProfiliGetir,
   oneCikanPaylasimiKaydet,
   paylasimiAlanaAc,
@@ -320,10 +319,6 @@ export interface PortfolyoSatiri {
   katilmaAni: string | null;
   /** Resmî ya da şirket hesabı değil; şirket izni ayarı yalnız öğrencide. */
   ogrenciMi: boolean;
-  /** Profilde görünen yetenekler; `null` okunamadı. */
-  yetenekler: string[] | null;
-  /** Yazma iyimser; hata olursa seçim geri alınıp fırlatılıyor. */
-  onYeteneklerKaydet: (yetenekler: string[]) => Promise<void>;
   sayaclar: SosyalSayaclar | null;
   sayacDurumu: 'yukleniyor' | 'hazir' | 'hata';
   /** Yalnız iki sunucu önkoşulu sağlanınca var; yoksa kart düğme çizmiyor. */
@@ -746,37 +741,28 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
 
   /*
     İYİMSER YAZMA, GERİ ALMALI: ekran hemen değişiyor; sunucu reddederse
-    yalnız DEĞİŞTİRİLEN alan eski hâline dönüyor (öteki alan o sırada
-    kaydedilmiş olabilir) ve hata basılan yerde yazılsın diye fırlatılıyor.
-    Kilit alan başına: art arda iki öne çıkarmada geç gelen hata, sonraki
+    seçim eski hâline dönüyor ve hata basılan yerde yazılsın diye
+    fırlatılıyor. Kilit: art arda iki öne çıkarmada geç gelen hata, sonraki
     seçimi ezerdi.
   */
-  const vitrinKilidi = React.useRef(new Set<string>());
-  const vitriniDegistir = async <A extends 'yetenekler' | 'oneCikanId'>(
-    alan: A,
-    yeni: ProfilVitrini[A],
-    yaz: () => Promise<void>,
-  ) => {
+  const vitrinKilidi = React.useRef(false);
+  const oneCikar = async (postId: string | null) => {
     if (!sahibiMi || !gosterilenVitrin) return;
-    if (vitrinKilidi.current.has(alan)) {
+    if (vitrinKilidi.current) {
       throw new SosyalHata('Önceki değişikliğin kaydediliyor. Birazdan yeniden dene.', 'islemde');
     }
-    const eski = gosterilenVitrin[alan];
-    vitrinKilidi.current.add(alan);
-    setVitrin((v) => (v ? { ...v, [alan]: yeni } : v));
+    const eski = gosterilenVitrin.oneCikanId;
+    vitrinKilidi.current = true;
+    setVitrin((v) => (v ? { ...v, oneCikanId: postId } : v));
     try {
-      await yaz();
+      await oneCikanPaylasimiKaydet(kullaniciId as string, postId);
     } catch (sorun) {
-      setVitrin((v) => (v ? { ...v, [alan]: eski } : v));
+      setVitrin((v) => (v ? { ...v, oneCikanId: eski } : v));
       throw sorun;
     } finally {
-      vitrinKilidi.current.delete(alan);
+      vitrinKilidi.current = false;
     }
   };
-  const yetenekleriKaydet = (yetenekler: string[]) =>
-    vitriniDegistir('yetenekler', yetenekler, () => gorunenYetenekleriKaydet(kullaniciId as string, yetenekler));
-  const oneCikar = (postId: string | null) =>
-    vitriniDegistir('oneCikanId', postId, () => oneCikanPaylasimiKaydet(kullaniciId as string, postId));
 
   /* Oturum yoksa mevcut giriş akışı açılıyor; sayfa da kapıyı çiziyor. */
   React.useEffect(() => {
@@ -1194,9 +1180,9 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     fonksiyonlar ise BİR KEZ kuruluyor ve çağrıldıkları anda ref'ten
     okuyor. Tıklama her zaman commit'ten sonra geldiği için ref güncel.
   */
-  const guncel = React.useRef({ paylas, gorunurlukDegistir, onNavigate, yayindaMi, yetenekleriKaydet });
+  const guncel = React.useRef({ paylas, gorunurlukDegistir, onNavigate, yayindaMi });
   React.useEffect(() => {
-    guncel.current = { paylas, gorunurlukDegistir, onNavigate, yayindaMi, yetenekleriKaydet };
+    guncel.current = { paylas, gorunurlukDegistir, onNavigate, yayindaMi };
   });
   const sabitEylemler = React.useMemo(
     () => ({
@@ -1211,7 +1197,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       kaydedilenler: () => setGorunum('kaydedilenler'),
       arsiv: () => setGorunum('arsiv'),
       navigate: (yol: string) => guncel.current.onNavigate(yol),
-      yetenekleriKaydet: (yetenekler: string[]) => guncel.current.yetenekleriKaydet(yetenekler),
     }),
     [],
   );
@@ -1251,8 +1236,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
       biyografi: profil?.biyografi ?? null,
       katilmaAni: profil?.katilmaAni ?? null,
       ogrenciMi: Boolean(profil && !profil.resmiMi && !profil.sirketId),
-      yetenekler: gosterilenVitrin?.yetenekler ?? null,
-      onYeteneklerKaydet: sabitEylemler.yetenekleriKaydet,
       sayaclar,
       sayacDurumu,
       onPaylasimOlustur: yayindaMi && alaniVarMi ? sabitEylemler.paylasimOlustur : undefined,
@@ -1280,7 +1263,6 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
     profil?.katilmaAni,
     profil?.resmiMi,
     profil?.sirketId,
-    gosterilenVitrin?.yetenekler,
     sayaclar,
     sayacDurumu,
     yayindaMi,
@@ -1650,14 +1632,13 @@ export const SosyalProfilSayfasi: React.FC<SayfaProps> = ({
           <ProfilSayfaDuzeni
             solSutun={bakaninSolSutunu}
             yukleniyor={paylasimDurumu === 'yukleniyor'}
-            yanSutunUzun={Boolean(bakan)}
-            yanSutun={kullaniciId ? <ZiyaretciYanSutun profil={ziyaretciProfili} onNavigate={onNavigate} yetenekler={gosterilenVitrin?.yetenekler} bakan={bakan} /> : undefined}
+            yanSutunUzun
+            yanSutun={kullaniciId ? <ZiyaretciYanSutun profil={ziyaretciProfili} onNavigate={onNavigate} bakan={bakan} /> : undefined}
           >
           <SosyalProfilGorunumu
             profil={ziyaretciProfili}
             sahibiMi={false}
             kampusPaneli={undefined}
-            yetenekler={gosterilenVitrin?.yetenekler}
             oneCikanId={gosterilenVitrin?.oneCikanId ?? null}
             bakanId={kullaniciId}
             onNavigate={onNavigate}
