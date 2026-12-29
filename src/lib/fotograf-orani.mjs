@@ -12,20 +12,42 @@ export function fotografOrani(genislik, yukseklik) {
   return genislik > 0 && yukseklik > 0 ? genislik / yukseklik : null;
 }
 
-export function cerceveOrani(ilkOran) {
-  return Math.max(ilkOran ?? VARSAYILAN_ORAN, EN_DIK_ORAN);
+/** Telefonda tek fotoğraf: kendi oranında, kırpılmadan. */
+export function cerceveOrani(oran) {
+  return Math.max(oran ?? VARSAYILAN_ORAN, EN_DIK_ORAN);
 }
 
 /**
- * Geniş ekranda (`md`) Instagram'ın sınırları: 3:4 ile 1.91:1 arası. Çerçeve
- * hep kartın genişliğinde, fotoğraf onu kaplıyor; aralığın içindeki tek
- * fotoğraf bu yüzden hiç kırpılmıyor.
+ * Geniş ekranda (`md`) tek fotoğraf ve her genişlikte seri, Instagram'ın
+ * sınırları: 3:4 ile 1.91:1 arası.
  */
-export function genisCerceveOrani(ilkOran) {
-  return Math.min(Math.max(ilkOran ?? VARSAYILAN_ORAN, 3 / 4), 1.91);
+export function genisCerceveOrani(oran) {
+  return Math.min(Math.max(oran ?? VARSAYILAN_ORAN, 3 / 4), 1.91);
 }
 
-/** Yüzde birden küçük fark yuvarlama payı: gözle görülen bir boşluk bırakmıyor. */
-export function cerceveyiDolduruyorMu(oran, cerceve) {
-  return oran !== null && Math.abs(oran / cerceve - 1) < 0.01;
+/** Çerçeveyi kaplayan fotoğrafın görünmeyen payı (0–1). */
+function kirpilan(oran, cerceve) {
+  return 1 - Math.min(oran / cerceve, cerceve / oran);
+}
+
+/**
+ * SERİNİN ÇERÇEVESİ: fotoğrafların oranlarından, toplam kırpması en az olan.
+ * İlk fotoğrafa uymak yetmiyordu: beş dik fotoğrafın başındaki tek yatay,
+ * beşini de ortasından kesiyordu. Eşitlikte önce gelen kazanıyor.
+ *
+ * @param {Array<number | null>} oranlar bilinmeyen `null`, hesaba girmiyor
+ */
+export function seriCerceveOrani(oranlar) {
+  const bilinen = oranlar.filter((o) => o !== null);
+  let secim = genisCerceveOrani(null);
+  let enAz = Infinity;
+  for (const aday of bilinen.map(genisCerceveOrani)) {
+    const toplam = bilinen.reduce((t, o) => t + kirpilan(o, aday), 0);
+    /* Pay, kayan nokta farkının eşitliği bozmasını önlüyor. */
+    if (toplam < enAz - 1e-9) {
+      enAz = toplam;
+      secim = aday;
+    }
+  }
+  return secim;
 }
