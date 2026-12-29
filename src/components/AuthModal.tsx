@@ -75,6 +75,8 @@ interface AuthModalProps {
    * Verilmezse pencere eskisi gibi.
    */
   uyelikNotu?: { baslik: string; aciklama: string; maddeler: string[] } | null;
+  /** /isveren'e uygulama içi geçiş; verilmezse bağlantı olağan yolla açılıyor. */
+  onIsverenSayfasi?: () => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -83,6 +85,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   baglam = 'ogrenci',
   oauthDonusYolu,
   uyelikNotu = null,
+  onIsverenSayfasi,
   onClose,
   initialMode = 'login',
   allCompanies,
@@ -1073,6 +1076,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )}
           </button>
         </form>
+        {/* Yalnız girişte: kayıtta "İşverenim" seçeneği aynı işi görüyor. */}
+        {mode === 'login' && role !== 'company' && baglam === 'ogrenci' && (
+          <a
+            href="/isveren"
+            onClick={(e) => {
+              if (!onIsverenSayfasi || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              onIsverenSayfasi();
+            }}
+            className="mt-2 flex min-h-11 items-center justify-center gap-1 rounded-xl text-sm text-gray-600 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            Şirket misin? <span className="font-semibold text-blue-700">İlan ver</span>
+          </a>
+        )}
       </div>
     </div>
   );

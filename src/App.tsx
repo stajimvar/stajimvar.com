@@ -3109,6 +3109,8 @@ function Uygulama({
       onOpenAdmin={() => navigate('/yonetim')}
       isLoggedIn={isLoggedIn}
       onOpenLogin={AUTH_ENABLED ? handleOpenLogin : undefined}
+      /* Oturum izi varsa okunana dek "Giriş yap" yazılmıyor; ana sayfadaki `seninIcin` ile aynı ölçüt. */
+      oturumOkunuyor={!sessionReady && oturumIziVar(window.location, () => Object.keys(window.localStorage))}
       onOpenRegister={AUTH_ENABLED ? handleOpenRegister : undefined}
       onLogout={handleLogout}
     />
@@ -3156,6 +3158,10 @@ function Uygulama({
          niyet orada hesaba yazılıyor (IsverenBaslangic). Şirketi olan oradan panele geçer. */
       oauthDonusYolu={authBaglam === 'isveren' && !sirketUyesi ? '/isveren/baslangic' : authDonusYolu ?? undefined}
       uyelikNotu={authBaglam === 'ogrenci' ? uyelikNotu : null}
+      onIsverenSayfasi={() => {
+        setIsAuthModalOpen(false);
+        navigate('/isveren');
+      }}
     />
     </Suspense>
   );
