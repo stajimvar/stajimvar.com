@@ -67,7 +67,6 @@ export async function basvuruyuGonder(
     ilan: Ilan;
     profil: StudentProfile;
     riza: boolean;
-    paylasimIzni: boolean;
     cevaplar?: { soru: string; cevap: string }[];
   },
   istemci = supabaseAl(),
@@ -77,7 +76,6 @@ export async function basvuruyuGonder(
     return await basvuruGonder(istemci, {
       /* Yalnız öğrencinin kendi klasöründeki CV (web'le aynı kural; asıl kapı tetikleyici). */
       profilCvYolu: profil.cvPath && cvYoluOgrenciyemi(profil.cvPath, profil.id) ? profil.cvPath : null,
-      paylasimIzni: girdi.paylasimIzni,
       listingId: ilan.id,
       studentId: profil.id,
       matchScore: 0,

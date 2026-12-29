@@ -81,14 +81,14 @@ export default function Basvur() {
 
 function Form({ ilan, hazirlik, profil, tazele }: { ilan: Ilan; hazirlik: Hazirlik; profil: NonNullable<Hazirlik['profil']>; tazele: () => void }) {
   const [riza, setRiza] = useState(false);
-  const [paylasimIzni, setPaylasimIzni] = useState(false);
   const sorular = (ilan.onElemeSorulari ?? []).slice(0, 3);
   const [cevaplar, setCevaplar] = useState<string[]>(sorular.map(() => ''));
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const kilit = useRef(false);
 
-  const paylasimKutusu = ilan.applicationMethod === 'internal';
+  /* Web ApplyDialog ile aynı: sunucu fotoğrafları yalnız StajımVar'dan alınan başvuruda açıyor. */
+  const fotografBilgisi = ilan.applicationMethod === 'internal';
   const okulBolumVar = Boolean(profil.university.trim() && profil.department.trim());
   const cevaplarTamam = cevaplar.every((c) => c.trim().length > 0);
   const hazir = riza && okulBolumVar && hazirlik.fotografVar && cevaplarTamam;
@@ -115,15 +115,13 @@ function Form({ ilan, hazirlik, profil, tazele }: { ilan: Ilan; hazirlik: Hazirl
         ilan,
         profil,
         riza,
-        paylasimIzni: paylasimKutusu && paylasimIzni,
         cevaplar: sorular.length ? sorular.map((soru, i) => ({ soru, cevap: cevaplar[i].trim() })) : undefined,
       });
       /* Web'in sonuç cümlesi ve uyarıları (App.tsx · submitApplication). */
       const mesaj =
-        (sonuc.cvEklenemedi
+        sonuc.cvEklenemedi
           ? 'Başvurun kaydedildi ama CV eklenemedi. Profilinden CV dosyanı kontrol edip tekrar deneyebilirsin.'
-          : basvuruSonucMesaji(ilan, ilan.companyName)) +
-        (sonuc.paylasimIzniKaydedilemedi ? ' Paylaşım iznin kaydedilemedi.' : '');
+          : basvuruSonucMesaji(ilan, ilan.companyName);
       sonucuBirak(mesaj);
       router.replace('/basvurularim');
     } catch (e) {
@@ -210,13 +208,8 @@ function Form({ ilan, hazirlik, profil, tazele }: { ilan: Ilan; hazirlik: Hazirl
         </Text>
       </View>
 
-      {paylasimKutusu ? (
-        <View style={kutu.satir}>
-          <Switch value={paylasimIzni} onValueChange={setPaylasimIzni} trackColor={{ true: renk.vurgu, false: renk.kenar }} accessibilityLabel="Paylaşımlarımın görülmesine izin veriyorum" />
-          <Text style={[yazi.ikincil, { flex: 1 }]}>
-            Profilimdeki paylaşımlarımın ve görsellerimin bu başvuru kapsamında {ilan.companyName} tarafından görülmesine izin veriyorum (isteğe bağlı, istediğin zaman geri alabilirsin).
-          </Text>
-        </View>
+      {fotografBilgisi ? (
+        <Text style={yazi.ikincil}>Profilindeki fotoğraflı paylaşımların bu şirkete görünür. Yazdıkların görünmez.</Text>
       ) : null}
 
       {hata ? <Text style={s.hata} accessibilityLiveRegion="polite">{hata}</Text> : null}

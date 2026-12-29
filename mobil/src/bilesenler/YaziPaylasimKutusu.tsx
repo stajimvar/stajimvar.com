@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { KULUP_GORUNURLUK_NOTU, PROFIL_GORUNURLUK_NOTU } from '../ortak/ortak';
+import { KULUP_GORUNURLUK_NOTU, YAZI_GORUNURLUK_NOTU } from '../ortak/ortak';
 import { bosluk, kose } from '../tema/olcu';
 import { renk } from '../tema/renkler';
 import {
@@ -129,7 +129,7 @@ export function YaziPaylasimKutusu({
           </View>
           <View style={s.altSatir}>
             <Simge ad={kulupId ? 'lock' : 'users'} boyut={14} renk={renk.ikincil} />
-            <Text style={[s.not, s.esnek]}>{kulupId ? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU}</Text>
+            <Text style={[s.not, s.esnek]}>{kulupId ? KULUP_GORUNURLUK_NOTU : YAZI_GORUNURLUK_NOTU}</Text>
             {metin.length ? (
               <Text style={s.sayac}>
                 {metin.length}/{YAZI_EN_FAZLA}

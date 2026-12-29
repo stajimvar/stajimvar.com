@@ -1,14 +1,15 @@
 import React from 'react';
-import { Flag, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Archive, Flag, MoreHorizontal } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { SosyalHata, paylasimiArsivle, paylasimiSikayetEt } from '../../lib/queries/sosyal';
 import { SikayetPenceresi } from '../mesaj/MesajSikayet';
+import { PaylasimSilOnayi, SilMenuSatiri } from './PaylasimSil';
 import { HAP } from './ProfilKimlikKalibi';
 
 /**
  * KULÜP PAYLAŞIMININ ⋯ MENÜSÜ
  *
- * Kendi paylaşımında "Kulüpten kaldır", başkasınınkinde "Şikâyet et":
+ * Kendi paylaşımında "Kulüpten kaldır" ve "Sil", başkasınınkinde "Şikâyet et":
  * kulüp kuralı şikâyet edilebileceğini söylüyor, düğmesi olmasaydı boş
  * bir söz olurdu. Kaldırmanın burada olması da şart: kulüp paylaşımı
  * profilde görünmüyor, yani profildeki "Arşivle" ona ulaşamıyor.
@@ -20,11 +21,12 @@ export const KulupPaylasimMenusu: React.FC<{
   postId: string;
   kullaniciId: string;
   benimMi: boolean;
-  /** Sunucu kaldırmayı KABUL ETTİKTEN sonra. */
+  /** Sunucu kaldırmayı ya da silmeyi KABUL ETTİKTEN sonra. */
   onKaldirildi: (postId: string) => void;
 }> = ({ postId, kullaniciId, benimMi, onKaldirildi }) => {
   const [menu, setMenu] = React.useState(false);
   const [pencere, setPencere] = React.useState(false);
+  const [silAcik, setSilAcik] = React.useState(false);
   const [kaldiriliyor, setKaldiriliyor] = React.useState(false);
   const [hata, setHata] = React.useState<string | null>(null);
   const kap = React.useRef<HTMLDivElement>(null);
@@ -68,7 +70,7 @@ export const KulupPaylasimMenusu: React.FC<{
     }
   };
 
-  const Ikon = benimMi ? Trash2 : Flag;
+  const Ikon = benimMi ? Archive : Flag;
   return (
     <div ref={kap} className="relative shrink-0">
       <button
@@ -97,8 +99,18 @@ export const KulupPaylasimMenusu: React.FC<{
             <Ikon aria-hidden className="h-4 w-4 text-gray-600" />
             {benimMi ? 'Kulüpten kaldır' : 'Şikâyet et'}
           </button>
+          {benimMi && (
+            <SilMenuSatiri
+              onSec={() => {
+                setMenu(false);
+                tetik.current?.focus();
+                setSilAcik(true);
+              }}
+            />
+          )}
         </div>
       )}
+      {silAcik && benimMi && <PaylasimSilOnayi postId={postId} onSilindi={onKaldirildi} onKapat={() => setSilAcik(false)} />}
       {pencere && !benimMi && (
         <SikayetPenceresi
           baslik="Paylaşımı şikâyet et"

@@ -188,8 +188,13 @@ test('paylaşım oluşturma: tür isteğe bağlı ve şirkette yok; kitle seçti
   expect(kutu).toMatch(/yaziPaylas\(\{ istemciAnahtari: anahtar\.current, metin, kitle: 'profil', kulupId,/);
   for (const m of [k, kutu]) {
     expect(m).not.toMatch(/Kimler görebilir|alan-toplulugum|baglantilarim|setKitle/);
-    expect(m).toMatch(/kulupId \? KULUP_GORUNURLUK_NOTU : PROFIL_GORUNURLUK_NOTU/);
   }
+  /* 29 Aralık 2026: şirketler yalnız fotoğrafı görüyor; cümle web'le aynı, ayrı izin sorusu yok. */
+  expect(k).toMatch(/kulupId \? KULUP_GORUNURLUK_NOTU : `\$\{PROFIL_GORUNURLUK_NOTU\} \$\{FOTOGRAF_SIRKET_NOTU\}`/);
+  expect(kutu).toMatch(/kulupId \? KULUP_GORUNURLUK_NOTU : YAZI_GORUNURLUK_NOTU/);
+  const basvur = kod('app/basvur/[id].tsx');
+  expect(basvur).not.toMatch(/paylasimIzni/i);
+  expect(basvur).toContain('Profilindeki fotoğraflı paylaşımların bu şirkete görünür. Yazdıkların görünmez.');
 });
 
 test('Topluluk: hızlı paylaşım, tür süzgeci, kulüpler yolu; ⋯ yalnız başkasının paylaşımında', () => {
@@ -280,6 +285,10 @@ test('kulüp ekranı: üye olmayan yalnız tanıtım; metinler web ile aynı', (
   const acma = 'Bu paylaşımı şu an yalnız bağlantıların görüyor. Açarsan alanındaki öğrenciler de görür; sonra yeniden daraltamazsın.';
   expect(webOku('AlanaAc.tsx')).toContain(acma);
   expect(kod('src/bilesenler/AlanaAc.tsx')).toContain(acma);
+  const sirket = 'Fotoğraflarını, başvurduğun ve kaydettiğin şirketler de görebilir.';
+  expect(webOku('AlanaAc.tsx')).toContain(sirket);
+  expect(kod('src/bilesenler/AlanaAc.tsx')).toContain(sirket);
+  expect(kod('src/bilesenler/PaylasimKarti.tsx')).toMatch(/fotografli=\{paylasim\.gorselSayisi > 0\}/);
 });
 
 /* Misafirin (anon) sectors.tur sütununa izni yok; adı sorguda geçince bütün sorgu 401 dönüyor. */

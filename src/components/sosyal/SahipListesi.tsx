@@ -8,6 +8,7 @@ import {
 } from '../../lib/queries/sosyal';
 import { geriYuklemeOdagi } from '../../lib/sosyal-etkilesim.mjs';
 import { PaylasimIzgarasi } from './PaylasimIzgarasi';
+import { PaylasimSilOnayi } from './PaylasimSil';
 
 /**
  * SAHİBİN KENDİ LİSTELERİ — BEĞENDİKLERİM, KAYDEDİLENLER, ARŞİV
@@ -94,6 +95,8 @@ export const SahipListesi: React.FC<ListeProps> = ({ kip, kullaniciId, onGeriYuk
   const [geriYuklenenId, setGeriYuklenenId] = React.useState<string | null>(null);
   const [geriYuklemeHatasi, setGeriYuklemeHatasi] = React.useState<string | null>(null);
 
+  const [silinecekId, setSilinecekId] = React.useState<string | null>(null);
+
   /* Kilit `ref`te: iki hızlı tıklama aynı karede iki istek üretmesin. */
   const kilitRef = React.useRef(false);
 
@@ -169,6 +172,13 @@ export const SahipListesi: React.FC<ListeProps> = ({ kip, kullaniciId, onGeriYuk
       kilitRef.current = false;
       setGeriYuklenenId(null);
     }
+  };
+
+  /* Silinen kart da geri yüklenen gibi listeden kalkıyor; odak aynı kurala göre taşınıyor. */
+  const silindi = (id: string) => {
+    setOdakHedefi(geriYuklemeOdagi(paylasimlar.map((satir) => satir.id), id));
+    setPaylasimlar((onceki) => onceki.filter((satir) => satir.id !== id));
+    setSilinecekId(null);
   };
 
   /*
@@ -252,7 +262,11 @@ export const SahipListesi: React.FC<ListeProps> = ({ kip, kullaniciId, onGeriYuk
         bosMetni={metin.bos}
         onGeriYukle={kip === 'arsiv' ? geriYukle : undefined}
         geriYuklenenId={geriYuklenenId}
+        onSil={kip === 'arsiv' ? (paylasim) => setSilinecekId(paylasim.id) : undefined}
       />
+      {silinecekId && (
+        <PaylasimSilOnayi postId={silinecekId} onSilindi={silindi} onKapat={() => setSilinecekId(null)} />
+      )}
     </div>
   );
 };

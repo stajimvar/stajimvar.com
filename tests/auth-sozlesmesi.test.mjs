@@ -10,7 +10,7 @@ import { ESLESME_RIZA_METNI_SURUMU } from '../src/lib/eslesme-riza.mjs';
 import { KVKK_VERSION, SIFRE_EN_AZ, ogrenciKayitMetaVerisi, sifreSorunu, translateError } from '../src/lib/auth-sozlesmesi.mjs';
 
 test('KVKK sürümü ve şifre alt sınırı taşımadan önceki değerler', () => {
-  assert.equal(KVKK_VERSION, '2026-11-v3');
+  assert.equal(KVKK_VERSION, '2026-12-v4');
   assert.equal(SIFRE_EN_AZ, 8);
 });
 
@@ -19,14 +19,14 @@ test('öğrenci kayıt meta verisi eski satır içi nesneyle birebir aynı', () 
     full_name: 'Ada Yılmaz',
     role: 'student',
     kvkk_consent: true,
-    kvkk_consent_version: '2026-11-v3',
+    kvkk_consent_version: '2026-12-v4',
     marketing_consent: false,
   });
   assert.deepEqual(ogrenciKayitMetaVerisi({ fullName: 'Ada', marketingConsent: true, niyet: 'isveren' }), {
     full_name: 'Ada',
     role: 'student',
     kvkk_consent: true,
-    kvkk_consent_version: '2026-11-v3',
+    kvkk_consent_version: '2026-12-v4',
     marketing_consent: true,
     marketing_consent_metin_surumu: ESLESME_RIZA_METNI_SURUMU,
     kayit_niyeti: 'isveren',
@@ -35,7 +35,7 @@ test('öğrenci kayıt meta verisi eski satır içi nesneyle birebir aynı', () 
     full_name: 'Ada',
     role: 'student',
     kvkk_consent: true,
-    kvkk_consent_version: '2026-11-v3',
+    kvkk_consent_version: '2026-12-v4',
     marketing_consent: false,
   });
 });

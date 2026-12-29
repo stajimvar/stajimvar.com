@@ -24,6 +24,7 @@ import { YorumBolumu } from './YorumBolumu';
 import { KisalanGorsel, gorselKisaltilirMi } from './KisalanGorsel';
 import { useOneCikar } from './OneCikarma';
 import { PaylasimSecenekleri } from './PaylasimSecenekleri';
+import { PaylasimSilOnayi } from './PaylasimSil';
 import { LG_SORGUSU, SM_SORGUSU, useGenisEkran } from './useGenisEkran';
 import { AlanaAc } from './AlanaAc';
 
@@ -109,6 +110,8 @@ interface Props {
   onOneCikar?: () => Promise<void>;
   /** Yalnız sahibin kendi listesinde; kart onu eski "bağlantılarım" paylaşımında çiziyor. */
   onAlanaAc?: () => Promise<void>;
+  /** Yalnız sahibin kendi listesinde: ⋯ menüsünde "Sil". Sunucu sildikten sonra çağrılıyor. */
+  onSilindi?: (postId: string) => void;
   /** Başlığın sağındaki ⋯ menüsü (kulüp paylaşımı). */
   menu?: React.ReactNode;
 }
@@ -141,9 +144,12 @@ export const AkisKarti: React.FC<Props> = ({
   oneCikan = false,
   onOneCikar,
   onAlanaAc,
+  onSilindi,
   menu,
 }) => {
   const vitrin = useOneCikar(oneCikan, onOneCikar);
+  const secenekRef = React.useRef<HTMLButtonElement>(null);
+  const [silAcik, setSilAcik] = React.useState(false);
   /*
     PROFİLDEKİ KART TELEFONDA (29 Aralık 2026, kullanıcı onaylı görsel):
     fotoğraf kartın iki kenarına yaslı. 4:5 çerçevede `contain` dik fotoğrafın
@@ -355,8 +361,15 @@ export const AkisKarti: React.FC<Props> = ({
         {yazili && paylasim.yazar.sirketId && (
           <span className="shrink-0 rounded-full bg-gray-100 px-3 py-0.5 text-[13px] font-semibold text-gray-600">Şirket</span>
         )}
-        {onOneCikar && telefonda && (
-          <PaylasimSecenekleri etiket={vitrin.etiket} dugmeRef={vitrin.dugmeRef} onSec={() => void vitrin.cevir()} />
+        {onSilindi && (
+          <PaylasimSecenekleri
+            oneCikar={onOneCikar && telefonda ? { etiket: vitrin.etiket, onSec: () => void vitrin.cevir() } : undefined}
+            dugmeRef={telefonda ? vitrin.dugmeRef : secenekRef}
+            onSil={() => setSilAcik(true)}
+          />
+        )}
+        {onSilindi && silAcik && (
+          <PaylasimSilOnayi postId={paylasim.id} onSilindi={onSilindi} onKapat={() => setSilAcik(false)} />
         )}
         {menu}
       </header>
