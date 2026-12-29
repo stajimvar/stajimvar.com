@@ -122,14 +122,17 @@ select psi.reddeder($q$insert into public.post_comments (post_id, metin) values
   ('b4a00000-0000-4000-8000-000000000001', 'x')$q$,
   'new row violates row-level security policy for table "post_comments"', 'sirket yorum yazamiyor');
 
-/* Başvuruda ayrıca verilmiş izin eski kitleyi de kapsıyor. */
+/* Başvuru başına verilmiş eski izin artık hiçbir şey açmıyor. */
 select set_config('role', 'postgres', true);
 set local session_replication_role = replica;
 update public.applications set paylasim_izni_at = now() where id = 'b4e00000-0000-4000-8000-000000000002';
-select psi.ok(psi.foto('b4f00002-0000-4000-8000-000000000002', 'b4a00000-0000-4000-8000-000000000004'), 'ayrica izin verilmis basvuruda eski fotograf acik');
-update public.applications set paylasim_izni_at = null, status = 'withdrawn' where id = 'b4e00000-0000-4000-8000-000000000002';
+select psi.ok(not psi.foto('b4f00002-0000-4000-8000-000000000002', 'b4a00000-0000-4000-8000-000000000004'), 'eski basvuru izni eski fotografi acmiyor');
+update public.applications set status = 'withdrawn' where id = 'b4e00000-0000-4000-8000-000000000002';
 set local session_replication_role = origin;
 select psi.ok(not psi.foto('b4f00002-0000-4000-8000-000000000002', 'b4a00000-0000-4000-8000-000000000001'), 'geri cekilen basvuru acmiyor');
+select psi.kimlik('b4f00002-0000-4000-8000-000000000002');
+select psi.ok(not (public.basvuru_aday_paylasimlari('b4e00000-0000-4000-8000-000000000002') ->> 'izin')::boolean, 'geri cekilen basvuru eski izinle de paneli acmiyor');
+select set_config('role', 'postgres', true);
 
 insert into public.blocks (blocker_id, blocked_id)
 values ('b4f00002-0000-4000-8000-000000000001', 'b4f00002-0000-4000-8000-000000000003');

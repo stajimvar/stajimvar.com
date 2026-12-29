@@ -11,11 +11,12 @@
       kalkıyor (RLS sütun gizleyemez); şirket yalnız aday panelinin
       fonksiyonundan ve depolama kapısından okuyor.
     * Eskiden "Bağlantılarım" / "Alan topluluğum" kitlesiyle paylaşılanlar
-      kendiliğinden AÇILMIYOR: kitleyi yazarı seçti. Başvuruda ayrıca verilmiş
-      izin (paylasim_izni_at) onlar için geçerliliğini koruyor.
+      AÇILMIYOR: kitleyi yazarı seçti. Başvuru başına eski izin
+      (paylasim_izni_at) de artık hiçbir şey açmıyor: geri alma düğmesi
+      kalktığı için geri alınamayan bir izin kalmasın.
     * Kulüp paylaşımı hiçbir yoldan açılmıyor. Geri çekilen başvuru açmıyor.
 
-  Veri silinmiyor: paylasim_sirket_izinleri duruyor, artık okunmuyor.
+  Veri silinmiyor: paylasim_sirket_izinleri ve paylasim_izni_at duruyor, okunmuyor.
 */
 
 drop policy if exists "izin verilen sirket paylasimi okur" on public.posts;
@@ -73,6 +74,17 @@ revoke all on function sosyal_gizli.sirkete_acik_paylasim(uuid) from public, ano
 grant execute on function sosyal_gizli.sirketine_acik(uuid) to authenticated;
 grant execute on function sosyal_gizli.sirkete_acik_paylasim(uuid) to authenticated;
 
+/* Depolama kapısının çağırdığı fonksiyon: tek kural, eski izin yolu yok. */
+create or replace function sosyal_gizli.basvuru_paylasimi_gorunur(hedef_post uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select sosyal_gizli.sirkete_acik_paylasim(hedef_post)
+$$;
+
 /* Aday paneli: yalnız fotoğraflı paylaşımlar; `aciklama` ve `alt` hep null. */
 create or replace function public.basvuru_aday_paylasimlari(p_basvuru uuid)
 returns jsonb
@@ -80,7 +92,6 @@ language plpgsql stable security definer set search_path = 'public', 'pg_temp'
 as $$
 declare
   ogrenci uuid;
-  izin    timestamptz;
   yontem  text;
   durumu  text;
   yayinda boolean;
@@ -89,11 +100,11 @@ begin
     raise exception 'Bu basvuruyu goremezsin' using errcode = '42501';
   end if;
 
-  select a.student_id, a.paylasim_izni_at, a.application_method::text, a.status::text
-    into ogrenci, izin, yontem, durumu
+  select a.student_id, a.application_method::text, a.status::text
+    into ogrenci, yontem, durumu
     from public.applications a where a.id = p_basvuru;
 
-  if yontem <> 'internal' or (izin is null and durumu = 'withdrawn') then
+  if yontem <> 'internal' or durumu = 'withdrawn' then
     return jsonb_build_object('izin', false, 'paylasimlar', '[]'::jsonb);
   end if;
 
@@ -102,13 +113,13 @@ begin
 
   /* Gizli (yayında olmayan) sosyal profil açılmıyor. */
   if not coalesce(yayinda, false) or sosyal_gizli.engelli_mi(ogrenci) then
-    return jsonb_build_object('izin', true, 'izinTarihi', izin, 'profilGorunur', false,
+    return jsonb_build_object('izin', true, 'izinTarihi', null, 'profilGorunur', false,
                               'paylasimlar', '[]'::jsonb);
   end if;
 
   return jsonb_build_object(
     'izin', true,
-    'izinTarihi', izin,
+    'izinTarihi', null,
     'profilGorunur', true,
     'kullaniciAdi', (select sp.username from public.social_profiles sp where sp.profile_id = ogrenci),
     'paylasimlar', coalesce((
@@ -128,8 +139,7 @@ begin
              and p.archived_at is null
              and p.yonetici_kaldirdi_at is null
              and p.durum = 'hazir'
-             and (p.kitle = 'profil'
-                  or (izin is not null and p.kitle in ('baglantilarim', 'alan-toplulugum')))
+             and p.kitle = 'profil'
              and exists (select 1 from public.post_media m where m.post_id = p.id)
            order by p.created_at desc
            limit 60
