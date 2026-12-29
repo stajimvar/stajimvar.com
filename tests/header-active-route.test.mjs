@@ -103,36 +103,43 @@ test("şeritte masaüstünde dört kart yan yana durur", () => {
 });
 
 /*
-  HESAP DÜĞMESİ MENÜ AÇMIYOR
+  HESAP DÜĞMESİ MENÜ AÇIYOR (29 Aralık 2026, kullanıcı isteği)
 
-  Üst çubuktaki "ad · Öğrenci hesabı" düğmesi beş satırlık bir açılır menü
-  açıyordu; beş satırın beşinin karşılığı zaten /cv ekranında duruyor.
-  Düğme artık doğrudan oraya giden gerçek bir bağlantı. Menü kalktığı
-  için masaüstünde çıkış ve yönetim panelinin TEK yeri /cv sayfası; ikinci
-  iddia o sayfanın bunları gerçekten çizdiğini kaynaktan ölçüyor.
+  /cv'nin sol sütununda duran menü üst çubuktaki profil resminin altına
+  taşındı ve her sayfadan açılıyor. Yalnız `lg` ve üstünde; altında düğme yok.
 */
-test("üst çubuktaki hesap düğmesi menü açmıyor, /cv'ye giden gerçek bağlantı", () => {
-  const basi = source.indexOf('data-testid="header-hesap-baglantisi"');
-  assert.ok(basi > 0, "hesap bağlantısı bulunamadı");
-  const dugme = source.slice(basi - 200, basi + 1200);
+const hesapMenusu = readFileSync("src/components/HesapMenusu.tsx", "utf8");
 
-  /* Gerçek <a href>: orta tuş ve "yeni sekmede aç" tarayıcıya kalıyor. */
-  assert.match(dugme, /<a\s+href="\/cv"/);
-  assert.match(dugme, /onClick=\{baglantiTiklamasi\(\(\) => \{\s*if \(onOpenProfilVeCv\) \{\s*onOpenProfilVeCv\(\);/);
-  /* Erişilebilir ad hedefi söylüyor, bir menüyü değil. */
-  assert.match(dugme, /aria-label=\{`Profilim ve CV — /);
-  assert.match(dugme, /title=\{`Profilim ve CV · \$\{hesapEtiketi\}`\}/);
-  assert.match(dugme, /aria-current=\{cvEkranindaMi \? 'page' : undefined\}/);
+test("üst çubuktaki profil resmi hesap menüsünü açıyor; satırlar ve sıra", () => {
+  assert.match(source, /\{userRole === 'student' && activeStudent && \(\s*<HesapMenusu/);
+  assert.match(hesapMenusu, /className="relative hidden shrink-0 lg:block"/);
+  assert.match(hesapMenusu, /aria-expanded=\{acik\}/);
+  assert.match(hesapMenusu, /aria-controls=\{acik \? menuId : undefined\}/);
+  const yerler = ['Profilini gör', '/> Aktivite', '/> Kaydedilenler', '/> Başkası gibi gör', '/> Ayarlar', '/> Çıkış yap'].map((m) => hesapMenusu.indexOf(m));
+  assert.ok(yerler.every((y, i) => y > 0 && (i === 0 || y > yerler[i - 1])), yerler.join(','));
+  /* Adresi olan üç satır gerçek bağlantı: orta tuş çalışıyor. */
+  for (const adres of ['/cv', '/cv#disaridan', '/cv#ayarlar']) assert.ok(hesapMenusu.includes(`<a data-hesap-satiri href="${adres}"`), adres);
+  assert.match(hesapMenusu, /const SATIR = `flex min-h-12 [^`]*text-\[15px\]/);
+  assert.doesNotMatch(source, /profileDropdownOpen|<AccountSheet/);
+});
 
-  /* Menü nitelikleri, menünün kendisi ve aşağı ok bu düğmeden gitti. */
-  assert.doesNotMatch(dugme, /aria-haspopup/);
-  assert.doesNotMatch(dugme, /aria-expanded/);
-  assert.doesNotMatch(dugme, /ChevronDown/);
-  assert.doesNotMatch(source, /desktop-profile-menu/);
-  assert.doesNotMatch(source, /profileDropdownOpen/);
-  /* Alttan açılan hesap paneli de bu düğmenin tek tetikleyicisiydi; artık bağlı değil. */
-  assert.doesNotMatch(source, /<AccountSheet/);
-  assert.doesNotMatch(source, /from '\.\/AccountSheet'/);
+test("hesap menüsü Esc, dış tıklama, geri tuşu ve sayfa değişimiyle kapanıyor", () => {
+  assert.match(hesapMenusu, /e\.key !== 'Escape'\) return;\s*kapat\(\);\s*dugme\.current\?\.focus\(\)/);
+  assert.match(hesapMenusu, /addEventListener\('mousedown', disari\)/);
+  assert.match(hesapMenusu, /addEventListener\('popstate', kapat\)/);
+  assert.match(hesapMenusu, /setAcik\(false\), \[bulunulanYol\]/);
+});
+
+test("menünün profil ekranları adreste, aktivite ve kaydedilenler geçmiş kaydında", () => {
+  const app = readFileSync("src/App.tsx", "utf8");
+  const profil = readFileSync("src/components/StudentProfileView.tsx", "utf8");
+  const baslik = readFileSync("src/components/ProfilBasligi.tsx", "utf8");
+  assert.match(app, /else navigate\(to\);\s*window\.dispatchEvent\(new Event\('stajimvar:cv-adresi'\)\)/);
+  assert.match(profil, /addEventListener\('stajimvar:cv-adresi', adreseUy\)/);
+  assert.match(baslik, /React\.useState\(adresteMi\)/);
+  assert.match(baslik, /addEventListener\('stajimvar:cv-adresi', adresten\)/);
+  assert.match(app, /hesapEkraniOku\(\) === 'aktivite' \? 'applications' : 'internships'/);
+  assert.match(app, /hesapEkraniIzi\('kaydedilenler'\)/);
 });
 
 test("/cv ekranı çıkışı her öğrenciye, yönetim panelini yalnız yöneticiye çiziyor", () => {

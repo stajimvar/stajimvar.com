@@ -1,12 +1,10 @@
 import React from 'react';
 import {
-  Bookmark,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
   Crown,
   Download,
-  Eye,
   FileText,
   Info,
   Link2,
@@ -14,7 +12,6 @@ import {
   PenLine,
   Plus,
   Settings,
-  TrendingUp,
   User,
   Users,
 } from 'lucide-react';
@@ -56,10 +53,8 @@ function git(onNavigate: (yol: string) => void, yol: string) {
 }
 
 /*
-  KENDİ PROFİLİNDE SADE MENÜ (28 Aralık 2026, kullanıcı onayı): fotoğraf, ad
-  ve "Paylaşımlar" satırı yok, ikisi de orta sütunda duruyor. Başkasının
-  profilinde orta sütun başka birinin olduğu için kimlik satırı kalıyor;
-  bu yüzden ikisi de isteğe bağlı prop.
+  BAŞKASININ PROFİLİNDE BAKANIN MENÜSÜ. Kendi profilindeki sade hâli 29 Aralık
+  2026'da üst çubuktaki profil resminin altına taşındı (`HesapMenusu`).
 */
 export const ProfilMenusu: React.FC<{
   /** Verilirse üstte bakanın fotoğrafı ve adı çiziliyor. */
@@ -68,17 +63,11 @@ export const ProfilMenusu: React.FC<{
   avatarYolu?: string | null;
   yedekAdres?: string | null;
   onPaylasimlar?: () => void;
-  onAktivite?: () => void;
-  onKaydedilenler?: () => void;
-  /** Yalnız kendi profilinde: profili ziyaretçi görünümüyle açar. */
-  onBaskasiGibi?: () => void;
-  /** "Başkası gibi gör" açıkken o satır seçili. */
-  baskasiGibiSecili?: boolean;
   onAyarlar: () => void;
   onPaylasimYap: () => void;
   /** Başkasının profilinde menü bakanın kendisinin: "Profil" seçili değil, kendi profiline gider. */
   onProfil?: () => void;
-}> = ({ ad, kullaniciAdi, avatarYolu = null, yedekAdres = null, onPaylasimlar, onAktivite, onKaydedilenler, onBaskasiGibi, baskasiGibiSecili = false, onAyarlar, onPaylasimYap, onProfil }) => {
+}> = ({ ad, kullaniciAdi, avatarYolu = null, yedekAdres = null, onPaylasimlar, onAyarlar, onPaylasimYap, onProfil }) => {
   const ogeler = [
     {
       etiket: 'Profil',
@@ -87,9 +76,6 @@ export const ProfilMenusu: React.FC<{
       onClick: onProfil ?? (() => window.scrollTo({ top: 0, behavior: 'smooth' })),
     },
     ...(onPaylasimlar ? [{ etiket: 'Paylaşımlar', ikon: PenLine, secili: false, onClick: onPaylasimlar }] : []),
-    ...(onAktivite ? [{ etiket: 'Aktivite', ikon: TrendingUp, secili: false, onClick: onAktivite }] : []),
-    ...(onKaydedilenler ? [{ etiket: 'Kaydedilenler', ikon: Bookmark, secili: false, onClick: onKaydedilenler }] : []),
-    ...(onBaskasiGibi ? [{ etiket: 'Başkası gibi gör', ikon: Eye, secili: baskasiGibiSecili, onClick: onBaskasiGibi }] : []),
     { etiket: 'Ayarlar', ikon: Settings, secili: false, onClick: onAyarlar },
   ];
   return (

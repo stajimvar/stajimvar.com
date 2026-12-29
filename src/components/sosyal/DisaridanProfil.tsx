@@ -17,7 +17,7 @@ import { useSirketIzni } from '../../lib/useSirketIzni';
 import { disaridanGorunenler } from '../../lib/disaridan-gorunum.mjs';
 import { ProfilHakkinda } from './ProfilYanParcalari';
 import { ZiyaretciYetenekleri } from './ProfilYetenekleri';
-import { ProfilSayfaDuzeni, useSolSutunAcik } from './ProfilSayfaDuzeni';
+import { ProfilSayfaDuzeni } from './ProfilSayfaDuzeni';
 import { SosyalProfilGorunumu } from './SosyalProfilGorunumu';
 
 /**
@@ -57,7 +57,7 @@ export const DisaridanProfil: React.FC<{
   onNavigate: (yol: string) => void;
   /** Şirket izni kapalıyken notun gönderdiği yer. */
   onAyarlar: () => void;
-  /** Profil menüsü; yalnız üç sütunlu genişlikte çiziliyor. */
+  /** /cv'nin sol sütunu; yalnız üç sütunlu genişlikte çiziliyor. */
   solSutun?: React.ReactNode;
 }> = ({ kullaniciId, onKapat, onNavigate, onAyarlar, solSutun }) => {
   const [veri, setVeri] = React.useState<Veri | null>(null);
@@ -102,9 +102,6 @@ export const DisaridanProfil: React.FC<{
   );
   const gizliMi = Boolean(veri && !veri.profil.yayindaMi);
 
-  /* Menü varken geri dönüş onun "Profil" satırı; menüsüz genişlikte düğme burada. */
-  const menuVar = useSolSutunAcik() && Boolean(solSutun);
-
   /*
     GÖRÜNMEYENLERİN SAYISI gerçek listeden; sıfırsa cümle yok. İkinci bakışta
     alan paylaşımları da gizli: yalnız ilkini saymak eksiği saklamak olurdu.
@@ -121,15 +118,13 @@ export const DisaridanProfil: React.FC<{
 
   const ustBilgi = (
     <section aria-label="Başkası gibi gör" className="mb-4 rounded-2xl border border-blue-200 bg-blue-50 px-4 pb-1 pt-3 sm:px-5">
-      {!menuVar && (
-        <button
-          type="button"
-          onClick={onKapat}
-          className={`mb-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 bg-white px-4 text-sm font-bold text-gray-900 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
-        >
-          <ArrowLeft aria-hidden className="h-4 w-4" /> Profilime dön
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={onKapat}
+        className={`mb-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 bg-white px-4 text-sm font-bold text-gray-900 hover:bg-gray-50 ${RENK_GECISI} ${ODAK_HALKASI}`}
+      >
+        <ArrowLeft aria-hidden className="h-4 w-4" /> Profilime dön
+      </button>
       {/* Kutunun yeri baştan ayrılıyor: metin gelince alttaki profil kaymasın. */}
       {durum === 'yukleniyor' && <div aria-hidden className="mb-2 h-[118px] animate-pulse rounded-xl bg-blue-100/60" />}
       {durum === 'hazir' && (

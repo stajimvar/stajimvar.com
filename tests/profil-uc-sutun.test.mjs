@@ -40,8 +40,9 @@ test('dışarıdan görünüm ziyaretçi bileşenini kullanıyor; sahibin sayıs
   assert.match(disaridan, /onClick=\{onKapat\}[\s\S]*?Profilime dön/);
 });
 
-test('karttan kalkan iki işlev aynı ekranda duruyor: Ayarlar solda, özgeçmiş sağda', () => {
-  assert.match(cv, /onAyarlar=\{\(\) => window\.dispatchEvent\(new Event\('stajimvar:profil-menusu'\)\)\}/);
+test('karttan kalkan iki işlev aynı ekranda duruyor: Ayarlar hesap menüsünde, özgeçmiş sağda', () => {
+  assert.match(cv, /onAyarlar=\{onizlemedenAyarlara\}/);
+  assert.match(kod('src/components/HesapMenusu.tsx'), /href=\"\/cv#ayarlar\"/);
   assert.match(kart, /addEventListener\('stajimvar:profil-menusu', ac\)/);
   assert.match(cv, /<ProfilCvKarti[\s\S]*?onIndir=\{\s*onOpenCv\s*\? \(\) => \{\s*if \(eksikler\.length > 0\) setCvUyarisi\(true\);\s*else onOpenCv\(\);/);
   assert.match(kart, /\{!genisDuzen && \(\s*<div className=\{`\$\{ZIYARETCI_EYLEMLERI\}/);
@@ -49,18 +50,14 @@ test('karttan kalkan iki işlev aynı ekranda duruyor: Ayarlar solda, özgeçmi�
   assert.match(cv, /const ucSutun = solAcik && sosyalPortfolyoSatiri !== null;/);
 });
 
-test('sol menü: kendi profilinde kimlik ve Paylaşımlar yok, başkasınınkinde duruyor', () => {
-  /* İlk menü "Başkası gibi gör" önizlemesinin; kendi profilininki ikincisi. */
-  const kendiYeri = cv.lastIndexOf('<ProfilMenusu');
-  const kendi = cv.slice(kendiYeri, cv.indexOf('/>', kendiYeri));
-  assert.doesNotMatch(kendi, /avatarYolu|onPaylasimlar=/);
-  assert.match(kendi, /onBaskasiGibi=\{disaridanAc\}/);
+test('kendi profilinde sol menü yok, sütun yalnız uygun ilan kutusuyla açılıyor; başkasınınkinde menü duruyor', () => {
+  assert.doesNotMatch(cv, /ProfilMenusu/);
+  assert.match(cv, /profilId && solSutunVar \? \(\s*<ProfilUygunIlanlar/);
   const sayfa = kod('src/components/sosyal/SosyalProfilSayfasi.tsx');
   const baskasi = sayfa.slice(sayfa.indexOf('<ProfilMenusu'), sayfa.indexOf('/>', sayfa.indexOf('<ProfilMenusu')));
   assert.match(baskasi, /avatarYolu=/);
   assert.match(baskasi, /onPaylasimlar=/);
-  assert.doesNotMatch(baskasi, /onBaskasiGibi/);
-  assert.match(parcalar, /onBaskasiGibi \? \[\{ etiket: 'Başkası gibi gör'/);
+  assert.doesNotMatch(parcalar, /onBaskasiGibi/);
 });
 
 test('uygun ilanlar: ortak kural, App kataloğu, eşleşmeyen ilan yok; öneriler boşsa kutu yok', () => {
@@ -79,12 +76,10 @@ test('sıkı yatay kimlik yalnız geniş ekranda ve kişi profilinde; resmî hes
   assert.match(g, /const duzen = \(eski: string, genis: string\) => \(yatay \? genis : eski\);/);
 });
 
-test('önizlemede menü satırı seçili, kilit notu gerçek listeden ve sıfırda yok', () => {
+test('önizlemede dönüş düğmesi her genişlikte, kilit notu gerçek listeden ve sıfırda yok', () => {
   const d = readFileSync(new URL('../src/components/sosyal/DisaridanProfil.tsx', import.meta.url), 'utf8');
   const cv = readFileSync(new URL('../src/components/StudentProfileView.tsx', import.meta.url), 'utf8');
-  assert.match(cv, /onProfil=\{disaridanKapat\}[\s\S]{0,400}baskasiGibiSecili/);
   assert.match(d, /veri\?\.paylasimlar\?\.filter\(\(p\) => !p\.arsivAni && p\.kitle === kitle\)/);
   assert.match(d, /!gizliMi && gizliler\.length > 0 &&/);
-  /* Menünün olmadığı genişlikte geri dönüş yolu kalıyor. */
-  assert.match(d, /\{!menuVar && \(\s*<button[\s\S]{0,120}onClick=\{onKapat\}/);
+  assert.match(d, /className="mb-4 [^"]*">\s*<button[\s\S]{0,60}onClick=\{onKapat\}/);
 });

@@ -1,6 +1,6 @@
 import { SM_SORGUSU, useGenisEkran } from './sosyal/useGenisEkran';
 import { katilmaMetni } from '../lib/tarih.mjs';
-import { ProfilCvKarti, ProfilHakkinda, ProfilHakkindaIcerigi, ProfilKulupleri, ProfilMenusu, ProfilSayfaSonu } from './sosyal/ProfilYanParcalari';
+import { ProfilCvKarti, ProfilHakkinda, ProfilHakkindaIcerigi, ProfilKulupleri, ProfilSayfaSonu } from './sosyal/ProfilYanParcalari';
 import { sosyalTopluluklariGetir, type AlanToplulugu } from '../lib/queries/sosyal';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArayisKartlari } from './ArayisKartlari';
@@ -22,7 +22,7 @@ import { ayrilmaOnayi } from '../lib/kaydedilmemis-degisiklik.mjs';
 import { fetchOpenSavedListingCount } from '../lib/opportunities';
 import { useModalErisim } from '../lib/modal-erisim';
 import { ProfilSayfaDuzeni, useSolSutunAcik } from './sosyal/ProfilSayfaDuzeni';
-import { ProfilUygunIlanlar } from './sosyal/ProfilUygunIlanlar';
+import { ProfilUygunIlanlar, uygunIlanKutusuVar } from './sosyal/ProfilUygunIlanlar';
 import { ProfilOnerileri } from './sosyal/ProfilOnerileri';
 import { DisaridanProfil } from './sosyal/DisaridanProfil';
 import { SahipYetenekleri } from './sosyal/ProfilYetenekleri';
@@ -548,13 +548,14 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
   /* Sağ sütun kartları: geniş ekranda sağ sütunda, dar ekranda profilin Hakkında sekmesinde. */
   /*
     ÜÇ SÜTUNLU MASAÜSTÜ (28 Aralık 2026, kullanıcı onayı). Satır gelmediyse
-    (null) sol menü çizilmiyor; o zaman "Ayarlar"ın tek yeri kart, bu yüzden
+    (null) sağ sütun da çizilmiyor; "Özgeçmiş"in tek yeri kart, bu yüzden
     kart da eski düzeninde kalıyor. Henüz okunmadıysa (undefined) yeni düzen:
     yoksa kart satır gelince biçim değiştirirdi.
   */
   const solAcik = useSolSutunAcik();
   const telefonda = !useGenisEkran(SM_SORGUSU);
   const ucSutun = solAcik && sosyalPortfolyoSatiri !== null;
+  const solSutunVar = useMemo(() => uygunIlanKutusuVar(student, katalogIlanlari), [student, katalogIlanlari]);
 
   /*
     "BAŞKASI GİBİ GÖR" geçmişe `#disaridan` ekliyor (`#duzenle` kalıbı):
@@ -564,13 +565,35 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
     () => typeof window !== 'undefined' && window.location.hash === '#disaridan',
   );
   const disaridanEklendi = useRef(false);
+  const disaridanRef = useRef(disaridan);
+  disaridanRef.current = disaridan;
   useEffect(() => {
     const onPop = () => {
       disaridanEklendi.current = false;
       setDisaridan(window.location.hash === '#disaridan');
     };
+    /*
+      Üst çubuktaki hesap menüsü /cv içindeyken de `#disaridan` / `#ayarlar` /
+      çıplak `/cv`ye götürüyor; `pushState` popstate üretmediği için App haber
+      veriyor. Kaydedilmemiş değişiklik `navigate`te soruldu: vazgeçilirse
+      adres hâlâ `#duzenle` ve düzenleme yerinde kalıyor.
+    */
+    const adreseUy = () => {
+      const ekran = window.location.hash;
+      if (ekran === '#duzenle') return;
+      const profildeydi = !duzenlemeRef.current && !disaridanRef.current;
+      if (ekran === '#disaridan' && disaridanRef.current) return;
+      gecmisEklendi.current = false;
+      setDuzenleme(false);
+      disaridanEklendi.current = ekran === '#disaridan' && profildeydi;
+      setDisaridan(ekran === '#disaridan');
+    };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    window.addEventListener('stajimvar:cv-adresi', adreseUy);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('stajimvar:cv-adresi', adreseUy);
+    };
   }, []);
   const disaridanAc = () => {
     window.history.pushState(window.history.state, '', `${window.location.pathname}${window.location.search}#disaridan`);
@@ -588,27 +611,19 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
   };
 
   /*
-    ÖNİZLEMEDEKİ MENÜDEN AYARLAR VE PAYLAŞIM YAP: ikisinin hedefi (kart ve
-    paylaşım kutusu) önizlemede çizilmiyor. Önce profile dönülüyor, hedef
-    ekrana gelince eylem yapılıyor; kutu ancak portfolyo satırı okununca var.
+    ÖNİZLEMEDEKİ "AYARLAR'DAN AÇ": ayarlar profil kartında yaşıyor ve kart
+    önizlemede çizilmiyor. Önce profile dönülüyor, kart gelince açılıyor.
   */
-  const donunce = useRef<'ayarlar' | 'paylasim' | null>(null);
-  const donupYap = (eylem: 'ayarlar' | 'paylasim') => {
-    donunce.current = eylem;
+  const donunceAyarlar = useRef(false);
+  const onizlemedenAyarlara = () => {
+    donunceAyarlar.current = true;
     disaridanKapat();
   };
-  const paylasimKutusunaGit = () => {
-    const kutu = document.getElementById('profil-paylasim-metni') as HTMLTextAreaElement | null;
-    kutu?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    kutu?.focus({ preventScroll: true });
-  };
   useEffect(() => {
-    if (disaridan || !donunce.current) return;
-    if (donunce.current === 'ayarlar') window.dispatchEvent(new Event('stajimvar:profil-menusu'));
-    else if (document.getElementById('profil-paylasim-metni')) paylasimKutusunaGit();
-    else return;
-    donunce.current = null;
-  }, [disaridan, sosyalPortfolyoSatiri]);
+    if (disaridan || !donunceAyarlar.current) return;
+    donunceAyarlar.current = false;
+    window.dispatchEvent(new Event('stajimvar:profil-menusu'));
+  }, [disaridan]);
 
   const yanKartlar = sosyalPortfolyoSatiri?.profilId ? (
             <>
@@ -692,24 +707,26 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
     );
   }
 
+  /*
+    Menü 29 Aralık 2026'da üst çubuktaki profil resminin altına taşındı.
+    Sütun yalnız uygun ilan kutusu için var; kutu boşsa hiç açılmıyor,
+    330 piksellik boşluk kalmıyor. Katalog inerken yeri ayrılı: kutu gelince
+    orta sütun yana kaymasın. Önizlemede de aynı sütun: geçişte profil
+    yerinden oynamıyor.
+  */
+  const solSutun =
+    sosyalPortfolyoSatiri?.profilId && solSutunVar ? (
+      <ProfilUygunIlanlar ogrenci={student} ilanlar={katalogIlanlari} onNavigate={sosyalPortfolyoSatiri.onNavigate} />
+    ) : undefined;
+
   if (disaridan) {
     return (
       <div className="w-full pb-16">
         <DisaridanProfil
           kullaniciId={student.id}
           onKapat={disaridanKapat}
-          onAyarlar={() => donupYap('ayarlar')}
-          solSutun={
-            <ProfilMenusu
-              onProfil={disaridanKapat}
-              onAktivite={onBasvurulariAc ? () => onBasvurulariAc('all') : undefined}
-              onKaydedilenler={onKaydedilenlere}
-              onBaskasiGibi={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              baskasiGibiSecili
-              onAyarlar={() => donupYap('ayarlar')}
-              onPaylasimYap={() => donupYap('paylasim')}
-            />
-          }
+          onAyarlar={onizlemedenAyarlara}
+          solSutun={solSutun}
           /* Doğrudan `#disaridan` ile açılınca portfolyo paneli hiç kurulmuyor ve gezinme de gelmiyor. */
           onNavigate={(yol) => (sosyalPortfolyoSatiri ? sosyalPortfolyoSatiri.onNavigate(yol) : window.location.assign(yol))}
         />
@@ -785,32 +802,14 @@ export const StudentProfileView: React.FC<StudentProfileViewProps> = ({
         Satır yoksa (oturum yok ya da henüz okunmadı) yan sütun çizilmiyor.
       */}
       {/*
-        20 Aralık 2026 (kullanıcı tasarımı ve kararı): solda profil menüsü,
+        20 Aralık 2026 (kullanıcı tasarımı ve kararı): solda uygun ilanlar,
         sağda Hakkında / Kulüpler / CV & Kariyer. Kampüsüm, öneriler, ilanlar
         ve rehberler profilden kalktı.
       */}
       <ProfilHakkindaIcerigi.Provider value={yanKartlar}>
       <ProfilSayfaSonu.Provider value={sayfaSonu}>
       <ProfilSayfaDuzeni
-        solSutun={
-          sosyalPortfolyoSatiri?.profilId ? (
-            <div className="space-y-4">
-            <ProfilMenusu
-              onAktivite={onBasvurulariAc ? () => onBasvurulariAc('all') : undefined}
-              onKaydedilenler={onKaydedilenlere}
-              onBaskasiGibi={disaridanAc}
-              /*
-                Ayarlar gerçek ayarlar sayfasını açıyor (kartın içindeki
-                `ProfilAyarlarSayfasi`, var olan olayla). Önce düzenlemeyi
-                açıyordu; onun düğmesi kartta "Profili düzenle".
-              */
-              onAyarlar={() => window.dispatchEvent(new Event('stajimvar:profil-menusu'))}
-              onPaylasimYap={paylasimKutusunaGit}
-            />
-            <ProfilUygunIlanlar ogrenci={student} ilanlar={katalogIlanlari} onNavigate={sosyalPortfolyoSatiri.onNavigate} />
-            </div>
-          ) : undefined
-        }
+        solSutun={solSutun}
         yanSutunUzun={ucSutun}
         yanSutun={
           ucSutun && yanKartlar && sosyalPortfolyoSatiri?.profilId ? (

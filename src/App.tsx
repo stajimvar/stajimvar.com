@@ -48,6 +48,8 @@ import {
 } from './types';
 import { AnaSayfaYedegi } from './components/anasayfa/AnaSayfaYedegi';
 import { Header } from './components/Header';
+import type { HesapMenusuEylemleri } from './components/HesapMenusu';
+import { ODAK_HALKASI } from './lib/renk-token';
 import { useGlobalListingPreferences } from './components/useGlobalListingPreferences';
 
 import Footer from './components/Footer';
@@ -132,7 +134,7 @@ import { listingSlug, idPrefixFromSlug } from './lib/slug';
 import { ilanBellegi } from './lib/ilan-ayrinti';
 import { ilanNiyetiniDinle, ondenYuklemeSerbest } from './lib/ilan-bellek';
 import { konfetiAt } from './lib/konfeti';
-import { CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { SAYFA_GENISLIGI } from './lib/duzen';
 import { basvuruBasladiBildir, cikisiDinle, sayfaBildir } from './lib/izleme.mjs';
 import { PAYLASIM_SURUMU } from './lib/basvuru-durumu.mjs';
@@ -655,6 +657,13 @@ export default function App() {
   );
 }
 
+/** Hesap menüsünden açılan, adresi olmayan ekranın geçmiş kaydındaki izi. */
+type HesapEkrani = 'aktivite' | 'kaydedilenler' | null;
+const hesapEkraniOku = (): HesapEkrani => {
+  const ekran = typeof window === 'undefined' ? null : window.history.state?.hesapEkrani;
+  return ekran === 'aktivite' || ekran === 'kaydedilenler' ? ekran : null;
+};
+
 function Uygulama({
   ilkOturum,
   onHesapDegisti,
@@ -673,10 +682,30 @@ function Uygulama({
   /* Aynı sayfada yalnız sorgusu değişen adres (/agim?kulup=…) de çizimi yenilesin. */
   const [sorgu, setSorgu] = React.useState<string>(() => (typeof window === 'undefined' ? '' : window.location.search));
 
+  const hesapEkrani = React.useRef<HesapEkrani>(hesapEkraniOku());
+
   React.useEffect(() => {
     const onPop = () => {
       setPath(window.location.pathname);
       setSorgu(window.location.search);
+      /*
+        Hesap menüsünün "Aktivite" ve "Kaydedilenler" ekranları adreste değil
+        sekme durumunda yaşıyor; geçmiş kaydındaki iz olmadan geri tuşu aynı
+        ekranda kalıyor, ileri tuşu yanlış ekranı açıyordu.
+      */
+      const ekran = hesapEkraniOku();
+      const onceki = hesapEkrani.current;
+      hesapEkrani.current = ekran;
+      if (ekran === 'aktivite') {
+        setActiveTab('applications');
+        setActiveSubTab('all');
+      } else if (ekran === 'kaydedilenler') {
+        setActiveTab('internships');
+        setActiveSubTab('kaydettiklerim');
+      } else if (onceki) {
+        setActiveTab('internships');
+        setActiveSubTab('all');
+      }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -1230,8 +1259,21 @@ function Uygulama({
   // Navigation State
   const [activeTab, setActiveTab] = useState<
     'internships' | 'badges' | 'applications' | 'profile' | 'company-portal'
-  >('internships');
-  const [activeSubTab, setActiveSubTab] = useState<string>('all');
+  >(() => (hesapEkraniOku() === 'aktivite' ? 'applications' : 'internships'));
+  const [activeSubTab, setActiveSubTab] = useState<string>(() =>
+    hesapEkraniOku() === 'kaydedilenler' ? 'kaydettiklerim' : 'all',
+  );
+  /* Kullanıcı o ekrandan sekmeyle ayrıldıysa iz siliniyor: yenileyince geri gelmesin. */
+  React.useEffect(() => {
+    const ekran = hesapEkraniOku();
+    const yerinde =
+      ekran === 'aktivite' ? activeTab === 'applications' : ekran === 'kaydedilenler' ? activeSubTab === 'kaydettiklerim' : true;
+    if (!yerinde) {
+      const { hesapEkrani: _iz, ...kalan } = window.history.state;
+      window.history.replaceState(kalan, '');
+    }
+    hesapEkrani.current = hesapEkraniOku();
+  }, [path, activeTab, activeSubTab]);
   /*
     Arayüz rolü yalnızca iki durum tanıyor: öğrenci görünümü ya da şirket
     portalı. Yönetici öğrenci görünümünü kullanıyor, fazladan menüsü
@@ -2905,6 +2947,57 @@ function Uygulama({
     ogUrl.content = adres;
   }, [temizYol]);
 
+  /*
+    HESAP MENÜSÜ (29 Aralık 2026) — üst çubuktaki profil resminin altında,
+    yalnız masaüstünde. Zaten /cv'deyken `pushState` ekrana haber vermiyor;
+    `stajimvar:cv-adresi` olayı profili yeni adrese uyduruyor.
+  */
+  const profilEkraniAc = (to: '/cv' | '/cv#disaridan' | '/cv#ayarlar') => {
+    if (window.location.pathname + window.location.hash === to) window.scrollTo(0, 0);
+    else navigate(to);
+    window.dispatchEvent(new Event('stajimvar:cv-adresi'));
+  };
+  const hesapEkraniIzi = (ekran: HesapEkrani) => {
+    window.history.replaceState({ ...window.history.state, hesapEkrani: ekran }, '');
+  };
+  const hesapMenusu: HesapMenusuEylemleri = {
+    profil: () => profilEkraniAc('/cv'),
+    /* Onay bekleyen işverende /cv işveren başlangıcına gidiyor; öğrenci satırları orada karşılıksız. */
+    ...(bekleyenIsveren
+      ? {}
+      : {
+          aktivite: () => {
+            if (hesapEkraniOku() === 'aktivite') return;
+            navigate('/');
+            if (window.location.pathname !== '/') return;
+            hesapEkraniIzi('aktivite');
+            setActiveTab('applications');
+            setActiveSubTab('all');
+          },
+          kaydedilenler: () => {
+            if (hesapEkraniOku() === 'kaydedilenler') return;
+            kaydedilenleriAc();
+            if (window.location.pathname === '/staj-ilanlari') hesapEkraniIzi('kaydedilenler');
+          },
+          baskasiGibi: () => profilEkraniAc('/cv#disaridan'),
+          ayarlar: () => profilEkraniAc('/cv#ayarlar'),
+        }),
+  };
+  /* Sol menü kalktı; hesap menüsünden açılan iki ekranın profile dönüşü. Telefonda değişiklik yok. */
+  const profileDon = (
+    <a
+      href="/cv"
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        navigate('/cv');
+      }}
+      className={`hidden min-h-11 w-fit items-center gap-1.5 rounded-full border border-gray-300 bg-white px-4 text-sm font-bold text-gray-900 hover:bg-gray-50 lg:inline-flex ${ODAK_HALKASI}`}
+    >
+      <ArrowLeft aria-hidden className="h-4 w-4" /> Profilime dön
+    </a>
+  );
+
   /**
    * ÜST ÇUBUK HER SAYFADA SABİT
    *
@@ -2951,6 +3044,7 @@ function Uygulama({
         görünüyordu.
       */
       onOpenProfilVeCv={() => navigate('/cv')}
+      hesapMenusu={hesapMenusu}
       sosyalAvatarYolu={sosyalAvatarYolu}
       onOpenGuides={() => navigate('/rehber')}
       onOpenOpportunities={() => navigate('/firsatlar')}
@@ -3392,6 +3486,7 @@ function Uygulama({
    */
   const basvuruTakibi = activeStudent ? (
     <div className="max-w-5xl mx-auto space-y-3">
+      {profileDon}
       {/*
         BAŞLIK BURADA, LİSTENİN İÇİNDE DEĞİL
 
@@ -5123,6 +5218,9 @@ function Uygulama({
 
             {icerikSekmesi === 'internships' && listeSayfasi && !anaSayfaVitriniGoster && (
               <Suspense fallback={<IlanlarYukleniyor />}>
+              {isLoggedIn && activeSubTab === 'kaydettiklerim' && hesapEkraniOku() === 'kaydedilenler' && (
+                <div className="mb-3 max-lg:hidden">{profileDon}</div>
+              )}
               {/*
                 FIRSAT ŞERİDİ İLANLARIN ALTINDA
 

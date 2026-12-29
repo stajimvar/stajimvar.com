@@ -57,7 +57,7 @@ test('genel izin açıkken başvuru başına kutu ve anahtar yerine tek satır',
 test('"Başkası gibi gör": üçüncü bakış var, resmî ve şirket hesabında yok; kapalıysa Ayarlar', () => {
   assert.match(dis, /!veri\.profil\.resmiMi && !veri\.profil\.sirketId \? \[\{ id: 'sirket' as const, etiket: 'Başvurduğum şirket' \}\]/);
   assert.match(dis, /onClick=\{onAyarlar\}[\s\S]*?Ayarlar'dan aç/);
-  assert.match(kod('src/components/StudentProfileView.tsx'), /onAyarlar=\{\(\) => donupYap\('ayarlar'\)\}\s*solSutun/);
+  assert.match(kod('src/components/StudentProfileView.tsx'), /onAyarlar=\{onizlemedenAyarlara\}\s*solSutun/);
 });
 
 test('gizlilik metni eski kitle seçimini anlatmıyor', () => {
