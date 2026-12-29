@@ -43,15 +43,12 @@ test('paylaşım ekranı: tür seçici yok, kısayoldan geliyor, şirket sayfas�
   assert.match(OLUSTUR, /Paylaşım için en az bir fotoğraf seçmen gerekiyor\./);
 });
 
-test('akış süzgeci ve kart etiketi', () => {
-  assert.match(AGIM, /const gosterilenAkis = turSuzgeci \? akis\.filter\(\(p\) => p\.tur === turSuzgeci\) : akis;/);
-  const sekmeler = AGIM.slice(AGIM.indexOf('const TUR_SEKMELERI'), AGIM.indexOf('];', AGIM.indexOf('const TUR_SEKMELERI')));
-  assert.deepEqual([...sekmeler.matchAll(/etiket: '([^']+)'/g)].map((m) => m[1]), ['Tümü', 'Deneyimler', 'Soru & Cevap']);
-  /* Eski proje/etkinlik paylaşımlarının etiketi kartta kalıyor. */
+test('akışta tür sekmesi yok, hep tam akış; tür yalnız kart etiketinde (29 Aralık 2026)', () => {
+  assert.doesNotMatch(AGIM, /TUR_SEKMELERI|turSuzgeci|Soru & Cevap|aria-label="Paylaşım türü"|Bu türde henüz paylaşım yok/);
+  assert.match(AGIM, /\{akis\.map\(\(p, sira\) => \(/);
+  /* Kutudaki kısayollar kalıyor: yazacak şey düşünene fikir veriyor. */
+  const kutu = oku('src/components/sosyal/YaziPaylasimKutusu.tsx');
+  for (const ad of ['Fotoğraf', 'Soru sor', 'Deneyim yaz']) assert.ok(kutu.includes(ad), ad);
   assert.match(KART, /PAYLASIM_TURLERI\.find\(\(t\) => t\.deger === paylasim\.tur\)\?\.etiket/);
-  /* Seçili sekme altı çizili mavi (28 Aralık 2026, ince sekmeler). */
-  assert.match(AGIM, /'border-blue-600 font-bold text-blue-700'/);
-  assert.match(AGIM, /aria-pressed=\{secili\}/);
-  assert.match(AGIM, /Bu türde henüz paylaşım yok\./);
   assert.match(KART, /\{paylasim\.tur && !kulupte && \(/);
 });

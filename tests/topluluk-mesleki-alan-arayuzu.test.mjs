@@ -31,7 +31,7 @@ test('Üyeler ve Bağlantılar menüden ve kartlardan gerçek adresle açılıyo
 test('ana akış kuralı sunucuda (B-1): istemci ikinci kural yazmıyor', () => {
   /* 20270227010000: akis_paylasimlari — kendin, resmî, takip edilen şirket, aynı mesleki alan. */
   assert.match(oku('src/lib/queries/sosyal.ts'), /db\.rpc\('akis_paylasimlari', \{ p_adet: limit, p_oncesi: secenek\.oncesi \?\? null \}\)/);
-  assert.match(agim, /const gosterilenAkis = turSuzgeci \? akis\.filter\([^\n]*\) : akis;/);
+  assert.doesNotMatch(agim, /akis\.filter\(/);
 });
 
 test('veri Faz A tablolarından; 24 ilan alanı okunmuyor ve yazılmıyor', () => {

@@ -18,7 +18,6 @@ import {
   type BaglantiKisisi,
   type BegeniDurumu,
   type SosyalProfil,
-  type PaylasimTuru,
 } from '../../lib/queries/sosyal';
 import { AkisKarti } from './AkisKarti';
 import { AkisIskeleti } from './AkisIskeleti';
@@ -122,17 +121,6 @@ type Durum = 'yukleniyor' | 'hazir' | 'hata';
   dokunma kutusu.
 */
 const IKON = `relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-gray-800 hover:bg-gray-100 ${RENK_GECISI} ${ODAK_HALKASI}`;
-
-/*
-  Yalnız kısayollarla verilebilen türler (28 Aralık 2026): Projeler ve
-  Etkinlikler artık seçilemiyor, sekmeleri giderek boşalırdı. Eski
-  paylaşımların etiketi kartta duruyor.
-*/
-const TUR_SEKMELERI: { deger: PaylasimTuru | null; etiket: string }[] = [
-  { deger: null, etiket: 'Tümü' },
-  { deger: 'deneyim', etiket: 'Deneyimler' },
-  { deger: 'soru', etiket: 'Soru & Cevap' },
-];
 
 /** Son görülen hâl (bkz. lib/oturum-bellegi). */
 interface AkisBellegi {
@@ -385,15 +373,8 @@ const AgimIcerigi: React.FC<Props> = ({
     şirketler ve aynı mesleki alandaki öğrenciler. Gelen liste olduğu gibi
     çiziliyor; istemcide ikinci bir kural yok.
   */
-  /*
-    TÜR SÜZGECİ (19 Aralık 2026). Süzme istemcide, yüklenmiş akış üzerinde; görünürlük
-    kuralı yine sunucuda (bkz. yukarı). Türsüz eski paylaşımlar yalnız
-    "Tümü"nde.
-  */
-  const [turSuzgeci, setTurSuzgeci] = React.useState<PaylasimTuru | null>(null);
   /* Bu oturumda istek gönderilenler; şerit yeniden kurulunca hatırlanıyor. */
   const [istekGonderilenler, setIstekGonderilenler] = React.useState<Set<string>>(new Set());
-  const gosterilenAkis = turSuzgeci ? akis.filter((p) => p.tur === turSuzgeci) : akis;
   /* --------------------------------------------------------- yetki kapısı */
 
   if (!oturumHazir) {
@@ -720,11 +701,10 @@ const AgimIcerigi: React.FC<Props> = ({
   ) : null;
   /* Geniş ekranda ilk gönderiden sonra (kullanıcı tasarımı); telefonda kişi şeridiyle yığılmasın diye beşinciden sonra. */
   const kulupSirasi = genisEkran ? 0 : 4;
-  const kuluplerAkista = gosterilenAkis.length > kulupSirasi;
+  const kuluplerAkista = akis.length > kulupSirasi;
   const kulupSatiri = durum === 'hazir' && <KulupleriKesfet veri={kulupVerisi} onNavigate={onNavigate} />;
-  /* Yalnız "Tümü"nde: tür süzgeci seçiliyken soru o türden bir paylaşım gibi görünürdü. */
   const soru = gununSorusu();
-  const soruKarti = !turSuzgeci && (
+  const soruKarti = (
     <div className="pb-3 sm:pb-4">
       <GununSorusu
         soru={soru}
@@ -795,20 +775,7 @@ const AgimIcerigi: React.FC<Props> = ({
           Bağlantı ya da sunucu kaynaklı olabilir. İçeriğinde bir değişiklik olmadı.
         </p>
       </div>
-    ) : gosterilenAkis.length === 0 && turSuzgeci && akis.length > 0 ? (
-      <div className="space-y-2 px-4 py-8 text-center">
-        <p className="text-sm font-bold text-gray-900">
-          Bu türde henüz paylaşım yok.
-        </p>
-        <button
-          type="button"
-          onClick={() => setTurSuzgeci(null)}
-          className={`min-h-11 cursor-pointer rounded-xl px-3 text-sm font-bold text-blue-700 hover:bg-blue-50 ${ODAK_HALKASI}`}
-        >
-          Tüm paylaşımlara dön
-        </button>
-      </div>
-    ) : gosterilenAkis.length === 0 ? (
+    ) : akis.length === 0 ? (
       <>
         {/*
           Sessizlik satırı BOŞ AKIŞTA DA çiziliyor: sessize almış
@@ -832,7 +799,7 @@ const AgimIcerigi: React.FC<Props> = ({
       <div className="space-y-3 sm:space-y-4">
         {/* Sessizlik satırı akışın en üstünde: kaybolan içeriğin yerinde. */}
         {sessizlikSatiri}
-        {gosterilenAkis.map((p, sira) => (
+        {akis.map((p, sira) => (
           <React.Fragment key={p.id}>
           <AkisKarti
             paylasim={p}
@@ -850,7 +817,7 @@ const AgimIcerigi: React.FC<Props> = ({
             yazili
             benimAvatarim={kucukAvatarim}
           />
-          {sira === Math.min(1, gosterilenAkis.length - 1) && mobilOneriler}
+          {sira === Math.min(1, akis.length - 1) && mobilOneriler}
           {sira === kulupSirasi && kulupSatiri}
           </React.Fragment>
         ))}
@@ -950,7 +917,8 @@ const AgimIcerigi: React.FC<Props> = ({
             Üyeler'de yok: orası yalnız kişiler.
           */}
           {bolum === 'akis' && !kulupBekleniyor && (
-            <div className="flex border-b border-gray-200 bg-white px-4 pb-3 pt-3 lg:pb-1 lg:mb-3 lg:rounded-2xl lg:border lg:pt-4 lg:shadow-sm">
+            /* Akışta altındaki boşluk kartların arasındakiyle aynı. */
+            <div className={`flex border-b border-gray-200 bg-white px-4 pb-3 pt-3 lg:pb-1 lg:rounded-2xl lg:border lg:pt-4 lg:shadow-sm ${seciliKulup ? 'lg:mb-3' : 'lg:mb-4'}`}>
               <YaziPaylasimKutusu
                 /* Kulüp değişince kutu yeni: yarım yazı yanlış yere gitmesin. */
                 key={seciliKulup?.sektorId ?? 'akis'}
@@ -1014,46 +982,9 @@ const AgimIcerigi: React.FC<Props> = ({
             </div>
           ) : (
             <>
-              {/*
-                İNCE SEKMELER (28 Aralık 2026, kullanıcı tasarımı): dolu haplar
-                yerine altı çizili yazı. Satırın yeri yüklenirken de duruyor,
-                sonradan gelince akışı aşağı itiyordu.
-              */}
-              {durum === 'yukleniyor' && (
-                <div aria-hidden className="mb-4 flex h-[45px] items-center gap-6 border-b border-gray-200 px-3.5 max-lg:mb-0 max-lg:bg-white">
-                  {['w-10', 'w-20', 'w-24'].map((en) => (
-                    <span key={en} className={`h-3.5 ${en} animate-pulse rounded bg-gray-100`} />
-                  ))}
-                </div>
-              )}
-              {durum === 'hazir' && akis.length > 0 && (
-                <div
-                  role="group"
-                  aria-label="Paylaşım türü"
-                  className="mb-4 flex justify-between overflow-x-auto border-b border-gray-200 px-2 [scrollbar-width:none] max-lg:mb-0 max-lg:bg-white lg:justify-start lg:px-0"
-                >
-                  {TUR_SEKMELERI.map((t) => {
-                    const secili = turSuzgeci === t.deger;
-                    return (
-                      <button
-                        key={t.etiket}
-                        type="button"
-                        aria-pressed={secili}
-                        onClick={() => setTurSuzgeci(t.deger)}
-                        className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap max-lg:flex-1 border-b-[3px] px-1 text-[13px] sm:px-2 sm:text-sm xl:px-3.5 xl:text-[15px] focus-visible:-outline-offset-2 ${RENK_GECISI} ${ODAK_HALKASI} ${
-                          secili
-                            ? 'border-blue-600 font-bold text-blue-700'
-                            : 'border-transparent font-semibold text-gray-600 hover:text-gray-900'
-                        }`}
-                      >
-                        {t.etiket}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              {/* Tür sekmeleri 29 Aralık 2026'da kalktı (kullanıcı kararı); tür yalnız kart etiketinde. */}
               {/* Telefonda beyaz kartların zemini; geniş ekranda sayfanın kendi grisi. */}
-              <div className="max-lg:bg-gray-50 max-lg:pt-3">
+              <div className="max-lg:bg-gray-50 max-lg:pt-3 sm:max-lg:pt-4">
                 {/* Akış yüklenirken, boşken ve alınamadığında da burada. */}
                 {soruKarti}
                 {akisGovdesi}
