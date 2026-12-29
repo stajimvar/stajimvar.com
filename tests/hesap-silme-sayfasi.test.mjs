@@ -23,7 +23,7 @@ const oku = (p) => readFileSync(path.join(KOK, p), 'utf8');
 
 test('/hesap-silme yasal sayfalar gibi her yere bağlı', () => {
   assert.match(oku('src/lib/yasal-rotalar.ts'), /'\/hesap-silme': 'hesap-silme'/);
-  assert.match(oku('src/components/Footer.tsx'), /\{ label: "Hesap silme", href: "\/hesap-silme" \}/);
+  assert.match(oku('src/lib/alt-bilgi-baglantilari.mjs'), /\{ label: "Hesap silme", href: "\/hesap-silme" \}/);
   assert.match(oku('src/components/kurumsal/KurumsalKabuk.tsx'), /slug: 'hesap-silme', ad: 'Hesap silme', yol: '\/hesap-silme'/);
 });
 

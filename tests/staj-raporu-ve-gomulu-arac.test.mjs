@@ -48,7 +48,7 @@ test('ön render ve tarayıcı aynı tek sayacı kullanıyor; sayfa haritaya gir
   assert.match(on, /sayfaYaz\('\/staj-raporu', \{/);
   assert.match(oku('src/components/StajRaporu.tsx'), /return stajRaporu\(await sayaclariGetir\(supabase\)\);/);
   assert.match(oku('src/App.tsx'), /if \(temizYol === '\/staj-raporu'\) \{/);
-  assert.match(oku('src/components/Footer.tsx'), /\{ label: "Staj ilanları raporu", href: "\/staj-raporu" \}/);
+  assert.match(oku('src/lib/alt-bilgi-baglantilari.mjs'), /\{ label: "Staj ilanları raporu", href: "\/staj-raporu" \}/);
 });
 
 test('gömülü araç: yalnız gömülü araç adresi çerçeveye açık, dizine kapalı, reklamsız, kabuksuz', () => {

@@ -76,6 +76,6 @@ test('rotalar ve bağlantılar', () => {
   assert.match(a, /temizYol === '\/yonetim\/kampus-elcileri'/);
   assert.match(a, /elciKoduYakala\(window\.location\.search/);
   assert.equal(ELCI_YOLU, '/kampus-elcisi');
-  assert.match(oku('src/components/Footer.tsx'), /href: "\/kampus-elcisi"/);
+  assert.match(oku('src/lib/alt-bilgi-baglantilari.mjs'), /href: "\/kampus-elcisi"/);
   assert.match(oku('src/components/yonetim/YonetimPaneli.tsx'), /kampuselci: `\$\{YOL_ONEKI\}\/kampus-elcileri`/);
 });
