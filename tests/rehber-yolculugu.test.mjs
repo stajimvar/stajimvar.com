@@ -138,6 +138,8 @@ test('alt bölümün görselleri tembel, ölçülü ve dosyada; metin eksilmedi'
   assert.equal((alt.match(/<img/g) ?? []).length, (alt.match(/loading="lazy"/g) ?? []).length);
   const tabanlar = [...alt.matchAll(/(?:taban|gorsel)="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(tabanlar.length, 5);
+  /* Kullanıcı kutudaki insan fotoğrafını istemedi; yerinde sitenin çizimi. */
+  assert.ok(tabanlar.includes('/anasayfa-gorselleri/rehber-basvuru-256'));
   for (const t of tabanlar) {
     for (const uzanti of ['avif', 'webp']) assert.ok(fs.existsSync(path.join(KOK, `public${t}.${uzanti}`)), `${t}.${uzanti}`);
   }

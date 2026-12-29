@@ -23,27 +23,31 @@ const Gorsel: React.FC<{ taban: string; en: number; boy: number; className: stri
   </picture>
 );
 
-/** Sol sütunun altı. Boyu sağdaki listeye göre ekran veriyor (useSutunDengesi). */
+/**
+ * Sol sütunun altı. Boyu sağdaki listeye göre ekran veriyor (useSutunDengesi).
+ * Yazı ve düğme sabit, çizim kalan yere küçülüyor: hiçbir boyda üst üste binmiyor.
+ */
 export const IlanKutusu: React.FC<{ onNavigate: (yol: string) => void }> = ({ onNavigate }) => (
   <section
     data-ilan-kutusu
     aria-labelledby="rehber-ilan-kutusu"
-    className="relative flex h-50 flex-col justify-end overflow-hidden rounded-2xl bg-blue-700 p-4 pb-3.5"
+    className="flex h-50 flex-col rounded-2xl bg-gradient-to-r from-blue-100 to-blue-50 p-3.5 text-center"
   >
-    <Gorsel
-      taban="/anasayfa-gorselleri/vitrin-ogrenciler-512"
-      en={512}
-      boy={386}
-      className="absolute inset-0 h-full w-full object-cover object-[50%_20%]"
-    />
-    <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-blue-900/0 from-30% to-blue-900/95 to-75%" />
-    <h2 id="rehber-ilan-kutusu" className="relative text-[17px] font-extrabold leading-[22px] text-white">
+    <div className="relative min-h-0 flex-1">
+      <Gorsel
+        taban="/anasayfa-gorselleri/rehber-basvuru-256"
+        en={256}
+        boy={256}
+        className="absolute inset-0 h-full w-full object-contain"
+      />
+    </div>
+    <h2 id="rehber-ilan-kutusu" className="mt-1.5 text-[17px] font-extrabold leading-[22px] text-gray-900">
       Hazırsan ilanlara bak
     </h2>
     <a
       href="/staj-ilanlari"
       onClick={icTiklama(onNavigate, '/staj-ilanlari')}
-      className="relative mt-2 flex min-h-11 items-center justify-center rounded-xl bg-white text-sm font-bold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className={`mt-2 flex min-h-11 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white hover:bg-blue-700 ${ODAK_HALKASI}`}
     >
       Staj ilanlarını gör
     </a>
