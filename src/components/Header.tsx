@@ -558,6 +558,36 @@ export const Header: React.FC<HeaderProps> = ({
   */
   const sayfaAramasi = useSayfaAramasi();
   const [aramaAcik, setAramaAcik] = React.useState(false);
+
+  /*
+    ÜST BAŞLIK YALNIZ PROFİL ÇUBUĞU AÇIKKEN GİZLENİYOR (29 Aralık 2026)
+
+    Telefonda kendi profilinde kaydırınca ad ve sekmeler üstte sabit kalıyor
+    (`ProfilYapiskanCubuk`). İkisi birden dursaydı ekranın üstünü iki bar
+    kaplardı; aşağı kayarken başlık çekiliyor, yukarı kayınca geliyor. Kural
+    alt menününkiyle aynı değer. Çubuk olmayan sayfada olay hiç gelmiyor.
+  */
+  const baslikRef = React.useRef<HTMLElement>(null);
+  const [profilCubugu, setProfilCubugu] = useState(false);
+  useEffect(() => {
+    const dinle = (olay: Event) => setProfilCubugu(Boolean((olay as CustomEvent<boolean>).detail));
+    window.addEventListener('stajimvar:profil-cubugu', dinle);
+    return () => window.removeEventListener('stajimvar:profil-cubugu', dinle);
+  }, []);
+  const baslikGizli = profilCubugu && !altMenuGorunur && !aramaAcik;
+  React.useLayoutEffect(() => {
+    if (!profilCubugu) return;
+    const kok = document.documentElement;
+    const boy = baslikRef.current?.offsetHeight ?? 0;
+    kok.style.setProperty('--site-basligi', `${baslikGizli ? 0 : boy}px`);
+    kok.style.setProperty('--site-basligi-boyu', `${boy}px`);
+    kok.dataset.siteBasligi = baslikGizli ? 'gizli' : 'acik';
+    return () => {
+      kok.style.removeProperty('--site-basligi');
+      kok.style.removeProperty('--site-basligi-boyu');
+      delete kok.dataset.siteBasligi;
+    };
+  }, [profilCubugu, baslikGizli]);
   const [aramaMetni, setAramaMetni] = React.useState('');
 
   /* Sayfa değişince kutu kapanıyor: önceki sayfanın terimi burada kalmasın. */
@@ -896,8 +926,11 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       <header
+        ref={baslikRef}
+        inert={baslikGizli}
+        style={baslikGizli ? { transform: 'translateY(-110%)' } : undefined}
         /* `akistaMi` → telefonda gizli; gerekçesi tanımın yanında. */
-        className={`sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-2xs transition-colors duration-200 ${
+        className={`sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-2xs transition-[color,background-color,transform] duration-200 motion-reduce:transition-none ${
           akistaMi ? 'hidden lg:block' : ''
         }`}
       >

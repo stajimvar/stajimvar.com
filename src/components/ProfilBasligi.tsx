@@ -40,6 +40,8 @@ import {
 import { katilmaMetni } from '../lib/tarih.mjs';
 import { profilAyarOgeleri } from './sosyal/ProfilAyarMenusu';
 import { SirketIzniAyari } from './SirketIzniAyari';
+import { ProfilTelefonBasligi } from './ProfilTelefonBasligi';
+import { SM_SORGUSU, useGenisEkran } from './sosyal/useGenisEkran';
 import { ProfilAyarlarSayfasi, type AyarBolumu } from './ProfilAyarlarSayfasi';
 import type { PortfolyoSatiri } from './sosyal/SosyalProfilSayfasi';
 import { profilYolu } from '../lib/sosyal-kullanici-adi.mjs';
@@ -320,6 +322,8 @@ interface Props {
    * kart eskisi gibi.
    */
   genisDuzen?: boolean;
+  /** Profili ziyaretçi görünümüyle açar; yalnız telefon başlığının karosunda. */
+  onBaskasiGibi?: () => void;
 }
 
 /**
@@ -364,7 +368,9 @@ export const ProfilBasligi: React.FC<Props> = ({
   onTestlere,
   onFotografDegistir,
   genisDuzen = false,
+  onBaskasiGibi,
 }) => {
+  const telefonda = !useGenisEkran(SM_SORGUSU);
   /*
     Geniş düzende bant bir ızgara: fotoğraf | kimlik | düğme. Öğelerin DOM
     sırası değişmiyor, yalnız hücreleri veriliyor; `duzen` geniş değilken
@@ -504,6 +510,91 @@ export const ProfilBasligi: React.FC<Props> = ({
       : []),
   ];
 
+  const sayacIcerigi = (
+    <>
+      {sosyalHucre === 'yukleniyor' && (
+        <>
+          <SayacIskeleti />
+          <SayacIskeleti />
+          <SayacIskeleti />
+        </>
+      )}
+      {sosyalHucre === 'hazir' && satir?.sayaclar && (
+        <>
+          <Sayac deger={satir.sayaclar.paylasim} etiket="paylaşım" />
+          <Sayac
+            deger={satir.sayaclar.baglanti}
+            etiket="bağlantı"
+            href="/baglantilar"
+            onNavigate={satir.onNavigate}
+          />
+          {kulupSayisi !== null ? (
+            <Sayac deger={kulupSayisi} etiket="kulüp" href="/ayarlar/kulupler" onNavigate={satir.onNavigate} />
+          ) : (
+            <Sayac
+              deger={satir.sayaclar.takip}
+              etiket="takip"
+              href="/takip"
+              onNavigate={satir.onNavigate}
+            />
+          )}
+        </>
+      )}
+      {sosyalHucre === 'alinamadi' && (
+        <p className={`${SAYAC_OGESI} ${SAYAC_ETIKETI}`}>Paylaşım, bağlantı ve takip sayısı alınamadı</p>
+      )}
+    </>
+  );
+  const ayarlarSayfasi = <ProfilAyarlarSayfasi acik={menuAcik} onKapat={menuKapat} bolumler={ayarBolumleri} />;
+  const buyutme = {
+    onPaylas: satir?.menu.onPaylas,
+    kullaniciAdi: satir?.menu.yayindaMi ? satir.kullaniciAdi : null,
+    onFotografDegistir,
+  };
+
+  if (telefonda) {
+    return (
+      <>
+        {ayarlarSayfasi}
+        <ProfilTelefonBasligi
+          className={className}
+          ad={adYazimi(ad)}
+          avatar={
+            <ProfilFotografi
+              ad={ad}
+              yol={sosyalAvatarYolu}
+              yedekAdres={avatarUrl}
+              className="h-23 w-23 rounded-full text-3xl ring-4 ring-white"
+              buyutme={buyutme}
+            />
+          }
+          kapakYolu={kapakYolu}
+          onKapak={satir?.onKapakDegistir}
+          onAyarlar={() => setMenuAcik(true)}
+          kurucuRozetleri={kurucuRozetleri}
+          kullaniciAdi={portfolyo && portfolyo.satir === undefined ? undefined : satir?.kullaniciAdi}
+          biyografi={satir?.biyografi}
+          okul={okul}
+          bilgiler={[bolum, sinif, konum]}
+          sayaclar={
+            sosyalHucre !== 'yok' && (
+              <div className="mt-1 flex flex-wrap items-center gap-x-5" aria-busy={sosyalHucre === 'yukleniyor' || undefined}>
+                {sayacIcerigi}
+              </div>
+            )
+          }
+          arayis={arayisAlani}
+          onDuzenle={onDuzenle}
+          onCv={onCv}
+          onBasvurular={onBasvurulara}
+          onKaydettiklerim={onKaydedilenlere}
+          onBaskasiGibi={onBaskasiGibi}
+          onNavigate={satir?.onNavigate}
+        />
+      </>
+    );
+  }
+
   return (
     /*
       KİMLİK KARTI X WEB PROFİLİNİN KALIBINDA (kullanıcı kararı, 24 Eylül
@@ -531,7 +622,7 @@ export const ProfilBasligi: React.FC<Props> = ({
       çizilmiyor.
     */
     <Card mobilYuzey className={`max-sm:border-b-0 ${className}`}>
-      <ProfilAyarlarSayfasi acik={menuAcik} onKapat={menuKapat} bolumler={ayarBolumleri} />
+      {ayarlarSayfasi}
 
       {/*
         KAPAK BANDI — kartın en üstünde, 3:1 (lg'de 5:1; oran kararı
@@ -599,11 +690,7 @@ export const ProfilBasligi: React.FC<Props> = ({
               className={`${duzen(OGRENCI_AVATAR_OLCUSU, 'h-28 w-28 rounded-full text-3xl')} ${
                 kapakYolu ? 'ring-4 ring-white' : ''
               }`}
-              buyutme={{
-                onPaylas: satir?.menu.onPaylas,
-                kullaniciAdi: satir?.menu.yayindaMi ? satir.kullaniciAdi : null,
-                onFotografDegistir,
-              }}
+              buyutme={buyutme}
             />
             {/*
               OKUL ROZETİ KALKTI (kullanıcı isteği, 25 Eylül 2026): fotoğrafın
@@ -748,37 +835,7 @@ export const ProfilBasligi: React.FC<Props> = ({
         <div className={duzen('contents', 'col-span-3 mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1')}>
         {sosyalHucre !== 'yok' && (
           <div className={duzen(OGRENCI_SAYAC_SATIRI, 'flex flex-wrap items-center gap-x-5')} aria-busy={sosyalHucre === 'yukleniyor' || undefined}>
-            {sosyalHucre === 'yukleniyor' && (
-              <>
-                <SayacIskeleti />
-                <SayacIskeleti />
-                <SayacIskeleti />
-              </>
-            )}
-            {sosyalHucre === 'hazir' && satir?.sayaclar && (
-              <>
-                <Sayac deger={satir.sayaclar.paylasim} etiket="paylaşım" />
-                <Sayac
-                  deger={satir.sayaclar.baglanti}
-                  etiket="bağlantı"
-                  href="/baglantilar"
-                  onNavigate={satir.onNavigate}
-                />
-                {kulupSayisi !== null ? (
-                  <Sayac deger={kulupSayisi} etiket="kulüp" href="/ayarlar/kulupler" onNavigate={satir.onNavigate} />
-                ) : (
-                  <Sayac
-                    deger={satir.sayaclar.takip}
-                    etiket="takip"
-                    href="/takip"
-                    onNavigate={satir.onNavigate}
-                  />
-                )}
-              </>
-            )}
-            {sosyalHucre === 'alinamadi' && (
-              <p className={`${SAYAC_OGESI} ${SAYAC_ETIKETI}`}>Paylaşım, bağlantı ve takip sayısı alınamadı</p>
-            )}
+            {sayacIcerigi}
           </div>
         )}
 

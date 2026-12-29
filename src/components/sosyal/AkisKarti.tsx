@@ -23,7 +23,8 @@ import { gecenSure } from '../../lib/gecen-sure.mjs';
 import { YorumBolumu } from './YorumBolumu';
 import { KisalanGorsel, gorselKisaltilirMi } from './KisalanGorsel';
 import { useOneCikar } from './OneCikarma';
-import { LG_SORGUSU } from './useGenisEkran';
+import { PaylasimSecenekleri } from './PaylasimSecenekleri';
+import { LG_SORGUSU, SM_SORGUSU, useGenisEkran } from './useGenisEkran';
 import { AlanaAc } from './AlanaAc';
 
 /**
@@ -143,6 +144,14 @@ export const AkisKarti: React.FC<Props> = ({
   menu,
 }) => {
   const vitrin = useOneCikar(oneCikan, onOneCikar);
+  /*
+    PROFİLDEKİ KART TELEFONDA (29 Aralık 2026, kullanıcı onaylı görsel):
+    fotoğraf kartın iki kenarına yaslı. 4:5 çerçevede `contain` dik fotoğrafın
+    yanlarında gri şerit bırakıyordu; Topluluk'taki kısalan görsel burada da,
+    dokununca tamamı açılıyor.
+  */
+  const genisEkran = useGenisEkran(SM_SORGUSU);
+  const telefonda = telefonKarti && !yazili && !genisEkran;
   const tk = (sinif: string) => (telefonKarti ? ` ${sinif}` : '');
   const [yorumlarAcik, setYorumlarAcik] = React.useState(yorumlarAcikBaslar);
   /*
@@ -240,7 +249,7 @@ export const AkisKarti: React.FC<Props> = ({
           <p className="inline-flex items-center gap-1.5 text-[13px] font-bold text-blue-700">
             <Pin aria-hidden className="h-4 w-4" /> Öne çıkan paylaşım
           </p>
-          {onOneCikar && (
+          {onOneCikar && !telefonda && (
             <button type="button" ref={vitrin.dugmeRef} onClick={() => void vitrin.cevir()} className={ONE_CIKAR}>
               {vitrin.etiket}
             </button>
@@ -333,7 +342,7 @@ export const AkisKarti: React.FC<Props> = ({
             Sessize al
           </button>
         )}
-        {onOneCikar && !oneCikan && (
+        {onOneCikar && !oneCikan && !telefonda && (
           <button type="button" ref={vitrin.dugmeRef} onClick={() => void vitrin.cevir()} className={`shrink-0 ${ONE_CIKAR}`}>
             <Pin aria-hidden className="h-4 w-4" /> {vitrin.etiket}
           </button>
@@ -345,6 +354,9 @@ export const AkisKarti: React.FC<Props> = ({
         )}
         {yazili && paylasim.yazar.sirketId && (
           <span className="shrink-0 rounded-full bg-gray-100 px-3 py-0.5 text-[13px] font-semibold text-gray-600">Şirket</span>
+        )}
+        {onOneCikar && telefonda && (
+          <PaylasimSecenekleri etiket={vitrin.etiket} dugmeRef={vitrin.dugmeRef} onSec={() => void vitrin.cevir()} />
         )}
         {menu}
       </header>
@@ -370,7 +382,7 @@ export const AkisKarti: React.FC<Props> = ({
         </div>
       )}
       {paylasim.gorselSayisi > 0 && (
-      <div className={`relative overflow-hidden ${yazili ? '' : `sm:mx-4 sm:rounded-xl${tk('max-lg:mx-3.5 max-lg:mt-1 max-lg:rounded-xl')}`}${kulupte ? ' sm:max-w-[520px]' : ''}`}>
+      <div className={`relative overflow-hidden ${yazili ? '' : `sm:mx-4 sm:rounded-xl${tk('max-lg:mt-1')}`}${kulupte ? ' sm:max-w-[520px]' : ''}`}>
         {/*
           Yatay kaydırma ile geziniyor — telefonda parmak zaten bunu
           bekliyor. `snap` sıraya oturtuyor ki iki fotoğrafın arasında
@@ -385,7 +397,7 @@ export const AkisKarti: React.FC<Props> = ({
         >
           {paylasim.gorseller.map((g) => {
             const adres = adresler.get(g.storageYolu) ?? null;
-            if (yazili) {
+            if (yazili || telefonda) {
               return (
                 <div key={g.sira} className="w-full shrink-0 snap-center">
                   <KisalanGorsel

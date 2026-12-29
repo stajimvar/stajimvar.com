@@ -2259,7 +2259,9 @@ test('şeritte iki sayaç; kişisel listeler kilitli satırda, sağ sütun doğr
     (`SAYAC_SATIRI`); ızgara ve üstteki çizgi kalktı. Ölçülen şey yine
     aynı; yalnız şeridin başlangıç işareti yeni kabın dizesi.
   */
-  const serit = govdeAl(profilBasligi, '<div className={OGRENCI_SAYAC_SATIRI}', '</div>');
+  assert.match(govdeAl(profilBasligi, '<div className={OGRENCI_SAYAC_SATIRI}', '</div>'), /\{sayacIcerigi\}/);
+  /* 29 Aralık 2026: telefon başlığı aynı üç sayacı çiziyor; içerik tek yerde. */
+  const serit = govdeAl(profilBasligi, 'const sayacIcerigi = (', '\n  );');
   for (const etiket of ['paylaşım', 'bağlantı', 'takip']) {
     assert.match(serit, new RegExp(`<Sayac[^>]*etiket="${etiket}"`), `${etiket} sayacı şeritte`);
   }
