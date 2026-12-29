@@ -2120,7 +2120,7 @@ test('Başvurularım sağ sütundan kalktı ama yolu duruyor', () => {
   assert.match(app, /const istenenTab = activeTab;/);
   /* 14 Ekim 2026: ana kabuk içeriği `icerikSekmesi`ne bakıyor (/staj-ilanlari'da hep ilanlar). */
   assert.match(app, /const icerikSekmesi = stajIlanlariAdresi \? 'internships' : safeTab;/);
-  assert.match(app, /\{icerikSekmesi === 'applications' && basvuruTakibi\}/);
+  assert.match(app, /\{icerikSekmesi === 'applications' && <SayfaBekleme yol=\{temizYol\}>\{basvuruTakibi\}<\/SayfaBekleme>\}/);
   assert.match(app, /const basvuruTakibi = activeStudent \? \(/);
   assert.match(hesapSayfasi, /data-testid="account-sheet-applications"/);
   assert.match(hesapSayfasi, /onClick=\{onOpenApplications\}/);
@@ -2586,7 +2586,7 @@ test('kişi arama kutusu: üst çubukta ve rehberde, /cv içinde yok', () => {
   assert.doesNotMatch(rehberMerkezi, /^import .*['"]\.\/sosyal\/KullaniciArama['"]/m);
   assert.match(
     yorumsuz(rehberMerkezi),
-    /React\.lazy\(\(\) =>\s*import\('\.\/sosyal\/KullaniciArama'\)\.then\(\(m\) => \(\{ default: m\.KullaniciAramaSonuclari \}\)\)/,
+    /gecikmeli\(\(\) =>\s*import\('\.\/sosyal\/KullaniciArama'\)\.then\(\(m\) => \(\{ default: m\.KullaniciAramaSonuclari \}\)\)/,
   );
   /* Geciktirme ve `sosyalKullaniciAra` çağrısı tek yerde: Header'da ve rehberde yok (rehber yorumu adı anıyor, kodu değil). */
   for (const kaynak of [ustCubuk, yorumsuz(rehberMerkezi)]) {

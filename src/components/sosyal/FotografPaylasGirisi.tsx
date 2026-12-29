@@ -1,4 +1,5 @@
 import React from 'react';
+import { gecikmeli } from '../../lib/gecikmeli';
 import { createPortal } from 'react-dom';
 import { ImagePlus, X } from 'lucide-react';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
@@ -15,7 +16,7 @@ import type { PaylasimTuru, SirketKitlesi } from '../../lib/queries/sosyal';
   iniyor. Seçici zaten kullanıcının dokunuşuyla açılıyor ve dosya
   seçmek saniyeler sürüyor — parçanın inmesi için fazlasıyla zaman var.
 */
-const PaylasimOlustur = React.lazy(() =>
+const PaylasimOlustur = gecikmeli(() =>
   import('./PaylasimOlustur').then((m) => ({ default: m.PaylasimOlustur })),
 );
 

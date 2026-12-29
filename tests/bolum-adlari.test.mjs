@@ -18,6 +18,6 @@ test('bolum-adlari.mjs, bolumler.ts ile birebir aynı (slug ve ad)', () => {
 test('ana pakete giren bileşenler ağır veriyi statik içe aktarmıyor', () => {
   const app = fs.readFileSync('src/App.tsx', 'utf8');
   assert.doesNotMatch(app, /^import \{ SirketAgim \} from/m);
-  assert.match(app, /const SirketAgim = React\.lazy\(/);
+  assert.match(app, /const SirketAgim = gecikmeli\(/);
   assert.doesNotMatch(fs.readFileSync('src/components/AnaSayfaArama.tsx', 'utf8'), /from '\.\.\/data\/bolumler'/);
 });

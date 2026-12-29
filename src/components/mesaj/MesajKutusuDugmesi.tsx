@@ -1,5 +1,6 @@
 import React from 'react';
 import { MessageCircle } from 'lucide-react';
+import { gecikmeli } from '../../lib/gecikmeli';
 import { ODAK_HALKASI, RENK_GECISI } from '../../lib/renk-token';
 import { BildirimRozeti, YAZILI_DUGME, YaziliDugmeIci } from '../BildirimMerkezi';
 import { useMesajSayaclari } from './mesajDinleme';
@@ -8,7 +9,7 @@ import { useGenisEkran } from '../sosyal/useGenisEkran';
 
 /* Panel ilk tıklamada iniyor (fare üstüne gelince önden); ilk yük büyümüyor. */
 const paneliIndir = () => import('./MesajPaneli');
-const MesajPaneli = React.lazy(() => paneliIndir().then((m) => ({ default: m.MesajPaneli })));
+const MesajPaneli = gecikmeli(() => paneliIndir().then((m) => ({ default: m.MesajPaneli })));
 
 /**
  * ÜST ÇUBUKTAKİ MESAJ İKONU — zilin yanında

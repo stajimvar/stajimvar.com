@@ -816,10 +816,10 @@
           try {
             var onceki = Number(sessionStorage.getItem(ANAHTAR)) || 0;
             var simdi = Date.now();
-            if (simdi - onceki < BEKLEME_MS) return;
+            if (simdi - onceki < BEKLEME_MS) return false;
             sessionStorage.setItem(ANAHTAR, String(simdi));
           } catch (e) {
-            return; // gizli sekmede depolama kapalı olabilir; döngü riskini alma
+            return false; // gizli sekmede depolama kapalı olabilir; döngü riskini alma
           }
           /*
             location.reload() YETMİYOR
@@ -838,12 +838,16 @@
           var adres = location.pathname + location.search;
           adres += (location.search ? '&' : '?') + 'sv=' + Date.now();
           location.replace(adres + location.hash);
+          return true;
         }
         window.addEventListener(
           'error',
           function (olay) {
             var el = olay.target;
             if (!el || !el.tagName) return;
+            /* Önden yükleme bağlantısı yenileme sebebi değil: dosya gerçekten gerekiyorsa
+               onu isteyen betik ya da dinamik import kendi hatasını veriyor. */
+            if (el.rel === 'modulepreload') return;
             var etiket = el.tagName.toLowerCase();
             var adres = el.href || el.src || '';
             if ((etiket === 'link' || etiket === 'script') && adres.indexOf('/assets/') !== -1) {
@@ -865,8 +869,15 @@
           Sınır da aynı işlevi `window.svVarlikKurtar` üzerinden çağırıyor:
           bayrak tek, yani iki yol aynı hatada iki kez yenilemiyor.
         */
-        window.addEventListener('vite:preloadError', function () {
-          kurtar();
+        window.addEventListener('vite:preloadError', function (olay) {
+          /*
+            Gecikmeli ekranlar hatayı kendileri bekletiyor (lib/gecikmeli): parça
+            yayından hemen sonra birkaç saniye 404 verebiliyor. İşaret, olaydan
+            sonra gelen redde konuyor; bu yüzden karar bir tur sonra.
+          */
+          setTimeout(function () {
+            if (!olay.payload || !olay.payload.svBekleniyor) kurtar();
+          }, 0);
         });
         window.svVarlikKurtar = kurtar;
       })();

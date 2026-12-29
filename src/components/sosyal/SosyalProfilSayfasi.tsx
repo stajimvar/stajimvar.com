@@ -1,4 +1,5 @@
 import { ProfilMenusu } from './ProfilYanParcalari';
+import { gecikmeli } from '../../lib/gecikmeli';
 import { BakaninUygunIlanlari } from './ProfilUygunIlanlar';
 import { ProfildeTopluluk } from './ProfildeTopluluk';
 import { GENEL_BASLIK, profilSekmeBasligi } from '../../lib/sekme-basligi.mjs';
@@ -61,7 +62,7 @@ import { AgimYanSutun } from './AgimYanSutun';
   çekiyor; öğrenci profilini açan herkesin indirmesi gerekmiyor. Parça
   yalnız ziyaret edilen satırın `sirket_id`si doluysa iniyor.
 */
-const SirketSayfasi = React.lazy(() =>
+const SirketSayfasi = gecikmeli(() =>
   import('../../sirket/SirketSayfasi').then((m) => ({ default: m.SirketSayfasi })),
 );
 

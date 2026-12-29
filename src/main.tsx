@@ -8,7 +8,7 @@ import {createRoot} from 'react-dom/client';
   anlamlı: en üstte durması gerekiyor.
 */
 import {OnRenderYedegi} from './lib/onrender-yedek.tsx';
-import {ParcaHatasiSiniri} from './lib/parca-hatasi.tsx';
+import {ParcaHatasiSiniri, YenilemeCubugu} from './lib/parca-hatasi.tsx';
 import App, { ilkRotaParcasi } from './App.tsx';
 import { supabaseYukle } from './lib/supabase.ts';
 import { oturumIziVar } from './lib/ertelenen-istemci.mjs';
@@ -96,6 +96,7 @@ const ciz = () => {
           </SayfaAramaSaglayici>
         </Suspense>
       </ParcaHatasiSiniri>
+      <YenilemeCubugu />
     </StrictMode>,
   );
 };

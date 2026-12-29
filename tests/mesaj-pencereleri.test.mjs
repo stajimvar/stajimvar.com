@@ -45,7 +45,7 @@ test('panel ve pencere kodu tembel; katman App kabuğunun kardeşi', () => {
   const katman = oku('src/components/mesaj/MesajPenceresiKatmani.tsx');
   const dugme = oku('src/components/mesaj/MesajKutusuDugmesi.tsx');
   assert.match(app, /<\/?Uygulama[\s\S]*?\/>\s*\{\/\*[^*]*\*\/\}\s*<MesajPenceresiKatmani \/>/);
-  assert.match(katman, /React\.lazy\(\(\) =>\s*import\('\.\/MesajPencereleri'\)/);
+  assert.match(katman, /gecikmeli\(\(\) =>\s*import\('\.\/MesajPencereleri'\)/);
   assert.match(dugme, /const paneliIndir = \(\) => import\('\.\/MesajPaneli'\);/);
   for (const k of [app, katman, dugme]) assert.doesNotMatch(k, /import \{[^}]*\} from '[^']*\/(MesajPaneli|MesajPencereleri|SohbetEkrani)'/);
   /* Dar ekran ve /mesajlar: pencere çizilmiyor, okundu isteği ikiye çıkmıyor. */

@@ -110,6 +110,9 @@ const FIRSAT_LISTE_YOLLARI = new Set([
   '/kaydedilen-firsatlar',
 ]);
 import { tembel } from './lib/tembel';
+import { gecikmeli, parcayiGetir } from './lib/gecikmeli';
+import { beklemeyeAl } from './lib/parca-bekle.mjs';
+import { SayfaBekleme } from './lib/parca-hatasi';
 import { useGenisEkran } from './components/sosyal/useGenisEkran';
 import { oturumIziVar } from './lib/ertelenen-istemci.mjs';
 import { ANASAYFA_SIRKET_BASINA_KART } from './lib/anasayfa-arama.mjs';
@@ -175,20 +178,20 @@ const vitrin = tembel(() => import('./components/anasayfa/AnaSayfaVitrini').then
 const AnaSayfaVitrini = vitrin.Bilesen;
 const ilanListesi = tembel(() => import('./components/MatchedInternshipsView').then((m) => m.MatchedInternshipsView));
 const MatchedInternshipsView = ilanListesi.Bilesen;
-const OpportunitiesHomeSection = React.lazy(() =>
+const OpportunitiesHomeSection = gecikmeli(() =>
   import('./components/OpportunitiesHomeSection').then((m) => ({ default: m.OpportunitiesHomeSection })),
 );
 
-const AnaSayfaBolumleri = React.lazy(() =>
+const AnaSayfaBolumleri = gecikmeli(() =>
   import('./components/AnaSayfaBolumleri').then((m) => ({ default: m.AnaSayfaBolumleri })),
 );
-const AnaSayfaIlanBaglantilari = React.lazy(() =>
+const AnaSayfaIlanBaglantilari = gecikmeli(() =>
   import('./components/AnaSayfaBolumleri').then((m) => ({ default: m.AnaSayfaIlanBaglantilari })),
 );
-const AnaSayfaTanitim = React.lazy(() =>
+const AnaSayfaTanitim = gecikmeli(() =>
   import('./components/AnaSayfaBolumleri').then((m) => ({ default: m.AnaSayfaTanitim })),
 );
-const AnaSayfaAramaKutusu = React.lazy(() =>
+const AnaSayfaAramaKutusu = gecikmeli(() =>
   import('./components/AnaSayfaArama').then((m) => ({ default: m.AnaSayfaAramaKutusu })),
 );
 
@@ -211,13 +214,13 @@ const IlanlarYukleniyor = () => (
     </p>
   </div>
 );
-const SirketAgim = React.lazy(() =>
+const SirketAgim = gecikmeli(() =>
   import('./sirket/SirketAgim').then((m) => ({ default: m.SirketAgim }))
 );
-const GuideHub = React.lazy(() =>
+const GuideHub = gecikmeli(() =>
   import('./components/GuidePages').then((m) => ({ default: m.GuideHub }))
 );
-const GuidePage = React.lazy(() =>
+const GuidePage = gecikmeli(() =>
   import('./components/GuidePages').then((m) => ({ default: m.GuidePage }))
 );
 /*
@@ -225,34 +228,34 @@ const GuidePage = React.lazy(() =>
   `src/data/bolumler.ts` kaydını gecikmeli okuyor, böylece /bolum/<slug>
   yalnız kendi içeriğini indiriyor.
 */
-const BolumHub = React.lazy(() =>
+const BolumHub = gecikmeli(() =>
   import('./components/BolumPages').then((m) => ({ default: m.BolumHub }))
 );
-const BolumPage = React.lazy(() =>
+const BolumPage = gecikmeli(() =>
   import('./components/BolumPages').then((m) => ({ default: m.BolumPage }))
 );
-const EmployerGuide = React.lazy(() =>
+const EmployerGuide = gecikmeli(() =>
   import('./components/EmployerGuide').then((m) => ({ default: m.EmployerGuide }))
 );
-const AracHub = React.lazy(() =>
+const AracHub = gecikmeli(() =>
   import('./components/Araclar').then((m) => ({ default: m.AracHub }))
 );
-const NetHesaplama = React.lazy(() =>
+const NetHesaplama = gecikmeli(() =>
   import('./components/Araclar').then((m) => ({ default: m.NetHesaplama }))
 );
-const SiralamaTahmini = React.lazy(() =>
+const SiralamaTahmini = gecikmeli(() =>
   import('./components/Araclar').then((m) => ({ default: m.SiralamaTahmini }))
 );
-const StajUcretiHesaplama = React.lazy(() =>
+const StajUcretiHesaplama = gecikmeli(() =>
   import('./components/Araclar').then((m) => ({ default: m.StajUcretiHesaplama }))
 );
-const StajGunuHesaplama = React.lazy(() =>
+const StajGunuHesaplama = gecikmeli(() =>
   import('./components/Araclar').then((m) => ({ default: m.StajGunuHesaplama }))
 );
 
 /* --- Rota ve pencere gövdeleri: yalnız açıldıklarında iniyorlar --- */
 
-const LegalPage = React.lazy(() =>
+const LegalPage = gecikmeli(() =>
   import('./components/LegalPage').then((m) => ({ default: m.LegalPage }))
 );
 /*
@@ -266,42 +269,32 @@ let ilanParcasi: IlanParcasi | null = null;
 const ListingPage = React.lazy(() =>
   ilanParcasi
     ? ({ then: (coz: (m: IlanParcasi) => void) => coz(ilanParcasi!) } as unknown as Promise<IlanParcasi>)
-    : import('./components/ListingPage').then((m) => ({ default: m.ListingPage }))
+    : parcayiGetir(() => import('./components/ListingPage').then((m) => ({ default: m.ListingPage })))
 );
 async function ilanParcasiniOndenIndir(): Promise<void> {
   if (ilanParcasi || !ondenYuklemeSerbest()) return;
   /*
-    ÖNDEN İNDİRME DÜŞERSE SAYFA YENİLENMİYOR: index.html her
-    `vite:preloadError`da sayfayı tazeliyor. Bu, açılması İSTENEN parça için
-    doğru; kullanıcının henüz istemediği bir parça için ekranı elinden almak
-    olurdu. Olay yalnız bu parça için susturuluyor; karta basınca olağan yol.
+    ÖNDEN İNDİRME DÜŞERSE SAYFA YENİLENMİYOR: kullanıcının henüz istemediği
+    bir parça için ekranı elinden almak olurdu (index.html işarete bakıyor).
+    Karta basınca olağan yol: `lazy` bekleyerek yeniden deniyor.
   */
-  const sustur = (e: Event) => {
-    const yuk = (e as Event & { payload?: unknown }).payload;
-    if (!/ListingPage/.test(String((yuk as Error | undefined)?.message ?? ''))) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  };
-  window.addEventListener('vite:preloadError', sustur, true);
   try {
     const m = await import('./components/ListingPage');
     if (m?.ListingPage) ilanParcasi = { default: m.ListingPage };
-  } catch {
-    /* Karta basılınca `lazy` yeniden deniyor. */
-  } finally {
-    window.removeEventListener('vite:preloadError', sustur, true);
+  } catch (hata) {
+    beklemeyeAl(hata);
   }
 }
-const BasvuruSablonu = React.lazy(() =>
+const BasvuruSablonu = gecikmeli(() =>
   import('./components/BasvuruSablonu').then((m) => ({ default: m.BasvuruSablonu }))
 );
-const SifreYenile = React.lazy(() =>
+const SifreYenile = gecikmeli(() =>
   import('./components/SifreYenile').then((m) => ({ default: m.SifreYenile }))
 );
-const OgrenciTemelBilgileri = React.lazy(() =>
+const OgrenciTemelBilgileri = gecikmeli(() =>
   import('./components/OgrenciTemelBilgileri').then((m) => ({ default: m.OgrenciTemelBilgileri }))
 );
-const ProfilTamamla = React.lazy(() =>
+const ProfilTamamla = gecikmeli(() =>
   import('./components/ProfilTamamla').then((m) => ({ default: m.ProfilTamamla }))
 );
 /*
@@ -312,42 +305,42 @@ const ProfilTamamla = React.lazy(() =>
   sayfayı hiç açmayan ziyaretçinin de indirdiği 190 KB. Bölüm ve rehber
   sayfaları da aynı sebeple gecikmeli.
 */
-const StajIlanlariIcerik = React.lazy(() =>
+const StajIlanlariIcerik = gecikmeli(() =>
   import('./components/StajIlanlariIcerik').then((m) => ({ default: m.StajIlanlariIcerik }))
 );
 /* Açık ilanların sayfalı tam listesi (/staj-ilanlari/sayfa/<n>) — bkz. lib/seo/ilan-arsivi.mjs. */
-const YazStajiIlanlari = React.lazy(() =>
+const YazStajiIlanlari = gecikmeli(() =>
   import('./components/YazStajiIlanlari').then((m) => ({ default: m.YazStajiIlanlari }))
 );
-const SehirIlanlari = React.lazy(() =>
+const SehirIlanlari = gecikmeli(() =>
   import('./components/SehirIlanlari').then((m) => ({ default: m.SehirIlanlari }))
 );
-const StajIlanlariArsivi = React.lazy(() =>
+const StajIlanlariArsivi = gecikmeli(() =>
   import('./components/StajIlanlariArsivi').then((m) => ({ default: m.StajIlanlariArsivi }))
 );
 
-const SosyalProfilSayfasi = React.lazy(() =>
+const SosyalProfilSayfasi = gecikmeli(() =>
   import('./components/sosyal/SosyalProfilSayfasi').then((m) => ({ default: m.SosyalProfilSayfasi }))
 );
-const KuluplerimSayfasi = React.lazy(() =>
+const KuluplerimSayfasi = gecikmeli(() =>
   import('./components/sosyal/KuluplerimSayfasi').then((m) => ({ default: m.KuluplerimSayfasi }))
 );
-const TopluluklarSayfasi = React.lazy(() =>
+const TopluluklarSayfasi = gecikmeli(() =>
   import('./components/sosyal/TopluluklarSayfasi').then((m) => ({ default: m.TopluluklarSayfasi }))
 );
-const AgimSayfasi = React.lazy(() =>
+const AgimSayfasi = gecikmeli(() =>
   import('./components/sosyal/AgimSayfasi').then((m) => ({ default: m.AgimSayfasi }))
 );
-const PaylasimSayfasi = React.lazy(() =>
+const PaylasimSayfasi = gecikmeli(() =>
   import('./components/sosyal/PaylasimSayfasi').then((m) => ({ default: m.PaylasimSayfasi }))
 );
-const BaglantilarSayfasi = React.lazy(() =>
+const BaglantilarSayfasi = gecikmeli(() =>
   import('./components/sosyal/BaglantilarSayfasi').then((m) => ({ default: m.BaglantilarSayfasi }))
 );
-const MesajlarSayfasi = React.lazy(() =>
+const MesajlarSayfasi = gecikmeli(() =>
   import('./components/mesaj/MesajlarSayfasi').then((m) => ({ default: m.MesajlarSayfasi }))
 );
-const TakipEttiklerimSayfasi = React.lazy(() =>
+const TakipEttiklerimSayfasi = gecikmeli(() =>
   import('./components/sosyal/TakipEttiklerimSayfasi').then((m) => ({
     default: m.TakipEttiklerimSayfasi,
   }))
@@ -356,158 +349,158 @@ const TakipEttiklerimSayfasi = React.lazy(() =>
   Kampüsüm sayfası GECİKMELİ: panel burs listesini ve kampüs sorgusunu
   çekiyor; sayfayı hiç açmayan ziyaretçinin indirmesi gerekmiyor.
 */
-const KampusumSayfasi = React.lazy(() =>
+const KampusumSayfasi = gecikmeli(() =>
   import('./components/kampus/KampusumSayfasi').then((m) => ({ default: m.KampusumSayfasi }))
 );
-const BolumTalepleri = React.lazy(() =>
+const BolumTalepleri = gecikmeli(() =>
   import('./components/yonetim/BolumTalepleri').then((m) => ({ default: m.BolumTalepleri }))
 );
-const StajProgramlariSayfasi = React.lazy(() =>
+const StajProgramlariSayfasi = gecikmeli(() =>
   import('./components/StajProgramlari').then((m) => ({ default: m.StajProgramlariSayfasi }))
 );
-const IsverenBaslangic = React.lazy(() =>
+const IsverenBaslangic = gecikmeli(() =>
   import('./components/IsverenBaslangic').then((m) => ({ default: m.IsverenBaslangic }))
 );
-const IsverenGirisi = React.lazy(() =>
+const IsverenGirisi = gecikmeli(() =>
   import('./components/IsverenGirisi').then((m) => ({ default: m.IsverenGirisi }))
 );
-const SirketPaneli = React.lazy(() =>
+const SirketPaneli = gecikmeli(() =>
   import('./sirket/SirketPaneli').then((m) => ({ default: m.SirketPaneli }))
 );
-const DunyaGecisi = React.lazy(() =>
+const DunyaGecisi = gecikmeli(() =>
   import('./sirket/DunyaGecisi').then((m) => ({ default: m.DunyaGecisi }))
 );
-const KariyerMerkezleriSayfasi = React.lazy(() =>
+const KariyerMerkezleriSayfasi = gecikmeli(() =>
   import('./components/KariyerMerkezleri').then((m) => ({ default: m.KariyerMerkezleriSayfasi }))
 );
 /* Gömülebilir staj günü hesaplayıcı (28 Kasım 2026) — üst çubuksuz, başka sitelerin <iframe>'i için. */
-const GomuluStajGunu = React.lazy(() =>
+const GomuluStajGunu = gecikmeli(() =>
   import('./components/GomuluStajGunu').then((m) => ({ default: m.GomuluStajGunu }))
 );
 /* Gömülebilir staj ilanları (27 Aralık 2026) — üst çubuksuz, kariyer merkezlerinin <iframe>'i için. */
-const GomuluStajIlanlari = React.lazy(() =>
+const GomuluStajIlanlari = gecikmeli(() =>
   import('./components/GomuluStajIlanlari').then((m) => ({ default: m.GomuluStajIlanlari }))
 );
 /* Staj ilanları raporu (28 Kasım 2026) — canlı istatistik, lib/staj-raporu. */
-const BasvuruTakvimiSayfasi = React.lazy(() =>
+const BasvuruTakvimiSayfasi = gecikmeli(() =>
   import('./components/BasvuruTakvimi').then((m) => ({ default: m.BasvuruTakvimiSayfasi }))
 );
 /* Staj belgeleri şablonları (27 Aralık 2026) — data/staj-belgeleri.json, lib/staj-belgeleri. */
-const StajBelgeleriSayfasi = React.lazy(() =>
+const StajBelgeleriSayfasi = gecikmeli(() =>
   import('./components/StajBelgeleri').then((m) => ({ default: m.StajBelgeleriSayfasi }))
 );
 /* Kampüs elçileri (28 Aralık 2026) — lib/kampus-elcisi, migrations/20270409010000. */
-const KampusElcisiSayfasi = React.lazy(() =>
+const KampusElcisiSayfasi = gecikmeli(() =>
   import('./components/KampusElcisi').then((m) => ({ default: m.KampusElcisiSayfasi }))
 );
-const KampusElcileriYonetim = React.lazy(() =>
+const KampusElcileriYonetim = gecikmeli(() =>
   import('./components/yonetim/KampusElcileri').then((m) => ({ default: m.KampusElcileri }))
 );
 /* Üniversite staj rehberleri (27 Aralık 2026) — data/universite-stajlari.json, lib/universite-staj. */
-const UniversiteStajListesiSayfasi = React.lazy(() =>
+const UniversiteStajListesiSayfasi = gecikmeli(() =>
   import('./components/UniversiteStaj').then((m) => ({ default: m.UniversiteStajListesiSayfasi }))
 );
-const UniversiteStajSayfasi = React.lazy(() =>
+const UniversiteStajSayfasi = gecikmeli(() =>
   import('./components/UniversiteStaj').then((m) => ({ default: m.UniversiteStajSayfasi }))
 );
 /* 2027 staj sezonu raporu (26 Aralık 2026) — dondurulmuş veri, lib/staj-sezonu. */
-const StajSezonuRaporuSayfasi = React.lazy(() =>
+const StajSezonuRaporuSayfasi = gecikmeli(() =>
   import('./components/StajSezonuRaporu').then((m) => ({ default: m.StajSezonuRaporuSayfasi }))
 );
-const StajRaporuSayfasi = React.lazy(() =>
+const StajRaporuSayfasi = gecikmeli(() =>
   import('./components/StajRaporu').then((m) => ({ default: m.StajRaporuSayfasi }))
 );
-const OpportunitiesPage = React.lazy(() =>
+const OpportunitiesPage = gecikmeli(() =>
   import('./components/OpportunitiesPage').then((m) => ({ default: m.OpportunitiesPage }))
 );
-const BurslarKesfetPage = React.lazy(() =>
+const BurslarKesfetPage = gecikmeli(() =>
   import('./components/BurslarKesfetPage').then((m) => ({ default: m.BurslarKesfetPage }))
 );
-const IsverenLanding = React.lazy(() =>
+const IsverenLanding = gecikmeli(() =>
   import('./components/IsverenLanding').then((m) => ({ default: m.IsverenLanding }))
 );
-const OpportunityDetailPage = React.lazy(() =>
+const OpportunityDetailPage = gecikmeli(() =>
   import('./components/OpportunityDetailPage').then((m) => ({ default: m.OpportunityDetailPage }))
 );
-const AdminOpportunitiesView = React.lazy(() =>
+const AdminOpportunitiesView = gecikmeli(() =>
   import('./components/AdminOpportunitiesView').then((m) => ({ default: m.AdminOpportunitiesView }))
 );
-const AdminOpportunityCreate = React.lazy(() =>
+const AdminOpportunityCreate = gecikmeli(() =>
   import('./components/AdminOpportunitiesView').then((m) => ({ default: m.AdminOpportunityCreate }))
 );
-const BursDogrulamaMasasi = React.lazy(() =>
+const BursDogrulamaMasasi = gecikmeli(() =>
   import('./components/BursDogrulamaMasasi').then((m) => ({ default: m.BursDogrulamaMasasi }))
 );
-const AdminInstagramView = React.lazy(() =>
+const AdminInstagramView = gecikmeli(() =>
   import('./components/AdminInstagramView').then((m) => ({ default: m.AdminInstagramView }))
 );
-const AdminDiscoverForm = React.lazy(() =>
+const AdminDiscoverForm = gecikmeli(() =>
   import('./components/AdminDiscoverView').then((m) => ({ default: m.AdminDiscoverForm }))
 );
-const AdminDiscoverView = React.lazy(() =>
+const AdminDiscoverView = gecikmeli(() =>
   import('./components/AdminDiscoverView').then((m) => ({ default: m.AdminDiscoverView }))
 );
-const InternshipDetailModal = React.lazy(() =>
+const InternshipDetailModal = gecikmeli(() =>
   import('./components/InternshipDetailModal').then((m) => ({ default: m.InternshipDetailModal }))
 );
-const ApplyDialog = React.lazy(() =>
+const ApplyDialog = gecikmeli(() =>
   import('./components/ApplyDialog').then((m) => ({ default: m.ApplyDialog }))
 );
-const HesapSilmePenceresi = React.lazy(() =>
+const HesapSilmePenceresi = gecikmeli(() =>
   import('./components/HesapSilmePenceresi').then((m) => ({ default: m.HesapSilmePenceresi }))
 );
 
-const StudentProfileView = React.lazy(() =>
+const StudentProfileView = gecikmeli(() =>
   import('./components/StudentProfileView').then((m) => ({ default: m.StudentProfileView }))
 );
-const CompanyPortalView = React.lazy(() =>
+const CompanyPortalView = gecikmeli(() =>
   import('./components/CompanyPortalView').then((m) => ({ default: m.CompanyPortalView }))
 );
-const SkillQuizzesView = React.lazy(() =>
+const SkillQuizzesView = gecikmeli(() =>
   import('./components/SkillQuizzesView').then((m) => ({ default: m.SkillQuizzesView }))
 );
-const EpostaTercihAnahtari = React.lazy(() =>
+const EpostaTercihAnahtari = gecikmeli(() =>
   import('./sirket/EpostaTercihleri').then((m) => ({ default: m.EpostaTercihAnahtari }))
 );
-const EslesmeEpostasiAnahtari = React.lazy(() =>
+const EslesmeEpostasiAnahtari = gecikmeli(() =>
   import('./components/EslesmeEpostasiAnahtari').then((m) => ({ default: m.EslesmeEpostasiAnahtari }))
 );
-const KayitliAramalar = React.lazy(() =>
+const KayitliAramalar = gecikmeli(() =>
   import('./components/KayitliAramalar').then((m) => ({ default: m.KayitliAramalar }))
 );
-const EngellediklerimSayfasi = React.lazy(() =>
+const EngellediklerimSayfasi = gecikmeli(() =>
   import('./components/sosyal/EngellediklerimSayfasi').then((m) => ({ default: m.EngellediklerimSayfasi }))
 );
-const KisiselTakipListesi = React.lazy(() =>
+const KisiselTakipListesi = gecikmeli(() =>
   import('./components/KisiselTakipListesi').then((m) => ({ default: m.KisiselTakipListesi }))
 );
-const ApplicationsTrackerView = React.lazy(() =>
+const ApplicationsTrackerView = gecikmeli(() =>
   import('./components/ApplicationsTrackerView').then((m) => ({
     default: m.ApplicationsTrackerView,
   }))
 );
-const SkillAssessmentModal = React.lazy(() =>
+const SkillAssessmentModal = gecikmeli(() =>
   import('./components/SkillAssessmentModal').then((m) => ({ default: m.SkillAssessmentModal }))
 );
-const AuthModal = React.lazy(() =>
+const AuthModal = gecikmeli(() =>
   import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
 );
-const CvOlusturucu = React.lazy(() =>
+const CvOlusturucu = gecikmeli(() =>
   import('./components/CvOlusturucu').then((m) => ({ default: m.CvOlusturucu }))
 );
-const CvPage = React.lazy(() =>
+const CvPage = gecikmeli(() =>
   import('./components/CvPage').then((m) => ({ default: m.CvPage }))
 );
-const CompanyPage = React.lazy(() =>
+const CompanyPage = gecikmeli(() =>
   import('./components/CompanyPage').then((m) => ({ default: m.CompanyPage }))
 );
-const AdminClaimsView = React.lazy(() =>
+const AdminClaimsView = gecikmeli(() =>
   import('./components/AdminClaimsView').then((m) => ({ default: m.AdminClaimsView }))
 );
-const AdminListingsQueue = React.lazy(() =>
+const AdminListingsQueue = gecikmeli(() =>
   import('./components/AdminListingsQueue').then((m) => ({ default: m.AdminListingsQueue }))
 );
-const AdminIlanBildirimleri = React.lazy(() =>
+const AdminIlanBildirimleri = gecikmeli(() =>
   import('./components/AdminIlanBildirimleri').then((m) => ({ default: m.AdminIlanBildirimleri }))
 );
 /*
@@ -519,15 +512,15 @@ const AdminIlanBildirimleri = React.lazy(() =>
   ona bağlı ve tek seferde hepsini taşımak, çalışan ekranları aynı
   anda riske atmak olurdu.
 */
-const YonetimPaneli = React.lazy(() =>
+const YonetimPaneli = gecikmeli(() =>
   import('./components/yonetim/YonetimPaneli').then((m) => ({ default: m.YonetimPaneli }))
 );
 /* Eski yönetim ekranlarını (Keşfet, bölüm, fırsat, Instagram) panel kabuğunda sarar. */
-const YonetimSarmal = React.lazy(() =>
+const YonetimSarmal = gecikmeli(() =>
   import('./components/yonetim/YonetimPaneli').then((m) => ({ default: m.YonetimSarmal }))
 );
 
-const AdminDashboard = React.lazy(() =>
+const AdminDashboard = gecikmeli(() =>
   import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
 );
 
@@ -983,7 +976,7 @@ function Uygulama({
     /* İlan listesi de: ana sayfadan /staj-ilanlari'na geçiş ana pakettekiyken olduğu gibi beklemesiz. */
     const indir = () => {
       void ilanParcasiniOndenIndir();
-      if (ondenYuklemeSerbest()) void ilanListesi.sessizce('MatchedInternshipsView');
+      if (ondenYuklemeSerbest()) void ilanListesi.sessizce();
     };
     const k = bosta
       ? window.requestIdleCallback(indir, { timeout: 4000 })
@@ -3437,7 +3430,7 @@ function Uygulama({
   const icerikSayfasi = (icerik: React.ReactNode, zemin = 'bg-[#F9FAFB]') => (
     <div className={`min-h-screen flex flex-col ${zemin}`}>
       {ustCubuk}
-      {icerik}
+      <SayfaBekleme yol={temizYol}>{icerik}</SayfaBekleme>
       {altBilgi}
       {girisModali}
       {adPenceresi}
@@ -5327,7 +5320,7 @@ function Uygulama({
               />
             )}
 
-            {icerikSekmesi === 'profile' && ogrenciProfilEkrani()}
+            {icerikSekmesi === 'profile' && <SayfaBekleme yol={temizYol}>{ogrenciProfilEkrani()}</SayfaBekleme>}
 
             {/*
               BAŞVURULARIM ARTIK KENDİ SEKMESİ
@@ -5338,7 +5331,7 @@ function Uygulama({
               portfolyo aldı; çeviri bırakılsaydı hesap menüsündeki
               "Başvurularım" satırı hiçbir yere götürmezdi.
             */}
-            {icerikSekmesi === 'applications' && basvuruTakibi}
+            {icerikSekmesi === 'applications' && <SayfaBekleme yol={temizYol}>{basvuruTakibi}</SayfaBekleme>}
           </>
         )}
       </main>
