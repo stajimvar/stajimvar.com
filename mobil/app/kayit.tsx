@@ -2,7 +2,7 @@ import * as Linking from 'expo-linking';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
-import { ESLESME_RIZA_METNI } from '../src/ortak/ortak';
+import { ESLESME_RIZA_METNI, UYELIK_YENILENIYOR, YENI_UYELIK_ACIK } from '../src/ortak/ortak';
 import { yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { kayitOl, type KayitSonucu } from '../src/veri/hesap';
@@ -45,6 +45,24 @@ export default function KayitEkrani() {
       setGonderiliyor(false);
     }
   };
+
+  /* Yeni üyelik kapalı (src/lib/acik-site); giriş açık. */
+  if (!YENI_UYELIK_ACIK) {
+    return (
+      <View style={s.sayfa}>
+        <Stack.Screen options={BASLIK('Üyelik')} />
+        <View style={s.icerik}>
+          <View style={s.bilgi}>
+            <Text style={yazi.bolumBasligi}>{UYELIK_YENILENIYOR.baslik}</Text>
+            <Text style={yazi.govde}>{UYELIK_YENILENIYOR.ogrenci}</Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => router.replace('/(sekmeler)')} style={s.dugme}>
+            <Text style={s.dugmeMetni}>İlanlara dön</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   if (sonuc) {
     return (

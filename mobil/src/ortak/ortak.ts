@@ -7,6 +7,7 @@
  * kural gerektiğinde yalnız bu dosyaya bir satır eklenir.
  */
 export { basvuruYolu } from '../../../src/lib/basvuru-yolu.mjs';
+export { DIS_BASVURU_UYELIK_ISTER, UYE_GIRISI_ACIK, UYELIK_YENILENIYOR, YENI_UYELIK_ACIK } from '../../../src/lib/acik-site.mjs';
 /* Başvurularım (mobil B4-5): web'in başvuru dönüştürücüsü, durum adları ve geri çekme kuralı. */
 export { toApplicationRecord } from '../../../src/lib/queries/mappers.ts';
 export { DURUM_ADI, gorusmeOgrenciCumlesi, ogrenciDurumCumlesi, ogrenciGeriCekebilir } from '../../../src/lib/basvuru-durumu.mjs';

@@ -1,3 +1,4 @@
+import { SITE_ICI_BASVURU_ACIK } from '../src/lib/acik-site.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { genelKariyerSayfasiMi, ilanHedefi, ILAN_TIPI_ETIKETI } from '../src/lib/ilan-hedefi.mjs';
@@ -10,9 +11,14 @@ import { genelKariyerSayfasiMi, ilanHedefi, ILAN_TIPI_ETIKETI } from '../src/lib
   üretilmiyor — form olduğu doğrulanmadan form denmiyor.
 */
 
-test('StajımVar başvuru akışı → "Başvur"', () => {
+test('StajımVar başvuru akışı → "Başvur"; site içi başvuru kapalıysa "İlanı incele"', () => {
   const h = ilanHedefi({ applicationMethod: 'internal' });
-  assert.deepEqual(h, { tur: 'basvur', etiket: 'Başvur', harici: false, adres: null });
+  assert.deepEqual(
+    h,
+    SITE_ICI_BASVURU_ACIK
+      ? { tur: 'basvur', etiket: 'Başvur', harici: false, adres: null }
+      : { tur: 'ilan-detayi', etiket: 'İlanı incele', harici: false, adres: null },
+  );
 });
 
 test('adres yoksa yalnız ilan ayrıntısı → "İlanı incele"', () => {

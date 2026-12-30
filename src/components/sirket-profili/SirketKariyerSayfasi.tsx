@@ -11,6 +11,7 @@ import type { InternshipListing } from '../../types';
 import { konumEtiketi } from '../../lib/sehir';
 import { listingSlug } from '../../lib/slug';
 import { basvuruYolu } from '../../lib/basvuru-yolu.mjs';
+import { DIS_BASVURU_UYELIK_ISTER, SITE_ICI_BASVURU_ACIK } from '../../lib/acik-site.mjs';
 import { guvenliDisAdres } from '../../lib/guvenli-url.mjs';
 import {
   BOS_SECIM, CALISMA_ETIKETI, SIRALAMALAR, ilanlariSirala, ilanlariSuz, secimSayisi, sureEtiketi,
@@ -300,7 +301,7 @@ const IlanSatiri: React.FC<{
   const yol = `/ilan/${listingSlug(ilan)}`;
   const basvuru = basvuruYolu(ilan);
   const disMi = basvuru.anaEylem !== 'platform-ici';
-  const basvurulabilir = !disMi || Boolean(basvuru.resmiAdres);
+  const basvurulabilir = disMi ? Boolean(basvuru.resmiAdres) : SITE_ICI_BASVURU_ACIK;
   const son = tarihMetni(ilan.applicationDeadline);
   const ucret = ucretEtiketi(ilan);
   const calisma = CALISMA_ETIKETI[ilan.workType as keyof typeof CALISMA_ETIKETI];
@@ -510,7 +511,7 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
     const adres = guvenliDisAdres(yol.resmiAdres);
     if (!adres) { onNavigate(ilanYolu); return; }
     /* MİSAFİR DIŞARI GİTMİYOR, KAYDA GİDİYOR (9 Kasım 2026 kararı, ilan sayfasıyla aynı). */
-    if (!oturumVar && onGirisGerekli) {
+    if (DIS_BASVURU_UYELIK_ISTER && !oturumVar && onGirisGerekli) {
       onGirisGerekli({ tur: 'dis', ilanId: ilan.id, yol: window.location.pathname, disAdres: adres, baslik: ilan.title });
       return;
     }

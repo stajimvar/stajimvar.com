@@ -1,3 +1,4 @@
+import { SITE_ICI_BASVURU_ACIK } from './acik-site.mjs';
 import { basvuruYolu } from './basvuru-yolu.mjs';
 
 /**
@@ -61,6 +62,8 @@ export function genelKariyerSayfasiMi(adres) {
 export function ilanHedefi(ilan) {
   const yol = basvuruYolu(ilan);
   if (yol.anaEylem === 'platform-ici') {
+    /* Site içi başvuru durdurulduysa düğme "Başvur" demiyor. */
+    if (!SITE_ICI_BASVURU_ACIK) return { tur: 'ilan-detayi', etiket: 'İlanı incele', harici: false, adres: null };
     return { tur: 'basvur', etiket: 'Başvur', harici: false, adres: null };
   }
   if (yol.anaEylem === 'resmi-site' && yol.resmiAdres) {

@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK, YENI_UYELIK_ACIK } from '../../lib/acik-site.mjs';
 import React from 'react';
 import { AnaSayfaPanosu } from './AnaSayfaPanosu';
 import { useIlkPaylasimTesviki } from './useIlkPaylasimTesviki';
@@ -683,24 +684,26 @@ export const KarsilamaKutusu: React.FC<{
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="text-base font-bold text-slate-900">StajımVar'a hoş geldin</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-            Ücretsiz hesap aç; bölümüne ve şehrine uyan ilanları ve yeni bursları sana önce gösterelim.
+            {YENI_UYELIK_ACIK
+              ? 'Ücretsiz hesap aç; bölümüne ve şehrine uyan ilanları ve yeni bursları sana önce gösterelim.'
+              : 'İlanlara ve burslara üye olmadan bakabilirsin.'}
           </p>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <button
+          {(YENI_UYELIK_ACIK || UYE_GIRISI_ACIK) && <div className={`mt-4 grid gap-2 ${YENI_UYELIK_ACIK && UYE_GIRISI_ACIK ? 'grid-cols-2' : ''}`}>
+            {YENI_UYELIK_ACIK && <button
               type="button"
               onClick={onKayitOl}
               className={`min-h-11 rounded-xl bg-blue-600 px-3 text-sm font-bold text-white hover:bg-blue-700 ${ODAK_HALKASI}`}
             >
               Kayıt Ol
-            </button>
-            <button
+            </button>}
+            {UYE_GIRISI_ACIK && <button
               type="button"
               onClick={onGirisYap}
               className={`min-h-11 rounded-xl border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 ${ODAK_HALKASI}`}
             >
               Giriş Yap
-            </button>
-          </div>
+            </button>}
+          </div>}
         </section>
       </div>
     );

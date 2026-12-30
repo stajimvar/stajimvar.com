@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK, YENI_UYELIK_ACIK } from '../src/lib/acik-site.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -125,8 +126,9 @@ test('misafirde "StajımVar\'a hoş geldin" kutusu aynen kalır', () => {
   for (const foto of [true, false, null]) {
     const html = ciz(null, foto);
     assert.match(html, /StajımVar&#x27;a hoş geldin|StajımVar'a hoş geldin/);
-    assert.match(html, />Kayıt Ol</);
-    assert.match(html, />Giriş Yap</);
+    /* Yeni üyelik kapalıyken kayıt düğmesi yok (lib/acik-site). */
+    assert.equal(/>Kayıt Ol</.test(html), YENI_UYELIK_ACIK);
+    assert.equal(/>Giriş Yap</.test(html), UYE_GIRISI_ACIK);
     assert.match(html, /class="order-5 min-w-0 lg:order-none"/);
     assert.doesNotMatch(html, /Profilini Tamamla/);
   }

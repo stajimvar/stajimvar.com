@@ -14,6 +14,11 @@
  * Saf modül: React ve Supabase bilmiyor; Node testinde doğrudan sınanıyor.
  */
 
+import { SITE_ICI_BASVURU_ACIK } from './acik-site.mjs';
+
+/** Site içi başvuru durdurulduysa `internal` ilan başvuru almıyor (lib/acik-site). */
+const siteIciKapali = (ilan) => !SITE_ICI_BASVURU_ACIK && ilan?.applicationMethod === 'internal';
+
 export const MESAJ_SIRKET_HESABI = 'Başvurmak için öğrenci hesabıyla giriş yapmalısın.';
 export const MESAJ_ILAN_KAPALI = 'Bu ilan artık başvuru kabul etmiyor.';
 export const MESAJ_ZATEN_BASVURDU = 'Bu ilana zaten başvurdun.';
@@ -27,11 +32,11 @@ export const MESAJ_PROFIL_HATA = 'Profilin yüklenemedi. Biraz sonra yeniden den
  * karşılığı: ilan yayında VE son başvuru tarihi yok ya da bugün/sonrası.
  * Tarih karşılaştırması gün düzeyinde (YYYY-AA-GG): son gün de açık.
  *
- * @param {{ applicationDeadline?: string | null, status?: string } | null | undefined} ilan
+ * @param {{ applicationDeadline?: string | null, status?: string, applicationMethod?: string } | null | undefined} ilan
  * @param {string} bugun  YYYY-AA-GG
  */
 export function basvuruyaAcikMi(ilan, bugun) {
-  if (!ilan) return false;
+  if (!ilan || siteIciKapali(ilan)) return false;
   if (ilan.status !== undefined && ilan.status !== 'published') return false;
   const son = (ilan.applicationDeadline || '').slice(0, 10);
   return !son || son >= bugun;
@@ -53,12 +58,12 @@ export const ETIKET_ILAN_KAPALI = 'İlan başvuruya kapalı';
  * yayın ve son günü yeniden denetliyor; girişten dönüşte ilan sunucudan
  * yeniden okunuyor.
  *
- * @param {{ applicationDeadline?: string | null, status?: string } | null | undefined} ilan
+ * @param {{ applicationDeadline?: string | null, status?: string, applicationMethod?: string } | null | undefined} ilan
  * @param {string} bugun  YYYY-AA-GG
  * @returns {'sure-doldu' | 'kapali' | null}
  */
 export function basvuruKapanisNedeni(ilan, bugun) {
-  if (!ilan) return 'kapali';
+  if (!ilan || siteIciKapali(ilan)) return 'kapali';
   if (ilan.status !== undefined && ilan.status !== 'published') return 'kapali';
   const son = (ilan.applicationDeadline || '').slice(0, 10);
   if (son && son < bugun) return 'sure-doldu';

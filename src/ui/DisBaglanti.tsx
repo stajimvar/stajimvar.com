@@ -1,4 +1,5 @@
 import React from 'react';
+import { DIS_BASVURU_UYELIK_ISTER } from '../lib/acik-site.mjs';
 
 /**
  * Girişe bağlı dış bağlantı.
@@ -20,6 +21,9 @@ import React from 'react';
  * kullanmamalı. Orası bilgi veren bir sayfa: "staj sigortasını kim yapar"
  * sorusunun cevabı SGK'nın kendi sayfasında ve o bağlantıyı giriş arkasına
  * koymak, cevabı vermemekle aynı şey. Ürün kararı bu ayrımda.
+ *
+ * KAPI ŞU AN KAPALI DEĞİL, HİÇ KURULMUYOR (30 Aralık 2026): dış bağlantı
+ * üyelik istemiyor (lib/acik-site · DIS_BASVURU_UYELIK_ISTER).
  *
  * KAPI YOKSA BAĞLANTI ÇALIŞIR
  * ---------------------------
@@ -53,7 +57,7 @@ export const DisBaglanti: React.FC<{
   onDisaGit,
   children,
 }) => {
-  if (girisGerekli && onGirisGerekli) {
+  if (DIS_BASVURU_UYELIK_ISTER && girisGerekli && onGirisGerekli) {
     return (
       <button
         type="button"
