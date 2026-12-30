@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI, KAYITLI_FIRSAT_ANAHTARI, KAYITLI_ILAN_ANAHTARI, cihazKayitlari, cihazKaydiYaz } from './cihaz-kayitlari.mjs';
 import { supabase } from './supabase';
 import { kurumLogosu } from './kurum-logosu.mjs';
 import { bellektenSil } from './oturum-bellegi.mjs';
@@ -192,11 +193,13 @@ export async function fetchOpportunityBySlug(slug: string): Promise<Opportunity 
   return data ? map(data) : null;
 }
 export async function fetchSavedOpportunityIds(userId: string): Promise<string[]> {
+  if (userId === CIHAZ_SAHIBI) return cihazKayitlari(KAYITLI_FIRSAT_ANAHTARI);
   const { data, error } = await (supabase.from('saved_opportunities' as any) as any).select('opportunity_id').eq('user_id', userId);
   if (error) hataAt('Kaydedilen fırsatlar yüklenemedi.', error);
   return (data ?? []).map((row: any) => row.opportunity_id);
 }
 export async function toggleSavedOpportunity(userId: string, opportunityId: string, saved: boolean): Promise<void> {
+  if (userId === CIHAZ_SAHIBI) return cihazKaydiYaz(KAYITLI_FIRSAT_ANAHTARI, opportunityId, !saved);
   const table = supabase.from('saved_opportunities' as any) as any;
   const { error } = saved ? await table.delete().eq('user_id', userId).eq('opportunity_id', opportunityId) : await table.insert({ user_id: userId, opportunity_id: opportunityId });
   if (error && error.code !== '23505') hataAt('Fırsat kaydı güncellenemedi.', error);
@@ -215,6 +218,7 @@ export async function toggleSavedOpportunity(userId: string, opportunityId: stri
   yaptığını sanıp kaybetmemeli.
 */
 export async function fetchSavedListingIds(userId: string): Promise<string[]> {
+  if (userId === CIHAZ_SAHIBI) return cihazKayitlari(KAYITLI_ILAN_ANAHTARI);
   const { data, error } = await (supabase.from('saved_listings' as any) as any)
     .select('listing_id')
     .eq('user_id', userId);
@@ -246,7 +250,24 @@ export async function fetchOpenSavedListingCount(userId: string): Promise<number
   return (data ?? []).length;
 }
 
+export type KayitliIlanOzeti = { id: string; title: string; companyName: string; sirket: string };
+
+/** Cihazda kayıtlı ilanların kısa bilgisi; yalnız yayındakiler, son kaydedilen önce. */
+export async function fetchKayitliIlanOzetleri(idler: string[]): Promise<KayitliIlanOzeti[]> {
+  const temiz = idler.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (temiz.length === 0) return [];
+  const { data, error } = await (supabase.from('listings') as any)
+    .select('id, title, companies(name)')
+    .in('id', temiz)
+    .eq('status', 'published');
+  if (error) hataAt('Kaydedilen ilanlar yüklenemedi.', error);
+  return (data ?? [])
+    .map((r: any) => ({ id: r.id, title: r.title, companyName: r.companies?.name ?? '', sirket: r.companies?.name ?? '' }))
+    .sort((a: KayitliIlanOzeti, b: KayitliIlanOzeti) => temiz.indexOf(b.id) - temiz.indexOf(a.id));
+}
+
 export async function toggleSavedListing(userId: string, listingId: string, saved: boolean): Promise<void> {
+  if (userId === CIHAZ_SAHIBI) return cihazKaydiYaz(KAYITLI_ILAN_ANAHTARI, listingId, !saved);
   const table = supabase.from('saved_listings' as any) as any;
   const { error } = saved
     ? await table.delete().eq('user_id', userId).eq('listing_id', listingId)

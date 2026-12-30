@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
 import React from 'react';
 import type { InternshipListing } from '../types';
 import type { SadeIlan } from './SadeIlanKarti';
@@ -123,5 +124,5 @@ export const KaydedilenYanAyrintiliIlanlar: React.FC<
   Pick<Props, 'ilanlar' | 'onNavigate' | 'children'> & { ogrenciId: string | null; onGirisGerekli: () => void }
 > = ({ ogrenciId, onGirisGerekli, ...kalan }) => {
   const { kayitlilar, kaydet } = useKayitliIlanlar(ogrenciId, onGirisGerekli);
-  return <YanAyrintiliIlanlar {...kalan} kayitlilar={kayitlilar} onKaydet={kaydet} girisGerekli={!ogrenciId} />;
+  return <YanAyrintiliIlanlar {...kalan} kayitlilar={kayitlilar} onKaydet={kaydet} girisGerekli={!(ogrenciId ?? CIHAZ_SAHIBI)} />;
 };

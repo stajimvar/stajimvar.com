@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
 import { konumEtiketi } from '../lib/sehir';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import React, { useEffect, useState } from 'react';
@@ -153,18 +154,19 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
 
   /* Kaydedilen ilanlar: ilan listesiyle aynı tablo ve aynı iyimser güncelleme. */
   const [kayitlilar, setKayitlilar] = useState<Set<string>>(new Set());
+  const kayitSahibi = ogrenciId ?? CIHAZ_SAHIBI;
   useEffect(() => {
-    if (!ogrenciId) { setKayitlilar(new Set()); return; }
+    if (!kayitSahibi) { setKayitlilar(new Set()); return; }
     let iptal = false;
-    fetchSavedListingIds(ogrenciId).then((idler) => { if (!iptal) setKayitlilar(new Set(idler)); }).catch(() => undefined);
+    fetchSavedListingIds(kayitSahibi).then((idler) => { if (!iptal) setKayitlilar(new Set(idler)); }).catch(() => undefined);
     return () => { iptal = true; };
-  }, [ogrenciId]);
+  }, [kayitSahibi]);
   const kaydiDegistir = (ilanId: string) => {
-    if (!ogrenciId) return;
+    if (!kayitSahibi) return;
     const kayitliydi = kayitlilar.has(ilanId);
     const cevir = (ekle: boolean) => setKayitlilar((o) => { const y = new Set(o); if (ekle) y.add(ilanId); else y.delete(ilanId); return y; });
     cevir(!kayitliydi);
-    toggleSavedListing(ogrenciId, ilanId, kayitliydi).catch(() => cevir(kayitliydi));
+    toggleSavedListing(kayitSahibi, ilanId, kayitliydi).catch(() => cevir(kayitliydi));
   };
 
   useEffect(() => {

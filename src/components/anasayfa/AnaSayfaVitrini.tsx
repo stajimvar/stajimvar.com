@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI } from '../../lib/cihaz-kayitlari.mjs';
 import { UYE_GIRISI_ACIK, YENI_UYELIK_ACIK } from '../../lib/acik-site.mjs';
 import React from 'react';
 import { AnaSayfaPanosu } from './AnaSayfaPanosu';
@@ -288,7 +289,7 @@ export const AnaSayfaVitrini: React.FC<AnaSayfaVitriniProps> = ({
     KAYDEDİLENLER TEK OKUMA: kartlardaki yer imi ve "Senin için" kutusu
     aynı listeyi kullanıyor. Misafirde istek yok.
   */
-  const kayitSahibi = ogrenci?.id ?? (seninIcin && seninIcin !== 'bekliyor' ? seninIcin.kullaniciId : null);
+  const kayitSahibi = ogrenci?.id ?? (seninIcin && seninIcin !== 'bekliyor' ? seninIcin.kullaniciId : null) ?? CIHAZ_SAHIBI;
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(() => new Set());
   const [kayitDurumu, setKayitDurumu] = React.useState<{ sahibi: string; durum: 'hazir' | 'hata' } | null>(null);
   React.useEffect(() => {
@@ -1224,7 +1225,7 @@ const OneCikanIlanlar: React.FC<{
   onGirisYap: () => void;
 }> = ({ ogrenci, katalog, populer, sonBasvuru, basvurular, kayitlilar, setKayitlilar, tik, onGirisYap }) => {
   /* Kaydedilen ilanlar (saved_listings, yalnız kendi satırları). Misafir kaydet'e basınca giriş açılır. */
-  const kullaniciId = ogrenci?.id ?? null;
+  const kullaniciId = ogrenci?.id ?? CIHAZ_SAHIBI;
   const kaydet = (ilanId: string) => {
     if (!kullaniciId) {
       onGirisYap();

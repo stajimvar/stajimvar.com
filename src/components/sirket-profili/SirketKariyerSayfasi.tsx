@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI } from '../../lib/cihaz-kayitlari.mjs';
 import React from 'react';
 import { disBasvuruBildir } from '../../lib/izleme.mjs';
 import { createPortal } from 'react-dom';
@@ -499,7 +500,7 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
   /* İşveren oturumunda kaydet yok; oturumsuz ziyaretçide giriş açıyor. */
   const kaydetGorunur = Boolean(ogrenciId) || !oturumVar;
   const kaydet = (id: string) => {
-    if (!ogrenciId) { onGirisGerekli?.(); return; }
+    if (!(ogrenciId ?? CIHAZ_SAHIBI)) { onGirisGerekli?.(); return; }
     onKaydet(id);
   };
 

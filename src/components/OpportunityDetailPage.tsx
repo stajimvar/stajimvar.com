@@ -1,5 +1,6 @@
+import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
 import React from 'react';
-import { DIS_BASVURU_UYELIK_ISTER } from '../lib/acik-site.mjs';
+import { DIS_BASVURU_UYELIK_ISTER, UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import { DisBaglanti } from '../ui';
 import { firsatEylemleri } from '../lib/rehber-eylemleri.mjs';
 import { ArrowLeft, Bookmark, Check, CheckCircle2, ExternalLink, Loader2, Share2 } from 'lucide-react';
@@ -147,6 +148,7 @@ export const OpportunityDetailPage: React.FC<{
   onBack: () => void;
   onRequireLogin: () => void;
 }> = ({ slug, userId, onBack, onRequireLogin }) => {
+  const kayitSahibi = userId ?? CIHAZ_SAHIBI;
   const [item, setItem] = React.useState<Opportunity | null>(null);
   const [saved, setSaved] = React.useState(false);
   const [state, setState] = React.useState<'loading' | 'ready' | 'missing'>('loading');
@@ -178,7 +180,7 @@ export const OpportunityDetailPage: React.FC<{
 
   React.useEffect(() => {
     let off = false;
-    Promise.all([fetchOpportunityBySlug(slug), userId ? fetchSavedOpportunityIds(userId) : Promise.resolve([])])
+    Promise.all([fetchOpportunityBySlug(slug), kayitSahibi ? fetchSavedOpportunityIds(kayitSahibi) : Promise.resolve([])])
       .then(([row, ids]) => {
         if (off) return;
         setItem(row);
@@ -191,7 +193,7 @@ export const OpportunityDetailPage: React.FC<{
     return () => {
       off = true;
     };
-  }, [slug, userId]);
+  }, [slug, kayitSahibi]);
 
   /* Kontrol listesi yalnızca giriş yapılmışsa var: sunucuda tutuluyor. */
   React.useEffect(() => {
@@ -287,8 +289,8 @@ export const OpportunityDetailPage: React.FC<{
   };
 
   const toggle = async () => {
-    if (!userId) return onRequireLogin();
-    await toggleSavedOpportunity(userId, item.id, saved);
+    if (!kayitSahibi) return onRequireLogin();
+    await toggleSavedOpportunity(kayitSahibi, item.id, saved);
     setSaved(!saved);
   };
 
@@ -707,6 +709,7 @@ export const OpportunityDetailPage: React.FC<{
       )}
 
       {/* ---------------------------- kontrol listesi ---------------------- */}
+      {(userId || UYE_GIRISI_ACIK) && (
       <section className="rounded-3xl border border-gray-200 bg-white p-5 sm:p-8">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-extrabold text-gray-900">Başvuru hazırlığın</h2>
@@ -760,6 +763,7 @@ export const OpportunityDetailPage: React.FC<{
           </>
         )}
       </section>
+      )}
 
       </div>
       </aside>

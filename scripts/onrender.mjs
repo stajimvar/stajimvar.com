@@ -545,7 +545,7 @@ const YASAL_BILGI = {
   ],
   '/hesap-silme': [
     'Hesap silme | StajımVar',
-    'StajımVar hesabını web sitesinden ya da mobil uygulamadan nasıl sileceğin, neyin silinip neyin kaldığı ve giriş yapamıyorsan ne yapacağın.',
+    'StajımVar hesabını e-postayla nasıl sildireceğin, neyin silinip neyin kaldığı.',
   ],
 };
 

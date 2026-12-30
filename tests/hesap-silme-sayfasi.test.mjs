@@ -44,7 +44,10 @@ test('metin gerçek davranışı anlatıyor', () => {
   const metin = s.slice(bas, s.indexOf("{slug === 'gizlilik' && ("));
 
   assert.match(s, /'hesap-silme': 'Hesap silme'/);
-  assert.match(s, /'hesap-silme': 'StajımVar hesabını web sitesinden ya da mobil uygulamadan kendin silebilirsin\.'/);
+  assert.match(s, /'hesap-silme': UYE_GIRISI_ACIK\s*\? 'StajımVar hesabını web sitesinden ya da mobil uygulamadan kendin silebilirsin\.'/);
+
+  // Üye girişi kapalıyken adımlar yerine e-posta yolu (30 Aralık 2026).
+  assert.match(metin, /!UYE_GIRISI_ACIK \?[\s\S]{0,400}iletisim@stajimvar\.com/);
 
   // Web adımı: düğme adları arayüzdekiyle aynı.
   const pencere = oku('src/components/HesapSilmePenceresi.tsx');

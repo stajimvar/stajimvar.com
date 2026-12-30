@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
 import { yalnizSektorler } from '../lib/kulup-kategorileri.mjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -459,7 +460,7 @@ export const YazStajiIlanlari: React.FC<{
                 onNavigate={onNavigate}
                 kayitlilar={kayitlilar}
                 onKaydet={kaydet}
-                girisGerekli={!ogrenciId}
+                girisGerekli={!(ogrenciId ?? CIHAZ_SAHIBI)}
               >
                 {listeAlti}
               </YanAyrintiliIlanlar>
@@ -471,7 +472,7 @@ export const YazStajiIlanlari: React.FC<{
                   const konum = ilan.il || ilan.city ? ilanKonumEtiketi(ilan) : '';
                   const calisma = calismaEtiketi(aciklanmisCalisma(ilan));
                   const kayitli = kayitlilar.has(ilan.id);
-                  const kayitMetni = !ogrenciId
+                  const kayitMetni = !(ogrenciId ?? CIHAZ_SAHIBI)
                     ? 'Kaydetmek için giriş yap'
                     : kayitli
                       ? 'Kayıtlardan çıkar'
@@ -506,7 +507,7 @@ export const YazStajiIlanlari: React.FC<{
                         <button
                           type="button"
                           onClick={() => kaydet(ilan.id)}
-                          aria-pressed={ogrenciId ? kayitli : undefined}
+                          aria-pressed={ogrenciId ?? CIHAZ_SAHIBI ? kayitli : undefined}
                           aria-label={`${kayitMetni}: ${ilan.title}`}
                           title={kayitMetni}
                           className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white transition-colors hover:border-blue-300 hover:text-blue-600 ${kayitli ? 'text-blue-600' : 'text-slate-800'} ${ODAK_HALKASI}`}

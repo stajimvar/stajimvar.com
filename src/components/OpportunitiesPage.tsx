@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
 import React from 'react';
 import { firsatAramaEslesiyor } from '../lib/firsat-aramasi.mjs';
 import {
@@ -213,7 +214,9 @@ export const OpportunitiesPage: React.FC<{
    * adresten gelen `uygun`/`kaydedilen` süzgeçleri yok sayılıyor.
    */
   saltOkunur?: boolean;
-}> = ({ path, userId, student, onNavigate, onRequireLogin, saltOkunur = false }) => {
+}> = ({ path, userId: uyeId, student, onNavigate, onRequireLogin, saltOkunur = false }) => {
+  /* Burada kimlik yalnız kaydetme için; üye girişi kapalıyken kayıt bu cihazda. */
+  const userId = uyeId ?? CIHAZ_SAHIBI;
   const [items, setItems] = React.useState<Opportunity[]>([]);
   const [saved, setSaved] = React.useState<string[]>([]);
   const [state, setState] = React.useState<'loading' | 'ready' | 'error'>('loading');

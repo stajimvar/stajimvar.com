@@ -6,6 +6,7 @@ import {
   type PanelIlani,
   type PanelIlanListesi,
 } from '../../lib/queries';
+import { basvuruEpostasiGetir, basvuruEpostasiYaz } from '../../lib/basvuru-epostasi';
 import { GerekceliKarar } from './GerekceliKarar';
 import { sayi } from '../../lib/yonetim-bicim.mjs';
 import { BosDurum, Iskelet } from './Grafikler';
@@ -70,6 +71,64 @@ const KAYNAK_ADI: Record<string, string> = {
   internal: 'site içi',
 };
 
+/**
+ * Başvuru e-postası: şirketin gönderdiği adres ilan sayfasında herkese açık
+ * görünüyor (20270420010000). Yalnız site içi yöntemli ilanda; dış ilan
+ * zaten şirketin sayfasına gidiyor. Boş kaydetmek adresi kaldırıyor.
+ */
+const BasvuruEpostasi: React.FC<{ ilanId: string }> = ({ ilanId }) => {
+  const [deger, setDeger] = React.useState('');
+  const [durum, setDurum] = React.useState('');
+  const [mesgul, setMesgul] = React.useState(false);
+  React.useEffect(() => {
+    let iptal = false;
+    void basvuruEpostasiGetir(ilanId).then((e) => !iptal && setDeger(e ?? ''));
+    return () => {
+      iptal = true;
+    };
+  }, [ilanId]);
+  return (
+    <form
+      className="mt-3 flex flex-wrap items-center gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (mesgul) return;
+        setMesgul(true);
+        try {
+          await basvuruEpostasiYaz(ilanId, deger);
+          setDurum(deger.trim() ? 'Kaydedildi, ilanda görünüyor.' : 'Adres kaldırıldı.');
+        } catch (hata) {
+          setDurum(hata instanceof Error ? hata.message : 'Kaydedilemedi.');
+        } finally {
+          setMesgul(false);
+        }
+      }}
+    >
+      <label className="flex min-w-0 flex-1 basis-56 items-center gap-2 text-[13px] text-[var(--km-ikincil)]">
+        Başvuru e-postası
+        <input
+          type="email"
+          value={deger}
+          onChange={(e) => {
+            setDeger(e.target.value);
+            setDurum('');
+          }}
+          placeholder="ik@sirket.com"
+          className={`${KM_GIRDI} min-w-0 flex-1`}
+        />
+      </label>
+      <KmDugme kucuk type="submit" disabled={mesgul}>
+        Kaydet
+      </KmDugme>
+      {durum && (
+        <p role="status" className="basis-full text-[12px] text-[var(--km-ikincil)]">
+          {durum}
+        </p>
+      )}
+    </form>
+  );
+};
+
 /*
   YAYINDAN KALDIRMA — yalnız yayındaki ŞİRKET ilanında
 
@@ -128,6 +187,7 @@ const Satir: React.FC<{ ilan: PanelIlani; onKaldirildi: (baslik: string) => void
           )}
         </div>
       </div>
+      {ilan.durum === 'published' && ilan.basvuruYolu === 'internal' && <BasvuruEpostasi ilanId={ilan.id} />}
 
       {kaldirilabilir && acik && (
         <GerekceliKarar

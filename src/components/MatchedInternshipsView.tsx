@@ -1,3 +1,5 @@
+import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import { ayniKokenAdresi } from '../lib/ayni-koken.mjs';
 import { useSayfaAramasiKaydet } from '../lib/sayfa-aramasi';
 import { cvCagrisiKapatildiMi, cvCagrisiniKapat, cvVarMi, profilDolulugu } from '../lib/cv-hazirlik.mjs';
@@ -497,15 +499,17 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   const [kayitDurumu, setKayitDurumu] = React.useState<'okunuyor' | 'hazir' | 'hata'>('okunuyor');
   const [kayitDenemesi, setKayitDenemesi] = React.useState(0);
 
+  /* Üye girişi kapalıyken kayıt bu cihazda (lib/cihaz-kayitlari). */
+  const kayitSahibi = student?.id ?? CIHAZ_SAHIBI;
   React.useEffect(() => {
-    if (!student?.id) {
+    if (!kayitSahibi) {
       setKayitliIlanlar(new Set());
       setKayitDurumu('hazir');
       return;
     }
     let iptal = false;
     setKayitDurumu('okunuyor');
-    void fetchSavedListingIds(student.id)
+    void fetchSavedListingIds(kayitSahibi)
       .then((idler) => {
         if (iptal) return;
         setKayitliIlanlar(new Set(idler));
@@ -518,11 +522,11 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
     return () => {
       iptal = true;
     };
-  }, [student?.id, kayitDenemesi]);
+  }, [kayitSahibi, kayitDenemesi]);
 
   const kaydiDegistir = React.useCallback(
     (ilanId: string) => {
-      if (!student?.id) return;
+      if (!kayitSahibi) return;
       const kayitliydi = kayitliIlanlar.has(ilanId);
 
       /* Önce arayüz: tıklama anında geri bildirim olsun, ağ beklenmesin. */
@@ -533,7 +537,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         return yeni;
       });
 
-      void toggleSavedListing(student.id, ilanId, kayitliydi).catch(() => {
+      void toggleSavedListing(kayitSahibi, ilanId, kayitliydi).catch(() => {
         /* Sunucu kabul etmediyse arayüz gerçeğe dönsün. */
         setKayitliIlanlar((onceki) => {
           const yeni = new Set(onceki);
@@ -543,7 +547,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
         });
       });
     },
-    [student?.id, kayitliIlanlar],
+    [kayitSahibi, kayitliIlanlar],
   );
 
   /*
@@ -1976,7 +1980,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
   /* Kartlar `memo`; işlevlerin kendisi sabit, içi her çizimde güncel. */
   const eylemler = useRef({ kaydiDegistir, onRequireLogin });
   eylemler.current = { kaydiDegistir, onRequireLogin };
-  const girisGerekli = !student?.id;
+  const girisGerekli = !kayitSahibi;
   const kartKaydet = React.useCallback(
     (id: string) => (girisGerekli ? eylemler.current.onRequireLogin?.() : eylemler.current.kaydiDegistir(id)),
     [girisGerekli],
@@ -4594,8 +4598,8 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                         onViewDetails={() => onViewDetails(listing, match)}
                         onQuickApply={() => onQuickApply(listing, match)}
                         kayitli={kayitliIlanlar.has(listing.id)}
-                        onToggleKayit={student?.id ? () => kaydiDegistir(listing.id) : onRequireLogin}
-                        girisGerekli={!student?.id}
+                        onToggleKayit={kayitSahibi ? () => kaydiDegistir(listing.id) : onRequireLogin}
+                        girisGerekli={!kayitSahibi}
                         onGirisGerekli={onRequireLogin}
                         kendiIlanim={Boolean(kendiSirketId && listing.companyId === kendiSirketId)}
                         yuzey
@@ -4656,9 +4660,9 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                     onQuickApply={() => onQuickApply(listing, match)}
                     kayitli={kayitliIlanlar.has(listing.id)}
                     onToggleKayit={
-                      student?.id ? () => kaydiDegistir(listing.id) : onRequireLogin
+                      kayitSahibi ? () => kaydiDegistir(listing.id) : onRequireLogin
                     }
-                    girisGerekli={!student?.id}
+                    girisGerekli={!kayitSahibi}
                     onGirisGerekli={onRequireLogin}
                     kendiIlanim={Boolean(kendiSirketId && listing.companyId === kendiSirketId)}
                     yuzey
@@ -5039,7 +5043,7 @@ export const MatchedInternshipsView: React.FC<MatchedInternshipsViewProps> = ({
                   siralamaCubuguRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
                 }}
               />
-              {!kendiSirketId && <HaberdarOlKarti girisli={Boolean(student?.id)} onGirisGerekli={() => onRequireLogin?.()} />}
+              {!kendiSirketId && (student?.id || UYE_GIRISI_ACIK) && <HaberdarOlKarti girisli={Boolean(student?.id)} onGirisGerekli={() => onRequireLogin?.()} />}
             </>
           )}
           {!anaGiris && (
