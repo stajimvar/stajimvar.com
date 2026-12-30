@@ -529,11 +529,12 @@ test('site metinleri yeni akışı anlatıyor; eski "her ilan incelenir / doğru
     ]) {
       assert.doesNotMatch(kod, eski, `${ad}: ${eski}`);
     }
+    /* Üyeliksiz modelde Hakkımızda ve SSS panel kontrolünü anlatmıyor (30 Aralık 2026). */
+    if (ad === 'isveren-sss' || ad === 'CorporatePages') continue;
     /* 2 Kasım 2026: SSS kullanıcının metniyle "otomatik kontrol edilir … şüpheliyse incelemede kalır". */
     assert.match(kod, /otomatik\s+(olarak\s+)?kontrol ediliyor|otomatik\s+(olarak\s+)?kontrol\s+edilir/, `${ad}: yeni akış`);
     assert.match(kod, /incelemesine\s+(gider|gidiyor)|incelemede\s+kalır/, `${ad}: şüpheli ilan incelemeye`);
   }
-  assert.match(SITE.CorporatePages, /Ekibimiz gerektiğinde yayındaki bir ilanı yayından\s+kaldırabiliyor/);
   assert.match(SITE.CorporatePages, /Ekibimiz gerektiğinde yayındaki bir ilanı yayından kaldırabilir/);
 });
 

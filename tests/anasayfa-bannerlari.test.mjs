@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../src/lib/acik-site.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -111,7 +112,7 @@ test('vitrin bannerları sahte sayı göstermez; pano koyu/açık dönüşümlü
   assert.doesNotMatch(kaynak, /402|\b120 yurt/);
   const { ANASAYFA_PANOSU, temalarDonusumlu } = await import('../src/lib/anasayfa-panosu.mjs');
   assert.ok(temalarDonusumlu());
-  assert.deepEqual(ANASAYFA_PANOSU.map((b) => b.id), ['staj-ilanlari', 'kulupler', 'rehber', 'firsatlar', 'topluluk']);
+  assert.deepEqual(ANASAYFA_PANOSU.map((b) => b.id), UYE_GIRISI_ACIK ? ['staj-ilanlari', 'kulupler', 'rehber', 'firsatlar', 'topluluk'] : ['staj-ilanlari', 'firsatlar', 'rehber']);
   assert.ok(!ANASAYFA_PANOSU.some((b) => b.id === 'sosyal-medya'));
 });
 

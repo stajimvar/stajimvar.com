@@ -4,6 +4,7 @@
  * web adreslerinin uygulamadaki karşılığı; sekme çubuğu ve başlıklar.
  * Sahte istemci; ağ yok. Ekran denetimi kaynak metinden (render yok).
  */
+import { UYE_GIRISI_ACIK } from '../src/ortak/ortak';
 import { ANASAYFA_PANOSU } from '../src/ortak/ortak';
 import { anaSayfaOzeti, anaSayfaVerisi, onayliSirketler, populerIlanlar, sonBasvuruIlanlari, tembelYukleyici, type TembelDurum } from '../src/veri/ana-sayfa';
 import { basvuruKayitlari } from '../src/veri/basvurular';
@@ -112,7 +113,10 @@ test('web adresleri: karşılığı olan ekran, olmayan stajimvar.com; panodaki 
   expect(uygulamaHedefi('/staj-ilanlari/yaz-staji')).toEqual({ tur: 'yigin', yol: '/yaz-staji' });
   expect(uygulamaHedefi('/burslar')).toEqual({ tur: 'yigin', yol: '/firsatlar?kategori=burslar' });
   expect(uygulamaHedefi('/')).toEqual({ tur: 'ilanlar' });
-  expect(ANASAYFA_PANOSU.map((b) => uygulamaHedefi(b.href).tur)).toEqual(['ilanlar', 'yigin', 'sekme', 'yigin', 'sekme']);
+  /* Kulüp ve topluluk afişleri üye girişi kapalıyken yok (src/lib/acik-site). */
+  expect(ANASAYFA_PANOSU.map((b) => uygulamaHedefi(b.href).tur)).toEqual(
+    UYE_GIRISI_ACIK ? ['ilanlar', 'yigin', 'sekme', 'yigin', 'sekme'] : ['ilanlar', 'yigin', 'sekme'],
+  );
 });
 
 /* Düz okuma: tip denetimine Node tipleri eklemeden (kaynak-denetimi.test.js ile aynı yol). */

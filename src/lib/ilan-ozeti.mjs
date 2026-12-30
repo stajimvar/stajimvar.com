@@ -1,3 +1,4 @@
+import { SITE_ICI_BASVURU_ACIK } from './acik-site.mjs';
 import { kararSeridi } from './karar-seridi.mjs';
 
 /**
@@ -72,7 +73,9 @@ export function ilanOzeti(ilan, sirket = {}, secenek = {}) {
   p.push(
     secenek.harici
       ? 'Başvurular şirketin kendi kariyer sayfasından alınıyor. Görev tanımı, aranan nitelikler ve başvuru adımları ilanın şirketteki sayfasında yazıyor; başvurmadan önce oradan okumanı öneririz.'
-      : 'Başvuru StajımVar üzerinden alınıyor.',
+      : SITE_ICI_BASVURU_ACIK
+        ? 'Başvuru StajımVar üzerinden alınıyor.'
+        : 'StajımVar üzerinden başvuru alınmıyor.',
   );
 
   const tanitim = duz(sirket.tanitim);

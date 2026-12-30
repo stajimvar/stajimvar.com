@@ -1655,7 +1655,7 @@ async function main() {
     ['/araclar/siralama-tahmini', 'YKS sıralama tahmini (2025 dağılımı) | StajımVar', 'Bu hesap 2025 ÖSYM dağılımıdır: YKS puanın 2025 tablosunda kaçıncı sıraya denk geliyor?', 'Sıralama tahmini: 2025 ÖSYM dağılımı'],
     ['/araclar/staj-ucreti-hesaplama', 'Staj ücreti hesaplama | StajımVar', '3308 sayılı kanuna göre stajyere en az ne kadar ödenmesi gerektiğini hesapla.', 'Staj ücreti hesaplama'],
     ['/araclar/staj-gunu-hesaplama', 'Staj günü hesaplama | StajımVar', '20 veya 30 iş günü staj hangi tarihte biter? Resmî tatiller düşülerek.', 'Staj günü hesaplama'],
-    ['/isveren', 'Stajyer İlanı Ver | Ücretsiz Şirket Hesabı | StajımVar', 'Staj ilanınızı ücretsiz yayınlayın. Başvurular şirket panelinize düşer; adayın özgeçmişini görür, görüşmeye davet eder ve teklif gönderirsiniz.', 'Doğru stajyeri daha kolay bulun.'],
+    ['/isveren', 'Ücretsiz Stajyer İlanı Ver | StajımVar', 'Staj ilanınızı e-postayla gönderin, ücretsiz yayınlayalım. Hesap açmanız gerekmiyor; adaylar size doğrudan ulaşır.', 'Staj ilanınızı gönderin, biz yayınlayalım.'],
     /* Rehber kendi adresine taşındı; /isveren artık ürünün kapısı. */
     ['/stajyer-nasil-alinir', 'Stajyer nasıl alınır? İşveren rehberi | StajımVar', 'Sigorta kimde, ücret zorunlu mu, okulla hangi evrak imzalanır — sırayla.', 'İlk stajyeriniz için yol haritası'],
     /* 2027 başvuru takvimi (26 Aralık 2026): veri data/basvuruTakvimi.ts, metin lib/basvuru-takvimi.mjs. */

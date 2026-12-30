@@ -12,6 +12,7 @@ import { webAdresineGit } from '../../src/bilesenler/yonlendirme';
 import {
   basvuruKapanisNedeni,
   DIS_BASVURU_UYELIK_ISTER,
+  UYE_GIRISI_ACIK,
   basvuruYolu,
   basvurulduMu,
   bilgiKutusu,
@@ -380,7 +381,7 @@ function BasvuruCubugu({ ilan, yol, alt, kapanis }: { ilan: Ilan; yol: ReturnTyp
     else if (!takipli) router.push({ pathname: '/uyelik', params: { ilan: ilan.id, yol: yol.anaEylem } });
     else isaretle();
   };
-  const isaretSatiri = takipli && yol.anaEylem === 'resmi-site';
+  const isaretSatiri = UYE_GIRISI_ACIK && takipli && yol.anaEylem === 'resmi-site';
   const ogrenciId = oturum.durum === 'giris' && oturum.rol === 'student' ? oturum.kullaniciId : null;
   const basvurular = useBasvurular(yol.anaEylem === 'platform-ici' ? ogrenciId : null);
   const basvurdu = yol.anaEylem === 'platform-ici' && basvurulduMu(ilan, ogrenciId, basvurular);

@@ -140,9 +140,9 @@ test('F: işveren SSS var ve ücret sorusunu cevaplıyor', async () => {
   const { ISVEREN_SSS } = await import('../src/data/isveren-sss.ts').catch(() => ({}));
   const ham = readFileSync(path.join(KOK, 'src/data/isveren-sss.ts'), 'utf8');
   const sayi = ISVEREN_SSS ? ISVEREN_SSS.length : (ham.match(/soru:/g) || []).length;
-  assert.ok(sayi >= 6, `işveren SSS en az 6 madde olmalı, ${sayi} var`);
+  assert.ok(sayi >= 4, `işveren SSS en az 4 madde olmalı, ${sayi} var`);
   assert.match(ham, /İlan vermek ücretli mi/);
-  assert.match(ham, /iletişim bilgileri ne zaman/i);
+  assert.match(ham, /Öğrenciler nereden başvuruyor/);
 });
 
 test('F2: işveren SSS ön render ile aynı kaynaktan besleniyor', () => {

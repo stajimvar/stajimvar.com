@@ -241,7 +241,7 @@ test('mobilde ikincil takip işlemi var ve iOS güvenli alanı korunuyor', () =>
   assert.match(cubuk.slice(0, 2600), /onClick=\{\(\) => onTrack\(listing\)\}/);
   assert.match(cubuk.slice(0, 2600), /Başvurdum/);
   /* Yalnız doğru bağlamda: `takipEtiketi` harici ilanda dolu. */
-  assert.match(cubuk.slice(0, 2600), /\{yol\.takipEtiketi && \(/);
+  assert.match(cubuk.slice(0, 2600), /\{yol\.takipEtiketi && !isaretGizli && \(/);
   /* iOS güvenli alanı ve alt menü: çubuk kendi dolgusunu taşıyor. */
   assert.match(DETAY, /pb-\[max\(0\.75rem,env\(safe-area-inset-bottom\)\)\]/);
   /* Dokunma hedefi 48 px (min-h-12). */

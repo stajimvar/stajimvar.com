@@ -49,3 +49,11 @@ test('kayıt yerine durum yazısı; tarih sözü yok', () => {
   assert.match(oku('mobil/app/kayit.tsx'), /if \(!YENI_UYELIK_ACIK\)/);
   assert.doesNotMatch(JSON.stringify(UYELIK_YENILENIYOR), /yakında/i);
 });
+
+test('"Başvurdum" işareti ve Topluluk menüsü üye girişi kapalıyken yok', () => {
+  assert.match(oku('src/components/ListingPage.tsx'), /const isaretGizli = !UYE_GIRISI_ACIK && yol\.anaEylem !== 'platform-ici';/);
+  assert.match(oku('mobil/app/ilan/[id].tsx'), /const isaretSatiri = UYE_GIRISI_ACIK && takipli/);
+  const baslik = oku('src/components/Header.tsx');
+  assert.match(baslik, /\{UYE_GIRISI_ACIK && <a\s+id="nav-tab-network"/);
+  assert.match(baslik, /\{UYE_GIRISI_ACIK && <a\s+href="\/baglantilar"\s+aria-label="Topluluk"/);
+});
