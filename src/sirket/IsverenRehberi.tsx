@@ -1,8 +1,9 @@
 import React from 'react';
-import { ArrowRight, Calculator, CalendarDays, ChevronDown, ChevronRight, Clock, Search, X } from 'lucide-react';
+import { ArrowRight, Calculator, CalendarDays, ChevronDown, ChevronRight, Clock, Search, X, BookOpen } from 'lucide-react';
 import { REHBERLER, rehberOkumaDakika } from '../data/rehberler';
 import { RehberKapagi } from '../components/RehberKartlari';
 import { SIRKET_KENAR, SIRKET_METIN, SIRKET_METIN_IKINCIL, SIRKET_ODAK, SIRKET_ROZET, SIRKET_VURGU_KOYU } from './renk';
+import { SirketSayfaBasligi } from './SirketPano';
 
 /**
  * İŞVEREN REHBERİ — ŞİRKET HESABININ REHBER AÇILIŞI
@@ -151,14 +152,15 @@ export const IsverenRehberi: React.FC<{
 
   return (
     <div className="space-y-6">
-      <div>
+      {/* Geniş ekranda açık mavi başlık kutusu (SirketPano, 30 Aralık 2026); telefonda değişmedi. */}
+      <SirketSayfaBasligi ikon={BookOpen}>
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl" style={{ color: SIRKET_METIN }}>
           İşveren rehberi
         </h1>
         <p className="mt-1 text-sm" style={{ color: SIRKET_METIN_IKINCIL }}>
           Stajyer alımının beş adımı: her adımda ilgili rehber ve paneldeki kısayolu.
         </p>
-      </div>
+      </SirketSayfaBasligi>
 
       {/* Arama (telefon): etiket görünür değil ama bağlı (`sr-only`). Masaüstünde üst çubuktaki kutu. */}
       <div className="relative lg:hidden">
