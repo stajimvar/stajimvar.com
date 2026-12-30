@@ -141,5 +141,6 @@ export function elciHtml() {
     (b) => `<h2>${kacir(b.baslik)}</h2><ul>${b.maddeler.map((m) => `<li>${kacir(m)}</li>`).join('')}</ul>`
   ).join('');
   const sss = ELCI_SSS.map(([s, c]) => `<h3>${kacir(s)}</h3><p>${kacir(c)}</p>`).join('');
-  return `<p>${kacir(ELCI_OZETI)}</p>${bolumler}<h2>Başvuru</h2><p>Başvuru formu öğrenci hesabınla giriş yapınca bu sayfada açılıyor.</p><h2>Sık sorulanlar</h2>${sss}`;
+  /* Özet paragrafı onrender açıklamadan zaten basıyor; burada tekrarlanmıyor. */
+  return `${bolumler}<h2>Başvuru</h2><p>Başvuru formu öğrenci hesabınla giriş yapınca bu sayfada açılıyor.</p><h2>Sık sorulanlar</h2>${sss}`;
 }

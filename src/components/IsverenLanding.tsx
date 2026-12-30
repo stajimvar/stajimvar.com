@@ -231,7 +231,8 @@ export const IsverenLanding: React.FC<{
           <Kart ikon={<ShieldCheck className="h-5 w-5" />} baslik="Doğrulama">
             Onaylanan şirket doğrulanmış sayılır ve rozet alır: kurumsal e-postanız web
             sitenizle eşleşiyorsa kendiliğinden, eşleşmiyorsa ekibimizin kontrolüyle.
-            Doğrulanmamış hiçbir şirkete rozet gösterilmiyor.
+            Doğrulanmamış hiçbir şirkete rozet gösterilmiyor. Doğrulanan şirket, kariyer sayfasına
+            koyabileceği StajımVar rozetinin kodunu panelinden alıyor.
           </Kart>
           <Kart ikon={<Lock className="h-5 w-5" />} baslik="Öğrenci verisi korunuyor">
             İlan vermek öğrenci bilgisi görmek demek değil. Aday kartları yalnızca doğrulanmış

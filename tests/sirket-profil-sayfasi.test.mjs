@@ -43,7 +43,7 @@ test('herkese açık kimlik tipi İK e-postasını tanımıyor; öğrenci sorgus
   /* 5 Aralık 2026: kuruluş yılı, şirket kültürü, faaliyet şehirleri (20270207010000) — yine açık sütun. */
   assert.match(
     sorgu,
-    /\.select\(\s*'id, name, slug, logo_url, industry, size, location, website_url, description, verified, ' \+\s*'yan_haklar, linkedin_url, instagram_url, tanitim_video_url, kurulus_yili, sirket_kulturu, faaliyet_sehirleri',?\s*\)/,
+    /\.select\(\s*'id, name, slug, logo_url, industry, size, location, website_url, description, verified, ' \+\s*'yan_haklar, linkedin_url, instagram_url, tanitim_video_url, kurulus_yili, sirket_kulturu, faaliyet_sehirleri, ' \+\s*'zorunlu_staj_kabul, stajyere_ucret',?\s*\)/,
   );
   assert.doesNotMatch(sorgu, /hr_email/);
   /* Görünüm bileşeni de bu alanları hiç anmıyor. */

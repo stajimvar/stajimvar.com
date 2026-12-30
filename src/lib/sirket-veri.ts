@@ -15,7 +15,7 @@
  */
 
 import { webAdresi } from './isveren-profil-formu.mjs';
-import { baglantiDuzelt, faaliyetSehirleriAyir, yanHaklarAyir } from './sirket-sayfasi-ek.mjs';
+import { baglantiDuzelt, faaliyetSehirleriAyir, ucDurumKayit, ucDurumSecim, yanHaklarAyir } from './sirket-sayfasi-ek.mjs';
 import { kademeHesapla } from './sirket-kademe.mjs';
 
 /* --------------------------------------------------------- ekip rolü */
@@ -868,6 +868,10 @@ export interface SirketProfilDegeri {
   kultur: string;
   /** Virgül ya da satır sonuyla ayrılmış (kayıtta text[]). */
   faaliyetSehirleri: string;
+  /** Staj bilgileri (20270419010000). '' belirtilmedi, 'evet' / 'hayir' (kayıtta null | true | false). */
+  zorunluStaj: '' | 'evet' | 'hayir';
+  /** İşaretliyse true, değilse null; "ödemiyor" tutulmuyor (bkz. göç notu). */
+  stajyereUcret: boolean;
 }
 
 export const PROFIL_ALANLARI: (keyof SirketProfilDegeri)[] = [
@@ -892,7 +896,7 @@ export async function sirketProfiliOku(companyId: string): Promise<SirketProfilD
   const [{ data }, ozel] = await Promise.all([
     db
       .from('companies')
-      .select('logo_url, industry, size, location, website_url, description, yan_haklar, linkedin_url, instagram_url, tanitim_video_url, kurulus_yili, sirket_kulturu, faaliyet_sehirleri' as never)
+      .select('logo_url, industry, size, location, website_url, description, yan_haklar, linkedin_url, instagram_url, tanitim_video_url, kurulus_yili, sirket_kulturu, faaliyet_sehirleri, zorunlu_staj_kabul, stajyere_ucret' as never)
       .eq('id', companyId)
       .maybeSingle() as unknown as Promise<{ data: Record<string, unknown> | null }>,
     sirketOzelBilgileri(companyId),
@@ -914,6 +918,8 @@ export async function sirketProfiliOku(companyId: string): Promise<SirketProfilD
     kurulusYili: typeof data?.kurulus_yili === 'number' ? String(data.kurulus_yili) : '',
     kultur: yazi(data?.sirket_kulturu),
     faaliyetSehirleri: Array.isArray(data?.faaliyet_sehirleri) ? (data.faaliyet_sehirleri as string[]).join(', ') : '',
+    zorunluStaj: ucDurumSecim(data?.zorunlu_staj_kabul),
+    stajyereUcret: data?.stajyere_ucret === true,
   };
 }
 
@@ -984,6 +990,8 @@ export async function sirketProfiliKaydet(companyId: string, deger: SirketProfil
       kurulus_yili: deger.kurulusYili.trim() ? Number(deger.kurulusYili.trim()) : null,
       sirket_kulturu: temiz(deger.kultur),
       faaliyet_sehirleri: faaliyetSehirleriAyir(deger.faaliyetSehirleri).length ? faaliyetSehirleriAyir(deger.faaliyetSehirleri) : null,
+      zorunlu_staj_kabul: ucDurumKayit(deger.zorunluStaj ?? ''),
+      stajyere_ucret: deger.stajyereUcret ? true : null,
     } as never)
     .eq('id', companyId);
   if (error) throw new Error('Şirket profili kaydedilemedi.');
@@ -1027,6 +1035,9 @@ export interface SirketAcikKimlik {
   kurulusYili?: number | null;
   kultur?: string | null;
   faaliyetSehirleri?: string[];
+  /** 20270419010000; yoksa künye satırı çizilmiyor. */
+  zorunluStajKabul?: boolean | null;
+  stajyereUcret?: boolean | null;
 }
 
 const bosNull = (x: string | null | undefined): string | null => {
@@ -1057,6 +1068,8 @@ export function sirketAcikKimligi(
     kurulusYili: profil?.kurulusYili?.trim() ? Number(profil.kurulusYili.trim()) : null,
     kultur: bosNull(profil?.kultur),
     faaliyetSehirleri: faaliyetSehirleriAyir(profil?.faaliyetSehirleri ?? ''),
+    zorunluStajKabul: ucDurumKayit(profil?.zorunluStaj ?? ''),
+    stajyereUcret: profil?.stajyereUcret ? true : null,
   };
 }
 
@@ -1074,7 +1087,8 @@ export async function sirketAcikKimliginiOku(companyId: string): Promise<SirketA
     .from('companies')
     .select(
       'id, name, slug, logo_url, industry, size, location, website_url, description, verified, ' +
-        'yan_haklar, linkedin_url, instagram_url, tanitim_video_url, kurulus_yili, sirket_kulturu, faaliyet_sehirleri',
+        'yan_haklar, linkedin_url, instagram_url, tanitim_video_url, kurulus_yili, sirket_kulturu, faaliyet_sehirleri, ' +
+        'zorunlu_staj_kabul, stajyere_ucret',
     )
     .eq('id', companyId)
     .maybeSingle() as unknown as { data: Record<string, any> | null; error: unknown };
@@ -1098,6 +1112,8 @@ export async function sirketAcikKimliginiOku(companyId: string): Promise<SirketA
     kurulusYili: typeof data.kurulus_yili === 'number' ? data.kurulus_yili : null,
     kultur: bosNull(data.sirket_kulturu),
     faaliyetSehirleri: Array.isArray(data.faaliyet_sehirleri) ? data.faaliyet_sehirleri : [],
+    zorunluStajKabul: typeof data.zorunlu_staj_kabul === 'boolean' ? data.zorunlu_staj_kabul : null,
+    stajyereUcret: data.stajyere_ucret === true ? true : null,
   };
 }
 
