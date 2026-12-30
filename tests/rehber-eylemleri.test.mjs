@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../src/lib/acik-site.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -28,6 +29,7 @@ const GECERLI_YOLLAR = new Set([
   '/',
   '/staj-programlari',
   '/cv',
+  '/basvuru-sablonu',
   '/burslar',
   '/kyk',
   '/yurtdisi-firsatlari',
@@ -78,7 +80,7 @@ test('H: aynı slug her çağrıda aynı sonucu veriyor', () => {
   const a = rehberEylemleri('ats-uyumlu-cv');
   const b = rehberEylemleri('ats-uyumlu-cv');
   assert.deepEqual(a, b);
-  assert.equal(a[0].yol, '/cv');
+  assert.equal(a[0].yol, UYE_GIRISI_ACIK ? '/cv' : '/basvuru-sablonu');
 });
 
 test('H2: eşlemedeki her slug gerçek bir rehber', () => {

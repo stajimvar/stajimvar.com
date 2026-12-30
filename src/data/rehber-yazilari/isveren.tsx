@@ -111,8 +111,7 @@ export const ISVEREN_REHBERLERI: Rehber[] = [
         baslik: 'Aranan nitelikler: üçten fazla yazmayın',
         kisaAd: 'Nitelikler',
         ozet:
-          'Yalnız gerçekten gerekli bir-iki şartı yazın ve bölüm seçin; bölüm seçilmeyen ilan "Sana uygun" ' +
-          'listesine girmiyor.',
+          'Yalnız gerçekten gerekli bir-iki şartı yazın ve bölüm belirtin; öğrenciler ilanları bölüme göre süzüyor.',
         bolumGorseli: {
           dosya: '12-ilan-nitelikler',
           alt: 'İlan için gerekli üç temel beceri kartı birlikte seçiliyor.',
@@ -122,11 +121,11 @@ export const ISVEREN_REHBERLERI: Rehber[] = [
             'geliyor; "ileri seviye Excel" ve "iki yıl deneyim" gibi şartlar staj ilanına ait ' +
             'değil. Gerçekten gerekli olan bir-iki şeyi yazın: bölüm (varsa), sınıf (3. ve 4. ' +
             'sınıf gibi), yabancı dil gerekiyorsa hangi seviyede.',
-          'Bölüm alanı önemli: StajımVar öğrencinin profilindeki bölümle ilanınızı ' +
-            'eşleştiriyor. Bölüm seçmeden yayınlanan ilan "Sana uygun" listesine hiç girmiyor.',
+          'Bölüm bilgisi önemli: öğrenciler StajımVar\'da ilanları bölüme göre süzüyor. Bölümü ' +
+            'yazılmayan ilanı bulmak zorlaşıyor.',
         ],
         liste: [
-          'Bölüm ya da bölümler (eşleşme için)',
+          'Bölüm ya da bölümler (süzgeçte görünmek için)',
           'Sınıf beklentisi varsa',
           'Yabancı dil gerekiyorsa, seviyesiyle',
           'Gerçekten şart olan tek bir araç ya da beceri',
@@ -174,8 +173,8 @@ export const ISVEREN_REHBERLERI: Rehber[] = [
         soru: 'İlanım neden az başvuru alıyor?',
         cevap:
           'En sık üç sebep: başlıkta işin adı yok, ücret durumu boş, son başvuru tarihi dönemin ' +
-            'çok geç bir yerinde. Üçünü düzeltip ilanı güncelleyin; StajımVar\'da ilan düzenlemek ' +
-            'yeni ilan açmayı gerektirmiyor.',
+            'çok geç bir yerinde. Üçünü düzeltip ilanı güncelleyin; değişikliği ' +
+            'iletisim@stajimvar.com adresine yazmanız yeterli.',
       },
     ],
     sonrakiAdim: { etiket: 'İlan oluştur', yol: '/sirket/ilan', aciklama: 'Form sizi bu alanlardan sırayla geçiriyor.' },
@@ -416,11 +415,9 @@ export const ISVEREN_REHBERLERI: Rehber[] = [
         'nasıl yapılır, mülakat daveti nasıl yazılır. Küçük şirketler için pratik süreç.',
     hizliCevap:
       'Staj başvurusunda deneyim aramak yanlış ölçü; stajyer deneyim kazanmaya geliyor. ' +
-        'Bakılacak şeyler: bölüm ve sınıf ilanla uyuyor mu, profil doldurulmuş mu (bu çabayı ' +
+        'Bakılacak şeyler: bölüm ve sınıf ilanla uyuyor mu, özgeçmiş özenli mi (bu çabayı ' +
         'gösteriyor), öğrencinin yazdığı not ilanı gerçekten okuduğunu gösteriyor mu. ' +
-        '[Başvuranlar ekranında](/sirket/basvuranlar) her adayın profilini, CV\'sini ve ' +
-        'durumunu tek yerde görüyorsunuz; kısa listeye alma, mülakata davet ve karar aynı ' +
-        'yerden.',
+        'Gelen e-postaları basit bir tabloda toplayın: ad, bölüm, durum ve karar tek yerde olsun.',
     bloklar: [
       {
         baslik: 'Neye bakılır, neye bakılmaz',
@@ -517,11 +514,9 @@ export const ISVEREN_REHBERLERI: Rehber[] = [
     ],
     sss: [
       {
-        soru: 'Aday kartlarını neden göremiyorum?',
+        soru: 'Başvurular bana nereden geliyor?',
         cevap:
-          'Aday bilgileri yalnız doğrulanmış şirket hesaplarına açılıyor; panelde "İlan açık · ' +
-            'kartlar kapalı" yazıyorsa şirketiniz henüz doğrulanmamış demek. Doğrulama şirket ' +
-            'profilinizden başlıyor.',
+          'İlanda yazan e-posta adresinize, doğrudan öğrenciden. StajımVar başvuru ya da özgeçmiş almıyor.',
       },
       {
         soru: 'Başvuran çok azsa ne yapmalıyım?',
@@ -532,7 +527,7 @@ export const ISVEREN_REHBERLERI: Rehber[] = [
       {
         soru: 'Öğrenciye olumsuz cevap vermek zorunda mıyım?',
         cevap:
-          'Zorunda değilsiniz ama verin. Başvuranlar ekranında tek tık; öğrenci sessizlikte ' +
+          'Zorunda değilsiniz ama verin. Kısa bir e-posta yeterli; öğrenci sessizlikte ' +
             'kalmıyor ve şirketinizi düzgün hatırlıyor.',
       },
     ],

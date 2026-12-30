@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import React from 'react';
 import { Bell, BellRing, CalendarDays, ExternalLink, MapPin, Wallet } from 'lucide-react';
 import { KARIYER_MERKEZLERI, type KariyerMerkezi } from '../data/kariyerMerkezleri';
@@ -99,7 +100,8 @@ export const BolumEylemleri: React.FC<{
           {merkez && <ExternalLink className="h-3.5 w-3.5 shrink-0 text-gray-500" />}
         </button>
 
-        {/* BU BÖLÜMÜ TAKİP ET */}
+        {/* BU BÖLÜMÜ TAKİP ET: takip hesaba bağlı; üye girişi kapalıyken yok (lib/acik-site). */}
+        {(UYE_GIRISI_ACIK || ogrenci?.id) && (
         <button
           type="button"
           onClick={() => void takipDegistir()}
@@ -124,6 +126,7 @@ export const BolumEylemleri: React.FC<{
             </span>
           </span>
         </button>
+        )}
 
         {/* HESAPLAYICILAR */}
         <button type="button" onClick={() => onNavigate('/araclar/staj-ucreti-hesaplama')} className={KART}>

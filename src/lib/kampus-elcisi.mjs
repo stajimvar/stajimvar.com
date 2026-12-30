@@ -11,11 +11,19 @@
  * sunucuda; burada yalnız biçim kontrolü var.
  */
 
+import { ILAN_GONDERME_EPOSTASI, UYE_GIRISI_ACIK } from './acik-site.mjs';
+
 export const ELCI_YOLU = '/kampus-elcisi';
 export const ELCI_BASLIGI = 'Kampüs elçisi ol: StajımVar kampüs elçileri programı | StajımVar';
 export const ELCI_H1 = 'StajımVar kampüs elçisi ol';
 export const ELCI_OZETI =
-  'Okulundaki öğrencilerin staj ilanlarına ve başvuru tarihlerine zamanında ulaşmasına yardım et. Gönüllü program: katılım belgesi, referans mektubu ve sana özel davet bağlantısı.';
+  'Okulundaki öğrencilerin staj ilanlarına ve başvuru tarihlerine zamanında ulaşmasına yardım et. Gönüllü program: katılım belgesi ve referans mektubu.' +
+  (UYE_GIRISI_ACIK ? ' Sana özel davet bağlantısı ve aylık sıralama.' : '');
+
+/* Üyelik kapalıyken (lib/acik-site) başvuru e-postayla; davet kodu ve sayacı hesaba bağlı olduğu için anlatılmıyor. */
+export const ELCI_EPOSTASI = ILAN_GONDERME_EPOSTASI;
+export const ELCI_BASVURU_METNI =
+  'Başvuru e-postayla: adını, üniversiteni, bölümünü, sınıfını ve StajımVar’ı okulunda nasıl tanıtacağını yaz. Konu satırına “Kampüs elçisi” eklemen yeterli.';
 
 export const ELCI_PARAMETRESI = 'elci';
 export const ELCI_SAKLAMA_ANAHTARI = 'stajimvar.elciKodu';
@@ -49,7 +57,7 @@ export const ELCI_BOLUMLERI = [
     maddeler: [
       'Dönem sonunda katkını anlatan StajımVar katılım belgesi.',
       'En az bir dönem etkin olan elçilere referans mektubu ve LinkedIn önerisi.',
-      'Sana özel davet bağlantısı ve aylık elçi sıralaması.',
+      ...(UYE_GIRISI_ACIK ? ['Sana özel davet bağlantısı ve aylık elçi sıralaması.'] : []),
       'Kariyer ve işe alım dünyasını yakından görme, özgeçmişine yazabileceğin bir deneyim.',
     ],
   },
@@ -57,13 +65,17 @@ export const ELCI_BOLUMLERI = [
     baslik: 'Kimler başvurabilir?',
     maddeler: [
       'Türkiye’de bir üniversitede ön lisans, lisans ya da lisansüstü öğrencisi olanlar.',
-      'StajımVar öğrenci hesabı olanlar (başvuru hesabınla yapılıyor).',
+      ...(UYE_GIRISI_ACIK ? ['StajımVar öğrenci hesabı olanlar (başvuru hesabınla yapılıyor).'] : []),
       'Haftada birkaç saatini ayırabilecek olanlar.',
     ],
   },
   {
     baslik: 'Nasıl işliyor?',
-    maddeler: [
+    maddeler: !UYE_GIRISI_ACIK ? [
+      `Kendini ve planını ${ILAN_GONDERME_EPOSTASI} adresine yazarsın.`,
+      'Başvuruyu okuyup e-postayla yanıtlıyoruz.',
+      'Kabul edilirsen dönemi ve neler yapabileceğini birlikte planlıyoruz.',
+    ] : [
       'Öğrenci hesabınla giriş yapıp bu sayfadaki formu doldurursun.',
       'Başvuruyu okuyoruz; sonucu bu sayfada görürsün.',
       'Kabul edilirsen sana özel bir davet kodu ve bağlantısı çıkar.',
@@ -75,10 +87,10 @@ export const ELCI_BOLUMLERI = [
 export const ELCI_SSS = [
   ['Ücretli mi?', 'Hayır. Elçilik gönüllü bir program; ücret ödenmiyor, katılım da ücretsiz.'],
   ['Kaç elçi seçiliyor?', 'İlk dönem 20 üniversiteyi hedefliyoruz; çoğu okuldan bir elçi seçiyoruz.'],
-  [
+  ...(UYE_GIRISI_ACIK ? [[
     'Davetler nasıl sayılıyor?',
     'Bağlantınla siteye gelen ve yeni bir öğrenci hesabı açan kişi bir kez sayılır. Zaten hesabı olanlar ve senin kendi hesabın sayılmaz.',
-  ],
+  ]] : []),
   ['Başvurum reddedilirse?', 'Bir sonraki dönem yeniden başvurabilirsin.'],
 ];
 
@@ -141,5 +153,5 @@ export function elciHtml() {
     (b) => `<h2>${kacir(b.baslik)}</h2><ul>${b.maddeler.map((m) => `<li>${kacir(m)}</li>`).join('')}</ul>`
   ).join('');
   const sss = ELCI_SSS.map(([s, c]) => `<h3>${kacir(s)}</h3><p>${kacir(c)}</p>`).join('');
-  return `<p>${kacir(ELCI_OZETI)}</p>${bolumler}<h2>Başvuru</h2><p>Başvuru formu öğrenci hesabınla giriş yapınca bu sayfada açılıyor.</p><h2>Sık sorulanlar</h2>${sss}`;
+  return `<p>${kacir(ELCI_OZETI)}</p>${bolumler}<h2>Başvuru</h2><p>${UYE_GIRISI_ACIK ? 'Başvuru formu öğrenci hesabınla giriş yapınca bu sayfada açılıyor.' : `${kacir(ELCI_BASVURU_METNI)} <a href="mailto:${ELCI_EPOSTASI}">${ELCI_EPOSTASI}</a>`}</p><h2>Sık sorulanlar</h2>${sss}`;
 }

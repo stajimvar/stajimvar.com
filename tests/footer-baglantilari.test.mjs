@@ -121,7 +121,7 @@ test('zorunlu staj rehberi tek yerde (Staj İlanları); Öğrenci Rehberi\'nde A
 test('tanıtım cümlesi yurt dışı ilanları ve işveren ilanlarını da söylüyor', () => {
   const metin = FOOTER.replace(/\s+/g, ' ');
   assert.ok(metin.includes("Türkiye'den ve yurt dışından staj ilanları tek listede."));
-  assert.ok(metin.includes("bir kısmını işverenler doğrudan StajımVar'da yayımlar."));
+  assert.ok(metin.includes("bir kısmını işverenler bize gönderir."));
   assert.ok(!metin.includes('başvuru şirketin kendi sayfasında tamamlanır'));
 });
 

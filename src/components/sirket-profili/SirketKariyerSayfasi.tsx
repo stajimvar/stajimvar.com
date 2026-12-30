@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../../lib/acik-site.mjs';
 import { CIHAZ_SAHIBI } from '../../lib/cihaz-kayitlari.mjs';
 import React from 'react';
 import { disBasvuruBildir } from '../../lib/izleme.mjs';
@@ -599,7 +600,7 @@ export const SirketKariyerSayfasi: React.FC<Props> = ({
             <BosDurum
               simge={<Briefcase className="h-7 w-7" />}
               baslik="Şu anda açık ilanı yok"
-              metin="Yeni ilan açıldığında burada görünür. Şirketi takip edersen bildirim alırsın."
+              metin={`Yeni ilan açıldığında burada görünür.${UYE_GIRISI_ACIK ? ' Şirketi takip edersen bildirim alırsın.' : ''}`}
             />
             {ilanYokEki}
           </div>

@@ -1,8 +1,8 @@
 # StajımVar
 
-> StajımVar (stajimvar.com), Türkiye'deki üniversite öğrencileri ve yeni mezunlar için staj ilanı sitesi. İlanların çoğu şirketlerin kendi kariyer sayfalarından derleniyor, bir kısmını işverenler doğrudan yayımlıyor. Kaynağı doğrulanmayan kayıt listeye girmiyor; kapanan ilan listeden düşüyor. Sitede ayrıca burslar, staj rehberleri ve staj hesaplama araçları var. Siteyi kullanmak ücretsiz.
+> StajımVar (stajimvar.com), Türkiye'deki üniversite öğrencileri ve yeni mezunlar için staj ilanı sitesi. İlanların çoğu şirketlerin kendi kariyer sayfalarından derleniyor, bir kısmını işverenler bize gönderiyor. Kaynağı doğrulanmayan kayıt listeye girmiyor; kapanan ilan listeden düşüyor. Sitede ayrıca burslar, staj rehberleri ve staj hesaplama araçları var. Siteyi kullanmak ücretsiz.
 
-İlanların çoğunda başvuru şirketin kendi sayfasında yapılıyor. StajımVar'da yayımlayan işverenlerin ilanlarına site içinden başvurulabiliyor. Sayılar ve ilanlar sürekli değişiyor; güncel bilgi için sayfaların kendisine bakın.
+Başvuru her ilanda doğrudan şirkete yapılıyor: ya şirketin kendi sayfasından ya da ilanda yazan e-posta adresinden. StajımVar başvuru ya da özgeçmiş almıyor, üyelik istemiyor. Sayılar ve ilanlar sürekli değişiyor; güncel bilgi için sayfaların kendisine bakın.
 
 ## Staj ilanları
 
@@ -36,7 +36,7 @@
 
 ## İşverenler ve kariyer merkezleri
 
-- [İşverenler için](https://stajimvar.com/isveren): şirket sayfasını sahiplenip ücretsiz staj ilanı yayımlama.
+- [İşverenler için](https://stajimvar.com/isveren): staj ilanını e-postayla gönderip ücretsiz yayınlatma.
 - [Kariyer merkezleri için](https://stajimvar.com/kariyer-merkezleri-icin)
 - [Üniversite kariyer merkezleri](https://stajimvar.com/universite-kariyer-merkezleri)
 

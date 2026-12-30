@@ -63,7 +63,7 @@ export default function Footer({ onNavigate, onCookiePreferences }: FooterProps)
   const tanitim = (
     <p className="sv-footer__about">
       Türkiye'den ve yurt dışından staj ilanları tek listede. İlanların çoğu şirketlerin kendi
-      kariyer sayfalarından derlenir, bir kısmını işverenler doğrudan StajımVar'da yayımlar.
+      kariyer sayfalarından derlenir, bir kısmını işverenler bize gönderir.
       Öğrencilerden hiçbir ad altında ücret alınmaz.
     </p>
   );

@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
 import { konumEtiketi } from '../lib/sehir';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
@@ -110,7 +111,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
       .catch(() => undefined);
     return () => { iptal = true; };
   }, [sosyal]);
-  const takipEylemi = !veri?.company.sahiplenilmis
+  const takipEylemi = !veri?.company.sahiplenilmis || (!userId && !UYE_GIRISI_ACIK)
     ? undefined
     : !userId
       ? onOgrenciGirisi && (
@@ -248,8 +249,8 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
       <p className="flex items-start gap-1.5">
         <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
         <span>
-          İlanlar {veri.company.name} şirketinin kendi kariyer sisteminden derlendi. Yetkiliyseniz sayfayı
-          sahiplenebilir ya da{' '}
+          İlanlar {veri.company.name} şirketinin kendi kariyer sisteminden derlendi. Yetkiliyseniz{' '}
+          {UYE_GIRISI_ACIK && 'sayfayı sahiplenebilir ya da '}
           <a className="font-semibold text-blue-700 hover:underline" href="mailto:iletisim@stajimvar.com">
             iletisim@stajimvar.com
           </a>{' '}
@@ -307,7 +308,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({
           bir yetkili kendi sayfasında "Bu şirketin yetkilisi misiniz?"
           çağrısını görmesin.
         */}
-        {!veri.company.sahiplenilmis && (
+        {!veri.company.sahiplenilmis && (UYE_GIRISI_ACIK || userId) && (
           <CompanyClaimForm
             companyId={veri.company.id}
             companyName={veri.company.name}

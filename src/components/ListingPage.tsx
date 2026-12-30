@@ -1057,8 +1057,13 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                 <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex gap-3">
                   <AlertTriangle aria-hidden="true" className="w-4 h-4 text-amber-600 shrink-0 mt-0.5"/>
                   <p className="text-[13px] text-amber-900 leading-5">
-                    {yol.ozet} StajımVar kaydı yalnızca senin takip listen içindir —{' '}
-                    <strong>resmî sayfadan başvurmayı unutma</strong>.
+                    {yol.ozet}
+                    {UYE_GIRISI_ACIK && (
+                      <>
+                        {' '}StajımVar kaydı yalnızca senin takip listen içindir —{' '}
+                        <strong>resmî sayfadan başvurmayı unutma</strong>.
+                      </>
+                    )}
                   </p>
                 </div>
               </div>

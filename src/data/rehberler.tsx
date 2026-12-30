@@ -19,6 +19,7 @@ import {
 } from '../components/RehberGorseller';
 import { OgrenciBolumGorseli } from '../components/RehberBolum';
 import type { OgrenciFotografi } from './rehber-govde';
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import { rehberSayilari } from '../lib/site-sayaclari.mjs';
 
 /**
@@ -858,11 +859,13 @@ export const REHBERLER: Rehber[] = [
           "operasyon takibi" diye anlatan bir CV gönderirsen eşleşme kurulamıyor.
         </P>
 
-        <P>
-          StajımVar'da profilini doldurduğunda bunların çoğu hazır hale geliyor:{' '}
-          <strong className="text-gray-900">Profil → CV'ni indir</strong> ile yazdırılabilir bir
-          CV alabilirsin.
-        </P>
+        {UYE_GIRISI_ACIK && (
+          <P>
+            StajımVar'da profilini doldurduğunda bunların çoğu hazır hale geliyor:{' '}
+            <strong className="text-gray-900">Profil → CV'ni indir</strong> ile yazdırılabilir bir
+            CV alabilirsin.
+          </P>
+        )}
       </>
     ),
     guncelleme: '2026-09-01',
@@ -2756,6 +2759,22 @@ Uygun olursanız kısa bir görüşme yapabilir miyiz?
   // ------------------------------------------------------------------ işveren
   ...ISVEREN_REHBERLERI,
 ];
+
+/* Profil ve CV üretimi hesaba bağlı; üye girişi kapalıyken (lib/acik-site) rehber sonu şablona, şirket paneline giden adım /isveren'e çevriliyor. */
+if (!UYE_GIRISI_ACIK) {
+  for (const r of REHBERLER) {
+    if (r.sonrakiAdim?.yol.startsWith('/sirket/')) {
+      r.sonrakiAdim = { etiket: 'İlan nasıl gönderilir?', yol: '/isveren', aciklama: 'İlanınızı e-postayla gönderin, ücretsiz yayınlayalım.' };
+    }
+    if (r.sonrakiAdim?.yol === '/cv' || r.sonrakiAdim?.yol === '/basvuru-sablonu') {
+      r.sonrakiAdim = {
+        etiket: 'Başvuru e-postası şablonunu aç',
+        yol: '/basvuru-sablonu',
+        aciklama: 'Konu satırı ve metni hazır, kopyalayıp doldurabileceğin e-posta.',
+      };
+    }
+  }
+}
 
 export function rehberBul(slug: string): Rehber | undefined {
   return REHBERLER.find((r) => r.slug === slug);

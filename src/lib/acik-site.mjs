@@ -32,3 +32,12 @@ export const UYELIK_YENILENIYOR = {
   hesapTalebi: 'Bilgilerini almak ya da hesabını sildirmek için bize yaz:',
   isveren: 'Şirket hesapları şimdilik kapalı, bilgileriniz duruyor. İlanınızı görseliyle birlikte e-postayla gönderin, sitede biz yayınlayalım.',
 };
+
+const UYELIK_ISTEYEN_YOLLAR = [
+  '/cv', '/profil', '/kampusum', '/agim', '/baglantilar', '/mesajlar', '/takip', '/topluluklar', '/paylasim',
+  '/ayarlar', '/bana-uygun',
+];
+
+/** Yalnız hesapla anlamı olan adres mi? (alt adresler dahil) */
+export const uyelikIsteyenYolMu = (yol) =>
+  UYELIK_ISTEYEN_YOLLAR.some((y) => yol === y || yol.startsWith(`${y}/`));

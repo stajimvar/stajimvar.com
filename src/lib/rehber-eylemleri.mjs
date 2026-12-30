@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from './acik-site.mjs';
 /**
  * REHBERDEN GERÇEK AKSİYONA — TEK EŞLEME KATMANI
  *
@@ -45,12 +46,20 @@ const EYLEM = {
     aciklama: 'Stajı kendi kariyer sayfasından alan kurumlar ve ilgili bölümler.',
     yol: '/staj-programlari',
   },
-  cv: {
-    aile: AILELER.CV_PROFILE,
-    baslik: "Özgeçmişini hazırla",
-    aciklama: 'Profilindeki bilgilerden yazdırılabilir bir özgeçmiş üret.',
-    yol: '/cv',
-  },
+  /* CV üretimi profile bağlı; üye girişi kapalıyken (lib/acik-site) hesap istemeyen şablon. */
+  cv: UYE_GIRISI_ACIK
+    ? {
+        aile: AILELER.CV_PROFILE,
+        baslik: "Özgeçmişini hazırla",
+        aciklama: 'Profilindeki bilgilerden yazdırılabilir bir özgeçmiş üret.',
+        yol: '/cv',
+      }
+    : {
+        aile: AILELER.CV_PROFILE,
+        baslik: 'Başvuru e-postanı hazırla',
+        aciklama: 'Konu satırı ve metni hazır, kopyalayıp doldurabileceğin şablon.',
+        yol: '/basvuru-sablonu',
+      },
   burslar: {
     aile: AILELER.SCHOLARSHIPS,
     baslik: 'Açık bursları gör',

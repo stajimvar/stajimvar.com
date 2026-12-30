@@ -6,6 +6,7 @@
 */
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Megaphone } from 'lucide-react';
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import { SayfaKabugu } from './SayfaKabugu';
 import { sayfaMetaAyarla } from '../lib/sayfa-meta';
 import {
@@ -14,6 +15,8 @@ import {
   ELCI_H1,
   ELCI_OZETI,
   ELCI_SSS,
+  ELCI_BASVURU_METNI,
+  ELCI_EPOSTASI,
   ELCI_YOLU,
   SINIFLAR,
   elciBaglantisi,
@@ -185,7 +188,19 @@ export const KampusElcisiSayfasi: React.FC<{
   }, [kullaniciId, ogrenciMi, yenile]);
 
   let basvuru: React.ReactNode;
-  if (!kullaniciId) {
+  if (!kullaniciId && !UYE_GIRISI_ACIK) {
+    basvuru = (
+      <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-800">
+        <p>{ELCI_BASVURU_METNI}</p>
+        <a
+          href={`mailto:${ELCI_EPOSTASI}?subject=${encodeURIComponent('Kampüs elçisi')}`}
+          className="inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700"
+        >
+          {ELCI_EPOSTASI}
+        </a>
+      </div>
+    );
+  } else if (!kullaniciId) {
     basvuru = (
       <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-800">
         <p>Başvuru öğrenci hesabınla yapılıyor. Giriş yap ya da ücretsiz hesap aç, form burada açılsın.</p>

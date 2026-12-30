@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
 import React from 'react';
 import { firsatAramaEslesiyor } from '../lib/firsat-aramasi.mjs';
@@ -649,7 +650,7 @@ export const OpportunitiesPage: React.FC<{
       turToplami={sayimTabani.length}
       kaynakSayimlari={kaynakSayimlari}
       modVar={modVar}
-      banaUygunVar={!saltOkunur && hazirSayisi > 0}
+      banaUygunVar={!saltOkunur && hazirSayisi > 0 && (UYE_GIRISI_ACIK || !!student)}
       kaydedilenVar={!saltOkunur && Boolean(userId)}
       bolgeUstte={yanAyrinti}
     />
@@ -726,7 +727,7 @@ export const OpportunitiesPage: React.FC<{
                   })}
                 </ul>
                 <div className="flex min-w-0 grow items-center justify-end gap-1">
-                  {!saltOkunur && hazirSayisi > 0 && (
+                  {!saltOkunur && hazirSayisi > 0 && (UYE_GIRISI_ACIK || !!student) && (
                     <button
                       type="button"
                       aria-pressed={filters.banaUygun}

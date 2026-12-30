@@ -55,7 +55,7 @@ test('üç durum üç ayrı gösterge', () => {
 test('SAHİPLENİLMİŞ ŞİRKET TEKRAR SAHİPLENİLEMİYOR', () => {
   assert.match(
     sayfa,
-    /\{!veri\.company\.sahiplenilmis && \(\s*\n\s*<CompanyClaimForm/,
+    /\{!veri\.company\.sahiplenilmis && \(UYE_GIRISI_ACIK \|\| userId\) && \(\s*\n\s*<CompanyClaimForm/,
     'CompanyClaimForm sahiplenilmiş profilde çizilmemeli',
   );
 });

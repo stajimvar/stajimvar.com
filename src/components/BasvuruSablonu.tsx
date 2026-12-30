@@ -97,7 +97,7 @@ export const BasvuruSablonu: React.FC<BasvuruSablonuProps> = ({ acik, onKapat, o
       baslik: 'Staj başvuru e-postası şablonu | StajımVar',
       aciklama:
         'Konu satırı, metin ve sigorta cümlesiyle hazır staj başvuru e-postası. ' +
-        'Profilindeki bilgilerle doldurulur, kopyalanır.',
+        'Köşeli parantezleri doldur, kopyala.',
       yol: '/basvuru-sablonu',
     });
   }, [acik, sayfaOlarak]);
@@ -162,8 +162,8 @@ export const BasvuruSablonu: React.FC<BasvuruSablonuProps> = ({ acik, onKapat, o
           </label>
 
           <p className="text-xs text-gray-500">
-            Köşeli parantezli yerleri doldur. Profilinde olmayan bilgileri boş bıraktık; tahminle
-            doldurmak senin adına yanlış bilgi göndermek olurdu.
+            Köşeli parantezli yerleri doldur. Senin yerine tahmin yazmadık; yanlış bilgi göndermeni
+            istemeyiz.
           </p>
 
           <div className="flex flex-wrap gap-2">
