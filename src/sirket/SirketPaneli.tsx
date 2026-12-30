@@ -1,3 +1,4 @@
+import { ILAN_GONDERME_EPOSTASI, SITE_ICI_BASVURU_ACIK } from '../lib/acik-site.mjs';
 import React from 'react';
 import { ArrowRight, BadgeCheck, Lock, Plus, ShieldCheck, Users } from 'lucide-react';
 import { listingSlug } from '../lib/slug';
@@ -474,6 +475,27 @@ export const SirketPaneli: React.FC<{
       yeni ilanda: var olan ilanı düzenlemek kilitlenmiyor. Kural ve
       sunucudaki karşılığı lib/ilan-icin-profil.mjs başında.
     */
+    /*
+      YENİ İLAN E-POSTAYLA (30 Aralık 2026): site içi başvuru durdu;
+      buradan açılan ilana kimse başvuramazdı. Düzenleme açık kalıyor.
+    */
+    if (!duzenlenenId && !SITE_ICI_BASVURU_ACIK) {
+      return (
+        <section className="mx-auto mt-6 max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-center">
+          <h2 className="text-lg font-extrabold text-slate-900">İlanınızı e-postayla gönderin</h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            İlan sistemimiz yenileniyor. İlan metnini, görselini ve başvuruların gönderileceği e-posta adresini
+            bize yazın; ilanınızı biz yayınlayalım.
+          </p>
+          <a
+            href={`mailto:${ILAN_GONDERME_EPOSTASI}?subject=${encodeURIComponent('Staj ilanı')}`}
+            className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700"
+          >
+            {ILAN_GONDERME_EPOSTASI}
+          </a>
+        </section>
+      );
+    }
     const profilEksikleri = duzenlenenId ? [] : ilanIcinProfilEksikleri(profil);
     if (profilEksikleri.length > 0) {
       return <IlanOncesiProfil eksikler={profilEksikleri} onNavigate={onNavigate} />;

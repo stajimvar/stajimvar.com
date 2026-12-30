@@ -24,6 +24,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { Logo } from './Logo';
+import { ILAN_GONDERME_EPOSTASI, UYE_GIRISI_ACIK, UYELIK_YENILENIYOR, YENI_UYELIK_ACIK } from '../lib/acik-site.mjs';
 import { useModalErisim } from '../lib/modal-erisim';
 import { CompanyAccount } from '../types';
 
@@ -177,6 +178,79 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const kutuRef = useModalErisim<HTMLDivElement>(isOpen, onClose);
 
   if (!isOpen) return null;
+
+  /*
+    ÜYELİK KAPALI (30 Aralık 2026): form yerine durum. Giriş formu yalnız
+    /yonetim adresinde açılıyor; yönetici oradan giriyor.
+  */
+  const yonetimde = window.location.pathname.startsWith('/yonetim');
+  const kipKapali = mode === 'register' ? !YENI_UYELIK_ACIK : !UYE_GIRISI_ACIK && !yonetimde;
+  if (kipKapali) {
+    const isveren = baglam === 'isveren';
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+        <div
+          ref={kutuRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="auth-modal-basligi"
+          className="relative my-8 w-full max-w-md rounded-3xl border border-gray-200 bg-white p-6 text-center shadow-2xl sm:p-8"
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Pencereyi kapat"
+            className="absolute right-4 top-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-colors hover:text-gray-900"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <div className="mb-3 inline-block">
+            <Logo size="md" />
+          </div>
+          <h3 id="auth-modal-basligi" className="text-xl font-black tracking-tight text-gray-900">
+            {UYELIK_YENILENIYOR.baslik}
+          </h3>
+          <p className="mt-2 text-sm leading-relaxed text-gray-600">
+            {isveren ? UYELIK_YENILENIYOR.isveren : UYELIK_YENILENIYOR.ogrenci}
+          </p>
+          {isveren ? (
+            <a
+              href={`mailto:${ILAN_GONDERME_EPOSTASI}?subject=${encodeURIComponent('Staj ilanı')}`}
+              className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700"
+            >
+              {ILAN_GONDERME_EPOSTASI}
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-5 min-h-12 w-full cursor-pointer rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700"
+            >
+              İlanlara bakmaya devam et
+            </button>
+          )}
+          {UYE_GIRISI_ACIK || yonetimde ? (
+            <button
+              type="button"
+              onClick={() => setMode('login')}
+              className="mt-2 min-h-12 w-full cursor-pointer rounded-xl border border-gray-300 px-4 text-sm font-bold text-gray-700 hover:bg-gray-50"
+            >
+              Zaten üyeyim, giriş yap
+            </button>
+          ) : (
+            !isveren && (
+              <p className="mt-4 text-xs leading-relaxed text-gray-500">
+                {UYELIK_YENILENIYOR.hesapTalebi}{' '}
+                <a href={`mailto:${ILAN_GONDERME_EPOSTASI}`} className="font-semibold text-blue-700 hover:underline">
+                  {ILAN_GONDERME_EPOSTASI}
+                </a>
+              </p>
+            )
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

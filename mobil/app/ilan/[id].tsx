@@ -11,6 +11,7 @@ import { SirketLogosu } from '../../src/bilesenler/SirketLogosu';
 import { webAdresineGit } from '../../src/bilesenler/yonlendirme';
 import {
   basvuruKapanisNedeni,
+  DIS_BASVURU_UYELIK_ISTER,
   basvuruYolu,
   basvurulduMu,
   bilgiKutusu,
@@ -375,8 +376,8 @@ function BasvuruCubugu({ ilan, yol, alt, kapanis }: { ilan: Ilan; yol: ReturnTyp
 
   const anaBas = () => {
     if (kullaniciId && yol.anaEylem === 'platform-ici') router.push({ pathname: '/basvur/[id]', params: { id: ilan.id } });
+    else if (yol.anaEylem === 'resmi-site' && yol.resmiAdres && (kullaniciId || !DIS_BASVURU_UYELIK_ISTER)) Linking.openURL(yol.resmiAdres);
     else if (!takipli) router.push({ pathname: '/uyelik', params: { ilan: ilan.id, yol: yol.anaEylem } });
-    else if (yol.anaEylem === 'resmi-site' && yol.resmiAdres) Linking.openURL(yol.resmiAdres);
     else isaretle();
   };
   const isaretSatiri = takipli && yol.anaEylem === 'resmi-site';
@@ -386,7 +387,7 @@ function BasvuruCubugu({ ilan, yol, alt, kapanis }: { ilan: Ilan; yol: ReturnTyp
   /* Düğme yazısı web'le aynı: dış ilanda gerçek hedef ("İlana git"), misafirde üyelik. */
   const anaMetin =
     yol.anaEylem === 'resmi-site'
-      ? kullaniciId
+      ? kullaniciId || !DIS_BASVURU_UYELIK_ISTER
         ? ilanHedefi(ilan).etiket
         : 'Başvurmak için ücretsiz üye ol'
       : yol.anaEylem === 'kayit' && isaretli

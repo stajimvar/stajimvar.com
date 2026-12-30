@@ -1,3 +1,4 @@
+import { ILAN_GONDERME_EPOSTASI, UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import React from 'react';
 import { ISVEREN_SSS } from '../data/isveren-sss';
 import {
@@ -99,6 +100,34 @@ export const IsverenLanding: React.FC<{
     if (onIsverenGirisi) return onIsverenGirisi('register');
     onNavigate('/isveren/ilan-ver');
   };
+
+  /* Şirket hesapları kapalıyken (lib/acik-site) ilan e-postayla geliyor; kayıt ve giriş anlatılmıyor. */
+  if (!UYE_GIRISI_ACIK && !sirketUyesiMi) {
+    return (
+      <main className={`w-full ${SAYFA_GENISLIGI} mx-auto space-y-8 px-4 pb-[calc(120px+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pt-10 lg:px-8 lg:pb-16`}>
+        <header className="space-y-5">
+          <h1 className="max-w-3xl text-3xl font-black leading-[1.1] tracking-tight text-gray-950 sm:text-5xl">
+            Staj ilanınızı gönderin, biz yayınlayalım.
+          </h1>
+          <p className="max-w-2xl text-base leading-relaxed text-gray-600 sm:text-lg">
+            Hesap açmanız gerekmiyor ve ilan vermek ücretsiz. Adaylar size doğrudan, yazdığınız e-posta adresinden ulaşır.
+          </p>
+          <a href={`mailto:${ILAN_GONDERME_EPOSTASI}?subject=${encodeURIComponent('Staj ilanı')}`} className={BIRINCIL_EYLEM}>
+            {ILAN_GONDERME_EPOSTASI}
+            <ArrowRight className="h-4 w-4" />
+          </a>
+        </header>
+        <Bolum baslik="E-postada neler olsun?" aciklama="Eksik bilgi varsa size yazıp sorarız.">
+          <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed text-gray-700">
+            <li>Pozisyon, şehir, staj süresi ve son başvuru tarihi</li>
+            <li>İlan metni; varsa ücret, yemek ve yol bilgisi</li>
+            <li>İlanda kullanılacak görsel ya da şirket logosu</li>
+            <li>Başvuruların geleceği kurumsal e-posta adresi (ilanda herkese açık görünür)</li>
+          </ul>
+        </Bolum>
+      </main>
+    );
+  }
 
   return (
     <main

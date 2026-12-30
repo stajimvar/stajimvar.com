@@ -16,6 +16,7 @@ import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
 import { ListingLogo } from './ListingLogo';
 import { TakvimeEkle } from './TakvimeEkle';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
+import { DIS_BASVURU_UYELIK_ISTER } from '../lib/acik-site.mjs';
 import { basvuruKapanisNedeni, ETIKET_ILAN_KAPALI, ETIKET_SURE_DOLDU } from '../lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from '../lib/kontrol-nabzi.mjs';
 import { ilanHedefi } from '../lib/ilan-hedefi.mjs';
@@ -161,7 +162,7 @@ const BasvurdunDurumu: React.FC<{ onBasvurulariAc?: () => void }> = ({ onBasvuru
 
 export const ListingPage: React.FC<ListingPageProps> = ({
   gomulu = false, idPrefix, onBack, onNavigate, onApply: basvuruyuAc, onTrack, hazirIlan,
-  girisGerekli = false, onGirisGerekli, basvurduMu, onBasvurulariAc,
+  girisGerekli: misafir = false, onGirisGerekli, basvurduMu, onBasvurulariAc,
   ogrenciId = null, kaydedilebilir = false, onKayitGirisi, adaylar = BOS_ADAYLAR,
 }) => {
   const { kayitlilar, kaydet } = useKayitliIlanlar(ogrenciId, () => onKayitGirisi?.());
@@ -323,6 +324,8 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   const disaGitti = () => {
     if (listing) disBasvuruBildir(window.location.pathname, listing.title);
   };
+  /* Dış bağlantıda üyelik istenmiyor (lib/acik-site). */
+  const girisGerekli = DIS_BASVURU_UYELIK_ISTER && misafir;
   const disKapi = () => {
     if (!listing || !yol.resmiAdres || !onGirisGerekli) return;
     onGirisGerekli({

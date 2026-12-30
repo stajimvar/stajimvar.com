@@ -1515,7 +1515,7 @@ export const Header: React.FC<HeaderProps> = ({
               değil demektir; çalışmayan düğme göstermek yerine hiç çizmiyoruz.
             */}
             {!isLoggedIn ? (
-              onOpenLogin || onOpenRegister ? (
+              onOpenLogin || onOpenRegister || onOpenEmployer ? (
               <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                 {/*
                   İŞVEREN KAPISI
@@ -1546,7 +1546,7 @@ export const Header: React.FC<HeaderProps> = ({
                 */}
                 {isverendeMi ? (
                   <>
-                    <button
+                    {onOpenEmployerLogin && <button
                       id="header-employer-login-btn"
                       onClick={() => onOpenEmployerLogin?.('login')}
                       /* Telefonda gizli: logo ile yan yana sığmıyordu (şirket profilinde ölçüldü, 390 px). */
@@ -1559,7 +1559,7 @@ export const Header: React.FC<HeaderProps> = ({
                         ediyordu.
                       */}
                       Giriş yap
-                    </button>
+                    </button>}
                     <button
                       id="header-employer-post-btn"
                       onClick={() => onOpenEmployer?.()}
@@ -1579,7 +1579,7 @@ export const Header: React.FC<HeaderProps> = ({
                     >
                       İşverenler için
                     </button>
-                    <button
+                    {onOpenLogin && <button
                       id="header-login-btn"
                       onClick={onOpenLogin}
                       aria-label="Giriş Yap"
@@ -1590,8 +1590,8 @@ export const Header: React.FC<HeaderProps> = ({
                       className="hidden sm:inline-flex items-center justify-center text-gray-700 hover:text-blue-600 hover:bg-gray-100 transition-all cursor-pointer whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold"
                     >
                       Giriş Yap
-                    </button>
-                    <button
+                    </button>}
+                    {onOpenRegister && <button
                       id="header-register-btn"
                       onClick={onOpenRegister}
                       /*
@@ -1606,7 +1606,7 @@ export const Header: React.FC<HeaderProps> = ({
                       className="hidden sm:inline-flex px-3 sm:px-4.5 py-1.5 rounded-full text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-xs cursor-pointer whitespace-nowrap shrink-0"
                     >
                       Kayıt Ol
-                    </button>
+                    </button>}
                   </>
                 )}
               </div>

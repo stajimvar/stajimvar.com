@@ -60,6 +60,7 @@ import { UYELIK_NOTLARI } from './lib/uyelik-notu.mjs';
 /** Başvuruda ön eleme sorusu ve cevabı (20270105010000). */
 type OnElemeCevabi = { soru: string; cevap: string };
 import { STAJ_ILANLARI_METNI } from './lib/staj-ilanlari-metni.mjs';
+import { UYE_GIRISI_ACIK, YENI_UYELIK_ACIK } from './lib/acik-site.mjs';
 import { basvuruKarari, basvuruyaAcikMi } from './lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from './lib/kontrol-nabzi.mjs';
 import { OgrenciProfiliOlustur } from './components/OgrenciProfiliOlustur';
@@ -1684,6 +1685,13 @@ function Uygulama({
 
   React.useEffect(() => {
     const unsubscribe = onAuthChange((user, { giris }) => {
+      /* Üye girişi kapalı (lib/acik-site): açık kalmış oturum da kapanıyor. */
+      if (user && !UYE_GIRISI_ACIK && user.role !== 'admin') {
+        oturumuYaz(null);
+        setSessionReady(true);
+        void signOut().catch(() => undefined);
+        return;
+      }
       oturumuYaz(user);
       setSessionReady(true);
 
@@ -3063,7 +3071,7 @@ function Uygulama({
           ? isverenGirisiAc('register', '/isveren/ilan-ver')
           : navigate('/isveren')
       }
-      onOpenEmployerLogin={AUTH_ENABLED ? (kip) => isverenGirisiAc(kip) : undefined}
+      onOpenEmployerLogin={AUTH_ENABLED && UYE_GIRISI_ACIK ? (kip) => isverenGirisiAc(kip) : undefined}
       /*
         Şirket yetkisi olmayan kişiye panel değil KAPI gösteriliyor.
         Yetkiyi burada değil veritabanı biliyor; panel açılırken bağlam
@@ -3102,10 +3110,10 @@ function Uygulama({
       isAdmin={isAdmin}
       onOpenAdmin={() => navigate('/yonetim')}
       isLoggedIn={isLoggedIn}
-      onOpenLogin={AUTH_ENABLED ? handleOpenLogin : undefined}
+      onOpenLogin={AUTH_ENABLED && UYE_GIRISI_ACIK ? handleOpenLogin : undefined}
       /* Oturum izi varsa okunana dek "Giriş yap" yazılmıyor; ana sayfadaki `seninIcin` ile aynı ölçüt. */
       oturumOkunuyor={!sessionReady && oturumIziVar(window.location, () => Object.keys(window.localStorage))}
-      onOpenRegister={AUTH_ENABLED ? handleOpenRegister : undefined}
+      onOpenRegister={AUTH_ENABLED && YENI_UYELIK_ACIK ? handleOpenRegister : undefined}
       onLogout={handleLogout}
     />
     {ogrenciBildirimleri}
@@ -4816,6 +4824,16 @@ function Uygulama({
       return (
         <div className="min-h-screen bg-gray-50 p-6">
           <p className="text-sm font-bold text-gray-900">Bu sayfa yalnız yöneticiler içindir.</p>
+          {/* Üye girişi kapalıyken yöneticinin tek giriş yolu bu düğme. */}
+          {!session && (
+            <button
+              type="button"
+              onClick={() => handleOpenLogin()}
+              className="mr-2 mt-3 min-h-11 cursor-pointer rounded-xl border border-gray-300 bg-white px-4 text-sm font-bold text-gray-800"
+            >
+              Yönetici girişi
+            </button>
+          )}
           <button
             type="button"
             onClick={goHome}
@@ -4823,6 +4841,7 @@ function Uygulama({
           >
             Siteye dön
           </button>
+          {girisModali}
         </div>
       );
     }

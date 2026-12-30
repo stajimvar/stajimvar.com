@@ -1,4 +1,5 @@
 import React from 'react';
+import { DIS_BASVURU_UYELIK_ISTER } from '../lib/acik-site.mjs';
 import { DisBaglanti } from '../ui';
 import { firsatEylemleri } from '../lib/rehber-eylemleri.mjs';
 import { ArrowLeft, Bookmark, Check, CheckCircle2, ExternalLink, Loader2, Share2 } from 'lucide-react';
@@ -390,7 +391,7 @@ export const OpportunityDetailPage: React.FC<{
       onGirisGerekli={onRequireLogin}
       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-700 sm:w-auto"
     >
-      {!userId
+      {DIS_BASVURU_UYELIK_ISTER && !userId
         ? 'Başvurmak için ücretsiz üye ol'
         : item.applicationUrl
           ? 'Resmî sitede başvur'
@@ -647,7 +648,7 @@ export const OpportunityDetailPage: React.FC<{
             kapiEtiketi="Kaynağa gitmek için giriş yap"
             className="mt-1.5 inline-flex items-center gap-1.5 break-all text-left text-sm font-bold text-blue-700 hover:underline"
           >
-            {!userId ? 'Kaynağa gitmek için giriş yap' : cta.adres}
+            {DIS_BASVURU_UYELIK_ISTER && !userId ? 'Kaynağa gitmek için giriş yap' : cta.adres}
             <ExternalLink className="h-3.5 w-3.5 shrink-0" />
           </DisBaglanti>
         ) : (

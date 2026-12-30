@@ -48,7 +48,7 @@ export default function Basvur() {
         const ilan = toInternshipListing(satir as Parameters<typeof toInternshipListing>[0]);
         if (!basvuruYolu(ilan).teslimEdiliyor) return setDurum({ tur: 'kapali', mesaj: 'Bu ilana StajımVar üzerinden başvurulmuyor.' });
         if (!hazirlik.zatenBasvurdu && !basvuruyaAcikMi(ilan, istanbulBugun()))
-          return setDurum({ tur: 'kapali', mesaj: 'Bu ilanın başvuru süresi doldu.' });
+          return setDurum({ tur: 'kapali', mesaj: 'Bu ilan artık başvuru almıyor.' });
         setDurum({ tur: 'hazir', ilan, hazirlik });
       },
       (e) => setDurum({ tur: 'hata', mesaj: e instanceof Error ? e.message : 'Başvuru bilgileri yüklenemedi.' }),

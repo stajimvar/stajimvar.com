@@ -22,6 +22,7 @@ import { OZET_NOTU, ilanOzeti } from '../ilan-ozeti.mjs';
 import { guvenliDisAdres } from '../guvenli-url.mjs';
 import { ilanHedefi } from '../ilan-hedefi.mjs';
 import { basvuruYolu } from '../basvuru-yolu.mjs';
+import { SITE_ICI_BASVURU_ACIK } from '../acik-site.mjs';
 import { ulkeAdi, ulkeListesiTemizle } from '../ulkeler.mjs';
 import { gercekAciklama, yerTutucuAciklamaMi } from '../ilan-yer-tutucu.mjs';
 import { ilanSehirBaglantisi } from './sehir-sayfalari.mjs';
@@ -351,7 +352,7 @@ export function ilanJobPosting(ilan, konumEtiketi, simdi = Date.now()) {
       tamamlanıyorsa true (lib/basvuru-yolu.mjs). Dış kaynaktan derlenen
       ilanda başvuru şirketin sayfasında.
     */
-    directApply: basvuruYolu({ applicationMethod: ilan.application_method, applyUrl: ilan.apply_url }).anaEylem === 'platform-ici',
+    directApply: SITE_ICI_BASVURU_ACIK && basvuruYolu({ applicationMethod: ilan.application_method, applyUrl: ilan.apply_url }).anaEylem === 'platform-ici',
     hiringOrganization: {
       '@type': 'Organization',
       name: sirket.name,

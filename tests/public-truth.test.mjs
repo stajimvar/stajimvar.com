@@ -173,7 +173,9 @@ test('G: JobPosting directApply ilana göre belirleniyor', async () => {
   };
   const ic = ilanJobPosting({ ...temel, application_method: 'internal' }, (s) => s).veri;
   const dis = ilanJobPosting({ ...temel, application_method: 'external', apply_url: 'https://ornek.com/kariyer/123' }, (s) => s).veri;
-  assert.equal(ic.directApply, true);
+  /* Site içi başvuru durduysa Google'a "buradan başvurulur" denmiyor. */
+  const { SITE_ICI_BASVURU_ACIK } = await import('../src/lib/acik-site.mjs');
+  assert.equal(ic.directApply, SITE_ICI_BASVURU_ACIK);
   assert.equal(dis.directApply, false);
 });
 

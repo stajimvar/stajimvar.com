@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Alan, BASLIK, s } from '../src/bilesenler/HesapFormu';
+import { UYE_GIRISI_ACIK, UYELIK_YENILENIYOR } from '../src/ortak/ortak';
 import { yazi } from '../src/tema/olcu';
 import { renk } from '../src/tema/renkler';
 import { girisEksigi, girisYap } from '../src/veri/hesap';
@@ -34,6 +35,24 @@ export default function GirisEkrani() {
       setGonderiliyor(false);
     }
   };
+
+  /* Üye girişi kapalı (src/lib/acik-site). */
+  if (!UYE_GIRISI_ACIK) {
+    return (
+      <View style={s.sayfa}>
+        <Stack.Screen options={BASLIK('Üyelik')} />
+        <View style={s.icerik}>
+          <View style={s.bilgi}>
+            <Text style={yazi.bolumBasligi}>{UYELIK_YENILENIYOR.baslik}</Text>
+            <Text style={yazi.govde}>{UYELIK_YENILENIYOR.ogrenci}</Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => router.replace('/(sekmeler)')} style={s.dugme}>
+            <Text style={s.dugmeMetni}>İlanlara dön</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView style={s.sayfa} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
