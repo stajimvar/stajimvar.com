@@ -128,6 +128,7 @@ jobs:
         run: |
           local_db_url="$(supabase status -o env | node scripts/assert-disposable-db-url.mjs)"
           psql -v ON_ERROR_STOP=1 -f supabase/tests/site-ici-basvuru-kapali.test.sql "$local_db_url"
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/yeni-uyelik-kapali.test.sql "${local_db_url/\/\/postgres:/\/\/supabase_auth_admin:}"
           psql -v ON_ERROR_STOP=1 -f supabase/tests/site-ici-basvuru-ac.sql "$local_db_url"
           psql -v ON_ERROR_STOP=1 -f scripts/sql/disposable-security-tests.sql "$local_db_url"
           psql -v ON_ERROR_STOP=1 -f scripts/sql/rls-regresyon-testleri.sql "$local_db_url"
