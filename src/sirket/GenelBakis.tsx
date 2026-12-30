@@ -32,6 +32,7 @@ import {
   kutuStil,
 } from './renk';
 import { IlanKarti, KontrolNotu, type AdayOzeti } from './IlanKarti';
+import { SirketOzetKartlari } from './SirketPano';
 import { ilanEylemleri } from '../lib/ilan-formu.mjs';
 import { uzatilmisTarih } from '../lib/ilan-uzatma.mjs';
 import { sirketOzeti } from '../lib/sirket-ozeti.mjs';
@@ -425,6 +426,21 @@ export const GenelBakis: React.FC<{
         ÖZET (10 Kasım 2026): yalnız iki ve daha fazla ilanda — tek ilanda
         kartın kendisini tekrar ederdi. Telefonda 2, geniş ekranda 4 sütun.
       */}
+      {/*
+        GENİŞ EKRANDA RENKLİ SAYAÇ KARTLARI (30 Aralık 2026): öğrenci ana
+        sayfasındaki kategori kartlarının dili (SirketPano). Tek ilanda da
+        çiziliyor: geniş ekranda kartlar sayfanın iskeleti, kartın tekrarı
+        değil. Telefonda aşağıdaki şerit olduğu gibi.
+      */}
+      {ilanlar.length > 0 && (
+        <div className="hidden lg:block">
+          <SirketOzetKartlari
+            ozet={sirketOzeti(ilanlar, istatistik)}
+            yeniBasvuru={kartAcik ? basvurular.filter((b) => b.durum === 'submitted').length : null}
+            onNavigate={onNavigate}
+          />
+        </div>
+      )}
       {ilanlar.length > 1 && (() => {
         const o = sirketOzeti(ilanlar, istatistik);
         const kutular: [string, string][] = [
@@ -443,7 +459,7 @@ export const GenelBakis: React.FC<{
           */
           <section
             aria-label="İlan özeti"
-            className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border bg-white px-4 py-3"
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border bg-white px-4 py-3 lg:hidden"
             style={{ borderColor: SIRKET_KENAR }}
           >
             <dl className="flex flex-wrap items-center gap-x-6 gap-y-2">

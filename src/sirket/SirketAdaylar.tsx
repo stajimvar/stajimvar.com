@@ -1,17 +1,5 @@
 import React from 'react';
-import {
-  BookOpen,
-  Briefcase,
-  CalendarDays,
-  Check,
-  Github,
-  Globe,
-  GraduationCap,
-  Linkedin,
-  MapPin,
-  MessageCircle,
-  Users,
-} from 'lucide-react';
+import { BookOpen, Briefcase, CalendarDays, Check, Github, Globe, GraduationCap, Linkedin, MapPin, MessageCircle, Users, UserSearch } from 'lucide-react';
 import { fetchArayanOgrenciler, type ArayanListesi, type ArayanOgrenci } from '../lib/queries';
 import { ProfilFotografi } from '../components/sosyal/ProfilFotografi';
 import {
@@ -23,6 +11,7 @@ import {
 import { calismaSekliEtiketi, isOzeti, stajOzeti } from '../lib/arayis-tercihleri.mjs';
 import { uygunAdaylar } from '../lib/aday-uygunlugu.mjs';
 import { adayBaglantilari } from '../lib/aday-profil-farki.mjs';
+import { SirketSayfaBasligi } from './SirketPano';
 import {
   ALAN,
   IKINCIL_DUGME,
@@ -480,7 +469,9 @@ export const SirketAdaylar: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      {/* Geniş ekranda açık mavi başlık kutusu (SirketPano, 30 Aralık 2026); telefonda değişmedi. */}
+      <SirketSayfaBasligi ikon={UserSearch}>
+      <div className="flex flex-wrap items-end justify-between gap-3 lg:items-center">
         <div className="min-w-0">
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl" style={{ color: SIRKET_METIN }}>
             Adaylar
@@ -536,6 +527,7 @@ export const SirketAdaylar: React.FC<{
           })}
         </div>
       </div>
+      </SirketSayfaBasligi>
 
       {asama === 'hazir' && tumu.length > 0 && (
         <div className="rounded-2xl border bg-white p-3" style={{ borderColor: SIRKET_KENAR }}>

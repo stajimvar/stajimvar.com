@@ -24,7 +24,9 @@ import { IlanOncesiProfil } from './IlanOncesiProfil';
 import { ilanIcinProfilEksikleri } from '../lib/ilan-icin-profil.mjs';
 import { AdayIzgarasi, type AdayAramasi } from './AdayIzgarasi';
 import type { GuncelProfilYukleyici, Iletisim, PaylasimYukleyici } from './AdayCekmecesi';
-import { GenelBakis } from './GenelBakis';
+import { GenelBakis, profilEksikleri } from './GenelBakis';
+import { IlanTakvimi, SirketKarsilama, SirketSayfaBasligi, SirketYapilacaklar } from './SirketPano';
+import { SirketYanSutun } from './SirketYanSutunlari';
 import { IlanSiralamasi } from './IlanSiralamasi';
 import { CikisDugmesi, SirketProfili } from './SirketProfili';
 import type { AdayOzeti } from './IlanKarti';
@@ -862,8 +864,29 @@ export const SirketIlanlarSekmesi: React.FC<{
     );
   }
 
+  /*
+    GENİŞ EKRANDA ÖĞRENCİ ANA SAYFASININ İSKELETİ (30 Aralık 2026,
+    kullanıcı isteği: "öğrenci hesabından esinlenerek şirket hesaplarının
+    arayüzünü değiştir geliştir"). Solda mavi karşılama kartı, renkli
+    sayaç kartları ve ilanlar; sağda Yapılacaklar, İlan Takvimi, son
+    başvurular ve işveren rehberi (öğrencideki Senin için / Kariyer
+    Takvimi'nin karşılıkları, SirketPano). Telefon görünümü DEĞİŞMEDİ:
+    eski başlık `lg:hidden`, yeni parçalar `hidden lg:*`.
+  */
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-4 lg:space-y-0">
+    <div className="min-w-0 space-y-4">
+      <div className="hidden lg:block">
+        <SirketKarsilama
+          sirketAdi={baglam.ad ?? null}
+          ilanSayisi={ilanlar.length}
+          yeniBasvuru={yeniToplam}
+          kartAcik={kartAcik}
+          toplamBasvuru={basvurular.length}
+          onNavigate={onNavigate}
+        />
+      </div>
+    <div className="space-y-4 lg:hidden">
       {/*
         BAŞLIK "İLANLARIM", ŞİRKET ADI İKİNCİL KİMLİKTE (26 Eylül 2026)
 
@@ -940,6 +963,7 @@ export const SirketIlanlarSekmesi: React.FC<{
           )}
         </div>
       </div>
+    </div>
 
       <GenelBakis
         onBekleyenAdaylar={onBekleyenAdaylar}
@@ -961,6 +985,19 @@ export const SirketIlanlarSekmesi: React.FC<{
           />
         }
       />
+    </div>
+    <aside aria-label="Şirket panosu" className="hidden min-w-0 lg:flex lg:flex-col lg:gap-3">
+      <SirketYapilacaklar
+        ilanlar={ilanlar}
+        basvurular={kartAcik ? (basvurular as { ilanId: string | null; durum: string }[]) : null}
+        eksikler={profilEksikleri(profil)}
+        dogrulandi={baglam.dogrulandi}
+        simdi={simdi}
+        onNavigate={onNavigate}
+      />
+      <IlanTakvimi ilanlar={ilanlar} simdi={simdi} onNavigate={onNavigate} onSonBasvuruUzat={onSonBasvuruUzat} />
+      <SirketYanSutun basvurular={basvurular as AdayOzeti[]} ilanlar={ilanlar} kartAcik={kartAcik} onNavigate={onNavigate} />
+    </aside>
     </div>
   );
 };
@@ -1032,7 +1069,20 @@ const Basvuranlar: React.FC<{
     yazıyor — öteki kademede sayı bilinmiyor, "0 başvuru" da bilgi değil.
   */
   const baslik = (
-    <div>
+    <SirketSayfaBasligi
+      ikon={Users}
+      eylemler={
+        <button
+          type="button"
+          onClick={() => onNavigate('/sirket/ilan/yeni')}
+          className={`${BIRINCIL_DUGME} px-4`}
+          style={birincilStil}
+        >
+          <Plus className="h-5 w-5" aria-hidden />
+          İlan oluştur
+        </button>
+      }
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl" style={{ color: SIRKET_METIN }}>
           Başvuranlar
@@ -1049,7 +1099,7 @@ const Basvuranlar: React.FC<{
       <p className="mt-1 text-sm" style={{ color: SIRKET_METIN_IKINCIL }}>
         İlanlarına gelen başvurular
       </p>
-    </div>
+    </SirketSayfaBasligi>
   );
 
   /*

@@ -153,7 +153,8 @@ test('rozet sayı bilinmiyorsa çizilmiyor; 0 uydurulmuyor', () => {
     2026); başka sayfada solda başka tek aksiyon duruyor.
   */
   assert.match(header, /\{!genisEkran && solAksiyon === 'mesaj' && onNavigate && \(\s*<MesajKutusuDugmesi onNavigate=\{onNavigate\} \/>/);
-  assert.match(header, /\{genisEkran && mesajDugmesiCizilsin && onNavigate && \(\s*<MesajKutusuDugmesi onNavigate=\{onNavigate\} yazili=\{userRole === 'student'\} \/>/);
+  /* 30 Aralık 2026: geniş ekranda yazılı ikon işverende de (öğrenci üst çubuğuyla aynı dil). */
+  assert.match(header, /\{genisEkran && mesajDugmesiCizilsin && onNavigate && \(\s*<MesajKutusuDugmesi onNavigate=\{onNavigate\} yazili=\{userRole === 'student' \|\| userRole === 'company'\} \/>/);
   assert.equal((header.match(/<MesajKutusuDugmesi /g) ?? []).length, 2);
   /* Gerçek bağlantı: orta tuş ve yeni sekme. */
   assert.match(dugme, /href="\/mesajlar"/);

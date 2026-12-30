@@ -1,7 +1,7 @@
 import React from 'react';
 import type { DegerlendirmeOlcutu } from '../lib/sirket-veri';
 import { SIRALAMALAR, secenekler, sirala, suzgeceUyar } from '../lib/basvuran-suzgecleri.mjs';
-import { Check, CheckSquare, Copy, Download, Search, Share2, SlidersHorizontal, Users, X } from 'lucide-react';
+import { Archive, Check, CheckSquare, Copy, Download, Eye, Inbox, Search, Share2, SlidersHorizontal, Undo2, Users, X, XCircle } from 'lucide-react';
 import { adaylarCsv, csvDosyaAdi } from '../lib/aday-csv.mjs';
 import { AdayKarti } from './AdayKarti';
 import {
@@ -32,6 +32,16 @@ import { durumSuzgeciSecenekleri, durumSuzgecineUyar } from './basvuru-durumu';
 import { AdayHataSiniri } from './HataSiniri';
 import { adrestekiAday } from '../lib/aday-derin-baglanti.mjs';
 import { adayAdresiniYaz, adayEkraniniKapat, useAdayAdresi } from './useAdayAdresi';
+
+/* Durum kartlarının rengi ve ikonu (öğrenci kategori kartlarının paleti). Anahtar: sade durum grubu. */
+const DURUM_KARTI: Record<string, { ikon: React.ComponentType<{ className?: string }>; kutu: string; renk: string }> = {
+  '': { ikon: Users, kutu: 'border-blue-200 bg-blue-50 hover:border-blue-300', renk: 'text-blue-700' },
+  submitted: { ikon: Inbox, kutu: 'border-amber-200 bg-amber-50 hover:border-amber-300', renk: 'text-amber-700' },
+  under_review: { ikon: Eye, kutu: 'border-violet-200 bg-violet-50 hover:border-violet-300', renk: 'text-violet-700' },
+  rejected: { ikon: XCircle, kutu: 'border-rose-200 bg-rose-50 hover:border-rose-300', renk: 'text-rose-700' },
+  withdrawn: { ikon: Undo2, kutu: 'border-slate-200 bg-slate-50 hover:border-slate-300', renk: 'text-slate-700' },
+  eski: { ikon: Archive, kutu: 'border-cyan-200 bg-cyan-50 hover:border-cyan-300', renk: 'text-cyan-700' },
+};
 
 /**
  * Başvuran ızgarası.
@@ -674,6 +684,46 @@ export const AdayIzgarasi: React.FC<{
         )}
       </div>
 
+      {/*
+        DURUM KARTLARI — GENİŞ EKRAN (30 Aralık 2026, kullanıcı isteği: şirket
+        arayüzü öğrenci tarafından esinlensin). Öğrenci ana sayfasındaki
+        renkli sayılı kategori kartlarının dili: her durumun gerçek sayısı
+        (`durumSecenekleri`, süzgeçteki aynı sayılar) ve tek dokunuşla o
+        duruma süzme. Filtreler'deki Durum seçicisiyle aynı durumu yönetiyor.
+        Telefonda çizilmiyor; orada Filtreler alanı olduğu gibi.
+      */}
+      {kartlar.length > 0 && (
+        <div role="group" aria-label="Duruma göre süz" className={`hidden gap-3 lg:grid ${durumSecenekleri.length > 5 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
+          {durumSecenekleri.map((s: { deger: string; etiket: string; sayi: number }) => {
+            const g = DURUM_KARTI[s.deger] ?? DURUM_KARTI.eski;
+            const secili = durumSuzgeci === s.deger;
+            const Ikon = g.ikon;
+            return (
+              <button
+                key={s.deger || 'tum'}
+                type="button"
+                aria-pressed={secili}
+                onClick={() => setDurumSuzgeci(s.deger)}
+                className={`group flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 py-2.5 text-left shadow-sm transition hover:shadow-md ${g.kutu} ${
+                  secili ? 'ring-2 ring-blue-600 ring-offset-1' : ''
+                } ${SIRKET_ODAK}`}
+              >
+                <span className={`grid h-[42px] w-[42px] shrink-0 place-items-center rounded-lg bg-white ${g.renk}`}>
+                  <Ikon className="h-6 w-6" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-bold leading-snug text-slate-900">
+                    {s.deger === '' ? 'Tümü' : s.etiket}
+                  </span>
+                  <span className="flex items-baseline gap-1 whitespace-nowrap text-[11px] text-slate-600">
+                    <span className={`text-lg font-extrabold leading-6 tabular-nums ${g.renk}`}>{s.sayi}</span> başvuru
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {filtrelerAcik && (
         <div
           id="basvuru-filtreleri"
