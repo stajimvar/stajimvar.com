@@ -30,8 +30,8 @@ export const ILAN_KAYNAGI = {
   /** Şirketin StajımVar'da açtığı ilan. */
   ic: {
     etiket: 'StajımVar ilanı',
-    basvuruEylemi: 'StajımVar ile başvur',
-    aciklama: 'Başvuru StajımVar üzerinde tamamlanıyor; şirket panelinden görüyor.',
+    basvuruEylemi: 'İlanı incele',
+    aciklama: 'İlanı şirket gönderdi. StajımVar üzerinden başvuru alınmıyor.',
   },
 } as const;
 
@@ -41,8 +41,8 @@ export const ILAN_KAYNAGI = {
  */
 export const ILAN_KAYNAGI_KISA =
   'İlanların bir kısmını şirketlerin kendi resmî kariyer kaynaklarından derliyoruz; ' +
-  'orada başvuru şirketin kendi sayfasında tamamlanıyor. StajımVar işverenleri ise ' +
-  'ilanını doğrudan burada yayımlıyor ve başvuruyu StajımVar üzerinden alıyor.';
+  'orada başvuru şirketin kendi sayfasında tamamlanıyor. Bir kısmını ise ' +
+  'şirketler bize gönderiyor. StajımVar üzerinden başvuru alınmıyor.';
 
 /**
  * Aynı bilginin kart içinde kullanılan iki parçalı hâli. Kalın yazılacak
@@ -52,6 +52,5 @@ export const ILAN_KAYNAGI_PARCALI = {
   once: 'Farklı kariyer sayfalarını tek tek gezme. İlanların bir kısmını aracı sitelerden değil, ',
   vurgu: 'şirketlerin kendi kariyer sayfalarından',
   sonra:
-    ' derliyoruz. StajımVar işverenleri ise ilanını doğrudan burada yayımlıyor; o ilanlarda ' +
-    'başvuru siteden çıkmadan tamamlanıyor.',
+    ' derliyoruz, bir kısmını şirketler bize gönderiyor. Başvuru her zaman şirkete yapılıyor.',
 } as const;

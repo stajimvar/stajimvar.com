@@ -143,7 +143,7 @@ export const ANASAYFA_LISTE_ADIMI = 18;
 export const ANASAYFA_TANITIM = {
   baslik: 'StajımVar nasıl çalışır?',
   paragraflar: [
-    "StajımVar, Türkiye'deki üniversite öğrencileri ve yeni mezunlar için staj ilanlarını tek yerde toplayan ücretsiz bir platform. İlanların çoğunu şirketlerin kendi kariyer sayfalarından buluyoruz; her ilanın altında asıl kaynağın bağlantısı duruyor, böylece başvuruyu doğrudan şirkete yapıyorsun. Bazı şirketler ilanlarını doğrudan StajımVar'da açıyor; bu ilanlara buradan başvurabiliyorsun.",
+    "StajımVar, Türkiye'deki üniversite öğrencileri ve yeni mezunlar için staj ilanlarını tek yerde toplayan ücretsiz bir platform. İlanların çoğunu şirketlerin kendi kariyer sayfalarından buluyoruz; her ilanın altında asıl kaynağın bağlantısı duruyor, böylece başvuruyu doğrudan şirkete yapıyorsun. Bazı şirketler ilanını bize gönderiyor; o ilanlarda da başvuru şirkete yapılıyor, biz başvuru almıyoruz.",
     'Son başvuru tarihi geçen ilanları listelerden çıkarıyoruz. Bir ilanda yanlışlık görürsen ilan sayfasından bize bildirebilirsin.',
     "Staj aramak ilan bulmaktan ibaret değil. Bu yüzden zorunlu staj formundan staj sigortasına, CV'den mülakata kadar öğrencilerin en çok takıldığı konuları rehber yazılarımızda adım adım anlatıyoruz. İlk kez başvuracaksan şuradan başla:",
   ],
@@ -156,7 +156,7 @@ export const ANASAYFA_TANITIM = {
     ['/rehber', 'Tüm rehberler'],
   ],
   isveren: {
-    metin: 'Stajyer aramak isteyen şirketler ilanını ücretsiz açabilir; ayrıntılar',
+    metin: 'Stajyer aramak isteyen şirketler ilanını bize ücretsiz gönderebilir; ayrıntılar',
     yol: '/stajyer-nasil-alinir',
     baglanti: 'işveren rehberinde',
   },

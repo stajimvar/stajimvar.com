@@ -16,7 +16,7 @@ import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
 import { ListingLogo } from './ListingLogo';
 import { TakvimeEkle } from './TakvimeEkle';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
-import { DIS_BASVURU_UYELIK_ISTER } from '../lib/acik-site.mjs';
+import { DIS_BASVURU_UYELIK_ISTER, UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import { basvuruKapanisNedeni, ETIKET_ILAN_KAPALI, ETIKET_SURE_DOLDU } from '../lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from '../lib/kontrol-nabzi.mjs';
 import { ilanHedefi } from '../lib/ilan-hedefi.mjs';
@@ -326,6 +326,8 @@ export const ListingPage: React.FC<ListingPageProps> = ({
   };
   /* Dış bağlantıda üyelik istenmiyor (lib/acik-site). */
   const girisGerekli = DIS_BASVURU_UYELIK_ISTER && misafir;
+  /* "Başvurdum" işareti hesaba yazılıyor; üye girişi kapalıyken çizilmiyor. */
+  const isaretGizli = !UYE_GIRISI_ACIK && yol.anaEylem !== 'platform-ici';
   const disKapi = () => {
     if (!listing || !yol.resmiAdres || !onGirisGerekli) return;
     onGirisGerekli({
@@ -964,7 +966,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                 <BasvurdunDurumu onBasvurulariAc={onBasvurulariAc} />
               ) : kapanis ? (
                 <BasvuruKapaliDurumu neden={kapanis} />
-              ) : (
+              ) : isaretGizli ? null : (
               <button
                 type="button"
                 onClick={() => (yol.anaEylem === 'platform-ici' ? onApply(listing) : onTrack(listing))}
@@ -1135,7 +1137,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
         Buradaki dış bağlantı da doğrudan resmî adrese gidiyor; kartla ve
         detay sayfasındaki masaüstü düğmesiyle aynı davranış.
       */}
-      {listing && (yol.resmiAdres || yol.anaEylem !== 'resmi-site') && (
+      {listing && (yol.resmiAdres || (yol.anaEylem !== 'resmi-site' && !isaretGizli)) && (
         <div
           className={`lg:hidden fixed inset-x-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur px-3 pt-3 shadow-[0_-8px_24px_rgba(15,23,42,0.10)] ${
             /* Site kabuğunda alt gezinmenin üstünde; güvenli alanı gezinme karşılıyor. */
@@ -1171,7 +1173,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({
                 {girisGerekli && onGirisGerekli ? 'Başvurmak için ücretsiz üye ol' : hedef.etiket}
                 <ExternalLink className="h-4 w-4 shrink-0" />
               </DisBaglanti>
-              {yol.takipEtiketi && (
+              {yol.takipEtiketi && !isaretGizli && (
                 <button
                   type="button"
                   onClick={() => onTrack(listing)}

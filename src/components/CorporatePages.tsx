@@ -399,84 +399,17 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
 
         <S baslik="Şu an ne yapabiliyoruz, ne yapamıyoruz">
           <p>
-            <strong>Yapabiliyoruz:</strong> ilan arama ve filtreleme, bölüme göre staj
-            rehberleri, hesaplama araçları, öğrenci profili ve profilden yazdırılabilir
-            özgeçmiş üretme. Şirketlerin StajımVar&apos;da açtığı ilanlara{' '}
-            <strong>başvuru siteden çıkmadan</strong> tamamlanıyor: başvuru şirketin
-            işveren paneline düşüyor, şirket durumunu oradan güncelliyor ve öğrenci
-            sonucu kendi başvuru sayfasında görüyor. Şirket görüşmeye davet
-            edebiliyor, öğrenci daveti yanıtlıyor, şirket teklif gönderiyor ve
-            öğrenci teklifi kabul ya da reddediyor. Teklif kabul edildiğinde iki
-            tarafın iletişim bilgileri karşılıklı açılıyor — o ana kadar açılmıyor.
+            <strong>Yapabiliyoruz:</strong> ilan ve burs arama, bölüme göre staj rehberleri ve
+            hesaplama araçları. Hepsi üyeliksiz ve ücretsiz.
           </p>
           <p>
-            <strong>Üç ilan modelimiz var ve üçü farklı işliyor.</strong>
-          </p>
-          <ul className="list-disc space-y-1.5 pl-5">
-            <li>
-              <strong>Şirketin kendi sayfasında başvuru.</strong> İlanı şirketin kariyer
-              sayfasında ya da başvuru sisteminde bulduysak başvuruyu biz almıyoruz: sizi
-              ilanın resmî kaynağına gönderiyoruz ve süreç tamamen orada yürüyor. Bizde
-              hiçbir başvuru kaydı oluşmuyor.
-            </li>
-            <li>
-              <strong>E-postayla başvuru.</strong> Bazı ilanlarda şirket başvuruyu
-              e-postayla alıyor. O ilanlarda başvurunuzu StajımVar üzerinden
-              hazırlıyorsunuz ve biz şirketin ilanda yazdığı adrese <em>gerçekten</em>{' '}
-              gönderiyoruz; özgeçmişiniz eke bağlanıyor. Gönderim kuyruğa alınıyor ve
-              başarısız olursa yeniden deniyoruz, yani &quot;gönderildi&quot; yazısı ancak
-              kalıcı olarak kaydedildiğinde çıkıyor. Şirketin cevabı kendi e-posta
-              adresine geliyor; o yazışmayı biz görmüyoruz.
-            </li>
-            <li>
-              <strong>StajımVar içinde başvuru.</strong> Şirket ilanı doğrudan burada
-              açtıysa başvuru ve sonrasındaki aday süreci sitede yürüyor.
-            </li>
-          </ul>
-          <p>
-            <strong>&quot;Başvurdum&quot; işareti şirkete gitmiyor.</strong> Bir ilanı
-            kendiniz için &quot;başvurdum&quot; diye işaretlediğinizde bu yalnızca sizin
-            takip listenize giriyor: şirkete hiçbir bildirim, başvuru ya da veri
-            gönderilmiyor. Şirketin kendi sayfasına yaptığınız başvurunun sonucunu da
-            göremiyoruz — o kayıt sizin not defteriniz.
+            <strong>Yapmıyoruz:</strong> başvuru ve özgeçmiş almıyoruz. İlanların çoğunu şirketlerin
+            kendi kariyer sayfalarından derliyor, sizi oraya gönderiyoruz. Bazı ilanları ise şirketler
+            bize gönderiyor. Başvurunuz her iki durumda da doğrudan şirkete gidiyor; sonucunu biz göremiyoruz.
           </p>
           <p>
-            <strong>Bildirimler uygulama içinde.</strong> Başvurunuzda bir şey
-            değiştiğinde site içindeki bildirim merkezinde görüyorsunuz.{' '}
-            <strong>SMS ya da telefon bildirimi hiç göndermiyoruz</strong> ve telefon
-            numaranızı bildirim için kullanmıyoruz.
-          </p>
-          <p>
-            <strong>Tek istisna: kayıtlı arama özeti.</strong> Bir aramayı kaydedip
-            e-posta özetini kendiniz açarsanız, o aramaya uyan yeni ilanlar için{' '}
-            <strong>Türkiye saatiyle günde en fazla bir</strong> özet e-postası
-            gönderiyoruz. Aynı gün ikinci bir e-posta gitmiyor ve aynı ilan iki kez
-            özete girmiyor. Özet kapalı gelir; açmadığınız sürece hiçbir e-posta
-            gitmez ve her e-postadaki bağlantıyla tek tıkla kapatabilirsiniz.
-          </p>
-          <p>
-            <strong>Özgeçmiş dosyası:</strong> profilinize PDF yükleyebiliyorsunuz.
-            StajımVar üzerinden bir başvuru gönderdiğinizde o anki dosyanın bir
-            kopyası başvuruya bağlanıyor — sonradan profilinizdeki dosyayı
-            değiştirseniz bile şirketin gördüğü belge değişmiyor.
-          </p>
-          <p>
-            <strong>Şirketler kendi ilanlarını giriyor ve her ilan yayına çıkmadan önce
-            otomatik olarak kontrol ediliyor.</strong> Şirket önce kendi sayfasını
-            sahipleniyor; sonra ilanı yazıp yayına gönderiyor. Sorunsuz ilan hemen yayına
-            çıkıyor. Eksik ya da hatalı bilgi varsa ilan yayına çıkmıyor ve şirkete neyi
-            düzelteceği yazılıyor. Adaydan ücret, teminat ya da kişisel bilgi istendiği
-            izlenimi veren ya da başvuruyu mesajlaşma uygulamasına yönlendiren ilan
-            ekibimizin incelemesine gidiyor ve karar verilene kadar öğrenci listesinde
-            görünmüyor; doğrulanmamış şirketin ilanı da bu incelemeden geçiyor.{' '}
-            <strong>Şirketin doğrulanmış olması kontrolü atlatmıyor:</strong> kurumsal
-            e-posta alan adının şirket sitesiyle eşleşmesi o kişinin orada çalıştığına dair
-            bir sinyal, ilanın içeriği hakkında bir kanıt değil. Yayındaki bir ilan
-            değiştirilirse değişiklik de aynı kontrolden geçiyor; geçmezse ilanın önceki
-            hâli yayında kalıyor. Ekibimiz gerektiğinde yayındaki bir ilanı yayından
-            kaldırabiliyor. Reddedilen ya da kaldırılan ilanda nedeni şirketin paneline
-            yazıyoruz, şirket düzeltip yeniden gönderebiliyor. Kararı şirket panelinden
-            görüyor; bu karar için ayrıca e-posta göndermiyoruz.
+            <strong>Üyelik yenileniyor.</strong> Daha önce açılmış hesaplar ve başvurular duruyor.
+            Bilgilerinizi almak ya da hesabınızı sildirmek için iletisim@stajimvar.com adresine yazabilirsiniz.
           </p>
         </S>
 

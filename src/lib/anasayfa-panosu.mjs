@@ -1,3 +1,5 @@
+import { UYE_GIRISI_ACIK } from './acik-site.mjs';
+
 /**
  * ANA SAYFA DÖNÜŞÜMLÜ PANO (19 Aralık 2026, kullanıcı isteği)
  *
@@ -15,13 +17,18 @@
  *
  * Dosyalar: public/anasayfa-gorselleri/pano-<dosya>-{1000,2000}.{avif,webp}
  */
-export const ANASAYFA_PANOSU = [
+const TUM_PANO = [
   { id: 'staj-ilanlari', tema: 'koyu', href: '/staj-ilanlari', telBaslik: 'Senin için seçilen staj ilanları', telDugme: 'İlanları gör', alt: 'Senin için seçilen güncel staj fırsatları. Staj İlanlarını Gör' },
   { id: 'kulupler', tema: 'acik', href: '/topluluklar', telBaslik: 'Alanına uygun kulüpte yerini al', telDugme: 'Kulüpleri gör', alt: 'Sektörüne uygun toplulukta yerini al! Kulüpleri Keşfet' },
   { id: 'rehber', tema: 'koyu', href: '/rehber', telBaslik: 'Kariyer yolunda sana rehberlik eder', telDugme: 'Rehberleri gör', alt: 'Kariyer yolculuğunda sana rehberlik eder. Rehber İçeriklerini İncele' },
   { id: 'firsatlar', tema: 'acik', href: '/firsatlar', telBaslik: 'Sana uygun fırsatları keşfet', telDugme: 'Fırsatları gör', alt: 'Sana uygun fırsatları keşfet! Fırsatları Keşfet' },
   { id: 'topluluk', tema: 'koyu', href: '/agim', telBaslik: 'Sektörle tanış, ağını genişlet', telDugme: 'Topluluğa git', alt: 'Henüz öğrenci iken sektörle tanış, ağını genişlet. Topluluğu Keşfet' },
 ];
+
+/* Kulüp ve topluluk üyelik istiyor: üye girişi kapalıyken iki afiş yok; kalanlar koyu/açık sırasında. */
+export const ANASAYFA_PANOSU = UYE_GIRISI_ACIK
+  ? TUM_PANO
+  : ['staj-ilanlari', 'firsatlar', 'rehber'].map((id) => TUM_PANO.find((b) => b.id === id));
 
 /** Koyu ve açık sırayla dönüyor mu (art arda aynı tema yok). */
 export function temalarDonusumlu(liste = ANASAYFA_PANOSU) {

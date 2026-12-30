@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import React, { useRef, useState, useEffect } from 'react';
 import {
   Sparkles,
@@ -1203,7 +1204,7 @@ export const Header: React.FC<HeaderProps> = ({
                   adres bugün için bağlantılar sayfası. Akış ayrı bir iş,
                   gelince aynı sekmenin altına girecek.
                 */}
-                <a
+                {UYE_GIRISI_ACIK && <a
                   id="nav-tab-network"
                   href="/baglantilar"
                   aria-current={agimdaMi ? 'page' : undefined}
@@ -1212,7 +1213,7 @@ export const Header: React.FC<HeaderProps> = ({
                 >
                   <Users className={masaustuSekmeIkonu(agimdaMi)} />
                   <span>Topluluk</span>
-                </a>
+                </a>}
 
                 {/*
                   Rehber sekmesi. Boşalan yere içerik geldi: staj sürecinin
@@ -2049,7 +2050,8 @@ export const Header: React.FC<HeaderProps> = ({
           <span className={altMenuYazisi(masaustuIlanlardaMi)}>İlanlar</span>
         </a>
 
-        <a
+        {/* Topluluk üyelikle açılıyor; üye girişi kapalıyken menüde yok (lib/acik-site). */}
+        {UYE_GIRISI_ACIK && <a
           href="/baglantilar"
           aria-label="Topluluk"
           aria-current={agimdaMi ? 'page' : undefined}
@@ -2060,7 +2062,7 @@ export const Header: React.FC<HeaderProps> = ({
             <Users className="h-5 w-5" />
           </span>
           <span className={altMenuYazisi(agimdaMi)}>Topluluk</span>
-        </a>
+        </a>}
 
         {/*
           4. Rehber — giriş şartı yok, herkese açık.

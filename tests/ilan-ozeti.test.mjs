@@ -39,7 +39,7 @@ test('varsayılan çalışma şekli ve olmayan bilgi yazılmıyor', () => {
   assert.doesNotMatch(m, /Çalışma şekli/, 'varsayılan On-site kaynağın söylediği değil');
   assert.doesNotMatch(m, /Konum:/);
   assert.match(m, /İlanda son başvuru tarihi yazmıyor\./);
-  assert.match(m, /Başvuru StajımVar üzerinden alınıyor\./);
+  assert.match(m, /StajımVar üzerinden başvuru alınmıyor\./);
 });
 
 test('ilk HTML aynı özeti ayrı bölümde ve notuyla veriyor; JSON-LD açıklaması değişmiyor', () => {

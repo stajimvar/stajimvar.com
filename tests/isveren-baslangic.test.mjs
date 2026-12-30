@@ -234,7 +234,9 @@ test('işveren sayfası ve SSS bugünkü akışı anlatıyor: görüşme/teklif 
     assert.doesNotMatch(kod, /teklifinizi öğrenci kabul|görüşmeye davet ediyor|Görüşmeye davet ' \+/);
   }
   assert.match(inis, /paylaşmayı onayladığı telefon ve e-postayla/);
-  assert.match(sss, /salt okunur üyeler göremez/);
+  /* Üyeliksiz model: SSS panelden değil e-postadan söz ediyor. */
+  assert.match(sss, /StajımVar başvuru ya da özgeçmiş almıyor/);
+  assert.doesNotMatch(sss, /panel/);
 });
 
 test('panel sekme başlığı sayfanın adını söylüyor; "başvurmamış öğrenci listesi yok" iddiası kalktı', () => {

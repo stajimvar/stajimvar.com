@@ -89,7 +89,7 @@ export const IsverenLanding: React.FC<{
       sayfaMetaAyarla({
         baslik: 'İşverenler için | StajımVar',
         aciklama:
-          'Staj ilanınızı oluşturun, şirket profilinizi güçlendirin ve doğru öğrencilere ulaşın. İlan vermek ücretsiz.',
+          'Staj ilanınızı e-postayla gönderin, ücretsiz yayınlayalım. Hesap açmanız gerekmiyor; adaylar size doğrudan ulaşır.',
         yol: '/isveren',
       }),
     []
@@ -124,6 +124,16 @@ export const IsverenLanding: React.FC<{
             <li>İlanda kullanılacak görsel ya da şirket logosu</li>
             <li>Başvuruların geleceği kurumsal e-posta adresi (ilanda herkese açık görünür)</li>
           </ul>
+        </Bolum>
+        <Bolum baslik="Sık sorulanlar" aciklama="">
+          <dl className="space-y-4">
+            {ISVEREN_SSS.map(({ soru, cevap }) => (
+              <div key={soru}>
+                <dt className="font-bold text-gray-900">{soru}</dt>
+                <dd className="mt-1 max-w-2xl text-sm leading-relaxed text-gray-700">{cevap}</dd>
+              </div>
+            ))}
+          </dl>
         </Bolum>
       </main>
     );

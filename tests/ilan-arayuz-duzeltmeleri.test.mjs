@@ -272,5 +272,5 @@ test('sabit çubuktaki dış başvuru da misafirde kayda gidiyor (9 Kasım 2026)
 });
 
 test('adresi de olmayan ilanda çubuk BOŞ bir kabuk olarak çizilmiyor', () => {
-  assert.match(detay, /\{listing && \(yol\.resmiAdres \|\| yol\.anaEylem !== 'resmi-site'\) && \(/);
+  assert.match(detay, /\{listing && \(yol\.resmiAdres \|\| \(yol\.anaEylem !== 'resmi-site' && !isaretGizli\)\) && \(/);
 });
