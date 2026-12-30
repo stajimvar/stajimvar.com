@@ -28,7 +28,7 @@ const TUM_PANO = [
 /* Kulüp ve topluluk üyelik istiyor: üye girişi kapalıyken iki afiş yok; kalanlar koyu/açık sırasında. */
 export const ANASAYFA_PANOSU = UYE_GIRISI_ACIK
   ? TUM_PANO
-  : ['staj-ilanlari', 'firsatlar', 'rehber'].map((id) => TUM_PANO.find((b) => b.id === id));
+  : ['staj-ilanlari', 'firsatlar', 'rehber'].flatMap((id) => TUM_PANO.filter((b) => b.id === id));
 
 /** Koyu ve açık sırayla dönüyor mu (art arda aynı tema yok). */
 export function temalarDonusumlu(liste = ANASAYFA_PANOSU) {
