@@ -2,7 +2,7 @@ import React from 'react';
 import { MetinBolumu } from './kurumsal/KurumsalKabuk';
 import { IlanBildirFormu, type BildirimOnDolgusu } from './IlanBildirFormu';
 import {
-  BellRing,
+  Bookmark,
   Building2,
   FileText,
   Search,
@@ -192,8 +192,8 @@ const YAPTIKLARIMIZ = [
   },
   {
     ikon: Building2,
-    baslik: 'Şirketin kendi ilanını almasını sağlıyoruz',
-    govde: 'İlanını doğrudan burada açan şirkette başvuru siteden çıkmıyor ve şirket başvuruyu kendi panelinden görüyor.',
+    baslik: 'Şirketin gönderdiği ilanı yayınlıyoruz',
+    govde: 'Şirket ilanını e-postayla gönderiyor, kontrol edip ücretsiz yayınlıyoruz. Başvuru doğrudan şirkete gidiyor.',
   },
   {
     ikon: FileText,
@@ -201,17 +201,17 @@ const YAPTIKLARIMIZ = [
     govde: `${REHBER_SAYILARI.ogrenci} öğrenci rehberi ve ${BOLUMLER.length} bölüm sayfası: belge, sigorta, defter, mülakat ve burs süreçleri.`,
   },
   {
-    ikon: BellRing,
-    baslik: 'Başvurunun durumunu takip ettiriyoruz',
-    govde: 'Site içi bildirim merkezinde başvurunuzda ne değiştiğini görüyorsunuz.',
+    ikon: Bookmark,
+    baslik: 'İlan kaydetmek için üyelik istemiyoruz',
+    govde: 'Kaydettiğiniz ilanlar yalnız kendi tarayıcınızda duruyor, bize gelmiyor.',
   },
 ] as const;
 
 const YAPMADIKLARIMIZ = [
   {
     ikon: XCircle,
-    baslik: 'Başvuruyu üzerimizden geçmeye zorlamıyoruz',
-    govde: 'Derlediğimiz ilanlarda başvuru adresi şirketin kendi sayfası; araya girmiyoruz.',
+    baslik: 'Başvuru ve özgeçmiş almıyoruz',
+    govde: 'Başvuru her ilanda doğrudan şirkete yapılıyor; araya girmiyoruz.',
   },
   {
     ikon: UserRoundX,
@@ -271,8 +271,8 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
             StajımVar bu iki sorunu çözmek için var. İlanların bir kısmını{' '}
             <strong>şirketlerin kendi işe alım sistemlerinden</strong> alıyoruz; o ilanlarda
             başvuru bağlantısı şirketin kendi sayfasını gösteriyor, araya girmiyoruz.
-            İlanını doğrudan StajımVar&apos;da açan şirketlerde ise başvuru siteden
-            çıkmadan tamamlanıyor ve şirket başvuruyu kendi panelinden görüyor.
+            Bazı şirketler ise ilanını bize gönderiyor; o ilanlarda da şirkete ilanda
+            yazan adresten doğrudan ulaşıyorsunuz.
           </p>
         </S>
 
@@ -510,7 +510,7 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
         <S baslik="Kısaca biz">
           <p>
             StajımVar, öğrencilerin açık staj ilanlarını tek yerde bulduğu ücretsiz bir
-            platform. Öğrenciler siteye kendileri kaydoluyor; okullardan{' '}
+            platform. Siteyi kullanmak için üyelik gerekmiyor; okullardan{' '}
             <strong>öğrenci listesi ya da öğrenci verisi istemiyoruz ve almıyoruz</strong>.
           </p>
           <p>
@@ -531,11 +531,6 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
             sayfasında kariyer merkezinizin resmî adresi ve staj yönergenize giden
             bağlantı. Amacı öğrenciyi sizin sayfanıza yönlendirmek; formlarınızın ya da
             belgelerinizin kopyasını barındırmıyoruz.
-          </p>
-          <p>
-            <strong>Kampüsüm:</strong> okulunu profiline yazan öğrencinin kendi panelinde,
-            okulunuzun web sitesinde herkese açık yayımlanan duyuru başlıkları ve yemek
-            menüsü gösterilebiliyor. Her satır okulunuzun kendi sayfasına bağlantı veriyor.
           </p>
           <p>
             <strong>Staj rehberi:</strong> 19 üniversite için{' '}
@@ -582,6 +577,10 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
 
         <S baslik="Öğrenci verisi: sık sorulanlar">
           <p>
+            <strong>Şu an öğrenci bilgisi topluyor musunuz?</strong> Hayır. Üyelik, başvuru ve
+            özgeçmiş alımı kapalı. Aşağıdaki yanıtlar daha önce açılmış hesaplardaki veriler için.
+          </p>
+          <p>
             <strong>Veriler nerede saklanıyor?</strong> Hesap, profil, başvuru ve özgeçmiş
             dosyaları Supabase altyapısında, Almanya&apos;daki (Frankfurt, Avrupa Birliği)
             sunucularda tutuluyor. Site Cloudflare üzerinden yayınlanıyor; bildirim
@@ -599,9 +598,9 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
             satılmıyor ve pazarlama amacıyla kimseyle paylaşılmıyor.
           </p>
           <p>
-            <strong>Öğrenci verisini nasıl silebilir?</strong> Profil ayarlarındaki
-            &quot;Hesabını sil&quot; adımıyla hesabı ve ona bağlı verileri kendisi kalıcı
-            olarak siliyor; bize yazması gerekmiyor.
+            <strong>Öğrenci verisini nasıl silebilir?</strong> Hesabındaki e-posta
+            adresinden iletisim@stajimvar.com adresine yazıyor; hesabı ve ona bağlı verileri
+            kalıcı olarak siliyoruz.
           </p>
           <p>
             <strong>Nasıl denetleniyor?</strong> Sitedeki her değişiklik yayına çıkmadan
@@ -727,7 +726,8 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
 
         <S baslik="Hesap kullanımı">
           <p>
-            Hesap açarken doğru bilgi vermeniz gerekir. Hesabınızın güvenliğinden siz
+            Yeni üyelik şu an kapalı. Daha önce açılmış hesaplar için: verdiğiniz bilgilerin
+            doğru olması gerekir. Hesabınızın güvenliğinden siz
             sorumlusunuz. Başkasının kimliğiyle hesap açmak, otomatik araçlarla toplu
             hesap oluşturmak veya siteyi olağan dışı yükle meşgul etmek yasaktır.
           </p>
@@ -769,12 +769,10 @@ export const CorporateContent: React.FC<{ slug: CorporateSlug }> = ({ slug }) =>
           <p>
             İlanların bir kısmı şirketlerin kendi resmî işe alım sistemlerinden
             otomatik olarak alınır; orada başvuru şirketin kendi sayfasında
-            tamamlanır. Şirketler ayrıca kendi ilanlarını girebilir: önce şirket
-            sayfasını sahiplenir, sonra ilanı yayına gönderir. Gönderilen ilan otomatik
-            olarak kontrol edilir: sorunsuzsa hemen yayına çıkar, eksik bilgi varsa
-            düzeltilmesi için şirkete döner, şüpheli bulunan ilan ekibimizin incelemesine
-            gider. Ekibimiz gerektiğinde yayındaki bir ilanı yayından kaldırabilir. O
-            ilanlarda başvuru StajımVar üzerinde tamamlanır. Aşağıdaki kurallar her iki
+            tamamlanır. Şirketler ayrıca ilanlarını iletisim@stajimvar.com
+            adresine gönderebilir. Gönderilen ilanı ekibimiz kontrol edip yayınlar; eksik
+            bilgi varsa şirkete sorar. Ekibimiz gerektiğinde yayındaki bir ilanı yayından kaldırabilir. O
+            ilanlarda başvuru doğrudan şirkete, ilanda yazan e-posta adresine yapılır. Aşağıdaki kurallar her iki
             yol için de geçerlidir.
           </p>
         </S>

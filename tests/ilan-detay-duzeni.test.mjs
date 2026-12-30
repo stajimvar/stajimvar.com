@@ -60,7 +60,9 @@ test('mavi açıklama kutusu yol.ozet basıyor ve yalnız platform içi, açık 
 
 test('dış ve adressiz ilanda sarı uyarı aynen duruyor, mavi kutu yok', () => {
   const sari = arasi(sayfa, SARI_UYARI_KAPISI, '</aside>');
-  assert.match(sari, /\{yol\.ozet\} StajımVar kaydı yalnızca senin takip listen içindir —/);
+  /* Takip listesi cümlesi yalnız üye girişi açıkken (lib/acik-site). */
+  assert.match(sari, /\{yol\.ozet\}\s+\{UYE_GIRISI_ACIK && \(/);
+  assert.match(sari, /StajımVar kaydı yalnızca senin takip listen içindir —/);
   assert.match(sari, /<strong>resmî sayfadan başvurmayı unutma<\/strong>/);
   assert.match(sari, /bg-amber-50/);
   assert.ok(!/bg-blue-50/.test(sari), 'sarı uyarı dalında mavi kutu çizilmiş');

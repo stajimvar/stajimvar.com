@@ -33,6 +33,7 @@
  * kabı temizleyip kendi ağacını kuruyor. Yani bu metin kullanıcı için
  * geçici bir ilk kare, tarayıcı için kalıcı içerik.
  */
+import { UYE_GIRISI_ACIK } from '../src/lib/acik-site.mjs';
 import { kesikBaslik, stajRaporu, raporOzeti, yuzde } from '../src/lib/staj-raporu.mjs';
 import { RAPOR_YOLU, RAPOR_BASLIGI, RAPOR_H1, raporOzetCumlesi, raporHtml } from '../src/lib/staj-sezonu.mjs';
 import { BELGELER_YOLU, BELGELER_BASLIGI, BELGELER_H1, BELGELER_OZETI, belgelerHtml } from '../src/lib/staj-belgeleri.mjs';
@@ -1668,7 +1669,8 @@ async function main() {
     [ELCI_YOLU, ELCI_BASLIGI, ELCI_OZETI, ELCI_H1],
     [UNIVERSITE_STAJ_YOLU, UNIVERSITE_LISTE_BASLIGI, UNIVERSITE_LISTE_OZETI, UNIVERSITE_LISTE_H1],
     ['/staj-programlari', 'Büyük işverenlerde staj başvurusu | StajımVar', 'Aselsan, TUSAŞ, Turkcell, Tüpraş ve diğerleri stajı kendi kariyer sayfasından alıyor. Doğrulanmış başvuru adresleri.', 'Büyük işverenlerde staj'],
-    ['/isveren/ilan-ver', 'Stajyer ilanı ver | StajımVar', 'Staj ilanı yayınlamak ücretsiz. Şirket sayfanızı sahiplenin, ilanlarınızı kendiniz girin.', 'Stajyer ilanı ver'],
+    /* Şirket hesapları kapalıyken adres /isveren'e gidiyor (public/_redirects). */
+    ...(UYE_GIRISI_ACIK ? [['/isveren/ilan-ver', 'Stajyer ilanı ver | StajımVar', 'Staj ilanı yayınlamak ücretsiz. Şirket sayfanızı sahiplenin, ilanlarınızı kendiniz girin.', 'Stajyer ilanı ver']] : []),
     ['/universite-kariyer-merkezleri', 'Üniversite kariyer merkezleri | StajımVar', 'Staj formu, sigorta yazısı ve onay imzası kendi okulundan çıkıyor. Kariyer merkezlerinin doğrulanmış adresleri.', 'Üniversite kariyer merkezleri'],
     ['/firsatlar', 'Fırsatlar | StajımVar', 'Bursları, öğrenci programlarını, yarışmaları ve kariyer etkinliklerini keşfet.', 'Fırsatlar'],
     /* /kesfet KALDIRILDI (11 Eylül 2026): bölüm kapandı, adres _redirects ile /firsatlar'a 301 alıyor. Statik sayfa yazılsaydı yönlendirmeyi gölgeleyebilirdi. */
@@ -2954,7 +2956,7 @@ async function main() {
           description:
             "Türkiye'den ve yurt dışından staj ilanlarını tek listede toplayan öğrenci "
             + 'platformu. İlanların çoğu şirketlerin kendi kariyer sayfalarından derlenir, '
-            + "bir kısmını işverenler doğrudan StajımVar'da yayımlar.",
+            + "bir kısmını işverenler bize gönderir.",
           logo: {
             '@type': 'ImageObject',
             url: `${SITE}/icon-512.png`,

@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../src/lib/acik-site.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -108,7 +109,7 @@ test('bilgisayarda pano çizilmiyor; konular solda, araçlar tek yerde', () => {
 });
 
 test('konu kısayolu yalnız karşılığı olan konuda', () => {
-  assert.equal(konuEylemi('cv').yol, '/cv');
+  assert.equal(konuEylemi('cv').yol, UYE_GIRISI_ACIK ? '/cv' : '/basvuru-sablonu');
   assert.equal(konuEylemi('kariyer'), null);
   assert.equal(konuEylemi('isveren'), null);
 });

@@ -138,6 +138,8 @@ const UYGULAMA_ADRESLERI = new Set([
     dönüşte ve yenilemede doğrudan açılıyor, kabuk 200 ile gelmeli.
   */
   '/isveren/baslangic',
+  /* Şirket hesapları kapalıyken ön render edilmiyor; uygulama /isveren'e alıyor (lib/acik-site). */
+  '/isveren/ilan-ver',
   /*
     /takip: /baglantilar ile aynı sebep ve aynı gün eklendi. Profildeki
     "takip" sayacı da artık gerçek bir <a href> ve yeni sekmede

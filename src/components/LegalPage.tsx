@@ -358,7 +358,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
               <p>
                 Telefon ve e-posta bilgileriniz başvuruyla birlikte{' '}
                 <strong>yalnızca siz ayrıca onaylarsanız</strong> paylaşılır. Hesabınızı
-                istediğiniz zaman profil ayarlarınızdan kendiniz silebilirsiniz.
+                istediğiniz zaman sildirebilirsiniz; nasıl olduğu aşağıda yazıyor.
               </p>
             </Section>
 
@@ -598,9 +598,9 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
 
             <Section title="Hesabınızı silmek">
               <p>
-                Hesabınızı kendiniz silebilirsiniz: profil düzenleme sayfasının en
-                altındaki <strong>Hesabımı sil</strong> bağlantısı (şirket hesaplarında
-                şirket profilindeki e-posta tercihlerinin altında). Silme geri alınamaz.
+                Üye girişi kapalı olduğu için hesabınızdaki e-posta adresinden
+                iletisim@stajimvar.com adresine yazın; hesabınızı biz silelim. Silme geri
+                alınamaz.
               </p>
               <p>
                 Silindiğinde hesabınız, profiliniz, profil fotoğrafınız ve özgeçmiş
@@ -628,7 +628,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
               <p>
                 KVKK madde 11 kapsamında verilerinize erişme, düzeltme, silme ve
                 işlemeye itiraz etme haklarına sahipsiniz. Hesabınızı yukarıda anlatıldığı
-                gibi kendiniz silebilir, diğer talepleriniz için aşağıdaki adrese
+                gibi sildirebilir, diğer talepleriniz için aşağıdaki adrese
                 yazabilirsiniz.
               </p>
             </Section>
@@ -928,9 +928,9 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
 
             <Section title="Haklarınız">
               <p>
-                <strong>Hesabınızı kendiniz silebilirsiniz:</strong> profil ayarlarınızdaki
-                &quot;Hesabını sil&quot; adımıyla hesabınız ve ona bağlı veriler kalıcı olarak
-                silinir; bize yazmanız gerekmez.
+                <strong>Hesabınızı sildirebilirsiniz:</strong> üye girişi kapalı olduğu için
+                hesabınızdaki e-posta adresinden iletisim@stajimvar.com adresine yazın;
+                hesabınız ve ona bağlı veriler kalıcı olarak silinir.
               </p>
               <p>
                 6698 sayılı KVKK&apos;nın 11. maddesi kapsamında verilerinizin işlenip
@@ -944,7 +944,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 Üniversite kariyer merkezi ya da şirket olarak veri güvenliğiyle ilgili ek
                 sorunuz varsa iletisim@stajimvar.com adresine yazın; yazılı olarak
                 yanıtlıyoruz. Okullardan öğrenci listesi ya da öğrenci verisi talep etmiyoruz
-                ve almıyoruz: öğrenciler siteye kendileri kaydoluyor.
+                ve almıyoruz.
               </p>
             </Section>
           </>
@@ -1032,9 +1032,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
 
             <Section title="Saklama ve silme">
               <p>
-                Verileriniz hesabınız açık kaldığı sürece saklanır. Hesabınızı profil
-                ayarlarınızdaki <strong>Hesabımı sil</strong> bağlantısıyla kendiniz
-                silebilirsiniz. Silindiğinde hesap, profil, dosyalar, başvurular (şirkete
+                Verileriniz hesabınız açık kaldığı sürece saklanır. Hesabınızı
+                iletisim@stajimvar.com adresine yazarak sildirebilirsiniz. Silindiğinde hesap, profil, dosyalar, başvurular (şirkete
                 iletilen kopyalar dahil), sosyal içerik, mesajlar ve onay kayıtları silinir;
                 ziyaret ölçümü kayıtlarından kullanıcı kimliğiniz kaldırılır.
               </p>

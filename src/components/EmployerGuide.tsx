@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, GraduationCap, Info } from 'lucide-react';
 import { BelgeCizimi } from './RehberGorseller';
@@ -577,6 +578,22 @@ export const EmployerGuide: React.FC<EmployerGuideProps> = ({ onBack, onNavigate
                 İlanlarım
               </a>
             </div>
+          ) : !UYE_GIRISI_ACIK ? (
+            <>
+              <p className="max-w-3xl text-[15px] text-gray-600">
+                İlan metnini, görselini ve başvuruların geleceği e-posta adresini gönderin; kontrol edip ücretsiz
+                yayınlayalım. Hesap açmanız gerekmiyor.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <a href="/isveren" onClick={git('/isveren')} className={BIRINCIL}>
+                  İlan nasıl gönderilir?
+                  <ArrowRight aria-hidden className="h-4 w-4" />
+                </a>
+                <a href="/iletisim" onClick={git('/iletisim')} className={IKINCIL}>
+                  Bize yazın
+                </a>
+              </div>
+            </>
           ) : (
             <>
               <p className="max-w-3xl text-[15px] text-gray-600">

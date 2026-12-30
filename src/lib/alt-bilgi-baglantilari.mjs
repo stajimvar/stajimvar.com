@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from './acik-site.mjs';
 /*
    ALT BİLGİ BAĞLANTILARI — tek kaynak (29 Aralık 2026)
 
@@ -90,7 +91,7 @@ export const ALT_BILGI_SUTUNLARI = [
   {
     title: "İşverenler İçin",
     links: [
-      { label: "Şirketini sahiplen", href: "/isveren/ilan-ver" },
+      ...(UYE_GIRISI_ACIK ? [{ label: "Şirketini sahiplen", href: "/isveren/ilan-ver" }] : []),
       { label: "Stajyer nasıl alınır?", href: "/stajyer-nasil-alinir" },
       { label: "İyi ilan nasıl yazılır?", href: "/rehber/iyi-staj-ilani-nasil-yazilir" },
       { label: "İşverenin yükümlülükleri", href: "/rehber/zorunlu-staj-isverenin-yukumlulukleri" },

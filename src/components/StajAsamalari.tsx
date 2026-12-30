@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import React from 'react';
 import { ArrowRight, Briefcase, CircleCheck, FileText, Search } from 'lucide-react';
 import { BOLUMLER } from '../data/bolumler';
@@ -47,7 +48,7 @@ function kisayolBul(asama: AsamaId, ogrenci: StudentProfile | null, sirketHesabi
   }
   if (asama === 'bitti') {
     /* Şirket hesabında özgeçmiş yok; `/cv` onu şirket profiline atıyor. */
-    return sirketHesabi
+    return sirketHesabi || (!UYE_GIRISI_ACIK && !ogrenci)
       ? null
       : { yol: '/cv', baslik: 'Stajını CV’ne ekle', alt: 'Profilindeki bilgilerden özgeçmişini hazırla' };
   }

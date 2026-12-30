@@ -55,7 +55,8 @@
 # (/sirket/<slug>) ve panel yolları (/sirket/ilanlar, /sirket/basvuranlar,
 # /sirket/profil, /sirket/ilan) etkilenmiyor — hepsinin ardında bir yol
 # parçası var.
-/sirket   /isveren/ilan-ver   301
+# 30 Aralık 2026: şirket hesapları kapalı (lib/acik-site), hedef /isveren.
+/sirket   /isveren   301
 
 # BAŞLIĞI TÜRKÇELEŞTİRİLEN ÜÇ İLAN
 #

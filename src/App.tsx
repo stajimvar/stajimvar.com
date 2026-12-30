@@ -61,7 +61,8 @@ import { UYELIK_NOTLARI } from './lib/uyelik-notu.mjs';
 type OnElemeCevabi = { soru: string; cevap: string };
 import { STAJ_ILANLARI_METNI } from './lib/staj-ilanlari-metni.mjs';
 import { CihazKayitlari } from './components/CihazKayitlari';
-import { UYE_GIRISI_ACIK, YENI_UYELIK_ACIK } from './lib/acik-site.mjs';
+import { UYE_GIRISI_ACIK, YENI_UYELIK_ACIK, uyelikIsteyenYolMu } from './lib/acik-site.mjs';
+import { UyelikYenileniyorSayfasi } from './components/UyelikYenileniyorSayfasi';
 import { basvuruKarari, basvuruyaAcikMi } from './lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from './lib/kontrol-nabzi.mjs';
 import { OgrenciProfiliOlustur } from './components/OgrenciProfiliOlustur';
@@ -568,7 +569,7 @@ const BulunamadiSayfasi: React.FC<{
     ['/bolumler', 'Bölüme göre staj'],
     ['/staj-programlari', 'Büyük işverenlerde staj'],
     ['/universite-kariyer-merkezleri', 'Üniversite kariyer merkezleri'],
-    ['/isveren/ilan-ver', 'Şirketini sahiplen, ilan gir'],
+    UYE_GIRISI_ACIK ? ['/isveren/ilan-ver', 'Şirketini sahiplen, ilan gir'] : ['/isveren', 'Ücretsiz ilan ver'],
     ['/araclar', 'Hesaplama araçları'],
   ];
 
@@ -2568,6 +2569,17 @@ function Uygulama({
       navigate('/isveren/baslangic', { degistir: true });
     }
   }, [session, uyelikOkundu, sirketUyesi, isAdmin, temizYol]);
+  /* Şirket hesapları kapalıyken (lib/acik-site) hesap ve panel adresleri e-postayla ilan sayfasına gidiyor. */
+  React.useEffect(() => {
+    if (UYE_GIRISI_ACIK || !sessionReady || session) return;
+    if (
+      temizYol === '/isveren/ilan-ver' ||
+      temizYol === '/isveren/baslangic' ||
+      SIRKET_PANEL_YOLLARI.some((p) => temizYol === p || temizYol.startsWith(`${p}/`))
+    ) {
+      navigate('/isveren', { degistir: true });
+    }
+  }, [sessionReady, session, temizYol]);
   /*
     /sirket/mesajlar YOKTU (404, 10 Kasım 2026): mesajlar herkes için ortak
     /mesajlar ekranında. Ara katman bu yolu panel yolu sayıp kabuğu veriyor
@@ -3810,6 +3822,13 @@ function Uygulama({
     return icerikSayfasi(<LegalPage slug={legalSlug} onBack={goHome} />);
   }
 
+  /*
+    ÜYELİK KAPALIYKEN (lib/acik-site) HESAP İSTEYEN ADRESLER: "giriş yap"
+    demek yerine durumu söyleyen tek sayfa. Açık oturum (yönetici) etkilenmiyor.
+  */
+  if (!UYE_GIRISI_ACIK && sessionReady && !session && uyelikIsteyenYolMu(temizYol)) {
+    return icerikSayfasi(<UyelikYenileniyorSayfasi onNavigate={navigate} />);
+  }
   /*
     YEDİ ADRES, TEK BİLEŞEN
 
