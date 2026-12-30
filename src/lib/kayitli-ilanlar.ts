@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI } from './cihaz-kayitlari.mjs';
 import * as React from 'react';
 import { fetchSavedListingIds, toggleSavedListing } from './opportunities';
 
@@ -6,7 +7,9 @@ import { fetchSavedListingIds, toggleSavedListing } from './opportunities';
  * girişe götürüyor ve hiçbir istek atılmıyor. `kaydet` sabit başvuru:
  * `memo`lu kartlar her çizimde yenilenmesin.
  */
-export function useKayitliIlanlar(ogrenciId: string | null, onGirisGerekli: () => void) {
+export function useKayitliIlanlar(uyeId: string | null, onGirisGerekli: () => void) {
+  /* Üye girişi kapalıyken kayıt bu cihazda (lib/cihaz-kayitlari). */
+  const ogrenciId = uyeId ?? CIHAZ_SAHIBI;
   const [kayitlilar, setKayitlilar] = React.useState<Set<string>>(() => new Set());
   React.useEffect(() => {
     setKayitlilar(new Set());

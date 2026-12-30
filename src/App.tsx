@@ -60,6 +60,7 @@ import { UYELIK_NOTLARI } from './lib/uyelik-notu.mjs';
 /** Başvuruda ön eleme sorusu ve cevabı (20270105010000). */
 type OnElemeCevabi = { soru: string; cevap: string };
 import { STAJ_ILANLARI_METNI } from './lib/staj-ilanlari-metni.mjs';
+import { CihazKayitlari } from './components/CihazKayitlari';
 import { UYE_GIRISI_ACIK, YENI_UYELIK_ACIK } from './lib/acik-site.mjs';
 import { basvuruKarari, basvuruyaAcikMi } from './lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from './lib/kontrol-nabzi.mjs';
@@ -5231,6 +5232,7 @@ function Uygulama({
                 sekmesindeyken staj ilanları ilk ekranın altında kalıyordu.
                 Sekmenin adı neyse ekranın çoğu o olmalı.
               */}
+              <CihazKayitlari onNavigate={navigate} />
               <MatchedInternshipsView
                 student={isLoggedIn ? activeStudent : null}
                 fotografVar={Boolean(sosyalAvatarYolu || activeStudent?.avatarUrl)}

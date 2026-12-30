@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
 import { ilanKonumEtiketi, konumEtiketi } from '../lib/sehir';
 import { kararSeridi } from '../lib/karar-seridi.mjs';
 import { SAYFA_GENISLIGI } from '../lib/duzen';
@@ -16,7 +17,8 @@ import { ilkVeriKullanildi, ilkVeriyiBekle } from '../lib/ilk-veri';
 import { ListingLogo } from './ListingLogo';
 import { TakvimeEkle } from './TakvimeEkle';
 import { basvuruYolu } from '../lib/basvuru-yolu.mjs';
-import { DIS_BASVURU_UYELIK_ISTER, UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
+import { DIS_BASVURU_UYELIK_ISTER, SITE_ICI_BASVURU_ACIK, UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
+import { basvuruEpostasiGetir } from '../lib/basvuru-epostasi';
 import { basvuruKapanisNedeni, ETIKET_ILAN_KAPALI, ETIKET_SURE_DOLDU } from '../lib/basvuru-devam.mjs';
 import { istanbulGunBaslangici } from '../lib/kontrol-nabzi.mjs';
 import { ilanHedefi } from '../lib/ilan-hedefi.mjs';
@@ -362,6 +364,21 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     kural son gün; "İlan başvuruya kapalı" ortak yardımcı yayın durumunu
     da taşırsa çiziliyor.
   */
+  /* Şirketin verdiği adres: aday şirkete kendisi yazıyor, StajımVar başvuru almıyor. */
+  const [sirketEpostasi, setSirketEpostasi] = useState<string | null>(null);
+  const icIlanId = listing && yol.anaEylem === 'platform-ici' ? listing.id : null;
+  useEffect(() => {
+    setSirketEpostasi(null);
+    if (!icIlanId || SITE_ICI_BASVURU_ACIK) return;
+    let iptal = false;
+    void basvuruEpostasiGetir(icIlanId).then((e) => !iptal && setSirketEpostasi(e));
+    return () => {
+      iptal = true;
+    };
+  }, [icIlanId]);
+  const suresiGecti = Boolean(
+    listing?.applicationDeadline && listing.applicationDeadline.slice(0, 10) < istanbulGunBaslangici().slice(0, 10),
+  );
   const kapanis =
     listing && yol.anaEylem === 'platform-ici'
       ? basvuruKapanisNedeni(listing, istanbulGunBaslangici().slice(0, 10))
@@ -536,8 +553,8 @@ export const ListingPage: React.FC<ListingPageProps> = ({
         <button
           type="button"
           onClick={() => kaydet(listing.id)}
-          aria-pressed={ogrenciId ? kayitliMi : undefined}
-          title={ogrenciId ? undefined : 'Kaydetmek için giriş yap'}
+          aria-pressed={ogrenciId ?? CIHAZ_SAHIBI ? kayitliMi : undefined}
+          title={ogrenciId ?? CIHAZ_SAHIBI ? undefined : 'Kaydetmek için giriş yap'}
           className={`flex-1 ${IKINCIL_DUGME}`}
         >
           <Bookmark aria-hidden="true" className={`h-4 w-4 ${kayitliMi ? 'fill-blue-600 text-blue-600' : ''}`} />
@@ -964,7 +981,9 @@ export const ListingPage: React.FC<ListingPageProps> = ({
               <div className="flex gap-2.5">{kaydetVePaylas}</div>
               {basvurdu ? (
                 <BasvurdunDurumu onBasvurulariAc={onBasvurulariAc} />
-              ) : kapanis ? (
+              ) : sirketEpostasi && !suresiGecti ? (
+            <SirketEpostasi eposta={sirketEpostasi} />
+          ) : kapanis ? (
                 <BasvuruKapaliDurumu neden={kapanis} />
               ) : isaretGizli ? null : (
               <button
@@ -1186,6 +1205,8 @@ export const ListingPage: React.FC<ListingPageProps> = ({
             </div>
           ) : basvurdu ? (
             <BasvurdunDurumu onBasvurulariAc={onBasvurulariAc} />
+          ) : sirketEpostasi && !suresiGecti ? (
+            <SirketEpostasi eposta={sirketEpostasi} />
           ) : kapanis ? (
             <BasvuruKapaliDurumu neden={kapanis} />
           ) : (
@@ -1202,6 +1223,19 @@ export const ListingPage: React.FC<ListingPageProps> = ({
     </div>
   );
 };
+
+/** Şirketin herkese açık başvuru adresi; bağlantı ziyaretçinin kendi posta uygulamasını açıyor. */
+const SirketEpostasi: React.FC<{ eposta: string }> = ({ eposta }) => (
+  <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-center">
+    <p className="text-xs font-semibold text-gray-600">Şirketin iletişim e-postası</p>
+    <a
+      href={`mailto:${eposta}`}
+      className={`mt-0.5 inline-block break-all text-base font-bold text-blue-700 hover:underline ${ODAK_HALKASI}`}
+    >
+      {eposta}
+    </a>
+  </div>
+);
 
 /**
  * Kapanmış iç ilanda düğmenin yerine çizilen durum.

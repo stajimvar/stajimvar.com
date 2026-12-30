@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import React from 'react';
 import { BookmarkPlus, Check, ChevronRight } from 'lucide-react';
 import {
@@ -98,6 +99,8 @@ export const AramayiKaydet: React.FC<AramayiKaydetProps> = ({
   const [eposta, setEposta] = React.useState(false);
   const [kaydediliyor, setKaydediliyor] = React.useState(false);
 
+  /* Arama özeti hesaba ve e-postaya bağlı; üye girişi kapalıyken çizilmiyor. */
+  if (!UYE_GIRISI_ACIK && !studentId) return null;
   /* Filtre yoksa işlem hiç çizilmiyor. */
   if (filtreBosMu(filtreler) && !(hap && kaydedilemeyen.length > 0)) return null;
 

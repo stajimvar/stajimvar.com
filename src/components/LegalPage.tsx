@@ -1,3 +1,4 @@
+import { UYE_GIRISI_ACIK } from '../lib/acik-site.mjs';
 import React from 'react';
 import { ArrowLeft, BookOpen, CalendarDays, Cookie, FileText, Flag, GraduationCap, Info, Lock, Mail, MessageCircle, Scale, ShieldCheck, UserX } from 'lucide-react';
 import { ODAK_HALKASI } from '../lib/renk-token';
@@ -65,14 +66,14 @@ const GUNCELLEME: Partial<Record<LegalSlug, string>> = {
   // 28 Aralık 2026: paylaşımların kime göründüğü (profil, kulüp, şirket izni),
   // kulübe son bakış anı.
   // 29 Aralık 2026: şirketler profil paylaşımlarındaki fotoğrafları görebiliyor.
-  gizlilik: '29 Aralık 2026',
-  'kvkk-aydinlatma-metni': '24 Kasım 2026',
+  gizlilik: '30 Aralık 2026',
+  'kvkk-aydinlatma-metni': '30 Aralık 2026',
   // 26 Kasım 2026: Güven Merkezi ilk kez yayımlandı.
-  guvenlik: '26 Kasım 2026',
+  guvenlik: '30 Aralık 2026',
   // 29 Kasım 2026: kariyer merkezleri sayfası ilk kez yayımlandı.
   'kariyer-merkezleri-icin': '27 Aralık 2026',
   // 13 Aralık 2026: hesap silme sayfası ilk kez yayımlandı.
-  'hesap-silme': '13 Aralık 2026',
+  'hesap-silme': '30 Aralık 2026',
 };
 
 const guncellemeTarihi = (slug: LegalSlug) => GUNCELLEME[slug] || TEMEL_GUNCELLEME;
@@ -106,7 +107,9 @@ const SAYFA_OZETI: Record<LegalSlug, string> = {
   'kvkk-aydinlatma-metni': '6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında aydınlatma metni.',
   guvenlik: 'Verileriniz nerede duruyor, kim görebiliyor ve nasıl korunuyor — tek sayfada.',
   'kariyer-merkezleri-icin': 'Üniversite kariyer merkezlerinin en sık sorduğu sorular ve okulunuzla ilgili bilgilerin kontrolü.',
-  'hesap-silme': 'StajımVar hesabını web sitesinden ya da mobil uygulamadan kendin silebilirsin.',
+  'hesap-silme': UYE_GIRISI_ACIK
+    ? 'StajımVar hesabını web sitesinden ya da mobil uygulamadan kendin silebilirsin.'
+    : 'StajımVar hesabını e-postayla sildirebilirsin.',
 };
 
 const IKON = 'h-7 w-7';
@@ -203,6 +206,24 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
             ref={metinRef}
             className="space-y-9 rounded-2xl border border-gray-200 bg-white p-5 sm:p-8 lg:p-10"
           >
+        {/* Üyelik ve site içi başvuru kapalıyken (lib/acik-site) hesap bölümleri yalnız eski hesaplar için geçerli. */}
+        {!UYE_GIRISI_ACIK && ['gizlilik', 'cerez-politikasi', 'kvkk-aydinlatma-metni', 'guvenlik', 'kullanim-kosullari'].includes(slug) && (
+          <Section title="30 Aralık 2026 değişikliği">
+            <p>
+              Yeni üyelik, üye girişi ve StajımVar üzerinden başvuru kapalı. Siteyi kullanmak için sizden ad, e-posta
+              ya da özgeçmiş istemiyoruz. Aşağıdaki hesap, profil, mesaj ve başvuru bölümleri daha önce açılmış
+              hesaplardaki veriler için geçerli; bu veriler silinmedi.
+            </p>
+            <p>
+              Kaydettiğiniz ilan ve fırsatların listesi yalnızca kullandığınız tarayıcıda saklanıyor, bize gönderilmiyor.
+              Tarayıcı verilerinizi silerseniz liste de silinir.
+            </p>
+            <p>
+              Verilerinizin bir kopyasını istemek ya da hesabınızı sildirmek için, hesabınızdaki e-posta adresinden{' '}
+              iletisim@stajimvar.com adresine yazabilirsiniz.
+            </p>
+          </Section>
+        )}
         {kurumsal && <CorporateContent slug={kurumsal} />}
 
         {/*
@@ -216,6 +237,15 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
         */}
         {slug === 'hesap-silme' && (
           <>
+            {!UYE_GIRISI_ACIK ? (
+              <Section title="E-postayla silmek">
+                <p>
+                  Üye girişi şu an kapalı. Hesabındaki e-posta adresinden <strong>iletisim@stajimvar.com</strong>{' '}
+                  adresine yaz ve hesabının silinmesini istediğini belirt; hesabını biz silelim.
+                </p>
+              </Section>
+            ) : (
+              <>
             <Section title="Web sitesinden silmek">
               <ol className="list-decimal space-y-2 pl-5">
                 <li>stajimvar.com&apos;da hesabına giriş yap.</li>
@@ -245,6 +275,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ slug, onBack }) => {
                 </li>
               </ol>
             </Section>
+              </>
+            )}
 
             <Section title="Neler silinir">
               <p>Silme geri alınamaz. Hesabın silindiğinde şunlar kalıcı olarak silinir:</p>

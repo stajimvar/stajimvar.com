@@ -1,3 +1,4 @@
+import { CIHAZ_SAHIBI } from '../lib/cihaz-kayitlari.mjs';
 import React from 'react';
 import { ChevronDown, Search, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import type { StudentProfile } from '../types';
@@ -56,7 +57,8 @@ export const BurslarKesfetPage: React.FC<{
   student: StudentProfile | null;
   onNavigate: (path: string) => void;
   onRequireLogin: () => void;
-}> = ({ userId, student, onNavigate, onRequireLogin }) => {
+}> = ({ userId: uyeId, student, onNavigate, onRequireLogin }) => {
+  const userId = uyeId ?? CIHAZ_SAHIBI;
   const [items, setItems] = React.useState<Opportunity[]>([]);
   const [saved, setSaved] = React.useState<string[]>([]);
   const [durum, setDurum] = React.useState<'yukleniyor' | 'hazir' | 'hata'>('yukleniyor');

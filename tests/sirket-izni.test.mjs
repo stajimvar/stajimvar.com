@@ -47,7 +47,7 @@ test('gizlilik metni yeni kuralı anlatıyor', () => {
   const yasal = oku('src/components/LegalPage.tsx').replace(/\s+/g, ' ');
   assert.doesNotMatch(yasal, /bu ayar başlangıçta/);
   assert.match(yasal, /doğrulanmış şirketler de görebilir; yazdıklarınızı göremezler\./);
-  assert.match(yasal, /gizlilik: '29 Aralık 2026'/);
+  assert.match(yasal, /gizlilik: '30 Aralık 2026'/);
 });
 
 test('ilk paylaşım afişi: yalnız öğrenci oturumu, tek satırlık okuma, düğme gerçek', () => {
