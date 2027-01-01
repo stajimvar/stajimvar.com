@@ -117,7 +117,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           # Üretim akışıyla aynı sabit sürüm (gerekçesi supabase-production.yml'de).
           version: 2.117.0
