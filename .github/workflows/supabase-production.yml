@@ -35,7 +35,7 @@ jobs:
       app_changed: ${{ steps.detect.outputs.app_changed }}
       yalniz_mobil: ${{ steps.detect.outputs.yalniz_mobil }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -63,7 +63,7 @@ jobs:
       VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # tests/deploy-change-detection.test.mjs `HEAD^` okuyor; varsayilan
           # sig klonda ata commit yok ve test ortam yuzunden dusuyordu.
@@ -118,7 +118,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v7
@@ -195,7 +195,7 @@ jobs:
       OZET_ABONELIK_SIRRI: ${{ secrets.OZET_ABONELIK_SIRRI }}
       ESLESME_FROM: ${{ secrets.ESLESME_FROM }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: supabase/setup-cli@v1
@@ -395,7 +395,7 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: supabase/setup-cli@v1
@@ -443,7 +443,7 @@ jobs:
       # Kaynak vekilinin (functions/api/kaynak-vekili.ts) anahtarı; Pages sırrı olarak aşağıda aktarılıyor.
       KAYNAK_VEKIL_ANAHTARI: ${{ secrets.KAYNAK_VEKIL_ANAHTARI }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-node@v7

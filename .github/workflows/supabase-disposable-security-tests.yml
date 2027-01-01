@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v1
         # Sabit sürüm: etiket çözümlemesi GitHub release API'sine gidiyor
         # ve rate limit'e takılınca CLI'ı hiç kurmadan işi düşürebiliyor.

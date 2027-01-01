@@ -72,7 +72,7 @@ jobs:
       # Kaçak döngüye karşı sert tavan.
       MAX_SEARCH_QUERIES_PER_RUN: "100"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
