@@ -124,7 +124,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           # SÜRÜM SABİT — `latest` ETİKETİ GITHUB API'SİNE GİDİYOR
           #
@@ -198,7 +198,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           # Sabit sürüm: bkz. yukarıdaki not — etiket çözümlemesi rate
           # limit'e takılınca CLI kurulmuyor ve iş exit 127 ile düşüyor.
@@ -398,7 +398,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 2.117.0
       - name: Üretim veritabanına bağlan

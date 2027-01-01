@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         # Sabit sürüm: etiket çözümlemesi GitHub release API'sine gidiyor
         # ve rate limit'e takılınca CLI'ı hiç kurmadan işi düşürebiliyor.
         with: { version: 2.117.0 }
